@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { age, BEFORE_TODAY_FILTER, bulkFilter, bulkWords, claimPaceWords, claimWords, contactLinks, contextLine, holdWords, HISTORY_LABEL, listQuery, minutes, owedWords, pct, phoneMasked, phoneOwner, signalGroup, stateOf, type LeadClaim, type LeadHold } from './model.ts';
+import { age, CALL_RESULTS, followUpAt, followUpFor, BEFORE_TODAY_FILTER, bulkFilter, bulkWords, claimPaceWords, claimWords, contactLinks, contextLine, heatWords, holdWords, HISTORY_LABEL, listQuery, minutes, owedWords, pct, phoneMasked, phoneOwner, signalGroup, stateOf, type LeadClaim, type LeadHold } from './model.ts';
 import { taskHref, adminTaskHref, type Task } from '../va/tasks.ts';
 import { intentChips } from '../intent/model.ts';
 
@@ -177,6 +177,10 @@ test('REQ-152: the merged lead pages open All leads, the type chip set and the o
 import { isBusy } from './busy.ts';
 import { GAMES, JAR_MAX, JAR_MIN, jarCookies, jarRound, jarVerdict } from '../games/rules.ts';
 import { bucketLabel, listDays, rangeOf, share } from '../leads-dashboard/model.ts';
+import { LEAD_SORTS } from './model.ts';
+import { LISTS, isListId } from '../../lib/lists.ts';
+import { addressSort, listFields, newestFirst, resolveSort, sortItems, sortOptions, sortRows, sqlOrder, valuesOf, withSort } from '../../lib/sort.ts';
+import { unfilteredCarLists, unorderedLists } from '../../../tests/lint/component-rules.mjs';
 test('BR-460: a busy database is not a missing lead', () => {
   assert.equal(isBusy(new Error('The system was busy and nothing was changed. Try again in a moment. If it happens again, tell the office: reference E-02AGOT.')), true);
   assert.equal(isBusy(new Error('Timed out acquiring connection from connection pool.')), true);
@@ -271,4 +275,112 @@ test('bucket labels: the hour, the day, the month', () => {
 test('a share is a whole percent, and a dash when there is nothing to divide by', () => {
   assert.equal(share(1, 3), '33%');
   assert.equal(share(0, 0), '-');
+});
+
+// ---------------------------------------------------------------- REQ-1336: every list newest first, and the choice remembered
+test('lists: each of them opens newest first by its own date, whatever order the rows came in, and offers Oldest first', () => {
+  assert.ok(Object.keys(LISTS).length > 150);
+  for (const [list, by] of Object.entries(LISTS)) {
+    const rows = ['2026-03-02', '2026-01-05', '2026-06-30', '2026-02-11'].map((d, i) => ({ id: i, [by]: d, name: `n${i}` }));
+    const f = listFields(rows, by), options = sortOptions(f);
+    assert.ok(options.includes('newest') && options.includes('oldest'), list);
+    const shown = (address: string | null, saved = {}) => sortItems(rows, resolveSort(address, saved, list, options, 'newest'), (r) => valuesOf(r, f)).map((r) => r.id);
+    assert.deepEqual(shown(null), [2, 0, 3, 1], list);
+    assert.deepEqual(shown(null, { [list]: 'oldest' }), [1, 3, 0, 2], `${list}: the saved choice`);
+    assert.deepEqual(shown('newest', { [list]: 'oldest' }), [2, 0, 3, 1], `${list}: the address wins`);
+  }
+  assert.equal(isListId('payments'), true);
+  for (const x of ['toString', 'nope', 7, null]) assert.equal(isListId(x), false);
+});
+test('lists: the address sorts the page or one list; a sort the list does not offer is ignored', () => {
+  assert.equal(addressSort('oldest', 'payments'), 'oldest');
+  assert.equal(addressSort('oldest.refunds_az', 'refunds'), 'oldest');
+  assert.equal(addressSort('oldest.refunds', 'payments'), null);
+  assert.equal(withSort('oldest.refunds_az.payments', 'payments', 'newest'), 'oldest.refunds_newest.payments');
+  assert.equal(withSort('az', 'payments', 'oldest'), 'az_oldest.payments');
+  assert.equal(withSort('drop.x', 'payments', 'oldest'), 'oldest.payments');
+  assert.equal(resolveSort('priority', { payments: 'active' }, 'payments', ['newest', 'oldest'], 'newest'), 'newest');
+  assert.deepEqual(sqlOrder('oldest', { created: 'opened_at' }), { order: 'opened_at', asc: true });
+  assert.deepEqual(sqlOrder('newest', { created: 'opened_at' }), { order: 'opened_at', asc: false });
+});
+test('lists: rows without the date go last, ties and the usual order stay as the server gave them', () => {
+  assert.deepEqual(newestFirst([{ id: 1, at: null }, { id: 2, at: '2026-01-01' }, { id: 3, at: '2026-01-02' }], 'at').map((r) => r.id), [3, 2, 1]);
+  assert.deepEqual(sortRows([{ id: 1, created_at: '2026-01-01' }, { id: 2, created_at: '2026-01-01' }], 'newest').map((r) => r.id), [1, 2]);
+  assert.deepEqual(sortRows([{ id: 1, created_at: '2026-01-01' }, { id: 2, created_at: '2026-01-02' }], 'usual').map((r) => r.id), [1, 2]);
+});
+test('lists of work open in the order the database gives (what waits longest or is due first), not newest first', () => {
+  const src = join(import.meta.dirname, '..', '..');
+  const work: Record<string, string[]> = {
+    'features/chauffeur/ChauffeurRequests.tsx': ['chauffeur-requests'], 'features/insurance/InsuranceList.tsx': ['insurance-rentals'],
+    'app/admin/tolls/page.tsx': ['tolls'], 'app/staff/tolls/page.tsx': ['tolls'], 'features/tolls/ReadQueue.tsx': ['toll-reads'],
+    'features/deposit-review/ReviewList.tsx': ['deposit-reviews'], 'features/reviews/ReviewsDashboard.tsx': ['reviews-held'],
+    'app/admin/listings/page.tsx': ['admin-listings'], 'app/staff/listings/page.tsx': ['staff-listings'], 'app/admin/call-flags/page.tsx': ['call-flags'],
+    'app/admin/owners/rewards/page.tsx': ['owner-rewards-open'], 'app/admin/shift-claims/page.tsx': ['shift-claims'],
+    'app/admin/money/commissions/page.tsx': ['commission-claims'], 'features/payouts/PayoutBoard.tsx': ['partner-banks'],
+    'features/partners-section/PartnerPortalCards.tsx': ['partner-cars-review', 'partner-policies'], 'features/tracking/TrackerEvents.tsx': ['tracker-pound'],
+    'features/field-pay/HoursBoard.tsx': ['clocked-in'] };
+  for (const [file, ids] of Object.entries(work)) for (const id of ids) assert.match(readFileSync(join(src, file), 'utf8'), new RegExp(`list="${id}" order=`), `${id} in ${file}`);
+});
+test('leads: Newest first, Hottest first and Oldest first; newest is the default', () => {
+  assert.deepEqual(LEAD_SORTS, ['newest', 'priority', 'oldest']);
+  assert.equal(resolveSort(undefined, {}, 'leads', LEAD_SORTS, 'newest'), 'newest');
+  assert.equal(resolveSort(undefined, { leads: 'priority' }, 'leads', LEAD_SORTS, 'newest'), 'priority');
+});
+test('lint: a list added with neither a newest-first order nor a reason fails', () => {
+  const lines = (jsx: string) => unorderedLists(`const a = <div>${jsx}</div>;`).length;
+  assert.equal(lines('<Table rows={r} cols={c} />'), 1);
+  assert.equal(lines('<Table<R> rows={r} cols={c} />'), 1);
+  assert.equal(lines('<Table list="payments" rows={r} cols={c} />') + lines('<Table order="rates by season" rows={r} cols={c} />'), 0);
+  assert.equal(lines('<ul>{rows.map((r) => <li key={r.id}>{day(r.created_at)}</li>)}</ul>'), 1);
+  assert.equal(lines('<ul>{rows.length ? rows.map((r) => <li key={r.id}>{day(r.sent_on)}</li>) : null}</ul>'), 1);
+  assert.equal(lines("<ul>{newestFirst(rows, 'created_at').map((r) => <li key={r.id}>{day(r.created_at)}</li>)}</ul>"), 0);
+  assert.equal(lines('<ul>{/* order: the next pickup first */ rows.map((r) => <li key={r.id}>{day(r.pickup_at)}</li>)}</ul>'), 0);
+  assert.equal(lines('<ul>{/* order: */ rows.map((r) => <li key={r.id}>{day(r.pickup_at)}</li>)}</ul>'), 1);
+  assert.equal(lines('<ul>{rows.map((r) => <li key={r.created_at}>{r.name}</li>)}</ul>'), 0);
+});
+
+// REQ-1356: every staff list that shows a car has the car filter
+test('lint: a staff list that shows a car without the car filter, and no reason, fails', () => {
+  const lines = (jsx: string) => unfilteredCarLists(`const a = <div>${jsx}</div>;`).length;
+  assert.equal(lines('<ul>{rows.map((r) => <li key={r.id}>{r.vehicle_name}</li>)}</ul>'), 1);
+  assert.equal(lines('<ul>{rows.length ? rows.map((r) => (<li key={r.id}>{r.car?.name}</li>)) : null}</ul>'), 1);
+  assert.equal(unfilteredCarLists('const row = (r) => <li key={r.id}>{r.vehicle}</li>; const a = <ul>{rows.map(row)}</ul>;').length, 1);
+  assert.equal(lines('<CarItems rows={rows}>{(r) => <li key={r.id}>{r.vehicle_name}</li>}</CarItems>'), 0);
+  assert.equal(lines("<ul>{/* cars: one owner's cars */ rows.map((r) => <li key={r.id}>{r.vehicle_name}</li>)}</ul>"), 0);
+  assert.equal(lines('<ul>{/* cars: */ rows.map((r) => <li key={r.id}>{r.plate}</li>)}</ul>'), 1);
+  assert.equal(lines('<ul>{rows.map((r) => <li key={r.vehicle_id}>{r.name}</li>)}</ul>'), 0);
+  assert.equal(unorderedLists('const a = <ul><CarItems rows={rows}>{(r) => <li key={r.id}>{day(r.created_at)}</li>}</CarItems></ul>;').length, 1);
+});
+
+// REQ-1337: why a lead is hot. The database writes the words; the page only moves the time on.
+test('hot lead reasons: at most three, the time moves on, a cold lead does not repeat its age', () => {
+  const since = '2026-11-08T14:56:00Z';
+  const r = (code: string, label: string, since?: string) => ({ code, label, since });
+  const on = r('on_site', 'On the site now'), wait = r('unanswered', 'Unanswered 4 min', since);
+  assert.equal(heatWords({ hot: true, reasons: [on, wait] }), 'On the site now \u00b7 Unanswered 4 min');
+  assert.equal(heatWords({ hot: true, reasons: [wait] }, now + 5 * 60_000), 'Unanswered 9 min');
+  assert.equal(heatWords({ hot: true, reasons: [wait] }, now + 116 * 60_000), 'Unanswered 2 h');
+  assert.equal(heatWords({ hot: true, reasons: [on, wait, r('a', 'A'), r('b', 'B')] }).split(' \u00b7 ').length, 3);
+  assert.equal(heatWords({ hot: false, reasons: [r('came_in', 'Came in 3 days ago')] }), '');
+  assert.equal(heatWords({ hot: false }), '');
+});
+
+test('REQ-1299: a call result starts with its follow-up; days are 10 a.m. in Toronto, winter and summer', () => {
+  assert.deepEqual(CALL_RESULTS.map(([r]) => followUpFor(r)), ['none', '3h', 'tomorrow', 'none', 'none']);
+  const winter = Date.parse('2026-12-24T22:30:00Z'), summer = Date.parse('2026-07-10T02:30:00Z');   // 5:30 p.m. Dec 24; 10:30 p.m. Jul 9
+  assert.equal(followUpAt('none', null, winter), null);
+  assert.equal(followUpAt('3h', null, winter), '2026-12-25T01:30:00.000Z');
+  assert.equal(followUpAt('tomorrow', null, winter), '2026-12-25T15:00:00.000Z');
+  assert.equal(followUpAt('tomorrow', null, summer), '2026-07-10T14:00:00.000Z');
+  assert.equal(followUpAt('3d', null, winter), '2026-12-27T15:00:00.000Z');
+  assert.equal(followUpAt('pick', null, winter), null);
+  assert.equal(followUpAt('pick', '2026-12-30T16:00:00.000Z', winter), '2026-12-30T16:00:00.000Z');
+});
+
+test('REQ-1299: the lead and request pages never open the staff member\'s own mail app, and the queue opens the offer form', () => {
+  const read = (f: string) => readFileSync(join(import.meta.dirname, f), 'utf8');
+  for (const f of ['pages.tsx', '../offers/RequestClaim.tsx']) assert.doesNotMatch(read(f), /mailto:/, f);
+  assert.match(read('../bookings-now/RequestsQueue.tsx'), /label: 'Turn into offer', href: `\$\{href\}\?tab=review#rv-send`/);
+  // the phone app may save a call result too
+  assert.match(read('../mobile-api/contract.ts'), /'lead_log_call'/);
 });

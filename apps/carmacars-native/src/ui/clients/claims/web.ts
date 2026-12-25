@@ -9,3 +9,4 @@ export { readBankFile, totals as bankTotals, type BankFile } from '../../../../.
 export { mergeReads, normalizeReceipt, type ReceiptRead } from '../../../../../../web/src/features/expenses/receipt-read.ts';
 export { CSV_TARGETS, FIELD_LABELS, KINDS, autoMap, csvLines, headerRow, parseCsv, pickProfile, readText, type Box, type FieldKey, type Kind, type Profile, type ReadLine, type Rules } from '../../../../../../web/src/features/tolls/parse.ts';
 export { normalizeTollVision } from '../../../../../../web/src/features/tolls/vision-schema.ts';
+export { fillRead, missing, quoteAccepted, quoteFields, quotePayload, readAnswer, readQuote, startVals, withSupplier, type FormCtx, type Quote, type QuoteRead, type Val as QuoteVal, type Vals as QuoteVals } from '../../../../../../web/src/features/sourcing/quote.ts';

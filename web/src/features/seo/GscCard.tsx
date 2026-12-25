@@ -57,17 +57,17 @@ export function GscCard({ g, readOnly, flash, settingsHref }: { g: Gsc; readOnly
           ['Pages checked with Google at the last sync', g.last_sync_at ? num(g.inspected_last) : ''],
           ['Rewrites', g.rewrite_on ? `On: up to ${num(g.rewrite_daily_max)} pages a day, the same page at most once in 28 days; ${num(g.queued_waiting)} waiting for the writer` : 'Off in Program settings']
         ]} />
-        {g.sitemap_files && g.sitemap_files.problems.length > 0 && <Table testId="gsc-sitemap-problems" caption="Sitemap files Google reports a problem with" rows={g.sitemap_files.problems as unknown as Array<Record<string, unknown>>}
+        {g.sitemap_files && g.sitemap_files.problems.length > 0 && <Table order="sitemaps with a problem" testId="gsc-sitemap-problems" caption="Sitemap files Google reports a problem with" rows={g.sitemap_files.problems as unknown as Array<Record<string, unknown>>}
           rowKey={(r) => String(r.path)} empty="" cols={[
             { key: 'path', label: 'File', render: (r) => <span className="adm-wrap">{String(r.path)}</span> },
             { key: 'errors', label: 'Errors', num: true, render: (r) => num(Number(r.errors)) },
             { key: 'warnings', label: 'Warnings', num: true, render: (r) => num(Number(r.warnings)) },
             { key: 'pending', label: 'Read yet', render: (r) => (r.pending ? 'Pending' : 'Read') }
           ]} />}
-        {g.by_offering && <Table testId="gsc-offerings" caption="Search by offering, last 28 days" rows={g.by_offering as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.offering)}
+        {g.by_offering && <Table order="totals by offering" testId="gsc-offerings" caption="Search by offering, last 28 days" rows={g.by_offering as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.offering)}
           cols={[{ key: 'key', label: 'Offering', render: (r: SeoRow) => <span className="adm-wrap">{r.key}</span> }, { key: 'pages', label: 'Pages shown', num: true, render: (r: SeoRow) => num((r as unknown as { pages: number }).pages) }, ...rowCols.slice(1)] as never} />}
-        <Table testId="gsc-queries" caption="Top 10 searches, last 28 days" rows={g.top_queries as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.key)} cols={rowCols as never} empty="No search figures yet." />
-        <Table testId="gsc-queued" caption="Pages sent to the writer because of Search Console" rows={g.queued as unknown as Array<Record<string, unknown>>} rowKey={(r) => `${String(r.path)}-${String(r.queued_at)}`}
+        <Table order="a ranking, most clicks first" testId="gsc-queries" caption="Top 10 searches, last 28 days" rows={g.top_queries as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.key)} cols={rowCols as never} empty="No search figures yet." />
+        <Table list="gsc-queued" testId="gsc-queued" caption="Pages sent to the writer because of Search Console" rows={g.queued as unknown as Array<Record<string, unknown>>} rowKey={(r) => `${String(r.path)}-${String(r.queued_at)}`}
           empty="No page has been sent to the writer yet. A landing page or a guide is sent when it ranks at position 8 to 20, or is shown at least 50 times with a click rate under 1%."
           cols={[
             { key: 'path', label: 'Page', render: (r) => <span className="adm-wrap">{(r as unknown as GscQueued).path}</span> },

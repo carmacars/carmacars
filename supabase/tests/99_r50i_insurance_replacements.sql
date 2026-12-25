@@ -182,6 +182,21 @@ select test.eq('REQ-114: sales read the rental and the list with no invoice, pay
      from (select app.insurer_rental_json(test.id('r50i_sales'), jsonb_build_object('booking', (select booking_number from bookings where insurer_claim_number = 'R50I-SALES'))) x,
                   app.insurer_rentals_json(test.id('r50i_sales'), '{}') l) q),
   'false|null|0|f|0');
+-- REQ-1302 (7456): nor an amount in the rental's history, nor the invoice number; customer service still reads both
+select test.eq('REQ-1302: the history a salesperson reads has no amounts',
+  (select format('%s|%s|%s|%s', (select count(*) > 0 from jsonb_array_elements(s -> 'history')), (select count(*) from jsonb_array_elements(s -> 'history') e where e ->> 'note' like '%$%'),
+                 s ? 'booking_invoice_number', (select count(*) > 0 from jsonb_array_elements(c -> 'history') e where e ->> 'note' like '%$%'))
+     from (select app.insurer_rental_json(test.id('r50i_sales'), k) s, app.insurer_rental_json(test.id('r50i_cs'), k) c
+             from (select jsonb_build_object('booking', (select booking_number from bookings where insurer_claim_number = 'R50I-SALES')) k) z) q),
+  't|0|f|t');
+insert into inbound_emails (message_id, booking_id, from_address, subject, body, received_at)
+  select '<r50i-adj@x>', id, 'adj@example.test', 'Approved $55 a day', 'We pay $1,234.50 in total', now() from bookings where insurer_claim_number = 'R50I-SALES';
+select test.eq('REQ-1302: nor the authorized rate, nor the amounts in the adjuster''s emails; customer service reads both',
+  (select format('%s|%s|%s|%s|%s', s -> 'booking' ? 'authorized_daily_rate_cents', s #>> '{adjuster_emails,0,subject}', s #>> '{adjuster_emails,0,excerpt}',
+                 c -> 'booking' ? 'authorized_daily_rate_cents', c #>> '{adjuster_emails,0,subject}')
+     from (select app.insurer_rental_json(test.id('r50i_sales'), k) s, app.insurer_rental_json(test.id('r50i_cs'), k) c
+             from (select jsonb_build_object('booking', (select booking_number from bookings where insurer_claim_number = 'R50I-SALES')) k) z) q),
+  'f|Approved [amount] a day|We pay [amount] in total|t|Approved $55 a day');
 select test.throws('REQ-114: sales do not edit an insurer invoice', $$select app.insurer_invoice_save(test.id('r50i_sales'), '{}'::jsonb)$$, '%Insurer invoices are for%');
 select test.throws('REQ-114: sales do not read the authorized vs billed report', $$select app.insurer_rate_report(test.id('r50i_sales'), '{}'::jsonb)$$, '%Insurer invoices are for%');
 select test.eq('REQ-114: customer service still reads the invoice side', app.insurer_rentals_json(test.id('r50i_cs'), '{}') ->> 'may_invoices', 'true');

@@ -50,7 +50,7 @@ export async function ReviewPanel({ booking, userId, aal, refresh }: { booking: 
         {!r.consent && <p className="small" data-testid="review-no-consent">The renter unsubscribed from these messages: no review requests.</p>}
         {r.manual_pending && <p className="small">Asked by staff: goes at {r.next_at ? t(r.next_at) : `${s.from_hour}:00`}.</p>}
         <ol className="adm-timeline" data-testid="review-steps">
-          {plan.map((p) => (
+          {/* order: the steps in turn */ plan.map((p) => (
             <li key={p.step}><time>{p.sentAt ? t(p.sentAt.toISOString()) : ''}</time>
               <span><b>{STEP_LABEL[p.step]}</b>{' '}
                 {p.sentAt ? 'sent' : p.skipped ? <span className="muted">({p.skipped})</span>

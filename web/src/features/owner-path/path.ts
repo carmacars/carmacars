@@ -24,14 +24,18 @@ export interface OwnerPath { steps: PathStep[]; current: PathStep | null; done: 
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** Two names, then how many more: ten cars in one sentence say nothing. */
+const names = (cars: SignCar[]) => cars.slice(0, 2).map((c) => c.name).join(', ') + (cars.length > 2 ? ` and ${cars.length - 2} more` : '');
+
 /** The six steps for the owner, the current one first not done. null when sign first is off. */
 export function ownerPath(s: SignStatus): OwnerPath | null {
   if (!s.sign_first) return null;
   const cars = s.cars;
   const unconfirmed = cars.filter((c) => c.scheduled && !c.schedule_signed);
   const masterSigned = s.master?.status === 'signed' && !s.owner_missing.some((m) => m.code === 'title_holding');
-  const needPhotos = cars.filter((c) => !c.photos_done);
-  const notApproved = cars.filter((c) => !c.approved);
+  // a car already on the road has nothing left to send or to approve, whatever its old records say
+  const needPhotos = cars.filter((c) => !c.photos_done && !c.delivered);
+  const notApproved = cars.filter((c) => !c.approved && !c.delivered);
   const notDelivered = cars.filter((c) => !c.delivered);
   const steps: Array<Omit<PathStep, 'state'> & { done: boolean }> = [
     { code: 'profile', label: 'Your profile', done: s.profile_missing.length === 0,
@@ -44,11 +48,11 @@ export function ownerPath(s: SignStatus): OwnerPath | null {
       action: { label: 'Read and sign', href: '/owner/sign' } },
     { code: 'cars', label: 'Add your cars', done: cars.length > 0 && unconfirmed.length === 0,
       note: !cars.length ? 'One at a time, or a list of VINs. Each car goes on Schedule A of your agreement.'
-        : unconfirmed.length ? `${plural(unconfirmed.length, 'car')} on Schedule A to confirm with your signature: ${unconfirmed.map((c) => c.name).join(', ')}.`
+        : unconfirmed.length ? `${plural(unconfirmed.length, 'car')} on Schedule A to confirm with your signature: ${names(unconfirmed)}.`
         : `${plural(cars.length, 'car')} on Schedule A, confirmed. You can add more any time.`,
       action: !cars.length ? { label: 'Add my first car', href: '/list-your-car/apply' } : { label: 'Confirm my cars', href: '/owner/sign' } },
     { code: 'photos', label: 'Photos and inspection', done: cars.length > 0 && needPhotos.length === 0,
-      note: needPhotos.length ? `Upload the ownership permit and photos of ${needPhotos.map((c) => c.name).join(', ')}.` : 'Received and checked.',
+      note: needPhotos.length ? `Upload the ownership permit and photos of ${names(needPhotos)}.` : 'Received and checked.',
       action: needPhotos[0] ? { label: 'Upload photos', href: `/owner/vehicles/${needPhotos[0].vehicle_id}#photos` } : null },
     { code: 'approved', label: 'Approved', done: cars.length > 0 && notApproved.length === 0,
       note: notApproved.length ? 'CarmaCars checks each car and approves it, usually within 1 business day. Nothing to do on your side.' : 'Every car is approved.',

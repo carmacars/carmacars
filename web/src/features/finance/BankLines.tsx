@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { $, Badge, Table, d } from '@/features/admin/ui';
@@ -17,7 +18,7 @@ export function BankLines({ v, page }: { v: BankLinesView; page: string }) {
           <Link prefetch={false} scroll={false} key={k} href={`${page}?tab=bank&status=${k}`} aria-current={v.status === k ? 'page' : undefined}>{l}{v.counts[k] ? <span className="pt__count">{v.counts[k]}</span> : null}</Link>
         ))}
       </nav>
-      <Table testId="bank-lines-table" rows={v.rows} rowKey={(r) => r.id} sort={false}
+      <Table list="bank-lines" testId="bank-lines-table" rows={v.rows} rowKey={(r) => r.id}
         empty={v.status === 'unmatched' ? (v.counts.all ? 'Every bank line is matched or set aside.' : 'No bank lines yet: import the RBC download above.') : 'No lines here.'}
         cols={[
           { key: 'posted_on', label: 'Date', render: (r) => d(r.posted_on) },
@@ -41,7 +42,7 @@ export function BankLines({ v, page }: { v: BankLinesView; page: string }) {
       {v.imports.length ? (
         <details className="small">
           <summary>Last imports</summary>
-          <ul>{v.imports.map((i) => <li key={i.id}>{d(i.created_at)} · {i.account} · {i.file_name ?? i.source.toUpperCase()}: {i.lines_new} new of {i.lines_in}, {i.lines_matched} matched{i.by ? ` · ${i.by}` : ''}</li>)}</ul>
+          <ul>{newestFirst(v.imports, 'created_at').map((i) => <li key={i.id}>{d(i.created_at)} · {i.account} · {i.file_name ?? i.source.toUpperCase()}: {i.lines_new} new of {i.lines_in}, {i.lines_matched} matched{i.by ? ` · ${i.by}` : ''}</li>)}</ul>
         </details>
       ) : null}
     </div>

@@ -13,7 +13,7 @@ export const metadata = pageMeta({ title: 'Camera', path: '/staff/field/camera',
 // 7591: a second tab, Unsorted, holds the photos taken with no booking chosen until someone puts them on one.
 export default async function FieldCamera({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { user } = await requireStaff('field', '/staff/field/camera');
-  const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date());
+  const todayIso = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date());
   const [raw, tray, sp] = await Promise.all([door<Today>(user.id, 'field_read', 'today', {}).catch(() => null), fieldTray(user.id), searchParams]);
   const unsorted = sp.tab === 'unsorted';
   const t = safeToday(raw, todayIso);

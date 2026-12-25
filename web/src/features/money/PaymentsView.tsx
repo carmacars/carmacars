@@ -48,7 +48,7 @@ export function PaymentsView({ l, base, bookingBase }: { l: Ledger; base: string
       </GetForm>
 
       <Card title="Refunds waiting" testId="refund-queue" tone={l.refunds.some((r) => r.status === 'pending_approval') ? 'next' : undefined}>
-        <Table<RefundItem & R> rows={l.refunds as Array<RefundItem & R>} empty="No refund waiting." cols={[
+        <Table<RefundItem & R> list="money-refunds" rows={l.refunds as Array<RefundItem & R>} empty="No refund waiting." cols={[
           { key: 'created_at', label: 'Asked', render: (r) => <>{t(r.created_at)}{r.requested_by ? <span className="small muted"> by {r.requested_by}</span> : null}</> },
           { key: 'booking_number', label: 'Booking', render: (r) => <>{bk(r.booking_number)}{r.who ? <span className="small muted"> {r.who}</span> : null}</> },
           { key: 'reason_label', label: 'Why' },
@@ -67,7 +67,7 @@ export function PaymentsView({ l, base, bookingBase }: { l: Ledger; base: string
       </Card>
 
       <Card title="Totals by method" testId="payments-totals">
-        <Table<R> rows={used.map((c) => ({ c, ...l.totals[c] }))} rowKey={(r) => String(r.c)} empty="No payments in these days." cols={[
+        <Table<R> order="totals by way of paying" rows={used.map((c) => ({ c, ...l.totals[c] }))} rowKey={(r) => String(r.c)} empty="No payments in these days." cols={[
           { key: 'c', label: 'Method', render: (r) => CHANNEL_LABEL[r.c as Channel] },
           { key: 'count', label: 'Payments', num: true },
           { key: 'in', label: 'Received', num: true, render: (r) => $(r.in) },
@@ -77,7 +77,7 @@ export function PaymentsView({ l, base, bookingBase }: { l: Ledger; base: string
       </Card>
 
       <Card title="Each day" testId="payments-days">
-        <Table<LedgerDay & R> rows={l.days as Array<LedgerDay & R>} rowKey={(r) => r.day} empty="No days." cols={[
+        <Table<LedgerDay & R> list="money-days" rows={l.days as Array<LedgerDay & R>} rowKey={(r) => r.day} empty="No days." cols={[
           { key: 'day', label: 'Day', render: (r) => d(r.day) },
           { key: 'by_method', label: 'By method', className: 'wrap', render: (r) => <span className="small">{CHANNELS.filter((c) => r.by_method[c]).map((c) => `${CHANNEL_LABEL[c]} ${$(r.by_method[c]!.in - r.by_method[c]!.out)}`).join(' · ') || 'nothing'}</span> },
           { key: 'in_cents', label: 'Received', num: true, render: (r) => $(r.in_cents) },
@@ -93,7 +93,7 @@ export function PaymentsView({ l, base, bookingBase }: { l: Ledger; base: string
       </Card>
 
       <Card title={`Payments (${l.rows.length})`} testId="payments-rows">
-        <Table<LedgerRow & R> rows={l.rows as Array<LedgerRow & R>} empty="No payments in these days for these methods." cols={[
+        <Table<LedgerRow & R> list="money-in" rows={l.rows as Array<LedgerRow & R>} empty="No payments in these days for these methods." cols={[
           { key: 'at', label: 'When', render: (r) => t(r.at) },
           { key: 'channel_label', label: 'Method' },
           { key: 'what', label: 'What', className: 'wrap' },

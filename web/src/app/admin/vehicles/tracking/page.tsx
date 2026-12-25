@@ -31,7 +31,7 @@ export default async function Tracking({ searchParams }: { searchParams: Promise
   const s = f?.settings;
   const carOptions = (f?.cars ?? []).map((c) => [c.vehicle_id, `${c.name}${c.code ? ` (${c.code})` : ''}${c.device ? ' · has a tracker' : ''}`] as [string, string]);
   const paired = (f?.cars ?? []).filter((c) => c.device);
-  const today = new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+  const today = new Date(at).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' });
   const pairFields = (device?: string) => [
     ...(device ? [] : [{ name: 'device', label: 'Device ID (IMEI or serial)', type: 'text' as const, required: true }]),
     { name: 'vehicle_id', label: 'Car', type: 'car' as const, required: true, options: carOptions },
@@ -51,10 +51,10 @@ export default async function Tracking({ searchParams }: { searchParams: Promise
         : tab === 'setup' ? <div className="stack">
           <Card title={`Trackers (${paired.length} on cars)`} id="trackers" testId="trackers"
             aside={<Act ops action="tracker_pair" label="Pair a tracker" variant="primary" fields={pairFields()} refresh={R} done="Paired." testId="pair" />}>
-            {f && f.unpaired.length > 0 && <Table<Unpaired> testId="unpaired" caption="Reporting, not on a car yet" rows={f.unpaired} empty="" cols={[
+            {f && f.unpaired.length > 0 && <Table<Unpaired> list="trackers-unpaired" testId="unpaired" caption="Reporting, not on a car yet" rows={f.unpaired} empty="" cols={[
               { key: 'serial', label: 'Device ID', render: (u) => <code>{u.serial}</code> }, { key: 'last_seen', label: 'Last report', render: (u) => t(u.last_seen) },
               { key: 'act', label: '', render: (u) => <Act ops action="tracker_pair" payload={{ device: u.serial }} label="Pair" fields={pairFields(u.serial)} refresh={R} done="Paired." testId={`pair-${u.serial}`} /> }]} />}
-            <Table<TrackedCar> testId="paired" caption="Trackers on cars" rows={paired} empty="No tracker is paired yet." cols={[
+            <Table<TrackedCar> order="one row a car" testId="paired" caption="Trackers on cars" rows={paired} empty="No tracker is paired yet." cols={[
               { key: 'name', label: 'Car', render: (c) => <Link prefetch={false} className="link" href={`/admin/vehicles/${c.vehicle_id}?tab=records`}>{c.name}</Link> },
               { key: 'serial', label: 'Device ID', render: (c) => <code>{c.device!.serial}</code> },
               { key: 'fee', label: 'Tracker Fee from', render: (c) => c.device!.fee_from ?? '' },

@@ -8,7 +8,7 @@ import { addressWords, licenceWords, profileFlags, type ProfileDriver, type Rent
 // r45 (2860): staff pick an existing renter on Send an offer or Add a rental and see what is on file (the licence, the
 // home address, the drivers named before), with what is out of date flagged to ask the renter about. The booking takes
 // the renter's record; onDrivers (Add a rental) fills its additional drivers from the ones on file in one tap.
-const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const todayIso = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 export function RenterOnFile({ renterId, returnIso, onDrivers, base, testId = 'renter-on-file' }: { base?: string; renterId: string | null; returnIso?: string | null; onDrivers?: (d: ProfileDriver[]) => void; testId?: string }) {
   const [p, setP] = useState<RenterProfile | null>(null);
@@ -24,7 +24,7 @@ export function RenterOnFile({ renterId, returnIso, onDrivers, base, testId = 'r
   if (!p.licence && !p.address && !p.drivers.length && !open.length) return null;
   return (
     <div className="small stack" data-testid={testId} style={{ gap: 'var(--s-1)' }}>
-      {base && open.map((o) => <span key={o.booking_number} className="alert alert--warn" data-testid={`${testId}-request`}>
+      {base && /* order: the request already open */ open.map((o) => <span key={o.booking_number} className="alert alert--warn" data-testid={`${testId}-request`}>
         <span>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {when(o.return_at)}. <Link prefetch={false} className="link" href={`${base}/bookings/${o.booking_number}?tab=review`}>Turn that request into the offer</Link> instead of making a second one.</span></span>)}
       {p.licence && <span>Licence on file: {licenceWords(p.licence, true)}</span>}
       {p.address && <span>Home address: {addressWords(p.address)}</span>}

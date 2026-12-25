@@ -2,7 +2,9 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dueCounts, groupDue, showOf, type DueRow } from './due.ts';
+import { gapCounts, gapsOf, type GapRow } from '../car-gaps/model.ts';
+import { isOdometerDoubt } from './skip.ts';
+import { dayGlance, dueCounts, groupDue, needWords, showOf, type DueRow } from './due.ts';
 
 const row = (n: string, kind: 'pickup' | 'return', at: string, late = false): DueRow => ({ booking_number: n, kind, at, vehicle: 'Car', plate: 'ABC', renter: 'R', late, minutes_late: late ? 90 : 0 });
 const dayOf = (iso: string) => iso.slice(0, 10);
@@ -26,4 +28,21 @@ test('an unknown filter shows everything', () => {
   assert.equal(showOf('return'), 'return');
   assert.equal(showOf(undefined), 'all');
   assert.equal(showOf('x'), 'all');
+});
+
+test('REQ-1300: today and tomorrow in one line each: out, back, and how many need something', () => {
+  const list: DueRow[] = [{ ...rows[1]!, needs: ['deposit', 'id'] }, { ...rows[2]!, needs: [] }, { ...rows[3]!, needs: [] }, { ...rows[5]!, needs: [] }, { ...rows[4]!, ended: true }];
+  assert.deepEqual(dayGlance(list, dayOf, '2026-12-04', true), { out: 1, back: 2, need: 2 }, 'a late one counts on today and needs something; an ended booking does not count');
+  assert.deepEqual(dayGlance(list, dayOf, '2026-12-05', false), { out: 1, back: 0, need: 0 });
+  assert.deepEqual(needWords(list[0]!), ['No deposit', 'ID not verified']);
+  assert.deepEqual(needWords({}), []);
+});
+
+test('REQ-1300: the refusal a tick answers, and the cars with something missing', () => {
+  assert.equal(isOdometerDoubt('The odometer reads 369,000 km more than at check-in, in 3 days. Check the number.'), true);
+  assert.equal(isOdometerDoubt('The deposit is not taken'), false);
+  const g: GapRow[] = [{ vehicle_id: '1', name: 'A', plate: null, published: true, gaps: ['value', 'seats'] }, { vehicle_id: '2', name: 'B', plate: 'X', published: false, gaps: ['value'] }];
+  assert.deepEqual(gapCounts(g), [['all', 'All', 2], ['value', 'Value', 2], ['seats', 'Seats', 1]]);
+  assert.deepEqual(gapsOf(g, 'seats').list.map((r) => r.name), ['A']);
+  assert.equal(gapsOf(g, 'nonsense').kind, 'all');
 });

@@ -19,7 +19,7 @@ export const validTime = (t: string | null | undefined): t is string => !!t && /
 
 /** Today's date in Toronto. */
 export function torontoToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 /** Minutes since midnight in Toronto now. */
 export function torontoMinutesNow(now = new Date()): number {

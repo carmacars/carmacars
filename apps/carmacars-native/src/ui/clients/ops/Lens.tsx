@@ -1,6 +1,7 @@
 // Mirrors web/src/features/lens (LensPanel, Player, Heatmaps, WatchLive): Visitors > Lens (REQ-1096) and Watch page (REQ-1097).
 // The overview, the recording list and the heat map's page list are native; the masked page copy, the replay cursor, the heat
 // map and the live view are drawn in a WebView from one small page (web/src/features/lens/webview.ts). Staff only.
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import { View } from 'react-native';
@@ -130,7 +131,7 @@ function Recordings({ days }: { days: number }) {
     <View style={{ gap: space.md }} testID="lens-recordings">
       <Pick label="Show" value={kind} options={[['any', 'Trouble'], ['rage', 'Rage'], ['dead', 'Dead'], ['all', 'All']]} onChange={(k) => { setKind(k); setOpen(null); }} />
       {open ? <Replay view={open} onOpen={pick} onClose={() => setOpen(null)} /> : null}
-      {err ? <Notice tone="bad">{err}</Notice> : !d ? <Busy /> : d.rows.length === 0 ? <Small>No recordings in this period.</Small> : d.rows.map((r) => (
+      {err ? <Notice tone="bad">{err}</Notice> : !d ? <Busy /> : d.rows.length === 0 ? <Small>No recordings in this period.</Small> : newestFirst(d.rows, 'at').map((r) => (
         <Card key={r.view} onPress={() => setOpen(r.view)} testID="lens-rec">
           <Text style={[type.body, { color: color.ink }]}>{pageName(r)}</Text>
           <Small>{r.who}{r.city ? `, ${r.city}` : ''} · {r.channel} · {agoWords(r.at)} · {r.seconds}s · read {r.depth}%</Small>

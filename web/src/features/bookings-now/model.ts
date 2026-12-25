@@ -48,7 +48,7 @@ export function countdown(iso: string, now: number): { text: string; late: boole
   return ms >= 0 ? { text: `in ${span(ms)}`, late: false } : { text: `${span(ms)} late`, late: true };
 }
 
-const dayKey = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+const dayKey = (t: number) => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
 
 /** Toronto: "Today 2:30 pm", "Tomorrow 10 am", "Yesterday 9 am", "Thu Nov 5, 10 am". */
 export function when(iso: string, now: number): string {

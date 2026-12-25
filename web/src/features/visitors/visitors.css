@@ -164,6 +164,8 @@
 .fn-table { border-collapse: collapse; min-width: 100%; font-variant-numeric: tabular-nums; }
 .fn-table th, .fn-table td { padding: 8px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grey-200); }
 .fn-table th:first-child, .fn-table td:first-child { text-align: left; position: sticky; left: 0; background: var(--white); }
+@media (max-width: 30rem) { .vs-active__cell:nth-child(odd):nth-last-child(1 of .vs-active__cell) { grid-column: 1 / -1; } }
+@media (max-width: 47.99rem) { .fn-table th:first-child { white-space: normal; min-width: 8rem; max-width: 9rem; } } /* the step's name never hides the weeks */
 .fn-table .fn-pct { display: block; font-size: 0.8em; color: var(--grey-600); }
 .fn-table .fn-gap { font-size: 0.85em; color: var(--grey-600); }
 /* REQ-162: the 30-day figures above the tabs */

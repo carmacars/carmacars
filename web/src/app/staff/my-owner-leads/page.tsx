@@ -30,7 +30,7 @@ export default async function MyOwnerLeads() {
     <Tiles items={[{ k: 'Leads you found', v: x.totals.leads }, { k: 'Signed', v: x.totals.signed, sub: x.totals.due_later_cents ? `${$(x.totals.due_later_cents)} due after the first insurance invoice` : undefined }, { k: 'Waiting for approval', v: $(x.totals.waiting_cents) },
       { k: 'Earned', v: $(x.totals.earned_cents), sub: `${$(x.totals.paid_cents)} paid` }]} />
     <Card title="Your leads" testId="my-owner-leads">
-      <Table<Row> rows={x.rows} rowKey={(r) => r.id} empty="No leads yet." cols={[
+      <Table<Row> list="my-owner-leads" rows={x.rows} rowKey={(r) => r.id} empty="No leads yet." cols={[
         { key: 'name', label: 'Owner', className: 'wrap', render: (r) => <><b>{r.name}</b><br /><span className="small muted">{[r.phone, r.email].filter(Boolean).join(' · ')}</span></> },
         { key: 'car', label: 'Car', className: 'wrap', render: (r) => [r.car, r.city].filter(Boolean).join(', ') },
         { key: 'created_at', label: 'Added', render: (r) => d(r.created_at) },

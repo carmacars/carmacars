@@ -23,6 +23,7 @@
 .ag-bubble--agent { justify-self: start; background: var(--surface); }
 .ag-chat__form { display: grid; gap: var(--space-2, 8px); }
 .ag-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.ag-act__rec { overflow-wrap: anywhere; justify-self: start; margin: 0; }
 .ag-refs { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.875rem; }
 .rc-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
 .rc-row { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--grey-200); }

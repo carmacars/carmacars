@@ -8,7 +8,7 @@ import { DateInput } from '@/components/DateInput';
 // Two prompts of Admin > Today about owners (migration 0078): the first and last month an owner really paid after their
 // invoices were voided (recorded as paid per car, so the two prepaid months count), and the terms agreed with an owner
 // whose cars still run on the standard grid. Each also has its "Not needed" / "These are correct".
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const dollars = (c: number | string | null | undefined) => (c === null || c === undefined || c === '' ? '' : (Number(c) / 100).toFixed(2));
 const cents = (s: string) => { const t = s.replace(/[$,\s]/g, ''); if (!t) return null; const n = Number(t); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
 const METHODS: Array<[string, string]> = [['e_transfer', 'e-Transfer'], ['cash', 'Cash'], ['cheque', 'Cheque'], ['bank_transfer', 'Bank transfer'], ['other', 'Other']];
@@ -77,7 +77,7 @@ export function FirstLastPaid({ p }: { p: Prompt }) {
             <label className="check"><input type="radio" name={`${idp}-mode`} checked={mode === 'total'} onChange={() => setMode('total')} data-testid={`${tid}-total-mode`} /> <span>One total for several cars (split evenly)</span></label>
           </fieldset>
           {mode === 'car' ? (
-            <div className="adm-fields">{cars.map((c) => (
+            <div className="adm-fields">{/* cars: one owner's cars */ cars.map((c) => (
               <div key={c.vehicle_id} className="field adm-field"><label className="label" htmlFor={`${idp}-${c.vehicle_id}`}>{c.name} ($)</label>
                 <input className="input" id={`${idp}-${c.vehicle_id}`} inputMode="decimal" value={amt[c.vehicle_id] ?? ''} onChange={(e) => setAmt((s) => ({ ...s, [c.vehicle_id]: e.target.value }))}
                   aria-describedby={`${idp}-${c.vehicle_id}-h`} />
@@ -88,7 +88,7 @@ export function FirstLastPaid({ p }: { p: Prompt }) {
               <div className="field"><label className="label" htmlFor={`${idp}-total`}>Total paid ($)</label>
                 <input className="input" id={`${idp}-total`} inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} data-testid={`${tid}-total`} /></div>
               <fieldset className="gd-cars"><legend className="pt-kicker">For these cars</legend>
-                {cars.map((c) => <label key={c.vehicle_id} className="check"><input type="checkbox" checked={ticked.includes(c.vehicle_id)}
+                {/* cars: one owner's cars */ cars.map((c) => <label key={c.vehicle_id} className="check"><input type="checkbox" checked={ticked.includes(c.vehicle_id)}
                   onChange={(e) => setTicked((s) => (e.target.checked ? [...s, c.vehicle_id] : s.filter((x) => x !== c.vehicle_id)))} /> <span>{c.name}</span></label>)}</fieldset>
             </div>
           )}
@@ -179,7 +179,7 @@ export function TermsAgreed({ p }: { p: Prompt }) {
         <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <p className="small">Filled in from the standard grid. Type what you agreed, to the cent. These become the owner&apos;s terms and every car&apos;s, unless a car has its own below.</p>
           <TermInputs f={f} set={setF} idp={`${idp}-o`} req />
-          {cars.map((c) => (
+          {/* cars: one owner's cars */ cars.map((c) => (
             <details key={c.vehicle_id} className="gd-driver" open={!!own[c.vehicle_id]}>
               <summary className="small" onClick={(e) => { e.preventDefault(); setOwn((s) => { const n = { ...s }; if (n[c.vehicle_id]) delete n[c.vehicle_id]; else n[c.vehicle_id] = { ...EMPTY }; return n; }); }}>
                 {own[c.vehicle_id] ? 'Same as above for' : 'Different terms for'} {c.name}{c.signed ? ' (schedule signed: an updated schedule goes to the owner to sign)' : ''}</summary>

@@ -107,3 +107,10 @@ test('Release 24b: the licence comes first, and the essentials show what is done
   assert.deepEqual(out.essentials?.map((e) => `${e.key}:${e.done}`), ['licence:true', 'agreement:true', 'deposit:true', 'checkout_photos:true', 'checkin:false']);
   assert.equal(nextStep(x({ status: 'closed' })).essentials, undefined);
 });
+
+test('REQ-1297: a confirmed booking whose agreement was never made is not "signed"', () => {
+  const s = nextStep(x({ status: 'confirmed', awaitingSignature: false, agreementDone: false }));
+  assert.equal(s.step, 'sign');
+  assert.equal(s.essentials?.find((e) => e.key === 'agreement')?.done, false);
+  assert.equal(nextStep(x({ status: 'confirmed', awaitingSignature: false, agreementDone: true })).essentials?.find((e) => e.key === 'agreement')?.done, true);
+});

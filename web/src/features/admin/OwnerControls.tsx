@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { door } from '@/server/door';
 import { Act } from './Act';
 import { $, Card, t } from './ui';
@@ -54,7 +55,7 @@ export async function OwnerVisibilityPanel({ userId, booking, refresh, aal, va }
       </div>}
       {v.on_statement && <p className="small muted">On the approved statement {v.on_statement}: the owner sees it.</p>}
       {v.log.length > 0 && <details><summary className="link small">History ({v.log.length})</summary>
-        <ul className="adm-list small" data-testid="owner-visibility-log">{v.log.map((g, i) => <li key={i}>{t(g.at)}: {VIS_WORD[g.to] ?? g.to}{HOW[g.how] ?? ''}{g.by ? ` by ${g.by}` : ''}{g.reason ? `: ${g.reason}` : ''}</li>)}</ul></details>}
+        <ul className="adm-list small" data-testid="owner-visibility-log">{newestFirst(v.log, 'at').map((g, i) => <li key={i}>{t(g.at)}: {VIS_WORD[g.to] ?? g.to}{HOW[g.how] ?? ''}{g.by ? ` by ${g.by}` : ''}{g.reason ? `: ${g.reason}` : ''}</li>)}</ul></details>}
     </Card>
   );
 }
@@ -69,7 +70,7 @@ export async function OwnerDeductionsPanel({ userId, booking, refresh, aal, va }
       aside={<span className="small muted">{d.partner ? 'Partner commission' : 'Revenue Share'} in the car&apos;s terms: {pct(d.terms_bps)}</span>}>
       {d.flat && <p className="small" data-testid="owner-flat">This car&apos;s owner is paid a flat monthly payment ({$(d.flat.monthly_cents)} a month): CarmaCars keeps this rental.</p>}
       <p className="small muted">Every deduction is itemized on the owner&apos;s statement and in their portal with its reason, and kept in the booking history. An expense comes off before Owner Revenue; the {d.partner ? 'commission' : 'Revenue Share'} applies to what is left.</p>
-      {live.length ? <ul className="adm-list" data-testid="owner-expenses">{live.map((e) => (
+      {live.length ? <ul className="adm-list" data-testid="owner-expenses">{newestFirst(live, 'at').map((e) => (
         <li key={e.id}><b>{EXPENSE_CATEGORIES.find(([k]) => k === e.category)?.[1] ?? e.category} {$(e.amount_cents)}</b><span className="adm-sub">{e.reason}{e.receipt_ref ? ` · receipt ${e.receipt_ref}` : ''}{e.by ? ` · ${e.by}` : ''}, {t(e.at)}{d.flat ? (e.charge_to_owner ? ' · charged to the owner' : ' · CarmaCars bears it') : ''}</span>
           {d.flat && d.may_charge && !d.on_statement && <Act ops action="booking_owner_expense_charge" payload={{ id: e.id, charge: !e.charge_to_owner }} label={e.charge_to_owner ? 'Do not charge the owner' : 'Charge to the owner'} variant="quiet" testId="owner-expense-charge" refresh={refresh} done="Saved." />}
           {editable && <Act ops action="booking_owner_expense_void" payload={{ id: e.id }} label="Remove" variant="quiet" refresh={refresh} done="Removed." fields={[{ name: 'reason', label: 'Why it is removed', type: 'text', required: true }]} />}</li>))}</ul>

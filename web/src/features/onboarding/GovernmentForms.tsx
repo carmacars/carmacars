@@ -33,7 +33,7 @@ export function GovernmentForms({ data, viewer, refresh, title = 'Government for
       <h2 className="d4" id="gov-forms-h">{title}</h2>
       <p className="small muted">The ServiceOntario registration forms each car needs, filled in by themselves from {viewer === 'owner' ? 'your' : 'the owner\'s'} application and the car as soon as the terms are approved, and again whenever a value changes. {viewer === 'owner' ? 'Sign each one on screen, then print them and sign them in ink at the registry; the fees are paid to ServiceOntario directly.' : 'The owner signs each one on screen (the signature is kept beside the form, never on it) and then in ink at the registry; the fees are paid to ServiceOntario directly.'}</p>
       {cars.length === 0 && <p className="small muted">No car yet.</p>}
-      {cars.map((c) => (
+      {/* order: the cars of one owner */ /* cars: one owner's cars */ cars.map((c) => (
         <div key={c.vehicle_id} className="stack" data-testid="government-forms-car" data-vehicle={c.vehicle_id}>
           {!only && <h3 className="d5">{c.name}{c.plate ? <span className="small muted"> {c.plate}</span> : null}</h3>}
           {c.turo_only ? <p className="small muted">Turo-Only: no registry form is needed.</p>
@@ -43,7 +43,7 @@ export function GovernmentForms({ data, viewer, refresh, title = 'Government for
               <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label={`Government forms of the ${c.name}`}>
                 <table className="adm-table adm-table--dense adm-table--cards ob-forms" role="table">
                   <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Form</th><th role="columnheader" scope="col">Status</th><th role="columnheader" scope="col">Signature</th><th role="columnheader" scope="col">Made</th><th role="columnheader" scope="col"><span className="vh">Download</span></th></tr></thead>
-                  <tbody role="rowgroup">{c.needed.map((code) => {
+                  <tbody role="rowgroup">{/* order: the forms needed, a fixed order */ c.needed.map((code) => {
                     const f = c.forms.find((x) => x.form_code === code);
                     return (
                       <tr key={code} role="row" data-testid="government-form" data-code={code}>

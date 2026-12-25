@@ -28,6 +28,7 @@ import { MESSAGES_H } from './areas/messages';
 import { OWNER_ACCOUNT_H } from './areas/owner-account';
 import { INVESTOR_H } from './areas/investor';
 import { PREVIEW_H } from './areas/preview';
+import { KIOSK_H } from './areas/kiosk';
 import { passkeyAdd, passkeyList, passkeyOptions, passkeyRemove, passkeySignIn, relyingParty } from './passkeys';
 
 // The handlers of the mobile API (release 48; the table is src/features/mobile-api/contract.ts). Each one is a thin call
@@ -474,10 +475,14 @@ export const HANDLERS: Handlers = {
   // ---------------------------------------------------------------- sales (src/server/actions/sales-leads.ts, /api/staff/phone)
   'sales.leads': async (c) => {
     const s = await staff(c, 'sales');
-    const { listQuery } = await import('@/features/sales-leads/model');
-    const q = listQuery(Object.fromEntries(c.query) as Record<string, string | undefined>);
-    const [leads, dashboard] = await Promise.all([s.read('sales_leads', q), s.roles.admin ? null : s.read('sales_dashboard').catch(() => null)]);
-    return ok({ leads, dashboard });
+    const { listQuery, LEAD_SORTS } = await import('@/features/sales-leads/model');
+    const { leadsWithCars } = await import('@/server/lead-cars');
+    const sp = Object.fromEntries(c.query) as Record<string, string | undefined>;
+    const { listSort } = await import('@/server/list-sorts');
+    const q = { ...listQuery(sp), sort: await listSort(c.query.get('sort') ?? undefined, 'leads', LEAD_SORTS) };
+    const { liveTokens } = await import('@/server/live');
+    const [leads, dashboard, live] = await Promise.all([leadsWithCars((p) => s.read('sales_leads', p) as Promise<import('@/features/sales-leads/model').LeadList>, s.u.id, q, sp), s.roles.admin ? null : s.read('sales_dashboard').catch(() => null), liveTokens(s.u.id, ['leads'])]);
+    return ok({ leads, dashboard, live: live.leads ?? null });
   },
   'sales.lead': async (c) => {
     const s = await staff(c, 'sales');
@@ -534,5 +539,6 @@ export const HANDLERS: Handlers = {
   ...MESSAGES_H,
   ...OWNER_ACCOUNT_H,
   ...INVESTOR_H,
-  ...PREVIEW_H
+  ...PREVIEW_H,
+  ...KIOSK_H
 };
