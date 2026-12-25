@@ -1644,6 +1644,7 @@
      "Owners are reminded of their next step by themselves after 2, 5 and 10 days.",
      "You get an owner To do only when we are late, or when the owner did not act after every reminder.",
      "An assistant connected with an Admin key can find an owner's waiting application by itself and approve it when you say so.",
+     "An override to approve leaves your To do by itself when the pickup or return was recorded another way.",
      "The website approves clear Ontario licences. Field staff only compare the face.",
      "A prepared deposit release or payout leaves your To do by itself once the money has moved.",
      "To do shows only what needs an Admin. Website faults are under Staff tasks, Website (Claude).",

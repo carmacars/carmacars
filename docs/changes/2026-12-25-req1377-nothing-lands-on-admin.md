@@ -10,6 +10,7 @@ A booking that is accepted and not paid gets its handover job a day before the p
 `admin/requests-offers-and-bookings`: the licence reader is on, and who calls about a licence that cannot be used. `field/my-jobs`: a handover that is not paid yet.
 
 ## For Admin
+- An override to approve leaves your To do by itself when the pickup or return was recorded another way.
 - The website approves clear Ontario licences. Field staff only compare the face.
 - A prepared deposit release or payout leaves your To do by itself once the money has moved.
 - To do shows only what needs an Admin. Website faults are under Staff tasks, Website (Claude).
