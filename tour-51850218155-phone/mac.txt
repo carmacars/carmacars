@@ -102,3 +102,55 @@ PID    COMMAND         %CPU MEM
 402    Siri AI         0.0  52M 
 7909   MobileCal       0.0  45M 
 2112   PosterBoard     0.0  36M 
+Fri Dec 25 22:34:10 UTC 2026
+22:34  up 39 mins, 1 user, load averages: 65.03 93.88 144.69
+Load Avg: 65.03, 93.88, 144.69 
+CPU usage: 60.56% user, 39.43% sys, 0.0% idle 
+SharedLibs: 206M resident, 52M data, 48M linkedit.
+MemRegions: 98089 total, 1179M resident, 203M private, 564M shared.
+PhysMem: 6947M used (2067M wired, 2023M compressor), 210M unused.
+VM: 404T vsize, 57G framework vsize, 120(0) swapins, 256(0) swapouts.
+Networks: packets: 5246335/6951M in, 303368/75M out.
+Disks: 1470223/108G read, 364548/22G written.
+
+PID    COMMAND         %CPU MEM 
+75458  CarmaCars       0.0  351M
+22795  Gestures-Runner 0.0  180M
+1872   SimRenderServer 0.0  155M
+1875   SimMetalHost    0.0  119M
+1989   SpringBoard     0.0  97M 
+22248  xcodebuild      0.0  92M 
+1077   Runner.Worker   0.0  91M 
+1062   Runner.Listener 0.0  83M 
+166    WindowServer    0.0  57M 
+235    syspolicyd      0.0  53M 
+402    Siri AI         0.0  52M 
+2018   backboardd      0.0  51M 
+1877   SimMetalHost    0.0  50M 
+7909   MobileCal       0.0  45M 
+Fri Dec 25 22:37:01 UTC 2026
+22:37  up 42 mins, 1 user, load averages: 116.55 106.27 140.90
+Load Avg: 110.74, 105.24, 140.33 
+CPU usage: 44.89% user, 55.10% sys, 0.0% idle 
+SharedLibs: 119M resident, 27M data, 43M linkedit.
+MemRegions: 95353 total, 667M resident, 104M private, 813M shared.
+PhysMem: 7047M used (2022M wired, 2023M compressor), 110M unused.
+VM: 403T vsize, 57G framework vsize, 120(0) swapins, 256(0) swapouts.
+Networks: packets: 6293214/8358M in, 332964/81M out.
+Disks: 1548492/114G read, 373744/25G written.
+
+PID    COMMAND         %CPU MEM 
+98712  CarmaCars       0.0  173M
+1872   SimRenderServer 0.0  129M
+88759  git             0.0  122M
+1875   SimMetalHost    0.0  119M
+1989   SpringBoard     0.0  100M
+1077   Runner.Worker   0.0  92M 
+1062   Runner.Listener 0.0  84M 
+166    WindowServer    0.0  58M 
+1877   SimMetalHost    0.0  53M 
+235    syspolicyd      0.0  53M 
+402    Siri AI         0.0  52M 
+7909   MobileCal       0.0  47M 
+2018   backboardd      0.0  37M 
+2112   PosterBoard     0.0  36M 
