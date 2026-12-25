@@ -150,11 +150,9 @@ jobs:
   # keystore and no secret: Expo's generated release build is signed with the debug key, which Android accepts for a sideload.
   # Firebase alerts are included only when FIREBASE_ANDROID_JSON_B64 is set. The APK is the run's artifact (14 days).
   android-test:
-    if: inputs.platform == 'android-test'
+    if: inputs.platform == 'android-test' && inputs.apps_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    permissions:
-      contents: write   # the Google Play pictures go to the app-shots branch
     defaults:
       run:
         working-directory: apps/carmacars-native
@@ -194,6 +192,34 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/carmacars-test-${{ inputs.version }}-${{ github.run_number }}.apk"
           rm -f google-services.json
           echo "APK_PATH=$RUNNER_TEMP/apk/carmacars-test-${{ inputs.version }}-${{ github.run_number }}.apk" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carmacars-test-apk-${{ inputs.version }}-${{ github.run_number }}
+          path: ${{ env.APK_PATH }}
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with: { name: android-test-apk, path: "${{ env.APK_PATH }}", retention-days: 1 }
+      - run: echo "::notice title=android-test::the APK is in this run's Artifacts (carmacars-test-apk). Unzip it, copy the .apk to the phone and open it (docs/apps/native-publish.md, Android test build)"
+
+  # on a machine of its own: beside the build the emulator closed by itself. apps_run = that run's APK again, no new build
+  android-shots:
+    needs: android-test
+    if: inputs.platform == 'android-test' && !cancelled() && (needs.android-test.result == 'success' || inputs.apps_run != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write   # the Google Play pictures go to the app-shots branch
+      actions: read     # the APK of an earlier run
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: android-test-apk, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
       # REQ-326: the APK on the Android emulator (no paid phone-testing tool): each public screen opens and the app never crashes
       - name: Emulator acceleration
         run: |
@@ -211,7 +237,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           working-directory: apps/carmacars-native
-          script: bash scripts/emulator-smoke.sh "$APK_PATH" "$RUNNER_TEMP/emulator" && bash scripts/android-shots.sh
+          script: bash scripts/emulator-smoke.sh build/*.apk "$RUNNER_TEMP/emulator" && bash scripts/android-shots.sh
       - name: Pictures to the app-shots branch (the Google Play pictures)
         if: ${{ !cancelled() }}
         env:
@@ -233,13 +259,9 @@ jobs:
           path: ${{ runner.temp }}/emulator
           retention-days: 7
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        with:
-          name: carmacars-test-apk-${{ inputs.version }}-${{ github.run_number }}
-          path: ${{ env.APK_PATH }}
-          retention-days: 14
-          if-no-files-found: error
-      - run: echo "::notice title=android-test::the APK is in this run's Artifacts (carmacars-test-apk). Unzip it, copy the .apk to the phone and open it (docs/apps/native-publish.md, Android test build)"
+      - name: Why the emulator closed
+        if: failure()
+        run: free -m; sudo dmesg | grep -i "killed\|segfault\|oom" | tail -20 || true
 
   ios:
     if: inputs.platform == 'both' || inputs.platform == 'ios'
