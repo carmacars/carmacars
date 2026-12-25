@@ -97,10 +97,24 @@ select test.eq('preview: nothing kept (return, total, no edit recorded, no rente
      from bookings b, hz_pv where b.id = test.id('booking:CC-HZ2')), 'true/true/0/0');
 select test.throws('preview: a refusal is the edit''s own refusal (a renter may not)',
   $q$ select public.door(test.id('hz_r'), null, 'ops_read', 'booking_edit_preview', jsonb_build_object('booking', 'CC-HZ2', 'changes', jsonb_build_object('notes', 'x'))) $q$);
+-- REQ-1397 (7753): a pay link for exactly the added days, paid before they are saved, pays them; another amount stays apart
+create or replace function test.hz_ahead(p_cents bigint) returns void language plpgsql as $$
+declare v uuid;
+begin
+  insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
+  select id, renter_id, 'post_rental', 'charge', 'card', p_cents, 'succeeded', now() from bookings where id = test.id('booking:CC-HZ2') returning id into v;
+  insert into payment_requests (booking_id, kind, covers, amount_cents, status, token_sha256, payment_id, reason, channel, created_by, expires_at)
+  values (test.id('booking:CC-HZ2'), 'charge', 'later', p_cents, 'paid', encode(sha256(convert_to('hz' || p_cents, 'UTF8')), 'hex'), v, 'Extension', 'link', test.id('hz_admin'), now() + interval '3 days');
+end $$;
+select test.hz_ahead(1234);
+select test.hz_ahead((select (v -> 'result' ->> 'open_cents')::bigint from hz_pv));
 select public.door(test.id('hz_admin'), null, 'ops_do', 'booking_staff_edit', jsonb_build_object('booking', 'CC-HZ2', 'changes', jsonb_build_object('return_at',
   (select return_at + interval '4 days' from bookings where booking_number = 'CC-HZ2'))));
 select test.eq('staff Edit: 4 days more cost the all-in 4 days again (the total doubles)',
   (select total_due_at_booking_cents from bookings where id = test.id('booking:CC-HZ2')), (select 2 * t from hz2));
+select test.eq('paid ahead: the exact link pays the added days (nothing open), the other payment stays apart',
+  app.booking_part_open(test.id('booking:CC-HZ2'), 'balance') || '/' || app.booking_amount_owed(test.id('booking:CC-HZ2')) || '/'
+    || (select count(*) from payments where booking_id = test.id('booking:CC-HZ2') and purpose = 'post_rental'), '0/0/1');
 select test.eq('staff Edit: the per-trip Protection Plan stays as booked (the price a day carries it)',
   (select sum(amount_cents) from booking_line_items where booking_id = test.id('booking:CC-HZ2') and charge_type = 'coverage_sold' and voided_at is null), 6000::bigint);
 

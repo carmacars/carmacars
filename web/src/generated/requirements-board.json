@@ -11756,7 +11756,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 01:20 UTC (Abbas, with the renter at the car)",
   "done_when": "live, a confirmed booking with a saved card gets its hold on the pickup day with nobody pressing a button, and a deposit link of a renter with a saved card shows that card.",
-  "reason": "migrations/7435_req1293_deposit_hold_retry.sql, migrations/7739_req1293_deposit_amount_for_the_card.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx. Dec 24: Left: one renter with a saved card opens a deposit l...",
+  "reason": "migrations/7435_req1293_deposit_hold_retry.sql, migrations/7739_req1293_deposit_amount_for_the_card.sql, migrations/7747_req1293_deposit_amount_on_the_renter_pages.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayL...",
   "test": "supabase/tests/99_deposit_pickup_day.sql, web/tests/e2e/offers-and-rentals.spec.ts"
  },
  {
@@ -12910,6 +12910,16 @@
   "test": "supabase/tests/46_owner_terms_invoices.sql (7757 block); web/src/features/api-access/tools.test.ts"
  },
  {
+  "id": "REQ-1397",
+  "title": "A pay link paid before an extension is saved pays the added days (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 21:20 UTC (Abbas; found Dec 25 when a renter paid for a week more and the booking then showed the same amount as owed)",
+  "done_when": "on the live site no running rental shows an open balance equal to a link its renter has paid.",
+  "reason": "migrations/7753_req1397_paid_ahead_counts.sql",
+  "test": "supabase/tests/99_r35h_extension_all_in.sql (7753 block)"
+ },
+ {
   "id": "REQ-1396",
   "title": "A renter due today gets an answer to every message, and list_comms shows portal messages (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -12956,8 +12966,8 @@
   "status": "in progress",
   "asked": "Dec 7 2026 07:49 UTC (Abbas; the gap was found Dec 25 while the live photos were covered by hand)",
   "done_when": "on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.",
-  "reason": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; migrations/7722_req1393_plates_on_our_server.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)",
-  "test": "web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block)"
+  "reason": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; migrations/7722_req1393_plates_on_our_server.sql; migrations/7756_req1393_plate_checks_get_a_turn.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left...",
+  "test": "web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block; a full queue of studio steps)"
  },
  {
   "id": "REQ-1370",
@@ -12966,7 +12976,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 00:39 UTC (Abbas)",
   "done_when": "every photo upload on the website, the app and the Almash brands takes several files where more than one makes sense, and the next step never waits for an upload.",
-  "reason": "web/src/features/uploads (outbox), migrations/7634_req1370_photos_in_one_go.sql",
+  "reason": "web/src/features/uploads (outbox), migrations/7634_req1370_photos_in_one_go.sql, migrations/7754_req1370_photo_and_answers_at_once.sql (a photo and the answers that arrive together never refuse each other)",
   "test": "web/src/features/uploads/formats.test.ts"
  },
  {

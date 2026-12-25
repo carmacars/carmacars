@@ -1,5 +1,5 @@
 -- 99: migration 2530: the licence plate on every listing photo is checked by itself. A processed public photo whose plate
--- is not checked is queued (plate_auto, the lowest priority); the worker's answer covers it, marks it "No plate visible" or
+-- is not checked is queued (plate_auto); the worker's answer covers it, marks it "No plate visible" or
 -- leaves it for a person, only while the photo is still the file it saw; a person undoes it in one click; "Cover the
 -- plate" saves the CARMA plate. REQ-1029 (6550): a photo sorted again gives up after 5 deferrals. Fixtures start with "rpa";
 -- addresses example.test.
@@ -41,9 +41,17 @@ select test.eq('the job knows the file, the smaller size to show the model, the 
 select test.eq('an inside shot is queued as one', (test.rpa_job((select dash from rpap))).input #>> '{plate,inside}', 'true');
 select test.ok('a shot never published (the odometer) is not', (test.rpa_job((select odo from rpap))).id is null);
 select test.eq('queuing again adds nothing (one open job a photo)', app.plate_auto_queue(null, test.id('vehicle:rpa_car')), 0);
--- 5370 moved the claim body to worker_claim_listing_jobs_pre5370 (the wrapper only stamps the claim)
-select test.ok('the check comes after every other step',
-  (select position('when ''plate_auto'' then 4' in prosrc) > 0 from pg_proc where oid = 'app.worker_claim_listing_jobs_pre5370(text, integer, timestamptz)'::regprocedure));
+-- 7756 (REQ-1393): the claim of production (4) with more studio steps due than a run takes, all of them due for longer: live, no
+-- plate check was ever handed out
+begin;
+insert into listing_jobs (intake_id, vehicle_id, vehicle_photo_id, kind, status, max_attempts, next_attempt_at)
+select (select i from rpai), test.id('vehicle:rpa_car'), test.rpa_up('other'), 'photo_r45', 'queued', 3, now() - interval '2 days' from generate_series(1, 20);
+update listing_jobs set next_attempt_at = now() + interval '1 hour' where status = 'queued' and kind <> 'photo_r45' and vehicle_photo_id is distinct from (select fl from rpap);
+update listing_jobs set next_attempt_at = now() where id = (test.rpa_job((select fl from rpap))).id;
+select concat_ws('/', count(*), bool_or(e ->> 'id' = (test.rpa_job((select fl from rpap))).id::text), count(*) filter (where e ->> 'kind' = 'photo_r45') >= 2) as rpa_turn
+  from jsonb_array_elements(public.server_listing_claim('rpa', 4) -> 'jobs') e \gset
+rollback;
+select test.eq('a full queue of studio steps: the plate check gets its turn, the studio keeps its half', :'rpa_turn', '4/t/t');
 select test.ok('the review says the check runs and how many photos wait for it',
   (select (r ->> 'auto')::boolean and (r ->> 'auto_waiting')::integer >= 3 from (select app.listing_plates(test.id('rpa_admin'), test.id('vehicle:rpa_car')) r) x));
 

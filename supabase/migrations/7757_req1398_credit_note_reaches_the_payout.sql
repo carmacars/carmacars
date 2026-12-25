@@ -41,11 +41,10 @@ begin
       select v.id into v_vehicle from vehicles v where v.owner_id = new.owner_id
        order by (v.retired_at is null) desc, v.enrollment_date nulls last, v.created_seq limit 1;
     end if;
-    -- the owners a monthly run builds a statement for (app.job_statements_cutoff)
+    -- the owners a monthly run builds a statement for (app.job_statements_cutoff); one who has left may already have the last one
     if v_vehicle is null or not exists (
-         select 1 from owners o where o.id = new.owner_id and o.status in ('lead', 'active', 'in_default', 'exited')
-            and exists (select 1 from vehicles v where v.owner_id = o.id and v.enrollment_date is not null)
-            and not (o.status = 'exited' and exists (select 1 from owner_statements s where s.owner_id = o.id and s.is_final and s.status in ('approved', 'paid')))) then
+         select 1 from owners o where o.id = new.owner_id and o.status in ('lead', 'active', 'in_default')
+            and exists (select 1 from vehicles v where v.owner_id = o.id and v.enrollment_date is not null)) then
       perform app.raise_task(p_type => 'owner_credit_by_hand', p_queue => 'admin', p_owner => new.owner_id,
         p_title => format('Pay credit note %s by hand: %s', new.invoice_number, app.fmt_money(-new.total_cents)),
         p_detail => 'This owner gets no more monthly statements, so no payout will carry the credit. Send it, then finish this To do.',
@@ -61,6 +60,9 @@ begin
     select * into c from owner_credits where credit_note_id = new.id for update;
     if c.status = 'credited' then
       raise exception 'Credit note % was already paid out on a statement', new.invoice_number using errcode = '23514';
+    end if;
+    if exists (select 1 from tasks where dedupe_key = 'owner_credit_by_hand:' || new.id and status = 'done') then
+      raise exception 'Credit note % was already paid by hand', new.invoice_number using errcode = '23514';
     end if;
     update tasks set status = 'cancelled', completed_at = now(), completion_note = 'The credit note was voided' where dedupe_key = 'owner_credit_by_hand:' || new.id and status not in ('done', 'cancelled');
     if c.id is null then return null; end if;

@@ -65,7 +65,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const { current, upcoming, past, nearest } = group(list);
   const raw = nearest ? await findBooking(user, nearest.booking_number) : null;
   // REQ-1314: a payment plan asks only for what is due by now
-  const plan = raw && raw.booking_type !== 'owner' && ['confirmed', 'on_rent', 'returned'].includes(raw.status) ? (await afterTrip(user, raw.id))?.plan ?? null : null;
+  const trip = raw && raw.booking_type !== 'owner' && ['confirmed', 'on_rent', 'returned'].includes(raw.status) ? await afterTrip(user, raw.id) : null;
+  const plan = trip?.plan ?? null;
   const full = raw ? onPlan(raw, plan) : null;
   const step = full ? await renterStep(full, user.id) : null;
   // what is still owing on the nearest trip after a change or a charge (tolls, damage, a late return: 0132), with Pay
@@ -121,7 +122,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           {full && checkin?.on && <CheckinCard s={checkin} number={full.booking_number} />}
           {/* r33: every other trip still to sign or pay, one card each (the nearest one's is the card above) */}
           {others.map((b) => <SignPayCard key={`sp-${b.id}`} quiet b={b} testId={`sign-pay-${b.booking_number}`} label={`${carTitle(b)}, ${b.booking_number}`} />)}
-          {full && <TripHero b={full} photo={photo(full)} titleAs="h2" settings={settings} href={bookingPath(full.booking_number)} />}
+          {full && <TripHero b={full} photo={photo(full)} titleAs="h2" settings={settings} href={bookingPath(full.booking_number)} deposit={trip ? depositView(trip.deposit, full.status) : undefined} />}
           {others.length > 0 && (
             <section className="stack" aria-labelledby="pt-more-trips">
               <h2 className="pu-section-title" id="pt-more-trips">{current.length + upcoming.length > 1 && current.some((b) => b.id !== nearest?.id) ? 'Current and upcoming' : 'Upcoming'}</h2>
