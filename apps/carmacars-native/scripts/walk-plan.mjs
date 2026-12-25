@@ -50,8 +50,8 @@ async function walk(browser, who) {
   await quiet(2500);
   const go = async (to) => { await page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, to); await quiet(900); };
   const tabs = () => page.evaluate(() => [...document.querySelectorAll('[role=tablist] a[href], a[role=tab][href]')].map((a) => a.getAttribute('href')).filter((h) => h !== '/'));
-  const start = PEOPLE[who].start; const pressed = new Map(); const seen = new Set(); const screens = [];
-  const queue = [...(who === 'public' ? ['/', '/more', '/cars', '/saved'] : ['/more', `/s?path=${encodeURIComponent(start)}`]), ...(await tabs()), ...(await ownScreens(who)).map((p) => p.replace(/^app:/, '')), '/chat'];
+  const pressed = new Map(); const seen = new Set(); const screens = [];
+  const queue = [...(who === 'public' ? ['/', '/more', '/cars', '/saved'] : ['/more']), ...(await tabs()), ...(await ownScreens(who)).map((p) => p.replace(/^app:/, '')), '/chat'];
   // the same page with another id or filter is one kind of page; the portal's own pages, not the public site again
   const mine = (h) => (who === 'public' ? !/^\/(s\?path=%2F(admin|staff|owner|investor|account)|owner|investor|account|trip|field|sales|settings)/.test(h) : !/^\/(info|p|deal|car|book)\//.test(h)) && !/sign-?in|sign-?out|logout|auth\//.test(h);
   // a website page inside the app is its own page, and so is each tab of a page
