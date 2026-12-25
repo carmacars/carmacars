@@ -19,3 +19,16 @@ renter: signed in
 13:43:49 renter 7/12 /account/profile
 13:44:28 renter 8/12 /account/rewards
 13:44:44 renter 9/12 /trip/S-00001/pay
+13:44:57 renter 10/12 /trip/S-00001/sign
+13:45:11 renter 11/12 /trip/S-00001/check-in
+13:45:24 renter 12/12 /account/documents
+admin: signed in
+13:45:57 admin 1/12 /more
+13:46:32 admin 2/12 /todo
+13:46:46 admin 3/12 /s?path=%2Fadmin%2Fmessages
+13:47:13 admin 4/12 /s?path=%2Fadmin%2Fsettings
+13:47:43 admin 5/12 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+13:47:56 admin 6/12 /bookings
+13:48:11 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
+13:48:44 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+13:49:15 admin 9/12 /fleet
