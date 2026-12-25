@@ -4,7 +4,7 @@ import { carChosen, carPasses, readCarChoice, type CarFacts } from '@/features/c
 import { fitWords, readWords, wordFacts, wordsRef } from '@/features/car-picker/typed';
 import type { LeadList } from '@/features/sales-leads/model';
 
-/** One lead of the whole list (app.lead_cars, 7663): the car it holds, or the words that may name one. */
+/** One lead of the whole list (app.lead_cars, 7666): the car it holds, or the words that may name one. */
 interface LeadCar { id: string; source: string; own: boolean; car: string | null; text: string }
 
 /** REQ-1356: the Sales lead list with the one car filter over every lead of the list, not only this page of 50. Each lead gets
