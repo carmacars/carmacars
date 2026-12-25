@@ -1,0 +1,43 @@
+{
+ "kind": "phone",
+ "checks": 70,
+ "failed": [
+  "typing-renter-1-upright: the box stands above the keyboard",
+  "typing-renter-2-upright: the box stands above the keyboard",
+  "typing-renter-3-upright: the box stands above the keyboard"
+ ],
+ "crashes": [],
+ "not_reached": [],
+ "not_in_the_answers": [
+  "GET /site-plates/home-hero-tall.svg",
+  "GET /site-plates/home-delivery-tall.svg",
+  "GET /site-plates/home-owner-tall.svg",
+  "GET /api/m/v1/config",
+  "GET /sample-photos/studio/fastback/blue/side/570S.svg",
+  "GET /sample-photos/studio/fastback/orange/side/720S.svg",
+  "GET /sample-photos/studio/suv/white/side/URUS.svg",
+  "GET /sample-photos/studio/fastback/grey/side/911.svg",
+  "GET /sample-photos/studio/fastback/grey/side/HURACAN.svg",
+  "GET /sample-photos/studio/suv/green/side/URUS.svg",
+  "GET /sample-photos/studio/suv/black/side/URUS.svg",
+  "GET /sample-photos/studio/fastback/grey/side/R8.svg",
+  "GET /sample-photos/studio/suv/grey/side/URUS.svg",
+  "GET /sample-photos/studio/suv/grey/side/CULLINAN.svg",
+  "GET /sample-photos/studio/sedan/grey/side/PHANTOM.svg",
+  "GET /sample-photos/studio/sedan/grey/side/A-CLASS.svg",
+  "GET /sample-photos/studio/suv/grey/side/GLB.svg",
+  "GET /sample-photos/studio/roadster/grey/side/MUSTANG.svg",
+  "GET /sample-photos/studio/sedan/grey/side/C-CLASS.svg",
+  "GET /sample-photos/studio/roadster/grey/side/C-CLASS.svg",
+  "GET /sample-photos/studio/fastback/grey/side/Q60.svg",
+  "GET /sample-photos/studio/sedan/grey/side/5%20SERIES.svg",
+  "GET /sample-photos/studio/sedan/black/side/C-CLASS.svg",
+  "GET /sample-photos/studio/roadster/grey/side/A5.svg",
+  "GET /sample-photos/studio/sedan/grey/side/3%20SERIES.svg",
+  "GET /sample-photos/studio/suv/white/side/RANGE%20ROVER%20VELAR.svg",
+  "GET /sample-photos/studio/suv/grey/side/X5.svg",
+  "GET /sample-photos/studio/fastback/grey/side/4%20SERIES.svg",
+  "GET /sample-photos/studio/suv/grey/side/GLC.svg",
+  "GET /sample-photos/studio/sedan/grey/side/S5.svg"
+ ]
+}

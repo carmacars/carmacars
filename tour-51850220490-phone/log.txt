@@ -27,3 +27,10 @@ renter: signed in
 22:09:46 renter-text 3/5 /chat
 22:09:49 renter-text 4/5 /trip/S-00001
 22:09:52 renter-text 5/5 /cars
+renter: signed in
+22:10:31 renter-dark 1/5 /trips
+22:10:33 renter-dark 2/5 /trip/S-00001/chat
+22:10:36 renter-dark 3/5 /chat
+22:10:39 renter-dark 4/5 /trip/S-00001
+22:10:41 renter-dark 5/5 /cars
+phone: 70 checks, 3 failed, 0 close(s), 0 screen(s) not reached

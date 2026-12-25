@@ -50,3 +50,55 @@ PID    COMMAND          %CPU MEM
 3194   MercuryPosterExt 0.0  68M 
 2850   Family           0.0  60M 
 155    WindowServer     0.0  55M 
+Fri Dec 25 22:10:51 UTC 2026
+22:10  up 25 mins, 1 user, load averages: 161.35 149.62 135.76
+Load Avg: 156.12, 148.73, 135.52 
+CPU usage: 45.67% user, 54.32% sys, 0.0% idle 
+SharedLibs: 76M resident, 24M data, 38M linkedit.
+MemRegions: 90952 total, 765M resident, 107M private, 1019M shared.
+PhysMem: 6953M used (1943M wired, 2529M compressor), 200M unused.
+VM: 313T vsize, 6144M framework vsize, 2508(0) swapins, 27728(0) swapouts.
+Networks: packets: 3148503/4181M in, 214184/48M out.
+Disks: 1385118/38G read, 332598/16G written.
+
+PID    COMMAND          %CPU MEM 
+54965  CarmaCars        0.0  250M
+1812   SimMetalHost     0.0  195M
+1821   SpringBoard      0.0  170M
+1807   SimRenderServer  0.0  163M
+1814   SimMetalHost     0.0  114M
+1051   Runner.Worker    0.0  88M 
+1035   Runner.Listener  0.0  79M 
+3194   MercuryPosterExt 0.0  75M 
+449    Spotlight        0.0  73M 
+1842   backboardd       0.0  66M 
+2850   Family           0.0  60M 
+155    WindowServer     0.0  55M 
+2847   WidgetRenderer_D 0.0  53M 
+1970   amsengagementd   0.0  51M 
+Fri Dec 25 22:12:23 UTC 2026
+22:12  up 27 mins, 1 user, load averages: 72.57 121.38 126.23
+Load Avg: 72.57, 121.38, 126.23 
+CPU usage: 43.51% user, 56.48% sys, 0.0% idle 
+SharedLibs: 103M resident, 28M data, 37M linkedit.
+MemRegions: 92357 total, 519M resident, 69M private, 1378M shared.
+PhysMem: 6984M used (1936M wired, 2852M compressor), 166M unused.
+VM: 314T vsize, 6144M framework vsize, 2536(0) swapins, 27728(0) swapouts.
+Networks: packets: 4211914/5576M in, 248782/52M out.
+Disks: 1439957/40G read, 337924/18G written.
+
+PID    COMMAND          %CPU MEM 
+54965  CarmaCars        0.0  259M
+1812   SimMetalHost     0.0  195M
+1821   SpringBoard      0.0  170M
+1807   SimRenderServer  0.0  163M
+57181  git              0.0  113M
+1051   Runner.Worker    0.0  92M 
+13457  MobileCal        0.0  81M 
+1035   Runner.Listener  0.0  79M 
+3194   MercuryPosterExt 0.0  75M 
+449    Spotlight        0.0  73M 
+1978   PosterBoard      0.0  70M 
+2857   Spotlight        0.0  67M 
+1842   backboardd       0.0  66M 
+1814   SimMetalHost     0.0  64M 
