@@ -21,6 +21,7 @@
 // Everything that moves checks allowed(); under reduced motion an error is colour and focus only, a success is
 // the word and the tick without the pop. Nothing on screen at first paint is changed.
 import { doneWord, isRemoval, SHAKE_MS } from './feedback.ts';
+import { hydrated as owned } from './hydrated.ts';
 
 export interface FeedbackHooks {
   /** figures that roll when they change (prices, totals, a stepper's count) */
@@ -33,7 +34,6 @@ export interface FeedbackHooks {
 
 const allowed = () => typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   && document.documentElement.dataset.motion !== 'reduced';
-const owned = (el: Element) => Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
 const shown = (el: Element | null | undefined): el is HTMLElement => !!el && el.isConnected && (el as HTMLElement).getClientRects().length > 0 && !el.closest('[hidden], [inert]');
 const feedback = (kind: 'success' | 'error' | 'light') => { try { window.dispatchEvent(new CustomEvent('mo:feedback', { detail: { kind } })); } catch { /* old browser */ } };
 const BTN = 'button, [role="button"], input[type="submit"], input[type="button"], a.btn';
