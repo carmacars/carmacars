@@ -716,6 +716,29 @@ select test.throws('7712: a renter cannot look a code up', format('select app.fi
 update agent_escalations set created_at = now() where source_ref in (select test.id('ag7711_t' || i)::text from generate_series(1, 20) i);   -- date-safe: today's count
 select app.agent_sweep();
 select test.eq('7711: after 20 To dos in a day the role gets no more', (select count(*) from agent_escalations where source_ref = test.id('ag7711_fine')::text)::integer, 0);
+-- 7774 (REQ-1276, REQ-1399): the "keeping the car?" question skips that count and ranks with live chats; a type agents rarely finish is
+-- not bought; a missed call waits for a person while texts are refused
+insert into tasks (id, queue, task_type, title, priority, due_at, created_at)
+select test.id('ag7774_' || k), 'cs', k, 'ag7711 7774 ' || k, 'high', now() - interval '20 days', now() - interval '1 hour'   -- date-safe: relative wait
+  from unnest(array['extend_ask', 'phone_missed_call', 'ag7774_rare']) k;
+select app.agent_sweep();
+select test.eq('7774: after 20 To dos only the question about keeping the car is queued, as urgent',
+  (select string_agg(t.task_type || ' ' || e.priority, ',') from agent_escalations e join tasks t on t.id::text = e.source_ref where t.title like 'ag7711 7774 %'), 'extend_ask 2');
+delete from agent_escalations where source_ref in (select id::text from tasks where title like 'ag7711 %');
+insert into tasks (id, queue, task_type, title, status, completed_at, created_at)
+select test.id('ag7774_r' || i), 'cs', 'ag7774_rare', 'ag7711 7774 rare ' || i, 'done', now(), now() - interval '2 days' from generate_series(1, 10) i;   -- date-safe: relative
+insert into agent_escalations (role, source, source_ref, title, priority, status, created_at, finished_at)
+select 'cs', 'todo', test.id('ag7774_r' || i)::text, 'ag7774 run ' || i, 4, case when i = 1 then 'done' else 'handed_back' end, now() - interval '2 days', now() - interval '2 days' from generate_series(1, 10) i;   -- date-safe: before today
+create temp table ag7774_state as select * from phone_provider_state;
+update phone_provider_state set quo_failed_at = now(), quo_ok_at = null;
+select app.agent_sweep();
+select test.eq('7774: with texts refused, no missed call and no type finished 1 time in 10', (select string_agg(t.task_type, ',' order by t.task_type) from agent_escalations e
+  join tasks t on t.id::text = e.source_ref where e.status = 'queued' and t.id in (test.id('ag7774_extend_ask'), test.id('ag7774_phone_missed_call'), test.id('ag7774_ag7774_rare'))), 'extend_ask');
+update phone_provider_state set quo_failed_at = null;
+update agent_escalations set status = 'cancelled' where role = 'cs' and source = 'todo' and status = 'queued';   -- room in the 3 waiting per role
+select app.agent_sweep();
+select test.ok('7774: once texts go out the missed call is given to the agent', exists (select 1 from agent_escalations where source_ref = test.id('ag7774_phone_missed_call')::text and status = 'queued'));
+update phone_provider_state s set quo_failed_at = z.quo_failed_at, quo_ok_at = z.quo_ok_at from ag7774_state z;
 delete from agent_escalations where source_ref in (select id::text from tasks where title like 'ag7711 %');
 delete from tasks where title like 'ag7711 %';
 analyze tasks; analyze agent_escalations;

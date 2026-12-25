@@ -47,6 +47,9 @@ test('REQ-1276: the daily cap counts the Toronto day, near at 75%, and a run may
   l.add(1.45, t, 'cs');
   assert.equal(l.status(t).dayOver, true, 'under $0.10 left today: no run starts');
   assert.equal(l.status(t).paused, false, 'the month is not paused by the day');
+  l.dayUsd = { '2026-12-22': 6.5 };
+  assert.deepEqual([l.status(t).dayOver, l.status(t).dailyCap, l.status(new Date('2026-12-23T06:00:00Z')).dailyCap], [false, 6.5, 6], 'one day may have its own cap, the next is back');
+  l.dayUsd = {};
   // 11 pm Toronto on Dec 22 is still Dec 22; 1 am on Dec 23 Toronto starts again
   assert.equal(torontoDay(new Date('2026-12-23T04:00:00Z')), '2026-12-22');
   assert.equal(l.status(new Date('2026-12-23T06:00:00Z')).dayOver, false);

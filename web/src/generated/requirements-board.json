@@ -11846,8 +11846,8 @@
   "status": "in progress",
   "asked": "Dec 22 2026 18:10 and 18:21 UTC, the owner: \"Office agents: How many days did it take them to use $135 of that monthly credit? Let them resume and raise the limit a little bit, because from my understanding is that we have $200 of free credits anyways, right?\" and \"Yeah, the agents have to last a month with the $200. $17 a day is way too much. Figure out where it's being wasted and fix it.\"",
   "done_when": "after the restart the ledger shows no Toronto day over $6 for a week, and urgent chats and leads are still answered on a day near the cap.",
-  "reason": "office-agent/agent.mjs, office-agent/sdk-runner.mjs, scripts/deploy/agents.sh, migrations/7393_req1276_agent_spend_cuts.sql",
-  "test": "office-agent/sdk-runner.test.mjs (REQ-1276 daily cap), office-agent/agent.test.mjs (REQ-1276), supabase/tests/99_req556_manager_invite_door.sql (7393)"
+  "reason": "migrations/7774_req1276_agents_spend_on_what_they_finish.sql, office-agent/agent.mjs, office-agent/sdk-runner.mjs, scripts/deploy/agents.sh, migrations/7393_req1276_agent_spend_cuts.sql",
+  "test": "office-agent/sdk-runner.test.mjs (REQ-1276 daily cap), office-agent/agent.test.mjs (REQ-1276), supabase/tests/99_req556_manager_invite_door.sql (7393, 7774)"
  },
  {
   "id": "REQ-1277",
