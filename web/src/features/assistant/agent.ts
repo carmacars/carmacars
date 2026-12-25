@@ -463,6 +463,7 @@ async function prepare(d: Deps, tool: ToolName, a: Record<string, unknown>): Pro
       if (!d.look || !d.staff) break;
       const b = await d.look('booking', { q: a.booking }) as { found?: boolean; booking_number?: string; renter?: string; return_at?: string; status?: string };
       if (!b.found || !b.return_at) return { out: { type: 'text', text: `No booking has the number ${String(a.booking)}.` } };
+      if (!['confirmed', 'on_rent'].includes(String(b.status))) return { out: { type: 'text', text: `${b.booking_number} is ${String(b.status).replace(/_/g, ' ')}: its return is changed from the booking's page.` } };
       const said = String(a.return_at), clock = torontoParts(b.return_at).minutes;
       const to = instant(said.length > 10 ? said : `${said} ${String(Math.floor(clock / 60)).padStart(2, '0')}:${String(clock % 60).padStart(2, '0')}`);
       if (new Date(to).getTime() === new Date(b.return_at).getTime()) return { out: { type: 'text', text: `${b.booking_number} already returns ${when(b.return_at)}.` } };
@@ -472,10 +473,10 @@ async function prepare(d: Deps, tool: ToolName, a: Record<string, unknown>): Pro
       const p = await d.staff('booking_edit_preview', change) as { before: Record<string, number>; after: Record<string, number>; result: { open_cents?: number; credit_cents?: number } };
       if (longer && Number(p.after.total_cents) < Number(p.before.total_cents)) return { out: { type: 'text', text: `The price of ${b.booking_number} would go down with more days, so it needs a look: open the booking and press Extend.` } };
       a.booking = b.booking_number;
-      return { name: 'booking_staff_edit', summary: summary(tool, a, { ...k, renter: b.renter, to: when(to), longer: longer ? 'yes' : 'no' }), args: { ...change, tell_renter: a.tell_renter === true },
+      return { name: 'assistant_return', summary: summary(tool, a, { ...k, renter: b.renter, to: when(to), longer: longer ? 'yes' : 'no' }), args: { ...change, was: b.return_at, total_cents: p.after.total_cents, tell_renter: a.tell_renter === true },
         details: [{ title: 'Return', rows: [{ label: 'Now', value: `${when(b.return_at)} (${p.before.billable_days} days)` }, { label: 'New', value: `${when(to)} (${p.after.billable_days} days)` }] },
           { title: 'Price', rows: [{ label: 'Total now', value: money(p.before.total_cents) }, { label: 'New total', value: money(p.after.total_cents) },
-            ...(Number(p.result.open_cents) > 0 ? [{ label: 'Then to collect', value: money(p.result.open_cents) }] : []), ...(Number(p.result.credit_cents) > 0 ? [{ label: 'Paid too much', value: `${money(p.result.credit_cents)}: a refund is a separate step` }] : []),
+            ...(Number(p.result.open_cents) > 0 ? [{ label: 'Then to collect', value: money(p.result.open_cents) }] : []), ...(Number(p.result.credit_cents) > 0 ? [{ label: 'Paid too much', value: `${money(p.result.credit_cents)}: a refund waits for Finance to approve it` }] : []),
             { label: 'Renter', value: a.tell_renter ? 'Gets an email with the change' : 'Not told' }] }] };
     }
     case 'add_note': case 'reply_renter': {
@@ -494,7 +495,7 @@ async function prepare(d: Deps, tool: ToolName, a: Record<string, unknown>): Pro
       if (tool === 'add_note') return { name: 'renter_note_add', summary: summary(tool, a, { renter: name }), args: { renter_id: id, body: a.note, ...(booking ? { booking_number: booking } : {}) },
         details: [{ title: 'Note', rows: [{ label: name, value: String(a.note) }] }] };
       const body = String(a.text);
-      if (/[^\s@]+@[^\s@]+\.[a-z]/i.test(body) || /(\d[\s().-]*){10,}/.test(body)) return { out: { type: 'text', text: 'A message to a renter never holds an email address or a phone number. Say it without them.' } };
+      if (/[^\s@]+@[^\s@]+\.[a-z]/i.test(body) || /(\d[\s()./\u2010-\u2015-]*){10,}/.test(body.replace(/\d{4}-\d{2}-\d{2}|\d{1,2}:\d{2}/g, '|'))) return { out: { type: 'text', text: 'A message to a renter never holds an email address or a phone number. Say it without them.' } };
       const r = await d.look('reply_to', { q: id, booking }) as { texts?: boolean; last?: { channel?: string } | null; email_held?: boolean };
       if (a.by === 'text' && !r.texts) return { out: { type: 'text', text: `${name} has no texts with us, or stopped them. Ask me to send it in the portal.` } };
       const by = a.by === 'text' || (!a.by && r.texts && ['sms', 'call'].includes(String(r.last?.channel))) ? 'sms' : 'portal';
@@ -503,9 +504,12 @@ async function prepare(d: Deps, tool: ToolName, a: Record<string, unknown>): Pro
     }
     case 'close_task': {
       if (!d.look) break;
-      const v = await d.look('tasks', { q: a.task }) as { rows?: FindRow[] };
-      const rows = v.rows ?? [], label = (r: FindRow) => `${String(r.title)}${r.booking_number ? ` (${String(r.booking_number)})` : ''}`;
-      const hit = rows.length === 1 ? rows[0]! : rows.find((r) => String(r.title).toLowerCase() === String(a.task).toLowerCase().replace(/ \((cc|s|r)-\w+\)$/, ''));
+      // an option of the question below comes back as "title (booking)"
+      const [, title, number] = /^(.*?)(?: \(((?:CC|S|R)-\w+)\))?$/s.exec(String(a.task))!;
+      const v = await d.look('tasks', { q: title }) as { rows?: FindRow[] };
+      const rows = (v.rows ?? []).filter((r) => !number || r.booking_number === number), label = (r: FindRow) => `${String(r.title)}${r.booking_number ? ` (${String(r.booking_number)})` : ''}`;
+      const same = rows.filter((r) => String(r.title).toLowerCase() === title!.toLowerCase());
+      const hit = rows.length === 1 ? rows[0] : same.length === 1 ? same[0] : undefined;
       if (!hit) return { out: { type: 'question', text: rows.length ? `More than one open task has "${String(a.task)}". Which one?` : `I found no open task with "${String(a.task)}". Which words are in its title?`, options: rows.slice(0, 6).map(label) } };
       const { problem } = await d.look('task_problem', { q: hit.id }) as { problem?: string | null };
       if (problem) return { out: { type: 'text', text: `That task is not finished yet: ${problem}` } };

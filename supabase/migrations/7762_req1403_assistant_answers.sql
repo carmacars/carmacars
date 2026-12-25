@@ -220,6 +220,8 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
 $b$  if (p_call = 'ops_read' and p_name = 'assistant_look') or (p_call = 'ops_do' and p_name = 'assistant_log') then
     if coalesce(p, '{}'::jsonb) ? '_va' then perform set_config('app.va_active', coalesce(p ->> '_va', ''), true); end if;
     perform app.door_begin(p_user, p_aal);
+    -- as door_pre1154, which this answers before
+    if app.staff_is_member(p_user) and not app.staff_fully_onboarded(p_user) then raise exception 'Finish your onboarding first' using errcode = '42501'; end if;
     return case p_name when 'assistant_look' then app.assistant_look(p_user, coalesce(p, '{}'::jsonb) - '_va') else app.assistant_log(p_user, coalesce(p, '{}'::jsonb) - '_va') end;
   end if;
 $b$);

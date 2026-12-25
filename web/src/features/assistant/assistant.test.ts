@@ -560,9 +560,12 @@ describe('everyday work, each a card first (REQ-1403, 7763)', () => {
   };
   it('a longer booking keeps its hour and shows the price before anything changes', async () => {
     const { out, made } = await say('change_return', { booking: 'CC-10991', return_at: '2026-12-31' });
-    assert.deepEqual(made[0]!.args, { booking: 'CC-10991', changes: { return_at: '2026-12-31T10:00:00-05:00' }, tell_renter: false });
+    assert.deepEqual(made[0]!.args, { booking: 'CC-10991', changes: { return_at: '2026-12-31T10:00:00-05:00' }, was: B.return_at, total_cents: 75200, tell_renter: false });
     assert.match(made[0]!.summary, /^Extend booking CC-10991 for Maya Chen to .*Dec 31/);
     assert.match(JSON.stringify(out[0]), /\$752\.00.*\$300\.00/);
+  });
+  it('a booking that came back already is changed from its page', async () => {
+    assert.equal((await say('change_return', { booking: 'CC-10991', return_at: '2026-12-31' }, { look: async () => ({ ...B, status: 'returned' }) })).made.length, 0);
   });
   it('more days for less money is never proposed', async () => {
     const { made } = await say('change_return', { booking: 'CC-10991', return_at: '2026-12-31' }, { staff: edit(0) as Deps['staff'] });
@@ -580,6 +583,9 @@ describe('everyday work, each a card first (REQ-1403, 7763)', () => {
     const look = (x: Record<string, unknown>): Partial<Deps> => ({ look: async (k) => (k === 'tasks' ? { rows: [{ id: 't1', title: 'Call Maya' }, ...((x.two ? [{ id: 't2', title: 'Call Mayank' }] : []))] } : x) });
     assert.equal((await say('close_task', { task: 'call' }, look({ problem: 'Record the payment first' }))).made.length, 0);
     assert.equal((await say('close_task', { task: 'call' }, look({ two: true }))).out[0]!.type, 'question');
+    const twins: Partial<Deps> = { look: async (k, p) => (k === 'tasks' ? { rows: String(p.q).includes('(') ? [] : [{ id: 't1', title: 'Call back', booking_number: 'CC-10991' }, { id: 't2', title: 'Call back', booking_number: 'CC-10992' }] } : {}) };
+    assert.equal((await say('close_task', { task: 'Call back (CC-10992)' }, twins)).made[0]!.args.id, 't2', 'the option chosen, not the first of the same title');
+    assert.equal((await say('close_task', { task: 'Call back' }, twins)).out[0]!.type, 'question');
   });
   it('who may ask for them: field staff none, a reply and a new return only customer service, Sales and Admins', () => {
     const has = (w: Who, t: ToolName) => toolsFor(w).includes(t);

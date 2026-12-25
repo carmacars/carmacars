@@ -97,7 +97,7 @@ export const SCHEMAS = {
   change_return: z.object({ booking: text(3, 30), return_at: z.string().regex(/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2})?$/, 'a date like 2026-10-22, with a time if it changes'), tell_renter: z.boolean().default(false), reason: text(2, 200).optional() }).strict(),
   add_note: z.object({ booking: text(3, 30).optional(), renter: text(2, 120).optional(), note: text(2, 2000) }).strict()
     .refine((a) => !!a.booking !== !!a.renter, { message: 'name the booking or the renter (one of them)' }),
-  close_task: z.object({ task: text(2, 80), note: text(2, 300).optional() }).strict(),
+  close_task: z.object({ task: text(2, 240), note: text(2, 300).optional() }).strict(),
   reply_renter: z.object({ booking: text(3, 30).optional(), renter: text(2, 120).optional(), text: text(2, 1500), by: z.enum(['text', 'portal']).optional() }).strict()
     .refine((a) => !!a.booking !== !!a.renter, { message: 'name the booking or the renter (one of them)' })
 } as const;
@@ -150,12 +150,12 @@ export function toolsFor(w: Who): ToolName[] {
   if (w.portal === 'field') return ['today', 'schedule', 'cars_now', 'booking', 'car', 'availability', 'who_has_car', 'my_shifts', 'how_to', 'policy', 'add_rental'];
   const common: ToolName[] = ['today', 'how_to', 'policy', 'car', 'availability', 'find', 'tasks', 'create_task', 'close_task', 'draft_message'];
   // what each function's own pages show (Bookings now, the booking page, Overdue payments, Leads, Unanswered, Finance)
-  const now: ToolName[] = ['schedule', 'cars_now', 'booking', 'add_note'];
+  const now: ToolName[] = ['schedule', 'cars_now', 'booking'];
   switch (w.fn) {
-    case 'finance': return [...common, ...now, 'who_owes', 'month_money', 'owner_balance', 'booking_balance', 'record_payment', 'send_payment_link', 'confirm_toll'];
+    case 'finance': return [...common, ...now, 'add_note', 'who_owes', 'month_money', 'owner_balance', 'booking_balance', 'record_payment', 'send_payment_link', 'confirm_toll'];
     case 'fleet': return [...common, ...now, 'who_owes', 'who_has_car', 'publish_car', 'mark_insured', 'set_rates', 'add_rental'];
-    case 'cs': return [...common, ...now, 'who_owes', 'leads', 'waiting', 'who_has_car', 'create_offer', 'book_offer_now', 'add_rental', 'booking_balance', 'record_payment', 'send_payment_link', 'publish_car', 'change_return', 'reply_renter'];
-    case 'sales': return [...common, ...now, 'leads', 'create_offer', 'book_offer_now', 'add_rental', 'booking_balance', 'send_payment_link', 'change_return', 'reply_renter'];
+    case 'cs': return [...common, ...now, 'add_note', 'who_owes', 'leads', 'waiting', 'who_has_car', 'create_offer', 'book_offer_now', 'add_rental', 'booking_balance', 'record_payment', 'send_payment_link', 'publish_car', 'change_return', 'reply_renter'];
+    case 'sales': return [...common, ...now, 'add_note', 'leads', 'create_offer', 'book_offer_now', 'add_rental', 'booking_balance', 'send_payment_link', 'change_return', 'reply_renter'];
     default: return common;
   }
 }
