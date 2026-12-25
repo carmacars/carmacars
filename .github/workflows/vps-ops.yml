@@ -492,13 +492,14 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          echo "-- timeouts since 05:50: time, functions named"
-          docker logs -t --since 2026-12-25T05:50:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|canceling statement due to statement timeout|PL/pgSQL function [a-z_0-9.]+|SQL function "[a-z_0-9]+"|"public"\."[a-z_]+"' | awk '/^2026/{t=substr($0,12);next}/^cancel/{printf "\n%s ",t;on=1;n=0;next}on&&n++<5{gsub(/PL\/pgSQL function|SQL function/,"");printf "%s ",$0}' | tail -30
-          echo
-          echo "-- agent calls over 2 s"
-          docker logs -t --since 2026-12-25T06:00:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."server_agent[a-z_]*"' | awk '/^2026/{t=substr($0,12);d="";next}/^dur/{d=$2;next}d!=""{print t, int(d), $0}' | tail -30
-          echo "-- slow statements since 06:30 by function: count, max ms"
-          docker logs -t --since 2026-12-25T06:30:00Z supabase-db 2>&1 | grep -oE 'duration: [0-9.]+ ms|"public"\."[a-z_]+"' | awk '/^dur/{d=$2;next}d!=""{c[$0]++;if(d>m[$0])m[$0]=d;d=""}END{for(k in c)print c[k],int(m[k]),k}' | sort -rn | head -15
+          echo "-- counts"
+          P "select 'open unassigned tasks in window', count(*) from tasks t where t.status='open' and t.assigned_to is null and t.created_at > now() - interval '14 days'"
+          P "select 'tasks', count(*) from tasks"
+          P "select 'escalations', source, status, count(*), count(*) filter (where coalesce(outcome,'') like 'Agents are paused%') from agent_escalations group by 1,2,3 order by 2,3"
+          P "select 'api calls since 05:20 by tool', tool, count(*), min(created_at)::time(0), max(created_at)::time(0) from api_calls where created_at > '2026-12-25 05:20+00' group by 2 order by 3 desc limit 12"
+          P "select 'file link errors per 10 min', date_bin('10 minutes', created_at, '2026-12-25')::time(0), count(*) from client_errors where created_at > '2026-12-25 05:20+00' and kind='server' and message like '%Storage link failed%' group by 2 order by 2"
+          echo "-- storage signs since 05:50: bucket, status, count"
+          docker logs --since 2026-12-25T05:50:00Z supabase-storage 2>&1 | grep -oE '/object/sign/(documents|identity|condition-photos|agreements|vehicle-originals|vehicle-public)/|"statusCode":"?[0-9]+|"error":"[a-zA-Z_ ]+"' | sort | uniq -c | sort -rn | head -12
           echo "== done"
           REMOTE
   db-explain:
