@@ -7557,7 +7557,7 @@
   "asked": "Dec 6",
   "done_when": "every change on the train that a staff member, Admin, field worker or owner sees has its guide text and academy section for every role, and the guide and academy checks pass.",
   "reason": "",
-  "test": "scripts/check-guides-accuracy.mjs; scripts/check-guides-published.mjs; scripts/check-change-guides.mjs; supabase/tests/99_r50_heal.sql"
+  "test": "scripts/check-guides-accuracy.mjs; scripts/check-migrations.mjs; scripts/check-change-guides.mjs; supabase/tests/99_r50_heal.sql"
  },
  {
   "id": "REQ-785",
@@ -12766,8 +12766,8 @@
   "status": "in progress",
   "asked": "Dec 25 2026 03:04 UTC (Abbas)",
   "done_when": "the count is about half of the first one, the full test suite passes, and the live site runs that build.",
-  "reason": "scripts/squash-migrations.mjs; migrations-folded.txt; scripts/deploy/database.sh (migrate)",
-  "test": "web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline"
+  "reason": "migrations/7759_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; migrations-folded.txt; scripts/deploy/database.sh (migrate)",
+  "test": "supabase/tests/30_supply_manual_rentals.sql; web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline"
  },
  {
   "id": "REQ-1365",
