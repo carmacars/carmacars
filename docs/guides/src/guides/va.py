@@ -27,6 +27,8 @@ def build():
         note=f'Recommended: open your profile and press {B("Set up two-step sign-in")}. Scan the code with your authenticator app, '
              f'type the 6 digits and press {B("Continue")}. After that every sign-in asks for a code.')
 
+    g.para(f'Lists open newest first; lists of work open with what waits longest. Change {B("Sort")} and that list opens your way next time, on every device.')
+
     # ---------------------------------------------------------------- 1
     g.chapter('Your workday',
               'Every function works the same way: start on To do, take the oldest task, finish it, and check Today '
@@ -109,6 +111,9 @@ def build():
     ])
     g.tip('Three townhalls missed in a row lock your account until an Admin restores it. A townhall that did not happen (nobody attended, or an Admin cancelled it) counts nobody absent, and a cancelled one sends no reminders.', 'Watch out')
     g.tip(f'Invited to a meeting? {B("Your meeting")} shows on your portal home with {B("Join")} from 15 minutes before; every reminder opens the meeting under Meetings in your own portal. Not on a meeting? Ask the office to add you.')
+
+    g.task('The answer to what you ask')
+    g.para(f'The decision on what you asked for (for example a name change, a commission, a refund or an override) comes to your bell, with the reason.')
 
     # ---------------------------------------------------------------- 2
     g.chapter('Customer service',
@@ -277,6 +282,20 @@ def build():
         [B('Request disable'), 'Ask an Admin to approve disabling the car.'],
         [B('Open an incident'), 'When the car is not coming back as planned.'],
     ], head=['Button', 'When'])
+
+    g.task('Hot leads')
+    g.para(f'{B("Live")}: the customer is on the site or in the chat now.')
+    g.para(f'{B("Hot")}: they need an answer or a car soon. The words beside it say why, for example On the site now, Wants pickup today or Unanswered 4 min.')
+    g.para(f'On Leads, {B("Sort")} also offers {B("Hottest first")}.')
+    g.para(f'When a lead turns hot, one alert goes to who has it, if on shift; else to Sales on shift; else to the Admins. A lead that is hot only for its pickup date alerts between 8 am and 9 pm.')
+
+    g.task('Registrations in bulk')
+    g.para(f'{B("Cars")} > {B("Registrations")}')
+    g.steps([
+        f'Drop up to 100 photos or PDFs on the box, or press {B("Choose the files")}.',
+        f'Each file is read for its VIN and plate and says what happened: {B("Matched")}, {B("Pick the car")}, {B("Could not be read")}, {B("Already on file")} or {B("Not uploaded")}. The owner sees a filed one under Documents and gets an email.',
+        f'A file with no car waits under {B("Waiting for a car")}: open the file, choose the car and press {B("File it on this car")}, or {B("Set aside")} with the reason. Fleet has a To do while any file waits.',
+    ])
 
     # ---------------------------------------------------------------- 3
 
@@ -476,6 +495,14 @@ def build():
         'A double booking raises an urgent task for you and an email: move, swap or cancel one trip. A link that stops working raises a task after 3 failed reads: copy it from the platform again.',
     ])
 
+    g.task('Registrations in bulk')
+    g.para(f'{B("Cars")} > {B("Registrations")}')
+    g.steps([
+        f'Drop up to 100 photos or PDFs on the box, or press {B("Choose the files")}.',
+        f'Each file is read for its VIN and plate and says what happened: {B("Matched")}, {B("Pick the car")}, {B("Could not be read")}, {B("Already on file")} or {B("Not uploaded")}. The owner sees a filed one under Documents and gets an email.',
+        f'A file with no car waits under {B("Waiting for a car")}: open the file, choose the car and press {B("File it on this car")}, or {B("Set aside")} with the reason. Fleet has a To do while any file waits.',
+    ])
+
     # ---------------------------------------------------------------- 5
     g.chapter('Sales',
               'You turn enquiries into bookings and owners into fleet: requests and offers, quotes for callers, '
@@ -545,6 +572,12 @@ def build():
         f'When an Admin shows it to you, the lead says {B("Number shown by an Admin")}: the full number, with a call link and {B("Copy")}, on that lead only, and you get an alert that opens the lead. Every other lead stays hidden, except the same number where it belongs to the same person (their renter record or another lead with that phone).',
         'If the lead goes to another salesperson, the number is hidden from you again by itself, and the new salesperson sees it hidden until an Admin shows it to them.',
     ])
+
+    g.task('Hot leads')
+    g.para(f'{B("Live")}: the customer is on the site or in the chat now.')
+    g.para(f'{B("Hot")}: they need an answer or a car soon. The words beside it say why, for example On the site now, Wants pickup today or Unanswered 4 min.')
+    g.para(f'On Leads, {B("Sort")} also offers {B("Hottest first")}.')
+    g.para(f'When a lead turns hot, one alert goes to who has it, if on shift; else to Sales on shift; else to the Admins. A lead that is hot only for its pickup date alerts between 8 am and 9 pm.')
 
     # ---------------------------------------------------------------- 5b
     g.chapter('Add a rental by hand',
@@ -773,6 +806,17 @@ def build():
         'Search by name, email, phone or booking number.',
         f'Opening a renter\'s private details asks for a reason ({B("Open with a reason")}). It is kept in the access log.',
     ], shot=S('va-cs/07-renters-desktop', 210, 60, 1440, 300, pins=[(1, 1050, 143)]))
+
+    g.task('Send to sign')
+    g.para(f'{B("Me")} > {B("Send to sign")} sends any PDF to be signed.')
+    g.steps([
+        f"Under {B("Upload a PDF")}, choose the PDF (under 10 MB), give it a {B("Title")}, and add each signer's {B("Full name")}, {B("Email")} and {B("Role")}. {B("Add a signer")} adds another. Press {B("Upload and place the fields")}.",
+        f'The site puts a box at each place to sign. Move, resize, add or remove boxes, then press {B("Save and send for signing")}.',
+        f'Each signer gets an email with their own link. {B("Remind who is waiting")} sends a new link. {B("Void it")} stops the links.',
+        f'When the last person signs, everyone gets the signed PDF. {B("Signed copy")} opens it.',
+    ])
+    g.para(f'A title or a name cannot contain a web address. A PDF that runs a script is refused: print it to a new PDF and upload that.')
+    g.para(f'The copy of an email or a text shows (private link) where the customer got their own link. To give them the link again, send it again.')
 
     train2.va(g)
     train3.va(g)

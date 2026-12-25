@@ -48,7 +48,7 @@ def build():
         ['Bookings', 'Trips: Requests, Bookings, Calendar, Add a rental, Chauffeur. Customers: Live chat, Renter leads, Reviews. Problems: Damage, Incidents and claims'],
         ['Cars', 'Vehicles, Listings, Maintenance, Rates for many cars, Calendar sync, Similar cars, Retire or delete'],
         ['Money', 'Owners: Owner invoices, Owner debits, Owner statements, Payouts. Renters: Payments by day, Payments and refunds, Tolls and tickets. Company: Company statements, Reconciliation, Expenses, Insurer rates, Insurer invoices, Staff commissions, Field pay'],
-        ['People', 'Owners and partners: Applications, Owners, Add a car for an owner, Partners, Owner forms, Paid and signed. Renters, staff and investors: Renters, Staff, Investors, Portals and view as'],
+        ['People', 'Owners and partners: Applications, Owners, Add a car for an owner, Partners, Owner forms, Paid and signed. Renters, staff and investors: Renters, Staff, Investors'],
         ['Marketing', 'Ads: Listings, Posted ads, Social drafts. Results: Bookings by channel. Owners: Owner recruitment'],
         ['Settings', 'All settings. Website: Site, Vehicle pages, Sample photos, Add-ons, Discount games, Guides. Rules: Program, Forms, Maintenance, Emails. Records: Email log, Audit log'],
     ], head=['Group', 'Pages'])
@@ -70,12 +70,15 @@ def build():
         ['Ctrl K', 'Jump to a page', 'Esc', 'Close it'],
     ], head=['Keys', 'Opens', 'Keys', 'Opens'], cls='keys')
 
+    g.task('Lists')
+    g.para(f'Lists open newest first; lists of work open with what waits longest. Change {B("Sort")} and that list opens your way next time, on every device.')
+
     # ---------------------------------------------------------------- 2
     g.chapter('People and access',
               'Let people in, help them back in when they are locked out, and see exactly what they see. '
               'Every step is recorded in the audit log.',
               blurb='Portals and sign-in, invitations, password links, View as, staff and scorecards.')
-    g.task('Portals and sign-in', f'Open {P("People", "Portals and view as")}. Every portal has a card.')
+    g.task('Portals and sign-in', f'Open {P("Settings", "Site health", "Portals and view as")}. Every portal has a card.')
     g.steps([
         f'Each card links to {B("Its sign-in page")}, the address to send that person.',
         'Choose a person in the list on the card.',
@@ -162,6 +165,11 @@ def build():
         ['Credit', 'In person: walk-ins, handovers, partner visits and the rentals they source. Remote: only the rentals they source; a website request they answer with the first offer during their blocks is credited to them; a walk-in or a partner deal earns them nothing'],
         ['Remote minimum', '400 touches a month. Under it, when the month ends, the month\'s rate is one tier lower (5% becomes 2.5%). Settings > Program settings, Staff commissions, changes the minimum, the drop and the floor'],
     ], head=['', 'Rule'])
+
+    g.task('Requests from staff')
+    g.para(f'A request from staff alerts you and opens the page where you decide. {B("People")} > {B("Team")} > {B("Staff and roles")} has two of them:')
+    g.para(f'{B("Pay details to check")}: check them with the person, press {B("Verify")} and say how you checked.')
+    g.para(f'{B("Name change asked for")}: press {B("Approve")} or {B("Decline")}.')
 
     # ---------------------------------------------------------------- 3
     g.chapter('Requests, offers and bookings',
@@ -957,6 +965,14 @@ def build():
         'Leave either one empty and the page says "Insurance and tracker fees: quoted in your agreement" and shows the earnings "before fees". No amount is ever made up.',
         'Set both and the page takes them off the month and the year. Each owner\'s real fees stay the ones in their agreement.',
     ])
+
+    g.task('Registrations in bulk')
+    g.para(f'{B("Cars")} > {B("Vehicles")} > {B("Registrations")}')
+    g.steps([
+        f'Drop up to 100 photos or PDFs on the box, or press {B("Choose the files")}.',
+        f'Each file is read for its VIN and plate and says what happened: {B("Matched")}, {B("Pick the car")}, {B("Could not be read")}, {B("Already on file")} or {B("Not uploaded")}. The owner sees a filed one under Documents and gets an email.',
+        f'A file with no car waits under {B("Waiting for a car")}: open the file, choose the car and press {B("File it on this car")}, or {B("Set aside")} with the reason. Fleet has a To do while any file waits.',
+    ])
     g.chapter('Owner money',
               'Owner fee invoices are issued on the notice day and debited on the 15th. Invoices of any amount are made by hand, '
               'as drafts first. Statements are built, approved and issued each month, and payouts follow.',
@@ -1114,6 +1130,16 @@ def build():
         'On the day set in Program settings (Money sync day), you get a To do and an email to sync the month\'s company account transactions. Finance shows the unmatched count; press Mark (the month) synced when done. A month never marked shows as not synced.',
     ])
     g.tip(f'Every pay link on a booking\'s Money tab shows Sent, Opened, Paid, Expired, Cancelled or Failed, with {B("Resend by text")} and {B("Resend by email")}.', 'Good to know')
+
+    g.task('Supplier quotes')
+    g.para(f"{B("Money")} > {B("Company")} > {B("Supplier quotes")} shows every supplier's quote for each product.")
+    g.steps([
+        f'Press {B("Add a product")}: its name, how many we want and what it must be.',
+        f'Press {B("Add a quote")}. Under {B("Read it from")}, choose {B("PDF or photo")}, or paste the text of the email or chat and press {B("Read the text")}. An email that reached the site is under {B("Emailed quotes")}: press {B("Read it")}. You can also type the quote.',
+        f'Check the fields and press {B("Save the quote")}. It stays {B("Unverified")}.',
+        f"Check the price against the supplier's message, press {B("Confirm")}, then {B("The price is right")}.",
+    ])
+    g.para(f'{B("Lowest quote")} compares confirmed prices only, and leaves out a quote whose MOQ is above the quantity you want.')
 
     # ---------------------------------------------------------------- 8
     g.chapter('Tolls and tickets',
@@ -1761,6 +1787,21 @@ def build():
     ])
     g.tip('Until Google approves the Business Profile API for the project, the status says so and nothing else changes: renters still get the review link, and "I already left a review", Mark reviewed and on-site reviews still stop the messages.')
 
+    g.task('Send to sign')
+    g.para(f'{B("Documents")} > {B("Send to sign")} (under Today in the menu) sends any PDF to be signed.')
+    g.steps([
+        f"Under {B("Upload a PDF")}, choose the PDF (under 10 MB), give it a {B("Title")}, and add each signer's {B("Full name")}, {B("Email")} and {B("Role")}. {B("Add a signer")} adds another. Press {B("Upload and place the fields")}.",
+        f'The site puts a box at each place to sign. Move, resize, add or remove boxes, then press {B("Save and send for signing")}.',
+        f'Each signer gets an email with their own link. {B("Remind who is waiting")} sends a new link. {B("Void it")} stops the links.',
+        f'When the last person signs, everyone gets the signed PDF. {B("Signed copy")} opens it.',
+    ])
+    g.para(f'A title or a name cannot contain a web address. A PDF that runs a script is refused: print it to a new PDF and upload that.')
+    g.para(f'You see every document, also the ones staff, owners and partners sent. The copy of an email or a text shows (private link) where the customer got their own link. To give them the link again, send it again.')
+
+    g.task('API keys and Claude connections')
+    g.para(f'Under {B("Settings")} > {B("API access")}, {B("Everything")} gives a new key every scope.')
+    g.para(f'Payouts are a separate permission, off for every key. Press {B("Allow payouts")} next to one key or connection (you need two-step sign-in). It can then issue payouts one at a time, with the same rules as {B("Approve")} on the Payouts board, up to the daily limit in {B("Settings")} > {B("Program settings")} ({B("API keys: the most one key may send in payouts in a day")}). {B("Stop payouts")} or {B("Revoke")} ends it at once. A new Claude connection must be allowed again.')
+
     # ---------------------------------------------------------------- 10
     g.chapter('Add-ons',
               'Add-ons are things renters buy with a rental. They are on, with prices set, from the start: change any of them '
@@ -1999,7 +2040,7 @@ def build():
                    ('Publish a car', f'To do, the car\'s line, then {B("Set rates and publish")}'),
                    ('Mark a car insured', f'To do, the car\'s line, then {B("Mark insured")}'),
                    ('Check renter documents', f'To do, the booking\'s line, then {B("Review documents")}'),
-                   ('Let someone in', f'{P("People", "Portals and view as")}, then {B("Invite")}'),
+                   ('Let someone in', f'{P("Settings", "Site health", "Portals and view as")}, then {B("Invite")}'),
                    ('Help someone sign in', f'{B("Send password link")}'),
                    ('Read a toll notice', f'{P("Money", "Tolls and tickets")}, then {B("Read a notice")}'),
                    ('Monthly statements', f'{B("Build all for a month")}, Approve, Issue')],

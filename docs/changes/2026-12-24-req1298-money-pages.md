@@ -3,7 +3,7 @@
 Every money page for Admin and Finance was tested with real entries. The Finance overview now counts the money and the HST of invoices to anyone, and no longer counts a staff or partner transfer twice in the twelve months. Our claims opens again (it failed once a claim existed). New invoice sits at the top of a booking and a car and on a claim, with who it is for filled in. In every pop-up on a computer, Report a bug no longer covers the button you need to press. Migration 7448.
 
 ## Guides
-Changed in the Admin guide: Invoices to anyone (New invoice from a booking, a car or a claim; void the payment before the invoice) and Record a payment (Not a renter's payment, then Set aside).
+`admin/owner-money`: New invoice from a booking, a car or a claim; void the payment first; Not a renter's payment.
 
 ## For staff
 - Finance: New invoice at the top of a booking or a car opens the form with the renter and the car filled in

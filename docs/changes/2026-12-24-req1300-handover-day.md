@@ -15,7 +15,7 @@
 **Shorter lists.** The fleet page folds the days with no shift and the cars with nothing on; Calendar sync is one line a car. Migration 7452.
 
 ## Guides
-field: the photo step names the new button. The same words are in docs/guides/content for field, va and admin.
+`field/a-handover`, `va/customer-service`, `va/fleet`, `va/sales`, `admin/requests-offers-and-bookings`: Take the photos.
 
 ## For staff
 - Check-in and check-out photos: the camera stays open, one tap a photo

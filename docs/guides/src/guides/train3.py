@@ -74,13 +74,20 @@ def _agents(g, admin):
                   'Agents answer chat escalations and auto-reply hand-offs for the role their words name, and take jobs staff send them. They are off until you switch them on.',
                   blurb='Switch an agent on, give it instructions, and read what it did.')
         g.steps([
-            f'Open {P("Settings", "Portals", "Agents")}. The cards are {B("Ask an agent")}, {B("The agents")} and {B("Every request")}.',
+            f'Open {P("Settings", "Site health", "Agent desk")}. It has two tabs, {B("Desk")} and {B("Activity")}. On Desk the cards are {B("Tell an agent")}, {B("The agents")}, {B("WhatsApp with the owners")} and {B("Agent desk")}.',
             f'The first time, press {B("Set up all agents")}. It makes an account and a key for every agent, then shows {B("Copy the keys")}: press it once and run the key script on the office PC. The keys are shown only once.',
             f'To talk to an agent, use {B("Talk to this agent")} on its card: type a message and press {B("Send")}. Its answer appears under your message.',
             f'Each agent shows On or Off. Check its {B("Agent account (an Admin account with its own API key)")}, add {B("Extra instructions for this agent")} and set {B("Runs an hour at most")}.',
             f'Tick {B("Switched on")} and press {B("Save")}. The box stays disabled until the agent has passed its academy: the quiz of its role\'s path, up to 3 tries a section.',
-            f'Under {B("Every request")} open {B("What the agent did")}. Press {B("Cancel")}, {B("Try again")} or {B("Undo its changes")} as needed. A request that Needs a person waits for you.',
+            f'On the {B("Agent desk")} card open {B("What the agent did")}. Press {B("Cancel")}, {B("Try again")} or {B("Undo its changes")} as needed. A request that Needs a person waits for you.',
         ])
+        g.task('Activity')
+        g.para(f'The {B("Activity")} tab lists everything the agents did, handed to a person or failed at, newest first. Filter by {B("Everything")}, {B("Did")}, {B("Handed to a person")} or {B("Failed")}, and by agent ({B("Every agent")}). {B("Details")} shows the values before and after.')
+        g.steps([
+            f'Press {B("Undo")}. It shows what will change.',
+            f'Press {B("Undo it")}. The change is put back in your name.',
+        ])
+        g.para('Messages and money cannot be undone. Nor can a record that changed since.')
         g.warn('Money, settings, staff and accepting an offer are in no agent\'s role. Each agent runs on its own Admin account and key, so keep the key private.')
     else:
         g.chapter('Ask an agent',
