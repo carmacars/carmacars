@@ -2,7 +2,6 @@ import { useNewest } from '@/ui/modal';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAvoidingView } from '@/ui/keyboard';
-import { SYSTEM_BAR } from '@/ui/system-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Stack, useIsFocused } from 'expo-router';
@@ -104,7 +103,7 @@ export default function ChatScreen() {
   const { ask, offer, must } = contactAsk(conv, msgs, skipped, opened);
   const writing = !typing && aiWriting(conv?.status, msgs);
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: PAGE }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={SYSTEM_BAR ? 0 : 90}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: PAGE }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} low={insets.bottom}>
       <Stack.Screen options={{ title: CHAT.title }} />
       {msgs.length ? <View style={s.status}>
         <View style={[s.live, conv?.status === 'closed' && { backgroundColor: color.mark }]} />

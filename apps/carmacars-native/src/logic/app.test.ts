@@ -319,5 +319,5 @@ test("REQ-1323: the app's own TextInput still knows which field is typed in (a c
   const State = { currentlyFocusedInput: () => null };
   const at = need.resolve('react-native'); const kept = need.cache[at];
   need.cache[at] = { id: at, filename: at, loaded: true, exports: { Text: () => null, TextInput: Object.assign(() => null, { State }) } } as never;
-  try { assert.equal(need('../rn.js').TextInput.State, State); } finally { if (kept) need.cache[at] = kept; else delete need.cache[at]; }
+  try { assert.equal(need('../rn.js').TextInput.State, State); assert.equal(typeof need('../rn.js').ScrollView, 'function', 'a page makes room for the keyboard'); } finally { if (kept) need.cache[at] = kept; else delete need.cache[at]; }
 });

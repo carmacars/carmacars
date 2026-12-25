@@ -26,12 +26,12 @@ if (kind !== 'web') sim('privacy', udid, 'grant', 'location', 'ca.carmacars.app'
 
 // the app asks what to do next (src/ui/tour.ts); it is told to ask again every 20 s while the finger works, as a phone gives up
 // on an answer that takes a minute
-let waiting = null; let told = null; let holding; const wrong = [];
+let waiting = null; let told = null; let holding; const wrong = []; const heard = [];
 const tour = createServer((req, res) => {
   let b = ''; req.on('data', (d) => { b += d; }); req.on('end', () => {
     res.setHeader('content-type', 'application/json'); waiting = res; clearTimeout(holding);
     holding = setTimeout(() => { if (waiting === res) { waiting = null; res.end('{"hold":true}'); } }, 20000);
-    const say1 = JSON.parse(b || '{}'); wrong.push(...(say1.wrong ?? []));
+    const say1 = JSON.parse(b || '{}'); wrong.push(...(say1.wrong ?? [])); heard.push(...(say1.notes ?? []));
     if (told) { const t = told; told = null; t(say1); }
   });
 }).listen(PORT);
@@ -116,14 +116,29 @@ async function begin(p) {
 }
 // Apple's own Settings on the same device, to hold our bars against
 if (kind !== 'web') { sim('launch', udid, 'com.apple.Preferences'); await sleep(8000); await hand.shot(`${out}/apple-settings.jpg`); sim('terminate', udid, 'com.apple.Preferences'); }
-// first, as a lost Mac took it with the end of the walk: a finger in the chat's box: the keyboard comes and the box stands on it (its code stopped on every phone, unseen, Dec 25)
-const chat = people.find((p) => p.who === 'renter');
-if (chat) try {
-  await begin(chat); await hand.poses[hand.first]();
-  if ((await tell({ path: 'app:/chat' })).note !== 'shown') throw new Error('not shown');
-  const { w, h } = await hand.size(); await hand.tap(Math.round((w - (hand.rail && w < 500 ? 84 : 0)) * 0.4), h - (hand.rail ? 48 : 62)); await sleep(2500);
-  await hand.shot(`${out}/typing.jpg`); await where(); const was = [...new Set(wrong.splice(0))]; check(!was.length, `typing in the chat: nothing went wrong in the app (${was.join(' | ')})`);
-} catch (e) { crashes.push({ who: 'renter', path: '/chat, typing', kind: String(e.message) }); say(`CRASH typing ${e.message}`); }
+// a finger in the box of a chat: the keyboard comes and the box stands on it (its code stopped on every phone, unseen, Dec 25;
+// then the keyboard lay over the box). Before the person's pages, as a lost Mac took it with the end of the walk
+const BOXES = { renter: [['/chat', 'Write a message'], ['/trip/S-00001/chat', 'Your message'], ['/account/profile', 'Country']], admin: [['/s?path=%2Fadmin%2Fmessages', 'Message']] };
+async function type(p) {
+  const boxes = BOXES[p.who]; if (!boxes || kind === 'web') return;
+  try {
+    await begin(p); await hand.poses[hand.first]();
+    for (const [n, [at, label]] of boxes.entries()) for (const pose of [hand.first, ...(kind === 'duo' ? ['open'] : [])]) {
+      await hand.poses[pose](); if ((await tell({ path: `app:${at}` })).note !== 'shown') throw new Error('not shown');
+      const { w, h } = await hand.size(); const name = `typing-${p.who}-${n + 1}-${pose}`;
+      if (p.who === 'admin' && kind === 'phone') { await hand.press({ id: 'msg-row' }); await sleep(2500); }
+      let box = await hand.place?.(label);
+      // a field of a form: brought to the lower part of the screen, where the keyboard will come
+      if (n === 2) { if (!box) continue; for (let i = 0; i < 5 && box.ok && box.y > h - 120; i++) { await hand.swipe(w * 0.45, h * 0.7, w * 0.45, h * 0.5); await sleep(1200); box = await hand.place(label); } }
+      await hand.tap(box?.ok ? box.x : Math.round((w - (hand.rail && w < 500 ? 84 : 0)) * 0.4), box?.ok ? box.y : h - (hand.rail ? 48 : 62));
+      await sleep(2500); await hand.shot(`${out}/${name}.jpg`); await sleep(5000); await hand.shot(`${out}/${name}-later.jpg`);
+      const up = await hand.place?.(label); say(`${name}: the box was at ${JSON.stringify(box)}, is at ${JSON.stringify(up)} of ${h}`);
+      if (up && kind === 'phone') check(up.ok && up.y < h * 0.66, `${name}: the box stands above the keyboard`);
+      await tell({ where: true }); say(`  the app heard: ${heard.splice(0).join('; ')}`);
+      const was = [...new Set(wrong.splice(0))]; check(!was.length, `${name}: nothing went wrong in the app (${was.join(' | ')})`);
+    }
+  } catch (e) { crashes.push({ who: p.who, path: 'typing', kind: String(e.message) }); say(`CRASH typing ${e.message}`); }
+}
 const until = Date.now() + MINUTES * 60000;
 /** one person's screens; when the app closes it is recorded and started again at the next screen */
 async function tour1(p, tag, screens, end, pictures) {
@@ -149,7 +164,7 @@ async function tour1(p, tag, screens, end, pictures) {
   }
   for (const s of screens.slice(i)) missed.push(`${p.who}${tag} ${s.path}`);
 }
-for (const [n, p] of people.entries()) await tour1(p, '', p.screens.slice(0, MAX), Date.now() + (until - Date.now()) / (people.length - n), false);
+for (const [n, p] of people.entries()) { await type(p); await tour1(p, '', p.screens.slice(0, MAX), Date.now() + (until - Date.now()) / (people.length - n), false); }
 const some = people.filter((p) => ['renter', 'admin'].includes(p.who));
 if (kind !== 'web') for (const [tag, ...set] of [['-text', 'content_size', 'accessibility-medium'], ['-dark', 'appearance', 'dark']]) {
   sim('ui', udid, ...set);

@@ -16,7 +16,7 @@ module.exports = config;
 const WEB_EMPTY = /^(react-native-pdf|react-native-blob-util|@twilio\/voice-react-native-sdk|@livekit\/react-native|@livekit\/react-native-webrtc|react-native-webrtc|@maplibre\/maplibre-react-native|airwallex-payment-react-native|@react-native-firebase\/.*|@azzapp\/react-native-skia-video)(\/.*)?$/;
 const resolveDefault = config.resolver.resolveRequest;
 // REQ-1323: every Text and field of the app's own code grows with the phone's text size up to a limit (src/rn.js)
-const OWN = new RegExp(`^${path.resolve(__dirname).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/(app|src)/(?!rn\\.js)`);
+const OWN = new RegExp(`^${path.resolve(__dirname).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/(app|src)/(?!rn\\.js|ui/keyboard-scroll\\.js)`);
 config.resolver.resolveRequest = (ctx, name, platform) => {
   if (name === 'react-native' && OWN.test(ctx.originModulePath)) return { type: 'sourceFile', filePath: path.resolve(__dirname, 'src/rn.js') };
   // REQ-1323: IOS_BAR=1 draws the iPhone's own bar code in the web preview (no look, but a fault in it shows)
