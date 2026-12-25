@@ -8166,7 +8166,7 @@
   "status": "in progress",
   "asked": "Dec 11 2026 21:00 to 21:17 UTC",
   "done_when": "1.0.4 is on TestFlight with the red icon and these screens, a before and after contact sheet is posted, and Abbas says the app is good; the App Store submission waits for that.",
-  "reason": "apps/carmacars-native/app/(tabs)/_layout.tsx (line icons from src/ui/icons.tsx, no emoji; the work tabs get the app's own black title bar), src/ui/site.tsx (public header: logo, search, account; no site menu; footer keeps only help, contact and legal, no SEO link lists), app/(...",
+  "reason": "apps/carmacars-native/app/(tabs)/_layout.tsx (line icons from src/ui/icons.tsx, no emoji; the work tabs get the app's own title bar, whose look REQ-1323 sets), src/ui/site.tsx (public header: logo, search, account; no site menu; footer keeps only help, contact and legal, no SE...",
   "test": "web/src/features/usage/usage.test.ts (usage line); the rest is layout (GAP), checked by the app type check, css-native --check and side-by-side screenshots"
  },
  {
@@ -12010,6 +12010,56 @@
   "test": "supabase/tests/99_r35t_field_assign_gate.sql (section 9, REQ-1360)"
  },
  {
+  "id": "REQ-1321",
+  "title": "The app keeps working with no signal (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "on a phone in flight mode the last opened trip and field job open with their age shown, and a photo taken then is on the job once the signal is back.",
+  "reason": "apps/carmacars-native/src/saved.ts; apps/carmacars-native/src/photo-queue.ts; apps/carmacars-native/scripts/offline-test.mjs",
+  "test": "apps/carmacars-native/src/logic/staff.test.ts (REQ-1321)"
+ },
+ {
+  "id": "REQ-1322",
+  "title": "Renter extras: licence scan, directions, parked car, rating (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "on an iPhone build a renter scans an Ontario licence and sees the right name, birth date and expiry, opens directions, and finds the parked car again.",
+  "reason": "apps/carmacars-native/src/ui/licence-scan.tsx; apps/carmacars-native/src/ui/renter/on-the-road.tsx; apps/carmacars-native/src/ui/renter/rate-app.ts; web/src/features/licence/aamva.ts",
+  "test": "web/src/features/licence/aamva.test.ts (REQ-1322)"
+ },
+ {
+  "id": "REQ-1323",
+  "title": "The app opens without a lock, and no screen looks broken (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:43, 21:01 and 21:07 UTC (Abbas)",
+  "done_when": "a fresh install and an update both open with no lock screen, approving a payout asks for Face ID, and the picture round of every role shows no words over words, cut words or blank parts.",
+  "reason": "apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; migrations/7719_req1323_guides_plain_words.sql",
+  "test": "apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts"
+ },
+ {
+  "id": "REQ-1368",
+  "title": "\"Rented now\" is one count, the same everywhere (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 22:00 UTC (Abbas)",
+  "done_when": "on the live site the widget, Overview and the live map show the same number, and it equals the bookings list filtered to On rent.",
+  "reason": "migrations/7631_req1368_rented_now_one_count.sql; web/src/features/glance/model.ts; web/src/app/admin/overview/page.tsx; web/src/features/live-map/LiveMap.tsx",
+  "test": "supabase/tests/99_r35k_rates_location.sql (REQ-1368); web/src/features/glance/model.test.ts (REQ-1368)"
+ },
+ {
+  "id": "REQ-1369",
+  "title": "The widgets are 3D, with the real cars, and each person picks what they show (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 22:00 and 22:01 UTC (Abbas)",
+  "done_when": "every size and kind of person is seen by eye on the iPhone Simulator (light, dark, tinted, StandBy, Lock Screen) and the Android emulator with right figures, both ways to choose work, and the build that has them is out.",
+  "reason": "web/src/features/glance/model.ts (facesOf); web/src/server/mobile/glance.ts; migrations/7632_req1369_widget_cars.sql; apps/carmacars-native/src/widgets/glance.ios.tsx; apps/carmacars-native/src/widgets/glance.android.tsx; apps/carmacars-native/src/widgets/pictures.ts;...",
+  "test": "web/src/features/mobile-api/contract.test.ts (REQ-1369); supabase/tests/99_r48_plates_present.sql (7632); apps/carmacars-native/src/logic/app.test.ts (REQ-1369)"
+ },
+ {
   "id": "REQ-1364",
   "title": "Dynamic Island cards for everyone, and every app alert mapped to its page (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -12640,6 +12690,16 @@
   "test": "web/tests/lint/component-rules.mjs"
  },
  {
+  "id": "REQ-1367",
+  "title": "Field staff clear the renter at the door: \"Good to go\" or \"Not yet\", and one ID match step",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 23:55 UTC (Abbas)",
+  "done_when": "on a phone, website and app, the assigned field person sees \"Good to go\" or \"Not yet\" at the top of the check-in, marks the ID as a match or not, and no routine ID To do goes to an Admin for a job with a field person.",
+  "reason": "migrations/7627_req1367_id_at_the_door.sql, web/src/features/field/ReadyCard.tsx, web/src/features/field/IdMatch.tsx, apps/carmacars-native/src/ui/clients/sfield/IdMatch.tsx",
+  "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts"
+ },
+ {
   "id": "REQ-1372",
   "title": "A number goes away once the alert or message is opened (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -12778,5 +12838,15 @@
   "done_when": "on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on; a lead with a prize code gets a full answer from an agent.",
   "reason": "migrations/7712_req1391_find_promo_code.sql; migrations/7711_req1391_agent_check_todo_speed.sql (measured live, read only, with vps-ops agent-sweep-time: 40.1 s before, 0.2 s after, the same 41 To dos in the same order)",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 block); office-agent/agent.test.mjs"
+ },
+ {
+  "id": "REQ-1392",
+  "title": "Alerts on a shared phone (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026, Abbas: \"Do this\" (with a field staff member's message asking for \"a check-in there like on the top\" beside To do, Requests, Messages, Alerts and Menu, so they do not have to look for the booking).",
+  "done_when": "everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.",
+  "reason": "migration 7696, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts",
+  "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts, web/src/features/access/roles.test.ts, apps/carmacars-native/src/logic/staff.test.ts"
  }
 ]

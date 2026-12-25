@@ -64,4 +64,14 @@ for (const sf of program.getSourceFiles()) {
   visit(sf);
 }
 if (bad.length) { console.error(`check-words: ${bad.length} place(s) draw words outside a Text, which closes the app on a phone:\n${bad.join('\n')}`); process.exit(1); }
-console.log('check-words: every word in the app is inside a Text');
+// The browser's own names (open, name, status, close) are known to a type check and missing on a phone: Account did not open on an
+// iPad because of a forgotten `open` (Dec 25, seen on the Simulator). Read once more without them.
+const NO_NAME = new Set([2304, 2552, 2584, 2663, 18004]);
+const guarded = /typeof (window|document)/;
+const phone = ts.createProgram(cfg.fileNames, { ...cfg.options, lib: ['lib.esnext.d.ts'] });
+const missing = phone.getSourceFiles().filter((sf) => /^(app|src)\//.test(path.relative(root, sf.fileName))).flatMap((sf) => phone.getSemanticDiagnostics(sf)).filter((d) => NO_NAME.has(d.code) && d.file).flatMap((d) => {
+  const at = d.file.getLineAndCharacterOfPosition(d.start).line;
+  return guarded.test(d.file.text.split('\n')[at]) ? [] : [`${path.relative(root, d.file.fileName)}:${at + 1} ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`];
+});
+if (missing.length) { console.error(`check-words: ${missing.length} name(s) that only a browser has, which stops the page on a phone:\n${missing.join('\n')}`); process.exit(1); }
+console.log('check-words: every word in the app is inside a Text, and no page uses a name only a browser has');

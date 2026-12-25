@@ -3,6 +3,7 @@ import { vaPage } from '@/server/va';
 import { door } from '@/server/door';
 import { PageHead } from '@/features/admin/ui';
 import { FleetMaintenance } from '@/features/maintenance/Views';
+import { carPics } from '@/server/car-pics';
 import type { Overview } from '@/features/maintenance/model';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +16,7 @@ export default async function VaMaintenance({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHead title="Maintenance" kicker={`${data.cars.length} cars tracked`} />
-      <FleetMaintenance data={data} base="/staff" sp={sp} />
+      <FleetMaintenance data={data} base="/staff" sp={sp} pics={await carPics(data.cars)} />
     </>
   );
 }

@@ -260,7 +260,7 @@ def build():
         f'Type why, tick {B("Tell the renter what changed")} if you like, and press {B("Restore version")} with its number. The dates, the car, the rental charge and every fee go back exactly as they were in that version.',
         'It is one more change in the history, with your name and the reason. Payments are never touched: a difference is a balance to collect or a credit to settle, as with any edit.',
     ])
-    g.tip('The same checks as Edit: the car must be free for those dates, and customer service and Sales restore only while Program settings let staff change bookings (and fees). A version kept before Release 45 has no fees with it: its dates, car and rental charge go back and the fees stay as they are; the preview says so.', label='Good to know')
+    g.tip('The same checks as Edit: the car must be free for those dates, and customer service and Sales restore only while Program settings let staff change bookings (and fees). An older version may have no fees with it: its dates, car and rental charge go back and the fees stay as they are; the preview says so.', label='Good to know')
 
     g.task('Fees, a forgotten fee and the balance', f'On the booking\'s Money tab, Fees lists each fee. Press {B("Change or add a fee")}.')
     g.steps([
@@ -808,7 +808,7 @@ def build():
     g.bullets([
         f'{B("Record a payment")} on the rental never emails the insurer: no insurer ever gets a payment receipt. An insurer or adjuster gets an email only when you press Send yourself (the invoice or estimate with email on, or Email the adjuster); nothing goes to them by itself.',
         f'The insurer paid before the invoice was sent (it is still a draft): press {B("Paid without the invoice: record it")}. The draft becomes the invoice, marked as sent another way, the payment is recorded, and nothing is emailed.',
-        f'Settings, Insurers, {B("Never email this insurer (invoices go another way; REQ-1009)")}: nothing is ever emailed to it or its adjusters. Sending its invoice by email and Email the adjuster are refused, and any email already queued to it is stopped. CAA is set this way.',
+        f'Settings, Insurers, {B("Never email this insurer (invoices go another way)")}: nothing is ever emailed to it or its adjusters. Sending its invoice by email and Email the adjuster are refused, and any email already queued to it is stopped. CAA is set this way.',
     ])
     g.task('Billing history', f'{P("Money", "Insurer rates")}, then the insurer\'s name.')
     g.steps([

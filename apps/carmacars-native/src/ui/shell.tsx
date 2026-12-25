@@ -1,27 +1,32 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
-import { useApp } from '@/app-state';
+import { useApp, useCopyAt } from '@/app-state';
+import { when } from '@/logic/format';
 import { color, font, space, type } from '@/theme';
 import { Button, Small } from '@/ui/kit';
+import { useRail } from '@/ui/layout';
 
 /** REQ-1003: while an Admin previews another portal (or the app signed out), a bar above the tabs says so and takes
  *  them back in one tap. */
 export function PreviewBar() {
-  const { preview, endPreview } = useApp();
+  const { preview, endPreview, unlock } = useApp();
   const insets = useSafeAreaInsets();
+  const rail = useRail();
   if (!preview || preview.kind === 'kiosk') return null;
+  const locked = preview.kind === 'public' && !!preview.locked;
   return (
-    <View pointerEvents="box-none" style={[s.pvWrap, { bottom: insets.bottom + 58 }]}>
+    <View pointerEvents="box-none" style={[s.pvWrap, { bottom: insets.bottom + (rail ? space.sm : 58) }]}>
       <View style={s.pv} accessibilityRole="alert" testID="preview-bar">
         <View style={s.pvDot} />
         <View style={{ flex: 1 }}>
-          <Text style={s.pvT} numberOfLines={1}>{preview.kind === 'public' ? 'Signed out' : preview.label}</Text>
-          <Text style={s.pvSub} numberOfLines={1}>{preview.kind === 'public' ? 'Preview: what a visitor sees' : 'Preview: demo account, read only'}</Text>
+          <Text style={s.pvT} numberOfLines={1}>{locked ? preview.label : preview.kind === 'public' ? 'Signed out' : preview.label}</Text>
+          <Text style={s.pvSub} numberOfLines={1}>{locked ? 'Trips and account show after you unlock' : preview.kind === 'public' ? 'Preview: what a visitor sees' : 'Preview: demo account, read only'}</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back to Admin" hitSlop={8} onPress={() => void endPreview()} style={({ pressed }) => [s.pvBtn, pressed && { opacity: 0.8 }]} testID="preview-back">
-          <Text style={s.pvBtnT}>Back to Admin</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={locked ? 'Unlock' : 'Back to Admin'} hitSlop={8} onPress={() => void (locked ? unlock() : endPreview())} style={({ pressed }) => [s.pvBtn, pressed && { opacity: 0.8 }]} testID="preview-back">
+          <Text style={s.pvBtnT}>{locked ? 'Unlock' : 'Back to Admin'}</Text>
         </Pressable>
       </View>
     </View>
@@ -31,28 +36,41 @@ export function PreviewBar() {
 /** A thin black bar under the header while the server cannot be reached; screens keep showing what they last loaded. */
 export function OfflineBanner() {
   const { online, ready } = useApp();
-  if (online || !ready) return null;
+  const at = useCopyAt();
+  if (!ready || (online && !at)) return null;
   return (
     <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.offline} testID="offline-banner">
-      <Text style={{ color: color.white, fontFamily: font.semi, fontSize: 13 }}>No connection. Showing what was loaded; changes wait until you are back online.</Text>
+      <Text style={{ color: color.white, fontFamily: font.semi, fontSize: 13 }}>{online ? 'No answer from the server.' : 'No connection.'} {at ? `You see what was loaded ${when(new Date(at).toISOString())}` : 'You see what was loaded before.'} {online ? '' : ' Changes need a signal.'}</Text>
     </View>
   );
 }
 
-/** The app lock: nothing of the account shows until Face ID, the fingerprint or the passcode opens it. */
+/** The app lock, when the person turned it on: nothing of the account shows until Face ID, the fingerprint or the passcode
+ *  opens it. The phone asks by itself, and again each time the app comes back; cars can be looked at without it. */
 export function LockScreen() {
-  const { locked, unlock, signOut } = useApp();
+  const { locked, unlock, signOut, browseLocked, preview } = useApp();
+  const shown = locked && !(preview?.kind === 'public' && preview.locked);
   const insets = useSafeAreaInsets();
-  const asked = useRef(false);
-  useEffect(() => { if (locked && !asked.current) { asked.current = true; void unlock(); } if (!locked) asked.current = false; }, [locked, unlock]);
-  if (!locked) return null;
+  const ask = useRef(unlock); ask.current = unlock;
+  useEffect(() => {
+    if (!shown) return;
+    // Face ID can only be asked while the app is in front. Its own sheet makes the app inactive, never background, so
+    // coming back from that does not ask twice
+    let due = true; let busy = false;
+    const go = () => { if (!due || busy || AppState.currentState !== 'active') return; due = false; busy = true; void ask.current().finally(() => { busy = false; }); };
+    const t = setTimeout(go, 300);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'background') due = true; if (st === 'active') go(); });
+    return () => { clearTimeout(t); sub.remove(); };
+  }, [shown]);
+  if (!shown) return null;
   return (
     <View style={[StyleSheet.absoluteFill, s.lock, { paddingTop: insets.top + space.xxl, paddingBottom: insets.bottom + space.xl }]} accessibilityViewIsModal testID="lock-screen">
       <Image source={require('../../assets/splash-mark.png')} style={{ width: 160, height: 160 }} resizeMode="contain" accessibilityLabel="CarmaCars" />
       <Text style={[type.h2, { color: color.white, textAlign: 'center' }]}>CarmaCars is locked</Text>
       <View style={{ alignSelf: 'stretch', paddingHorizontal: space.xl }}>
         <Button label="Unlock" onPress={() => void unlock()} testID="unlock" />
-        <Button label="Sign out instead" variant="ghost" onPress={() => void signOut()} style={{ backgroundColor: 'transparent' }} />
+        <Button label="Look at cars without unlocking" variant="light" onPress={browseLocked} testID="lock-browse" />
+        <Button label="Sign out" variant="ghost" onPress={() => void signOut()} style={{ backgroundColor: 'transparent' }} textStyle={{ color: color.white }} />
         <Small style={{ color: '#BBBBBB', textAlign: 'center' }}>Signing out forgets this phone's session.</Small>
       </View>
     </View>

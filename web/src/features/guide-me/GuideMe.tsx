@@ -304,7 +304,7 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
         </GuideCard>)}
       {!view && offer && (
         <div className="gm-card gm-card--offer" role="dialog" aria-modal="false" aria-label="Guide me" data-guide-me-ui data-testid="guide-me-offer">
-          <p className="gm-card__text"><b>Guide me through {offer.title.charAt(0).toLowerCase() + offer.title.slice(1)}?</b></p>
+          <p className="gm-card__text"><b>Guide me: {offer.title.charAt(0).toLowerCase() + offer.title.slice(1)}?</b></p>
           <div className="gm-card__acts"><button type="button" className="btn btn--primary btn--sm" onClick={() => start(offer.id)} data-testid="guide-me-offer-start">Start</button>
             <button type="button" className="btn btn--quiet btn--sm" onClick={() => dismissOffer(offer)} data-testid="guide-me-offer-no">Not now</button></div>
         </div>)}

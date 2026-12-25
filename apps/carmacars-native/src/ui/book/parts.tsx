@@ -1,12 +1,16 @@
+import { WEEKDAY } from '@/ui/layout';
+import { Bullets } from '@/ui/bullets';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import type { BookResponses } from '@/logic/book/web';
 import { CAL, CHOICE, DATE_RANGE, instantWhyNot, REQUEST_ONE_LINE, REQUEST_POINTS, REQUEST_TITLE, WIZ, type BookHow } from '@/logic/book/web';
 import { clock, diffDays, longDate, monthAdd, monthCells, monthTitle, shortDate, SLOTS } from '@/logic/book/dates';
 import { pickDay, type DayInfo } from '@/logic/book/pick';
 import { COLOR } from '@/shared';
-import { color, font, radius, space, TOUCH, type } from '@/theme';
+import { TOUCH, color, font, radius, space, textSize, type } from '@/theme';
 import { Icon } from '@/ui/icons';
+import { FoldCard, RAISED } from '@/ui/look';
 import { Button, Notice, useReducedMotion } from '@/ui/kit';
 
 // The parts the car page and the request form share: the calendar of free days, the time list, the estimate with its
@@ -96,10 +100,10 @@ export function DateRange({ from, to, min, maxDays, days = {}, onChange, error, 
           const label = k === 'from' ? DATE_RANGE.pickupDate : DATE_RANGE.returnDate;
           return (
             <View key={k} style={{ flex: 1, gap: 6 }}>
-              <Text style={[type.label, !small && { fontSize: 15 }]}>{label}</Text>
+              <Text style={[type.label, !small && { fontSize: textSize.sub }]}>{label}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${v ? shortDate(v) : DATE_RANGE.addDate}`} onPress={() => setOpen(true)} testID={testID ? `${testID}-${k}` : undefined}
                 style={({ pressed }) => [s.datefield, small && { minHeight: 46 }, !!error && { borderColor: color.red, borderWidth: 2 }, pressed && { borderColor: color.black }]}>
-                <Text style={[type.body, { color: v ? color.black : color.muted, flexShrink: 1 }]} numberOfLines={1}>{v ? shortDate(v) : DATE_RANGE.addDate}</Text>
+                <Text style={[type.body, { color: v ? color.black : color.muted, flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{v ? shortDate(v) : DATE_RANGE.addDate}</Text>
                 <CalIcon />
               </Pressable>
             </View>
@@ -148,7 +152,7 @@ export function TimeSelect({ label, value, onChange, small = false }: { label: s
   const [open, setOpen] = useState(false);
   return (
     <View style={{ flex: 1 }}>
-      <Text style={[type.label, { marginBottom: 6 }, !small && { fontSize: 15 }]}>{label}</Text>
+      <Text style={[type.label, { marginBottom: 6 }, !small && { fontSize: textSize.sub }]}>{label}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${clock(value)}`} onPress={() => setOpen(true)} style={[s.select, small && { minHeight: 46 }]}><Text style={[type.body, { color: color.black }]}>{clock(value)}</Text><Chevron /></Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
         {SLOTS.map((t) => <Choice key={t} label={clock(t)} on={t === value} onPress={() => { onChange(t); setOpen(false); }} />)}
@@ -269,10 +273,9 @@ function Row({ k, v, note }: { k: string; v: string; note?: string }) {
 export function RequestNotice({ line = false }: { line?: boolean }) {
   if (line) return <Text style={[type.small, { color: color.ink, marginVertical: space.sm }]}><Text style={{ fontFamily: font.semi }}>Estimate, not final.</Text> {REQUEST_ONE_LINE}</Text>;
   return (
-    <View style={s.rqn} accessibilityRole="summary">
-      <Text style={[type.body, { fontFamily: font.semi, color: color.ink, marginBottom: space.sm }]}>{REQUEST_TITLE}</Text>
-      {REQUEST_POINTS.map((t) => <Text key={t} style={[type.body, { fontSize: 14, lineHeight: 21, color: color.ink, paddingLeft: space.md, marginBottom: space.sm }]}>{t}</Text>)}
-    </View>
+    <FoldCard icon="info" title={REQUEST_TITLE} sub={REQUEST_POINTS[0]} style={{ marginBottom: 12, marginTop: 2 }}>
+      <Bullets items={REQUEST_POINTS.slice(1)} textStyle={{ fontSize: textSize.sub, lineHeight: 21, color: color.ink }} style={{ gap: space.sm }} />
+    </FoldCard>
   );
 }
 
@@ -330,7 +333,7 @@ export function AddonList({ options, value, onChange }: { options: AddonRow[]; v
         const n = c?.quantity ?? 0;
         const top = n >= o.max || (o.available !== null && n >= o.available);
         const hours = Array.from({ length: 13 }, (_, i) => i + Math.max(1, Math.ceil(o.min_hours ?? 1))).filter((h) => h <= 14);
-        const title = <Text style={[type.body, { color: color.ink }]}><Text style={{ fontFamily: font.semi }}>{o.name}</Text> <Text style={type.small}>{o.price}</Text></Text>;
+        const title = <Text style={[type.body, { color: color.ink }]}><Text style={{ fontFamily: font.semi }}>{o.name}</Text>{'\n'}<Text style={[type.small, { color: color.ink }]}>{o.price}</Text></Text>;
         return (
           <View key={o.code} style={[s.addon, !!c && { borderColor: color.black }, !can && { opacity: 0.5 }]}>
             {o.max > 1 ? (
@@ -371,7 +374,7 @@ const s = StyleSheet.create({
   calHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, marginBottom: space.md },
   calTitle: { fontFamily: font.displaySemi, fontSize: 16, lineHeight: 19, color: color.black, letterSpacing: -0.2 },
   monthName: { fontFamily: font.semi, fontSize: 14, color: color.black, marginBottom: space.sm },
-  dow: { width: `${100 / 7}%`, fontFamily: font.medium, fontSize: 11, color: GREY[600], textAlign: 'center', paddingVertical: 5 },
+  dow: { width: WEEKDAY, fontFamily: font.medium, fontSize: 11, color: GREY[600], textAlign: 'center', paddingVertical: 5 },
   day: { height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.badge },
   dayT: { fontFamily: font.medium, fontSize: 14, color: color.black, fontVariant: ['tabular-nums'] },
   booked: { backgroundColor: GREY[200], borderRadius: 0 },
@@ -380,7 +383,7 @@ const s = StyleSheet.create({
   today: { position: 'absolute', bottom: 5, width: 4, height: 4, borderRadius: 2, backgroundColor: color.red },
   partMark: { position: 'absolute', right: 0, bottom: 0, width: 0, height: 0, borderStyle: 'solid', borderRightWidth: 14, borderTopWidth: 14, borderRightColor: GREY[300], borderTopColor: 'transparent' },
   status: { minHeight: 20, fontFamily: font.text, fontSize: 14, lineHeight: 20, color: color.black, marginTop: space.md },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.sm, marginTop: space.lg },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.sm, marginTop: space.lg, marginBottom: space.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   legendT: { fontFamily: font.text, fontSize: 13, color: GREY[600] },
   key: { width: 16, height: 16, borderRadius: radius.badge },
@@ -399,7 +402,7 @@ const s = StyleSheet.create({
   icon: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   iconT: { fontSize: 22, color: color.ink, lineHeight: 24 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 7}%`, paddingVertical: 1 },
+  cell: { width: WEEKDAY, paddingVertical: 1 },
   chev: { width: 8, height: 8, borderRightWidth: 2, borderBottomWidth: 2, borderColor: color.black, transform: [{ rotate: '45deg' }], marginTop: -4, marginRight: 4 },
   select: { minHeight: 50, borderRadius: radius.sm, borderWidth: 1.5, borderColor: GREY[500], backgroundColor: color.white, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
@@ -413,9 +416,8 @@ const s = StyleSheet.create({
   dot: { width: 5, height: 5, borderRadius: 3, marginTop: 9 },
   tick: { width: 6, height: 11, borderRightWidth: 2, borderBottomWidth: 2, transform: [{ rotate: '45deg' }], marginTop: 3, marginLeft: 3, marginRight: 2 },
   nudge: { backgroundColor: color.track, borderRadius: radius.md, padding: space.md, marginVertical: space.sm, gap: space.sm },
-  rqn: { backgroundColor: color.track, borderLeftWidth: 4, borderLeftColor: color.red, paddingVertical: space.md, paddingHorizontal: space.md, marginVertical: space.md },
-  link: { color: color.red, textDecorationLine: 'underline', marginTop: -space.xs, marginBottom: space.sm },
-  addon: { borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, padding: space.md, marginBottom: space.sm },
+  link: { color: color.red, marginTop: -space.xs, marginBottom: space.sm },
+  addon: { ...RAISED, borderWidth: 1.5, borderColor: color.white, padding: space.md, marginBottom: 10 },
   box: { width: 22, height: 22, borderRadius: 4, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   moment: { backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', zIndex: 10 }
 });

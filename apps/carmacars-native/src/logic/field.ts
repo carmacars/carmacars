@@ -19,6 +19,9 @@ export const DAMAGE_KINDS = ['scratch', 'dent', 'chip', 'crack', 'scuff', 'stain
 export const CLEANLINESS: ReadonlyArray<readonly [string, string]> = [['clean', 'Standard'], ['needs_cleaning', 'Needs cleaning'], ['heavy', 'Heavy soiling or odour'], ['pet_hair', 'Pet hair'], ['smoking', 'Smoking evidence']];
 export const shotName = (s: string) => { const t = s.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
 
+/** A photo's hint that only says its name again ("Rear seats", "Left side"): not drawn. */
+export const saysName = (guide: string, shot: string) => { const name = shotName(shot).toLowerCase().split(' '); return guide.toLowerCase().split(/[^a-z]+/).filter(Boolean).every((w) => name.includes(w) || ['side', 'corner', 'wheel'].includes(w)); };
+
 export function emptyDraft(report?: { odometer_km: number | null; fuel_pct: number | null; keys_count: number | null; cleanliness: string | null; photos: Array<{ shot: string }>; damages: Array<Partial<Damage>> } | null,
   defaults?: { odometer_km?: number | null; fuel_pct?: number | null } | null): Draft {
   return {

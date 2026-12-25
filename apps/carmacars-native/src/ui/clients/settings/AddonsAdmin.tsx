@@ -7,6 +7,8 @@ import { Disc, dollars, money, Pick, pickPhoto, say, Status, toCents, useCall, u
 import type { ClientComp } from '../types';
 import { space } from '@/theme';
 import { color } from '@/theme';
+// a class or body code in words: "SUV", "Premium"
+const codeWords = (c: string) => (c.toLowerCase() === 'suv' ? 'SUV' : words(c).replace(/^./, (x) => x.toUpperCase()));
 
 interface Row_ {
   id: string; code: string; name: string; description: string | null; photo_path: string | null; pricing_unit: 'per_trip' | 'per_day' | 'per_hour';
@@ -111,8 +113,8 @@ function Editor({ a, data, onDone, ctx }: { a: Row_ | null; data: Data; onDone: 
       {t('handover_note', 'Note for field staff at the handover', { area: true })}
       {c('active', 'On (offered to renters)')}{c('hst', 'HST applies')}{c('confirm', 'Needs staff confirmation (for example a chauffeur)')}
       {c('prep', 'Fleet gets a task to get it ready')}{c('fuel', 'Prepaid fuel: no fuel charge at the return')}{c('nonref', 'Not refunded on a cancellation once its notice has started')}
-      <Chips label="Only these classes (none ticked: every class)" list={classes} all={data.classes.map((x) => [x, words(x)] as [string, string])} set={setClasses} />
-      <Chips label="Not for these fuel types" list={fuels} all={data.fuel_types.map((x) => [x, words(x)] as [string, string])} set={setFuels} />
+      <Chips label="Only these classes (none ticked: every class)" list={classes} all={data.classes.map((x) => [x, codeWords(x)] as [string, string])} set={setClasses} />
+      <Chips label="Not for these fuel types" list={fuels} all={data.fuel_types.map((x) => [x, codeWords(x)] as [string, string])} set={setFuels} />
       <Chips label="Only in these months (none ticked: all year)" list={months} all={MONTHS.map((m, i) => [i + 1, m] as [number, string])} set={setMonths} />
       <Disc title={`Cars (${only.length ? `${only.length} only` : 'all'}${without.length ? `, ${without.length} left out` : ''})`}>
         <Chips label="Only these cars (none ticked: every car)" list={only} all={cars} set={setOnly} />
@@ -141,6 +143,12 @@ function Photo({ a, ctx }: { a: Row_; ctx: { reload: () => void } }) {
   );
 }
 
+/** The add-on's small picture; one that does not load leaves no empty square. */
+function Tile({ uri }: { uri: string }) {
+  const [bad, setBad] = useState(false);
+  return bad ? null : <Image source={{ uri }} onError={() => setBad(true)} accessibilityLabel="" style={{ width: 40, height: 40, borderRadius: 6, backgroundColor: color.field }} />;
+}
+
 export const AddonsAdmin: ClientComp<{ data: Data }> = ({ p, ctx }) => {
   const data = p.data;
   const photo = usePhotoUrl();
@@ -154,19 +162,19 @@ export const AddonsAdmin: ClientComp<{ data: Data }> = ({ p, ctx }) => {
         <Appear key={a.id} delay={Math.min(i, 6) * 40}>
           <Card testID={`addon-${a.code}`}>
             <Row>
-              {a.photo_path ? <Image source={{ uri: photo(a.photo_path) }} accessibilityLabel="" style={{ width: 40, height: 40, borderRadius: 6, backgroundColor: color.field }} /> : null}
+              {a.photo_path ? <Tile uri={photo(a.photo_path)} /> : null}
               <View style={{ flex: 1 }}><H3>{a.name}</H3></View>
               <Badge label={a.active ? 'On' : 'Off'} tone={a.active ? 'ok' : 'muted'} />
             </Row>
             <Small>{[a.needs_confirmation ? 'staff confirm' : '', a.needs_prep ? 'Fleet prepares' : '', a.prepaid_fuel ? 'prepaid fuel' : ''].filter(Boolean).join(' · ')}</Small>
             <P>{a.price_cents === null ? 'No price' : addonPrice(a)}</P>
-            {a.price_overrides.length ? <Small>{a.price_overrides.map((o) => `${[...(o.classes ?? []), ...(o.body_types ?? [])].join(', ')}: ${money(o.price_cents)}`).join('; ')}</Small> : null}
+            {a.price_overrides.length ? <Small>{a.price_overrides.map((o) => `${[...(o.classes ?? []), ...(o.body_types ?? [])].map(codeWords).join(', ')}: ${money(o.price_cents)}`).join('; ')}</Small> : null}
             <Small>{`${UNIT[a.pricing_unit]}${a.hst_applies ? ', plus HST' : ', no HST'}`}</Small>
             <Small>{`Notice: ${a.lead_time_hours ? `${a.lead_time_hours} h` : 'None'}`}</Small>
             {data.may_stock ? <Stock a={a} ctx={ctx} /> : <Small>{`Stock: ${a.stock_count ?? 'Not counted'}`}</Small>}
             {a.out_now ? <Small>{`${a.out_now} out now`}</Small> : null}
             <Small>{`Booked, next 30 days: ${a.booked_next_30_days}`}</Small>
-            {data.may_edit ? <Button label={open === a.id ? 'Close' : 'Edit'} variant="ghost" onPress={() => setOpen(open === a.id ? null : a.id)} testID={`addon-open-${a.code}`} /> : null}
+            {data.may_edit ? <Button label={open === a.id ? 'Close' : 'Edit'} variant="outline" size="sm" style={{ marginTop: 8 }} onPress={() => setOpen(open === a.id ? null : a.id)} testID={`addon-open-${a.code}`} /> : null}
           </Card>
         </Appear>
       ))}

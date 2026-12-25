@@ -158,7 +158,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
     .then((d) => { if (d) { setDrafts((x) => ({ ...x, [c]: null })); if (step.png) setMyInitials(step.png); } });
   const clearInitials = (c: string) => run(() => call('esignStep', { session, step: { kind: 'initial_clear', code: c } }))
     .then((d) => { if (d) { setDrafts((x) => ({ ...x, [c]: null })); setSigPath(null); } });
-  const head = (t: string, done?: boolean) => <Row style={{ justifyContent: 'space-between', marginTop: space.md }}><Text style={type.h3}>{t}</Text>{done ? <Badge label="Confirmed" tone="ok" /> : null}</Row>;
+  const head = (t: string, done?: boolean) => <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', marginTop: space.md }}><Text style={type.h3}>{t}</Text>{done ? <Badge label="Confirmed" tone="ok" /> : null}</Row>;
   return (
     <View testID="esign-flow">
       {!askCode ? <View testID="esign-code-optional"><Button label="Verify by code (optional)" variant="outline" onPress={() => setShowCode(true)} testID="esign-code-open" /></View> : null}
@@ -198,7 +198,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
 
       {codeOk && v.viewed && want.length > 0 ? (
         <View testID="es-3">
-          <Row style={{ justifyContent: 'space-between', marginTop: space.md }}><Text style={type.h3}>{n0 + 2}. Initial the key terms</Text><Small>{v.initials.filter((c) => want.some((t) => t.code === c)).length} of {want.length}</Small></Row>
+          <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', marginTop: space.md }}><Text style={type.h3}>{n0 + 2}. Initial the key terms</Text><Small>{v.initials.filter((c) => want.some((t) => t.code === c)).length} of {want.length}</Small></Row>
           {saved?.saved_initials && !initialsDone ? (
             <View>
               <Button label={`Initial all with your saved initials${saved.initials ? ` (${saved.initials})` : ''}`} disabled={busy} onPress={() => void run(() => call('esignUseSaved', { session, part: 'initials' }))} testID="esign-saved-initials" />

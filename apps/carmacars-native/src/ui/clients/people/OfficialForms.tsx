@@ -3,7 +3,8 @@
 // fill.ts (people.uploadFormTemplate, people.formTemplatePreview), and the filled form is drawn here (react-native-pdf).
 import { newestFirst } from '@/ui/clients/common/rules';
 import { useMemo, useState } from 'react';
-import { Modal, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import Pdf from 'react-native-pdf';
 import { cacheFile, shareFile } from '../claims/_ui';
 import { Badge, Button, Card, Check, Field, H3, Row, Small } from '@/ui/kit';

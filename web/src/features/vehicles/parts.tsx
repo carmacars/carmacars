@@ -1,3 +1,4 @@
+import { withArticle } from '@/features/kit/facts';
 import { carShown } from '@/features/vin/car-identity';
 import Link from '@/components/Link';
 import { ServicePromo } from '@/features/services/ServicePromo';
@@ -163,7 +164,7 @@ function Cards({ cars, labels }: { cars: CarRow[]; labels: Record<string, string
 }
 
 export const INVENTORY = {
-  none: (name: string) => `Rent a ${name} in Toronto`,
+  none: (name: string) => `Rent ${withArticle(name)} in Toronto`,
   noneP: (name: string) => `Request a ${name} below and we look for one for your dates, or book one of the similar cars ready now.`,
   all: (n: number, name: string) => `See all ${n} ${name} cars`,
   similar: 'Similar cars available now'

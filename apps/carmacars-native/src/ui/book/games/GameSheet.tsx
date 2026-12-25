@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '@/app-state';
 import { claimProblems, GAME_WORDS, isReplay, pumpMoney, PUMP_TARGET, SHORT_TERMS, wonWords, type GameKind, type PrizeWord, type PumpKnots } from '@/logic/book/web';
@@ -228,7 +229,7 @@ const s = StyleSheet.create({
   play: { alignSelf: 'stretch', minHeight: 50 },
   row: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
   fine: { ...type.small, fontSize: 12, lineHeight: 17 },
-  link: { color: color.red, textDecorationLine: 'underline', fontFamily: font.semi },
+  link: { color: color.red, fontFamily: font.semi },
   err: { ...type.small, color: color.redPressed },
   rare: { ...type.label, color: color.red, letterSpacing: 1, textTransform: 'uppercase' },
   holo: { padding: space.md, borderRadius: radius.md, borderWidth: 2, borderColor: color.black, backgroundColor: color.redSoft },

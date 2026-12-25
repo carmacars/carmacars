@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { color, font, radius, type } from '@/theme';
+import { useOnDark } from '@/ui/screen/place';
 import type { ClientComp } from '../types';
 import { waitWords } from './rules';
 
@@ -9,6 +10,7 @@ import { waitWords } from './rules';
 // only, so Reduce Motion does not stop it; the bar is still.
 export const WaitTimer: ClientComp<{ since: string; targetMin?: number; now: number; bar?: boolean; testId?: string; label?: string }> = ({ p }) => {
   const { since, targetMin, now, bar = false, testId, label = 'Waiting' } = p;
+  const onDark = useOnDark();
   const start = Date.parse(since);
   const [t, setT] = useState(() => (typeof now === 'number' ? now : Date.now()));
   useEffect(() => {
@@ -21,7 +23,7 @@ export const WaitTimer: ClientComp<{ since: string; targetMin?: number; now: num
   const state = target === null ? 'calm' : sec > target ? 'late' : sec > target - 60 ? 'soon' : 'calm';
   const shown = waitWords(sec / 60);
   const words = `${label} ${shown}${target !== null ? (state === 'late' ? `, past the ${targetMin}-minute target` : `, target ${targetMin} minutes`) : ''}`;
-  const tone = state === 'late' ? color.redPressed : state === 'soon' ? color.warn : color.ink;
+  const tone = onDark ? color.white : state === 'late' ? color.redPressed : state === 'soon' ? color.warn : color.ink;
   return (
     <View testID={testId} accessible accessibilityRole="timer" accessibilityLabel={words} style={s.box}>
       <View style={s.row}>
@@ -29,7 +31,7 @@ export const WaitTimer: ClientComp<{ since: string; targetMin?: number; now: num
         {state === 'late' ? <Text style={s.tag}>late</Text> : null}
       </View>
       {bar && target !== null ? (
-        <View style={s.bar}><View style={{ height: '100%', width: `${Math.min(1, sec / target) * 100}%`, backgroundColor: state === 'late' ? color.red : state === 'soon' ? color.warnLine : color.black }} /></View>
+        <View style={s.bar}><View style={{ height: '100%', width: `${Math.min(1, sec / target) * 100}%`, backgroundColor: state === 'late' ? color.red : state === 'soon' ? color.warnLine : onDark ? color.white : color.black }} /></View>
       ) : null}
     </View>
   );

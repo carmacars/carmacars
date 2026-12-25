@@ -166,6 +166,32 @@ select test.ok('the staff list counts the townhalls missed', (test.r35m('r35m_ad
 update bookings set confirmed_at = now(), sales_staff_id = test.id('r35m_sales'), sales_source = 'offer', sales_attributed_at = now() where id = test.id('booking:CC-R35M1');
 select test.eq('a booking confirmed now is celebrated with the car and the Sales credit',
   (select c ->> 'sales' from jsonb_array_elements(app.live_map_pre0470(test.id('r35m_admin'), '{"part": "kpi"}') -> 'celebrations') c where c ->> 'booking_number' = 'CC-R35M1'), 'R35m');
+
+-- ================================================================ 7. rented now is one count of bookings (REQ-1368)
+-- each step against the counts before it, so the bookings other files left do not matter
+create temp table r35m_rent as select app.rented_now('2026-10-10 10:00 America/Toronto') r;
+create or replace function test.r35m_rent() returns text language sql as $$
+  select ((n ->> 'on_rent')::int - (r ->> 'on_rent')::int) || '/' || ((n ->> 'not_recorded')::int - (r ->> 'not_recorded')::int)
+    from pg_temp.r35m_rent, app.rented_now('2026-10-10 10:00 America/Toronto') n $$;
+select test.mk_owner('r35m_rent');
+select test.mk_vehicle('r35m_rent' || n, 'r35m_rent') from generate_series(1, 5) n;
+select test.mk_renter('r35m_driver');
+-- past its return, on a car whose own status is not on rent (as an insurance replacement on a car outside the fleet)
+select test.mk_booking('CC-R35RENT1', 'r35m_rent1', 'r35m_driver', '2026-10-01 10:00', '2026-10-05 10:00', 'on_rent');
+update vehicles set status = 'exited' where id = test.id('vehicle:r35m_rent1');
+select test.eq('rented now: a booking on rent counts, late and whatever the car''s own status', test.r35m_rent(), '1/0');
+select test.mk_booking('CC-R35RENT2', 'r35m_rent2', 'r35m_driver', '2026-10-09 10:00', '2026-10-20 10:00', 'confirmed');
+select test.eq('rented now: past pickup with no check-in is its own figure, never added in', test.r35m_rent(), '1/1');
+select test.mk_booking('CC-R35RENT3', 'r35m_rent3', 'r35m_driver', '2026-10-11 10:00', '2026-10-20 10:00', 'confirmed');
+select test.mk_booking('CC-R35RENT4', 'r35m_rent4', 'r35m_driver', '2026-10-01 10:00', '2026-10-20 10:00', 'on_rent');
+select app.set_booking_test(test.id('r35m_admin'), test.id('booking:CC-R35RENT4'), true, 'A test booking');
+select test.mk_booking('CC-R35RENT5', 'r35m_rent5', 'r35m_driver', '2026-10-01 10:00', '2026-10-20 10:00', 'on_rent', null, 'owner');
+select test.eq('rented now: not a later pickup, a test booking or an owner''s own trip', test.r35m_rent(), '1/1');
+select test.ok('rented now: the Overview (and so the widget) and the live map show that same count',
+  (select d -> 'rented' = r and m -> 'kpi' -> 'on_rent_now' = r -> 'on_rent' and m -> 'kpi' -> 'not_recorded' = r -> 'not_recorded'
+     from app.rented_now(now()) r, app.admin_dashboard(test.id('r35m_admin')) d, app.live_map(test.id('r35m_admin'), '{"part": "kpi"}') m));
+select test.ok('rented now: only the server may read it',
+  not has_function_privilege('authenticated', 'app.rented_now(timestamptz)', 'execute') and has_function_privilege('service_role', 'app.rented_now(timestamptz)', 'execute'));
 update program_settings set townhall_min_attendees = 4;   -- back to the default (5670) for the files after this one
 
 -- ================================================================ 7. REQ-345: remote and in-person Sales rates, the drop, sourced-only credit

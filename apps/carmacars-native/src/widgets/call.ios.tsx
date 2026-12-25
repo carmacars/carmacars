@@ -1,5 +1,5 @@
 import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { activityBackgroundTint, font, foregroundStyle, lineLimit, monospacedDigit, padding } from '@expo/ui/swift-ui/modifiers';
+import { activityBackgroundTint, font, foregroundStyle, lineLimit, minimumScaleFactor, monospacedDigit, padding } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
 
 // REQ-1191: the call timer on the lock screen and in the Dynamic Island while the staff phone is on a call (Twilio Voice,
@@ -20,8 +20,8 @@ const Call = (p: CallProps, env: LiveActivityEnvironment) => {
       <HStack spacing={12} modifiers={[padding({ all: 16 }), activityBackgroundTint('#0A0A0A')]}>
         <Image systemName="phone.fill" color={tint} />
         <VStack alignment="leading" spacing={2}>
-          <Text modifiers={[font({ size: 17, weight: 'bold' }), foregroundStyle('#FFFFFF'), lineLimit(1)]}>{p.title}</Text>
-          <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3'), lineLimit(1)]}>{p.detail}</Text>
+          <Text modifiers={[font({ size: 17, weight: 'bold' }), foregroundStyle('#FFFFFF'), lineLimit(1), minimumScaleFactor(0.75)]}>{p.title}</Text>
+          <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3'), lineLimit(1), minimumScaleFactor(0.85)]}>{p.detail}</Text>
         </VStack>
         <Spacer />
         {p.connected ? <Text timerInterval={{ lower: start, upper: far }} countsDown={false} modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle('#FFFFFF'), monospacedDigit()]} /> : null}
@@ -36,8 +36,8 @@ const Call = (p: CallProps, env: LiveActivityEnvironment) => {
     expandedTrailing: p.connected ? <Text timerInterval={{ lower: start, upper: far }} countsDown={false} modifiers={[padding({ all: 8 }), font({ size: 22, weight: 'bold' }), monospacedDigit()]} /> : <Text modifiers={[padding({ all: 8 }), font({ size: 14 })]}>Ringing</Text>,
     expandedBottom: (
       <VStack alignment="leading" modifiers={[padding({ all: 8 })]}>
-        <Text modifiers={[font({ size: 16, weight: 'bold' }), lineLimit(1)]}>{p.title}</Text>
-        <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3'), lineLimit(1)]}>{p.detail}</Text>
+        <Text modifiers={[font({ size: 16, weight: 'bold' }), lineLimit(1), minimumScaleFactor(0.75)]}>{p.title}</Text>
+        <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3'), lineLimit(1), minimumScaleFactor(0.85)]}>{p.detail}</Text>
       </VStack>),
   };
 };

@@ -28,7 +28,7 @@ export default async function AdminAcademy() {
   return (
     <>
       <PageHead title="Academy" kicker="People" purpose="Lessons and a quiz for each staff function."><Link prefetch={false} className="btn btn--sm btn--primary" href="/admin/academy/learn">Take the Admin path</Link></PageHead>
-      <p className="small" data-testid="academy-gate">Academy gate: <b>{p.gate ? 'on' : 'off'}</b><InfoTip k="academy_gate" topic="the academy gate" />. Change it in <Link prefetch={false} className="link" href="/admin/settings/program">Settings &gt; Program</Link>.</p>
+      <p className="small" data-testid="academy-gate">Academy gate: <b>{p.gate ? 'on' : 'off'}</b>. Change it in <Link prefetch={false} className="link" href="/admin/settings/program">Settings &gt; Program</Link>. <InfoTip k="academy_gate" topic="the academy gate" /></p>
       {/* r37 (2301): every lesson as a real video file, made in this browser */}
       <RenderAllVideos />
       <Card title="Progress by staff member">

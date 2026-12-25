@@ -8,6 +8,7 @@ import { color, font, radius, space, type } from '@/theme';
 import { Button, Empty, Field, Notice, Screen, Small } from '@/ui/kit';
 import { guideSearch } from '@/logic/owner-account';
 import { GUIDE as GW } from '../../../../web/src/features/app-words/owner-account.ts';
+import { GuideHead } from '@/ui/account/parts';
 import { GuideTools } from '@/ui/clients/people/GuideClient';
 import { Gate, Panel, RowCards, useFile, useInvestor } from '@/ui/investor';
 
@@ -28,11 +29,9 @@ export default function InvestorGuide() {
   let n = 0;
   const sections = g.sections.map((x) => ({ ...x, num: x.kind === 'chapter' ? ++n : null }));
   return (
-    <Screen testID="guide" onRefresh={l.reload} refreshing={l.refreshing}>
+    <Screen grouped testID="guide" onRefresh={l.reload} refreshing={l.refreshing}>
       <Stack.Screen options={{ title: GUIDE.title }} />
-      <Text style={[type.eyebrow, { color: color.red }]}>{GUIDE.kicker}</Text>
-      <Text accessibilityRole="header" style={[type.h1, { marginVertical: space.xs }]}>{g.title}</Text>
-      {g.promise ? <Text style={type.lead}>{g.promise}</Text> : null}
+      <GuideHead kicker={GUIDE.kicker} title={g.title} promise={g.promise} />
       {g.version > 0 && g.pdf ? <Button label={GUIDE.pdf} onPress={() => void file.open(FILE_PATHS.guide)} busy={!!file.busy} testID="guide-pdf" style={{ marginTop: space.md }} /> : null}
       {g.version > 0 ? <GuideTools p={{ mode: 'print' }} ctx={{ open, reload: () => undefined, path: '/investor/guide' }} /> : null}
       {file.error ? <Notice tone="bad">{file.error}</Notice> : null}

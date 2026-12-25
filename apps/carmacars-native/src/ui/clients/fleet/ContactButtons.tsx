@@ -1,7 +1,8 @@
 // Mirrors web/src/features/phone/QuoButtons.tsx (ContactButtons, the Call button): the call rings the staff member's own
 // mobile first and then the customer (the website's Twilio way, the same phone_call step), else Quo, else the phone's dialer.
 import { useState } from 'react';
-import { Linking, Modal, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { color, radius, space, type } from '@/theme';
 import { Button, Field } from '@/ui/kit';
 import { useAct } from '../act';

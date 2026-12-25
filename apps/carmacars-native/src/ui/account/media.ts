@@ -7,11 +7,11 @@ import type { UploadFile } from '@/api/client';
 // Kept here, not in src/native.ts, so this slice's worker does not edit a shared file: move it there when slices merge.
 export type Picked = { ok: true; files: UploadFile[] } | { ok: false; message: string | null };
 
-export async function pickMedia(max = 20): Promise<Picked> {
+export async function pickMedia(max = 20, videos = true): Promise<Picked> {
   try {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return { ok: false, message: 'CarmaCars cannot see your photos. Allow it in the phone\'s Settings, then try again.' };
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsMultipleSelection: true, selectionLimit: max, quality: 0.9, exif: false });
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: videos ? ['images', 'videos'] : ['images'], allowsMultipleSelection: true, selectionLimit: max, quality: 0.9, exif: false });
     if (r.canceled) return { ok: false, message: null };
     const files: UploadFile[] = [];
     for (const [i, a] of r.assets.slice(0, max).entries()) {

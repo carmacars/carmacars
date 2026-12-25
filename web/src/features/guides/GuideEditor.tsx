@@ -191,7 +191,7 @@ function PdfCard({ portal, g }: { portal: string; g: EditorGuide }) {
     <section className="pt-card" aria-labelledby="ge-pdf">
       <div className="pt-card__head"><h2 className="d4" id="ge-pdf">PDF</h2></div>
       <p className="small" data-testid="guide-pdf-status">{g.pdf ? <>The stored PDF is from {when(g.pdf.generated_at)} ({g.pdf.source === 'committed' ? 'the October 2026 edition' : g.pdf.source === 'generated' ? `printed from version ${g.pdf.guide_version}` : 'uploaded by an Admin'}, {(g.pdf.bytes / 1e6).toFixed(1)} MB).{stale ? ' The published guide is newer: the guide page says so and offers "Print or save as PDF".' : ''}</> : 'No PDF is stored for this guide yet.'}</p>
-      <p className="small muted">To store a PDF of the guide as it is now, run the guides-pdf workflow on GitHub, or open the guide, use &quot;Print or save as PDF&quot; and upload the file here.</p>
+      <p className="small muted">To store a PDF of the guide as it is now, open the guide, use &quot;Print or save as PDF&quot; and upload the file here.</p>
       <form className="row" style={{ flexWrap: 'wrap' }} noValidate onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); up.run(() => uploadGuidePdf(fd), (r) => { if (r.ok) router.refresh(); }); }}>
         <input type="hidden" name="portal" value={portal} /><input type="hidden" name="version" value={String(g.version)} />
         <label className="vh" htmlFor="ge-pdf-file">PDF file</label><input className="input" id="ge-pdf-file" name="file" type="file" accept="application/pdf" style={{ maxWidth: '22rem' }} />

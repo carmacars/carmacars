@@ -88,7 +88,7 @@ export function Coverage({ number, v, onDone, onChange }: { number: string; v: V
   const upload = (k: string, details: Record<string, string>, library: boolean) => void up.send(k, details, library).then((ok) => { if (ok) onDone(); });
   return (
     <View testID="coverage-section">
-      <P><Text style={{ fontFamily: font.semi }}>{c.option_label}</Text>{c.confirmed ? <Text testID="coverage-confirmed"> · confirmed</Text> : null}</P>
+      <P><Text style={{ fontFamily: font.semi }}>{c.option_label.charAt(0).toUpperCase() + c.option_label.slice(1)}</Text>{c.confirmed ? <Text testID="coverage-confirmed"> · confirmed</Text> : null}</P>
       {c.confirmed ? <Small>Your coverage is confirmed for this rental.</Small> : null}
       {v.switched ? <View testID="coverage-switched"><Small>{v.switched}</Small></View> : null}
       {!c.confirmed && p?.status === 'rejected' && p.rejection_reason ? <Notice tone="bad" title="We could not accept it">{`${p.rejection_reason}${c.option === 1 ? ' Look at the examples below: send the pink slip and the OPCF 27 page again, each one clear and complete.' : ''}`}</Notice> : null}

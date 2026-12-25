@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { color, radius, space, type } from '@/theme';
 import { Appear, Button, Field } from '@/ui/kit';
+import { RowButton } from '../common/parts';
 import type { ClientComp } from '../types';
 import { Pick } from '../ssales/parts';
 import { AddressField } from '../sself/parts';
@@ -45,7 +46,7 @@ export const FieldButton: ClientComp<Props> = ({ p, ctx }) => {
   </>;
   if (sheet) return (
     <View style={{ marginBottom: space.sm }}>
-      <Button label={label} variant={primary && !open ? 'primary' : 'outline'} testID={testId} hint={open ? 'Closes the panel' : 'Opens the panel'}
+      <RowButton label={label} variant={primary && !open ? 'primary' : 'outline'} testID={testId} hint={open ? 'Closes the panel' : 'Opens the panel'}
         onPress={() => { setErr(null); setOk(null); setOpen(!open); }} />
       {open ? (
         <Appear style={{ borderWidth: 1, borderColor: color.line, borderRadius: radius.md, padding: space.md, marginBottom: space.sm }}>
@@ -60,7 +61,7 @@ export const FieldButton: ClientComp<Props> = ({ p, ctx }) => {
   return (
     <View style={{ marginBottom: space.sm }}>
       {inputs}
-      <Button label={pending ? 'Working' : label} variant={primary ? 'primary' : 'outline'} busy={pending} onPress={() => void run()} testID={testId} />
+      <RowButton label={pending ? 'Working' : label} variant={primary ? 'primary' : 'outline'} busy={pending} onPress={() => void run()} testID={testId} />
       {status}
     </View>
   );

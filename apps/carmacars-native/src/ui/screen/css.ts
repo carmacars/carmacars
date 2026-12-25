@@ -9,7 +9,7 @@ import { appSkin } from './app-skin';
 // inherited by the text inside it, as CSS color, font and alignment are.
 
 export type Comp = { tag: string; cls: string[] };
-export type Hints = { autocol?: boolean; flex?: boolean; grid?: boolean; cols?: number; tracks?: Array<number | 'fr' | 'auto'>; span?: number; block?: boolean; nolist?: boolean; gradient?: string; nowrap?: boolean; swipe?: number | `${number}%` };
+export type Hints = { autocol?: boolean; flex?: boolean; grid?: boolean; cols?: number; tracks?: Array<number | 'fr' | 'auto'>; span?: number; block?: boolean; nolist?: boolean; gradient?: string; nowrap?: boolean; swipe?: number | `${number}%`; fill?: string; stroke?: string; strokeWidth?: number; dash?: string };
 export type Match = { v: ViewStyle; t: TextStyle; h: Hints; any: boolean; hide: boolean; set: Record<string, string>; raw: Record<string, string> };
 
 type Part = { tag: string | null; cls: string[] };
@@ -63,6 +63,16 @@ function upward(parts: Part[], chain: Comp[]): boolean {
 const cache = new WeakMap<Comp[], Map<string, Match>>();
 // matches are kept per width: the same element can look different on a phone and an iPad
 const EMPTY: Comp[] = [];
+/** A line height in points and one given as a factor ($lh) are one property: the later of the two is the one that counts. */
+function own(o: Record<string, unknown>, q: object): Record<string, unknown> {
+  const x = q as Record<string, unknown>;
+  if (x.lineHeight !== undefined && x.$lh === undefined) delete o.$lh;
+  if (x.$lh !== undefined && x.lineHeight === undefined) delete o.lineHeight;
+  return Object.assign(o, x);
+}
+/** The text style passed down to what is inside an element: its parents', then its own. */
+export const passText = (parent: TextStyle, mine: TextStyle): TextStyle => own({ ...parent }, mine) as TextStyle;
+
 export function matchCss(tag: string, cls: string[], chain: Comp[] = EMPTY): Match {
   const memo = cache.get(chain) ?? new Map<string, Match>();
   cache.set(chain, memo);
@@ -75,18 +85,18 @@ export function matchCss(tag: string, cls: string[], chain: Comp[] = EMPTY): Mat
   found.sort((a, b) => a.i - b.i);
   const v: Record<string, unknown> = {}; const t: Record<string, unknown> = {};
   // later rules win property by property, also between a declaration kept as written ($raw) and a resolved one
-  const RAW_OF: Record<string, string[]> = { color: ['color'], backgroundColor: ['background', 'background-color'], borderColor: ['border-color', 'border'] };
+  const RAW_OF: Record<string, string[]> = { color: ['color'], backgroundColor: ['background', 'background-color'], borderColor: ['border-color', 'border'], borderTopWidth: ['border-top'], borderBottomWidth: ['border-bottom'], borderLeftWidth: ['border-left'], borderRightWidth: ['border-right'] };
   for (const r of found) {
     const raw = { ...(v.$raw as Record<string, string> | undefined), ...(r.v.$raw as Record<string, string> | undefined) };
     for (const k of Object.keys({ ...r.v, ...r.t })) for (const x of RAW_OF[k] ?? []) if (!(r.v.$raw as Record<string, string> | undefined)?.[x]) delete raw[x];
     if ((r.v.$raw as Record<string, string> | undefined)?.color) delete t.color;
     if ((r.v.$raw as Record<string, string> | undefined)?.background || (r.v.$raw as Record<string, string> | undefined)?.['background-color']) delete v.backgroundColor;
     const set = { ...(v.$set as Record<string, string> | undefined), ...(r.v.$set as Record<string, string> | undefined) };
-    Object.assign(v, r.v); Object.assign(t, r.t);
+    Object.assign(v, r.v); own(t, r.t);
     v.$raw = Object.keys(raw).length ? raw : undefined;
     v.$set = Object.keys(set).length ? set : undefined;
   }
-  const h: Hints = { swipe: v.$autocol ? (v.$swipe as Hints['swipe']) ?? undefined : undefined, autocol: !!v.$autocol, flex: !!v.$flex, grid: !!v.$grid, cols: (v.$cols as number) || undefined, tracks: (v.$tracks as Array<number | 'fr' | 'auto'>) || undefined, span: (v.$span as number) || undefined, block: !!v.$block, nolist: !!v.$nolist, gradient: v.$gradient as string | undefined, nowrap: !!t.$nowrap };
+  const h: Hints = { swipe: v.$autocol ? (v.$swipe as Hints['swipe']) ?? undefined : undefined, autocol: !!v.$autocol, flex: !!v.$flex, grid: !!v.$grid, cols: (v.$cols as number) || undefined, tracks: (v.$tracks as Array<number | 'fr' | 'auto'>) || undefined, span: (v.$span as number) || undefined, block: !!v.$block, nolist: !!v.$nolist, gradient: v.$gradient as string | undefined, nowrap: !!t.$nowrap, fill: v.$fill as string | undefined, stroke: v.$stroke as string | undefined, strokeWidth: v.$strokeWidth as number | undefined, dash: v.$dash as string | undefined };
   const vs: Record<string, unknown> = {}; for (const [x, y] of Object.entries(v)) if (!x.startsWith('$')) vs[x] = y;
   const ts: Record<string, unknown> = {}; for (const [x, y] of Object.entries(t)) if (!x.startsWith('$')) ts[x] = y;
   if (typeof t.$lh === 'number') ts.$lh = t.$lh;
@@ -99,6 +109,36 @@ export function matchCss(tag: string, cls: string[], chain: Comp[] = EMPTY): Mat
   const out: Match = { v: vs as ViewStyle, t: ts as TextStyle, h, any: Object.keys(vs).length > 0 || !!h.grid || !!h.flex || !!v.$raw, hide: v.display === 'none', set: (v.$set as Record<string, string>) ?? {}, raw: (v.$raw as Record<string, string>) ?? {} };
   memo.set(k, out);
   return out;
+}
+
+/** True when this element is one column at some width of the window and several at another (render.tsx StateGrid). */
+export function gridChanges(tag: string, cls: string[], chain: Comp[]): boolean {
+  if (!cls.length) return false;
+  const was = active;
+  const kinds = CSS_WIDTHS.map((w) => { setCssWidth(w); const h = matchCss(tag, cls, chain).h; return h.flex && !h.grid || h.autocol || h.swipe || h.tracks?.includes('auto') ? 'own' : h.tracks ? 'sized' : (h.cols ?? 1) > 1 ? 'even' : 'one'; });
+  setCssWidth(was);
+  return !kinds.includes('own') && new Set(kinds).size > 1;
+}
+
+// ---------------------------------------------------------------- an element's own style (REQ-1322)
+/** The style the page wrote on the element itself, as the screen route sends it ("width:40%;backgroundColor:#D0111B",
+ *  web/src/features/mobile-api/screen-style.ts): a bar's width, a swatch's colour, a grid's columns. */
+export function inlineCss(raw: unknown): { v: ViewStyle; h: Hints; set: Record<string, string> } | null {
+  if (typeof raw !== 'string' || !raw) return null;
+  const v: Record<string, unknown> = {}; const h: Hints = {}; const set: Record<string, string> = {};
+  for (const part of raw.split(';')) {
+    const at = part.indexOf(':'); if (at < 1) continue;
+    const k = part.slice(0, at), x = part.slice(at + 1);
+    if (k.startsWith('--')) set[k] = x;
+    else if (k === 'display') { if (x === 'none') v.display = 'none'; else if (x === 'flex') h.flex = true; else if (x === 'grid') h.grid = true; else h.block = true; }
+    else if (k === 'listStyle') h.nolist = true;
+    else if (k === 'tracks') { h.tracks = x.split(',').map((c) => (c === 'fr' ? 'fr' : Number(c))); h.cols = h.tracks.length; }
+    else v[k] = /^-?[\d.]+$/.test(x) ? Number(x) : x;
+  }
+  // a part the page places by left or top sits over its box (the site's class says position: absolute)
+  if (v.position === undefined && (v.left !== undefined || v.top !== undefined)) v.position = 'absolute';
+  if (h.flex && v.flexDirection === undefined) v.flexDirection = 'row';
+  return { v: v as ViewStyle, h, set };
 }
 
 // ---------------------------------------------------------------- declarations that read a custom property set in place
@@ -137,7 +177,7 @@ export function textOut(...parts: Array<TextStyle | undefined>): TextStyle {
     // CSS passes a plain line-height down as a factor: a child that sets only its size keeps the parent's factor, not its
     // points (a 14 px label under a 16 px, 1.6 body got 25.6 px lines, the tall To do tiles)
     const ratio = typeof o.lineHeight === 'number' && typeof o.fontSize === 'number' && o.$lh === undefined ? (o.lineHeight as number) / (o.fontSize as number) : undefined;
-    Object.assign(o, q);
+    own(o, q);
     if (ratio && typeof q.fontSize === 'number' && q.lineHeight === undefined && q.$lh === undefined) o.lineHeight = Math.round((q.fontSize as number) * ratio);
   }
   if (typeof o.$lh === 'number') { const fs = typeof o.fontSize === 'number' ? o.fontSize : 16; o.lineHeight = Math.round(fs * (o.$lh as number)); delete o.$lh; }
@@ -148,6 +188,6 @@ export function textOut(...parts: Array<TextStyle | undefined>): TextStyle {
 export const headingInherit = (t: TextStyle): TextStyle => { const { fontSize: _a, lineHeight: _b, fontFamily: _c, ...rest } = t as TextStyle & { $lh?: number }; delete (rest as { $lh?: number }).$lh; return rest; };
 
 /** The drawing scope: the ancestors of the element being drawn, the text style they pass down, and whether it sits in a row. */
-export type Scope = { chain: Comp[]; text: TextStyle; parentText: TextStyle; row: boolean; container?: boolean; even?: boolean; vars?: Record<string, string>; cell?: boolean; fixedH?: boolean };
+export type Scope = { chain: Comp[]; text: TextStyle; parentText: TextStyle; row: boolean; container?: boolean; even?: boolean; vars?: Record<string, string>; cell?: boolean; fixedH?: boolean; /** a row that centres its parts */ mid?: boolean; /** what is inside keeps this much space between its parts (a page, a .stack, a spaced column): a part's own margins are not added to it */ gap?: number; /** a link that stands alone takes its own height here (a head, a row card) */ tight?: boolean; /** this element stands in such a box */ inSpaced?: boolean };
 export const ScopeCtx = createContext<Scope>({ chain: EMPTY, text: {}, parentText: {}, row: false });
 export const useScope = () => useContext(ScopeCtx);
