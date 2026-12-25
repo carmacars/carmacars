@@ -5,7 +5,6 @@ import { AvailabilityGrid } from './AvailabilityGrid';
 import { QueueRunner } from './camera-queue';
 import { CameraTab } from './CameraTab';
 import { FieldButton } from './FieldButton';
-import { FieldTabs } from './FieldTabs';
 import { IdMatch } from './IdMatch';
 import { FieldTray } from './FieldTray';
 import { JobCardSteps } from './JobCardSteps';
@@ -39,6 +38,5 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/field-portal/PayIdentityForm.tsx#PayIdentityForm': PayIdentityForm,
   'features/field-portal/SpendReceipt.tsx#SpendReceipt': SpendReceipt,
   'features/location/LocationCard.tsx#LocationCard': LocationCard,
-  'features/staff-clock/ActivityBeat.tsx#TrackingSignal': TrackingSignal,
-  'features/field-portal/FieldTabs.tsx#FieldTabs': FieldTabs as ClientComp
+  'features/staff-clock/ActivityBeat.tsx#TrackingSignal': TrackingSignal
 };
