@@ -2,7 +2,7 @@
 //   node --test --experimental-strip-types src/lib/edge/page-cache.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EDGE_GEN_KEY, STORE_MARGIN_MS, bumpGeneration, deploymentOf, edgeKeep, edgeKey as keyOf, edgeMatch, edgeTtl, isProbe, keptCopyFresh, keptSitemap, readGeneration, sitemapCopyFresh, SITEMAP_TTL_S, tagsTouchPublic } from './page-cache.ts';
+import { EDGE_GEN_KEY, STORE_MARGIN_MS, bumpGeneration, deploymentOf, edgeKeep, edgeKey as keyOf, edgeMatch, edgeTtl, isProbe, keptCopyFresh, keptSitemap, readGeneration, readyRefreshMs, readyTtl, sitemapCopyFresh, SITEMAP_TTL_S, tagsTouchPublic } from './page-cache.ts';
 import { jobsToRun } from './cron-gate.ts';
 
 const req = (url: string, h: Record<string, string> = {}, method = 'GET') => ({ method, url, headers: new Headers(h) });
@@ -260,8 +260,15 @@ test('r50 hotfix 2 (dbbusy): on the server a long-tail page answers from a copy 
   // a copy asked for before a public page changed (an Admin saved a setting, a price, a listing) no longer answers; one from after does
   assert.equal(keptCopyFresh('/', start + 5, start, start + 100, start + 5), false);
   assert.equal(keptCopyFresh('/', start + 6, start, start + 100, start + 5), true);
+  // the fixed pages: ten minutes, and never a copy from before a change
+  assert.equal(keptCopyFresh('/about', start + 1, start, start + 600_000), true);
+  assert.equal(keptCopyFresh('/about', start + 1, start, start + 601_000), false);
+  assert.equal(keptCopyFresh('/about', start + 5, start, start + 100, start + 5), false);
+  assert.equal(readyRefreshMs('/about', 599_000), 0);
+  assert.equal(readyRefreshMs('/about', 601_000), 60_000);
+  assert.equal(readyTtl('/sign-in'), 0);
   // a car page keeps Next.js's own cache, and sign-in is never from a copy while the app answers
-  for (const p of ['/cars/honda-civic', '/sign-in', '/about']) assert.equal(keptCopyFresh(p, start + 1, start, start + 60_000), false, p);
+  for (const p of ['/cars/honda-civic', '/sign-in', '/gift-cards']) assert.equal(keptCopyFresh(p, start + 1, start, start + 60_000), false, p);
 });
 
 test('REQ-561: sitemap files are kept 6 hours by this process; robots.txt and pages are not', () => {

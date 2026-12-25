@@ -107,6 +107,19 @@ export function edgeTtl(pathname: string, status: number, headers: { get(name: s
 export const FRONT_PAGES: readonly string[] = ['/', '/cars', '/book'];
 export const FRONT_TTL_S = 60;
 export const FRONT_REFRESH_MS = 15_000;
+/** REQ-318 (Dec 25): the fixed pages (revalidate 3600, no session, no query) were rendered at every visit too, for the same reason:
+ *  live /about took 0.2 to 1.6 s on the server. The website asks itself for two of them every 30 s, in turn, so each has a copy
+ *  under FIXED_TTL_S old. A change saved in Admin retires them as it does the front pages. Not here: sign-in, a car page
+ *  (Next.js keeps it) and pages that read the time or the request. */
+export const FIXED_PAGES: readonly string[] = ['/about', '/how-it-works', '/faq', '/contact', '/requirements', '/delivery', '/chauffeur', '/car-rental',
+  '/list-your-car', '/guides', '/services', '/cancellation-policy', '/privacy', '/terms'];
+export const FIXED_TTL_S = 600;
+const FIXED_REFRESH_MS = 60_000;
+/** How long a page of the two lists answers from its copy (seconds); 0 for any other page. */
+export const readyTtl = (pathname: string): number => FRONT_PAGES.includes(pathname) ? FRONT_TTL_S : FIXED_PAGES.includes(pathname) ? FIXED_TTL_S : 0;
+/** A copy this young is not written again, except in the time after a change, when a copy from before it may be on disk. */
+export const readyRefreshMs = (pathname: string, sinceChangeMs: number): number =>
+  sinceChangeMs < readyTtl(pathname) * 1000 ? 0 : FIXED_PAGES.includes(pathname) ? FIXED_REFRESH_MS : FRONT_REFRESH_MS;
 
 /** r50 hotfix 2 (dbbusy): on the company's server (scripts/vps-server.mjs) the kept copy of a long-tail page (a place
  *  page or a programmatic page: rendered on demand, the same for everyone) answers as the Worker's edge copy did, for
@@ -116,8 +129,9 @@ export const FRONT_REFRESH_MS = 15_000;
  *  of the same build keeps the copies). */
 export function keptCopyFresh(pathname: string, storedAt: number, startedAt: number, now: number, changedAt = 0): boolean {
   if (storedAt < startedAt || storedAt > now) return false;
-  if (FRONT_PAGES.includes(pathname) && storedAt <= changedAt) return false;
-  const ttl = FRONT_PAGES.includes(pathname) ? FRONT_TTL_S : isPlacePage(pathname) ? PLACE_TTL_S : PROGRAMMATIC.test(pathname) ? PROGRAMMATIC_TTL_S : 0;
+  const ready = readyTtl(pathname);
+  if (ready && storedAt <= changedAt) return false;
+  const ttl = ready ? ready : isPlacePage(pathname) ? PLACE_TTL_S : PROGRAMMATIC.test(pathname) ? PROGRAMMATIC_TTL_S : 0;
   return ttl > 0 && now - storedAt < ttl * 1000;
 }
 

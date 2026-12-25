@@ -39,7 +39,7 @@ import { crossSiteRefusal, crossSiteWriteRefused, unusedFrameworkPath } from '..
 import { refreshSession } from '../src/lib/auth/edge-refresh.ts';
 import { emailLinkCookie } from '../src/lib/track/shared.ts';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '../src/lib/schema-marker.ts';
-import { EDGE_HEADER, FRONT_PAGES, FRONT_REFRESH_MS, FRONT_TTL_S, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, hasSession, isProbe, keptCopyFresh, keptSitemap, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
+import { EDGE_HEADER, FIXED_PAGES, FRONT_PAGES, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, hasSession, isProbe, keptCopyFresh, keptSitemap, readyRefreshMs, readyTtl, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
 import { checkPage, deletedPlace, fromEngine, listedPlaceNames, liveTermKeys, longTail, marketOf, marketStored, movedTo, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, removedPageTarget, scraperGuard, unlistedSitemap, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
 import { RATE_LIMITED_BOT, keptToScope, shield, shieldResponse } from '../src/lib/edge/bot-shield.ts';
 import { hostAction } from '../src/lib/edge/canonical-host.ts';
@@ -208,7 +208,9 @@ setInterval(() => {
   try { for (const row of aiBotWatch.flush()) log(`aibot ${JSON.stringify(row)}`); } catch { /* the count is never worth the server */ }
   for (const k of rewarm.take(3)) askSelf(k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/')));
   askFront();
+  if (copies && appUrl) for (let i = 0; i < 2; i++) askSelf(appUrl.host, FIXED_PAGES[fixedNext++ % FIXED_PAGES.length]);
 }, 30_000).unref();
+let fixedNext = 0; // the fixed pages in turn: each again every 3.5 minutes
 // a page rendered again by the website itself: WARM (new at each start, never sent out) skips the kept copy
 const WARM = randomUUID();
 function askFront() { if (copies && appUrl) for (const p of FRONT_PAGES) askSelf(appUrl.host, p); }
@@ -508,9 +510,9 @@ async function handle(req, res) {
     if (res.destroyed || !res.socket || res.socket.destroyed) { leave(); req.resume(); return; }
     res.on('close', leave);
   }
-  // a front page's copy is dated when it was asked for: one the app was still making when something changed is not taken for new
+  // a front or fixed page's copy is dated when it was asked for: one the app was still making when something changed is not taken for new
   const askedAt = Date.now();
-  const keep = (raw) => FRONT_PAGES.includes(pathname) ? copies.put(sKey, raw, askedAt, askedAt - publicChangedAt < FRONT_TTL_S * 1000 ? 0 : FRONT_REFRESH_MS) : copies.put(sKey, raw);
+  const keep = (raw) => readyTtl(pathname) ? copies.put(sKey, raw, askedAt, readyRefreshMs(pathname, askedAt - publicChangedAt)) : copies.put(sKey, raw);
   const slow = sKey ? setTimeout(() => { serveCopy('slow').catch(() => undefined); }, ORIGIN_WAIT_MS) : null;
   askApp({ port: INNER, method, path: req.url, headers, body: req, log: (why) => log(`app link: ${why} ${method} ${safePath(pathname).slice(0, 120)}`) }, (r) => {
     if (slow) clearTimeout(slow);
