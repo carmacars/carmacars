@@ -1,6 +1,7 @@
 import { useNewest } from '@/ui/modal';
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Platform, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
 import { SYSTEM_BAR } from '@/ui/system-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, useIsFocused, useLocalSearchParams } from 'expo-router';

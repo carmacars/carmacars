@@ -4,7 +4,8 @@
 // over the whole screen with a back button; on a tablet the list stands beside the chat. Photos from the camera or the library, PDFs
 // and voice notes; staff also pin, mute, search, filters, staff-only notes, hand over, quick replies and the details.
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AtEdges } from '@/ui/safe';
 import { InnerScroll, Modal, useNewest, usePullHold } from '@/ui/modal';
