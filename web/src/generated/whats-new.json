@@ -1722,7 +1722,9 @@
      "Messages: an unfinished form or a prize claimed no longer shows as a customer waiting for an answer.",
      "Agent desk: field jobs with nobody on shift go to your field staff instead of back to you.",
      "Plates on new photos are blurred automatically again, on partner cars too.",
-     "A car keeps all its real photos on its page when its studio pictures go live."
+     "A car keeps all its real photos on its page when its studio pictures go live.",
+     "Messages: a renter with a pickup or return within a day gets an agent on every new message, not only the first one.",
+     "Admin connector: list_comms now shows portal messages too."
     ],
     "renters": [
      "The What's new note no longer opens on top of your offer, signing or payment page. It waits for your next page.",

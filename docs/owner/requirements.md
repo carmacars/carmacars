@@ -15540,7 +15540,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select pg_get_functiondef('app.api_owner_row(uuid)'::regprocedure) like '%waiting_on_owner%'
 
 ### REQ-1377 Nothing the website or staff can do lands on Abbas (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 03:13 UTC and 03:23 UTC (Abbas)
 - Owner: "License and self-approving stuff should be done by you every single time, or aka through the website. Almost all the stuff that I've told you that you should be doing on your own, you keep asking me to do it, and you don't implement permanent processes for you to be doing it, or the website doing it automatically. I don't want to be doing this stuff manually anymore. Please make sure that you implement permanent processes that all this stuff can be done automatically from now on."
 - Owner (Dec 25 2026 03:23 UTC): "Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself. You have access to my email, you have access to everything, just figure it out. Make sure that you never have to ask me stuff again, just automate it."
@@ -15551,7 +15551,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found (Dec 25 2026, the first morning live): the approval was on and approved nobody new. The barcode reader read 2 of the waiting backs, because it only looked at the whole photo; and guides and car texts written in the background had used the day's free AI allowance, so no licence photo could be read.
 - Rule: the barcode is found, enlarged and sharpened before it is read. Background writing never uses the free AI allowance; background photo and speech reads stop at 40% of the day, so at least 60% stays for licences and people who wait. When licences wait because the day's amount ran out, one To do on the website list says so. An outage never uses up a photo's tries.
 - Stays with Abbas: money out, purchases, passwords and codes, permanent deletions.
-- Proof: supabase/migrations/7669_req1377_site_approves_clear_licence.sql, supabase/migrations/7671_req1377_todos_reach_who_does_them.sql, supabase/migrations/7672_req1377_unpaid_close_to_pickup.sql, supabase/migrations/7674_req1377_money_closes_insurer_days.sql, supabase/migrations/7699_req1377_admin_kinds_say_why.sql, supabase/migrations/7733_req1377_settled_overrides_close.sql, supabase/migrations/7734_req1377_backs_read_again.sql, supabase/migrations/7735_req1377_waiting_photos_listed.sql, supabase/migrations/7736_req1377_day_share_and_waiting_licences.sql, web/src/features/licence/barcode.ts, web/src/integrations/ai/api.ts, office-agent/briefs/cs.md
+- Proof: supabase/migrations/7669_req1377_site_approves_clear_licence.sql, supabase/migrations/7671_req1377_todos_reach_who_does_them.sql, supabase/migrations/7672_req1377_unpaid_close_to_pickup.sql, supabase/migrations/7674_req1377_money_closes_insurer_days.sql, supabase/migrations/7699_req1377_admin_kinds_say_why.sql, supabase/migrations/7733_req1377_settled_overrides_close.sql, supabase/migrations/7734_req1377_backs_read_again.sql, supabase/migrations/7735_req1377_waiting_photos_listed.sql, supabase/migrations/7736_req1377_day_share_and_waiting_licences.sql, web/src/features/licence/barcode.ts, web/src/integrations/ai/api.ts, office-agent/briefs/cs.md (live Dec 25 2026: the site approved 2 fronts and 2 backs with no person, vps-ops id-check run 51819612770; every Admin kind of To do has a reason; an accepted, unpaid booking had its handover job before its pickup; the daily website check ran 11:23 UTC)
 - Test: supabase/tests/99_licence_reader.sql (REQ-1377); web/src/features/licence/barcode.test.ts; web/src/integrations/ai/chain.test.ts
 - Done when: on the live site a clear Ontario licence is approved with no person, no open Admin To do is of a kind without a reason, an unpaid booking within a day of its pickup has a handover job, and the daily check of the website list has run once.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7699') and (app.settings()).licence_auto_approve and not exists (select 1 from task_rules where queue = 'admin' and admin_only is null)
@@ -15618,7 +15618,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: ci scripts/check-personal-details.mjs
 
 ### REQ-1384 Deposit releases check themselves for damage, money and time (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 03:23 UTC (Abbas)
 - Owner: "Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself."
 - Found: a $500 release was prepared on a booking whose damage was only in texts and a call; two others asked for card holds that had lapsed; about 21 returned cars waited for Fleet's check with nobody reminded.
@@ -15627,10 +15627,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the return check stays with Admins while nobody has the Fleet role: they get the daily notice (Abbas Dec 25 2026 15:07 UTC, card: "Keep it with Admins").
 - Rule: a prepared release comes off the list when no money is held, less is left than it asks, or damage came up. This never releases, charges or messages anyone.
 - Rule: a deposit is held while an e-Transfer reported for it is not confirmed or declined. A card hold it replaces is released by an Admin with the reason, once the money is in the bank (found Dec 25 2026).
-- Proof: supabase/migrations/7744_req1384_admins_check_returns.sql (waiting for its deploy); supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; checked live Dec 25: releases are refused for an open claim, a missing return check and an unconfirmed e-Transfer, each with its reason, and the review To do has its due day
+- Proof: supabase/migrations/7744_req1384_admins_check_returns.sql (live Dec 25); supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; checked live Dec 25: releases are refused for an open claim, a missing return check and an unconfirmed e-Transfer, each with its reason, and the review To do has its due day; the first notice to Admins was sent Dec 25 (live audit run 51820744719)
 - Test: supabase/tests/99_r35r_deposit_review.sql (section 9b)
 - Done when: on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.
 - Live check: sql select to_regprocedure('app.deposit_message_blockers(uuid)') is not null and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_blockers' and p.prosrc like '%etransfer_reports%')
+- Live check: sql select exists (select 1 from notifications where code = 'staff_deposit_review_due' and url like '%/admin/deposit-reviews') or exists (select 1 from staff_profiles sp where sp.is_active and sp.functions && array['fleet'])
 
 ### REQ-1389 A quiet edit stays quiet, and one week's pay link at a time (Dec 25 2026)
 - Status: in progress
@@ -15675,6 +15676,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: the website is reviewed and its 20 films are with the owner; the app is filmed by apps-native.yml platform sim-video, films encrypted before upload.
 - Test: GAP (the owner asked for no new tests here)
 - Done when: every website portal and all 10 app portals are walked, pressed and filmed on the version that is live, the faults found are fixed, and the owner has the films.
+
+### REQ-1396 A renter due today gets an answer to every message, and list_comms shows portal messages (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:20 UTC (Abbas; found Dec 25 when two renters with a pickup that morning waited 15 and 45 minutes)
+- Owner: "Make sure every single agent is live and working"
+- Rule: a renter with a pickup or a return within 24 hours before or after now gets an agent on each new message, first in the queue, after a 2 minute pause in their writing, also when an earlier message was handed to a person. After 6 runs in 24 hours the conversation stays with its person for 12 hours, as for everyone else. The agents' daily and monthly limits stay.
+- Rule: the connector's list_comms shows portal messages (kind portal).
+- Proof: supabase/migrations/7750_req1396_portal_replies_and_day_of.sql; web/src/features/api-access/tools.ts
+- Test: supabase/tests/99_req556_manager_invite_door.sql (7750 block)
+- Done when: on the live site a renter due within a day who writes again after a hand back has an agent on it within 10 minutes, and list_comms of a booking shows its portal messages.
+- Live check: sql select position('ms.channel = ''portal''' in pg_get_functiondef('app.comms_list(jsonb)'::regprocedure)) > 0 and exists (select 1 from agent_escalations where source = 'inbox' and priority = 1 and detail like '%Due within a day%')
 
 ### REQ-1391 The agents' 5-minute check always finds new work, however many To dos are open (Dec 25 2026)
 - Status: in progress
