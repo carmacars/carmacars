@@ -216,7 +216,8 @@ function facesOf(g: GlanceInput, today: Row[]): GlanceFace[] {
   const pic = (key: string) => g.pics?.cars[key] ?? null;
   const stage = (note: string, name: string, path: string): GlanceCar => ({ note, name, time: '', late: false, path, pic: g.pics?.stage ?? null });
   const stat = (value: number | string, label: string, tone: GlanceTone, icon: GlanceIcon, path: string): GlanceStat => ({ value: String(value), label, tone: value && value !== '0' ? tone : 'grey', icon, path });
-  const face = (f: Partial<GlanceFace> & Pick<GlanceFace, 'key' | 'name' | 'label' | 'path' | 'icon' | 'car'>): GlanceFace => ({ value: '', until: null, chip: null, stats: [], next: [], nothing: '', money: false, ...f });
+  // a figure already shown large is not repeated in the small ones
+  const face = (f: Partial<GlanceFace> & Pick<GlanceFace, 'key' | 'name' | 'label' | 'path' | 'icon' | 'car'>): GlanceFace => ({ value: '', until: null, chip: null, next: [], nothing: '', money: false, ...f, stats: (f.stats ?? []).filter((s) => !f.label.toLowerCase().includes(s.label.toLowerCase())) });
   const work = g.roles.admin ? '/admin' : '/staff/today';
   const rows: GlanceCar[] = today.map((r) => ({ r, late: r.late || Date.parse(r.at) < now - 30 * 60_000 })).sort((a, b) => Number(b.late) - Number(a.late) || a.r.at.localeCompare(b.r.at))
     .map(({ r, late }) => ({ note: `${r.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${r.booking_number}`, name: shortCar(r.vehicle), time: late ? 'Late' : clock(r.at), late, path: work, pic: pic(r.booking_number) }));

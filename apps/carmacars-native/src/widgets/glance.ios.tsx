@@ -180,7 +180,7 @@ const Glance = (props: GlanceProps, env: WidgetEnvironment<Config>) => {
               {src ? <Image uiImage={src} modifiers={[resizable(), widgetAccentedRenderingMode('desaturated'), aspectRatio({ contentMode: 'fit' }), frame({ maxWidth: 50, maxHeight: 24 })]} /> : <Image systemName="car.fill" size={14} color={C.ink} />}
             </ZStack>
             <VStack alignment="leading" spacing={0}>
-              <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(C.ink), lineLimit(1)]}>{n.name}</Text>
+              <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(C.ink), lineLimit(1), minimumScaleFactor(0.8)]}>{n.name}</Text>
               <Text modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(C.dim), lineLimit(1)]}>{n.note}</Text>
             </VStack>
             <Spacer minLength={4} />
@@ -193,7 +193,7 @@ const Glance = (props: GlanceProps, env: WidgetEnvironment<Config>) => {
         <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: BIG, maxHeight: BIG, alignment: 'topLeading' }), padding({ horizontal: 4 })]}>
           <HStack modifiers={[frame({ height: 20 })]}><Label size={13} /><Spacer /><Chip /></HStack>
           {beside ? (
-            <HStack alignment="bottom" spacing={8} modifiers={[frame({ maxHeight: BIG, alignment: 'bottom' })]}>
+            <HStack alignment="bottom" spacing={8} modifiers={[frame({ maxHeight: BIG, alignment: 'center' })]}>
               <VStack modifiers={[layoutPriority(1)]}><Num size={84} /></VStack>
               <Link destination={link(c.path)}><Stand w={230} h={92} /></Link>
             </HStack>) : (<>
