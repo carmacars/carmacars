@@ -8,6 +8,7 @@ import { Appear, Badge, Button, Card, Check, Chip, Field, Notice, Wrap } from '@
 import { SignaturePad, WhenField } from '@/ui/inputs';
 import type { ClientComp } from '../types';
 import { B, Fold, Head, Hint, Label, Radios, Said, Select, Small, instantOf, localParts, pickPhoto, useCall, useRun, wire, type Msg } from './parts';
+import { pickPhotos } from '../common/pick';
 import { LATE_KEYS, LATE_LABEL, NO_CHOICE, SKIP_REASON, choiceAmount, choiceNeedsAdmin, choicePayload, choiceProblem, decisionText, isOdometerDoubt, optionDetail, reuseFuel, reuseNote, skipPayload, skipProblem, type LateChoice, type LateReturn } from './rules';
 
 // The native counterparts of the booking's handover parts: HandoverOneScreen (web: features/handover/HandoverOneScreen.tsx
@@ -144,16 +145,26 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
   const dayOf = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(iso));
 
   // one photo to private storage (the web's /api/handover-photo), as the signed-in person
+  const send = async (file: { name: string; type: string; b64: string; uri: string }): Promise<{ bucket: string; path: string; uri: string; takenAt: string } | null> => {
+    setBusy((n) => n + 1);
+    const x = (await fn('booking.handoverPhoto', { scope: who === 'renter' ? 'self-pickup' : 'one-screen', id: booking, file: { name: file.name, type: file.type, b64: file.b64 } })) as Raw & { bucket?: string; path?: string };
+    setBusy((n) => n - 1);
+    if (!x.ok || !x.path) { setMsg({ ok: false, text: x.message ?? 'The photo could not be uploaded.' }); return null; }
+    return { bucket: x.bucket ?? 'condition-photos', path: x.path, uri: file.uri, takenAt: new Date().toISOString() };
+  };
   const upload = async (o: { camera: boolean; front?: boolean }): Promise<{ bucket: string; path: string; uri: string; takenAt: string } | null> => {
     const r = await pickPhoto(o);
     if (!r.ok) { if (r.message) setMsg({ ok: false, text: r.message }); return null; }
-    setBusy((n) => n + 1);
-    const x = (await fn('booking.handoverPhoto', { scope: who === 'renter' ? 'self-pickup' : 'one-screen', id: booking, file: wire(r.file) })) as Raw & { bucket?: string; path?: string };
-    setBusy((n) => n - 1);
-    if (!x.ok || !x.path) { setMsg({ ok: false, text: x.message ?? 'The photo could not be uploaded.' }); return null; }
-    return { bucket: x.bucket ?? 'condition-photos', path: x.path, uri: r.file.uri, takenAt: new Date().toISOString() };
+    return send(r.file);
   };
-  const addPhoto = async (camera: boolean) => { const x = await upload({ camera }); if (x) setPhotos((cur) => [...cur, { bucket: x.bucket, path: x.path, angle: null, uri: x.uri }]); };
+  const joined = (x: Awaited<ReturnType<typeof send>>) => { if (x) setPhotos((cur) => [...cur, { bucket: x.bucket, path: x.path, angle: null, uri: x.uri }]); };
+  // REQ-1370: many at once from the camera roll; each sends while the rest of the screen is filled in
+  const addPhoto = async (camera: boolean) => {
+    if (camera) { joined(await upload({ camera })); return; }
+    const r = await pickPhotos({ many: true });
+    if (!r.ok) { if (r.text) setMsg({ ok: false, text: r.text }); return; }
+    for (const file of r.files) joined(await send(file));
+  };
   const dash = async () => { const x = await upload({ camera: true }); if (x) { setDashUri(x.uri); setReading((s) => ({ ...s, dash: { bucket: x.bucket, path: x.path }, ai: null, confirmed: false })); } };
   const selfie = async () => {
     const [x, fix] = await Promise.all([upload({ camera: !onBehalf, front: true }), locate()]);
