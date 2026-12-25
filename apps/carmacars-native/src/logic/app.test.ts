@@ -138,11 +138,12 @@ test('REQ-1123: widget data never holds a null (a property list cannot, Dec 13 l
   assert.deepEqual(picsOf([face]), ['a', 'b']);
   assert.deepEqual(Object.keys(fitPics([{ url: 'big', src: 'x'.repeat(PIC_MAX + 1) }, ...['a', 'b', 'c', 'd', 'e'].map((url) => ({ url, src: 'x'.repeat(PICS_MAX / 4) }))])), ['a', 'b', 'c', 'd']);
   assert.deepEqual(choicesOf([face]), [{ name: 'Automatic', value: 'auto' }, { name: 'My booking', value: 'trip' }]);
-  // REQ-1123: a refused widget is created again once, and a second refusal raises nothing
-  let made = 0; const no = async () => { throw new Error('without a layout'); };
-  assert.equal(await keepWidget(async (w: number) => (w ? true : no()), () => 0, () => { made += 1; return 1; }), true);
-  assert.equal(await keepWidget(no, () => 0, () => { made += 1; return 1; }), false);
-  assert.equal(made, 2);
+  // REQ-1123: a refused widget is created again once, and only a second refusal is told, once
+  let made = 0; let told = 0; const hear = () => { told += 1; }; const no = async () => { throw new Error('without a layout'); };
+  assert.equal(await keepWidget(async (w: number) => (w ? true : no()), () => 0, () => { made += 1; return 1; }, hear), true);
+  assert.equal(told, 0);
+  assert.equal(await keepWidget(no, () => 0, () => { made += 1; return 1; }, hear), false);
+  assert.equal(made, 2); assert.equal(told, 1);
   // the starting data each widget registers at launch: no null literal in createWidget's last argument
   const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'widgets');
   let seen = 0;

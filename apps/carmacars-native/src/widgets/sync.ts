@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
+import { report } from '@/ui/problem';
 import { useApp } from '@/app-state';
 import { liveProps, type GlanceView } from '@/shared';
 import Glance, { newWidget } from './glance';
@@ -114,7 +115,7 @@ async function hand(p: GlanceProps) {
     w.updateTimeline(glanceTimeline(p, Date.now()));
     // the phone says nothing when it did not keep the data: read back what was just written
     return (await w.getTimeline()).length > 0;
-  }, () => Glance, newWidget);
+  }, () => Glance, newWidget, (e) => report(e, 'widget'));
 }
 
 /** REQ-1369: the list of Edit Widget > Show: the signed-in person's own choices; none leaves only Automatic. iPhone only. */
