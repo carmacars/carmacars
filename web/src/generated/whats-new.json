@@ -1155,7 +1155,7 @@
      "\"Paid later\" on Owner money > This run now shows when a commission waits for the academy.",
      "The share of an insurer's cheque is paid with the next payroll, even when the person has not finished the academy.",
      "Money > Owner money > This run: the October insurance bills of cars that started in October show as paid by the first month paid up front.",
-     "Sala's and Aditya's Dec 10 statements are rebuilt with their open invoices taken off, like the others.",
+     "[person 57]'s and [person 13]'s Dec 10 statements are rebuilt with their open invoices taken off, like the others.",
      "A rebuilt statement brings an unpaid earlier payout forward once, never also as the balance carried.",
      "Every insurance company is a contact with its claims line",
      "A call from a line several adjusters share shows the company and all its active claims",
@@ -1614,6 +1614,8 @@
      "Missing photos, odometer or fuel are chased for you: first the person who did the handover, then Fleet. A reading that never comes is not charged to the customer.",
      "The website now emails staff about their own missing details (bank account, SIN, birthday and so on) until they are in. You do not need to chase anyone.",
      "Overdue payments: unpaid rent stays on the list when the renter only paid a charge added after the return.",
+     "Fixes reach the site sooner: one run checks a release and puts it live, without a second start by hand.",
+     "A public page that fails and has no saved copy says \"Busy for a moment\" and tries again by itself. Before, a visitor saw a raw server error.",
      "Agent desk: the agents pick up new messages and To dos again. The check that finds their work had stopped overnight."
     ],
     "staff": [

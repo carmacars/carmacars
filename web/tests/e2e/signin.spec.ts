@@ -382,7 +382,7 @@ test('links: an expired link and a password page without one offer a new link in
   await signIn(page, admin.email);
   await page.goto(`/admin/portals?q=${encodeURIComponent(r.email)}`);
   page.once('dialog', (d) => d.accept());
-  await page.getByTestId(`pw-${r.email}`).click();
+  await page.getByTestId(`pw-${r.email}`).press('Enter');   // another test's caller pop-up can lie over the button
   await expect(page.getByText(`Sent to ${r.email}.`)).toBeVisible();
   expect((await sql`select count(*)::int n from audit_log where action = 'send_password_link' and entity_id = ${r.id}`)[0]!.n).toBe(1);
   expect((await sql`select count(*)::int n from local_auth.mailbox where to_email = ${r.email}`)[0]!.n).toBe(2);
