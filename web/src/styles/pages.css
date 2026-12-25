@@ -28,7 +28,7 @@
 .band__media { position: absolute; inset: 0; z-index: -1; }
 .band__media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / 0.9) 0%, rgb(0 0 0 / 0.7) 48%, rgb(0 0 0 / 0) 74%); }
 .band__inner { min-height: 150vw; padding-block: var(--s-7); display: flex; }
-.band__copy { max-width: 34rem; }
+.band__copy { max-width: 34rem; min-width: 0; }
 /* REQ-1318: How it works, the return band: its words run the whole height of the phone picture, so the shade does too */
 @media (max-width: 47.99rem) { .p-how .band__media::after { background: linear-gradient(180deg, rgb(0 0 0 / 0.92) 0 70%, rgb(0 0 0 / 0.35)); } .p-how .band__inner { min-height: 0; padding-bottom: var(--s-8); } }
 .band__copy .crumbs { margin-bottom: var(--s-5); }
@@ -116,9 +116,10 @@
 .search { position: relative; display: grid; gap: var(--s-4); padding: var(--s-4); background: var(--white); color: var(--black); border-radius: var(--ui-r-card); box-shadow: var(--shadow-float); --text: var(--black); --text-2: var(--grey-600); }
 .search :focus-visible { outline-color: var(--red-600); }
 .daterange { position: relative; }
-.daterange__btns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.daterange__btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr)); gap: var(--s-3); }
 .daterange__btns > div { display: grid; gap: 0.4rem; }
-.search__times { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.search > * { min-width: 0; }
+.search__times { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr)); gap: var(--s-3); }
 @media (min-width: 48rem) and (max-width: 63.99rem) { .search { grid-template-columns: 1fr 1fr; } .search__go { grid-column: 1 / -1; } .hero__copy { min-height: 30rem; } .hero__media { height: 40rem; } }
 @media (min-width: 64rem) {
   .hero__media { inset: 0; height: auto; max-height: none; }

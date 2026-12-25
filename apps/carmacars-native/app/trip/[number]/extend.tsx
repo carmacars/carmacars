@@ -110,7 +110,7 @@ function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => voi
               <Small>Until {at(x.new_return_at)}</Small>
               {x.available ? (<Row style={{ flexWrap: 'wrap', gap: space.xs }}>
                 <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{x.total_cents ? $(x.total_cents) : 'Call us for the price'}</Text>
-                {data.per_day_cents && x.days > 0 && x.days * data.per_day_cents === x.total_cents ? <Small>{x.days} x {$(data.per_day_cents)}</Small> : null}
+                {data.per_day_cents && x.days > 1 && x.days * data.per_day_cents === x.total_cents ? <Small>{x.days} x {$(data.per_day_cents)}</Small> : null}
                 {save ? <Text style={[type.small, { textDecorationLine: 'line-through', color: color.muted }]} accessibilityLabel={`Regular price ${$(x.regular_total_cents)}`}>{$(x.regular_total_cents)}</Text> : null}
               </Row>) : <Small>{x.reason}</Small>}
               {save ? <Text style={[type.small, { color: color.red, fontFamily: font.semi }]}>You save {x.save_pct}%</Text> : null}
@@ -119,7 +119,7 @@ function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => voi
           );
         })}
       </View>
-      {o?.available && o.late_cost_cents ? <Small>Being {o.label} late would cost {$(o.late_cost_cents)} (the late fee and an extra day of rental).</Small> : null}
+      {o?.available && o.late_cost_cents ? <Small>Being {o.label} late would cost {$(o.late_cost_cents)}{data.per_day_cents && o.late_cost_cents >= data.per_day_cents ? ' (the late fee and an extra day of rental)' : ' in late fees'}.</Small> : null}
       {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
       {done?.state === 'link' ? <Small>Approved. Opening the secure payment page.</Small> : null}
       {done?.state === 'approved' ? (
