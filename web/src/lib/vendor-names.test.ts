@@ -5,6 +5,16 @@ import { readFileSync } from 'node:fs';
 import { VENDOR, BOARD_VENDOR, check, sentences } from '../../../scripts/check-vendor-names.mjs';
 // @ts-expect-error a plain script, no types
 import { neutral } from '../../scripts/requirements-board.mjs';
+// @ts-expect-error a plain script, no types
+import { safeSqlDetail } from '../../../scripts/req-live-safe.mjs';
+
+// REQ-1296: the live audit's log is public, so no database value reaches it.
+test('live audit: a database check prints true, false, null or an error code, never a value', () => {
+  assert.equal(safeSqlDetail('error: invalid input syntax for type integer: "Sam Example $1,647.26"'), 'error (its text is hidden: this log is public)');
+  assert.equal(safeSqlDetail('returned Sam Example'), 'error (its text is hidden: this log is public)');
+  for (const d of ['returned false', 'returned null', 'error 42703']) assert.equal(safeSqlDetail(d), d);
+  assert.match(readFileSync(new URL('../../../scripts/req-live-audit.mjs', import.meta.url), 'utf8'), /detail: safeSqlDetail\(o\.detail\)/);
+});
 
 // REQ-198: customers and staff never read the name of a software vendor.
 test('vendor names: flags the company, not the verb', () => {
@@ -80,8 +90,8 @@ test('partner docs: no document in the scanned set names another business', () =
 
 // REQ-530: the progress board lists every requirement, and no not-done item lacks a reason. The 21 below had none on Dec 22
 // 2026; the list only shrinks (give the item a Proof line that says why it is not done, then delete its id here).
-const NO_REASON_YET = new Set(['REQ-120', 'REQ-122', 'REQ-125', 'REQ-212', 'REQ-270', 'REQ-291', 'REQ-302', 'REQ-334', 'REQ-526', 'REQ-527', 'REQ-529', 'REQ-538',
-  'REQ-1237']);
+const NO_REASON_YET = new Set(['REQ-120', 'REQ-122', 'REQ-125', 'REQ-270', 'REQ-291', 'REQ-334', 'REQ-526', 'REQ-527', 'REQ-538',
+  ]);
 test('progress board: lists every requirement; each not-done item has a reason (REQ-530)', () => {
   const board = JSON.parse(readFileSync(new URL('../generated/requirements-board.json', import.meta.url), 'utf8')) as Array<{ id: string; status: string; reason: string }>;
   const reqs = JSON.parse(readFileSync(new URL('../../../docs/owner/requirements.json', import.meta.url), 'utf8')) as Array<{ id: string }>;

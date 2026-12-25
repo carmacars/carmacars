@@ -1,6 +1,6 @@
 'use client';
 import type { Photo } from '@/lib/types';
-import { photoSrcSet, photoUrl } from '@/lib/photo';
+import { photoSrc, photoSrcSet, photoUrl } from '@/lib/photo';
 import { publicRead } from '@/lib/browser-rpc';
 import { motionOK } from '@/lib/motion';
 import { carFitOf } from '@/lib/car-fit';
@@ -71,7 +71,7 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
       const slug = c.el.dataset.slug;
       c.loading = (slug && c.n > 1 ? photosOf(slug) : Promise.resolve([])).then((rows) => {
         const src = coverOf(c)?.getAttribute('src') ?? '';
-        const cover = rows.find((p) => photoUrl(p.path) === src)?.path ?? null;
+        const cover = rows.find((p) => photoUrl(p.path) === src || src.includes(`/${p.path}/`))?.path ?? null;
         c.list = slidePhotos(rows, cover, c.n);
         return c.list;
       });
@@ -89,7 +89,7 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
       img.alt = ''; img.decoding = 'async'; img.draggable = false; img.loading = eager ? 'eager' : 'lazy';
       img.width = p.width ?? cover?.width ?? 1800; img.height = p.height ?? cover?.height ?? 1200;
       const ss = srcSetOf(p); if (ss) { img.srcset = ss; img.sizes = cover?.sizes || '(min-width: 64rem) 33vw, 100vw'; }
-      img.src = photoUrl(p.path);
+      img.src = photoSrc(p);
       // REQ-144: at the sample car's size, mirrored while a render faces the other way (the image only)
       const f = carFitOf(p); if (f) img.style.transform = f.css;
       slide.appendChild(img);

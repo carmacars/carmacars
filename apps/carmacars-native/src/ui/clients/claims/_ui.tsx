@@ -11,6 +11,7 @@ import { type ActKind, type ActResult } from '@/api/portal';
 import { useAct } from '../act';
 import { color, space, type } from '@/theme';
 import { Appear, Button, Check, Chip, Notice, Small, Wrap } from '@/ui/kit';
+import { LongPick, MANY } from '../money/parts';
 
 export type Say = { ok: boolean; text: string } | null;
 /** A file as the app sends it to a named action (base64 in a JSON body; the action makes the form). */
@@ -36,6 +37,7 @@ export function Status({ s }: { s: Say }) {
 
 /** The website's select, as chips (one chosen). */
 export function Pick<T extends string>({ label, value, options, onChange, disabled, testID }: { label: string; value: T; options: Array<[T, string]>; onChange: (v: T) => void; disabled?: boolean; testID?: string }) {
+  if (options.length > MANY) return <LongPick label={label} value={value} options={options} onChange={onChange} disabled={disabled} testID={testID} />;
   return (
     <View style={{ marginBottom: space.md }} testID={testID}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>

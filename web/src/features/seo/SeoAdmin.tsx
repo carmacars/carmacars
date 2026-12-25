@@ -5,8 +5,7 @@ import { useRouter } from 'next/navigation';
 import { seoAct } from '@/server/actions/seo';
 
 // Admin > Settings > Search and Site (migration 0061): edit a landing page or a guide (the edited fields are locked
-// and kept by every rewrite), ask for a new version, and the business listings checklist with the exact name,
-// address and phone to paste into each platform.
+// and kept by every rewrite) and ask for a new version.
 type Res = { ok: boolean; text: string } | null;
 
 function useRun() {
@@ -92,40 +91,6 @@ export function ArticleEditor({ a }: { a: ArticleRow }) {
         <button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={save}>Save</button>
         <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => run('article_save', { slug: a.slug, regenerate: true, brief: v.brief }, [a.path], 'Asked for: a new version is written within minutes and published when it passes the checks.')}>Write again</button>
       </p>
-      <ResultMsg res={res} />
-    </div>
-  );
-}
-
-export interface Listing { done?: boolean; url?: string | null; at?: string }
-export const PLATFORMS: Array<[string, string, string]> = [
-  ['google', 'Google Business Profile', 'https://business.google.com/create'], ['bing', 'Bing Places', 'https://www.bingplaces.com'],
-  ['apple', 'Apple Business Connect', 'https://businessconnect.apple.com'], ['yelp', 'Yelp for Business', 'https://biz.yelp.ca'],
-  ['yellowpages', 'Yellow Pages Canada', 'https://www.yellowpages.ca'], ['facebook', 'Facebook page', 'https://www.facebook.com/pages/create']
-];
-
-export function BusinessListings({ nap, listings }: { nap: Array<[string, string]>; listings: Record<string, Listing> }) {
-  const { pending, res, run } = useRun();
-  const [urls, setUrls] = useState<Record<string, string>>(Object.fromEntries(PLATFORMS.map(([k]) => [k, listings[k]?.url ?? ''])));
-  // the box shows the choice at once; the database confirms it (and a refusal puts it back on the next refresh)
-  const [done, setDone] = useState<Record<string, boolean>>(Object.fromEntries(PLATFORMS.map(([k]) => [k, !!listings[k]?.done])));
-  const [copied, setCopied] = useState<string | null>(null);
-  const copy = (k: string, v: string) => { void navigator.clipboard?.writeText(v).then(() => { setCopied(k); setTimeout(() => setCopied(null), 1500); }); };
-  return (
-    <div className="stack" data-testid="business-listings">
-      <p className="small">Use exactly the same name, address and phone everywhere. Search engines compare them across the web, and a difference (a suite written another way, an old phone number) weakens the local listing. Paste these:</p>
-      <dl className="cc-fields">{nap.map(([k, v]) => (
-        <div key={k} className="cc-field"><dt><b>{k}</b></dt><dd><span style={{ whiteSpace: 'pre-line' }}>{v || 'Not set: fill it in above'}</span>{v && <> <button type="button" className="btn btn--quiet btn--sm" onClick={() => copy(k, v)}>{copied === k ? 'Copied' : 'Copy'}</button></>}</dd></div>))}</dl>
-      <table className="adm-table"><thead><tr><th scope="col">Platform</th><th scope="col">Listing address</th><th scope="col">Done</th></tr></thead><tbody>
-        {PLATFORMS.map(([k, label, href]) => {
-          return (
-            <tr key={k} data-testid={`listing-${k}`}>
-              <td><a className="link" href={href} target="_blank" rel="noopener noreferrer">{label}</a></td>
-              <td><label className="vh" htmlFor={`bl-${k}`}>{label} listing address</label><input className="input" id={`bl-${k}`} value={urls[k] ?? ''} placeholder="https://" onChange={(e) => setUrls({ ...urls, [k]: e.target.value })} /></td>
-              <td><label className="check"><input type="checkbox" checked={!!done[k]} disabled={pending} onChange={(e) => { const v = e.target.checked; setDone({ ...done, [k]: v }); run('business_listing_tick', { platform: k, done: v, url: urls[k] }, [], v ? `${label}: done.` : `${label}: not done.`); }} /> <span>{done[k] ? 'Done' : 'To do'}</span></label></td>
-            </tr>);
-        })}
-      </tbody></table>
       <ResultMsg res={res} />
     </div>
   );

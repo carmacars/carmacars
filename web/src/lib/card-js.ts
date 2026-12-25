@@ -2,7 +2,7 @@
 // person presses Pay; the card number never touches our pages. It keeps the shape the forms were written for (elements,
 // create, mount, confirmPayment, confirmSetup), so a form changes only the line that loads it. REQ-689: the old
 // processors' scripts are removed.
-import { readDropInToken, type DropInToken } from '@/integrations/payments/airwallex-token';
+import { dropInLapsed, readDropInToken, type DropInToken } from '@/integrations/payments/airwallex-token';
 import { reportClientError } from '@/lib/client-error/report';
 
 // Dec 22 2026: a card form that failed to open or closed with an error left no trace (renters said card and debit
@@ -12,11 +12,11 @@ const cardFail = (what: string, detail?: unknown): void => {
   reportClientError(new Error(`card form: ${what}${d ? `: ${d}` : ''}`));
 };
 
-type Confirmed = { error?: { message?: string }; paymentIntent?: { id: string; status: string }; setupIntent?: { id: string; status: string } };
+type Confirmed = { error?: { message?: string; code?: 'lapsed' }; paymentIntent?: { id: string; status: string }; setupIntent?: { id: string; status: string } };
 export interface CardJs {
   elements(o: { clientSecret: string; appearance?: unknown }): { create(type: 'payment', o?: unknown): { mount(el: HTMLElement): void; destroy(): void } };
-  confirmPayment(o: { elements: unknown; redirect: 'if_required'; confirmParams: Record<string, unknown> }): Promise<Confirmed>;
-  confirmSetup(o: { elements: unknown; redirect: 'if_required'; confirmParams: Record<string, unknown> }): Promise<Confirmed>;
+  confirmPayment(o: { elements: unknown; redirect: 'if_required'; confirmParams: Record<string, unknown>; onTrouble?: (what: 'empty' | 'refused') => void }): Promise<Confirmed>;
+  confirmSetup(o: { elements: unknown; redirect: 'if_required'; confirmParams: Record<string, unknown>; onTrouble?: (what: 'empty' | 'refused') => void }): Promise<Confirmed>;
 }
 
 interface AwxElement { mount(id: string | HTMLElement): void; unmount?(): void; destroy?(): void; on(e: string, h: (ev: { detail?: Record<string, unknown> }) => void): void }
@@ -44,12 +44,15 @@ function loadAirwallex(env: DropInToken['env']): Promise<void> {
   });
 }
 
-interface AwxBox { __airwallex: true; token: string; wallets: boolean }
+interface AwxBox { __airwallex: true; token: string; wallets: boolean; at: number }
+/** REQ-1309: Airwallex shows an empty box, with no error event, when it cannot read the payment: after this long the person is told */
+const READY_WAIT_MS = 15_000;
 function airwallexJs(): CardJs {
-  const confirm = async (o: { elements: unknown }, setup: boolean): Promise<Confirmed> => {
+  const confirm = async (o: { elements: unknown; onTrouble?: (what: 'empty' | 'refused') => void }, setup: boolean): Promise<Confirmed> => {
     const box = o.elements as AwxBox;
     const t = readDropInToken(box.token);
-    if (!t) return { error: { message: 'The payment form is out of date. Reload the page: nothing was charged.' } };
+    if (!t) { cardFail('no open payment in the form'); return { error: { code: 'lapsed', message: 'The payment form is out of date. Reload the page: nothing was charged.' } }; }
+    if (dropInLapsed(t, box.at, Date.now())) return { error: { code: 'lapsed', message: 'The payment form timed out. Reload the page and pay again: nothing was charged.' } };
     await loadAirwallex(t.env);
     const dialog = document.createElement('dialog');
     dialog.className = 'modal modal--sheet';
@@ -74,7 +77,11 @@ function airwallexJs(): CardJs {
     note.textContent = 'Card, Apple Pay or Google Pay, in Airwallex\'s secure form. CarmaCars never sees your card number.';
     const mount = document.createElement('div');
     mount.id = `awx-dropin-${t.intent}`;
-    body.append(note, mount);
+    const wait = document.createElement('p');
+    wait.className = 'small muted';
+    wait.setAttribute('role', 'status');
+    wait.textContent = 'Loading the card form.';
+    body.append(note, wait, mount);
     dialog.append(head, body);
     document.body.appendChild(dialog);
     dialog.showModal();
@@ -82,11 +89,17 @@ function airwallexJs(): CardJs {
     document.addEventListener('securitypolicyviolation', onCsp);
     const consent = t.save && t.customer ? { customer_id: t.customer, payment_consent: { next_triggered_by: 'merchant', merchant_trigger_reason: 'unscheduled' } } : {};
     let el: AwxElement | null = null;
+    const slow = setTimeout(() => {
+      cardFail('Drop-in not ready after 15 seconds');
+      o.onTrouble?.('empty');
+      wait.className = 'alert alert--error';
+      wait.textContent = 'The card form did not open. Close this window, reload the page and try again. Nothing was charged.';
+    }, READY_WAIT_MS);
     const result = await new Promise<Confirmed>((resolve) => {
       let done = false;
       const finish = (r: Confirmed) => { if (done) return; done = true; resolve(r); };
       close.onclick = () => { cardFail('window closed by the renter'); finish({ error: { message: 'The payment window was closed. Nothing was charged.' } }); };
-      dialog.addEventListener('cancel', (e) => { e.preventDefault(); finish({ error: { message: 'The payment window was closed. Nothing was charged.' } }); });
+      dialog.addEventListener('cancel', (e) => { e.preventDefault(); cardFail('window closed with Escape or Back'); finish({ error: { message: 'The payment window was closed. Nothing was charged.' } }); });
       window.AirwallexComponentsSDK!.createElement('dropIn', {
         intent_id: t.intent, client_secret: t.secret, currency: t.currency, ...consent,
         autoCapture: t.mode === 'auto', ...(t.mode === 'preauth' ? { authorizationType: 'pre_auth' } : {}),
@@ -95,16 +108,19 @@ function airwallexJs(): CardJs {
         appearance: { mode: 'light', variables: { colorBrand: '#D0111B', colorText: '#000000' } }, layout: { type: 'accordion' }
       }).then((e) => {
         el = e;
+        e.on('ready', () => { clearTimeout(slow); wait.remove(); });
         e.mount(mount);
         e.on('success', () => finish(setup ? { setupIntent: { id: t.intent, status: 'succeeded' } } : { paymentIntent: { id: t.intent, status: t.mode === 'auto' ? 'succeeded' : 'requires_capture' } }));
         // a declined card is shown inside the Drop-in, which lets the person try another: the dialog stays open
         e.on('error', (ev) => {
           const msg = String((ev.detail?.error as { message?: string } | undefined)?.message ?? '');
           cardFail('Drop-in error event', ev.detail);
-          if (/client.?secret|expired/i.test(msg)) finish({ error: { message: 'The payment form timed out. Reload the page and pay again: nothing was charged.' } });
+          o.onTrouble?.('refused');
+          if (/client.?secret|intent.{0,20}expired/i.test(msg)) finish({ error: { code: 'lapsed', message: 'The payment form timed out. Reload the page and pay again: nothing was charged.' } });
         });
       }).catch((err) => { cardFail('createElement or mount failed', err); finish({ error: { message: 'The payment form did not load. Reload the page: nothing was charged.' } }); });
     });
+    clearTimeout(slow);
     document.removeEventListener('securitypolicyviolation', onCsp);
     try { (el as AwxElement | null)?.destroy?.(); } catch { /* already gone */ }
     dialog.close();
@@ -113,7 +129,7 @@ function airwallexJs(): CardJs {
   };
   return {
     elements: ({ clientSecret }) => {
-      const box: AwxBox = { __airwallex: true, token: clientSecret, wallets: true };
+      const box: AwxBox = { __airwallex: true, token: clientSecret, wallets: true, at: Date.now() };
       return Object.assign(box, {
         create: (_t: 'payment', o?: unknown) => {
           // credit card coverage pays with the physical card only (PayForm turns the wallets off)

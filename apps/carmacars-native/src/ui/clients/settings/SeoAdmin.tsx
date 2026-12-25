@@ -1,9 +1,8 @@
 // Mirrors web/src/features/seo/SeoAdmin.tsx
 import { useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
-import { Button, Card, Check, Field, H3, Small, Row, P } from '@/ui/kit';
-import { Status, useCall, useCopy, type Say } from './_ui';
-import { color, type } from '@/theme';
+import { View } from 'react-native';
+import { Button, Check, Field, Small } from '@/ui/kit';
+import { Status, useCall, type Say } from './_ui';
 import type { ClientComp } from '../types';
 
 function useRun(reload: () => void) {
@@ -74,40 +73,6 @@ export const ArticleEditor: ClientComp<{ a: ArticleRow }> = ({ p, ctx }) => {
       <Check label="Published" on={v.published} onChange={(on) => setV({ ...v, published: on })} />
       <Button label="Save" busy={pending} onPress={save} />
       <Button label="Write again" variant="outline" disabled={pending} onPress={() => void run('article_save', { slug: a.slug, regenerate: true, brief: v.brief }, [a.path], 'Asked for: a new version is written within minutes and published when it passes the checks.')} />
-      <Status s={res} />
-    </View>
-  );
-};
-
-interface Listing { done?: boolean; url?: string | null; at?: string }
-const PLATFORMS: Array<[string, string, string]> = [
-  ['google', 'Google Business Profile', 'https://business.google.com/create'], ['bing', 'Bing Places', 'https://www.bingplaces.com'],
-  ['apple', 'Apple Business Connect', 'https://businessconnect.apple.com'], ['yelp', 'Yelp for Business', 'https://biz.yelp.ca'],
-  ['yellowpages', 'Yellow Pages Canada', 'https://www.yellowpages.ca'], ['facebook', 'Facebook page', 'https://www.facebook.com/pages/create']
-];
-
-export const BusinessListings: ClientComp<{ nap: Array<[string, string]>; listings: Record<string, Listing> }> = ({ p, ctx }) => {
-  const { pending, res, run } = useRun(ctx.reload);
-  const [urls, setUrls] = useState<Record<string, string>>(Object.fromEntries(PLATFORMS.map(([k]) => [k, p.listings[k]?.url ?? ''])));
-  const [done, setDone] = useState<Record<string, boolean>>(Object.fromEntries(PLATFORMS.map(([k]) => [k, !!p.listings[k]?.done])));
-  const [, copy, copiedKey] = useCopy();
-  return (
-    <View testID="business-listings">
-      <P>Use exactly the same name, address and phone everywhere. Search engines compare them across the web, and a difference (a suite written another way, an old phone number) weakens the local listing. Paste these:</P>
-      {p.nap.map(([k, v]) => (
-        <Card key={k}>
-          <H3>{k}</H3>
-          <Text selectable style={type.body}>{v || 'Not set: fill it in above'}</Text>
-          {v ? <Button label={copiedKey === k ? 'Copied' : 'Copy'} variant="outline" onPress={() => copy(v, k)} /> : null}
-        </Card>
-      ))}
-      {PLATFORMS.map(([k, label, href]) => (
-        <Card key={k} testID={`listing-${k}`}>
-          <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={() => void Linking.openURL(href)}><Text style={[type.h3, { color: color.red }]}>{label}</Text></Pressable>
-          <Field label={`${label} listing address`} placeholder="https://" autoCapitalize="none" keyboardType="url" value={urls[k] ?? ''} onChangeText={(t) => setUrls({ ...urls, [k]: t })} />
-          <Check label={done[k] ? 'Done' : 'To do'} on={!!done[k]} onChange={(on) => { if (pending) return; setDone({ ...done, [k]: on }); void run('business_listing_tick', { platform: k, done: on, url: urls[k] }, [], on ? `${label}: done.` : `${label}: not done.`); }} />
-        </Card>
-      ))}
       <Status s={res} />
     </View>
   );

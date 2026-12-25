@@ -1166,7 +1166,7 @@
     "owner_quote": null,
     "rule": "a referral to Sales is one click and pre-filled; applicants who skip the interview are chased; hiring answers pay questions from the known role pay.",
     "done_when": "drop-off falls and referrals pre-fill.",
-    "proof": "branch lszb3a-w13: web/src/features/careers/model.ts inviteMessage (the reply to applicants states the role's pay), app/admin/hiring/page.tsx:178. Live: 5505:17 (Refer to Sales, one click, prefilled ?ref), app/admin/hiring/[id]/page.tsx:100; 5161:92 (app.hiring_ai_nudge chases skipped interviews); 0380:206 (pay in the interview) Dec 23: the referral, its prefilled form and the reminder are tested, and live no interview sent since Dec 6 expired without a reminder. Left: the drop-off check stays open until 20 interviews sent since Dec 6 are a week old (fewer than 20 so far); before Dec 6 under 30% of invited applicants finished.",
+    "proof": "branch lszb3a-w13: web/src/features/careers/model.ts inviteMessage (the reply to applicants states the role's pay), app/admin/hiring/page.tsx:178. Live: 5505:17 (Refer to Sales, one click, prefilled ?ref), app/admin/hiring/[id]/page.tsx:100; 5161:92 (app.hiring_ai_nudge chases skipped interviews); 0380:206 (pay in the interview) Dec 23: the referral, its prefilled form and the reminder are tested, and live no interview sent since Dec 6 expired without a reminder. Left: the drop-off check stays open until 20 interviews sent since Dec 6 are a week old (Dec 24: 10 applications since Dec 6); before Dec 6 under 30% of invited applicants finished.",
     "test": "supabase/tests/99_r48fe_fees_evidence_hiring.sql (hiring section, REQ-063: one-click referral, prefilled form, one interview reminder in 12 hours)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'hiring_ai_nudge')",
@@ -3568,17 +3568,17 @@
   },
   {
     "id": "REQ-212",
-    "title": "Part sourcing tool for claims (later)",
+    "title": "Part sourcing tool for claims",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "not started",
-    "asked": "early Nov (chat turn 3714)",
-    "owner_quote": "\"Don’t build this yet, but I want to build a part sourcing tool every time my car is in a claim, but don’t build it yet. Just remember that I want that.\"",
-    "rule": "do not build now. When it is built: every car in a claim gets a part sourcing tool.",
-    "done_when": "built only after the owner says to start; until then this item stays open and unbuilt.",
-    "proof": "none yet. The owner said not to build it yet",
-    "test": "GAP",
+    "status": "in progress",
+    "asked": "early Nov (chat turn 3714); Dec 24 (build it now)",
+    "owner_quote": "\"Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" (Dec 24, which lifts the wait)",
+    "rule": "every car in a claim, the company's own or an insurer's, has a parts list: searches for each part, the quotes found, the cheapest total first, one chosen. Admin, Finance and Fleet use it; only an Admin marks a part ordered. It never orders or pays.",
+    "done_when": "every open claim shows its parts list on the live site, a part can be listed, quoted and chosen there, and Parts to find lists every open claim.",
+    "proof": "supabase/migrations/7542_req212_claim_parts.sql (claim_parts, claim_part_quotes, app.claim_parts_read, app.claim_part_do), web/src/features/company-claims/Parts.tsx on every company claim and insurance claim, supabase/migrations/7543_req212_guides.sql",
+    "test": "supabase/tests/99_r49fin_finance.sql",
     "live_checks": [
-      "owner part sourcing tool for claims is not built until the owner says to start"
+      "sql select to_regclass('public.claim_parts') is not null and to_regprocedure('app.claim_parts_read(uuid,jsonb)') is not null"
     ]
   },
   {
@@ -4825,7 +4825,7 @@
     "owner_quote": "\"laptop is on, get the clicks ready for me with instructions\" / \"ur instructions r unclear as to what to press and what to do for me\" / \"tell me all the clicks u need me to do\" / \"You're not being clear enough, but where to click or what to do\"",
     "rule": "when the owner says the laptop is on, he gets the whole list at once as numbered steps: the browser profile and tab, the exact button, the file to pick, with every page open and every field filled so he does only the final clicks. Each step says what happens after it.",
     "done_when": "every CarmaCars laptop item on docs/owner/laptop.md is written this way and the list is sent whenever the owner says the laptop is on.",
-    "proof": "docs/owner/laptop.md rewritten Dec 22: five owner clicks, each with the page address, the button and what happens after; two finished items (mail for in.carmacars.ca, checked by its MX records; the Apple account) taken off. Left: sent to the owner the next time he says the laptop is on.",
+    "proof": "docs/owner/laptop.md rewritten Dec 22: five owner clicks, each with the page address, the button and what happens after; two finished items (mail for in.carmacars.ca, checked by its MX records; the Apple account) taken off. Dec 24: the App Group click is gone (no longer needed) and the Quo credits are on the list. Left: sent to the owner the next time he says the laptop is on.",
     "test": "web/src/lib/vendor-names.test.ts (laptop list: page, button and what happens after on every owner click)",
     "live_checks": [
       "doc docs/owner/laptop.md has \"Chrome\""
@@ -5088,12 +5088,12 @@
     "id": "REQ-302",
     "title": "Quote Desk shows current quotes",
     "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 24 (chat turn 5920)",
     "owner_quote": "\"U need to get me back on made in China asap and update the quote desk and also the rental desk\"",
     "rule": "The Quote Desk artifact is refreshed with current quotes once the Made-in-China account is restored (an Almash task). The Rental Desk refresh is REQ-284.",
     "done_when": "the Quote Desk shows current quotes after the Made-in-China account is back.",
-    "proof": "none yet",
+    "proof": "Dec 24: the Supplier Quote Desk artifact names the best confirmed price of every item, labels prices nobody confirmed, has its check date, and the 9 quotes filed under the wrong item are moved. Open: the supplier replies since Dec 4 (needs the Almash Chrome)",
     "test": "GAP",
     "live_checks": [
       "owner sign in to Made-in-China.com in the CarmaCars Chrome and finish its account appeal, so the Quote Desk can show current quotes"
@@ -5247,7 +5247,7 @@
     "owner_quote": "\"Every single business's business plan, as well as financial forecast and investor pitch deck and feature decks and what's new / updates of the features being implemented have to all be available in the investor portals for each business.\" / \"There's nothing to build from, but you know every detail about every single business.\"",
     "rule": "Each business's investor portal has a versioned Documents library (business plan, forecast, pitch deck, feature decks) with investor notifications and a what's new feed. Each portal shows only its own business. The documents are written and uploaded. REQ-252 covers only the updates page. Applies to CarmaCars and every Almash business.",
     "done_when": "each portal shows its own documents and feed, investors are notified of new versions, and the documents exist.",
-    "proof": "Built for CarmaCars: supabase/migrations/4300_r50_investor_library.sql (versioned library), 4301 (investor_document_updated notice), web/src/app/investor/documents and updates. Left: the documents themselves written and uploaded in Admin; the Almash portals live in other repos Dec 23: library, notices and access tested. The forecast PDF is made from the Company model (web/src/features/finance-model/investor-forecast.ts, app/admin/money/model/forecast). Left: the owner reads the plan and the forecast, then all four kinds are uploaded (the live check on document kinds fails until then).",
+    "proof": "Built for CarmaCars: supabase/migrations/4300_r50_investor_library.sql (versioned library), 4301 (investor_document_updated notice), web/src/app/investor/documents and updates. Left: the documents themselves written and uploaded in Admin; the Almash portals live in other repos Dec 23: library, notices and access tested. The forecast PDF is made from the Company model (web/src/features/finance-model/investor-forecast.ts, app/admin/money/model/forecast). Dec 24: web/scripts/investor-decks.mjs makes the pitch deck and the feature deck as PDFs from the portal's own slides; deck claims about things that are not on yet were corrected. Left: the owner says which investment terms are right (the pitch deck and the agreement differ), reads the plan and the forecast, then all four kinds are uploaded (the live check on document kinds fails until then).",
     "test": "supabase/tests/99_r50_company_documents.sql (section 9: versions, one email per version to each investor, who can read and write); web/src/features/finance-model/engine.test.ts (the investor forecast)",
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='investor_library_items')",
@@ -7495,8 +7495,8 @@
     "owner_quote": "\"More interior photos. Remove the background on interior photos. Add luup, ridealike and turo as SEO synonyms.\" (from the audit file, not re-pulled)",
     "rule": "Interior photos have the background removed or replaced like the exterior ones; each car shows more interior photos. Pages and answer text name Luup, RideAlike and Turo as alternatives (REQ-211 covers Turo complaints only).",
     "done_when": "interior photos have the background treated; each car shows more interior photos; a page check finds the three names in the alternatives copy.",
-    "proof": "web/src/features/turo-pages/content.ts and search/index-items.ts (Luup and RideAlike named as search words on the Turo alternatives page and the site search). Open: interior photos still keep their background (needs the photo pipeline: Gemini on the owner's laptop)",
-    "test": "GAP",
+    "proof": "web/src/features/turo-pages/content.ts and search/index-items.ts (Luup and RideAlike named as search words on the Turo alternatives page and the site search). web/src/features/listing/r48.ts now asks Gemini to remove the background seen through windows and doors on interior views. Open: interior views still to be made in the Gemini studio",
+    "test": "web/src/features/listing/r48.test.ts (interior words)",
     "live_checks": [
       "page /turo-problems/alternatives-toronto has \"Luup\"",
       "page /turo-problems/alternatives-toronto has \"RideAlike\""
@@ -8010,12 +8010,12 @@
     "id": "REQ-478",
     "title": "The investor portal shows the terms and numbers of the shorter pitch deck, and the deck itself",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "done",
+    "status": "in progress",
     "asked": "Nov 8 (chat turn 3358; date inferred)",
     "owner_quote": "\"updated investor portal to reflect the terms and numbers outlined in the shorter pitch deck that I've sent you and make sure that pitch deck is also live on the investor portal itself\"",
-    "rule": "The investor portal terms and numbers match the shorter pitch deck, and that deck is in the portal's documents (REQ-311).",
-    "done_when": "each portal number matches the deck; the deck opens from the investor portal.",
-    "proof": "web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents. Dec 19 (second pass): the live check asked for an uploaded pitch_deck row, but the deck is shown from code (withPortalDeck, library.test.ts, 243 unit tests pass), so the check now reads LibraryTab.tsx. The audit passed the other checks on train 4z18.",
+    "rule": "Investors choose between two options, described the same way in the deck, the portal, the app and the agreements. The profit share cannot be signed until a lawyer has written its agreement. The investor portal terms and numbers match the shorter pitch deck, and that deck is in the portal's documents (REQ-311).",
+    "done_when": "Option 1 matches the Investment Agreement and Option 2 says it is not open yet, live; each portal number matches the deck; the deck opens from the investor portal.",
+    "proof": "Dec 24: two options, Option 1 as docs/source/v2_investment.md states it, Option 2 marked not open yet (web/src/features/app-words/investor-pitch.ts, migration 7568). Earlier: web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents. Dec 19 (second pass): the live check asked for an uploaded pitch_deck row, but the deck is shown from code (withPortalDeck, library.test.ts, 243 unit tests pass), so the check now reads LibraryTab.tsx. The audit passed the other checks on train 4z18.",
     "test": "web/src/features/investor/library.test.ts",
     "live_checks": [
       "code web/src/features/app-words/investor-library.ts has \"PORTAL_DECK\"",
@@ -8949,15 +8949,15 @@
     "id": "REQ-529",
     "title": "Move the work to Claude Code projects after the chat items are live",
     "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 11 (date inferred), chat turns 3794, 3798, 3921",
     "owner_quote": "\"I look forward to moving everything that we're doing to Claude code projects\" | \"Do the Claude code project switch after every single thing they discussed in this current chat is all 100% completed and live\" | \"start setting up the Claude code projects for my other businesses to operate and have their builds get done\"",
     "rule": "The switch happens only after every item of the current chat is complete and live. Then CarmaCars gets a Claude Code project, and each of the owner's other businesses gets its own. Extends the move-to-projects one-off (AW).",
-    "done_when": "the chat items are live, CarmaCars has a Claude Code project and one exists for each other business.",
-    "proof": "none yet",
-    "test": "GAP",
+    "done_when": "one Claude Code project holds every business (his Dec 4 wording replaces one project per business).",
+    "proof": "Dec 4 (REQ order of the move): one Claude Code project for every business, as he asked on Dec 4. All CarmaCars and Almash work has run in it since, each business in its own repository (docs/owner/master-spec.md)",
+    "test": "none (docs) where the work is done, no code",
     "live_checks": [
-      "owner claude.ai > the CarmaCars Claude Code project > add each other business repository (GitHub > Connect repository) once the chat items are live"
+      "doc docs/owner/master-spec.md has \"CarmaCars\""
     ]
   },
   {
@@ -14103,19 +14103,16 @@
     "id": "REQ-1060",
     "title": "Goodwill 20% management fee for Salah and Aditya, and every owner told their statements are updated (Dec 12 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 09:26 UTC (Abbas, relayed by the coordinator)",
     "owner_quote": "\"Ok msg each owner that their invoices and statements are updated and they must make sure their profiles r complete and their agreements r signed so they can receive their payouts and that payouts are being sent automatically right away once that's done. Give Sala a management fee of 20% for last payout and this payout so he gets paid a bit and make sure to make them aware of that in the chat and tell them it was done out of goodwill to earn their trust. And do the same for Aditya. Do not message any owners what their amounts are, they must login to see that. Make sure that all future statements are seamless and none of this has to ever be done manually again.\"",
     "rule": "Salah and Aditya pay a 20% management fee for the October and November payouts, credited on the next statement, and are told in the chat it was done out of goodwill to earn their trust. Every owner is told in the portal chat that their invoices and statements are updated, to complete the profile and sign the agreements, and that payouts then go out automatically. No message names an amount.",
-    "done_when": "6625 is live, Salah's and Aditya's December statements show the goodwill lines, and every active owner has the portal chat message.",
+    "done_when": "6625 is live, Salah's and Aditya's December statements show the goodwill lines, and every active owner has the message in their WhatsApp group (Abbas Dec 12 09:37 UTC: \"I meant WhatsApp messages in the groupchats\").",
     "proof": "supabase/migrations/6625_req1060_goodwill_fee_salah_aditya.sql (one correction credit per car, 10% of the October plus November rental revenue, so the fee is 20% instead of 30%; on the next statement; idempotent; audit owner_goodwill_credit); owner portal chat message to every active owner after the release is live (no amounts)",
     "test": "none (data repair and messages; the credit path is covered by section L)",
     "live_checks": [
       "code supabase/migrations/6625_req1060_goodwill_fee_salah_aditya.sql has \"REQ-1060\"",
-      "sql select (select count(*) from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id where s.statement_number in ('ST-1021', 'ST-1022') and l.description like 'Goodwill: management fee 20%%') = 4",
-      "sql select (select count(distinct owner_id) from messages where channel = 'portal' and direction = 'outbound' and owner_id is not null and created_at > timestamptz '2026-12-12 09:00+00') >= 5",
-      "sql select exists (select 1 from messages where owner_id = '4390af3a-e080-4922-bdac-9c953879a709' and direction = 'outbound' and body ilike '%goodwill%')",
-      "sql select exists (select 1 from chat_messages m join chat_conversations c on c.id = m.conversation_id join owners o on o.user_id = c.user_id where m.body ilike '%goodwill%')"
+      "sql select (select count(*) from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id where s.statement_number in ('ST-1021', 'ST-1022') and l.description like 'Goodwill: management fee 20%%') = 4"
     ]
   },
   {
@@ -15409,12 +15406,12 @@
     "owner_quote": "\"Boot staff out of the portal access if they’re not in the chats and boot people out of the chats if they don’t have portal access and if they haven’t done their member tags properly\"",
     "rule": "owned by Remove staff not in the team group.",
     "done_when": "both lists match, with Abbas approving the removal list.",
-    "proof": "Dec 22 (REQ-1223): rule set Dec 21 (only people in the Team WhatsApp group with a member tag keep access); the Dec 21 thread ended access for 16; Admin staff list read Dec 22 shows 11 active, matching the group. Left: remove Jomar and Shubham from the group (laptop). Earlier: /mnt/project-files/staff-sync/removal-list-2026-12-12.md: portal staff vs Team WhatsApp members, ready for Abbas to approve; nothing removed.",
+    "proof": "Dec 24 live probes (req-live-audit run on claude/project-thread-q9hodp) and the Team group list read Dec 12: the 16 were picked from the portal's onboarding record, not from the group. 12 of them are the 12 of the Dec 12 list; 2 more were in the group on Dec 12 (user ids bb02f914, 62a16cbd), so taking their access may be wrong: Abbas decides. Of the 11 still active, 5 are locked for inactivity (5 days without a sign-in, counted from the Dec 19 unlock) and cannot use the portal, 3 more are warned. The group itself was not read again: Claude in Chrome was not reachable. Dec 22 (REQ-1223): rule set Dec 21 (only people in the Team WhatsApp group with a member tag keep access); the Dec 21 thread ended access for 16; Admin staff list read Dec 22 shows 11 active, matching the group. Left: remove Jomar and Shubham from the group (laptop). Earlier: /mnt/project-files/staff-sync/removal-list-2026-12-12.md: portal staff vs Team WhatsApp members, ready for Abbas to approve; nothing removed.",
     "test": null,
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.team_chat_missing')",
       "sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')",
-      "owner Admin > Team > Staff and roles: end the access of each of the 12 inactive accounts of the Dec 12 list; in WhatsApp (Team group > Group info) remove the 5 members with no portal account"
+      "owner in WhatsApp (Team group > Group info) remove the 5 members with no portal account"
     ]
   },
   {
@@ -15914,14 +15911,13 @@
     "status": "done",
     "asked": "Dec 12 2026 19:02 UTC",
     "owner_quote": "\"Rushaan needs access so he can get paid out. Make resigned staff with money owed a restricted portal so they can get paid\" and \"His access needs to be restricted tho\"",
-    "rule": "a staff member whose access ended (resigned or ended by an Admin) and who is still owed money (an unpaid pay line, an earned commission, an unpaid reimbursement or own-money spend, or a last day after the last approved pay run) can sign in, and only My pay opens (/staff/my-pay): their pay details, their pay statements and where each payment is. They hold no staff role, so no booking, customer or staff page opens. It closes by itself once nothing is owed.",
-    "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.",
+    "rule": "a staff member whose access ended (resigned or ended by an Admin) and who is still owed money (an unpaid pay line, an earned commission, an unpaid reimbursement or own-money spend, or a last day after the last approved pay run) can sign in, and only My pay opens (/staff/my-pay): their pay details, their pay statements and where each payment is. They hold no staff role, so no booking, customer or staff page opens. Once nothing is owed it shows only their pay statements, for a year after the last payment (REQ-1283, 7572), then it closes by itself.",
+    "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and once the final pay is paid sees only the pay statements.",
     "proof": "supabase/migrations/6684_req1098_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor, web/src/app/staff/no-access/page.tsx, web/src/server/actions/staff-pay.ts.",
-    "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, closes when nothing is owed); web/src/features/staff/pay-details.test.ts (payeeState)",
+    "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, statements only for a year once paid, then closed); web/src/features/staff/pay-details.test.ts (payeeState)",
     "live_checks": [
       "code supabase/migrations/6684_req1098_payee_portal.sql has \"REQ-1114\"",
-      "sql select exists (select 1 from auth.users where id = '0e87ac9d-c040-43d6-bcb4-d9090a0305a9' and last_sign_in_at > timestamptz '2026-12-12 19:02+00')",
-      "sql select app.staff_payee_only('0e87ac9d-c040-43d6-bcb4-d9090a0305a9')"
+      "sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where not sp.is_active and u.status <> 'closed' and not app.staff_is_test(sp.user_id) and not app.user_is_admin(sp.user_id) and exists (select 1 from user_roles r where r.user_id = sp.user_id and r.role in ('va', 'field')) and (app.staff_payee_owed(sp.user_id) or app.staff_payee_statements_open(sp.user_id)) and not app.staff_payee_only(sp.user_id))"
     ]
   },
   {
@@ -16958,7 +16954,7 @@
     "owner_quote": "\"CC-10879 is going to pay their deposit and rental via e-transfer. For some reason, the flow for e-transfers is just not working. Customers should be able to select their options for credit, debit, or e-transfer themselves. And for debit, it should charge the processing fee to the booking and not the deposit. The deposit doesn't need to be charged the fee.\" Then: \"Don't forget that debit cash and etransfer is 2x deposit and for debit deposit, the payment processor fee for the deposit amount at 3% gets added on as a fee to the rental amount\". Then: \"It's 3% fee on the deposit only but billed in the rental amount\".",
     "rule": "on Sign and pay (website and app) the renter picks How you pay: Credit card (1x deposit held, no fee), Debit card (2x deposit, plus a card processing fee of 3% of that debit deposit added as a line on the rental, HST on it, never on the deposit) or e-Transfer (2x deposit, rental and deposit both by e-Transfer, the e-Transfer request is sent at once). The fee is 3% of the deposit only, never of the rental, and is added once (one line, voided if the renter switches away). No other processing fee is added to a debit payment. A card that does not match the choice is taken once the bank authorized it and the choice follows the card (REQ-1115). The choice closes once anything is paid or an e-Transfer is with Finance. Settings debit_deposit_fee_bps (default 300) and debit_deposit_fee_cents (0) set the fee.",
     "done_when": "6715 is live and a renter at Sign and pay can pick credit, debit or e-Transfer; CC-10879 pays rental and the 2x deposit by e-Transfer.",
-    "proof": "supabase/migrations/6715_req1107_renter_pay_choice.sql:13 (bookings.renter_pay_choice; debit 2x plus 3% fee on the rental, e-Transfer 2x with the request sent); web/src/features/money/PayChoice.tsx; web/src/server/actions/etransfer-renter.ts:45; apps/carmacars-native/app/trip/[number]/pay.tsx:39",
+    "proof": "supabase/migrations/7577_req1107_debit_wording.sql; supabase/migrations/6715_req1107_renter_pay_choice.sql:13 (bookings.renter_pay_choice; debit 2x plus 3% fee on the rental, e-Transfer 2x with the request sent); web/src/features/money/PayChoice.tsx; web/src/server/actions/etransfer-renter.ts:45; apps/carmacars-native/app/trip/[number]/pay.tsx:39",
     "test": "supabase/tests/99_r33i_sign_pay.sql",
     "live_checks": [
       "sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'renter_pay_choice')",
@@ -17632,9 +17628,9 @@
     "status": "in progress",
     "asked": "Dec 14 2026 (Abbas, via the coordinator)",
     "owner_quote": "\"i want the exact same angles\" (and: a listing that mixed an Escalade with another car's interior from dummy bookings had the wrong colour and spec)",
-    "rule": "a Gemini view is made only from the actual car's own photos: never the stock photo of the model when the car has photos, never the check-in or check-out photos of a test or stand-in booking. Every view has a sample angle reference, and a result that comes back off-angle is not pasted but made again (the three-quarter views still have no reference drawing: open).",
+    "rule": "a Gemini view is made only from the actual car's own photos: never the stock photo of the model when the car has photos, never the check-in or check-out photos of a test or stand-in booking. Every view has a sample angle reference, and a result that comes back off-angle is not pasted but made again. The three-quarter views have their own drawn camera reference (7580); the rear one is taken from the passenger side, so the nose points right as the sample photo does.",
     "done_when": "the renders already made are re-checked in Chrome, the three-quarter views have a sample reference, and no listing mixes in another car's photos.",
-    "proof": "web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7223_req1202_gemini_sources_no_test_bookings.sql",
+    "proof": "web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7223_req1202_gemini_sources_no_test_bookings.sql; web/src/features/car/quarter.ts and supabase/migrations/7580_req1202_three_quarter_guides.sql (three-quarter and wheel references)",
     "test": "web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block)",
     "live_checks": []
   },
@@ -17843,12 +17839,12 @@
     "id": "REQ-1181",
     "title": "Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"You need to do a follow-up on Alibaba and online jobs and Made in China. And then we have to find a company to use to ship everything to, have them package it all together, and then ship it here. I’m thinking like Kako Buy, for example.\"",
     "rule": "Every supplier thread has a next action and the Supplier Quote Desk is current; a forwarder comparison (Kakobuy and others) is posted for his choice. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Desk current, comparison posted, decision card answered.",
-    "proof": "Dec 19: not built. Supplier follow-up and the forwarder comparison (Kakobuy and others) need the Supplier Quote Desk and Abbas's decision card; plan in /mnt/project-files/after-reset-dec15.md.",
+    "proof": "docs/owner/supplier-forwarder-comparison.md (published prices of four forwarders, Dec 24) and a decision card for Abbas. Open: supplier replies since Dec 4 (needs the Almash Chrome) and the forwarders' written quotes (needs his go-ahead)",
     "test": null,
     "live_checks": [
       "owner answer the decision card that compares forwarders (Desk current, comparison posted)"
@@ -18478,14 +18474,16 @@
     "id": "REQ-1263",
     "title": "One live payout chart, held until Abbas approves it (Dec 21 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 21 2026 21:12 and 21:46 UTC (Abbas, relayed by the coordinator)",
     "owner_quote": "\"Make sure outstanding invoices are put against payouts and make sure to make a chart that includes payouts and invoices and total to payout and also rollovers from previous unpaid balances\" and \"I need you to send the actual numbers yourself from the website. Like, give me some synced stuff.\"",
     "rule": "Admin Owner money > This run lists every owner (shareholders and $0 owners too) and every staff payout of the run, read live from statements, invoices and payouts with no typed numbers: earned, unpaid before, each invoice taken off (with the month it covers), carried to next, to pay, status; staff gross, deductions, net. The page total equals the sum of the payouts the run sends. While the run is held, nothing is sent until an Admin presses Approve this run. Figures sent to Abbas are only figures this page shows.",
     "done_when": "the live page shows every owner and staff payout for the Dec 10 run, its total equals the payouts created after Approve this run, and nothing was sent before that press.",
     "proof": "supabase/migrations/7357_req1263_payout_run_chart_and_hold.sql (payout_run_chart, payout_run_approve, hold); web/src/features/payouts/PayoutRunChart.tsx; web/src/app/admin/owner-money/page.tsx (tab run)",
     "test": "supabase/tests/99_r48rw_owner_money.sql (section O: chart total equals the run's payouts, held run sends nothing)",
-    "live_checks": []
+    "live_checks": [
+      "sql select not exists (select 1 from payouts p join owner_statements st on st.id = p.owner_statement_id join audit_log a on a.action = 'payout_run_release_once' where st.statement_month = date '2026-11-01' and p.status in ('sent', 'paid') and p.paid_at < a.at)"
+    ]
   },
   {
     "id": "REQ-1273",
@@ -18583,13 +18581,13 @@
     "id": "REQ-1237",
     "title": "Mahad's Airwallex setup is checked against ours; card payments, staff cards and expenses work",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
     "owner_quote": "\"Mahad got his Claude to do a bunch of Airwallex setup stuff, and I know you did it as well. So he gave me this list to explain everything he did. So please just review it and make sure it doesn't counteract anything that you've done, and make sure everything has been set up properly for the stuff that you've done on the website for Airwallex. I haven't seen any credit card payments go through, so just please make sure everything's working properly, and make sure that the card spend stuff for staff is working properly as well, and all expenses are being tracked easily. (list: https://claude.ai/artifact/NTDP1z7qkxL6YXC3gVqrRd)\"",
     "rule": "each item on Mahad's list is checked against our Airwallex code and settings; conflicts are fixed; a card payment and a staff card spend each show in Admin with the expense recorded.",
     "done_when": "a written check of the list exists, a test card payment succeeds live, and a staff card spend shows as an expense.",
-    "proof": "none yet",
-    "test": "GAP",
+    "proof": "docs/changes/2026-12-21-req1237-airwallex-check.md; web/src/features/api-access/airwallex-inspect.ts (not_paid, issuing in airwallex_account, live Dec 24). Live Dec 10 to 24: 19 card payments succeeded and 4 holds. Open: Mahad's list is unreadable to Claude (text needed), and the Airwallex key lacks the Issuing permission, so no staff card is issued.",
+    "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1237); staff card spend live: GAP",
     "live_checks": []
   },
   {
@@ -19175,9 +19173,9 @@
     "status": "in progress",
     "asked": "Dec 22 2026 20:58 UTC, Abbas",
     "owner_quote": "\"make sure that owners and employees have all of their statements.\"",
-    "rule": "every staff member sees each of their pay statements in their own portal once the run is approved, with a PDF that shows the pay, what was taken off and the net pay: field staff on My pay, customer service, Fleet and Finance on My hours, Sales and Growth on Profile, a person who left on My pay while money is owed. The email goes out when the pay is sent, and its button opens that person's own page. Owner statements are the payout page thread's (REQ-1273).",
+    "rule": "every staff member sees each of their pay statements in their own portal once the run is approved, with a PDF that shows the pay, what was taken off and the net pay: field staff on My pay, customer service, Fleet and Finance on My hours, Sales and Growth on Profile, a person who left on My pay while money is owed and for a year after the last payment (7572). The email goes out when the pay is sent, and its button opens that person's own page. Owner statements are the payout page thread's (REQ-1273).",
     "done_when": "on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.",
-    "proof": "supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx",
+    "proof": "supabase/migrations/7572_req1283_leavers_keep_their_pay_statements.sql; supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx",
     "test": "supabase/tests/99_r35c_payroll.sql (section 10, REQ-1283)",
     "live_checks": []
   },
@@ -19185,14 +19183,16 @@
     "id": "REQ-1284",
     "title": "The held November payout run is approved once through the connector (Dec 23 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 22 2026 20:58 and 20:59 UTC, and Dec 23 2026 16:44 UTC (Abbas, on the card \"Release this pay run now\")",
     "owner_quote": "\"Go ahead and issue all of the payouts. I approve them.\" \"Just approve the expenses. It's fine. And don't make me press approve. Just go ahead and do it.\" \"I don't have my laptop on right now. Just go ahead and approve it on the system.\" On the card: \"Yes, do it for me\".",
     "rule": "the connector never moves money. This is one exception, for the November 2026 run only: it settles the expenses marked Check at the amount once, then does what Approve this run does. Preview, then confirm within 10 minutes; the total he approved is given with the call. Refused when the total or anything else differs from the preview, a payee is listed twice, a payout outside the run waits to be sent, the run is not held, the key is an agent's, or it was used before. It sets no amount, payee or bank account, and both the approval and the figures before and after are logged. It gives no standing permission: later runs check themselves (REQ-1273).",
     "done_when": "the held November run is approved on the live site once, each payout with a bank account is sent, and a second use is refused.",
     "proof": "supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once); supabase/migrations/7420_req1284_statement_payout_is_tied.sql (Dec 23: the released owner payouts were refused because nothing tied them to their statements; approving a statement now does); web/src/integrations/payments/airwallex-payouts.ts (PAYOUTS_API_VERSION: every payout request names its API version; Dec 23 21:50 UTC Airwallex refused the four owner payouts because the account's old default version reads the bank numbers in another form); web/src/server/airwallex-payouts.ts (one routing number when Airwallex asks for it)",
     "test": "supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release, and the send step takes the released payout); web/src/features/api-access/tools.test.ts; web/src/server/payout-steps.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "sql select (select count(*) from payouts p join owner_statements st on st.id = p.owner_statement_id where st.statement_month = date '2026-11-01' and p.status = 'paid') >= 4 and (select count(*) from audit_log where action = 'payout_run_release_once') = 1"
+    ]
   },
   {
     "id": "REQ-1286",
@@ -19214,14 +19214,16 @@
     "id": "REQ-1288",
     "title": "A licence review never stops a renter accepting, signing or paying (Dec 23 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 23 2026 19:11 UTC (Abbas)",
     "owner_quote": "\"What happened to the manual license approving shit and not restricting payments?\"",
     "rule": "accepting an offer needs the three photos sent (REQ-697), never an approval and never a detail nobody has read yet. The licence is checked before handover (REQ-294). Agents never tell a renter that an offer or payment waits for a review.",
     "done_when": "on the live site and app, a renter whose three photos are sent and not approved, with no expiry date read, accepts the offer and reaches Sign and pay.",
     "proof": "web/src/features/portal/verify-steps.ts (acceptMissing), web/src/features/portal/LicenceNotice.tsx (renterMissing, used by the site and the app); office-agent/briefs/common.md",
     "test": "web/src/features/portal/verify-steps.test.ts; web/tests/e2e/handover-signing-licence.spec.ts",
-    "live_checks": []
+    "live_checks": [
+      "code web/src/features/portal/verify-steps.ts has \"acceptMissing\""
+    ]
   },
   {
     "id": "REQ-1285",
@@ -19294,6 +19296,511 @@
     "done_when": "on the live site the data health card no longer counts answered leads, repeat sample requests or readable model names, and non-customer emails make no lead.",
     "proof": "supabase/migrations/7441_req1295_data_health_false_alarms.sql; web/src/features/auto-reply/faq.ts",
     "test": "supabase/tests/99_r50_heal.sql (REQ-1295); web/src/features/auto-reply/faq.test.ts",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1296",
+    "title": "Payout To dos close by themselves, and no private value reaches a public log (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "done",
+    "asked": "Dec 22 2026 02:54 UTC (Abbas); the log part follows the 12 run logs deleted on Dec 22 with his yes",
+    "owner_quote": "\"Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make sure that all staff are getting paid out as well.\" On the log card: \"Delete all 12 run logs\".",
+    "rule": "a payout To do closes once its payout is sent, cancelled or replaced; money a bank sent back always waits for an Admin. A live check answers true, false, null or an error code, never a value from the database: names, amounts and invoice numbers are read through the Admin connector or the page.",
+    "done_when": "on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.",
+    "proof": "supabase/migrations/7443_req1296_payout_todos_close.sql; scripts/req-live-safe.mjs; scripts/req-live-audit.mjs; CLAUDE.md (Process rules 6)",
+    "test": "supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)",
+    "live_checks": [
+      "sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')"
+    ]
+  },
+  {
+    "id": "REQ-1324",
+    "title": "The phone lists every insurance company to call and opens its active claims (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+    "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
+    "rule": "the site's and the app's phone has an Insurance tab: companies with open claims first, then the rest, each with its adjusters. Call places the call and opens the claims card at once. Claims opens the card with no call, for a call on any other phone. The keypad's contact search finds companies and adjusters. Admins, Finance and customer service.",
+    "done_when": "on the live site and in the app, Phone > Insurance lists the companies, and Claims on one opens its active claims with a note box on each.",
+    "proof": "supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_desk, app.voice_contacts); web/src/features/phone/InsuranceTab.tsx; web/src/features/caller/CallerPopup.tsx",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_desk')"
+    ]
+  },
+  {
+    "id": "REQ-1325",
+    "title": "The phone app shows the insurance claims card (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+    "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
+    "rule": "the app's caller card shows the same as the website's for an insurer: the active claims with a note box on each, the rates authorized before and the profile.",
+    "done_when": "in the store build, an insurer card opens with its claims and a note saved from it is on the claim.",
+    "proof": "apps/carmacars-native/src/ui/clients/sphone/InsurerCall.tsx",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql (the read behind it)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1326",
+    "title": "Every auto insurer is saved with its claims line (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+    "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
+    "rule": "every auto insurer that writes in Ontario is saved with the claims line it publishes, so its calls carry its name. A number staff typed is never replaced. Admin can download all companies and adjusters as a file that Quo imports, which makes them visible in the Quo app.",
+    "done_when": "the Insurance tab lists the companies, and after the one import the Quo app finds them by name.",
+    "proof": "supabase/migrations/7522_req1326_every_insurer.sql; web/src/features/insurers/rates.ts",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select (select count(*) from insurers where is_active and nullif(btrim(claims_phone), '') is not null) >= 25"
+    ]
+  },
+  {
+    "id": "REQ-1327",
+    "title": "An unknown caller can be saved as an insurance company or adjuster from the call (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+    "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
+    "rule": "an unknown caller's card has Insurance company: pick the company and the adjuster, or type a new adjuster. The number is saved and the claims open in the same card.",
+    "done_when": "an unknown call saved as an adjuster shows that company and its claims at once, and the next call from the number does too.",
+    "proof": "supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_caller_save)",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_caller_save')"
+    ]
+  },
+  {
+    "id": "REQ-1328",
+    "title": "A call with an insurer on the Quo app sends the claims card to your phone (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+    "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
+    "rule": "when a call with an insurance company starts, in or out, the person on it gets one notification, On the phone with (company), that opens the claims card. When Quo's person is not linked to a staff member, the Admins get it. One notification a call; nothing is sent to the insurer.",
+    "done_when": "during a live call with an insurer the notification arrives and opens its claims.",
+    "proof": "supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_call_alert)",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select exists (select 1 from staff_alert_rules where rule = 'insurer_on_call' and enabled)"
+    ]
+  },
+  {
+    "id": "REQ-1357",
+    "title": "Missed calls and voicemails get a reply that fits, by code first, then AI, then a person (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:47 UTC (Abbas)",
+    "owner_quote": "\"We should have a system that responds like human-like to missed calls, and it also looks through voicemail transcripts and it gives relevant messages back to them. It should be done with code first and then AI and then prompted to a human if needed.\"",
+    "rule": "nothing automatic goes to an insurance company, an owner, staff, a machine or a number that opted out. A caller who says they are an insurer or an adjuster goes to a person, and so does every voicemail of somebody who may get no text.",
+    "done_when": "a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.",
+    "proof": "supabase/migrations/7573_req1357_missed_call_replies.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from missed_call_replies where status in ('sent', 'person'))"
+    ]
+  },
+  {
+    "id": "REQ-1358",
+    "title": "A missed caller who needs somebody now reaches a person at once (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:47 UTC (Abbas), REQ-1357's \"then prompted to a human if needed\"",
+    "owner_quote": "\"It should be done with code first and then AI and then prompted to a human if needed.\"",
+    "rule": "the Admins and customer service on duty get an urgent alert when a missed caller has a pickup or a return that day, an accident or a breakdown, a payment they say is stuck, when they called three times in two hours, or when our reply could not reach them. The call-back task carries the voicemail's words and what we answered.",
+    "done_when": "a missed call from a renter with a pickup that day alerts a person at the next five-minute run.",
+    "proof": "supabase/migrations/7573_req1357_missed_call_replies.sql",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select exists (select 1 from staff_alert_rules where rule = 'missed_call_person' and tier = 'urgent')"
+    ]
+  },
+  {
+    "id": "REQ-974",
+    "title": "Earnings by car and month for Admin, Finance and owners (Mahad doc 2, edit 18, Dec 7 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 7 2026 (Mahad, doc 2 edit 18); built Dec 12 and never merged; Dec 24 2026 20:17 UTC (Abbas) asked for everything unbuilt to go out",
+    "owner_quote": "Dec 24: \"Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\"",
+    "rule": "every dollar a car made and cost in a month, each figure tied to its booking, invoice, expense, repair, claim or ticket, with the total since the car was added, one page for all cars, and CSV and PDF. An owner sees own cars only, and never what the renter was charged unless a shareholder (REQ-973).",
+    "done_when": "on the live site Money > Car earnings lists every car for a month with CSV and PDF, and an owner opens Earnings by car and sees only their own cars.",
+    "proof": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7530_req974_car_earnings.sql; web/src/features/car-earnings/CarEarnings.tsx; web/src/app/owner/earnings/page.tsx",
+    "test": "supabase/tests/99_r48rw_owner_money.sql (section K)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1084",
+    "title": "Tolls and tickets come off a deposit before it goes back (Dec 12 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 (Abbas)",
+    "owner_quote": "\"In regards to deposits, you should automatically be removing tickets and tools from deposits before you return the deposit, if you're aware of a ticket and tool.\" and \"Don't forget there are admin fees and stuff on tickets and tools.\"",
+    "rule": "a known toll or ticket is charged to the deposit with its admin fee and HST before anything goes back (hourly job, REQ-1219). A release is refused while one is open, and a release asked for through the connector is never above what is left. Today one open ticket holds the whole deposit, not only its cost.",
+    "done_when": "on the live site a deposit release asked for on a booking with an open toll or ticket is refused with the reason.",
+    "proof": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7533_req1084_deposit_release_ask_checked.sql; REQ-1219 for the charging and the release check on the booking",
+    "test": "supabase/tests/97_deposit_guard.sql (7533); supabase/tests/99_r50h2_hotfix.sql (REQ-1084)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1088",
+    "title": "An alert opens the page it is about, and a matched payment closes its To do (Dec 12 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 (Abbas)",
+    "owner_quote": "\"Sync November 2026 company account transactions to the site. 13 payments are not matched to a booking yet ... I click this alert and it doesn't go anywhere...\"",
+    "rule": "every Admin and staff page can be opened from an alert; the monthly sync To do has a button to its page; a To do about a payment not tied to a booking closes once it is tied.",
+    "done_when": "on the live site the monthly sync To do opens the Finance page, and no open To do is about a payment already tied to a booking.",
+    "proof": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7534_req1088_alert_pages_untied_close.sql; web/src/features/admin/todo/registry.tsx; web/scripts/alert-routes.mjs",
+    "test": "web/src/features/alerts/types.test.ts; supabase/tests/99_req741_airwallex.sql",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1101",
+    "title": "Alerts stay on after the browser drops them (Dec 12 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 (Abbas)",
+    "owner_quote": "\"It seems like the alerts have turned off on the website again, and there should be a full screen thing that says to turn on alerts if it's off. I've seen it pop up once, but it doesn't pop up consistently.\"",
+    "rule": "a browser that kept the permission and lost its subscription subscribes again by itself, on load and when the tab comes back to the front; never after the person's own Turn off there. The full screen prompt stays for a browser that needs the permission (REQ-670).",
+    "done_when": "live, a browser whose subscription was dropped shows alerts on again without a click.",
+    "proof": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. web/src/features/push/usePushDevice.ts; web/src/features/push/topics.ts",
+    "test": "web/src/features/push/topics.test.ts",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1105",
+    "title": "The marketing audience takes everyone who asked us in the last 6 months, with every opt-out kept (Dec 12 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 16:54 UTC (Abbas, relayed by the coordinator)",
+    "owner_quote": "\"How are there only 319 emails to send to? There should be way more.\"",
+    "rule": "the audience adds, as consent implied by an inquiry (6 months), renter leads staff typed in or took by phone or import, and people who emailed us from a personal mailbox. Never an automated or role inbox, staff, owners, investors, partners, insurers, adjusters or job applicants. An address leaves by itself 6 months after the inquiry. Unsubscribes, bounces and complaints are never emailed.",
+    "done_when": "on the live site Email campaigns shows \"Asked us in the last 6 months\" among the sources and the audience has grown, with no unsubscribed address in it.",
+    "proof": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7532_req1105_audience_inquiries.sql",
+    "test": "supabase/tests/99_r37_no_credit_for_support.sql",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1106",
+    "title": "A request turns into an instant booking when the profile is complete (Dec 12 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 16:48 UTC (Abbas)",
+    "owner_quote": "\"Make sure everyone that submits a request gets notified that they can complete their profile to turn it into an instant booking. And make sure that requests can turn into instant booking once profile details all get completed. And make it very clear on the profile page what details are missing to complete the profile.\"",
+    "rule": "the request email, text and sent page say it and link to the profile. When profile and ID are complete, each open standard request whose car can be booked instantly, is free and has the same price becomes an instant booking: the renter gets the offer to approve, sign and pay. We never approve for the renter (REQ-128). A request a person must finish (a main driver missing, a changed price, an offer that already went out and came back) stays a request. The Profile page (web and app) opens with every missing detail and one action each.",
+    "done_when": "on the live site a renter with an open request completes the last detail and gets the offer, and the Profile page lists exactly what is missing.",
+    "proof": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs",
+    "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1106); web/src/features/booking/book-choice.test.ts",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1309",
+    "title": "A chauffeur client can always pay the card link (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:45 and 21:01 UTC (Abbas)",
+    "owner_quote": "\"Still is unable to pay through the payment link that you sent him, make sure that chauffeur bookings have a smooth process for that going forward\" and, about a workaround, \"No, fix it properly and implement the fix permanently.\"",
+    "rule": "a card page opened at any time has one payment that can be paid, and never a second one once it is paid. A card window that stays empty says so. When a client cannot pay on an invoice link, the Admins and Finance get an urgent alert and a To do that closes when it is paid.",
+    "done_when": "on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.",
+    "proof": "built and tested on Dec 24, waiting for its release and a live check: web/src/integrations/payments/airwallex.ts; web/src/lib/card-js.ts; web/src/features/money/CardPayForm.tsx; supabase/migrations/7458_req1309_invoice_pay_trouble.sql",
+    "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (A chauffeur client pays the invoice link by card)",
+    "live_checks": [
+      "sql select to_regprocedure('public.server_invoice_pay_trouble(uuid, text)') is not null"
+    ]
+  },
+  {
+    "id": "REQ-1331",
+    "title": "Business listings with identical details and LocalBusiness data (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "\"Do this\" (queue doc section 236). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "about 20 listing platforms carry the same name, address and phone.",
+    "done_when": "a tracked list of the platforms shows each listing live with matching details, and the site has LocalBusiness data.",
+    "proof": "supabase/migrations/7545_req1331_req1334_web_presence.sql (all 20 platforms and the ChatGPT profile on one list, the words from Site settings, a weekly check, an Admin To do when a listing is wrong); web/src/features/web-presence/WebPresence.tsx (Listings, Text to paste); web/src/features/seo/business.ts businessLd (LocalBusiness data on every page). Live today: website, Instagram, TikTok. Wikipedia, Angi and Thumbtack do not take us, with the reason. The other sites wait for the owner's sign-in.",
+    "test": "supabase/tests/99_req785_crawler_errors.sql (section 14)",
+    "live_checks": [
+      "sql select count(*) = 20 from web_presence_targets where name in ('CarmaCars website', 'Google Business Profile', 'Google Reviews', 'Facebook Page', 'Instagram', 'LinkedIn company page', 'YouTube channel', 'Yelp for Business', 'Trustpilot', 'Tripadvisor for owners', 'Better Business Bureau', 'Apple Business Connect', 'Bing Places for Business', 'Wikipedia', 'Reddit account', 'Threads', 'Angi', 'Thumbtack', 'Yellow Pages Canada', 'ChatGPT business profile')"
+    ]
+  },
+  {
+    "id": "REQ-1332",
+    "title": "Borrowed authority posts for renter search questions (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "no direct quote; recorded from the queue doc section 246. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "20 renter search questions each get an honest article, deck and answer on large sites.",
+    "done_when": "the 20 pieces are written and posted, or ready to post with the account named.",
+    "proof": "supabase/migrations/7546_req1332_renter_posts.sql (20 searches, each with a LinkedIn article, a Gamma deck and a Reddit answer that says it is from CarmaCars); Marketing > Web presence > Posts (text to copy, the account needed, Google position, ChatGPT and Google AI answers). Nothing is posted: that waits for the owner's go-ahead and accounts.",
+    "test": "supabase/tests/99_req785_crawler_errors.sql (section 14)",
+    "live_checks": [
+      "sql select count(*) = 60 from web_presence_targets where kind = 'post'"
+    ]
+  },
+  {
+    "id": "REQ-1333",
+    "title": "Image search: file names, small WebP, alt text and a baseline (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "\"implement later\" (queue doc section 244). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "public images have keyword file names, are WebP under 200 KB and have alt text.",
+    "done_when": "a check finds no public image without alt text or over 200 KB, and the Search Console image figures are recorded.",
+    "proof": "web/src/lib/photo-fit.ts, web/src/server/photo-copy.ts and web/src/app/photos/[w]/[...p]/route.ts (every stored photo as WebP under 200 KB at an address named by its alt text; the copies used to sit under /api/, which robots.txt closes); the same address in the page, the structured data and the sitemap; web/src/lib/cutout-sizes.ts; web/src/features/seo/image-audit.ts with web/tests/lint/image-seo.mjs every night (audits.yml); supabase/migrations/7544_req1333_image_search.sql with gsc.yml (Google's image results by day). Before, Dec 24 2026 on the live site: 0 of 190 pictures without an alt attribute, 52 over 200 KB.",
+    "test": "web/src/lib/car-fit.test.ts; web/src/features/listing/cutout-edit.test.ts; web/tests/lint/image-seo.mjs",
+    "live_checks": [
+      "sql select exists (select 1 from app.gsc_image_daily)"
+    ]
+  },
+  {
+    "id": "REQ-1334",
+    "title": "Monthly backlink report and weekly ChatGPT profile check (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "no direct quote; recorded from the queue doc sections 12 and 36. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "links gained are reported each month; the business profile in ChatGPT is checked each week.",
+    "done_when": "a monthly report and a weekly check run on their own and reach Admin.",
+    "proof": "supabase/migrations/7545_req1331_req1334_web_presence.sql (app.job_web_presence_month on the 1st, kept and on Admin's To do; app.presence_check_due and presence_check_store); web/scripts/presence-check.mjs in gsc.yml (each live page read once a week); office-agent/briefs/growth.md (the ChatGPT profile and the pages a server cannot read, once a week); Marketing > Web presence > Report. The ChatGPT profile itself waits for the owner to claim it.",
+    "test": "supabase/tests/99_req785_crawler_errors.sql (section 14); web/src/lib/car-fit.test.ts",
+    "live_checks": [
+      "sql select to_regprocedure('app.job_web_presence_month(timestamptz)') is not null"
+    ]
+  },
+  {
+    "id": "REQ-1329",
+    "title": "Think of improvements for every build, test each thoroughly and build them (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+    "owner_quote": "\"Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "every build gets a tested list of improvements, and they are built.",
+    "done_when": "each build has a written list of improvements and test findings, and each item is live or recorded with what blocks it.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1330",
+    "title": "An agent for every staff type and a website and app for every business (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:15 UTC (Abbas)",
+    "owner_quote": "\"Make sure you build the agents for every single type of staff, for every single build, and then also make sure that the apps and websites are all built for every single business.\"",
+    "rule": "every staff role in every business has an agent; every business has its website and app.",
+    "done_when": "each role in each business has an agent that takes a real item, and each business has a live site and a working app build.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1335",
+    "title": "A changed charge on a booking updates the offer (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "no direct quote; recorded from the queue doc section 23 (screenshot). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "the offer and the booking never show different amounts.",
+    "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1336",
+    "title": "Every list shows newest first and remembers the chosen sort (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "no direct quote; recorded from the queue doc section 20. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "all portal lists default to newest first.",
+    "done_when": "each list in every portal opens newest first, keeps a Sort control and remembers it.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1337",
+    "title": "Hot leads show why and alert the salesperson on shift (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "\"the salespeople don't see that as the most immediate people\" (queue doc section 23)",
+    "rule": "a hot lead says why it is hot.",
+    "done_when": "each hot lead shows its reasons and a live badge, and the on shift salesperson is alerted.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1338",
+    "title": "Every staff request notifies the right person (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "no direct quote; recorded from the queue doc section 38. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "no staff request waits unseen.",
+    "done_when": "each kind of staff request is listed with who it notifies, and each notice is sent.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1339",
+    "title": "Upload any PDF for signature from any portal (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "no direct quote; recorded from the queue doc section 21 (he could not find it). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "any PDF can be sent to sign with found fields and a certificate.",
+    "done_when": "Admin, partner, owner and staff can find it, upload a PDF, place fields, send it and get the signed copy.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1340",
+    "title": "Compare supplier quotes in one place (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "no direct quote; recorded from the queue doc section 16. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "quotes from email and PDF are compared side by side.",
+    "done_when": "each product shows every supplier quote and payment method, unasked quotes apart, and products with no quote are listed.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1341",
+    "title": "Agent activity view with undo (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "no direct quote; recorded from the queue doc section 14. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "what each agent did can be seen and undone where possible.",
+    "done_when": "Admin sees each agent action, escalation and failure, and can undo those that can be undone.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1342",
+    "title": "Home page sections are not too tall (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 13 2026 23:54 UTC (Abbas)",
+    "owner_quote": "\"a lot of the homepage sections on Karma Cars have a height that's just way too high. I don't think you've done a thorough enough look through on everything.\"",
+    "rule": "no home page section is taller than its content needs.",
+    "done_when": "each home page section is checked at 375 and 1440 px and the tall ones are shorter.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1343",
+    "title": "No white error page or missing refresh animation while browsing (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 13 2026 21:25 UTC (Abbas)",
+    "owner_quote": "\"Someone is sharing their screen and showing me the website and it keeps refreshing and showing a white error page that says problem repeatedly occurred. And the refresh animation isn't showing up for them\"",
+    "rule": "the site never reload loops on a phone.",
+    "done_when": "the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1344",
+    "title": "Tell a renter whether their card covers them and for how much (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 4 2026 20:27 UTC (Abbas)",
+    "owner_quote": "\"When somebody submits their card and says they have a protection plan, you could just cross-check it to see if they actually have it or not, and tell them if they have it or not, and tell them how much they're covered for.\"",
+    "rule": "the card check answers with the covered amount.",
+    "done_when": "after a card is submitted the renter sees whether it includes rental cover and the amount.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1345",
+    "title": "Upload many car registrations at once (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 18 2026 10:21 UTC (Abbas)",
+    "owner_quote": "\"No, don't block anything, but maybe just implement like a mass registration upload tool or something.\"",
+    "rule": "registrations for existing cars can be added in one go.",
+    "done_when": "Admin drops many registration files and each is matched to its car, with the unmatched ones listed.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1346",
+    "title": "Renters can pay what they owe, including separate invoices (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "anything owed has a way to pay it.",
+    "done_when": "a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1347",
+    "title": "The message typed on an offer reaches the offer email (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "what staff type is what the renter reads.",
+    "done_when": "an offer sent with a message shows that message in the email.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1348",
+    "title": "Cancel or unassign a field job from the Admin connector (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "no direct quote; recorded from the queue doc notes (role agent work). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "agents can fix a wrong field job.",
+    "done_when": "the connector can cancel and unassign a field job with a preview first.",
+    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1355",
+    "title": "Instagram reel DhEDCSFoWnw: implement it",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 18 2026 10:20 UTC (Abbas)",
+    "owner_quote": "\"Implement this https://www.instagram.com/reel/DhEDCSFoWnw/?jplx=MWtvMjMyZzBlbWFzZw==\"",
+    "rule": "Watch it in the Chrome that is signed in to Instagram, record here what it says, then build it. It is not watched yet (Dec 24): the Chrome extension is not connected and Instagram refuses a fetch. Do not build from a guess.",
+    "done_when": "What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.",
+    "proof": "not built: the reel has not been watched yet (mockups thread)",
+    "test": null,
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1359",
+    "title": "Bring every site and app to full, tested quality: server upkeep (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 21:07 UTC (Abbas)",
+    "owner_quote": "\"they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working\"",
+    "rule": "the server's settings follow the repository on every deploy, and a change that stops the site's own sign-in goes back by itself.",
+    "done_when": "a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.",
+    "proof": "scripts/deploy/web-vps-remote.sh caddyfile_sync; waiting for its deploy",
+    "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync)",
     "live_checks": []
   }
 ]

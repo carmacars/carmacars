@@ -93,7 +93,7 @@ export function glanceView(g: GlanceInput): GlanceView {
   // REQ-1191: a trip in progress shows its return clock the whole rental (iOS ends an activity after 8 hours; the app starts it again when opened)
   const future = !!t && Date.parse(t.until) >= Date.parse(g.now);
   const soon = future && (Math.abs(Date.parse(t!.until) - Date.parse(g.now)) <= LIVE_WINDOW_MS || /^return/i.test(t!.label));
-  return { at: g.now, cards, board: boardOf(g, rows), trip: soon && t ? { ...t, path: `/account/bookings/${encodeURIComponent(t.number)}` } : null, work: workOf(g, rows) };
+  return { at: g.now, cards, board: boardOf(g, rows), trip: soon && t && !g.roles.admin ? { ...t, path: `/account/bookings/${encodeURIComponent(t.number)}` } : null, work: g.roles.admin ? null : workOf(g, rows) };
 }
 
 const TZ = 'America/Toronto';
@@ -167,12 +167,23 @@ function boardOf(g: GlanceInput, today: Row[]): GlanceBoard | null {
   return null;
 }
 
-/** The Live Activity for work: the next check-in or check-out within 6 hours (staff), else an owner's car that is out now. A lock screen shows a booking number and a car only. */
+/** REQ-1123 (Abbas, Dec 24: "There's still that black weird notification thing"): app builds before 1.0.32 cannot draw a Live
+ *  Activity and leave an empty black box on the Lock Screen, and builds before 1.0.36 cannot take away one that iOS ended (it
+ *  stays up to 4 hours more). They get none, and the one they left is ended the next time the
+ *  app reads its glance. `app` is the app's header ("1.0.31 ios"). */
+const DRAWS_ACTIVITIES = [1, 0, 36];
+export function glanceForApp(v: GlanceView, app: string | null): GlanceView {
+  const n = (app ?? '').split(' ')[0]!.split('.').map(Number);
+  const d = DRAWS_ACTIVITIES.map((x, i) => (n[i] ?? 0) - x).find((x) => x !== 0) ?? 0;
+  return n.length === 3 && d < 0 ? { ...v, trip: null, work: null } : v;
+}
+
+/** The Live Activity for work (never for an Admin: their widget has it, and the box would stand on the Lock Screen all day): the next check-in or check-out within 6 hours (staff), else an owner's car that is out now. A lock screen shows a booking number and a car only. */
 function workOf(g: GlanceInput, rows: Row[]): GlanceWork | null {
   const now = Date.parse(g.now);
   const next = rows.find((r) => Date.parse(r.at) >= now - 30 * 60_000 && Date.parse(r.at) <= now + 6 * 3600_000);
-  if (next && (g.roles.staff || g.roles.admin)) {
-    return { kind: 'job', title: `${next.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${next.booking_number}`, detail: `${next.vehicle}${next.late ? ' · late' : ''}`.trim(), until: next.at, path: g.roles.admin ? '/admin' : '/staff/today' };
+  if (next && g.roles.staff) {
+    return { kind: 'job', title: `${next.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${next.booking_number}`, detail: `${next.vehicle}${next.late ? ' · late' : ''}`.trim(), until: next.at, path: '/staff/today' };
   }
   // REQ-1191: roadside help: a renter with an accident or breakdown open sees the report clock until the report is in
   if (g.roles.renter && g.incident) {
