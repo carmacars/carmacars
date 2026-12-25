@@ -39,6 +39,8 @@ export async function pushPermission(): Promise<'granted' | 'denied' | 'ask'> {
   } catch { return 'denied'; }
 }
 
+const tellSite = (api: Client, token: string, portal: Portal, auto?: true) => api.call('me.pushOn', { body: { token, platform: PLATFORM, portal, device: deviceLabel(), auto } });
+
 /** Turns alerts on for this phone: the permission, the alerts channel (Android), the token, then the site keeps the device. */
 export async function enablePush(api: Client, portal: Portal): Promise<{ ok: true } | { ok: false; message: string }> {
   const m = messaging();
@@ -50,7 +52,7 @@ export async function enablePush(api: Client, portal: Portal): Promise<{ ok: tru
   }
   let token: string;
   try { token = await getToken(m); } catch { return { ok: false, message: 'This phone gave no push address. Check the connection and try again.' }; }
-  const r = await api.call('me.pushOn', { body: { token, platform: PLATFORM, portal, device: deviceLabel() } });
+  const r = await tellSite(api, token, portal);
   if (!r.ok) return { ok: false, message: r.message };
   await setFlag(FLAG, token);
   return { ok: true };
@@ -129,11 +131,20 @@ export function watchPush(api: Client, portal: () => Portal, open: (url: string)
     const r = await enablePush(api, portal());
     if (r.ok) await setFlag(WAS_ON, null);
   })().catch(() => undefined);
+  // alerts are on here: tell the site again at each start. It drops a phone Apple or Firebase refused, and the app went on saying
+  // "on" with nothing arriving. `auto`: a phone its person turned off elsewhere stays off, and the switch then says so.
+  void (async () => {
+    const had = await getFlag(FLAG);
+    if (!m || !had || (await pushPermission()) !== 'granted') return;
+    const token = await getToken(m);
+    const r = await tellSite(api, token, portal(), true);
+    if (r.ok) await setFlag(FLAG, (r.data as { auto_refused?: boolean }).auto_refused ? null : token);
+  })().catch(() => undefined);
   if (m) {
     stops.push(onTokenRefresh(m, (token) => { void (async () => {
       const had = await getFlag(FLAG);
       if (!had || had === token) return;
-      const r = await api.call('me.pushOn', { body: { token, platform: PLATFORM, portal: portal(), device: deviceLabel() } });
+      const r = await tellSite(api, token, portal());
       if (r.ok) await setFlag(FLAG, token);
     })(); }));
     stops.push(onNotificationOpenedApp(m, (msg) => go(msg.data?.url, msg.messageId)));

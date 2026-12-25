@@ -39,6 +39,9 @@ ok((plist.UIBackgroundModes ?? []).includes('location'), 'iOS background mode: l
 ok(/never taken off duty/i.test(plist.NSLocationAlwaysAndWhenInUseUsageDescription ?? ''), 'the Always location text says it is never taken off duty');
 for (const p of ['ACCESS_BACKGROUND_LOCATION', 'FOREGROUND_SERVICE_LOCATION']) ok((cfg.android?.permissions ?? []).some((x) => x.endsWith(p)), `Android ${p} (the live map)`);
 ok(!blocked.some((p) => p.endsWith('ACCESS_BACKGROUND_LOCATION')), 'ACCESS_BACKGROUND_LOCATION is not blocked (the live map needs it)');
+// REQ-1364: without both, no alert or Dynamic Island card reaches a phone, and nothing else says so (every build until Dec 25)
+ok(cfg.ios?.entitlements?.['aps-environment'] === 'production', "alerts come from Apple's live service (aps-environment production)");
+ok(/\['expo-widgets', \{[^\n]*enablePushNotifications: true/.test(readFileSync(path.join(APP, 'app.config.ts'), 'utf8')), 'expo-widgets has enablePushNotifications (Dynamic Island cards by push)');
 ok((cfg.extra?.apiUrl ?? '').startsWith('https://'), 'the API address is https');
 
 // Apple guideline 5.1.1(v): an app with accounts deletes them from inside the app
