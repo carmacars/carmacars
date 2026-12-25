@@ -70,7 +70,7 @@ export function UnmatchedComms({ d, base = '/admin' }: { d: Unmatched; base?: '/
         ]} />
       </Card>
       {d.filed && <Card title={`Filed by themselves (${d.filed.length})`} testId="unmatched-filed">
-        <Table<FiledEmail> rows={d.filed} empty="No supplier, insurer or automatic email yet." testId="unmatched-filed-table" cols={[
+        <Table<FiledEmail> list="unmatched-filed" rows={d.filed} empty="No supplier, insurer or automatic email yet." testId="unmatched-filed-table" cols={[
           { key: 'from', label: 'From', render: (r) => <>{r.name ?? r.from}{r.name ? <><br /><span className="muted">{r.from}</span></> : null}</> },
           { key: 'received_at', label: 'Received', render: (r) => t(r.received_at) },
           { key: 'subject', label: 'Email', render: (r) => r.subject ?? '(no subject)' },
