@@ -15,7 +15,7 @@ import { TASK_PURPOSE } from './purposes.ts';
 type Fetch = typeof fetch;
 import type { Priority } from './queue.ts';
 
-export type ChatFail = { ok: false; reason: 'timeout' | 'unavailable' | 'invalid_output'; message: string };
+export type ChatFail = { ok: false; reason: 'timeout' | 'unavailable' | 'invalid_output' | 'quota'; message: string };
 export type ChatOut = { ok: true; content: string; promptTokens: number; outputTokens: number; model: string } | ChatFail;
 
 /** One chat turn: a system prompt and one user message (with images for a vision model), or a conversation (turns). */
@@ -106,6 +106,11 @@ async function apiNow(conf: ApiConf, model: string, c: ChatIn, timeoutMs: number
 const freeStandIn = (conf: ApiConf, model: string, err: string): string | null =>
   conf.provider === 'workers_ai' && model === conf.textModel && model !== conf.visionModel && /not available on the Workers Free plan/i.test(err) ? conf.visionModel : null;
 
+/** Whether the account is on the paid plan, as the text model's answers show it: null (counted as free) from a start until
+ *  the first text call, which comes within the hour. In process. */
+let paid: boolean | null = null;
+export const onPaidPlan = (): boolean => paid === true;
+
 type Busy = { ok: false; reason: 'unavailable'; message: string; busy: true };
 
 async function apiOnce(conf: ApiConf, model: string, c: ChatIn, timeoutMs: number, f: Fetch, signal?: AbortSignal): Promise<ChatOut | Busy> {
@@ -139,10 +144,15 @@ async function apiOnce(conf: ApiConf, model: string, c: ChatIn, timeoutMs: numbe
       // the free allowance is used up until midnight UTC: asking again in 5 seconds only keeps the person waiting
       if (r.status === 429 && /daily free allocation/i.test(err)) return { ok: false, reason: 'unavailable', message: `${name}: the free allowance of today is used up` };
       if (r.status === 429 || r.status === 503 || r.status === 529) return { ok: false, reason: 'unavailable', busy: true, message: `${name} answered ${r.status}${err ? `: ${err.slice(0, 160)}` : ''}` };
+      if (conf.provider === 'workers_ai' && model === conf.textModel) {
+        if (r.ok) paid = true;
+        else if (r.status === 403 && /Workers Free plan/i.test(err)) paid = false;
+      }
       const standIn = r.status === 403 && !c.noStandIn && c.priority !== 'background' ? freeStandIn(conf, model, err) : null;
       if (standIn) return { standIn };
       // a refused key is not an outage to wait out: invalid_output passes the call on without opening the lane's breaker
-      if (r.status === 401 || r.status === 403) return { ok: false, reason: 'invalid_output', message: `${name} refused the key or the model (${r.status}): check AI_API_KEY and the Workers Paid plan${err ? `: ${err.slice(0, 120)}` : ''}` };
+      // the free plan's refusal is a wait for the paid plan, never a failed attempt of the caller (REQ-1377)
+      if (r.status === 401 || r.status === 403) return { ok: false, reason: /Workers Free plan/i.test(err) ? 'quota' : 'invalid_output', message: `${name} refused the key or the model (${r.status}): check AI_API_KEY and the Workers Paid plan${err ? `: ${err.slice(0, 120)}` : ''}` };
       // only a request the provider could not read (its schema) is asked again without one: anything else would be billed twice
       if (!r.ok) return schema && (r.status === 400 || r.status === 422) ? { refused: true } : { ok: false, reason: 'unavailable', message: `${name} answered ${r.status}${err ? `: ${err.slice(0, 160)}` : ''}` };
       // with thinking off, Workers AI may file the whole answer under reasoning_content and leave content empty

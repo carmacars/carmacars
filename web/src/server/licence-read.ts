@@ -49,15 +49,15 @@ export async function readLicence(who: Who, side: string, bytes: Uint8Array, aga
     }
     if (!fields) {
       const gate = (await rpc('server_licence_read_gate', {}, SR)) as unknown as { allowed: boolean; model?: string; fallback_model?: string | null };
-      // no allowance left today: staff read it themselves, as before
-      if (!gate?.allowed || !gate.model) { await noRead('allowance'); return NONE; }
+      // image reads are switched off in Settings: staff read it themselves, as before
+      if (!gate?.allowed || !gate.model) { await noRead('off'); return NONE; }
       const t0 = Date.now();
       const r = await readForPerson({ purpose: 'licence_read', imageDataUrl: smallJpegDataUrl(img), system: LICENCE_SYSTEM, prompt: LICENCE_PROMPT,
         schema: LICENCE_SCHEMA, maxOutputTokens: 300 }, [gate.model, gate.fallback_model ?? ''].filter(Boolean));
       ms = Date.now() - t0; model = r.model ?? r.tried[r.tried.length - 1] ?? gate.model; neurons = r.usage?.neurons ?? 0;
       if (!r.ok) {
         // the model did not answer: no read recorded beyond the call, and the renter is not asked to take it again
-        await noRead(/refused the key/.test(r.message) ? 'unavailable' : r.reason, { model, neurons, duration_ms: ms });
+        await noRead(/allowance of today is used up/.test(r.message) ? 'allowance' : /refused the key/.test(r.message) ? 'unavailable' : r.reason, { model, neurons, duration_ms: ms });
         return NONE;
       }
       const m = fieldsFromModel(r.data);
