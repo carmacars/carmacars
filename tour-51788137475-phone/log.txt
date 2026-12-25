@@ -81,3 +81,22 @@ renter: signed in
 14:04:39 renter-text 3/5 /chat
 14:04:42 renter-text 4/5 /trip/S-00001
 14:04:44 renter-text 5/5 /cars
+admin: signed in
+14:05:01 admin-text 1/5 /todo
+14:05:04 admin-text 2/5 /s?path=%2Fadmin%2Fmessages
+14:05:06 admin-text 3/5 /s?path=%2Fadmin%2Fsettings
+14:05:09 admin-text 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+14:05:11 admin-text 5/5 /bookings
+renter: signed in
+14:05:30 renter-dark 1/5 /trips
+14:05:33 renter-dark 2/5 /trip/S-00001/chat
+14:05:35 renter-dark 3/5 /chat
+14:05:38 renter-dark 4/5 /trip/S-00001
+14:05:41 renter-dark 5/5 /cars
+admin: signed in
+14:05:56 admin-dark 1/5 /todo
+14:05:59 admin-dark 2/5 /s?path=%2Fadmin%2Fmessages
+14:06:02 admin-dark 3/5 /s?path=%2Fadmin%2Fsettings
+14:06:04 admin-dark 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+14:06:07 admin-dark 5/5 /bookings
+phone: 292 checks, 1 failed, 0 close(s), 0 screen(s) not reached
