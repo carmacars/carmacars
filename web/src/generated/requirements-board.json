@@ -12766,7 +12766,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 03:04 UTC (Abbas)",
   "done_when": "the count is about half of the first one, the full test suite passes, and the live site runs that build.",
-  "reason": "migrations/7751_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; migrations-folded.txt; scripts/deploy/database.sh (migrate)",
+  "reason": "migrations/7754_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; migrations-folded.txt; scripts/deploy/database.sh (migrate)",
   "test": "supabase/tests/30_supply_manual_rentals.sql; web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline"
  },
  {
@@ -12956,7 +12956,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 00:39 UTC (Abbas)",
   "done_when": "every photo upload on the website, the app and the Almash brands takes several files where more than one makes sense, and the next step never waits for an upload.",
-  "reason": "web/src/features/uploads (outbox), migrations/7634_req1370_photos_in_one_go.sql",
+  "reason": "web/src/features/uploads (outbox), migrations/7634_req1370_photos_in_one_go.sql, migrations/7755_req1370_photo_and_answers_at_once.sql (a photo and the answers that arrive together never refuse each other)",
   "test": "web/src/features/uploads/formats.test.ts"
  },
  {

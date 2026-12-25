@@ -202,9 +202,15 @@ select test.throws('check-out: the field staff member who lost the job cannot wo
   format($$select public.door(%L, null, 'field_do', 'save_report', jsonb_build_object('job', %L, 'report', '{}'::jsonb))$$, test.id('ho_field'), (select id from ho_job)), 'not one of yours');
 select test.throws('check-out: another assistant cannot work Sales'' job',
   format($$select public.door(%L, null, 'field_do', 'save_report', jsonb_build_object('job', %L, 'report', '{}'::jsonb))$$, test.id('ho_cs'), (select id from ho_job)), 'Only field staff');
+-- 7755: the first save makes the report behind a lock, so a photo and the answers sent in the same moment never make two
+begin;
 create temp table ho_sv as select public.door(test.id('ho_sales'), null, 'field_do', 'save_report', jsonb_build_object('job', (select id from ho_job),
      'report', jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'photos', jsonb_build_array(jsonb_build_object('seq', 1, 'shot', 'front', 'storage_path', 'bookings/ho/pickup/1-front.jpg',
        'latitude', 43.6453, 'longitude', -79.3806, 'device_taken_at', now()))))) r;
+create temp table ho_lock as select count(*) as n from pg_locks where locktype = 'advisory' and pid = pg_backend_pid()
+   and ((classid::bigint << 32) | objid::bigint) = hashtextextended('condition_report:' || test.b('hoA') || ':pickup', 0);
+commit;
+select test.eq('check-out: the first save of a report takes its lock', (select n from ho_lock), 1::bigint);
 select test.eq('check-out: a photo is saved with the place it was taken; one photo of the car is enough (REQ-1371)',
   (select jsonb_array_length(r -> 'problems') = 0 from ho_sv)
   and exists (select 1 from condition_report_photos p join condition_reports c on c.id = p.condition_report_id where c.booking_id = test.b('hoA') and p.latitude = 43.6453), true);
