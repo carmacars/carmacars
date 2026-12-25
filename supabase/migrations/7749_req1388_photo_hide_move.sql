@@ -995,3 +995,43 @@ begin
 end $$;
 revoke all on function public.photo_old_gone(text) from public, anon, authenticated;
 grant execute on function public.photo_old_gone(text) to service_role;
+
+-- ================================================================ 5. the Gemini studio shows one car, and reaches past 80
+-- The page asked for the first 80 views only, so a car far down the list never appeared, also from its own ?vehicle= link.
+drop function public.server_studio_list(uuid, integer);
+drop function app.studio_waiting_photos(integer);
+create function app.studio_waiting_photos(p_limit integer default 60, p_vehicle uuid default null, p_offset integer default 0)
+returns table(photo_id uuid, vehicle_id uuid, shot text, car_rank integer, job_id uuid, r45 jsonb, total bigint)
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  with cars as (select c.vehicle_id, c.car_rank::integer as car_rank from app.photo_r48_cars() with ordinality c(vehicle_id, listed_at, car_rank))
+  select ph.id, ph.vehicle_id, ph.shot_type, cars.car_rank,
+         (select j.id from listing_jobs j where j.vehicle_photo_id = ph.id and j.kind = 'photo_r45' order by j.created_at desc limit 1),
+         ph.r45, count(*) over ()
+    from vehicle_photos ph
+    join cars on cars.vehicle_id = ph.vehicle_id
+   where ph.r48 and ph.replaced_at is null
+     and (p_vehicle is null or ph.vehicle_id = p_vehicle)
+     and ph.shot_type = any (app.photo_render_order())
+     and ph.r45 ->> 'waiting' = 'no_key'
+     and not exists (select 1 from listing_jobs j where j.vehicle_photo_id = ph.id and j.kind = 'photo_r45' and j.status in ('queued', 'running'))
+   order by cars.car_rank, array_position(app.photo_render_order(), ph.shot_type), ph.id
+   limit greatest(least(coalesce(p_limit, 60), 200), 1) offset greatest(coalesce(p_offset, 0), 0)
+$$;
+create function public.server_studio_list(p_admin uuid, p_limit integer default 60, p_vehicle uuid default null, p_offset integer default 0)
+returns jsonb language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+begin
+  perform app.assert_admin(p_admin);
+  return (select jsonb_build_object(
+    'order', to_jsonb(app.photo_render_order()),
+    'total', coalesce(max(w.total), 0),
+    'items', coalesce(jsonb_agg(jsonb_build_object(
+        'photo_id', w.photo_id, 'vehicle_id', w.vehicle_id, 'shot', w.shot, 'car_rank', w.car_rank,
+        'car', app.photo_r45_car(w.vehicle_id),
+        'slug', (select l.slug from vehicle_listings l where l.vehicle_id = w.vehicle_id order by (l.status = 'published') desc, l.created_at desc limit 1),
+        'why', w.r45 ->> 'why', 'reasons', w.r45 -> 'reasons',
+        'input', case when w.job_id is null then null else app.listing_job_context(w.job_id) #> '{input,r45}' end)
+        order by w.car_rank, array_position(app.photo_render_order(), w.shot), w.photo_id), '[]'::jsonb))
+    from app.studio_waiting_photos(p_limit, p_vehicle, p_offset) w);
+end $$;
+revoke all on function app.studio_waiting_photos(integer, uuid, integer), public.server_studio_list(uuid, integer, uuid, integer) from public, anon, authenticated;
+grant execute on function app.studio_waiting_photos(integer, uuid, integer), public.server_studio_list(uuid, integer, uuid, integer) to service_role;

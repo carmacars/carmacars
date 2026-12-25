@@ -12,3 +12,4 @@ Migration 7749. Test: supabase/tests/99_r48_plates_present.sql (7749 block).
 
 ## For admins
 - Open a car, then Listing: hide a photo from the site without deleting it, or move it to the car it belongs to.
+- The Gemini studio opened from a car now shows only that car's views, and More views reaches the ones past the first 80.

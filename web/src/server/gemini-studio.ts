@@ -7,14 +7,16 @@ import { marketingItem, readableRow, rowSources, sourceKey, studioItem, type Mar
 // REQ-743: the Gemini studio's reads and writes (migration 5740). Every call names the Admin; the database checks it again.
 const SR = { role: 'service_role' as const };
 
-async function studioRows(adminId: string, limit: number): Promise<StudioItemRow[]> {
-  const r = (await rpc('server_studio_list', { p_admin: adminId, p_limit: limit }, SR)) as unknown as { items?: StudioItemRow[] } | null;
-  return r?.items ?? [];
+type StudioPick = { vehicle?: string; offset?: number };
+async function studioRows(adminId: string, limit: number, pick: StudioPick): Promise<{ rows: StudioItemRow[]; total: number }> {
+  const r = (await rpc('server_studio_list', { p_admin: adminId, p_limit: limit, p_vehicle: pick.vehicle, p_offset: pick.offset ?? 0 }, SR)) as unknown as { items?: StudioItemRow[]; total?: number } | null;
+  return { rows: r?.items ?? [], total: r?.total ?? 0 };
 }
 /** REQ-1150 (7171): the files of the views are checked in storage first. A missing one is marked dead (server_studio_dead), and
  *  the list is read again, so the next readable photo of that angle takes its place; a check that fails is not a dead file. */
-export async function studioList(adminId: string, limit = 60): Promise<StudioItem[]> {
-  let rows = await studioRows(adminId, limit);
+/** One car's views with `vehicle`, or the views from `offset` on; `total` says how many wait. */
+export async function studioList(adminId: string, limit = 60, pick: StudioPick = {}): Promise<{ views: StudioItem[]; total: number }> {
+  let { rows, total } = await studioRows(adminId, limit, pick);
   const seen = new Set<string>();
   const dead = new Set<string>();
   const s = await storage();
@@ -30,9 +32,9 @@ export async function studioList(adminId: string, limit = 60): Promise<StudioIte
     }
     if (!found.length) break;
     await rpc('server_studio_dead' as never, { p_admin: adminId, p_sources: found as unknown as Json } as never, SR);
-    rows = await studioRows(adminId, limit);
+    ({ rows, total } = await studioRows(adminId, limit, pick));
   }
-  return rows.map((r) => studioItem(readableRow(r, dead)));
+  return { views: rows.map((r) => studioItem(readableRow(r, dead))), total };
 }
 /** REQ-1150: a source the studio page could not load is marked dead, so it is not offered again. */
 export async function studioDead(adminId: string, bucket: string, path: string): Promise<void> {

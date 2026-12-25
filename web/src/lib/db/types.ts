@@ -45256,7 +45256,7 @@ export type Database = {
       server_stripe_untied_plan: { Args: { p_booking: string; p_amount: number; p_currency: string; p_intent: string; p_charge: string }; Returns: Json };
       server_studio_dead: { Args: { p_admin: string; p_sources: Json }; Returns: number };
       server_studio_fill: { Args: { p_admin: string; p_cars?: number }; Returns: Json };
-      server_studio_list: { Args: { p_admin: string; p_limit?: number }; Returns: Json };
+      server_studio_list: { Args: { p_admin: string; p_limit?: number; p_vehicle?: string; p_offset?: number }; Returns: Json };
       server_studio_marketing_list: { Args: { p_admin: string; p_limit?: number }; Returns: Json };
       server_studio_marketing_ready: { Args: { p_admin: string; p_copy: string; p_dry?: boolean }; Returns: Json };
       server_studio_ready: { Args: { p_admin: string; p_photo: string; p_dry?: boolean }; Returns: Json };

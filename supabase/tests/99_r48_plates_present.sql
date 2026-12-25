@@ -325,3 +325,21 @@ select test.ok('7749: a moved photo''s old address does not lead back to the wro
 select test.ok('7749: under the car it moved to it still works', not public.photo_old_gone(test.pg17('pg17_b')));
 select test.ok('7749: the server only', not has_function_privilege('anon', 'public.photo_old_gone(text)', 'execute')
   and not has_function_privilege('authenticated', 'public.photo_old_gone(text)', 'execute'));
+
+-- 7749: the Gemini studio shows one car's waiting views, and reaches the ones past the first page (fixtures gs49_)
+select test.mk_user('gs49_admin', 'admin');
+select test.mk_owner('gs49_olive');
+select test.mk_vehicle('gs49_a', 'gs49_olive');
+select test.mk_vehicle('gs49_b', 'gs49_olive');
+insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, status, sort_order)
+select test.id('vehicle:' || c), 'other', 'other', 'gs49/' || c || '.jpg', 'approved', 0 from unnest(array['gs49_a', 'gs49_b']) c;
+insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, status, sort_order, ai_generated, r48, r45)
+select test.id('vehicle:' || c), s, s, 'gs49/' || c || s, 'processing', 1, true, true, jsonb_build_object('waiting', 'no_key')
+  from unnest(array['gs49_a', 'gs49_b']) c, unnest(array['front', 'rear']) s;
+create or replace function test.gs49(p_car text, p_limit integer, p_offset integer) returns jsonb language sql as $$
+  select public.server_studio_list(test.id('gs49_admin'), p_limit, case when p_car is null then null else test.id('vehicle:' || p_car) end, p_offset) $$;
+select test.eq('7749: one car''s views only', (select string_agg(distinct e ->> 'vehicle_id', ',') from jsonb_array_elements(test.gs49('gs49_b', 80, 0) -> 'items') e),
+  test.id('vehicle:gs49_b')::text);
+select test.eq('7749: and how many of them wait', (test.gs49('gs49_b', 1, 0) ->> 'total')::int, 2);
+select test.ok('7749: the next page has the next view', test.gs49('gs49_b', 1, 0) #>> '{items,0,photo_id}' <> test.gs49('gs49_b', 1, 1) #>> '{items,0,photo_id}');
+select test.ok('7749: the server only', not has_function_privilege('authenticated', 'public.server_studio_list(uuid, integer, uuid, integer)', 'execute'));
