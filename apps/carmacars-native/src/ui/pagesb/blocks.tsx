@@ -136,7 +136,7 @@ function DepthCard({ x, go }: { x: Sec; go: (to: string) => void }) {
       </> : null}
       {rest.length || (x.table && x.table.head.length !== 2) ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore(!more)} style={{ minHeight: 44, justifyContent: 'center' }}>
         <Text style={[type.label, { color: color.red }]}>{more ? 'Show less' : rest.length ? 'Read more' : 'See the full table'}</Text></Pressable> : null}
-      {x.links?.length ? <Wrap style={{ marginTop: space.sm }}>{x.links.map((l, i) => <Pressable key={i} accessibilityRole="link" onPress={() => go(l.href)} style={s.chip}><Text style={type.label}>{l.label}</Text></Pressable>)}</Wrap> : null}
+      {x.links?.length ? <Wrap style={{ marginTop: space.sm }}>{x.links.map((l, i) => <Pressable key={i} hitSlop={4} accessibilityRole="link" onPress={() => go(l.href)} style={s.chip}><Text style={type.label}>{l.label}</Text></Pressable>)}</Wrap> : null}
     </Card>
   );
 }
@@ -165,7 +165,7 @@ function Bars({ c }: { c: NonNullable<Sec['chart']> }) {
 
 const s = StyleSheet.create({
   trust: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: color.field, maxWidth: '100%' },
-  stat: { flexBasis: '46%', flexGrow: 1, padding: space.md, borderRadius: radius.md, backgroundColor: color.field, gap: 2 },
+  stat: { width: '46%', flexGrow: 1, padding: space.md, borderRadius: radius.md, backgroundColor: color.field, gap: 2 },
   box: { padding: space.lg, borderRadius: radius.lg, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white, ...shadow },
   photo: { width: '100%', aspectRatio: 16 / 10, borderRadius: radius.md, backgroundColor: color.field },
   promo: { width: 260, minHeight: 200, marginBottom: 0 },

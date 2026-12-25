@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type C
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
-import { btn, color, font, radius, space, TOUCH, type } from '@/theme';
+import { TOUCH, btn, color, font, radius, space, textSize, type } from '@/theme';
 import { Badge, Button, Check, Chip, FlatCards, Glow, Notice, Small, Wrap } from '@/ui/kit';
 import { useLayout, useWindow } from '@/ui/layout';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
@@ -17,12 +17,14 @@ import { Tip } from '@/ui/clients/common/info-tip';
 import { SLICE5_CLIENTS } from '@/ui/clients/slice5';
 import { SLICE3_CLIENTS } from '@/ui/clients/slice3';
 import { Part } from '@/ui/problem';
+import { useCarKeeps } from '@/ui/clients/common/car-filter';
 import type { ClientComp } from '@/ui/clients/types';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect, Text as SvgText, TSpan } from 'react-native-svg';
-import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '@/ui/clients/common/rules';
+import { sortItems, type SortValues } from '@/ui/clients/common/rules';
+import { useSortOf, type SortOf } from './sorts';
 import { rowLook, useButtonPlace, useOnDark } from './place';
 import { GLOW, RED_PANEL } from './app-skin';
-import { formQuery, formStart, tickKey } from '@/logic/get-form';
+import { formQuery, formStart, tickKey, withValue } from '@/logic/get-form';
 import { AnchorCtx, useAnchor } from './anchors';
 import { Icon as KitIcon } from '@/ui/icons';
 import { useRoute } from 'expo-router';
@@ -257,7 +259,7 @@ const fillOf = (m: Match): string | undefined => (typeof m.v.backgroundColor ===
 /** A filled chip beside words, in the colours its CSS gives it. */
 function Pill({ n }: { n: Extract<SNode, { t: 'el' }> }) {
   const m = look(n, useScope().chain);
-  return <View style={[s.pill, { backgroundColor: fillOf(m) }]}><Text style={[{ fontSize: 12, fontFamily: font.semi, color: color.ink }, textOut(m.t)]}>{keep(textOf(n.kids))}</Text></View>;
+  return <View style={[s.pill, { backgroundColor: fillOf(m) }]}><Text style={[{ fontSize: textSize['2xs'], fontFamily: font.semi, color: color.ink }, textOut(m.t)]}>{keep(textOf(n.kids))}</Text></View>;
 }
 
 function inlineStyle(n: SNode): TextStyle {
@@ -266,7 +268,7 @@ function inlineStyle(n: SNode): TextStyle {
   if (n.t === 'el' && (n.tag === 'strong' || n.tag === 'b')) st.fontFamily = font.semi;
   if (n.t === 'el' && (n.tag === 'em' || n.tag === 'i')) st.fontStyle = 'italic';
   if (n.t === 'el' && (n.tag === 'small' || c.includes('small'))) Object.assign(st, { fontSize: type.small.fontSize });
-  if (n.t === 'el' && n.tag === 'code') st.fontFamily = 'Courier';
+  if (n.t === 'el' && n.tag === 'code') st.fontFamily = font.mono;
   if (c.includes('muted')) st.color = color.muted;
   if (c.includes('adm-late') || c.includes('error') || c.includes('is-bad')) st.color = color.red;
   if (c.includes('adm-b')) return { ...st, fontFamily: font.semi };
@@ -295,6 +297,9 @@ function Block({ n }: { n: SNode }) {
     if (el && INLINE.has(el.tag) && !parent.container && Number(v.borderRadius) >= 50 && v.alignSelf === undefined && v.width === undefined) v.alignSelf = 'flex-start';
     // a share of a row counts only in a row (in a column it would be a height)
     if (m0.own?.flexBasis !== undefined && !parent.row) { delete v.flexBasis; delete v.flexGrow; delete v.flexShrink; }
+    // as a width, not a basis: the phone works a basis in % out once and keeps it when the row gets another width (an iPhone Duo
+    // that is opened, a phone that is turned), a width every time. check-app.mjs asks the same of every style
+    if (typeof v.flexBasis === 'string' && v.width === undefined) { v.width = v.flexBasis; delete v.flexBasis; }
     return { ...m0, v, t: r ? { ...m0.t, ...r.t } : m0.t };
   }, [m0, vars, parent.gap, parent.row, parent.container]); // eslint-disable-line react-hooks/exhaustive-deps
   const scope = useMemo(() => (el && m ? { vars, chain: [...parent.chain, { tag: el.tag, cls }], text: { ...passText(parent.text, m.t), ...(el.tag === 'a' ? s.plain : {}) }, tight: parent.tight || cls.some((c) => TIGHT.includes(c)), parentText: parent.text, row: m.v.flexDirection === 'row', mid: m.v.flexDirection === 'row' && m.v.alignItems === 'center', fixedH: typeof m.v.height === 'number', container: !!(m.h.flex || m.h.grid), even: !!(m.h.grid && m.h.autocol), cell: !!(parent.cell && m.h.grid && (m.h.cols ?? 1) <= 1 && !m.h.tracks && el.kids.filter((k) => k.t !== 'text' || k.v.trim()).length === 1), gap: m0?.gap, inSpaced: !!parent.gap } : parent.gap ? { ...parent, gap: undefined, inSpaced: true } : parent), [parent, el, m, m0, vars]);
@@ -374,7 +379,7 @@ function BlockInner({ n, m, inRow, mid, even, cell }: { mid?: boolean; n: SNode;
   if (tick) return <Tick input={tick} label={textOf(n.kids).trim()} />;
   if (isButton(n)) return <HostButton n={n} m={m} inRow={inRow} mid={mid} even={even} />;
   if (c.includes('adm-b')) return <Badge label={textOf(n.kids)} tone={c.includes('adm-b--red') ? 'red' : c.includes('adm-b--light') || c.includes('adm-b--grey') || c.includes('adm-b--wait') ? 'muted' : 'dark'} mid={mid} />;
-  if (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('lf__chips') || c.includes('pt-tabs') || c.includes('ui-tabs') || c.includes('vs-tabs--top')) return <Chips n={n} />;
+  if (tag !== 'form' && (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('bk-tabs') || c.includes('lf__chips') || c.includes('pt-tabs') || c.includes('ui-tabs') || c.includes('vs-tabs--top'))) return <Chips n={n} />;
   if (tag === 'table') return <TableCards n={n} />;
   if (c.includes('pu-ring')) return <Ring n={n} />;
   // a list or term list the site lays out itself (a grid, a row, no bullets) is drawn as those boxes, as on the site
@@ -440,7 +445,7 @@ function Ring({ n }: { n: Extract<SNode, { t: 'el' }> }) {
   return (
     <View accessibilityRole="image" accessibilityLabel={String(n.a?.['aria-label'] ?? '')} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark ? 'rgba(255,255,255,0.18)' : '#E2E2E2'} strokeWidth={wide} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark ? 'rgba(255,255,255,0.18)' : color.line} strokeWidth={wide} fill="none" />
         {share > 0 ? <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark === 'red' ? color.white : color.red} strokeWidth={wide} fill="none" strokeLinecap="round"
           strokeDasharray={`${around * share} ${around}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} /> : null}
       </Svg>
@@ -695,20 +700,40 @@ function Chips({ n }: { n: SNode }) {
 
 const ACTION_ROWS = ['adm-head__actions', 'bk-head__acts', 'adm-today__actions', 'pu-hero__actions'];
 const SORTED_BODY = 'features/admin/SortTable.tsx#SortedBody';
+const CAR_ROWS = 'features/admin/SortTable.tsx#CarRows';
+/** How many rows a long table shows before Show all (the body's limit, or the fold of its car rows). */
+const foldOf = (n: SNode): number | undefined => {
+  if (n.t === 'text') return undefined;
+  if (n.t === 'c' && (n.c === SORTED_BODY || n.c === CAR_ROWS)) { const v = n.p.limit ?? n.p.fold; return typeof v === 'number' ? v : undefined; }
+  for (const k of n.kids ?? []) { const v = foldOf(k); if (v !== undefined) return v; }
+  return undefined;
+};
+/** The car of each row of a table (REQ-1356), from the body the site drew. */
+const carsOf = (n: SNode): Array<string | null> | null => {
+  if (n.t === 'text') return null;
+  if (n.t === 'c' && (n.c === SORTED_BODY || n.c === CAR_ROWS)) return Array.isArray(n.p.cars) ? (n.p.cars as Array<string | null>) : null;
+  for (const k of n.kids ?? []) { const c = carsOf(k); if (c) return c; }
+  return null;
+};
 /** Rows of a table as cards: the first cell is the card's title, every other cell is its column's label and value. */
 function TableCards({ n }: { n: SNode }) {
   const ctx = useScreen();
   const tail = useTail();
   const { width } = useWindow();
+  const sortOf = useSortOf(ctx.path);
+  const keeps = useCarKeeps(ctx.path, useMemo(() => carsOf(n), [n]));
+  const [all, setAll] = useState(false);
+  const fold = useMemo(() => foldOf(n), [n]);
   const rows: SNode[][] = []; let head: string[] = [];
   const cells = (tr: SNode) => (tr.t === 'el' ? tr.kids.filter((k) => k.t === 'el' && (k.tag === 'td' || k.tag === 'th')) : []);
   const walkRows = (k: SNode, inHead: boolean) => {
-    // the site's sortable body (features/admin/SortTable.tsx): its rows in the order the page's ?sort= asks for
+    // the site's sortable body (features/admin/SortTable.tsx): its rows in the order the address or the person's saved choice asks for
     if (k.t === 'c' && k.c === SORTED_BODY) {
       const items = (Array.isArray(k.p.items) ? k.p.items : []) as Array<{ k: string; v: SortValues; node?: { $nodes?: SNode[] } }>;
-      sortItems(items, parseSort(splitPath(ctx.path).q.get('sort')) ?? (k.p.def as SortKey | null) ?? null, (i) => i.v).forEach((i) => i.node?.$nodes?.forEach((x) => walkRows(x, inHead)));
+      sortItems(items.filter((_, i) => keeps(i)), sortOf(k.p as unknown as SortOf), (i) => i.v).forEach((i) => i.node?.$nodes?.forEach((x) => walkRows(x, inHead)));
       return;
     }
+    if (k.t === 'c' && k.c === CAR_ROWS) { k.kids?.filter((_, i) => keeps(i)).forEach((x) => walkRows(x, inHead)); return; }
     if (k.t === 'c') { k.kids?.forEach((x) => walkRows(x, inHead)); return; }
     if (k.t !== 'el') return;
     if (k.tag === 'tr') { const cs = cells(k); if (inHead || cs.every((x) => x.t === 'el' && x.tag === 'th')) { if (!head.length) head = cs.map((x) => textOf(x.t === 'el' ? x.kids : [])); } else rows.push(cs); return; }
@@ -717,6 +742,7 @@ function TableCards({ n }: { n: SNode }) {
   };
   if (n.t === 'el') n.kids.forEach((k) => walkRows(k, false));
   if (!rows.length) return null;
+  const cut = fold !== undefined && !all && rows.length > fold;
   // only the site's card tables (.adm-table--cards) become cards on a phone; any other table keeps its columns and scrolls
   // (core.css: a table of three or more columns whose cells carry data-label stacks too)
   const labelled = rows.some((cs) => cs.some((c) => c.t === 'el' && c.a?.['data-label'] !== undefined)) && Math.max(head.length, ...rows.map((r) => r.length)) >= 3;
@@ -731,7 +757,8 @@ function TableCards({ n }: { n: SNode }) {
   );
   return (
     <View style={{ marginBottom: tail - space.sm }}>
-      {rows.map((cs, i) => <RowCard key={i} cs={cs} head={head} />)}
+      {(cut ? rows.slice(0, fold) : rows).map((cs, i) => <RowCard key={i} cs={cs} head={head} />)}
+      {cut ? <Button label={`Show all ${rows.length}`} variant="ghost" size="sm" onPress={() => setAll(true)} testID="table-show-all" /> : null}
     </View>
   );
 }
@@ -823,7 +850,7 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
         if (cell === at?.cell) return (
           <View key={j} style={s.rowHead}>
             <View style={{ flex: 1, minWidth: 0 }}>{href && title ? <><Text style={s.rowTitle}>{keep(title)}</Text>{under ? <Text style={type.small}>{keep(under)}</Text> : null}</> : <ScopeCtx.Provider value={inTitle}><Nodes nodes={kids} text={s.rowTitle} /></ScopeCtx.Provider>}</View>
-            {href ? <KitIcon name="next" size={18} tint="#C4C4C7" /> : null}
+            {href ? <KitIcon name="next" size={18} tint={color.groupedMark} /> : null}
           </View>);
         const label = head[j] === '#' ? 'Rank' : head[j] ?? '';
         // a long value (a task's whole text) reads from the left under its label, not as a ragged right column
@@ -919,7 +946,7 @@ function Details({ n }: { n: SNode }) {
     <View style={[s.details, boxStyle(classes(n)), { marginTop: 0, marginBottom: tail ? space.sm : 0 }]}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={s.summary}>
         <Text style={[type.h3, { flex: 1, minWidth: 0 }]}>{textOf(summary?.t === 'el' ? summary.kids : [])}</Text>
-        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><KitIcon name="down" size={16} tint="#A1A1A8" /></View>
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><KitIcon name="down" size={16} tint={color.onDark} /></View>
       </Pressable>
       {open ? <Nodes nodes={rest} /> : null}
     </View>
@@ -990,7 +1017,7 @@ function GetForm({ n }: { n: SNode }) {
   if (method !== 'get') return <View style={[...boxStyle(classes(n)), tail ? null : s.noGap]}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View>;
   const hasDate = (k: SNode): boolean => (k.t === 'c' && /DateInput/.test(k.c)) || (k.t !== 'text' && !!k.kids?.some(hasDate));
   const dates = hasDate(n);
-  const set = (k: string, v: string) => setValues((o) => ({ ...o, [k]: v }));
+  const set = (k: string, v: string) => setValues((o) => withValue(o, k, v));
   // the Admin slices' fields (DateInput, QuickRange) give their values to the same form
   return <FormCtx.Provider value={{ dates, values, set, submit }}><AreaForm.Provider value={{ set, submit }}><View style={[s.form, ...boxStyle(classes(n)), tail ? null : s.noGap]}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View></AreaForm.Provider></FormCtx.Provider>;
 }
@@ -1097,7 +1124,7 @@ export function ScreenButton({ label, cls, onPress, disabled, style, textStyle }
   return <Button label={label} variant={v} flat size={cls.includes('btn--sm') ? 'sm' : 'md'} onPress={onPress} disabled={disabled} style={style} textStyle={textStyle} />;
 }
 
-const ON_DARK = { outline: { borderColor: 'rgba(255,255,255,0.7)' }, text: { color: '#FFFFFF' }, fill: { backgroundColor: '#FFFFFF' }, fillText: { color: '#000000' } } as const;
+const ON_DARK = { outline: { borderColor: 'rgba(255,255,255,0.7)' }, text: { color: color.white }, fill: { backgroundColor: color.white }, fillText: { color: color.black } } as const;
 
 /** A host button: inside a GET form it sends the form; elsewhere it is the page's words only (its work runs on the site). */
 function HostButton({ n, m, inRow, mid, even }: { mid?: boolean; n: SNode; m?: Match | null; inRow?: boolean; even?: boolean }) {
@@ -1189,19 +1216,19 @@ const s = StyleSheet.create({
   actRowIn: { gap: space.sm, alignItems: 'center' },
   headBox: { marginBottom: space.lg, gap: space.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, shadowColor: color.black, shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   cardHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, marginBottom: space.sm },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
-  tile: { flexGrow: 1, flexBasis: '45%', borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, backgroundColor: color.white, gap: 2 },
+  tile: { flexGrow: 1, width: '45%', borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, backgroundColor: color.white, gap: 2 },
   note: { borderRadius: radius.md, padding: space.md, backgroundColor: color.field, marginBottom: space.md },
   empty: { padding: space.lg, alignItems: 'center' },
   emptyRow: { flexDirection: 'row', gap: space.md },
   emptyMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' },
   hr: { height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginVertical: space.md },
-  rowCard: { borderRadius: 12, paddingHorizontal: space.lg, paddingVertical: space.md, marginBottom: space.sm, backgroundColor: color.white, borderWidth: StyleSheet.hairlineWidth, borderColor: '#E5E5EA' },
+  rowCard: { borderRadius: 12, paddingHorizontal: space.lg, paddingVertical: space.md, marginBottom: space.sm, backgroundColor: color.white, borderWidth: StyleSheet.hairlineWidth, borderColor: color.hair },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28, marginBottom: 2 },
   rowTitle: { fontFamily: font.semi, fontSize: 17, lineHeight: 22, color: color.ink },
-  rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E5E5EA', paddingVertical: 8 },
+  rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.hair, paddingVertical: 8 },
   rowMore: { minHeight: 36, justifyContent: 'center', marginTop: 2 },
   tRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   tCell: { width: 150, paddingVertical: space.sm, paddingHorizontal: space.md },

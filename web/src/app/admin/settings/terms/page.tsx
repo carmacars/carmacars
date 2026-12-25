@@ -23,7 +23,7 @@ export default async function UpdatedTerms({ searchParams }: { searchParams: Pro
   const { v } = await searchParams;
   const r = await door<{ versions: Version[] }>(user.id, 'admin_read', 'terms_versions', v && /^[0-9a-f-]{36}$/.test(v) ? { version_id: v } : {});
   const shown = r.versions.find((x) => x.id === v);
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' });
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} title="Updated terms"
       purpose="Publish a new version of the terms." />
@@ -37,7 +37,7 @@ export default async function UpdatedTerms({ searchParams }: { searchParams: Pro
           { name: 'requires_acceptance', label: 'Requires acceptance', type: 'bool', value: true }]} />
     </Card>
     <Card title="Versions" testId="terms-versions">
-      <Table<Version> rows={r.versions} empty="No version published yet." rowKey={(x) => x.id} cols={[
+      <Table<Version> list="terms-versions" rows={r.versions} empty="No version published yet." rowKey={(x) => x.id} cols={[
         { key: 'title', label: 'Document', render: (x) => <>{x.title}<br /><span className="small muted">Version {x.version}</span></> },
         { key: 'published_at', label: 'Published', render: (x) => <>{d(x.published_at)}{x.published_by ? <span className="small muted"> by {x.published_by}</span> : null}</> },
         { key: 'requires_acceptance', label: 'Acceptance', render: (x) => x.requires_acceptance ? <Badge s="active">Required</Badge> : <span className="muted">Not asked</span> },
@@ -45,7 +45,7 @@ export default async function UpdatedTerms({ searchParams }: { searchParams: Pro
         { key: 'summary', label: 'What changed', render: (x) => <span className="small">{x.summary}</span> }]} />
     </Card>
     {shown && <Card title={`Who accepted ${shown.title}, version ${shown.version}`} id="who" testId="terms-who">
-      <Table<Acceptance> rows={shown.acceptances ?? []} empty="Nobody has accepted it yet." rowKey={(x) => `${x.email}-${x.accepted_at}`} cols={[
+      <Table<Acceptance> list="terms-acceptances" rows={shown.acceptances ?? []} empty="Nobody has accepted it yet." rowKey={(x) => `${x.email}-${x.accepted_at}`} cols={[
         { key: 'name', label: 'Person', render: (x) => <>{x.name}<br /><span className="small muted">{x.email}</span></> },
         { key: 'accepted_at', label: 'Accepted', render: (x) => d(x.accepted_at) },
         { key: 'ip_address', label: 'IP address', render: (x) => x.ip_address ?? '' },

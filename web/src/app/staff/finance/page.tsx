@@ -6,6 +6,7 @@ import { FinancePage } from '@/features/finance/FinancePage';
 import type { BankLinesView, Dashboard } from '@/features/finance/model';
 import type { UnmatchedView } from '@/features/finance/Unmatched';
 import type { MoneySyncState } from '@/features/finance/MoneySync';
+import { listOrder } from '@/server/list-sorts';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Finance', path: '/staff/finance', noindex: true, description: 'Cash position, money in and out, HST, receivables and the bank reconciliation.' });
@@ -23,7 +24,7 @@ export default async function StaffFinance({ searchParams }: { searchParams: Pro
   // REQ-976/977: the unmatched payments (and the staff who may have received one), the monthly sync
   const [unmatched, sync] = await Promise.all([ctx.read<UnmatchedView>('money_in_unmatched', { status: tab === 'unmatched' ? one('status') ?? 'unmatched' : 'unmatched' }).catch(() => null),
     tab === 'overview' ? ctx.read<MoneySyncState>('money_sync', {}).catch(() => null) : null]);
-  const q = Object.fromEntries(['booking', 'invoice', 'claim', 'car', 'owner'].map((k) => [k, one(k)]));
-  const invoices = tab === 'invoices' ? { owner: (await ctx.list('owner_invoices', { order: 'billing_date', limit: 40 })).rows as Array<Record<string, unknown>>, insurer: null } : null;
+  const q = Object.fromEntries(['booking', 'invoice', 'claim', 'car', 'owner', 'new'].map((k) => [k, one(k)]));
+  const invoices = tab === 'invoices' ? { owner: (await ctx.list('owner_invoices', { ...(await listOrder(one('sort'), 'owner-invoices')), limit: 40 })).rows as Array<Record<string, unknown>>, insurer: null } : null;
   return <FinancePage tab={tab} invoices={invoices} dash={dash} lines={lines} base="/staff" bookingBase="/staff/bookings" unmatched={unmatched} sync={sync} me={ctx.user.id} sp={q} userId={ctx.user.id} aal={ctx.aal} />;
 }

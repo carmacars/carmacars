@@ -38,7 +38,7 @@ export const CardTable: ClientComp<{ rows: CardRow[] }> = ({ p }) => {
         <Wrap style={{ marginBottom: space.md }}>{VALUE.map(([v, l]) => <Chip key={v} label={l} on={f.value === v} onPress={() => set('value', v)} testID={`card-coverage-value-${v}`} />)}</Wrap>
         <Pressable accessibilityRole="switch" accessibilityLabel="Primary only" accessibilityState={{ checked: f.primary }} onPress={() => set('primary', !f.primary)} style={s.switchRow} testID="card-coverage-primary">
           <Text style={[type.body, { flex: 1 }]}>Primary only</Text>
-          <Switch value={f.primary} onValueChange={(v) => set('primary', v)} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} accessibilityElementsHidden importantForAccessibility="no" />
+          <Switch style={{ alignSelf: 'center' }} value={f.primary} onValueChange={(v) => set('primary', v)} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} accessibilityElementsHidden importantForAccessibility="no" />
         </Pressable>
       </View>
       <Text accessibilityLiveRegion="polite" style={[type.small, { marginVertical: space.sm }]} testID="card-coverage-count">{shown.length === rows.length ? `${rows.length} cards` : `${shown.length} of ${rows.length} cards`}</Text>

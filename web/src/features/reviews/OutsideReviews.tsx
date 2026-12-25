@@ -11,7 +11,7 @@ export function OutsideReviews({ rows, cars, admin, refresh }: { rows: OutsideRo
     <Card title="Customer reviews received elsewhere" testId="outside-reviews">
       <p className="small muted">Reviews from Turo, earlier platforms, texts, calls and email, shown on the site with their source (for example &quot;via Turo&quot;) and counted in the rating.</p>
       <OutsideReviewForm cars={cars} />
-      <Table<OutsideRow> testId="outside-reviews-list" rows={rows} rowKey={(r) => r.id} empty="None entered yet."
+      <Table<OutsideRow> list="outside-reviews" testId="outside-reviews-list" rows={rows} rowKey={(r) => r.id} empty="None entered yet."
         cols={[{ key: 'received_on', label: 'Received', render: (r) => t(r.received_on) }, { key: 'reviewer_name', label: 'Reviewer' }, { key: 'source_label', label: 'Source' },
           { key: 'rating', label: 'Rating', num: true }, { key: 'body', label: 'Review', className: 'wrap' }, { key: 'vehicle', label: 'Car', render: (r) => r.vehicle ?? 'Fleet' },
           { key: 'proof', label: 'Proof', render: (r) => (r.proof ? 'On file' : '') }, { key: 'entered_by', label: 'Entered by' }, { key: 'status', label: 'Status', render: (r) => <Badge s={r.status} /> },

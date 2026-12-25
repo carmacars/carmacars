@@ -7,6 +7,7 @@
 // The layout: a header block (who issues it, with the legal entity), the bill-to block, the reference block, the line-item
 // table, the totals, how to pay, the terms. Every two-column table has its labels left and its values right (the renderer's
 // valuesRight), the claim number included.
+import { phone } from '../../lib/format.ts';
 import type { Block } from '../agreement/model.ts';
 import { companyParty } from '../../lib/format.ts';
 
@@ -31,7 +32,7 @@ const kv = (head: string, rows: Array<[string, string]>): Block => ({ t: 'table'
 /** The issuer block: the trade name as the heading line, the legal entity, the address, HST and the contact. */
 export function issuerBlock(c: InvoiceCompany): Block {
   return kv('From', [['Issued by', s(c.brand)], ['Legal entity', companyParty(c.legal_name, c.brand)], ['Address', s(c.address)],
-    ['HST number', s(c.hst_number)], ['Phone', s(c.phone)], ['Email', s(c.email)]]);
+    ['HST number', s(c.hst_number)], ['Phone', phone(s(c.phone))], ['Email', s(c.email)]]);
 }
 
 /** The fee lines of an invoice: a "Fees charged at booking" line is replaced by the fees by name when they add up to it. */
@@ -117,7 +118,8 @@ export function insurerInvoiceBlocks(f0: Row & { company: InvoiceCompany }): Blo
   ];
   // the insurer's taxes note from its rate sheet (0163), then the notes typed on this version (5120)
   if (s(f.note)) blocks.push({ t: 'p', text: s(f.note) });
-  if (s(f.notes)) blocks.push({ t: 'p', text: s(f.notes) });
+  // the database gives the invoice's own notes under both names: printed once (REQ-1302)
+  if (s(f.notes) && s(f.notes) !== s(f.note)) blocks.push({ t: 'p', text: s(f.notes) });
   if (estimate) {
     blocks.push({ t: 'h2', text: 'Terms' });
     blocks.push({ t: 'p', text: `This is an estimate, not an invoice: nothing is due. The invoice follows the end of the rental. Please quote estimate ${num} and claim ${s(f.claim_number) || 'number'} when you reply.${f.company.email ? ` Questions: ${f.company.email}.` : ''}` });

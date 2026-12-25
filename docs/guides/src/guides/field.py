@@ -30,6 +30,8 @@ def build():
         shot=S('field/04-profile-phone', 0, 640, 390, 1500, pins=[(4, 360, 1300)]),
         note=f'Recommended: on Profile, press {B("Set up two-step sign-in")} and follow the steps with an authenticator app.')
 
+    g.para(f'Lists open newest first; lists of work open with what waits longest. Change {B("Sort")} and that list opens your way next time, on every device.')
+
     # ---------------------------------------------------------------- 1
     g.chapter('My jobs',
               'Your day, in order: handovers, returns, deliveries, moves and photo shoots. Each job card has the car, '
@@ -44,6 +46,7 @@ def build():
         'Moving a car that has no job? Use Vehicle moves (see below).',
     ], shot=S('field/01-today-phone', 0, 640, 390, 2110, pins=[(1, 355, 810), (2, 350, 1395), (3, 350, 1520), (4, 350, 1930)]))
     g.tip('Need help on a job? Call CarmaCars at {{support_phone}}. The link is at the bottom of My jobs.')
+    g.tip('A handover says Not paid yet? Go as planned and keep the keys until the booking says Booked. The note goes by itself once the renter pays.', label='Good to know')
     g.tip('Invited to a meeting? It shows on your home page with Join from 15 minutes before, and every reminder opens it in your own portal.')
 
     g.task('Claim your shifts', f'Jobs go to the people on a shift. Open {B("My shifts")}: the shifts you hold, and under {B("Free to claim")} the open ones.')
@@ -128,7 +131,7 @@ def build():
     ])
     g.phones([
         (H('28-handover-08-keys-phone', 1330), f'Keys: how many keys and fobs you hand over. Use {B("+")} and {B("−")}.'),
-        (H('29-handover-09-photos-phone', 1500), f'Photo set: 19 photos in order. Press {B("Take this photo")} for the next one; every photo is also in the list below, with {B("Retake")} if needed.'),
+        (H('29-handover-09-photos-phone', 1500), f'Photo set: 19 photos in order. Press {B("Take the photos")}: the camera stays open and names each shot, one tap a photo. No camera there? {B("Use the phone's camera")} takes them one at a time. Every photo is also in the list below, with {B("Retake")} if needed.'),
         (H('30-handover-10-damage-phone', 1700), f'Damage: tap the car diagram where it is, choose Where and Type, then {B("Add the damage")}.'),
         (H('31-handover-11-tracker-phone', 1390), f'Tracker: it should say in place and reporting. {B("Check again")} if not. The car has to go anyway? Open {B("The car has to go anyway?")}, say why and press {B("Release without the tracker")}: an Admin is told at once.'),
         (H('32-handover-12-summary-phone', 1460), 'Renter reviews: the renter reads the summary of odometer, fuel, keys, photos and damage.'),
@@ -264,6 +267,20 @@ def build():
     ])
 
     g.task('Texts or email', f'On {B("Profile")}, under {B("Messages")}, choose {B("Email")}, {B("Text")} or {B("Both")} for the messages we send you. Texts need the phone you verified above.')
+
+    g.task('Send to sign')
+    g.para(f'{B("Me")} > {B("Send to sign")} sends any PDF to be signed.')
+    g.steps([
+        f"Under {B("Upload a PDF")}, choose the PDF (under 10 MB), give it a {B("Title")}, and add each signer's {B("Full name")}, {B("Email")} and {B("Role")}. {B("Add a signer")} adds another. Press {B("Upload and place the fields")}.",
+        f'The site puts a box at each place to sign. Move, resize, add or remove boxes, then press {B("Save and send for signing")}.',
+        f'Each signer gets an email with their own link. {B("Remind who is waiting")} sends a new link. {B("Void it")} stops the links.',
+        f'When the last person signs, everyone gets the signed PDF. {B("Signed copy")} opens it.',
+    ])
+    g.para(f'A title or a name cannot contain a web address. A PDF that runs a script is refused: print it to a new PDF and upload that.')
+    g.para(f'The copy of an email or a text shows (private link) where the customer got their own link. To give them the link again, send it again.')
+
+    g.task('The answer to what you ask')
+    g.para(f'The decision on what you asked for (for example a name change, a commission, a refund or an override) comes to your bell, with the reason.')
 
     train2.field(g)
     train3.field(g)

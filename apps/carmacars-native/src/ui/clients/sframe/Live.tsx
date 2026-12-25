@@ -25,7 +25,8 @@ function theHub(rt: { url: string; key: string } | null | undefined): LiveHub {
   return h;
 }
 
-function useLiveReload(topics: string[], reload: () => void) {
+/** Runs `reload` when one of the topics changes (a tab of the app that draws its own list calls it too). */
+export function useLiveReload(topics: string[], reload: () => void) {
   const { config } = useApp();
   const act = usePortalAct();
   poller = async (t) => { const r = await act<Record<string, string | null>>('fn', 'sframe.livePoll', { topics: t }); return r.ok ? r.data : null; };

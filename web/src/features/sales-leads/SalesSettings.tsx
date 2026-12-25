@@ -27,7 +27,9 @@ export function SalesSettings({ s }: { s: LeadSettings }) {
       {num('lead_cap_per_wins', 'One more open lead for every (leads won in the last 30 days)', s.lead_cap_per_wins ?? 5, 1, 500, '5 by default. Only won counts.')}
       {num('lead_cap_max', 'The most open leads anyone may hold', s.lead_cap_max ?? 10, 1, 500, '10 by default.')}
       {num('claim_cooldown_minutes', 'One new claim every (minutes)', s.claim_cooldown_minutes ?? 5, 0, 120, '5 by default. 0: no pacing. Admins are not paced.')}
-      {num('hot_hours', 'A lead is hot for (hours after it came in)', s.hot_hours, 1, 720, 'Next lead gives the oldest hot lead nobody holds first. 24 by default.')}
+      {num('hot_hours', 'Next lead gives new leads first for (hours after they came in)', s.hot_hours, 1, 720, 'The oldest new lead nobody holds goes first. 24 by default.')}
+      {num('hot_recent_minutes', 'A message, request or offer answer is hot for (minutes)', s.hot_recent_minutes ?? 30, 5, 240, '30 by default. A person on the site, or waiting for an answer, is hot too.')}
+      {num('hot_alert_minutes', 'Hot lead alert: once per lead every (minutes)', s.hot_alert_minutes ?? 120, 5, 1440, '120 by default. To who has the lead if on shift, else Sales on shift, else the Admins.')}
       <div className="field"><label htmlFor="ss-lead_cs_hold_minutes">Customer service and Fleet: a lead they handle on a call is held for (minutes)</label>
         <input className="input" id="ss-lead_cs_hold_minutes" name="lead_cs_hold_minutes" type="number" min={1} max={1440} defaultValue={s.lead_cs_hold_minutes ?? ''} placeholder="Same as a Sales claim" />
         <p className="small muted">When customer service or Fleet answer or place a call with a lead, or add a note, the lead is theirs for this long so Sales do not contact it meanwhile; each new handled call adds the time again.</p></div>

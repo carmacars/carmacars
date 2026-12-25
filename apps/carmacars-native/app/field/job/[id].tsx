@@ -9,7 +9,7 @@ import { locate, openSite, photoProblem, takePhoto } from '@/native';
 import { NOT_KEPT, queuePhoto, sendPhoto, sendWaitingPhotos, useJobPhotos } from '@/photo-queue';
 import { useKept } from '@/ui/use-kept';
 import { PhotosWaiting } from '@/ui/clients/sfield/parts';
-import { color, space, type } from '@/theme';
+import { color, space, textSize, type } from '@/theme';
 import { Badge, Busy, Button, Card, Check, Chip, Failed, Field, H2, Notice, Row, Screen, Small, Wrap } from '@/ui/kit';
 import { Avatar, IconTile, Pill, RAISED } from '@/ui/look';
 import { keep } from '@/logic/keep';
@@ -118,7 +118,7 @@ export default function JobScreen() {
         </View>
         <Small>{[j.vehicle.plate, j.vehicle.colour, j.job.place].filter(Boolean).join(' · ')}</Small>
         {started && !done && parts.length ? <View accessible accessibilityRole="progressbar" accessibilityLabel={`${parts.filter((x) => x.done).length} of ${parts.length} parts done`} style={{ flexDirection: 'row', gap: 4 }}>
-          {parts.map((x) => <View key={x.key} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: x.done ? color.ok : '#E5E5EA' }} />)}</View> : null}
+          {parts.map((x) => <View key={x.key} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: x.done ? color.ok : color.hair }} />)}</View> : null}
       </View>
       {error ? <Notice tone="bad">{error}</Notice> : null}
       {finished ? <Notice tone="ok" title="Done">{finished}</Notice> : null}
@@ -151,7 +151,7 @@ export default function JobScreen() {
             return (
               <View key={s.shot} style={{ width: '48%', flexGrow: 1 }}>
                 <Card onPress={() => void shoot(s)} label={`${shotName(s.shot)}${got ? ', taken' : ', to take'}`} style={{ marginBottom: 0, flexGrow: 1, borderColor: got ? color.ok : color.line, padding: space.md }} testID={`shot-${s.shot}`}>
-                  <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flexShrink: 1, fontSize: 15, lineHeight: 20 }]}>{shotName(s.shot)}</Text><Text style={{ color: got ? color.ok : color.muted, fontSize: 18 }}>{got ? (q.waiting.some((x) => x.shot === s.shot && x.seq === s.seq) ? '…' : '✓') : '＋'}</Text></Row>
+                  <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flexShrink: 1, fontSize: textSize.sub, lineHeight: 20 }]}>{shotName(s.shot)}</Text><Text style={{ color: got ? color.ok : color.muted, fontSize: 18 }}>{got ? (q.waiting.some((x) => x.shot === s.shot && x.seq === s.seq) ? '…' : '✓') : '＋'}</Text></Row>
                   {s.guide && !saysName(s.guide, s.shot) ? <Text style={type.small} numberOfLines={2}>{s.guide}</Text> : null}
                 </Card>
               </View>

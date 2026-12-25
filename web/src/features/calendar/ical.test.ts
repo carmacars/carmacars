@@ -5,9 +5,11 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { IcalError, parseDuration, parseIcal, resolveZone, unfold, zonedToUtc } from './ical.ts';
+import { OLD_BROWSER_SCRIPT } from '../../lib/old-browsers.ts';
+import { dayAsWritten, torontoToday } from '../../lib/dates.ts';
 import { httpReason, normalizeUrl, privateHost, syncDue, syncOne, type DueFeed, type Store } from './sync-run.ts';
 
 const SAMPLES = join(import.meta.dirname, 'samples');
@@ -144,4 +146,32 @@ test('one run: parsed events to the database, not modified, 404, a web page, a p
     async () => { throw new Error('getaddrinfo ENOTFOUND down.example'); });
   assert.match(down.calls[0]![2] as string, /could not be reached \(getaddrinfo ENOTFOUND/);
   assert.equal(one.ok, false);
+});
+
+// REQ-1343 (Dec 25 2026): Chrome 110 to 112 and Samsung Internet 21 and 22 write an en-CA day as 12/25/2026. The booking calendar
+// read it as YYYY-MM-DD, and the home page, /cars and /book broke. sv-SE is YYYY-MM-DD in every version.
+test('a day is YYYY-MM-DD in every browser: no code writes one with en-CA, and the calendar counts one it cannot read as not given', () => {
+  const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name)) : /\.tsx?$/.test(e.name) ? [join(d, e.name)] : []));
+  const part = "(?:timeZone: [^,}]+|year: 'numeric'|month: '2-digit'|day: '2-digit')";
+  const day = new RegExp(`(?:DateTimeFormat|toLocaleDateString)\\('en-CA'(?:, \\{ ${part}(?:, ${part})* \\})?\\)`);
+  assert.ok(day.test("new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' })"));
+  assert.ok(!day.test("new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', month: 'long', day: 'numeric' })"));
+  const src = new URL('../../', import.meta.url).pathname;
+  assert.deepEqual([src, join(src, '../../apps/carmacars-native/src')].flatMap(files).filter((f) => !f.endsWith('.test.ts') && day.test(readFileSync(f, 'utf8'))), []);
+  // how the calendar reads a day it is given (Calendar.tsx): the odd form as that day, no day as none
+  assert.deepEqual(['12/25/2026', '1/5/2026', '2026-12-25', '13/45/2026', undefined].map(dayAsWritten), ['2026-12-25', '2026-01-05', '2026-12-25', '', '']);
+  assert.ok(torontoToday(new Date('2026-12-26T03:00:00Z')) === '2026-12-25');
+});
+
+test('REQ-1343: a browser without URLSearchParams.size (Safari before 17) keeps the dates that were picked', () => {
+  const own = Object.getOwnPropertyDescriptor(URLSearchParams.prototype, 'size')!;
+  const g = globalThis as { window?: unknown };
+  try {
+    delete (URLSearchParams.prototype as { size?: number }).size;
+    g.window = globalThis;
+    new Function(OLD_BROWSER_SCRIPT)();
+    const q = new URLSearchParams({ from: '2026-12-26', to: '2026-12-29' });
+    assert.equal(q.size, 2);
+    assert.equal(new URLSearchParams().size, 0);
+  } finally { Object.defineProperty(URLSearchParams.prototype, 'size', own); delete g.window; }
 });

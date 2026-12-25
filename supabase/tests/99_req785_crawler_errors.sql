@@ -143,6 +143,13 @@ select test.eq('9 site_errors groups after masking: one group, two people, both 
   (select format('%s|%s|%s|%s', x ->> 'count', x ->> 'people', x -> 'roles', x ->> 'message')
      from jsonb_array_elements(app.site_errors(test.id('crawl_admin'), '{"path": "/req910/a", "hours": 1}') -> 'items') x),
   '2|2|["staff:sales", "visitor"]|GET render /req910: boom for [email]');
+-- REQ-1059 (7667): the time no longer grows with the square of the different errors (8,000 did not finish in 5 s)
+insert into client_errors (path, message, ua, kind) select '/req910/many/' || md5(i::text), 'boom', 'u', 'server' from generate_series(1, 10) i;
+insert into client_errors (path, message, ua, kind)
+  select '/req910/many-' || translate(i::text, '0123456789', 'abcdefghij'), 'boom', 'u', 'server' from generate_series(1, 8000) i;
+set statement_timeout = '5s';
+select test.eq('9 site_errors reads 8,000 different errors well inside the limit', app.site_errors(test.id('crawl_admin'), '{"path": "/req910/many", "hours": 1}') ->> 'groups', '8001');
+reset statement_timeout;
 select test.throws('9 only an Admin reads the site errors', $$select app.site_errors(test.id('crawl_sales'), '{}')$$, 'Only an Admin');
 delete from client_errors where path like '/req910/%';
 -- REQ-542 (7600): a closed card window, a card the bank declined and another origin's frame are not a broken page; a card window that fails stays one
@@ -273,6 +280,20 @@ delete from app.sitemap_ring_place where place_id = (select id from places where
 select app.sitemap_priority_refresh();
 select test.eq('12 the priority sitemap lists a town inside the ring and not one outside it (its pages say noindex)',
   (select format('%s|%s', count(*) filter (where path like '%/req1176-in-on') > 0, count(*) filter (where path like '%/req1176-out-on')) from app.sitemap_priority_cache), 't|0');
+-- REQ-1153 (7702): a page with a click in search is in search too, and only that page of the place; it stays after a quiet month
+insert into app.gsc_page_query (kind, key, clicks, impressions, position, window_end) values
+  ('page', '/car-rental/suv-rental/req1176-out-on', 1, 3, 30, date '2030-01-28'), ('page', '/car-rental/van-rental/req1176-out-on', 0, 4, 2, date '2030-01-28'),
+  ('page', '/car-rental/moving-day-car-rental/req1176-out-on', 1, 2, 30, date '2030-01-28');  -- 7713: forwards to truck-rental
+select app.sitemap_priority_refresh();
+delete from app.gsc_page_query where key like '%req1176-out-on';
+select app.sitemap_priority_refresh();
+select test.eq('12 the clicked page of a town outside the ring, and the page a clicked synonym forwards to, is indexable and in both sitemaps; its other pages are not',
+  (select string_agg(format('%s|%s|%s|%s', t.slug, app.place_hub_indexable(p, t, false, 0),
+      exists (select 1 from app.sitemap_priority_cache c where c.path = '/car-rental/' || t.slug || '/' || p.slug),
+      exists (select 1 from generate_series(1, 1 + p.id / (select place_sitemap_file_urls from app.settings())) g, jsonb_array_elements(public.place_sitemap('rental', t.slug, g)) x
+               where x ->> 'path' = '/car-rental/' || t.slug || '/' || p.slug)), ' ' order by t.slug)
+     from places p, place_terms t where p.slug = 'req1176-out-on' and t.vertical = 'rental' and t.slug in ('suv-rental', 'truck-rental', 'van-rental')),
+  'suv-rental|t|t|t truck-rental|t|t|t van-rental|f|f|f');
 create temp table _t1176 as select tracker_product_enabled v from program_settings limit 1;
 update program_settings set tracker_product_enabled = true where not tracker_product_enabled;
 select set_config('app.settings_gen', gen_random_uuid()::text, true);
@@ -321,6 +342,44 @@ select test.eq('13 ai_answers shows the visits of a bot and its good answers',
 delete from app.ai_bot_minutes where bot = 'Req1188Bot';
 delete from app.ai_answer_checks where checked_on = date '2026-12-23' and engine = 'brave';
 
+-- ================================================================ 14. REQ-1348 (7553): a wrong field job cancelled or taken off its person through the connector, previewed first
+select test.mk_user('r1348_fay', 'field');
+select test.mk_owner('r1348_own');
+select test.mk_renter('r1348_ren');
+select test.mk_vehicle('R1348', 'r1348_own');
+select test.mk_booking('CC-R1348', 'R1348', 'r1348_ren', '2031-03-02 10:00', '2031-03-05 10:00', 'confirmed');
+create temp table _j1348 as select v.n, app.create_field_job(v.kind, test.id('vehicle:R1348'), (v.at || ' America/Toronto')::timestamptz, test.id('req1188_adm'), v.bk, null) id
+  from (values ('off', 'handover', '2031-03-02 10:00', test.id('booking:CC-R1348')), ('cancel', 'detail', '2031-03-07 10:00', null), ('started', 'detail', '2031-03-08 10:00', null)) v(n, kind, at, bk);
+create function test.j1348(p_n text) returns uuid language sql as $$ select id from _j1348 where n = p_n $$;
+update field_jobs set assigned_to = test.id('r1348_fay'), shift_pinned = true where id in (select id from _j1348);
+create function test.told1348(p_n text) returns bigint language sql as $$
+  select count(*) from app_events where code = 'staff_field_job_changed' and entity_id = test.j1348(p_n) $$;
+create temp table _pv1348 as select v.n, v.tool, v.a, test.r1188(v.tool, v.a) r from (values
+  ('off', 'unassign_field_job', jsonb_build_object('id', test.j1348('off'), 'reason', 'Wrong person', 'tell', true)),
+  ('cancel', 'cancel_field_job', jsonb_build_object('id', test.j1348('cancel'), 'reason', 'Booked twice')),
+  ('quiet', 'unassign_field_job', jsonb_build_object('id', test.j1348('cancel')))) v(n, tool, a);
+select test.ok('14 the preview names the job, the booking, the time, who holds it and who is told',
+  (select r #>> '{result,before,booking_number}' = 'CC-R1348' and r #>> '{result,before,time}' = 'Sun, Mar 2 at 10:00 am' and r #>> '{result,before,held_by}' is not null
+      and r #>> '{result,would_return,told}' = r #>> '{result,before,held_by}' and r #>> '{result,would_return,summary}' like 'Handover for booking CC-R1348, %' from _pv1348 where n = 'off'),
+  (select r::text from _pv1348 where n = 'off'));
+select test.eq('14 taken off without tell: the preview says nobody is told', (select r #>> '{result,would_return,told}' from _pv1348 where n = 'quiet'), 'nobody');
+select test.eq('14 the previews change nothing', (select string_agg(status || ':' || (assigned_to = test.id('r1348_fay')), ',' order by scheduled_at) from field_jobs where id in (select id from _j1348))
+  || ' ' || test.told1348('off') || test.told1348('cancel'), 'scheduled:true,scheduled:true,scheduled:true 00');
+create temp table _do1348 as select n, test.r1188(tool, a || jsonb_build_object('confirm', true, 'preview_id', r #>> '{result,preview_id}')) r from _pv1348 where n <> 'quiet';
+select test.eq('14 confirmed: one has nobody, the other is cancelled with its reason, and each person is told once',
+  (select string_agg(coalesce(status || ':' || (assigned_to is null) || ':' || coalesce(cancel_reason, ''), ''), ',' order by scheduled_at) from field_jobs where id in (test.j1348('off'), test.j1348('cancel')))
+  || ' ' || test.told1348('off') || test.told1348('cancel') || ' ' || (select string_agg(r ->> 'ok', ',') from _do1348), 'scheduled:true:,cancelled:false:Booked twice 11 true,true');
+update field_jobs set status = 'in_progress', started_at = timestamptz '2031-03-08 10:00 America/Toronto' where id = test.j1348('started');
+select test.ok('14 a started, a cancelled, an unheld and an unknown job, and a cancel with no reason, are refused in plain words',
+  test.r1188('cancel_field_job', jsonb_build_object('id', test.j1348('started'), 'reason', 'x')) ->> 'error' like '%has started%'
+  and test.r1188('unassign_field_job', jsonb_build_object('id', test.j1348('started'))) ->> 'error' like '%has started%'
+  and test.r1188('cancel_field_job', jsonb_build_object('id', test.j1348('cancel'), 'reason', 'x')) ->> 'error' like '%already cancelled%'
+  and test.r1188('unassign_field_job', jsonb_build_object('id', test.j1348('off'))) ->> 'error' like '%Nobody has this job%'
+  and test.r1188('cancel_field_job', '{"id": "nope", "reason": "x"}') ->> 'error' like '%No field job has this id%'
+  and test.r1188('cancel_field_job', jsonb_build_object('id', test.j1348('off'), 'reason', ' ')) ->> 'error' like '%Give the reason%');
+update field_jobs set status = 'done', completed_at = timestamptz '2031-03-08 11:00 America/Toronto' where id = test.j1348('started');
+select test.ok('14 a done job is refused', test.r1188('cancel_field_job', jsonb_build_object('id', test.j1348('started'), 'reason', 'x')) ->> 'error' like '%is done%');
+select test.ok('14 the new functions are the server''s only', not has_function_privilege('authenticated', 'app.field_job_fix(uuid, text, jsonb)', 'execute') and not has_function_privilege('anon', 'app.field_job_fix(uuid, text, jsonb)', 'execute'));
 -- ================================================================ 14. REQ-1331, REQ-1332, REQ-1334 (7545, 7546): listings, posts, checks and the monthly report
 select test.eq('14 the owner''s platforms are listed, those that are not for us say so', (select count(*) || '|' || count(*) filter (where status = 'declined') from web_presence_targets
   where name in ('CarmaCars website', 'Google Business Profile', 'Google Reviews', 'Facebook Page', 'Instagram', 'LinkedIn company page', 'YouTube channel', 'Yelp for Business', 'Trustpilot', 'Tripadvisor for owners',
@@ -334,7 +393,7 @@ select test.throws('14 a listing that is not live cannot be checked', $$select t
 select test.wp('{"outcome": "live", "live_url": "https://example.test/carma"}');
 select test.throws('14 a problem needs its reason', $$select test.wp('{"outcome": "differs"}')$$);
 select test.wp('{"outcome": "differs", "note": "The old phone number"}');
-select test.eq('14 a wrong listing is an Admin To do', (select queue || '|' || status from tasks where dedupe_key = 'web_presence_fix:' || (select id from web_presence_targets where name = 'Req1334 page')), 'admin|open');
+select test.eq('14 a wrong listing is a To do on the website list', (select queue || '|' || status from tasks where dedupe_key = 'web_presence_fix:' || (select id from web_presence_targets where name = 'Req1334 page')), 'tech|open');
 update web_presence_targets set checked_at = now() - interval '8 days' where name = 'Req1334 page';
 select test.ok('14 the page is due again after a week', app.presence_check_due() -> 'pages' @> '[{"url": "https://example.test/carma"}]');
 select app.presence_check_store(jsonb_build_array(jsonb_build_object('id', (select id from web_presence_targets where name = 'Req1334 page'), 'result', 'unreadable')));

@@ -8,7 +8,7 @@ export interface PipelineLead {
   followup_stop_reason: string | null; replied_at: string | null; referred_by: string | null; owner_id: string | null;
 }
 /** The leads of each stage, in the stage order. */
-export function byStage(leads: PipelineLead[]): Array<{ stage: string; label: string; leads: PipelineLead[] }> {
+export function byStage<T extends PipelineLead>(leads: T[]): Array<{ stage: string; label: string; leads: T[] }> {
   return STAGES.map(([stage, label]) => ({ stage, label, leads: leads.filter((l) => l.stage === stage) }));
 }
 /** What the follow-ups are doing, in a few words. */

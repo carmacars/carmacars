@@ -1,6 +1,8 @@
 import { redirect } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { bookingPath } from '@/features/portal/status';
+import { signPayOf } from '@/features/portal/sign-pay';
+import { myBooking } from '@/server/portal/data';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Sign and pay', path: '/account/bookings', noindex: true, description: 'Sign the rental agreement and pay for your booking.' });
@@ -11,6 +13,9 @@ export default async function SignRedirect({ params, searchParams }: { params: P
   const n = decodeURIComponent((await params).number);
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(await searchParams)) for (const x of Array.isArray(v) ? v : v === undefined ? [] : [v]) q.append(k, x);
+  // nothing left to sign or pay (an old link after signing): straight to the booking, not through the Sign and pay page first
+  const { b } = await myBooking(n, 'sign');
+  if (b.status !== 'offered' && signPayOf(b).step === 'none') redirect(bookingPath(b.booking_number));
   const qs = q.toString();
   redirect(`${bookingPath(n, 'checkout')}${qs ? `?${qs}` : ''}#sign`);
 }

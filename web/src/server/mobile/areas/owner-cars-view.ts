@@ -1,14 +1,14 @@
 import 'server-only';
-import { money, pct } from '@/lib/format';
+import { money } from '@/lib/format';
 import { photoUrl } from '@/lib/photo';
 import type { Photo } from '@/lib/types';
 import { when } from '@/features/agreement/model';
 import { day, monthOf } from '@/features/owner/Blocks';
 import { amountText, viewOf, type Live, type MonthCar, type MonthStat } from '@/features/owner/insights';
-import { debitLine, invoiceStatus, invoiceTitle, MODE_LABEL, ONBOARDING_STATUS, type FleetLeaseView, type OwnerBooking, type OwnerInvoiceRow, type OwnerVehicle } from '@/features/owner/types';
+import { carMeta, debitLine, invoiceStatus, invoiceTitle, ONBOARDING_STATUS, type FleetLeaseView, type OwnerBooking, type OwnerInvoiceRow, type OwnerVehicle } from '@/features/owner/types';
 import { basisLine, monthShort, pctOf, totals, type OwnerForecast } from '@/features/owner/forecast';
 import { ownerPath, type SignStatus } from '@/features/owner-path/path';
-import { actionFor, daysWords, progressLine, waitsOn, type Stages } from '@/features/owner-stages/model';
+import { ownerNow, progressLine, type Stages } from '@/features/owner-stages/model';
 import { baseFor, carSteps, ownerStep, STATE_TEXT, type Overview, type Step } from '@/features/onboarding/steps';
 import { STATUS_LABEL, type OwnerHistory } from '@/features/maintenance/model';
 import { CARS, HOME } from '@/features/app-words/owner-cars';
@@ -30,21 +30,22 @@ export function stagesView(d: Stages | null, title: string, only?: string): Stag
   const cars = d.cars.filter((c) => !only || c.vehicle_id === only);
   if (!cars.length) return null;
   return {
-    title, intro: 'Each car, step by step: the one thing to do now, what to bring and how long it takes.',
+    title, intro: 'What to do now, what to bring and how long it takes.',
     cars: cars.map((t) => {
       const c = t.current;
-      const a = c ? actionFor(c, 'owner') : null;
+      const n = ownerNow(t);
+      const a = n?.action ?? null;
       return {
         vehicle_id: t.vehicle_id, name: t.name, plate: t.plate, route: t.route_label,
-        progress: `${progressLine(t, 'owner')}${c && t.days_in_stage !== null ? ` In this step ${daysWords(t.days_in_stage)}.` : ''}`,
-        now: c ? {
-          kicker: waitsOn(c.actor, 'owner'), label: c.label, mine: c.actor === 'owner', blockers: c.blockers, wait: a ? null : c.owner_text,
-          bring: c.bring, where: c.where, whereUrl: c.where_url, expected: c.expected, feesPayer: t.fees_payer, finderUrl: a?.href ?? d.finder_url,
+        progress: progressLine(t, 'owner'),
+        now: c && n ? {
+          kicker: n.kicker, label: n.label, mine: n.mine, blockers: n.blockers, wait: a ? n.why : [n.text, n.late].filter(Boolean).join(' '),
+          bring: n.bring, where: n.where, whereUrl: n.whereUrl, expected: n.expected, feesPayer: t.fees_payer, finderUrl: a?.href ?? d.finder_url,
           action: a ? { label: c.code === 'documents' && a.href && !a.external ? 'Upload now' : `${a.label}${a.external && a.provider ? ` with ${a.provider}` : ''}`, href: a.href ?? null, external: !!a.external,
             op: a.op === 'appointment' || a.op === 'visited' ? a.op : null } : null,
-          items: c.items.map((i) => ({ label: `${i.label}${i.state === 'waiting' ? ' (being checked)' : i.state === 'rejected' ? ' (not accepted)' : ''}`, done: i.done }))
+          items: n.items.map((i) => ({ label: `${i.label}${i.state === 'waiting' ? ' (being checked)' : i.state === 'rejected' ? ' (not accepted)' : ''}`, done: i.done }))
         } : null,
-        steps: t.stages.map((s) => ({ key: s.code, label: s.label, state: s.state === 'current' ? 'now' as const : s.state === 'todo' ? 'later' as const : 'done' as const, skipped: s.state === 'not_needed',
+        steps: t.stages.map((s) => ({ key: s.code, label: s.owner_label ?? s.label, state: s.state === 'current' ? 'now' as const : s.state === 'todo' ? 'later' as const : 'done' as const, skipped: s.state === 'not_needed',
           yours: s.state === 'current' && s.actor === 'owner',
           hint: [s.state === 'current' ? s.owner_text : null, s.state === 'not_needed' ? 'Not needed for this car.' : null, s.override ? `Set by an Admin: ${s.override.note}` : null,
             s.state !== 'done' ? `Expected: ${s.expected}` : null].filter(Boolean).join(' ') || null }))
@@ -83,9 +84,7 @@ export function checklistView(o: Overview | null, title: string, only?: string):
 export function carCard(v: OwnerVehicle, x: { trackers: boolean; photo?: Photo | null; live?: Live; month?: MonthCar | null; next?: OwnerBooking | null; service?: OwnerHistory | null }): CarCard {
   const status = statusWord(v);
   const enrolled = !!x.live && x.live.key !== 'onboarding';
-  const meta = [v.plate, MODE_LABEL[v.management_mode] ?? v.management_mode,
-    v.insurance_fee_cents !== null ? (x.trackers ? `${money(v.insurance_fee_cents)} insurance, ${money(v.tracker_fee_cents)} tracker a month` : `${money(v.insurance_fee_cents)} insurance a month`) : null,
-    v.revenue_share_bps !== null && v.management_mode !== 'self_managed' ? `${pct(v.revenue_share_bps)} Revenue Share` : null].filter(Boolean).join(' · ');
+  const meta = carMeta(v, x.trackers);
   return {
     vehicle_id: v.vehicle_id, name: v.name, photo: photoView(x.photo), pill: pillOf(x.live, status), badge: x.live?.key === 'onboarding' ? status : null, meta,
     month: enrolled && x.month ? { days: x.month.days, bookings: x.month.bookings, rental: money(x.month.rental_cents) } : null,

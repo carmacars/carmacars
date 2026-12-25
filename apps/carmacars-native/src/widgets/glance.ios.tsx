@@ -34,7 +34,7 @@ const Glance = (props: GlanceProps, env: WidgetEnvironment<Config>) => {
   const lock = fam === 'accessoryInline' || fam === 'accessoryCircular' || fam === 'accessoryRectangular';
   const allowed = lock || bare ? faces.filter((f) => !f.money) : faces;
   const chosen = env.configuration?.show;
-  const b = (chosen && chosen !== 'auto' ? allowed.find((f) => f.key === chosen) : null) ?? allowed.find((f) => f.key === props.show) ?? allowed[0] ?? null;
+  const b = (chosen ? allowed.find((f) => f.name === chosen || f.key === chosen) : null) ?? allowed.find((f) => f.key === props.show) ?? allowed[0] ?? null;
   // without a face: what to do about it, in two or three words
   const words = props.state === 'out' ? { big: 'Sign in', note: 'See your day here' } : props.state === 'in' ? { big: 'All clear', note: 'Nothing needs you' } : { big: 'Open', note: 'See your day here' };
   const f: GlanceFace = b ?? { key: '', name: '', label: 'CarmaCars', value: words.big, until: null, chip: null, path: '/', icon: 'car', car: { note: '', name: words.note, time: '', late: false, path: '/', pic: null }, stats: [], next: [], nothing: '', money: false };
@@ -103,11 +103,17 @@ const Glance = (props: GlanceProps, env: WidgetEnvironment<Config>) => {
       <Image systemName="arrow.clockwise" size={9} color={C.dim} />
       <Text date={new Date(props.at)} dateStyle={old ? 'date' : 'time'} modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(C.dim), lineLimit(1), minimumScaleFactor(0.8)]} />
     </HStack>) : null);
+  // beside a time the small widget has room for about 12 letters: the model, without its make and trim
+  const tiny = (name: string) => {
+    const words = (name.length > 12 ? name.replace(/^(Land Rover|Alfa Romeo|Aston Martin|(?!Range |Ram )\S+) (?=\S)/, '') : name).split(' ');
+    while (words.length > 1 && words.join(' ').length > 12) words.pop();
+    return words.join(' ');
+  };
   // the car and its time under the stage; a long time stands alone on the small widget, and figures a day old say their date there
   const Caption = ({ small }: { small: boolean }) => (small && old && b ? <Asof /> : (
     <HStack spacing={5}>
       {c.time || c.note ? <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(c.late ? C.red : C.ink), lineLimit(1), layoutPriority(1)]}>{c.time || c.note}</Text> : null}
-      {small && c.time.length > 10 ? null : <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(C.dim), lineLimit(1), minimumScaleFactor(0.85)]}>{c.name}</Text>}
+      {small && c.time.length > 10 ? null : <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(C.dim), lineLimit(1), minimumScaleFactor(0.85)]}>{small && c.time ? tiny(c.name) : c.name}</Text>}
       <Spacer minLength={0} />
     </HStack>));
   const shell = [widgetURL(link(f.path)), containerBackground(down(C.stage), 'widget')];
@@ -174,7 +180,7 @@ const Glance = (props: GlanceProps, env: WidgetEnvironment<Config>) => {
               {src ? <Image uiImage={src} modifiers={[resizable(), widgetAccentedRenderingMode('desaturated'), aspectRatio({ contentMode: 'fit' }), frame({ maxWidth: 50, maxHeight: 24 })]} /> : <Image systemName="car.fill" size={14} color={C.ink} />}
             </ZStack>
             <VStack alignment="leading" spacing={0}>
-              <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(C.ink), lineLimit(1)]}>{n.name}</Text>
+              <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(C.ink), lineLimit(1), minimumScaleFactor(0.8)]}>{n.name}</Text>
               <Text modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(C.dim), lineLimit(1)]}>{n.note}</Text>
             </VStack>
             <Spacer minLength={4} />
@@ -187,7 +193,7 @@ const Glance = (props: GlanceProps, env: WidgetEnvironment<Config>) => {
         <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: BIG, maxHeight: BIG, alignment: 'topLeading' }), padding({ horizontal: 4 })]}>
           <HStack modifiers={[frame({ height: 20 })]}><Label size={13} /><Spacer /><Chip /></HStack>
           {beside ? (
-            <HStack alignment="bottom" spacing={8} modifiers={[frame({ maxHeight: BIG, alignment: 'bottom' })]}>
+            <HStack alignment="bottom" spacing={8} modifiers={[frame({ maxHeight: BIG, alignment: 'center' })]}>
               <VStack modifiers={[layoutPriority(1)]}><Num size={84} /></VStack>
               <Link destination={link(c.path)}><Stand w={230} h={92} /></Link>
             </HStack>) : (<>

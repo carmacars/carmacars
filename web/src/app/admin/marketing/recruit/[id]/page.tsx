@@ -86,18 +86,18 @@ export default async function RecruitLead({ params, searchParams }: { params: Pr
         { name: 'source', label: 'Where and when, in words', type: 'text', required: true, wide: true }, { name: 'evidence', label: 'Proof: their words and the time, a recording, the message or the page address', type: 'textarea' },
         { name: 'referrer_name', label: 'Referred by (a referral)', type: 'text' }, { name: 'obtained_on', label: 'Date', type: 'date', value: r.today, required: true }]} />}>
       <details className="small"><summary>The kinds of consent</summary><ul>{BASIS.map((b) => <li key={b[0]}><b>{b[1]}</b>: {b[2]}</li>)}</ul></details>
-      <Table<R> rows={r.consents} rowKey={(x) => String(x.id)} empty="Nothing recorded: no email or text may go yet." cols={[
+      <Table<R> list="recruit-consents" rows={r.consents} rowKey={(x) => String(x.id)} empty="Nothing recorded: no email or text may go yet." cols={[
         { key: 'created_at', label: 'Recorded', render: (x) => t(x.created_at) }, { key: 'basis_words', label: 'Kind', render: (x) => <Badge s={['withdrawn', 'do_not_contact'].includes(String(x.basis)) ? 'closed' : 'published'}>{String(x.basis_words)}</Badge> },
         { key: 'channel', label: 'For', render: (x) => (x.channel === 'any' ? 'Email and text' : x.channel === 'email' ? 'Email' : 'Text') }, { key: 'source', label: 'How', className: 'wrap' },
         { key: 'evidence', label: 'Proof', className: 'wrap' }, { key: 'obtained_on', label: 'Given', render: (x) => d(x.obtained_on) }, { key: 'expires_on', label: 'Ends', render: (x) => (x.expires_on ? d(x.expires_on) : '') },
         { key: 'recorded_by', label: 'By' }]} />
     </Card>
     <Card title="Calls" testId="rc-calls">
-      <Table<R> rows={r.calls} rowKey={(x, i) => `${String(x.at)}-${i}`} empty="No call logged." cols={[{ key: 'at', label: 'When', render: (x) => t(x.at) }, { key: 'outcome', label: 'Outcome', render: (x) => word(CALL_OUTCOMES, x.outcome) },
+      <Table<R> list="recruit-calls" rows={r.calls} rowKey={(x, i) => `${String(x.at)}-${i}`} empty="No call logged." cols={[{ key: 'at', label: 'When', render: (x) => t(x.at) }, { key: 'outcome', label: 'Outcome', render: (x) => word(CALL_OUTCOMES, x.outcome) },
         { key: 'note', label: 'Their words', className: 'wrap' }, { key: 'by', label: 'By' }]} />
     </Card>
     <Card title="Messages sent" testId="rc-messages">
-      <Table<R> rows={r.messages} rowKey={(x) => String(x.id)} empty="No message sent." cols={[{ key: 'at', label: 'When', render: (x) => t(x.at) }, { key: 'channel', label: 'By', render: (x) => (x.channel === 'email' ? 'Email' : 'Text') },
+      <Table<R> list="recruit-messages" rows={r.messages} rowKey={(x) => String(x.id)} empty="No message sent." cols={[{ key: 'at', label: 'When', render: (x) => t(x.at) }, { key: 'channel', label: 'By', render: (x) => (x.channel === 'email' ? 'Email' : 'Text') },
         { key: 'subject', label: 'Subject' }, { key: 'body', label: 'Message', className: 'wrap' }, { key: 'basis', label: 'Consent', render: (x) => word(BASIS.map((b) => [b[0], b[1]] as [string, string]), x.basis) },
         { key: 'status', label: 'Status' }, { key: 'by', label: 'Sent by' }]} />
     </Card>

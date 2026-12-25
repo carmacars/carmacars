@@ -252,14 +252,15 @@
   .mo.is-out { opacity: 0; transition: opacity 300ms var(--ease); }
   .mo::before { content: ""; position: absolute; inset: 0; background: rgba(10, 10, 12, .58); }
   .mo--sent::before { background: rgba(10, 10, 12, .38); }
+  html[data-motion="reduced"] .mo { display: none; } /* the footer's Pause animations */
   @keyframes mo-in { from { opacity: 0; } to { opacity: 1; } }
   /* the mark: a red disc with a white tick, a ring that breathes out behind it */
   .mo-check { position: absolute; left: 50%; top: 40%; margin: -48px 0 0 -48px; width: 96px; height: 96px; opacity: 0; transform: scale(.4);
-    filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .45)); animation: mo-pop 300ms 120ms var(--ease-spring) forwards; }
+    filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .45)); animation: moment-pop 300ms 120ms var(--ease-spring) forwards; }
   .mo-check svg { display: block; width: 100%; height: 100%; }
-  @keyframes mo-pop { to { opacity: 1; transform: scale(1); } }
-  .mo-check__tick { stroke-dasharray: 48; stroke-dashoffset: 48; animation: mo-tick 280ms 200ms var(--ease-out) forwards; }
-  @keyframes mo-tick { to { stroke-dashoffset: 0; } }
+  @keyframes moment-pop { to { opacity: 1; transform: scale(1); } }
+  .mo-check__tick { stroke-dasharray: 48; stroke-dashoffset: 48; animation: moment-tick 280ms 200ms var(--ease-out) forwards; }
+  @keyframes moment-tick { to { stroke-dashoffset: 0; } }
   .mo-ring { position: absolute; left: 50%; top: 40%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; border: 3px solid var(--white); opacity: 0; animation: mo-ring 300ms 200ms var(--ease-out) forwards; }
   @keyframes mo-ring { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(2.6); } }
   /* sent: the paper plane banks and flies off to the top right, its trail behind it */
@@ -279,7 +280,7 @@
   @keyframes mo-mail { 0% { opacity: 0; transform: translateY(16px) scale(.8); } 25% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(45vw, -55vh) rotate(-14deg) scale(.7); } }
   /* signed: the signature draws, then the check */
   .mo--signed .mo-sign { position: absolute; left: 50%; top: calc(40% + 76px); margin-left: -90px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .5)); }
-  .mo-sign__line { stroke-dasharray: 360; stroke-dashoffset: 360; animation: mo-tick 300ms 100ms var(--ease-out) forwards; }
+  .mo-sign__line { stroke-dasharray: 360; stroke-dashoffset: 360; animation: moment-tick 300ms 100ms var(--ease-out) forwards; }
   .mo--signed .mo-check { animation-delay: 300ms; } .mo--signed .mo-check__tick { animation-delay: 300ms; }
   /* review: stars burst out from the check */
   .mo-star { position: absolute; left: 50%; top: 40%; margin: -15px 0 0 -15px; opacity: 0; animation: mo-star 300ms calc(200ms + var(--d)) var(--ease-out) forwards; }
@@ -292,7 +293,7 @@
   .mo--route .mo-route { position: absolute; left: 50%; top: 40%; margin: -54px 0 0 -120px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .5)); }
   .mo-route__line { stroke-dasharray: 340; stroke-dashoffset: 340; animation: mo-route 300ms 100ms var(--ease-out) forwards; }
   @keyframes mo-route { to { stroke-dashoffset: 0; } }
-  .mo-route__end { opacity: 0; transform-box: fill-box; transform-origin: center; animation: mo-pop 300ms 300ms var(--ease-spring) forwards; }
+  .mo-route__end { opacity: 0; transform-box: fill-box; transform-origin: center; animation: moment-pop 300ms 300ms var(--ease-spring) forwards; }
   .mo--vault .mo-vault { position: absolute; left: 50%; top: 36%; margin: -56px 0 0 -56px; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .5)); }
   .mo-vault__dial { transform-box: fill-box; transform-origin: center; animation: mo-dial 300ms 100ms var(--ease-out) forwards; }
   @keyframes mo-dial { 0% { transform: rotate(0); } 100% { transform: rotate(300deg); } }

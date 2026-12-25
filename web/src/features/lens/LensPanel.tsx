@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useCallback, useEffect, useState } from 'react';
 import { SkeletonLines } from '@/components/Skeleton';
 import { Heatmaps } from './Heatmaps';
@@ -107,7 +108,7 @@ function Recordings({ days }: { days: number }) {
         <div className={`lens-split${open ? ' is-open' : ''}`}>
           <ul className="lens-rows">
             {d.rows.length === 0 && <li className="vs-empty">No recordings in this period.</li>}
-            {d.rows.map((r) => (
+            {newestFirst(d.rows, 'at').map((r) => (
               <li key={r.view}>
                 <button type="button" className={`lens-row lens-row--btn${open === r.view ? ' is-on' : ''}`} onClick={() => setOpen(r.view)} data-testid="lens-rec">
                   <span className="lens-row__name">{pageName(r)}</span>

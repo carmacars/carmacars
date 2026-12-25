@@ -5,7 +5,7 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import Svg, { Path } from 'react-native-svg';
 import ViewShot from 'react-native-view-shot';
 import * as Haptics from 'expo-haptics';
-import { color, radius, space, TOUCH, type } from '@/theme';
+import { TOUCH, color, radius, space, textSize, type } from '@/theme';
 import { Button, FIELD_BOX, Small } from '@/ui/kit';
 
 // The phone's own date and time pickers, a slider (the site's range input) and a signature box drawn with a finger.
@@ -29,7 +29,7 @@ export function WhenField({ label, mode, value, onChange, min, error, testID, hi
       {hideLabel ? null : <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>}
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} onPress={press} style={[s.when, !!error && { borderColor: color.red }]}>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[type.body, { color: value ? color.ink : color.muted }, onClear && { paddingRight: 28 }]}>{shown}</Text>
-        {onClear ? <Pressable accessibilityRole="button" accessibilityLabel={`Clear ${label}`} onPress={onClear} hitSlop={6} testID={testID ? `${testID}-clear` : undefined} style={s.clear}><Text style={{ fontSize: 20, lineHeight: 24, color: color.muted }}>×</Text></Pressable> : null}
+        {onClear ? <Pressable accessibilityRole="button" accessibilityLabel={`Clear ${label}`} onPress={onClear} hitSlop={6} testID={testID ? `${testID}-clear` : undefined} style={s.clear}><Text style={{ fontSize: textSize.title, lineHeight: 24, color: color.muted }}>×</Text></Pressable> : null}
       </Pressable>
       {error ? <Small style={{ color: color.red, marginTop: space.xs }}>{error}</Small> : null}
       {Platform.OS === 'ios' ? (

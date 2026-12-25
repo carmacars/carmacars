@@ -24,7 +24,7 @@ export function StaffCards({ v }: { v: StaffCardsView }) {
         <Act ops action="staff_cards_settings" label={v.switch_on ? 'Settings' : 'Turn cards on'} variant={v.switch_on ? 'quiet' : 'primary'} refresh={REFRESH} done="Saved." testId="staff-cards-settings"
           fields={[{ name: 'on', label: 'Cards can be switched on', type: 'bool', value: v.switch_on }, { name: 'limit_cents', label: 'Spend limit while on (per purchase and per day)', type: 'money', value: v.limit_cents, required: true }]} />
       </div>
-      <Table<StaffCardRow> testId="staff-cards-table" rows={v.cards} empty="No field staff has a card yet."
+      <Table<StaffCardRow> order="one row a person" testId="staff-cards-table" rows={v.cards} empty="No field staff has a card yet."
         cols={[{ key: 'name', label: 'Person' },
           { key: 'state', label: 'Card', render: (r) => r.state === 'issued' ? `Ends ${r.last4 ?? '....'}` : STATE[r.state] ?? r.state },
           { key: 'is_on', label: 'Now', render: (r) => r.state !== 'issued' ? '' : r.is_on ? `ON, ${WHY[r.want.why] ?? r.want.why}${r.manual_until ? ` until ${d(r.manual_until)}` : ''}` : `Frozen. ${WHY[r.want.why] ?? ''}` },

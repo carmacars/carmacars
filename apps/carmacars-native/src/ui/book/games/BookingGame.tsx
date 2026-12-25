@@ -13,7 +13,7 @@ import { markClosed, memory, rememberClaim, visitorId, wasClosed } from './memor
 // says who may). The offer is decided after the form opens and shows only with a step that starts after that, so
 // nothing on the screen moves. It never blocks the booking: a won code goes in the promo code box (the quote applies
 // it with its own rules) and the price changes; closing it goes on with the booking.
-export interface BookingGameArgs { step: number; steps: number[]; first: string; email: string; phone: string; promoApplied: boolean; applied: string; onCode: (code: string) => void }
+export interface BookingGameArgs { /** never offered here (REQ-1306: the customer tablet) */ off?: boolean; step: number; steps: number[]; first: string; email: string; phone: string; promoApplied: boolean; applied: string; onCode: (code: string) => void }
 
 export function useBookingGame(a: BookingGameArgs): { card: (step: number) => ReactNode; popup: ReactNode } {
   const { api } = useApp();
@@ -32,7 +32,9 @@ export function useBookingGame(a: BookingGameArgs): { card: (step: number) => Re
   }
 
   // may this person play here? (the settings, this phone, then the server: staff, claimed)
+  const off = !!a.off;
   useEffect(() => {
+    if (off) return;
     let live = true;
     // a moment after the form opens (the website asks in idle time)
     const task = setTimeout(() => {

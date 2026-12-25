@@ -48,7 +48,7 @@ export default function ConditionReport() {
         <Small>From the readings and the times above. Your itemized statement follows.</Small>
         <Dl rows={r.charges.map((c) => [c.label, money(c.amount_cents)])} />
       </Section> : null}
-      {r.sides.length === 0 ? <Small>No check-in yet. The photo report appears here once the car is checked in.</Small> : null}
+      {r.sides.length === 0 ? <Small>Nothing is recorded yet. The photo report appears here once staff save one.</Small> : null}
       {r.sides.map((s) => (
         <Section key={s.id} title={s.title} testID={`report-${s.id}`}>
           {s.rows.map(([k, val]) => <Pair key={k} k={k} v={val} />)}

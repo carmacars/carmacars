@@ -23,7 +23,7 @@ export function MaintenanceSettings({ s, program }: { s: MaintSettings; program:
   return (<>
     <Card title="Service items and their intervals" testId="maint-settings-items">
       <p className="small muted">Whichever of km and months comes first is due. An empty or 0 interval means not by that measure. Due soon: empty follows the reminder settings below (1,000 km or 14 days).</p>
-      <Table rows={s.items} rowKey={(r) => r.code} caption="Service items" cols={[
+      <Table order="settings: service items" rows={s.items} rowKey={(r) => r.code} caption="Service items" cols={[
         { key: 'label', label: 'Item', render: (r) => <span><b>{r.label}</b>{!r.active ? <span className="small muted"> (off)</span> : null}<br /><span className="small muted">{KIND[r.kind]}</span></span> },
         { key: 'interval', label: 'Every', render: (r) => [r.interval_km ? kmText(r.interval_km) : '', r.interval_months ? `${r.interval_months} months` : ''].filter(Boolean).join(' or ') || <span className="muted">none</span> },
         { key: 'soon', label: 'Due soon', render: (r) => [r.due_soon_km !== null ? kmText(r.due_soon_km) : '', r.due_soon_days !== null ? `${r.due_soon_days} days` : ''].filter(Boolean).join(' or ') || <span className="muted">default</span> },
@@ -47,7 +47,7 @@ export function MaintenanceSettings({ s, program }: { s: MaintSettings; program:
       { name: 'active', label: 'Tracked', type: 'select', options: [['true', 'Yes'], ['false', 'No']] },
       { name: 'block_bookings_when_overdue', label: 'Block new bookings when overdue', type: 'select', options: [['true', 'Yes'], ['false', 'No']] }]} />}>
       <p className="small muted">A car&apos;s own interval comes first, then its class&apos;s (the deposit class on the car), then the default above. Empty fields follow the next level.</p>
-      <Table rows={s.rules} rowKey={(r) => r.id} empty="No interval by class or car: every car follows the defaults." caption="Intervals by class or car" cols={[
+      <Table order="settings: service rules" rows={s.rules} rowKey={(r) => r.id} empty="No interval by class or car: every car follows the defaults." caption="Intervals by class or car" cols={[
         { key: 'item_code', label: 'Item', render: (r) => label(r.item_code) },
         { key: 'for', label: 'For', render: (r) => r.vehicle_name ?? `Class: ${String(r.vehicle_class)}` },
         { key: 'interval', label: 'Every', render: (r) => [r.interval_km !== null ? (Number(r.interval_km) ? kmText(Number(r.interval_km)) : 'not by km') : '', r.interval_months !== null ? (Number(r.interval_months) ? `${String(r.interval_months)} months` : 'not by date') : ''].filter(Boolean).join(', ') || 'as the default' },
@@ -56,7 +56,7 @@ export function MaintenanceSettings({ s, program }: { s: MaintSettings; program:
     </Card>
     <Card title="Expense categories that are a service" testId="maint-settings-categories">
       <p className="small muted">An expense entered under Money, Expenses with a car and one of these categories records a service of its items on that car (the timers reset).</p>
-      <Table rows={s.categories.filter((c) => c.is_service || c.code.startsWith('repair'))} rowKey={(r) => r.code} caption="Service categories" cols={[
+      <Table order="settings: categories" rows={s.categories.filter((c) => c.is_service || c.code.startsWith('repair'))} rowKey={(r) => r.code} caption="Service categories" cols={[
         { key: 'label', label: 'Category' },
         { key: 'items', label: 'Records', className: 'wrap', render: (r) => r.is_service ? ((r.item_codes ?? []).map(label).join(', ') || 'A service with no item (other work)') : <span className="muted">not a service</span> },
         { key: 'act', label: '', render: (r) => <Act ops action="maint_category_save" payload={{ category_code: r.code }} label={r.is_service ? 'Change' : 'Make it a service'} title={r.label} refresh={R_} done="Saved." fields={[

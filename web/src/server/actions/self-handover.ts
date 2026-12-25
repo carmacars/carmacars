@@ -9,6 +9,8 @@ import { door, sessionAal, VA_FN_COOKIE } from '@/server/door';
 import { serverReadingProblem } from '@/features/handover/reading';
 import { reuseNote, type ReuseSource } from '@/features/handover/reuse';
 import { shortDate, torontoParts } from '@/lib/dates';
+import { storage } from '@/integrations/storage';
+import { photoKey, type PickedPhoto } from '@/features/handover/angles';
 
 // 0545: the renter's own check-in at pickup (one screen), and staff's check-out or check-in on one screen.
 type R<T> = { ok: true; data: T } | { ok: false; message: string };
@@ -44,6 +46,8 @@ export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | '
   photos: Array<{ bucket: string; path: string; angle: string | null }>; reading?: Record<string, unknown>; deposit_waiver_reason?: string; deposit_pending_reason?: string; signature_override_reason?: string; on_behalf_of?: string; refresh?: string[];
   /** REQ-684: the photos and readings were reused from the other side's report (staff only; no selfie then) */
   reused?: boolean;
+  /** REQ-1300: a check-out reading far above the check-in's, checked on the dash */
+  odometer_confirmed?: boolean;
   /** 6415: what the staff member found at a check-out */
   condition?: { dirt?: boolean; scent?: boolean; smoke?: boolean; pet?: boolean; note?: string } }): Promise<R<{ report_id?: string; booking_status?: string }>> {
   try {
@@ -60,7 +64,7 @@ export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | '
     const km = (p.odometer_km ?? '').replace(/[\s,]/g, '');
     const r = await door<{ report_id?: string; booking_status?: string }>(user.id, 'ops_do', 'handover_one_screen', {
       booking: p.booking, kind: p.kind, at: p.at ? new Date(p.at).toISOString() : null, odometer_km: km || null, fuel_pct: p.fuel_pct || null, note: [reused, p.note ?? ''].filter(Boolean).join(' ').slice(0, 1000),
-      photos: p.photos, reading: p.reading ?? null, deposit_waiver_reason: p.deposit_waiver_reason || null, deposit_pending_reason: p.deposit_pending_reason || null, signature_override_reason: p.signature_override_reason || null, on_behalf_of: p.on_behalf_of || null, condition: p.kind === 'return' ? p.condition ?? null : null, ...(va ? { _va: va } : {})
+      photos: p.photos, reading: p.reading ?? null, odometer_confirmed: p.odometer_confirmed || null, deposit_waiver_reason: p.deposit_waiver_reason || null, deposit_pending_reason: p.deposit_pending_reason || null, signature_override_reason: p.signature_override_reason || null, on_behalf_of: p.on_behalf_of || null, condition: p.kind === 'return' ? p.condition ?? null : null, ...(va ? { _va: va } : {})
     }, aal);
     for (const x of p.refresh ?? []) revalidatePath(x);
     return { ok: true, data: r };
@@ -82,6 +86,42 @@ export async function handoverFieldPeople(): Promise<Array<{ id: string; name: s
     const { user } = await me();
     const r = (await rpc('server_handover_field_people' as never, { p_user: user.id } as never, SR)) as unknown as Array<{ id: string; name: string }> | null;
     return Array.isArray(r) ? r : [];
+  } catch { return []; }
+}
+
+// 7591 (REQ-953): the Unsorted tray of the Camera tab. The database says who may (field staff, Fleet, an Admin) and that the
+// photo is still in the tray; the file is copied under the booking, then the photo is assigned and its first copy removed.
+export async function trayAssign(p: { ids: string[]; booking: string; kind: 'pickup' | 'return'; angle?: string }): Promise<R<{ done: number; on_report: boolean }>> {
+  let done = 0; let onReport = false;
+  try {
+    const { user, aal } = await me();
+    const st = await storage();
+    for (const id of p.ids.slice(0, 60)) {
+      const gate = await door<{ path: string; booking_id: string }>(user.id, 'ops_read', 'field_tray_gate', { id, booking: p.booking, kind: p.kind }, aal);
+      const bytes = await st.get('condition-photos', gate.path);
+      if (!bytes) throw new Error('A photo could not be read from storage. Try again.');
+      const png = gate.path.endsWith('.png');
+      const path = photoKey('one-screen', gate.booking_id, crypto.randomUUID(), png);
+      await st.put('condition-photos', path, bytes, png ? 'image/png' : 'image/jpeg');
+      try { onReport = (await door<{ on_report: boolean }>(user.id, 'ops_do', 'field_tray_assign', { id, booking: p.booking, kind: p.kind, angle: p.angle || null, path }, aal)).on_report; }
+      catch (e) { await st.remove('condition-photos', path).catch(() => undefined); throw e; }
+      await st.remove('condition-photos', gate.path).catch(() => undefined);
+      done++;
+    }
+    revalidatePath('/staff/field/camera');
+    return { ok: true, data: { done, on_report: onReport } };
+  } catch (e) {
+    if (done) revalidatePath('/staff/field/camera');
+    return { ok: false, message: `${done ? `${done} assigned. ` : ''}${msg(e)}` };
+  }
+}
+
+/** The photos given to this booking from the tray whose check-in or check-out is not saved yet (none for anyone the tray is closed to). */
+export async function trayWaiting(booking: string, kind: 'pickup' | 'return'): Promise<PickedPhoto[]> {
+  try {
+    const { user, aal } = await me();
+    const r = await door<Array<{ path: string; angle: string | null }>>(user.id, 'ops_read', 'field_tray_waiting', { booking, kind }, aal);
+    return r.map((x, i) => ({ bucket: 'condition-photos', path: x.path, angle: x.angle, name: `Camera tab ${i + 1}` }));
   } catch { return []; }
 }
 

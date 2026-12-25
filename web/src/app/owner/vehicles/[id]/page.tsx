@@ -92,7 +92,7 @@ export default async function OwnerVehicle({ params, searchParams }: { params: P
         <div className="ow-car-hero__media"><BlocksCarPhoto photo={view.photo[id]} name={v.name} eager /><span className={`pu-pill pu-pill--${live.tone}`} data-testid="vehicle-live">{live.label}</span></div>
         <div className="ow-car-hero__text">
           <p className="pt-kicker">{plateMissing(v.plate) ? 'Plate to come' : v.plate} · {MODE_LABEL[v.management_mode] ?? v.management_mode}</p><h1 className="d2">{v.name}</h1>
-          <p><span className="badge badge--outline">{v.onboarding_status && v.onboarding_status !== 'enrolled' ? ONBOARDING_STATUS[v.onboarding_status] : v.status.replace(/_/g, ' ')}</span></p>
+          {v.onboarding_status && v.onboarding_status !== 'enrolled' && <p><span className="badge badge--outline">{ONBOARDING_STATUS[v.onboarding_status]}</span></p>}
         </div>
       </header>
       <Tabs label="This car" current={`${P}?tab=${tab}`} items={[[`${P}?tab=car`, 'Car'], [`${P}?tab=bookings`, 'Bookings'], ...(loc ? [[`${P}?tab=location`, 'Location'] as [string, string]] : []), [`${P}?tab=terms`, 'Terms and leaving']]} />
@@ -106,7 +106,7 @@ export default async function OwnerVehicle({ params, searchParams }: { params: P
             </section>
           )}
           {track && <StageTracker data={stages} only={id} base="/owner" refresh={[`/owner/vehicles/${id}`]} title="Your car's steps" />}
-          {v.checklist && ob && <OnboardingChecklist data={ob.overview} only={id} title="Onboarding" />}
+          {!track && v.checklist && ob && <OnboardingChecklist data={ob.overview} only={id} title="Onboarding" />}
           {track && kinds.length > 0 && (
             <section className="pt-card stack" id="documents" aria-labelledby="ow-docs" data-testid="owner-stage-uploads" data-guide="owner-stage-uploads"><h2 className="d4" id="ow-docs">Your documents</h2>
               <p className="small muted">What your car&apos;s route asks for. Take photos with your phone or choose a PDF; we check each one.</p>
@@ -133,7 +133,7 @@ export default async function OwnerVehicle({ params, searchParams }: { params: P
           {cap && <ListingCapture initial={cap} refresh={[`/owner/vehicles/${id}`]} />}
           {enrolled && <OwnerMonths months={view.months} only={id} testId="vehicle-months" />}
           {soon.length > 0 && <section className="pu-panel" aria-labelledby="ow-soon" data-testid="vehicle-coming-up"><h2 className="pu-title" id="ow-soon">Coming up</h2>
-            <Timeline label={`Bookings coming up for the ${v.name}`}>{soon.map((b) => (
+            <Timeline label={`Bookings coming up for the ${v.name}`}>{/* order: the next booking first */ soon.map((b) => (
               <TimelineItem key={b.booking_id} date={b.pickup_at} dateLabel={when(b.pickup_at, false)} state={b.status === 'on_rent' ? 'now' : 'future'} title={b.booking_type === 'owner' ? 'Your booking' : b.booking_number ?? 'Booked'}
                 amount={b.booking_type === 'owner' ? undefined : amountText(b, (c) => money(c))} meta={<><span>{viewOf(b) === 'unavailable' ? 'Booked' : b.status === 'on_rent' ? 'On rent now' : 'Confirmed'}</span><span>{when(b.pickup_at)} to {when(b.return_at)}</span></>} />))}
             </Timeline></section>}

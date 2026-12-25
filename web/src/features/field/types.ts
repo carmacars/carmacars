@@ -27,6 +27,10 @@ export interface FieldJob {
     deposit_link?: { status: string; texted_at: string | null; emailed_at?: string | null; opened_at: string | null; error: string | null } | null;
     /** 0261: the deposit hold placed automatically on the pickup day */
     deposit_auto?: import('@/features/money/deposit-auto-text').DepositAuto | null };
+  /** REQ-1367: the last answer at the door, and whether "not a match" stops the handover */
+  money?: import('./ready').Money | null;
+  id_check?: { match: boolean; at: string; by: string } | null;
+  id_stopped?: boolean;
   tracker: { installed: boolean; reported_at: string | null; reporting: boolean; override?: TrackerOverride | null };
   /** What the check-out screens need to resolve the ready check on the spot (0151). */
   resolve?: Resolve;
@@ -63,7 +67,7 @@ export interface TrackerOverride { reason: string; at: string; by: string | null
 export interface LicenceState { licence_front?: string | null; licence_back?: string | null; selfie?: string | null; expiry: string | null; expiry_ok: boolean; missing: string[]; complete: boolean; verified: boolean }
 export interface Resolve {
   drivers: Array<{ driver_id: string; name: string; role: string; verified: boolean; licence: LicenceState }>;
-  deposit_cents: number; deposit_methods: Array<'e_transfer' | 'cash'>; e_transfer_email: string | null; selfie_required: boolean;
+  deposit_cents: number; /** REQ-1300: by cash or e-Transfer it is another amount (3052) */ deposit_offline_cents?: number; deposit_methods: Array<'e_transfer' | 'cash'>; e_transfer_email: string | null; selfie_required: boolean;
   awaiting_signature: boolean; tracker_override_allowed: boolean; tracker_override: TrackerOverride | null;
   resolutions: Array<{ kind: string; at: string; reason: string | null; by: string | null }>;
 }

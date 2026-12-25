@@ -26,7 +26,7 @@ export function RenterTop() {
     <Appear><View style={st.card} testID="account-top">
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={st.title}>New here?</Text>
-        <Text style={st.sub} numberOfLines={2}>{`Read the ${guide.name}: what happens at each step.`}</Text>
+        <Text style={st.sub} numberOfLines={2}>{`Read the ${guide.name} guide: what happens at each step.`}</Text>
       </View>
       <Button label="Open" variant="text" size="sm" onPress={() => { mark(); open(guide.href); }} testID="guide-open" />
       <Button label="Not now" variant="text" size="sm" busy={busy} onPress={() => { setBusy(true); mark(); void api.call('account.guideDismiss').catch(() => undefined); }} testID="guide-dismiss" style={{ opacity: 0.7 }} />
@@ -36,5 +36,5 @@ export function RenterTop() {
 const st = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: space.lg, backgroundColor: color.white, borderRadius: 16, paddingVertical: space.sm, paddingLeft: space.md, paddingRight: space.lg, marginBottom: space.md },
   title: { fontFamily: font.semi, fontSize: 15, color: color.ink },
-  sub: { fontFamily: font.text, fontSize: 13, color: '#6E6E73' }
+  sub: { fontFamily: font.text, fontSize: 13, color: color.groupedText }
 });

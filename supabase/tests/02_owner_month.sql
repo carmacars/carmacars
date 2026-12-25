@@ -81,8 +81,8 @@ select test.eq('O6 failed retry: only one Late Fee, and the vehicle is in arrear
     where i.vehicle_id = test.id('vehicle:B') and i.period_month = date '2026-11-01'), '5000/true');
 select test.eq('O6 30 days after the failed retry the vehicle may be removed',
   (select removal_allowed_on from owner_invoices where vehicle_id = test.id('vehicle:B') and period_month = date '2026-11-01'), date '2026-12-18');
-select test.eq('O6 an admin is told (task in the admin queue)',
-  (select count(*) from tasks where queue = 'admin' and task_type = 'owner_retry_failed' and vehicle_id = test.id('vehicle:B')), 1::bigint);
+select test.eq('O6 no To do: it comes off the next payout by itself (REQ-1377)',
+  (select count(*) from tasks where task_type = 'owner_retry_failed' and vehicle_id = test.id('vehicle:B')), 0::bigint);
 
 -- The statement issued on the 10th
 select app.build_owner_statement(test.id('owner:olivia'), date '2026-11-01');

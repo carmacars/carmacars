@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { fmtDay, m, payLine, pc, sinceLine, type CarTermsData, type CarTermsRow } from './terms-shared';
 import './car-terms.css';
 
@@ -16,7 +17,7 @@ export function OwnerTermsSummary({ data }: { data: CarTermsData }) {
         <table className="adm-table adm-table--dense adm-table--cards ct-table">
           <thead><tr><th scope="col">Car</th><th scope="col" className="num">Insurance fee a month</th><th scope="col" className="num">Tracker fee a month</th>
             <th scope="col" className="num">Revenue Share</th><th scope="col">Since</th><th scope="col">Coming</th></tr></thead>
-          <tbody>{data.cars.map((c) => (
+          <tbody>{/* cars: one owner's cars */ data.cars.map((c) => (
             <tr key={c.vehicle_id} data-testid="owner-terms-row">
               <th scope="row" data-label="Car"><a className="link" href={`/owner/vehicles/${c.vehicle_id}#ow-terms`}><b>{c.name}</b></a><span className="small ct-state">{STATE[c.state] ?? c.state}{c.schedule_number ? `, ${c.schedule_number}` : ''}</span></th>
               <td data-label="Insurance fee a month" className="num">{flat(c) ? 'None' : m(c.current.insurance_fee_cents)}</td>
@@ -55,7 +56,7 @@ export function OwnerTermsHistory({ car }: { car: CarTermsRow }) {
         <ul className="ct-periods">{car.periods.map((p, i) => (
           <li key={i} className={p.current ? 'is-current' : undefined}><span className="ct-when">{p.from ? `From ${fmtDay(p.from)}` : 'From the Enrollment Date'}{p.to ? ` to ${fmtDay(p.to)}` : ''}</span>
             <span className="small">{m(p.insurance_fee_cents)} insurance, {m(p.tracker_fee_cents)} tracker, {pc(p.revenue_share_bps)} Revenue Share</span></li>))}</ul>
-        {car.changes.length > 0 && <ul className="ct-changes">{car.changes.map((x) => (
+        {car.changes.length > 0 && <ul className="ct-changes">{newestFirst(car.changes, 'created_at').map((x) => (
           <li key={x.id} data-testid="owner-terms-change"><span className="small"><b>{x.kind === 'decrease' ? 'Lower amounts' : x.kind === 'fee_notice' ? 'Fee change' : 'Updated Vehicle Schedule'}</b> · {STATUS[x.status] ?? x.status} · notice {fmtDay(x.notice_on)}, from {fmtDay(x.effective_from)}{x.reason ? `. ${x.reason}` : ''}</span>
             {x.notice && <a className="link small" href={`/files/terms_notice/${x.id}`} target="_blank" rel="noopener">Download the notice</a>}</li>))}</ul>}
       </details>

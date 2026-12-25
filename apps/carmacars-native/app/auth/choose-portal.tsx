@@ -4,7 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp } from '@/app-state';
 import { CHOOSE_PORTAL as W, orderCards, PORTAL_ICON, portalCard, portalsFor } from '@/logic/auth/shared-auth';
 import { homeTab, onlyPortal } from '@/logic/roles';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, textSize, type } from '@/theme';
 import { Appear, Button, Card, Empty, Notice, Screen } from '@/ui/kit';
 import { choosePortal, useChosenPortal } from '@/ui/auth/portal-choice';
 import { InlineLink } from '@/ui/auth/parts';
@@ -46,7 +46,7 @@ export default function ChoosePortal() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
                   <Text style={type.h3}>{c.label}</Text>{c.key === known ? <Pill label={W.lastUsed} /> : null}
                 </View>
-                <Text style={[type.small, { fontSize: 15, lineHeight: 20 }]}>{c.what}</Text>
+                <Text style={[type.small, { fontSize: textSize.sub, lineHeight: 20 }]}>{c.what}</Text>
                 <Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{c.role}</Text>
               </View>
               <Icon name="next" size={18} tint={color.muted} />
@@ -67,5 +67,5 @@ const s = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.lg },
   mark: { width: 44, height: 44, borderRadius: radius.md },
   card: { ...RAISED, flexDirection: 'row', alignItems: 'center', gap: space.md },
-  icon: { width: 52, height: 52, borderRadius: 15, backgroundColor: '#F0F0F4', alignItems: 'center', justifyContent: 'center' }
+  icon: { width: 52, height: 52, borderRadius: radius.lg, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' }
 });

@@ -1,6 +1,6 @@
 // The writing kit's engine (docs/changes/2026-10-24-writing-kit.md): picks one written variant per slot with a stable
 // hash of the page's address, fills it from the page's facts only, and drops a variant whose facts are missing.
-// Pure and synchronous: no imports, no I/O, so it runs at render time on the Worker and in Node's test runner.
+// Pure and synchronous: one import (pure words), no I/O, so it runs at render time on the Worker and in Node's test runner.
 //
 // A variant is a string, or [condition, string]. In a string:
 //   {name}      a fact of the page (KitValues); a variant whose required fact is missing is never chosen
@@ -9,6 +9,8 @@
 //   <a|b|c>     one of several wordings, chosen by the hash (may hold facts; one level, no nesting)
 //   #topic      at the start: what the sentence is about; once a topic is on the page, no other sentence with it is chosen
 // A condition is tags joined by spaces (all must hold); "a|b" is either; "!a" is not a.
+
+import { debitFeeWords } from '../../lib/pay-words.ts';
 
 export type Variant = string | readonly [string, string];
 export type Bank = readonly Variant[];
@@ -115,7 +117,8 @@ export function pick(bank: Bank | undefined, key: string, c: PickContext): strin
     const v = ok[(start + i) % ok.length]!;
     if (v.topics.length && v.topics.some((x) => topics.has(x))) continue;
     if (v.req.some((k) => !present(c.facts[k])) || v.tok.some((k) => !present(c.tokens[k]))) continue;
-    const out = v.plain ? tidy(subst(v.text, c.facts, c.tokens)) : fillVariant(v.text, c.facts, c.tokens, `${c.seed}|${key}|${i}`);
+    const text = debitFeeWords(v.text, c.tokens.debitFee !== '');
+    const out = v.plain ? tidy(subst(text, c.facts, c.tokens)) : fillVariant(text, c.facts, c.tokens, `${c.seed}|${key}|${i}`);
     if (out === null) continue;
     const id = out.slice(0, 60).toLowerCase();
     if (c.used.has(id)) continue;

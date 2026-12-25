@@ -10,7 +10,7 @@ import { money } from '@/logic/format';
 import type { ClientComp } from '../types';
 import { B, Fold, Hint, Label, Radios, Select, Small, pickPhoto, useCall, useRun } from './parts';
 import { LateReturnChoice, ReusePreview, SkipPhotos, type PreviewItem } from './handover';
-import { CLEAN_CHOICES, CLEAN_FEE, CLEAN_SEQ0, CLEAN_SHOTS, NO_CHOICE, afterReturnText, choicePayload, choiceProblem, cleanMissing, decisionText, depositAutoText, mergeAnswers, prefill, sourceHint, stillNeeded,
+import { CLEAN_CHOICES, CLEAN_FEE, CLEAN_SEQ0, CLEAN_SHOTS, NO_CHOICE, afterReturnText, choicePayload, choiceProblem, cleanMissing, decisionText, depositAutoText, mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded,
   type DepositAuto, type HandoverDefaults, type LateChoice, type LateReturn, type Part } from './rules';
 
 // The native counterpart of web/src/features/field/Checklist.tsx#Checklist: the check-in or check-out on one screen,
@@ -28,9 +28,11 @@ interface FieldJob {
   job: { id: string; status: string; booking_id: string | null };
   report_kind: 'pickup' | 'return' | 'ready' | null; details_later?: boolean;
   vehicle: { plate: string | null; odometer_km: number | null };
-  booking: null | { booking_number: string; unattended: boolean; km_allowance_total: number | null; booking_type: string; renter: { name: string } | null;
+  now?: string;
+  booking: null | { booking_number: string; pickup_at?: string; unattended: boolean; km_allowance_total: number | null; booking_type: string; renter: { name: string } | null;
     drivers: Array<{ name: string; role: string; licence_number: string | null; licence_class: string | null; licence_expiry: string | null }>; card: { last4: string | null } | null; extras: string[];
     addons?: Array<{ name: string; quantity: number }>; prepaid_fuel?: boolean };
+  id_check?: { match: boolean } | null;
   ready: null | { identity: boolean; coverage: boolean; drivers_accepted: boolean; calendar: boolean; deposit: string; signed?: boolean;
     deposit_link?: { texted_at: string | null; emailed_at?: string | null; opened_at: string | null; error: string | null } | null; deposit_auto?: DepositAuto | null };
   tracker: { installed: boolean; reported_at: string | null; reporting: boolean; override?: unknown };
@@ -148,6 +150,9 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
   const has = (seq: number) => onServer.has(seq) || arrived.has(seq);
   const set = (x: Partial<Report>) => setR((s) => ({ ...s, ...x }));
   const ready = j.ready;
+  // REQ-1367: the match at the top of the job answers the two questions about the person here
+  const [matchSeen, setMatchSeen] = useState(false);
+  if (j.id_check?.match && !matchSeen) { setMatchSeen(true); setR((s) => ({ ...s, renter_present: s.renter_present ?? true })); }
   const res = j.resolve ?? null;
   const fieldAct = <T,>(action: string, x: Record<string, unknown>) => fn<T>('booking.fieldAct', { action, p: x });
   const save = (extra: Record<string, unknown> = {}) => fieldAct('save_report', { job: jobId, report: { ...strip(r), ...extra } });
@@ -217,8 +222,11 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
   const noExtraDrivers = Array.isArray(j.booking?.drivers) && j.booking!.drivers.filter((d) => d.role !== 'renter').length === 0;
   const readyItems = ready ? [ready.signed !== false, ready.identity, ready.coverage, ready.drivers_accepted, ready.calendar, depositOk] : [];
   const readyOk = Boolean(ready && readyItems.every(Boolean));
-  const odoLow = pickup && (j.vehicle.odometer_km ?? 0) > (r.odometer_km ?? 0) && (r.odometer_km ?? 0) > 0;
-  const odoOk = (r.odometer_km ?? 0) > 0 && !(odoLow && !r.odometer_confirmed);
+  // REQ-1300: a reading that cannot be right is confirmed first, as on the website
+  const doubt = odometerDoubt({ kind: pickup ? 'pickup' : 'return', km: r.odometer_km, last: pickup ? j.vehicle.odometer_km : j.pickup?.odometer_km,
+    days: j.now && j.booking?.pickup_at ? (Date.parse(j.now) - Date.parse(j.booking.pickup_at)) / 86_400_000 : 1 });
+  const never = !pickup && doubt?.kind === 'below';
+  const odoOk = (r.odometer_km ?? 0) > 0 && !(doubt && (!r.odometer_confirmed || never));
   const readingsOk = odoOk && r.fuel_pct !== undefined && (r.keys_count ?? 0) >= 1 && (pickup || Boolean(r.cleanliness));
   const atCarOk = r.renter_present === true && r.licence_seen === true && (r.card_seen === true || j.booking?.booking_type === 'owner');
   const signOk = pickup ? Boolean((unattended || r.renter_signature_ref) && r.staff_signature_ref)
@@ -283,10 +291,11 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
     { id: 'readings', title: pickup ? 'Odometer, fuel and keys' : 'Odometer, fuel, keys and cleanliness', ok: readingsOk,
       need: !odoOk ? 'Odometer' : r.fuel_pct === undefined ? 'Fuel or charge' : (r.keys_count ?? 0) < 1 ? 'Keys' : 'Cleanliness', body: (
       <View>
-        <Field label="Odometer (km)" keyboardType="number-pad" value={r.odometer_km ? String(r.odometer_km) : ''} onChangeText={(x) => set({ odometer_km: Number(x.replace(/\D/g, '')) || undefined })} testID="odometer"
+        <Field label="Odometer (km)" keyboardType="number-pad" value={r.odometer_km ? String(r.odometer_km) : ''} onChangeText={(x) => set({ odometer_km: Number(x.replace(/\D/g, '')) || undefined, odometer_confirmed: undefined })} testID="odometer"
           help={sourceHint('odometer', j.defaults, r.odometer_km) ?? (pickup ? (j.vehicle.odometer_km ? `Last reading: ${j.vehicle.odometer_km.toLocaleString('en-CA')} km` : undefined) : (j.pickup?.odometer_km ? `At pickup: ${j.pickup.odometer_km.toLocaleString('en-CA')} km` : undefined))} />
-        {odoLow ? <Tick label={`Lower than the last reading (${j.vehicle.odometer_km} km). I checked it.`} on={Boolean(r.odometer_confirmed)} set={(v) => set({ odometer_confirmed: v })} testID="odo-confirm" /> : null}
-        {!pickup && j.pickup?.odometer_km && r.odometer_km ? <Small style={{ marginBottom: space.sm }}>Driven: {r.odometer_km - j.pickup.odometer_km} km{j.booking?.km_allowance_total ? ` of ${j.booking.km_allowance_total} km included` : ''}</Small> : null}
+        {never ? <Small style={{ color: color.red }}>{doubt!.text} Check the dash.</Small> : null}
+        {doubt && !never ? <Tick label={`${doubt.text} I checked the dash: it is right.`} on={Boolean(r.odometer_confirmed)} set={(v) => set({ odometer_confirmed: v })} testID="odo-confirm" /> : null}
+        {!pickup && j.pickup?.odometer_km && r.odometer_km && !doubt ? <Small style={{ marginBottom: space.sm }}>Driven: {r.odometer_km - j.pickup.odometer_km} km{j.booking?.km_allowance_total ? ` of ${j.booking.km_allowance_total} km included` : ''}</Small> : null}
         <Fuel value={r.fuel_pct} set={(v) => set({ fuel_pct: v })} />
         {sourceHint('fuel', j.defaults, r.fuel_pct) ? <Hint>{sourceHint('fuel', j.defaults, r.fuel_pct)}</Hint> : null}
         {!pickup && j.pickup?.fuel_pct != null && r.fuel_pct !== undefined ? <Small style={{ marginBottom: space.sm }}>At pickup: {j.pickup.fuel_pct}%. Difference: {r.fuel_pct - (j.pickup.fuel_pct ?? 0)}%.</Small> : null}
@@ -303,7 +312,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
       const todo = required.find((s) => !has(s.seq));
       return (
         <View>
-          <Small testID="upload-count" style={{ marginBottom: space.sm }}>{shotsDone} of {required.length} photos taken · {sending ? `${sending} still uploading` : 'all uploaded'}</Small>
+          <Small testID="upload-count" style={{ marginBottom: space.sm }}>{shotsDone} of {required.length} photos taken{sending ? ` · ${sending} still uploading` : shotsDone ? ' · all uploaded' : ''}</Small>
           {todo ? (
             <Pressable testID="next-shot" accessibilityRole="button" accessibilityLabel={`Photo ${shotsDone + 1} of ${required.length}: ${shotName(todo.shot)}. Take this photo`} onPress={() => void photo(todo.seq, todo.shot)}
               style={{ padding: space.lg, borderRadius: radius.lg, backgroundColor: color.black, marginBottom: space.sm }}>

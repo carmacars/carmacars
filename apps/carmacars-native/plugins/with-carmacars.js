@@ -80,17 +80,76 @@ function neverEmpty(lib) {
 const SCREEN = ['RNSScreen.mm', '- (void)updateContentScrollViewEdgeEffectsIfExists\n{\n', `- (void)registerDescendantScrollView:(UIScrollView *)scrollView fromMarker:(UIView *)marker
 {
   [self.controller setContentScrollView:scrollView forEdge:NSDirectionalRectEdgeTop];
-  [self updateContentScrollViewEdgeEffectsIfExists];
+  if ([marker conformsToProtocol:@protocol(RNSScrollEdgeEffectProviding)]) {
+    [RNSScrollEdgeEffectApplicator applyToScrollView:scrollView withProvider:(id<RNSScrollEdgeEffectProviding>)marker];
+  }
+  // a list that comes after its page was waiting starts under the small title: at its top the large one stands
+  __weak UIScrollView *list = scrollView;
+  __weak UINavigationController *nav = self.controller.navigationController;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+    UIScrollView *v = list;
+    if (v == nil || v.isTracking || v.isDecelerating || v.contentOffset.y > 0 || !nav.navigationBar.prefersLargeTitles) return;
+    [nav.navigationBar sizeToFit];
+    [nav.view layoutIfNeeded];
+    [v setContentOffset:CGPointMake(v.contentOffset.x, -v.adjustedContentInset.top) animated:NO];
+  });
 }
 
 - (void)updateContentScrollViewEdgeEffectsIfExists
 {
 `];
+// Over a dark top the system's veil under the bar is hidden. Setting its style after `hidden` brought it back, in grey (Home, Dec 25):
+// the style goes first, and the list is told it is dark there, so a veil that still comes is black on black.
+const EDGE = 'helpers/scroll-view/RNSScrollEdgeEffectApplicator.mm';
+// The screen of all the tabs finds the same list and gave it its own word (automatic) as it appeared, which put the grey back
+// (Home, Dec 25, second look): a list with a marker takes the marker's word only.
+const VEIL = [
+  [EDGE, '#import "RNSEnums.h"\n', '#import "RNSEnums.h"\n#import <objc/runtime.h>\n'],
+  [EDGE, '             withProvider:(nonnull id<RNSScrollEdgeEffectProviding>)provider\n{\n', `             withProvider:(nonnull id<RNSScrollEdgeEffectProviding>)provider
+{
+  static char marked;
+  if (scrollView == nil) return;
+  if ([(NSObject *)provider isKindOfClass:NSClassFromString(@"RNSScrollViewMarkerComponentView")]) {
+    objc_setAssociatedObject(scrollView, &marked, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+  } else if (objc_getAssociatedObject(scrollView, &marked) != nil) {
+    return;
+  }
+`],
+  [EDGE, '        edgeEffect.hidden = true;\n        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n', '        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n        edgeEffect.hidden = true;\n'],
+  [EDGE, '    [RNSScrollEdgeEffectApplicator configureEffect:scrollView.topEdgeEffect withEnum:[provider topScrollEdgeEffect]];\n', `    [RNSScrollEdgeEffectApplicator configureEffect:scrollView.topEdgeEffect withEnum:[provider topScrollEdgeEffect]];
+    scrollView.overrideUserInterfaceStyle = [provider topScrollEdgeEffect] == RNSScrollEdgeEffectHidden ? UIUserInterfaceStyleDark : UIUserInterfaceStyleUnspecified;
+`]
+];
+// The list's search field stands under the page's name. The library hands the field over first and says where it goes after, so
+// iOS 26 sometimes had put it at the foot of the screen already (staff Messages), or over the bar on a page that was already
+// open (Messages with large text, Dec 25): the place is said first, a field is handed over once, and the bar is laid out again.
+const FIELD = ['RNSScreenStackHeaderConfig.mm', '          navitem.searchController = searchBar.controller;\n', `          if (@available(iOS 16.0, *)) {
+            navitem.preferredSearchBarPlacement = [searchBar placementAsUINavigationItemSearchBarPlacement];
+#if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
+            if (@available(iOS 26.0, *)) {
+              if (navitem.preferredSearchBarPlacement == UINavigationItemSearchBarPlacementStacked) {
+                navitem.searchBarPlacementAllowsToolbarIntegration = NO;
+              }
+            }
+#endif
+          }
+          if (navitem.searchController != searchBar.controller) {
+            navitem.searchController = searchBar.controller;
+            __weak UINavigationController *fieldNav = navctr;
+            dispatch_async(dispatch_get_main_queue(), ^{
+              [fieldNav.navigationBar setNeedsLayout];
+              [fieldNav.view setNeedsLayout];
+              [fieldNav.view layoutIfNeeded];
+            });
+          }
+`];
 function barFollows(lib) {
-  const [f, from, to] = SCREEN; const p = path.join(lib, f); const s = fs.readFileSync(p, 'utf8');
-  if (s.includes('registerDescendantScrollView')) return;
-  if (s.split(from).length !== 2) throw new Error(`react-native-screens' ${f} changed: update SCREEN in plugins/with-carmacars.js`);
-  fs.writeFileSync(p, s.replace(from, () => to));
+  for (const [f, from, to] of [SCREEN, FIELD, ...VEIL]) {
+    const p = path.join(lib, f); const s = fs.readFileSync(p, 'utf8');
+    if (s.includes(to)) continue;
+    if (s.split(from).length !== 2) throw new Error(`react-native-screens' ${f} changed: update SCREEN, FIELD and VEIL in plugins/with-carmacars.js`);
+    fs.writeFileSync(p, s.replace(from, () => to));
+  }
 }
 /** REQ-084: the widget extension's index.swift with the Control Center button (ControlCenter.swift) in its bundle. */
 function withControl(index) {

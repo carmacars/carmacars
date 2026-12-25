@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import { color, font, motion, radius, space, type } from '@/theme';
+import { color, font, motion, radius, space, textSize, type } from '@/theme';
 import { Appear, Badge, Button, Check, Chip, Field, Notice, Pair, Row, Small, Wrap, useReducedMotion } from '@/ui/kit';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { cash, day, type OwnerMoney } from '@/logic/owner-money';
@@ -60,11 +60,11 @@ export function PayoutWaitingBlock({ steps }: { steps?: Array<{ code: string; la
 }
 
 /** 6613 (features/owner/PayoutChoice.tsx): open invoices come off the payout, or the owner pays them first and gets it in full. */
-export function PayoutChoiceBlock({ c, onDone }: { c: { choice: 'deduct' | 'pay_first'; chosen_at?: string | null; open_count: number; open_cents: number }; onDone: () => void }) {
+export function PayoutChoiceBlock({ c, needed, onDone }: { needed: boolean; c: { choice: 'deduct' | 'pay_first'; chosen_at?: string | null; open_count: number; open_cents: number }; onDone: () => void }) {
   const { api } = useApp();
   const a = useAct();
-  // 6690: every owner picks once, open invoices or not
-  if (c.open_count < 1 && c.chosen_at) return null;
+  // asked while an invoice is open or the payout waits for the choice (web PayoutChoice.tsx)
+  if (c.open_count < 1 && !needed) return null;
   const pick = async (choice: 'deduct' | 'pay_first') => {
     if ((choice === c.choice && c.chosen_at) || a.busy) return;
     const r = await a.act('choice', () => api.call('owner.payoutChoice', { body: { choice } }));
@@ -80,7 +80,7 @@ export function PayoutChoiceBlock({ c, onDone }: { c: { choice: 'deduct' | 'pay_
           <Text style={[type.body, { flex: 1, color: color.ink, fontFamily: font.semi }]}>{k === 'deduct' ? INVOICES.choiceDeduct : INVOICES.choicePayFirst}</Text>
         </Pressable>
       ))}
-      <Small>{!c.chosen_at ? INVOICES.choiceNone : c.choice === 'pay_first' ? INVOICES.choiceNowPayFirst : INVOICES.choiceNowDeduct}</Small>
+      <Small>{!c.chosen_at && needed ? INVOICES.choiceNone : c.choice === 'pay_first' ? INVOICES.choiceNowPayFirst : INVOICES.choiceNowDeduct}</Small>
       {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
     </View>
   );
@@ -120,15 +120,15 @@ export function RollNumber({ value, format, style }: { value: number; format: (n
 
 /** A stat card (StatCard card): the label, the value (cents roll up), a line under it. */
 export function Stat({ label, value, sub, testID, icon, lead }: { label: string; value: number | string; sub?: string; testID?: string; icon?: IconName; /** the one that matters most: the black card */ lead?: boolean }) {
-  const fg = lead ? { color: color.white, fontSize: 34, lineHeight: 40 } : { fontSize: 24, lineHeight: 30 };
+  const fg = lead ? { color: color.white, fontSize: textSize.large, lineHeight: 40 } : { fontSize: textSize.figure, lineHeight: 30 };
   return (
     <View style={[RAISED, s.stat, lead && s.statLead]} testID={testID}>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Text style={[type.label, { flex: 1, fontSize: 14, lineHeight: 19, color: lead ? '#B8B8BD' : color.muted }]}>{label}</Text>
+        <Text style={[type.label, { flex: 1, fontSize: textSize.sm, lineHeight: 19, color: lead ? color.onDarkSoft : color.muted }]}>{label}</Text>
         {icon ? <IconTile icon={icon} size={32} tone={lead ? 'red' : 'light'} /> : null}
       </Row>
       {typeof value === 'number' ? <RollNumber value={value} format={cash} style={[type.h2, fg, { fontVariant: ['tabular-nums'] }]} /> : <Text style={[type.h2, fg]}>{value}</Text>}
-      {sub ? <Small style={lead ? { color: '#B8B8BD' } : undefined}>{sub}</Small> : null}
+      {sub ? <Small style={lead ? { color: color.onDarkSoft } : undefined}>{sub}</Small> : null}
     </View>
   );
 }
@@ -386,7 +386,7 @@ function DebitSetupForm({ kind, mandate, replace, holderName, onSaved }: { kind:
 const s = StyleSheet.create({
   more: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 40 },
   stat: { flex: 1, minWidth: 150, padding: 14, gap: 4 },
-  statLead: { backgroundColor: color.black, padding: 18, flexBasis: '100%', borderRadius: 20 },
+  statLead: { backgroundColor: color.black, padding: 18, width: '100%', borderRadius: radius.lg },
   pick: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1.5, borderColor: color.line, marginBottom: 8 },
   pickDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.quiet },
   bars: { flexDirection: 'row', alignItems: 'flex-end', height: 140, gap: space.xs, marginBottom: space.xs },

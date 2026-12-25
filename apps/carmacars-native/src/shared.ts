@@ -12,6 +12,8 @@ export * from '../../../web/src/features/mobile-api/contract.ts';
 export { parse, ShapeError, type Shape } from '../../../web/src/features/mobile-api/shape.ts';
 export { familyTree, modelFamily } from '../../../web/src/features/vin/model-family.ts';
 export { ANGLES, angleLabel } from '../../../web/src/features/handover/angles.ts';
+// REQ-955 (7591): the guided check-in's steps, for the Admin's editor in the app   web/src/features/handover/steps.ts
+export { MAX_STEPS, newStepKey, OUTLINES, STANDARD_STEPS, stepsOf, stepsProblem, type GuidedStep, type Outline } from '../../../web/src/features/handover/steps.ts';
 export { TIRE_SEASONS, tireSizeProblem } from '../../../web/src/features/app-words/owner-apply.ts';
 export { FUEL_EIGHTHS, emptyReading, fuelWords, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '../../../web/src/features/handover/reading.ts';
 export { applyChange, BOOKING_NOTE, bookingNote, CADENCES, CHANNELS, channelNote, clockWords, summaryLine, type Cadence, type Channel, type PrefChange, type PrefState, type PrefType } from '../../../web/src/features/notifications/prefs.ts';
@@ -47,11 +49,14 @@ export { putWithProgress } from '../../../web/src/features/uploads/put-progress.
 export { contactLeaks, hasContact, setCompanyPhones } from '../../../web/src/features/contact-guard/contact-leaks.ts';
 
 
-// the staff car search and the whose filter (REQ-1078)   web/src/features/car-picker/model.ts
-export { filterCars, whoseChoices, type CarFacts } from '../../../web/src/features/car-picker/model.ts';
+// the staff car search and the car filter (REQ-1078, REQ-1356)   web/src/features/car-picker/model.ts
+export { CAR_FILTER_ROWS, CAR_PARAMS, carChosen, carFacets, carPasses, carRefs, carsOf, filterCars, NO_CAR_CHOICE, readCarChoice, withCarChoice, type CarChoice, type CarFacts } from '../../../web/src/features/car-picker/model.ts';
+export { isWords, wordFacts, wordsRef } from '../../../web/src/features/car-picker/typed.ts';
 // REQ-1123: the widgets' card and the trip's Live Activity
 export { liveProps } from '../../../web/src/features/glance/model.ts';
 export type { GlanceBoard, GlanceCar, GlanceCard, GlanceFace, GlanceNext, GlanceStat, GlanceTrip, GlanceView, GlanceWork, LiveKind } from '../../../web/src/features/glance/model.ts';
 // REQ-1190: what a spoken quote holds   web/src/features/dictation/extract.ts
 export { extractSpoken, spokenFinds, type Spoken } from '../../../web/src/features/dictation/extract.ts';
+// REQ-1361: Going out today, its groups and what a car still needs   web/src/features/bookings-now/today.ts
+export { todayGroups, todayNeeds, type Today, type TodayRow } from '../../../web/src/features/bookings-now/today.ts';
 export { expenseFinds, invoiceFinds, noticeFinds, putLines, spokenExpense, spokenInvoice, spokenNotice, type SpokenInvoice, type SpokenNotice } from '../../../web/src/features/dictation/extract-forms.ts';

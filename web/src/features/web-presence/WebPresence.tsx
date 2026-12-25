@@ -39,7 +39,7 @@ function RecordOutcome({ t, refresh, post = false }: { t: { id: string; status: 
 function Sites({ rows, title, refresh, testId, aside }: { rows: PresenceTarget[]; title: string; refresh: string[]; testId: string; aside?: ReactNode }) {
   return (
     <Card title={title} testId={testId} aside={aside}>
-      <Table<PresenceTarget> testId={`${testId}-list`} rows={rows} rowKey={(r) => r.id} sort={false} empty="Nothing on the list yet."
+      <Table<PresenceTarget> order="places in the order to do them" testId={`${testId}-list`} rows={rows} rowKey={(r) => r.id} empty="Nothing on the list yet."
         cols={[
           { key: 'name', label: 'Site', render: (r) => <span>{r.url ? <OutLink href={r.url}>{r.name}</OutLink> : r.name}<br /><span className="xs muted">{KIND[r.kind]}{r.owner_step && r.status !== 'live' ? ', needs the owner\'s account' : ''}</span></span> },
           { key: 'status', label: 'Status', render: (r) => <span><Badge s={STATUS[r.status][0]}>{STATUS[r.status][1]}</Badge>{r.live_url && <><br /><a className="link xs" href={r.live_url} target="_blank" rel="noopener nofollow">Open it</a></>}</span> },
@@ -69,7 +69,7 @@ export function WebPresence({ d: data, refresh, base, tab: asked, phrase }: { d:
       <Sites rows={listings} title="Business listings" testId="presence-targets" refresh={refresh} aside={add} />
     </>}
     {tab === 'text' && <Card title="The same words on every site" testId="presence-text">
-      {data.details.map(([k, v]) => (v ? <CopyText key={k} label={k} value={v} rows={k === 'Description' ? 6 : 1} testId={`presence-copy-${k.toLowerCase()}`} />
+      {data.details.map(([k, v]) => (v ? <CopyText key={k} label={k} value={v} rows={k === 'Description' ? 6 : k === 'First post' ? 3 : 1} testId={`presence-copy-${k.toLowerCase()}`} />
         : <p key={k} className="small"><b>{k}:</b> not set in Site settings</p>))}
     </Card>}
     {tab === 'posts' && (post?.length ? <>
@@ -81,7 +81,7 @@ export function WebPresence({ d: data, refresh, base, tab: asked, phrase }: { d:
           <CopyText label="Text" value={p.body} rows={12} testId={`presence-post-text-${p.channel}`} />
         </Card>))}
     </> : <Card title="20 searches renters type" testId="presence-phrases">
-      <Table<PresencePhrase> testId="presence-phrase-list" rows={data.phrases} rowKey={(r) => String(r.no)} sort={false} empty="No posts yet."
+      <Table<PresencePhrase> order="the searches by their number" testId="presence-phrase-list" rows={data.phrases} rowKey={(r) => String(r.no)} empty="No posts yet."
         cols={[
           { key: 'phrase', label: 'Search', render: (r) => <a className="link" href={`${base}?tab=posts&phrase=${r.no}`} data-testid={`presence-phrase-${r.no}`}>{r.phrase}</a> },
           { key: 'live', label: 'Posts live', render: (r) => <span className="num">{r.live} of {r.posts}</span> },
@@ -93,7 +93,7 @@ export function WebPresence({ d: data, refresh, base, tab: asked, phrase }: { d:
     {tab === 'links' && <>
       <Sites rows={links} title="Links to ask for" testId="presence-links" refresh={refresh} aside={add} />
       <Card title="Weekly log" testId="presence-weeks">
-        <Table<PresenceWeek> testId="presence-week-list" rows={data.weeks} rowKey={(r) => r.week_of} sort={false} empty="The first week shows here on Monday."
+        <Table<PresenceWeek> list="presence-weeks" testId="presence-week-list" rows={data.weeks} rowKey={(r) => r.week_of} empty="The first week shows here on Monday."
           cols={[
             { key: 'week_of', label: 'Week of', render: (r) => d(r.week_of) },
             { key: 'links', label: 'Made', render: (r) => (r.links.length ? <span><span className="num">{r.links.length}</span>: {r.links.map((l, i) => <span key={l.url + i}>{i ? ', ' : ''}<OutLink href={l.url}>{l.name}</OutLink></span>)}</span> : <span className="num">0</span>) },
@@ -103,7 +103,7 @@ export function WebPresence({ d: data, refresh, base, tab: asked, phrase }: { d:
       </Card>
     </>}
     {tab === 'report' && <Card title="Every month" testId="presence-months">
-      <Table<PresenceMonth> testId="presence-month-list" rows={data.months} rowKey={(r) => r.month} sort={false} empty="The first report comes on the 1st."
+      <Table<PresenceMonth> order="the newest month first" testId="presence-month-list" rows={data.months} rowKey={(r) => r.month} empty="The first report comes on the 1st."
         cols={[
           { key: 'month', label: 'Month', render: (r) => month(r.month) },
           { key: 'made', label: 'Links made', render: (r) => <span><span className="num">{r.made.length}</span>{r.made.length > 0 && <>: {r.made.map((l) => l.name).join(', ')}</>}</span> },

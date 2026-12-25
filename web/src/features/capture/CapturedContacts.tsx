@@ -14,7 +14,7 @@ export function CapturedContacts({ d, renterBase }: { d: CapturedData; renterBas
   return (
     <Card title={`Typed into forms (${d.open} not sent)`} testId="captured-contacts">
       <p className="small muted">Contact details typed into the booking request, contact, owner and game forms or the chat, saved as they were typed. Call or email to help them finish; no offers without their consent.</p>
-      <Table rows={d.rows} rowKey={(r) => r.id} empty="Nothing typed in the last 30 days." cols={[
+      <Table list="captured-contacts" rows={d.rows} rowKey={(r) => r.id} empty="Nothing typed in the last 30 days." cols={[
         { key: 'at', label: 'When', render: (r) => t(r.at) },
         { key: 'name', label: 'Name', render: (r) => <span>{r.name ?? 'No name'}{r.on_site && <> <span className="adm-b adm-b--dark">On the site now</span></>}</span> },
         { key: 'email', label: 'Email', render: (r) => (r.email ? <span>{r.lead_id ? <Link prefetch={false} className="link" href={`${renterBase?.startsWith('/admin') ? '/admin' : '/staff'}/sales-leads/${r.lead_id}`}>{r.email}</Link> : r.email}{r.email_confirmed === false && <> <span className="adm-b adm-b--amber">Email not confirmed</span></>}</span> : '') },

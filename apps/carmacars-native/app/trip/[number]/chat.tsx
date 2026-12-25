@@ -3,10 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { SYSTEM_BAR } from '@/ui/system-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { when } from '@/logic/format';
-import { color, font, space } from '@/theme';
+import { color, font, radius, space, textSize } from '@/theme';
 import { AskChip, BubbleBox, ChatBar, DayLine, HAIR, PAGE, said, Under } from '@/ui/chat';
 import { Busy, Failed, Notice, Screen } from '@/ui/kit';
 import { CarStage, Nothing } from '@/ui/look';
@@ -27,7 +27,9 @@ export default function Chat() {
   const [car, setCar] = useState<string | null>(null);
   useEffect(() => { void api.call('msg.read', { body: { side: 'renter', what: 'cars', p: {} } } as never).then((r) => { if (r.ok) setCar((r.data as Record<string, string>)[number] ?? null); }); }, [api, number]);
   const list = useRef<FlatList>(null);
-  useEffect(() => { const t = setInterval(() => trip.reload(), 20_000); return () => clearInterval(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // not while another page is over it (the Simulator showed the booking read every 20 seconds behind Cars)
+  const front = useIsFocused();
+  useEffect(() => { if (!front) return; const t = setInterval(() => trip.reload(), 20_000); return () => clearInterval(t); }, [front]); // eslint-disable-line react-hooks/exhaustive-deps
   const newest = useNewest(() => list.current?.scrollToEnd({ animated: false }));
   const send = async () => {
     const body = text.trim();
@@ -44,7 +46,7 @@ export default function Chat() {
       <Stack.Screen options={{ title: 'Messages' }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={SYSTEM_BAR ? 0 : 90}>
         <View style={s.trip}>
-          <CarStage cutout={car} style={{ width: 68, height: 46, borderRadius: 10 }} icon={24} />
+          <CarStage cutout={car} style={{ width: 68, height: 46, borderRadius: radius.md }} icon={24} />
           <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={s.car}>{`${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`}</Text><Text numberOfLines={1} style={s.num}>{number}</Text></View>
         </View>
         <PullActions onRefresh={trip.reload} refreshing={trip.refreshing} testID="trip-chat" grouped still flush rawFooter footer={<View style={[s.foot, { paddingBottom: insets.bottom }]}>
@@ -73,6 +75,6 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour:
 const s = StyleSheet.create({
   trip: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: space.lg, paddingVertical: 8, backgroundColor: color.white, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: HAIR },
   car: { fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink },
-  num: { fontFamily: font.text, fontSize: 13, lineHeight: 18, color: '#6E6E73' },
+  num: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 18, color: color.groupedText },
   foot: { backgroundColor: color.white, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: HAIR }
 });

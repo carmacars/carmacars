@@ -1,7 +1,7 @@
 // The owner pipeline's wording (r50, 4511). npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { actionFor, columns, daysWords, fillScript, hrefFor, progressLine, uploadKinds, waitsOn, type Board, type Stage, type Track } from './model.ts';
+import { actionFor, columns, daysWords, fillScript, hrefFor, ownerNow, progressLine, uploadKinds, waitsOn, type Board, type Stage, type Track } from './model.ts';
 
 const stage = (o: Partial<Stage>): Stage => ({ code: 'transfer', label: 'Ownership transfer', state: 'current', actor: 'owner', items: [], override: null, action: null, blockers: [],
   bring: null, where: null, where_url: null, expected: '30 to 60 minutes', call_script: 'Hi {{first_name}}', owner_text: 'Book', staff_text: 'Help', ...o });
@@ -51,7 +51,8 @@ test('days in stage and the progress line', () => {
   assert.equal(daysWords(1), '1 day');
   assert.equal(daysWords(4), '4 days');
   const t = track([stage({ code: 'application', state: 'done' }), stage({ code: 'terms', state: 'done' }), stage({})]);
-  assert.equal(progressLine(t, 'owner'), '2 of 3 done. Now: Ownership transfer, your turn.');
+  assert.equal(progressLine(t, 'owner'), '2 of 3 steps done.');
+  assert.equal(progressLine(t, 'sales'), '2 of 3 done. Now: Ownership transfer, waiting on the owner.');
   assert.equal(progressLine(track([stage({ state: 'done' })]), 'admin'), 'All 1 steps done.');
 });
 
@@ -67,4 +68,14 @@ test('the board: one column a stage, Application only when a car is there', () =
     cars: [{ vehicle_id: 'v', owner_id: 'o', owner_name: 'Pat', first_name: 'Pat', phone: null, email: null, car: 'Sonata', plate: null, route: 'transfer', route_label: 'Transfer', stage: 'documents',
       stage_label: 'Documents uploaded', actor: 'owner', days_in_stage: 4, stage_since: '2026-11-20', stalled: true, next_action: 'Upload', salesperson: 'D', last_nudge_at: null, nudges: 0, has_login: true }] };
   assert.deepEqual(columns(b).map((c) => `${c.code}:${c.cars.length}`), ['documents:1']);
+});
+
+test('REQ-1374: the owner has one card: their step, what they can do meanwhile, or that we are late', () => {
+  const mine = ownerNow(track([stage({ owner_label: 'Go to ServiceOntario', owner_why: 'So the car can be insured.', bring: '' })]))!;
+  assert.deepEqual([mine.kicker, mine.label, mine.why, mine.bring], ['Your turn', 'Go to ServiceOntario', 'So the car can be insured.', null]);
+  const ours = { ...track([stage({ code: 'terms', actor: 'admin', owner_text: 'We set your terms' })]), late: true };
+  assert.equal(ownerNow(ours)!.action, null);
+  assert.match(ownerNow(ours)!.late!, /team has been alerted/);
+  const m = ownerNow({ ...ours, meanwhile: { code: 'sign', label: 'Read and sign your main agreement', why: 'w', expected: 'x', href: '/owner/sign' } })!;
+  assert.deepEqual([m.step, m.action?.href, m.kicker], ['sign', '/owner/sign', 'You can do this now']);
 });

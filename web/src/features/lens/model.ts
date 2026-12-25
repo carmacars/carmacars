@@ -131,7 +131,9 @@ export function sanitizeCopy(html: string): string {
   // link addresses go too: one can hold a private token (copies stored before the recorder dropped them)
   s = s.replace(/<(?:a|area)\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi, (m) => m.replace(/\s((?:xlink:)?href)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ' $1="#"'));
   s = s.replace(/\sstyle\s*=\s*("[^"]*"|'[^']*')/gi, (m) => (/expression\s*\(|javascript:|url\(\s*["']?\s*javascript/i.test(m) ? '' : m));
-  return maskText(s.replace(/>([^<]+)</g, (_m, t: string) => `>${maskText(t)}<`).replace(/^([^<]+)</, (_m, t: string) => `${maskText(t)}<`));
+  s = s.replace(/>([^<]+)</g, (_m, t: string) => `>${maskText(t)}<`).replace(/^([^<]+)</, (_m, t: string) => `${maskText(t)}<`);
+  // the numbers that draw an icon are not a phone number: masked, the icon was broken in every copy (REQ-1245)
+  return s.split(/(\s(?:d|points|viewBox|transform|style|offset|(?:stroke|font|letter)-[a-z]+|width|height|x|y|x1|x2|y1|y2|cx|cy|dx|dy|r|rx|ry)="[\d\s.,a-zA-Z()%:;#+-]*")/).map((x, i) => (i % 2 ? x : maskText(x))).join('');
 }
 
 /** The page's heat: cells of clicks (x across the page in thousandths, y in pixels, count) become a draw list for a canvas. */
@@ -155,3 +157,7 @@ export function stateAt(track: number[][], t: number): { cx: number; cy: number;
   }
   return { cx, cy, sy };
 }
+
+/** REQ-1245: a heat map draws the whole page in one tall frame, where 100vh is the page, not the screen: the first screen of the home
+ *  page stood 10,000 px tall and the clicks lay beside their buttons. The units become pixels of the visitor's own screen. */
+export const pinVh = (css: string, screenH: number): string => css.replace(/(-?\d*\.?\d+)[sld]?vh\b/g, (_, n: string) => `${+((Number(n) * screenH) / 100).toFixed(2)}px`);

@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
@@ -37,7 +38,7 @@ export function PayLinks({ booking, requests, mayCollect, hasMobile }: { booking
   return (
     <section className="stack" data-testid="bm-pay-links" aria-label="Pay links">
       <h4 className="d5">Pay links</h4>
-      <ul className="stack">{links.map((q) => { const s = payLinkState(q); return (
+      <ul className="stack">{newestFirst(links, 'created_at').map((q) => { const s = payLinkState(q); return (
         <li key={q.id} className="small row" data-testid="bm-pay-link">
           <span className={BADGE[s.tone]}>{s.word}</span>
           <span>{q.kind === 'hold' ? 'Deposit hold' : q.kind === 'setup' ? 'Save a card' : money(q.amount_cents, { cents: true })} {PURPOSE[q.covers] ? `for the ${PURPOSE[q.covers]}` : ''}, sent by {q.channel} {when(q.created_at)}

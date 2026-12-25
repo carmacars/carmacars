@@ -41,8 +41,8 @@ const PRIVATE = String.raw`(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/(?:pay(?:\/invoice)?|s
   + String.raw`|api\/(?:feeds|ical|shift-feed|booking-ics|agreement-version|partner-invoice|returned|careers\/interview|wallet\/(?:owner|trip|rewards|pass)|m\/v1\/links\/[^\/\s]+))`;
 const PRIVATE_LINK = new RegExp(`^(${PRIVATE})\\/[^/].*$`, 'i');
 // the same inside text: an address with its site, or a path that starts one (never a file's own path: /_next/.../pay/x.js).
-// A route's own pattern (/pay/[token]) holds no token and stays.
-const PRIVATE_IN_TEXT = new RegExp(`(^|[^\\w/.%)\\]-]|https?:\\/\\/[^/\\s"'<>]+|(?<![\\w/.-])[\\w-]+(?:\\.[\\w-]+)+(?::\\d+)?)(${PRIVATE})\\/(?!\\[)[^\\s"'\`<>()?#,:]+`, 'gi');
+// A route's own pattern (/pay/[token]) holds no token and stays. No lookbehind: Safari before 16.4 refuses the whole file.
+const PRIVATE_IN_TEXT = new RegExp(`(^|[^\\w/.%)\\]-]|https?:\\/\\/[^/\\s"'<>]+|(?:^|[^\\w/.-])[\\w-]+(?:\\.[\\w-]+)+(?::\\d+)?)(${PRIVATE})\\/(?!\\[)[^\\s"'\`<>()?#,:]+`, 'gi');
 /** A page's address as it may be stored: no query, and a private link (pay, sign, review...) without its token, which alone opens it. */
 export function storedPath(p: string | undefined): string | undefined {
   return p?.split(/[?#]/)[0]!.replace(PRIVATE_LINK, '$1/private');

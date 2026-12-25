@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { GetForm } from '@/components/GetForm';
 import { pageMeta } from '@/features/seo/meta';
@@ -78,7 +79,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
           fields={[{ name: 'url', label: 'The ad\'s address (https://...)', type: 'text', value: live?.url ?? '', wide: true, required: channel !== 'google_business' && channel !== 'instagram' },
             { name: 'posted_on', label: live ? 'Date updated' : 'Date posted', type: 'date', value: data.today, required: true }, { name: 'note', label: 'Note (region, category)', type: 'text' }]} />
         {posted.length > 0 && (
-          <ul className="small" data-testid="ads-car-postings">{posted.map((p) => (
+          <ul className="small" data-testid="ads-car-postings">{newestFirst(posted, 'posted_on').map((p) => (
             <li key={p.id}><Link prefetch={false} className="link" href={`/admin/marketing/listings?car=${car.vehicle_id}&channel=${p.channel}`}>{p.channel_label}</Link>: posted {d(p.posted_on)}{p.updated_on && p.updated_on !== p.posted_on ? `, updated ${d(p.updated_on)}` : ''}{p.needs_update ? ' (needs updating)' : ''}{p.url ? <> · <a className="link" href={p.url} target="_blank" rel="noopener noreferrer">open the ad</a></> : null}</li>))}
           </ul>)}
       </Card>

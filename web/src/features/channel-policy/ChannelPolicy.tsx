@@ -14,7 +14,7 @@ export function ChannelPolicyCard({ l, ready, refresh }: { l: PolicyList | null;
       <SaveForm table="program_settings" rowKey="current" testId="program-email-ready" label="Save" fields={[{ name: 'email_production_ready', label: 'Email ready for production (Amazon SES out of its sandbox)', type: 'bool', value: ready,
         hint: 'On: each message type below follows its channel. Off: as before, each person\'s own choice of text, email or both.' }]} />
       {ready && saved > 0 && <p className="small" data-testid="channel-policy-saved">About {saved} texts in the last 30 days were of types that now go by email.</p>}
-      <Table<PolicyType & Record<string, unknown>> testId="channel-policy" sort={false} rows={l.types as Array<PolicyType & Record<string, unknown>>} rowKey={(r) => r.code} empty="No message types that can go by text." cols={[
+      <Table<PolicyType & Record<string, unknown>> order="settings: message types, most texts first" testId="channel-policy" rows={l.types as Array<PolicyType & Record<string, unknown>>} rowKey={(r) => r.code} empty="No message types that can go by text." cols={[
         { key: 'label', label: 'Message', render: (r) => <>{r.label}<span className="small muted"> · {r.audience}</span></> },
         { key: 'texts_30d', label: 'Texts, last 30 days', num: true },
         { key: 'channel', label: 'Channel', render: (r) => <span className="small" data-testid={`channel-${r.code}`}>{policyNow(r, ready)}</span> },

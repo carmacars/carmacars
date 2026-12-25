@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { ChromePageHeader } from '@/features/portal/Chrome';
@@ -70,7 +71,7 @@ export default async function OwnerRewardsPage({ searchParams }: { searchParams:
             <div className="rw-share__qr" data-testid="or-ff-qr"><QrSvg text={fr.link} label={REWARDS.qr} /></div>
           </div>
           <dl className="rw-stats"><div><dt>{REWARDS.rented}</dt><dd data-testid="or-ff-rentals">{fr.rentals}</dd></div><div><dt>{REWARDS.earned}</dt><dd>{dollars(fr.earned_cents)}</dd></div></dl>
-          {fr.recent.length > 0 && <ul className="rw-list" aria-label={REWARDS.rentalsWith}>{fr.recent.map((x) => (
+          {fr.recent.length > 0 && <ul className="rw-list" aria-label={REWARDS.rentalsWith}>{newestFirst(fr.recent, 'at').map((x) => (
             <li key={x.booking_number} className="rw-list__row"><span className="rw-list__main"><b>{x.booking_number}</b><small>{fmtDay(x.at)}{x.kickback_cents ? REWARDS.youEarn(dollars(x.kickback_cents)) : REWARDS.shareLater}</small></span></li>))}</ul>}
         </section>
 
@@ -119,7 +120,7 @@ export default async function OwnerRewardsPage({ searchParams }: { searchParams:
         {tab === 'history' && <>
         <section className="pt-card stack rw-card rw-grid__wide" aria-labelledby="or-hist" data-testid="or-history">
           <h2 className="d4" id="or-hist">{REWARDS.historyTitle}</h2>
-          {(r.history ?? []).length > 0 ? <ul className="rw-list">{r.history!.map((x, i) => (
+          {(r.history ?? []).length > 0 ? <ul className="rw-list">{newestFirst(r.history!, 'at').map((x, i) => (
             <li key={i} className="rw-list__row"><span className="rw-list__main"><b>{x.title}</b><small>{fmtDay(x.at)}{x.detail ? `. ${x.detail}` : ''}</small></span>{x.amount_cents ? <span className="rw-list__amt">{dollars(x.amount_cents)}</span> : null}</li>))}</ul>
             : <div className="pt-empty"><p className="d4">{REWARDS.nothingTitle}</p><p className="muted">{REWARDS.nothingBody}</p></div>}
           {r.rules && <details className="rw-more"><summary>{REWARDS.rules}</summary><ul className="rw-rules">{r.rules.map((x) => <li key={x}>{x}</li>)}</ul></details>}

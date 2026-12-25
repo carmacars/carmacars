@@ -25,6 +25,8 @@ def build():
         note='Sent a request before you had an account? Once your email is confirmed, those requests are added to your '
              'account and My bookings says "We found earlier requests made with your email".')
 
+    g.para(f'Lists open newest first. Change {B("Sort")} and that list opens your way next time, on every device.')
+
     # ---------------------------------------------------------------- 1
     g.chapter('Find a car and send a request',
               'Every booking starts as a request. A person checks the car and the price, then sends you an offer. '
@@ -194,7 +196,7 @@ def build():
 
     g.task('Pay to confirm')
     g.steps([
-        'Under How you pay, pick Credit card, Debit card or e-Transfer. Credit holds the normal deposit with no fee. Debit and e-Transfer take twice the deposit; debit also adds a processing fee of 3% of that deposit to the rental.',
+        'Under How you pay, pick Credit card, Debit card or e-Transfer. Credit holds the normal deposit with no fee. Debit and e-Transfer take twice the deposit. Each choice shows its deposit, and any fee, before you pay.',
         'Picked e-Transfer? Send the rental and the deposit to the address shown, with your booking number in the message. We confirm the booking once it arrives.',
         'Check What you pay now. The refundable deposit is taken at pickup, not today.',
         'Enter the Name on the card and the card details, in your own name.',
@@ -337,7 +339,7 @@ def build():
     g.task('The return and your deposit')
     g.bullets([
         'At the return we check the odometer, fuel or charge, keys and cleanliness, take photos and compare with pickup. You sign on our screen.',
-        f'The photo report of the pickup and the return is in your email, in Documents and on your booking ({B("Photo report")}): the times, the kilometres, the fuel, every photo and any damage. A late return, kilometres over the allowance or less fuel than at pickup are charged from these readings.',
+        f'When staff record one, the photo report of the pickup and the return is in your email, in Documents and on your booking ({B("Photo report")}): the times, the kilometres, the fuel, every photo and any damage. A late return, kilometres over the allowance or less fuel than at pickup are charged from these readings.',
         'We release the deposit balance after you return the car. If a toll, ticket or claim is still open, we may hold back what we expect it to cost for a while.',
         f'Your statement appears under Documents. A charge after the return, or an invoice we sent you, shows under {B("Still to pay")} on Your trips and on the booking, each with its Pay button.',
     ])

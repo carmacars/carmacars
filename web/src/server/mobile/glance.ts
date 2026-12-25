@@ -40,7 +40,8 @@ export async function glanceFor(u: { id: string; email: string; aal: 'aal1' | 'a
           // more than one page would draw a wrong total: then no chart
           .then((r) => (r.count > r.rows.length ? null : r.rows.map((x) => ({ at: x.processed_at, cents: Number(x.amount_cents) })))).catch(() => null)
       : Promise.resolve(null),
-    !roles.admin && (roles.va === 'sales' || roles.va_functions?.includes('sales')) ? door<NonNullable<GlanceInput['sales']>>(u.id, 'ops_read', 'sales_dashboard', {}, u.aal).catch(() => null) : Promise.resolve(null),
+    !roles.admin && (roles.va === 'sales' || roles.va_functions?.includes('sales')) ? door<NonNullable<GlanceInput['sales']> | { leads_open: false }>(u.id, 'ops_read', 'sales_dashboard', {}, u.aal)
+          .then((x) => ('month' in x ? x : null)).catch(() => null) : Promise.resolve(null),
     // REQ-1364: the clocks of the Dynamic Island card (migration 7583); an Admin's card reads the handovers above
     roles.admin ? Promise.resolve(null) : import('@/lib/db/repo').then((m) => m.rpc('server_live_facts', { p_user: u.id }, { role: 'service_role' })).then((r) => r as unknown as GlanceInput['live']).catch(() => null)]);
   const earned = month ? (await import('@/features/owner/now')).earnedThisMonth(month) : null;

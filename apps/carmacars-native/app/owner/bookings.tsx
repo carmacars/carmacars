@@ -8,6 +8,8 @@ import { Appear, Busy, Button, Card, Chip, Empty, Failed, Notice, Pair, Row, Scr
 import { FoldCard } from '@/ui/look';
 import { FadeRow } from '@/ui/fade-row';
 import { as, BOOKINGS, CARS, CARS_TAB_LABELS, HISTORY, OwnBookingForm, PillBadge, Tiles, Timeline, type BookingCard, type OwnerBookingsPage } from '@/ui/owner-cars';
+import { useListSort } from '@/ui/sorted-list';
+import type { SortKey } from '@/ui/clients/common/rules';
 
 // Cars > Bookings (/owner/bookings; on the site /owner/vehicles?tab=bookings, web app/owner/vehicles/BookingsTab.tsx and
 // RentalHistory.tsx): the next and last six weeks, what is out now, booked ahead and finished, the rental history, the
@@ -40,12 +42,14 @@ function Booking({ b }: { b: BookingCard }) {
 export default function OwnerBookings() {
   const { api } = useApp();
   const [car, setCar] = useState<string | null>(null);
-  const [hq, setHq] = useState<{ hcar: string | null; newest: boolean; page: number }>({ hcar: null, newest: false, page: 1 });
+  const [hq, setHq] = useState<{ hcar: string | null; page: number }>({ hcar: null, page: 1 });
   const [bucket, setBucket] = useState<Bucket | null>(null);
   const [book, setBook] = useState(false);
   const [all, setAll] = useState(false);
-  const query = { car: car ?? undefined, hcar: hq.hcar ?? undefined, order: hq.newest ? 'newest' : undefined, page: hq.page > 1 ? hq.page : undefined };
-  const p = useLoad<OwnerBookingsPage>(`owner.bookingsPage:${car}:${hq.hcar}:${hq.newest}:${hq.page}`, () => as<OwnerBookingsPage>(api.call('owner.bookingsPage', { query })));
+  const [sort, setSort] = useListSort('owner-rental-history', ['newest', 'oldest']);
+  const reorder = (s: SortKey) => { setSort(s); setHq({ ...hq, page: 1 }); };
+  const query = { car: car ?? undefined, hcar: hq.hcar ?? undefined, order: sort, page: hq.page > 1 ? hq.page : undefined };
+  const p = useLoad<OwnerBookingsPage>(`owner.bookingsPage:${car}:${hq.hcar}:${sort}:${hq.page}`, () => as<OwnerBookingsPage>(api.call('owner.bookingsPage', { query })));
   if (p.loading) return <><Stack.Screen options={{ title: CARS_TAB_LABELS.bookings }} /><Screen grouped><Busy label="Loading bookings" shape="cards" /></Screen></>;
   if (!p.data) return <><Stack.Screen options={{ title: CARS_TAB_LABELS.bookings }} /><Failed message={p.error ?? 'The bookings could not be loaded.'} onRetry={p.reload} /></>;
   const d = p.data;
@@ -57,7 +61,7 @@ export default function OwnerBookings() {
       <Stack.Screen options={{ title: CARS_TAB_LABELS.bookings }} />
       <Small style={{ marginBottom: space.md }}>{CARS.purposeBookings}</Small>
       {d.cars.length > 1 ? (
-        <FadeRow tint="#F2F2F7" contentContainerStyle={{ gap: space.sm }} style={{ marginBottom: space.md }}>
+        <FadeRow tint={color.grouped} contentContainerStyle={{ gap: space.sm }} style={{ marginBottom: space.md }}>
           <Chip label={BOOKINGS.allCars} on={!car} onPress={() => setCar(null)} testID="bookings-car-all" />
           {d.cars.map((c) => <Chip key={c.vehicle_id} label={c.name} on={car === c.vehicle_id} onPress={() => setCar(c.vehicle_id)} />)}
         </FadeRow>
@@ -83,14 +87,14 @@ export default function OwnerBookings() {
         <View testID="rental-history">
           <Tiles rows={h.totals} />
           {h.cars.length > 1 ? (
-            <FadeRow tint="#F2F2F7" contentContainerStyle={{ gap: space.sm }} style={{ marginBottom: space.sm }}>
+            <FadeRow tint={color.grouped} contentContainerStyle={{ gap: space.sm }} style={{ marginBottom: space.sm }}>
               <Chip label={HISTORY.allCars} on={!h.car} onPress={() => setHq({ ...hq, hcar: null, page: 1 })} />
               {h.cars.map((c) => <Chip key={c.vehicle_id} label={c.label} on={h.car === c.vehicle_id} onPress={() => setHq({ ...hq, hcar: c.vehicle_id, page: 1 })} />)}
             </FadeRow>
           ) : null}
           <Wrap style={{ marginBottom: space.sm }}>
-            <Chip label={HISTORY.oldest} on={!h.newest} onPress={() => setHq({ ...hq, newest: false, page: 1 })} />
-            <Chip label={HISTORY.newest} on={h.newest} onPress={() => setHq({ ...hq, newest: true, page: 1 })} testID="history-newest" />
+            <Chip label={HISTORY.oldest} on={!h.newest} onPress={() => reorder('oldest')} />
+            <Chip label={HISTORY.newest} on={h.newest} onPress={() => reorder('newest')} testID="history-newest" />
           </Wrap>
           {h.showing ? <Small>{h.showing}</Small> : null}
           {h.empty ? <Small>{h.empty}</Small> : null}

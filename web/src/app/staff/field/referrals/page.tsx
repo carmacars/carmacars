@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { Qr } from '@/components/Qr';
 import { pageMeta } from '@/features/seo/meta';
@@ -33,7 +34,7 @@ export default async function Referrals() {
         <p className="small">A booking made with your link counts as a rental you sourced. You earn {pctText(r.rate_bps)} of the rental charge of each one, once it is completed and paid in full and an Admin approves it. See them on <Link className="link" href="/staff/field/sales">My sales</Link>.</p>
       </section>
       {r.kickbacks.length > 0 && <section className="fd-card" aria-labelledby="kb-t"><h2 className="d4" id="kb-t">Referral fees before October 18, 2026</h2>
-        {r.kickbacks.length ? <ul className="fd-shots" data-testid="kickbacks">{r.kickbacks.map((k) => <li key={k.booking_number}><span>{month(k.month)} · {k.booking_number}</span><span>{money(k.amount_cents, { cents: true })}, {k.status}{k.payroll_period ? ` (${when(`${k.payroll_period}T12:00:00Z`, false)})` : ''}</span></li>)}</ul>
+        {r.kickbacks.length ? <ul className="fd-shots" data-testid="kickbacks">{newestFirst(r.kickbacks, 'month').map((k) => <li key={k.booking_number}><span>{month(k.month)} · {k.booking_number}</span><span>{money(k.amount_cents, { cents: true })}, {k.status}{k.payroll_period ? ` (${when(`${k.payroll_period}T12:00:00Z`, false)})` : ''}</span></li>)}</ul>
           : null}
       </section>}
     </div>

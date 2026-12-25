@@ -6,7 +6,7 @@ import { onlyPortal } from '@/logic/roles';
 import { useChosenPortal } from '@/ui/auth/portal-choice';
 import { useApp } from '@/app-state';
 import { ADMIN_GROUPS, ADMIN_HUBS, ADMIN_SECTIONS, DEMOS, sectionItems, type DemoKey } from '@/shared';
-import { color, font, space } from '@/theme';
+import { color, font, radius, space, textSize } from '@/theme';
 import { Screen } from '@/ui/kit';
 import { ListGroup, ListRow } from '@/ui/list';
 import { SiteFooter } from '@/ui/site';
@@ -64,7 +64,8 @@ function Tiles({ items, open }: { items: Item[]; open: (p: string) => void }) {
           {r.map((t) => (
             <Pressable key={t.path} accessibilityRole="link" accessibilityLabel={t.label} onPress={() => open(t.path)} testID={linkId(t.path)} style={({ pressed }) => [RAISED, s.tile, pressed && { backgroundColor: color.field }]}>
               <IconTile icon={t.icon} size={40} />
-              <Text style={s.tileT} numberOfLines={2}>{t.short ?? t.label}</Text>
+              {/* one word gets smaller on a folded iPhone Duo, never broken in two */}
+              <Text style={s.tileT} numberOfLines={/ /.test(t.short ?? t.label) ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.8}>{t.short ?? t.label}</Text>
             </Pressable>
           ))}
           {Array.from({ length: n - r.length }, (_, i) => <View key={i} style={{ flex: 1, paddingHorizontal: 10 }} />)}
@@ -96,7 +97,7 @@ function Fold({ icon, title, sub, on, onPress, children, testID }: { icon: IconN
 }
 function Inner({ label, hint, role, onPress, busy, disabled, testID }: { label: string; hint?: string; role: 'link' | 'button'; onPress: () => void; busy?: boolean; disabled?: boolean; testID: string }) {
   return (
-    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityHint={hint} disabled={disabled} onPress={onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: '#ECECF1' }]} testID={testID}>
+    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityHint={hint} disabled={disabled} onPress={onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: color.fill }]} testID={testID}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={s.rowT}>{label}</Text>
         {hint ? <Text style={s.foldS} numberOfLines={1}>{busy ? 'Opening...' : hint}</Text> : null}
@@ -152,9 +153,9 @@ export default function More() {
       <View style={work ? undefined : l.tablet ? { width: '100%', maxWidth: l.frame, alignSelf: 'center', paddingHorizontal: l.gutter, paddingTop: space.lg } : { padding: space.lg, paddingBottom: 0 }}>
       {admin ? (
         <View style={s.search}>
-          <Icon name="search" size={20} tint="#6E6E73" />
-          <TextInput value={q} onChangeText={setQ} placeholder="Find a page" placeholderTextColor="#6E6E73" accessibilityLabel="Find a page" autoCorrect={false} autoCapitalize="none" returnKeyType="search" style={s.searchT} testID="more-search" />
-          {q ? <Pressable accessibilityRole="button" accessibilityLabel="Clear the search" hitSlop={12} onPress={() => setQ('')}><Icon name="close" size={18} tint="#6E6E73" /></Pressable> : null}
+          <Icon name="search" size={20} tint={color.groupedText} />
+          <TextInput value={q} onChangeText={setQ} placeholder="Find a page" placeholderTextColor={color.groupedText} accessibilityLabel="Find a page" autoCorrect={false} autoCapitalize="none" returnKeyType="search" style={s.searchT} testID="more-search" />
+          {q ? <Pressable accessibilityRole="button" accessibilityLabel="Clear the search" hitSlop={12} onPress={() => setQ('')}><Icon name="close" size={18} tint={color.groupedText} /></Pressable> : null}
         </View>
       ) : null}
       {find ? (hits.length
@@ -190,21 +191,21 @@ export default function More() {
     </Screen>
   );
 }
-const QUIET = '#A1A1A8', HAIR = '#E3E3E8';
+const QUIET = color.onDark, HAIR = color.groupedLine;
 const s = StyleSheet.create({
-  search: { ...RAISED, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, marginBottom: space.lg },
-  searchT: { flex: 1, minWidth: 0, minHeight: 48, fontFamily: font.text, fontSize: 17, color: color.ink, outlineWidth: 0 },
+  search: { ...RAISED, borderRadius: radius.lg, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, marginBottom: space.lg },
+  searchT: { flex: 1, minWidth: 0, minHeight: 48, fontFamily: font.text, fontSize: textSize.lead, color: color.ink, outlineWidth: 0 },
   tile: { flex: 1, minHeight: 100, paddingVertical: 12, paddingHorizontal: 10, gap: 10, justifyContent: 'space-between' },
   tileT: { fontFamily: font.semi, fontSize: 13, lineHeight: 18, color: color.ink },
   box: { ...RAISED, overflow: 'hidden' },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: HAIR },
   fold: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10 },
-  foldT: { fontFamily: font.semi, fontSize: 17, lineHeight: 22, color: color.ink },
-  foldS: { fontFamily: font.text, fontSize: 13, lineHeight: 18, color: '#6E6E73' },
-  inner: { backgroundColor: '#F7F7FA', paddingVertical: 6 },
+  foldT: { fontFamily: font.semi, fontSize: textSize.lead, lineHeight: 22, color: color.ink },
+  foldS: { fontFamily: font.text, fontSize: 13, lineHeight: 18, color: color.groupedText },
+  inner: { backgroundColor: color.wash, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingLeft: 66, paddingRight: 16, paddingVertical: 6 },
-  rowT: { fontFamily: font.text, fontSize: 16, lineHeight: 21, color: color.ink },
-  groupH: { fontFamily: font.display, fontSize: 18, lineHeight: 23, color: color.ink, marginBottom: 8, marginLeft: 4 },
+  rowT: { fontFamily: font.text, fontSize: textSize.body, lineHeight: 21, color: color.ink },
+  groupH: { fontFamily: font.display, fontSize: textSize.d4, lineHeight: 23, color: color.ink, marginBottom: 8, marginLeft: 4 },
   tools: { backgroundColor: color.white, borderRadius: 16, overflow: 'hidden', paddingHorizontal: space.md },
-  err: { fontFamily: font.text, fontSize: 14, color: color.red, paddingHorizontal: 16, paddingVertical: 8 }
+  err: { fontFamily: font.text, fontSize: textSize.sm, color: color.red, paddingHorizontal: 16, paddingVertical: 8 }
 });

@@ -63,7 +63,9 @@ export function BarDefaults({ name }: { name: string }) {
   const at = shown?.split('?')[0] ?? '';
   const go = (to: string) => () => { router.push(to as never); };
   const base = true;
-  const us = work ? preview ? null : { label: 'Call a number', onPress: () => openDialer() } : config?.phone ? { label: `Call ${config.brand || 'CarmaCars'}`, onPress: () => void Linking.openURL(`tel:${config.phone}`).catch(() => undefined) } : null;
+  const us = work ? preview ? null : { label: 'Call a number', onPress: () => openDialer() } : config?.phone ? { label: `Call ${config.brand || 'CarmaCars'}`, onPress: () => void Linking.openURL(`tel:${config.phone}`).catch(() => undefined) }
+    // the number has not come from the site yet: Call stays in the bar and opens the page that has it
+    : { label: 'Call CarmaCars', onPress: go('/info/contact') };
   useBarAct('call', us, base);
   useBarAct('search', work && !r?.admin && !r?.va ? null : work ? at === `${portal}/search` ? null : { label: 'Search everything', onPress: () => open(`${portal}/search`) } : { label: '', onPress: () => setSearch(true) }, base);
   useBarAct('alerts', work && at !== `${portal}/alerts` ? { label: '', onPress: () => open(`${portal}/alerts`) } : null, base);

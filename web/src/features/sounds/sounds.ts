@@ -38,6 +38,13 @@ export function pick(seen: Seen | null, now: Marks, prefs: Prefs): SoundKind | n
   return KINDS.find((k) => fresh.has(k) && !prefs.off.includes(k)) ?? null;
 }
 
+/** What to show for a read: what sounds, or a new notification while its sound is off (muting takes the sound, not the
+ *  pop-up). A muted lead, visitor or chat with no notification stays quiet. */
+export function show(seen: Seen | null, now: Marks, sounded: SoundKind | null): SoundKind | null {
+  if (sounded || !seen || !now.alert || num(now.alert.at) <= seen.alert) return sounded;
+  return KINDS.includes(now.alert.kind) ? now.alert.kind : 'alert';
+}
+
 /** REQ-1192 (owner Dec 15: "I hear alerts and I don't see an alert pop up"): a new thing always shows a line on screen,
  *  the sound is the extra and only plays in a tab that was clicked. Nothing new: neither. */
 export function cue(kind: SoundKind | null, canSound: boolean): { pill: string | null; sound: boolean } {

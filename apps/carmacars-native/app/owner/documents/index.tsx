@@ -5,6 +5,7 @@ import { color, font, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Notice, Row, Screen, Small } from '@/ui/kit';
 import { IconTile, ItemRow, Pill, SectionHead } from '@/ui/look';
 import { DOCS, govFormKind, LoadFailed, Loading, madeOn, missingList, screenFormStatus, useOpenDoc, useOwnerLoad, WITNESSED, WITNESSED_STATUS, witnessIntro } from '@/ui/owner-docs';
+import { SortedList } from '@/ui/sorted-list';
 
 // Documents (the site's /owner/documents): the partner agreement, Forms A and B to sign on screen, Forms C and D with
 // witnesses, the agreements and files, and each car's government forms with their signature state.
@@ -69,9 +70,9 @@ export default function OwnerDocuments() {
       </>) : null}
 
       <SectionHead title={DOCS.filesTitle} />
-      {d.docs.length ? d.docs.map((x) => (
+      {d.docs.length ? <SortedList list="owner-my-documents" rows={d.docs}>{(x) => (
         <ItemRow key={x.id} testID="owner-docs" lead={<IconTile icon="file" size={44} />} title={x.title} sub={[x.kind, x.vehicle, day(x.created_at)].filter(Boolean).join(' · ')} right={doc.busy === x.id ? '…' : 'PDF'} onPress={() => void doc.open(x.id)} />
-      )) : (
+      )}</SortedList> : (
         <Text style={[type.body, { color: color.muted }]}>{DOCS.filesEmpty} {d.signing_needed ? <Text accessibilityRole="link" style={{ color: color.red, fontFamily: font.semi }} onPress={() => go('/owner/sign')}>{DOCS.signNow}</Text> : null}</Text>
       )}
       {d.pending ? <Text style={[type.small, { marginTop: space.sm }]} testID="owner-docs-preview"><Text accessibilityRole="link" style={{ color: color.red, fontFamily: font.semi }} onPress={() => go('/owner/sign')}>{DOCS.previewLink}</Text>{DOCS.previewRest}</Text> : null}

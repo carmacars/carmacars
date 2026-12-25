@@ -137,17 +137,17 @@ function SceneView({ scene, admin }: { scene: Scene; admin: boolean }) {
       {v.kind === 'title' && <><p className="ac-scene__big">{v.heading}</p>{v.text && <p className="ac-scene__sub">{v.text}</p>}</>}
       {v.kind === 'rule' && <div className={`ac-rule ac-rule--${v.tone ?? 'ok'}`}><p className="ac-scene__head">{v.heading}</p><p>{v.text}</p></div>}
       {(v.kind === 'list' || v.kind === 'steps') && <><p className="ac-scene__head">{v.heading}</p>
-        {v.kind === 'steps' ? <ol className="ac-items ac-items--steps">{v.items.map((x, i) => <li key={i} style={d(i)}>{x}</li>)}</ol>
-          : <ul className="ac-items">{v.items.map((x, i) => <li key={i} style={d(i)}>{x}</li>)}</ul>}</>}
+        {v.kind === 'steps' ? <ol className="ac-items ac-items--steps">{/* order: a lesson's steps */ v.items.map((x, i) => <li key={i} style={d(i)}>{x}</li>)}</ol>
+          : <ul className="ac-items">{/* order: a lesson's steps */ v.items.map((x, i) => <li key={i} style={d(i)}>{x}</li>)}</ul>}</>}
       {v.kind === 'money' && <><p className="ac-scene__head">{v.heading}</p>
-        <dl className="ac-money">{v.rows.map(([k, x], i) => <div key={i} style={d(i)}><dt>{k}</dt><dd>{x}</dd></div>)}
+        <dl className="ac-money">{/* order: the lines of a sum */ v.rows.map(([k, x], i) => <div key={i} style={d(i)}><dt>{k}</dt><dd>{x}</dd></div>)}
           {v.total && <div className="ac-money__total" style={d(v.rows.length)}><dt>{v.total[0]}</dt><dd>{v.total[1]}</dd></div>}</dl></>}
       {v.kind === 'shot' && <figure className="ac-shot"><p className="ac-scene__head">{v.heading}</p>
         {/* eslint-disable-next-line @next/next/no-img-element -- a static guide screenshot, served as is from /guides/img */}
         {v.img && <img className="ac-shot__img" src={shotSrc(v.img)} alt={`${v.heading}: the screen in the guide`} loading="lazy" />}
         <figcaption className="ac-shot__cap">{v.text && <span>{v.text}</span>}<a className="ac-shot__link" href={guideHref(v.guide, admin)} target="_blank" rel="noopener" data-testid="scene-guide-link">Open this page of the guide</a></figcaption></figure>}
       {(PICTURE_KINDS as readonly string[]).includes(v.kind) && <PictureScene v={v} />}
-      {v.kind === 'chat' && <div className="ac-chat">{v.lines.map((l, i) => <p key={i} className={`ac-bubble ac-bubble--${l.who === 'you' ? 'you' : 'them'}`} style={d(i)}><span className="ac-bubble__who">{l.who === 'you' ? 'You' : l.who.charAt(0).toUpperCase() + l.who.slice(1)}</span>{l.text}</p>)}</div>}
+      {v.kind === 'chat' && <div className="ac-chat">{/* order: a chat reads oldest first */ v.lines.map((l, i) => <p key={i} className={`ac-bubble ac-bubble--${l.who === 'you' ? 'you' : 'them'}`} style={d(i)}><span className="ac-bubble__who">{l.who === 'you' ? 'You' : l.who.charAt(0).toUpperCase() + l.who.slice(1)}</span>{l.text}</p>)}</div>}
     </div>
   );
 }

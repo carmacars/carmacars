@@ -1,7 +1,7 @@
 // What the vehicle pages say (migration 0097), computed from the catalog's data and the program settings. Nothing is
 // written by a model: every sentence is a fact of the page's own data, so no two pages say the same thing.
 // Pure functions (no imports beyond ./units.ts and the money format), unit-tested in content.test.ts.
-import { withArticle } from '../kit/facts.ts';
+import { withArticle } from '../../lib/article.ts';
 import { costPer100km, driveLabel, engineLabel, transLabel } from './units.ts';
 
 export type Variant = {
@@ -144,8 +144,8 @@ export const titleFor = (o: Parameters<typeof titleOptions>[0]) => titleOptions(
 
 export function descriptionOptions(o: { make: string; model?: string; year?: number | string; trim?: string; use?: string; count?: number; firstYear?: number; lastYear?: number; cars: number; from?: string | null; trims?: string[] }): string[] {
   const name = [o.year, o.make, o.model, o.trim].filter(Boolean).join(' ');
-  if (!o.model && o.cars > 0 && o.from) return [`Rent a ${name} in {{city}} from ${o.from} a day: ${o.cars} ${o.cars === 1 ? 'car' : 'cars'} with photos, prices and open dates. Pickup or delivery. Sending a request costs nothing.`,
-    `Rent a ${name} in {{city}} from ${o.from} a day: ${o.cars} ${o.cars === 1 ? 'car' : 'cars'} with photos and prices. Sending a request costs nothing.`];
+  if (!o.model && o.cars > 0 && o.from) return [`Rent ${withArticle(name)} in {{city}} from ${o.from} a day: ${o.cars} ${o.cars === 1 ? 'car' : 'cars'} with photos, prices and open dates. Pickup or delivery. Sending a request costs nothing.`,
+    `Rent ${withArticle(name)} in {{city}} from ${o.from} a day: ${o.cars} ${o.cars === 1 ? 'car' : 'cars'} with photos and prices. Sending a request costs nothing.`];
   const have = o.cars > 0 ? `${o.cars} available to rent now` : 'request one, or rent a similar car now';
   const haveShort = o.cars > 0 ? `${o.cars} to rent now` : 'request one';
   if (!o.model) {

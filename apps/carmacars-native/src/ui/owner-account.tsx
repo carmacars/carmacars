@@ -5,7 +5,7 @@ import { useApp } from '@/app-state';
 import { type PrefState } from '@/shared';
 import type { GBlock, GuideFig, Inline } from '@/logic/owner-account';
 import { NotificationPrefs } from '@/ui/clients/settings/NotificationPrefs';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, textSize, type } from '@/theme';
 import { Appear, Busy, Button, Card, Check, Chip, Empty, Field, H2, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { IconTile, RAISED } from '@/ui/look';
 import { noTags } from '../../../../web/src/features/portal/pref-label.ts';
@@ -70,22 +70,25 @@ export function NoticeList({ items, onChanged }: { items: Array<Pick<SiteNotice,
   const { api, open } = useApp();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // the newest 8, then a button for the rest: the settings sit under this list
+  const [all, setAll] = useState(false);
+  const shown = all || items.length <= 10 ? items : items.slice(0, 8);
   const mark = async (ids: string[] | null) => { setBusy(true); setErr(null); const r = await api.call('notices.read', { body: { ids: ids ?? undefined } }); setBusy(false); if (r.ok) onChanged(); else setErr(r.message); };
   if (!items.length) return <Empty icon="bell" title={NOTICES.emptyTitle} body={NOTICES.emptyBody} />;
   return (
     <View>
       {err ? <Notice tone="bad">{err}</Notice> : null}
       {items.some((n) => !n.read_at) ? <Button label={NOTICES.markAll} variant="text" onPress={() => void mark(null)} busy={busy} testID="notices-read-all" style={{ alignSelf: 'flex-end', marginBottom: space.xs }} /> : null}
-      {items.map((n, i) => {
+      {shown.map((n, i) => {
         const to = n.url && /^\/(?!\/)/.test(n.url) ? n.url : null;
         return (
           <Appear key={n.id} delay={Math.min(i, 8) * 30}>
             <View style={s.notice} testID={`notice-${n.id}`}>
               <IconTile icon="bell" size={40} tone={n.read_at ? 'light' : 'red'} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[type.body, { fontFamily: n.read_at ? font.medium : font.semi, fontSize: 16, lineHeight: 21, color: color.ink }]} accessibilityLabel={`${noTags(n.title)}${n.read_at ? '' : NOTICES.unread}`}>{noTags(n.title)}</Text>
+                <Text style={[type.body, { fontFamily: n.read_at ? font.medium : font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink }]} accessibilityLabel={`${noTags(n.title)}${n.read_at ? '' : NOTICES.unread}`}>{noTags(n.title)}</Text>
                 {n.body ? <Small style={{ marginTop: 2 }}>{noTags(n.body)}</Small> : null}
-                <Small style={{ color: '#8A8A8F', marginTop: 4 }}>{dayClockTo(n.created_at)}</Small>
+                <Small style={{ color: color.mark, marginTop: 4 }}>{dayClockTo(n.created_at)}</Small>
                 {to || !n.read_at ? (
                   <Row style={{ marginTop: space.sm, flexWrap: 'wrap' }}>
                     {to ? <Chip label={NOTICES.open} on={false} onPress={() => open(to)} /> : null}
@@ -97,6 +100,7 @@ export function NoticeList({ items, onChanged }: { items: Array<Pick<SiteNotice,
           </Appear>
         );
       })}
+      {shown.length < items.length ? <Button label={NOTICES.older(items.length - shown.length)} variant="outline" onPress={() => setAll(true)} testID="notices-older" /> : null}
     </View>
   );
 }

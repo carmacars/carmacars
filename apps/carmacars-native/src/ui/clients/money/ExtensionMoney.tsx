@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { color, space, type } from '@/theme';
@@ -37,7 +38,7 @@ function Ext({ rows, booking, refresh, salespeople, ctx }: Props & { ctx: Client
   const to: Array<[string, string]> = [['', 'Choose who'], ...salespeople, ['admin', 'Admin']];
   return (
     <Panel title="Extensions" testID="extension-money">
-      {shown.map((r) => {
+      {newestFirst(shown, 'new_return_at').map((r) => {
         const m = r.money!;
         return (
           <View key={r.id} testID={`extension-money-${r.seq}`} style={{ gap: space.xs, marginBottom: space.md }}>

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { DAYS, MONTHS, addDays, diffDays, dow, longDate, shortDate } from '@/lib/dates';
+import { DAYS, MONTHS, addDays, diffDays, dow, longDate, shortDate, dayAsWritten } from '@/lib/dates';
 import { dayState, partText, type Block } from './availability';
 import { CAL } from './date-copy';
 
@@ -27,17 +27,28 @@ export interface CalendarProps {
 
 const ym = (s: string, n: number) => { let y = +s.slice(0, 4); let m = +s.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return `${y}-${String(m + 1).padStart(2, '0')}`; };
 
-export function Calendar({ months = 1, min, today, blocks = [], from = '', to = '', maxDays, legend = true, max = '', single = false, bare = false, start = '', onChange }: CalendarProps) {
+export function Calendar({ months = 1, blocks = [], maxDays, legend = true, single = false, bare = false, onChange, ...given }: CalendarProps) {
+  // REQ-1343 (Dec 25): a day that is not YYYY-MM-DD (12/25/2026, as Chrome 110 to 112 write it) made a month of NaN days and
+  // took the whole page down. It is read as that day; anything else counts as not given. The clock is never read here (REQ-1302).
+  const day = dayAsWritten;
+  const today = day(given.today) || day(given.min) || day(given.from) || '2026-01-01', min = day(given.min) || today;
+  const from = day(given.from), to = day(given.to), max = day(given.max), start = day(given.start);
   const sel = { from, to };
   const [focusState, setFocus] = useState(from || start || min);
   const [view, setView] = useState((from || start || min).slice(0, 7));
-  const [status, setStatus] = useState<{ msg: string; bad: boolean }>(() => {
+  const span = () => {
     if (!from || !to) return { msg: '', bad: false };
     const n = Math.max(1, diffDays(from, to));
     return { msg: `${shortDate(from)} to ${shortDate(to)}, ${n} ${n === 1 ? 'day' : 'days'}.`, bad: false };
-  });
-  const [seenFrom, setSeenFrom] = useState(from);
-  if (from !== seenFrom) { setSeenFrom(from); if (from) { setFocus(from); setView(from.slice(0, 7)); } }
+  };
+  const [status, setStatus] = useState<{ msg: string; bad: boolean }>(span);
+  // Dates set outside the calendar (a "nearest free dates" button, taken dates cleared): the month and the line under it
+  // follow them (REQ-1311: the line kept the taken dates after the free ones were chosen).
+  const [seen, setSeen] = useState(sel);
+  if (from !== seen.from || to !== seen.to) {
+    setSeen(sel); setStatus(span());
+    if (from && from !== seen.from) { setFocus(from); setView(from.slice(0, 7)); }
+  }
   // useId, not a module counter: the server and the browser count differently, so a counter's ids broke hydration
   const uid = `cal${useId().replace(/[^\w-]/g, '')}`;
   const root = useRef<HTMLDivElement>(null);
@@ -87,7 +98,7 @@ export function Calendar({ months = 1, min, today, blocks = [], from = '', to = 
       const n = Math.max(1, diffDays(sel.from, iso)); const zp = partOf(iso);
       say(`${shortDate(sel.from)} to ${shortDate(iso)}, ${n} ${n === 1 ? 'day' : 'days'}.${zp ? ` On ${shortDate(iso)} the car is ${partText(zp)}.` : ''}`);
     }
-    setSeenFrom(next.from); setFocus(iso); setView(iso.slice(0, 7)); wantFocus.current = true;
+    setSeen(next); setFocus(iso); setView(iso.slice(0, 7)); wantFocus.current = true;
     onChange?.(next);
   }
 
@@ -122,7 +133,7 @@ export function Calendar({ months = 1, min, today, blocks = [], from = '', to = 
         </button>
       </div>
       <div className="cal__months">
-        {monthsList.map((m, mi) => {
+        {/* order: a calendar */ monthsList.map((m, mi) => {
           const y = +m.slice(0, 4); const mo = +m.slice(5, 7) - 1;
           const first = new Date(Date.UTC(y, mo, 1)).getUTCDay(); const n = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
           const cells: (string | null)[] = [...Array(first).fill(null), ...Array.from({ length: n }, (_, i) => `${m}-${String(i + 1).padStart(2, '0')}`)];
@@ -134,8 +145,8 @@ export function Calendar({ months = 1, min, today, blocks = [], from = '', to = 
               {months > 1 && <div className="cal__month-name">{MONTHS[mo]} {y}</div>}
               <table role="grid" aria-labelledby={uid}>
                 <thead><tr>{CAL.dow.map((d, i) => <th key={d} scope="col" abbr={DAYS[i]}>{d}</th>)}</tr></thead>
-                <tbody>{rows.map((row, ri) => (
-                  <tr key={ri}>{row.map((iso, ci) => {
+                <tbody>{/* order: a calendar */ rows.map((row, ri) => (
+                  <tr key={ri}>{/* order: a calendar */ row.map((iso, ci) => {
                     if (!iso) return <td key={ci}></td>;
                     const cls = ['cal__day']; let dis = false; let label = longDate(iso);
                     const part = partOf(iso);

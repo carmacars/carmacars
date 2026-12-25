@@ -170,11 +170,11 @@ select test.throws('checks: a Problem needs a note',
 select app.raise_task(p_type => 'opening_checks', p_title => 'Opening checks', p_due_at => app.local_midnight(app.today()) + interval '9 hours', p_dedupe => 'gc_opening');
 create temp table gc_dc as select public.door(test.id('gc_fleet'), null, 'va_do', 'daily_check_save', jsonb_build_object('kind', 'opening', 'items', jsonb_build_object('1', jsonb_build_object('result', 'ok'),
     '2', jsonb_build_object('result', 'ok'), '3', jsonb_build_object('result', 'ok'), '4', jsonb_build_object('result', 'problem', 'note', 'GC-2 not back; calling'), '5', jsonb_build_object('result', 'ok')))) r;
-select test.eq('checks: the check is recorded with who did it; a Problem escalates to an Admin; the opening task closes',
+select test.eq('checks: the check is recorded with who did it; a Problem goes to Fleet (REQ-1377); the opening task closes',
   (select (r ->> 'problems') from gc_dc) || '/' || (select completed_by from daily_checks where check_date = app.today() and kind = 'opening')
     || '/' || (select queue || ':' || escalated from tasks where task_type = 'daily_check_problem' and related_id = ((select r from gc_dc) ->> 'id')::uuid)
     || '/' || (select status from tasks where dedupe_key = 'gc_opening'),
-  '1/' || test.id('gc_fleet') || '/admin:true/done');
+  '1/' || test.id('gc_fleet') || '/fleet:false/done');
 select test.throws('checks: customer service does not fill the Fleet checks',
   format($$select public.door(%L, null, 'va_read', 'daily_check', '{}'::jsonb)$$, test.id('gc_cs')), 'Fleet work');
 
@@ -382,14 +382,13 @@ select test.throws('field: an assistant is not field staff', format($$select pub
 -- ---------------------------------------------------------------- 13. every catalogue code emitted by something, or sender-only
 select test.eq('catalogue: every email code is emitted by a database function, except the two the sign-in service sends',
   (with src as (select string_agg(p.prosrc, ' ') s from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-                 where n.nspname = 'app' and p.proname not like 'notification\_%' and p.proname not like 'ntf\_payload%' and p.proname not like 'outbox\_%'
+                 where (n.nspname = 'app' or (n.nspname = 'public' and p.proname like 'server\_%')) and p.proname not like 'notification\_%' and p.proname not like 'ntf\_payload%' and p.proname not like 'outbox\_%'
                    and p.proname not in ('digest_line', 'process_events'))
    select string_agg(c.code, ',' order by c.code) from notification_catalogue c, src
     where c.has_email and position('''' || c.code || '''' in src.s) = 0
       and not (c.code ~ '^staff_digest_(morning|eod)_(admin|va_finance|va_fleet|va_cs|va_sales)$' and src.s like '%''staff_digest_'' || p_slot%')
       and not (c.code in ('staff_field_jobs_today', 'staff_field_jobs_tomorrow') and src.s like '%''staff_field_jobs_'' || p_which%')
-      and c.code <> 'owner_document_reissued' -- 3810: emitted by the document correction run, not by name in one function
-      and c.code <> 'partner_email_confirm'), -- 7021: emitted by public.server_partner_contact_save (the partner's own page, through the server)
+      and c.code <> 'owner_document_reissued'), -- 3810: emitted by the document correction run, not by name in one function
   'account_password_reset,account_security_notice');
 select test.eq('catalogue: those two are documented as sent by the sign-in service; the sign-in link email is the owner invitation''s (0029)',
   (select string_agg(code, ',' order by code) from notification_catalogue where emitted_by like 'not emitted%'), 'account_password_reset,account_security_notice');

@@ -11,7 +11,7 @@ export function PrepareProgress({ d, title = 'Prepare for the pickup', testId = 
       <div className="pt-card__head"><h2 className="d4" id={`${testId}-h`}>{title}</h2><span className={`adm-b${w.done ? ' adm-b--dark' : ''}`} data-testid={`${testId}-count`}>{w.count}</span></div>
       <p className="small">{w.job}</p>
       {d.items.length > 0 ? (
-        <ul className="prep-list">{d.items.map((a) => (
+        <ul className="prep-list">{/* order: the steps of one job */ d.items.map((a) => (
           <li key={a.id} className={a.ticked ? 'is-done' : ''}>
             <span className="prep-list__mark" aria-hidden="true">{a.ticked ? '✓' : ''}</span>
             <span><b>{a.quantity > 1 ? `${a.quantity} x ` : ''}{a.name}</b>{a.note ? <small className="muted"> {a.note}</small> : null}

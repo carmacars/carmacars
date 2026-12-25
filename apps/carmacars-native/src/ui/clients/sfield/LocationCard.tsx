@@ -76,7 +76,7 @@ export const LocationCard: ClientComp<{ initial: MyLocation | null; className?: 
             ? (s.locked ? 'On during an active job; you can turn it off once the job is done.' : 'Only while you are on shift or on a job, never off duty. Admins and Fleet see it.')
             : 'Only two hours either side of your pickup or return, so the team can meet you. Never otherwise.'}</Small>
         </View>
-        <Switch value={on} disabled={!!busy || (!!s.locked && on)} testID="location-switch" accessibilityLabel="Share my location" accessibilityRole="switch"
+        <Switch style={{ alignSelf: 'center' }} value={on} disabled={!!busy || (!!s.locked && on)} testID="location-switch" accessibilityLabel="Share my location" accessibilityRole="switch"
           trackColor={{ false: color.line, true: color.red }} thumbColor={color.white} ios_backgroundColor={color.line}
           onValueChange={(v) => void run('switch', prefsBody(v), v ? 'On.' : 'Off. Nothing is shared.')} />
       </View>

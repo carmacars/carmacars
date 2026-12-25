@@ -46,6 +46,6 @@ export function investorModelBlocks(m: InvestorModel, multiplier: number | null)
 }
 
 export async function investorModelPdf(m: InvestorModel, multiplier: number | null): Promise<Uint8Array> {
-  return agreementPdf(investorModelBlocks(m, multiplier), { title: 'Your CarmaCars investment', createdAt: new Date(`${m.terms.today}T12:00:00Z`), brand: true, logo: null,
+  return agreementPdf(investorModelBlocks(m, multiplier), { title: 'Your CarmaCars investment', createdAt: new Date(`${m.terms.today}T12:00:00Z`), brand: true, valuesRight: true, logo: null,
     footer: 'CarmaCars. Your investment sheets. Illustration only; your agreement and statements govern.' });
 }

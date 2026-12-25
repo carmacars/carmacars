@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { money } from '@/lib/format';
 import { ownerUseStateWords, type OwnerUse } from './owner-use';
@@ -27,7 +28,7 @@ export function OwnerUseCharges({ data, isAdmin }: { data: OwnerUse; isAdmin: bo
             <li key={w.id} className="small"><b>{fmt(w.amount_cents)}</b> {w.description}{w.missing?.length ? `: needs ${w.missing.join(', ').replace(/_/g, ' ')}` : ''}</li>))}</ul>
         </div>)}
       {data.invoices.length === 0 && data.waiting.length === 0 && <p className="small" data-testid="bm-ou-empty">No charges on this booking yet. Any charge added after the return is billed to the owner here.</p>}
-      {data.invoices.map((i) => {
+      {newestFirst(data.invoices, 'issued_on').map((i) => {
         const s = ownerUseStateWords(i, day);
         return (
           <article key={i.id} className="stack" data-testid="bm-ou-invoice">

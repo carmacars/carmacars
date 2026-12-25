@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { KIOSK } from '@/logic/book/web';
 import { Animated, Easing, Linking, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
@@ -12,13 +13,15 @@ import { emptyRequest, fromLink, requestKey, type Driver, type RequestForm } fro
 import { addDriver, addonsFromQuery, ageOn, CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, nonRefAllowed, noOwnerPlace, quoteOptions, removeLastDriver, stepOfKey, stepperHint, STEPS, WIZ, INSURANCE_COMPANIES,
   type BookHow, type BookResponses, type Channel, type Place } from '@/logic/book/web';
 import { COLOR } from '@/shared';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, lift, radius, space, textSize, type } from '@/theme';
 import { Busy, Button, Check, Failed, Field, Notice, useReducedMotion, Wrap } from '@/ui/kit';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
 import { AddonList, BookChoice, Calendar, Chevron, Choice, Estimate, RequestNotice, Sheet, TimeSelect, Tween } from './parts';
 import { img } from './img';
 import { EDGE, GAP, IconTile, RAISED } from '@/ui/look';
 import { Icon, type IconName } from '@/ui/icons';
+import { useKiosk } from '../kiosk/context';
+import { Over } from '../kiosk/Over';
 import { AddressField } from './AddressField';
 import { clearDraft, readDraft, writeDraft } from './draft';
 import { keepLast } from './last';
@@ -38,7 +41,10 @@ const REVIEW_ICON: Record<string, IconName> = { [WIZ.rows.car]: 'car', [WIZ.rows
 export type WizardParams = { slug?: string; from?: string; to?: string; tf?: string; tt?: string; how?: string; deliver?: string; collect?: string; addons?: string; promo?: string; cover?: string };
 
 export function RequestWizard({ params }: { params: WizardParams }) {
-  const { api, session, open } = useApp();
+  const { api, session, open: openLink } = useApp();
+  // REQ-1306: the same form on the customer tablet: nobody's account, answers in memory, sent with the tablet's own token
+  const kiosk = useKiosk();
+  const open = kiosk ? kiosk.read : openLink;
   const router = useRouter();
   const bot = useBotCheck();
   const reduce = useReducedMotion();
@@ -57,6 +63,16 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   const [stuck, setStuck] = useState<'' | 'shown' | 'closed'>('');
   const key = useRef(requestKey(Crypto.randomUUID()));
   const scroll = useRef<ScrollViewInstance>(null);
+  const inFlight = useRef(false);
+  const noAnswer = useRef(false);
+  const [waiting, setWaiting] = useState(false);
+  const waitingRef = useRef(false);
+  const again = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => again.current(), 8000);
+    return () => clearInterval(t);
+  }, [waiting]);
   const slide = useRef(new Animated.Value(0)).current;
 
   // the form's car, its free days, the rules and the words (the same wizardProps as the website's page)
@@ -74,8 +90,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       const link: Partial<RequestForm> = fromLink(params, today);
       if (params.addons) link.addons = addonsFromQuery(params.addons);
       // the code a discount game gave on this phone, when the link has none (the website's cc_game code)
-      if (!link.promo) { const g = (await gameMemory()).code; if (g && /^[A-Z0-9-]{3,40}$/.test(g)) link.promo = g; }
-      const local = await readDraft();
+      if (!link.promo && !kiosk) { const g = (await gameMemory()).code; if (g && /^[A-Z0-9-]{3,40}$/.test(g)) link.promo = g; }
+      const local = kiosk ? kiosk.answers.current : await readDraft();
       const fresh = !!local && ((!!params.slug && local.data.car !== params.slug) || (!!link.from && link.from !== local.data.from));
       // a link to another car or other dates starts at step 1 with everything typed kept (the extras belong to the car)
       let base: RequestForm | null = local ? { ...emptyRequest(), ...local.data, ...(params.slug && local.data.car !== params.slug ? { addons: [] } : {}) } : null;
@@ -88,19 +104,33 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       if (!live) return;
       const next = { ...(base ?? emptyRequest(params.slug ?? '')), ...(params.slug ? { car: params.slug } : {}), ...link };
       if (next.from && next.from < today) { next.from = ''; next.to = ''; }
-      setD(next); setStep(fresh || !base ? 1 : Math.min(Math.max(st, 1), LAST)); setRestored(!!base); setReady(true);
+      setD(next); setStep(fresh || !base ? 1 : Math.min(Math.max(st, 1), LAST)); setRestored(!!base && !kiosk); setReady(true);
     })();
     return () => { live = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // the tablet's draft on the server, so a request started and not sent reaches the In person page
+  const saveShop = async () => {
+    const a = kiosk?.answers.current;
+    if (!kiosk || !a) return;
+    const r = await api.call('kiosk.draft', { body: { kiosk: kiosk.token, data: a.data as never, step: a.step, token: a.token ?? undefined } });
+    if (r.ok && kiosk.answers.current) { kiosk.answers.current = { ...kiosk.answers.current, token: r.data.token, draftId: r.data.draftId }; setSaved(true); }
+  };
+
   // autosave: the phone at once, the server (signed in) after a pause
   useEffect(() => {
     if (!ready) return;
+    if (kiosk) {
+      kiosk.touch();
+      kiosk.answers.current = { ...kiosk.answers.current, data: d, step, key: key.current, at: Date.now() };
+      const t = setTimeout(() => { if (!inFlight.current) void saveShop(); }, 800);
+      return () => clearTimeout(t);
+    }
     void writeDraft({ data: d, step, key: key.current, at: Date.now() });
     if (!session) { setSaved(true); return; }
     const t = setTimeout(() => { void api.call('book.draftSave', { body: { data: d as never, step } }).then(() => setSaved(true)); }, 800);
     return () => clearTimeout(t);
-  }, [d, step, ready, session, api]);
+  }, [d, step, ready, session, api]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // a signed-in renter's account and profile fill the empty fields (only empty ones: what was typed wins)
   const [pre, setPre] = useState<Prefill | null>(null);
@@ -149,7 +179,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   const qPromo = q?.quote?.promo;
   const promoText = !d.promo ? '' : !q ? 'The price beside the form is being updated.' : qPromo?.applied && q.promoOff ? WIZ.promoApplied(qPromo.code, q.promoOff)
     : qPromo?.problem ? (/expired|no longer active|used up|already been used/.test(qPromo.problem) ? `${qPromo.problem}. You can still send your request without it.` : `${qPromo.problem}. The code stays yours until it expires.`) : '';
-  const game = useBookingGame({ step, steps: [4, 5], first: d.first, email: d.email, phone: d.phone, promoApplied: !!(d.promo && qPromo?.applied), applied: promoText,
+  const game = useBookingGame({ off: !!kiosk, step, steps: [4, 5], first: d.first, email: d.email, phone: d.phone, promoApplied: !!(d.promo && qPromo?.applied), applied: promoText,
     onCode: (code) => setD((x) => ({ ...x, promo: code })) });
   const addons = useLoad<BookResponses['book.addons']>(car ? `book.addons:${d.car}:${haveDates ? `${d.from}:${d.to}:${d.tf}:${d.tt}` : ''}` : null,
     () => api.call('book.addons', { body: haveDates ? { car: d.car, from: d.from, to: d.to, tf: d.tf, tt: d.tt } : { car: d.car, from: undefined, to: undefined, tf: undefined, tt: undefined } }));
@@ -163,7 +193,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
 
   // REQ-711: on the pricing steps a renter who stays 90 seconds gets one calm call-us note
   useEffect(() => {
-    if ((step !== 4 && step !== 5) || stuck === 'closed' || !w?.phone) return;
+    if (kiosk || (step !== 4 && step !== 5) || stuck === 'closed' || !w?.phone) return;
     setStuck((s) => (s === 'shown' ? '' : s));
     const t = setTimeout(() => setStuck('shown'), 90_000);
     return () => clearTimeout(t);
@@ -188,6 +218,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
     setChecking(true);
     const r = await api.call('book.check', { body: { data: { ...d, bookingType } as never, step: n } });
     setChecking(false);
+    noAnswer.current = !r.ok && ['offline', 'timeout', 'busy'].includes(r.code);
     if (!r.ok) { setFailure(r.message); return false; }
     const e = { ...r.data.errors };
     if (n === 3 && d.coverage === '2' && cardCheck.data && cardCheck.data.result !== 'covered' && !e.coverageCard && !car?.insuranceIncluded) e.coverageCard = 'This card does not cover this car. Pick another card from the list, or choose OPCF 27 or the Protection Plan.';
@@ -197,24 +228,38 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   };
   const go = async (n: number) => { setFailure(''); if (await check(n)) show(n + 1); };
   // REQ-1171: an insurance replacement is never booked at the website price
-  const instant = how === 'instant' && !!pre?.canBookNow && d.coverage !== '5';
+  const instant = !kiosk && how === 'instant' && !!pre?.canBookNow && d.coverage !== '5';
+  // two taps in the same moment are one send; with no connection the tablet keeps the request and sends it by itself
   const send = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    kiosk?.hold(true);
+    try { await sendNow(); } finally { inFlight.current = false; if (!waitingRef.current) kiosk?.hold(false); }
+  };
+  const wait = (on: boolean) => { waitingRef.current = on; setWaiting(on); };
+  const sendNow = async () => {
     setFailure('');
-    for (let n = 1; n <= LAST; n++) if (!(await check(n))) { if (n !== step) show(n); return; }
+    for (let n = 1; n <= LAST; n++) if (!(await check(n))) {
+      if (kiosk && noAnswer.current) { setFailure(''); wait(true); return; }
+      wait(false); if (n !== step) show(n); return;
+    }
     // the request goes from a signed-in account in the app; the answers stay on the phone through the sign-in
-    if (!session) { router.push('/sign-in' as never); return; }
+    if (!session && !kiosk) { router.push('/sign-in' as never); return; }
     setSending(true);
     const token = await bot.ask();
-    if (token === null) { setSending(false); setFailure(BOT_CHECK_FAILED); return; }
-    const r = await api.call('request.submit', { body: { data: { ...d, bookingType } as never, requestKey: key.current, turnstile: token || undefined, bookNow: instant || undefined } });
-    setSending(false);
-    if (!r.ok) {
-      const fe = (r as { fieldErrors?: Errors }).fieldErrors ?? {};
-      if (Object.keys(fe).length) { const first = Math.min(...Object.keys(fe).map(stepOfKey)); setErrors(Object.fromEntries(Object.entries(fe).filter(([k]) => stepOfKey(k) === first))); show(first); }
-      setFailure(r.code === 'offline' || r.code === 'timeout' ? WIZ.offline : r.message);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    if (token === null) { setSending(false); wait(false); setFailure(BOT_CHECK_FAILED); return; }
+    if (kiosk) {
+      if (!kiosk.answers.current?.draftId) await saveShop();
+      const k = await api.call('kiosk.submit', { body: { kiosk: kiosk.token, data: { ...d, bookingType } as never, requestKey: key.current, turnstile: token || undefined, draftId: kiosk.answers.current?.draftId ?? undefined } });
+      setSending(false);
+      if (k.ok) { wait(false); kiosk.sent({ number: k.data.bookingNumber, first: d.first.trim() }); return; }
+      if (['offline', 'timeout', 'busy'].includes(k.code)) { wait(true); return; }
+      wait(false); refused(k);
       return;
     }
+    const r = await api.call('request.submit', { body: { data: { ...d, bookingType } as never, requestKey: key.current, turnstile: token || undefined, bookNow: instant || undefined } });
+    setSending(false);
+    if (!r.ok) { refused(r); return; }
     const res = r.data as { bookingNumber: string; instant?: boolean; totalCents: number | null };
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     forgetLoaded('trips'); clearDraft();
@@ -223,6 +268,13 @@ export function RequestWizard({ params }: { params: WizardParams }) {
     // booked at once (a verified repeat renter): straight to Sign and pay
     router.replace((res.instant ? `/trip/${encodeURIComponent(res.bookingNumber)}/sign` : `/book/sent/${encodeURIComponent(res.bookingNumber)}`) as never);
   };
+  const refused = (r: { code: string; message: string; fieldErrors?: Errors }) => {
+    const fe = r.fieldErrors ?? {};
+    if (Object.keys(fe).length) { const first = Math.min(...Object.keys(fe).map(stepOfKey)); setErrors(Object.fromEntries(Object.entries(fe).filter(([k]) => stepOfKey(k) === first))); show(first); }
+    setFailure(r.code === 'offline' || r.code === 'timeout' ? WIZ.offline : r.message);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+  };
+  again.current = () => { void send(); };
   const startOver = () => { clearDraft(); key.current = requestKey(Crypto.randomUUID()); setD(emptyRequest(d.car)); setErrors({}); setRestored(false); show(1); };
 
   const err = (k: string) => errors[k];
@@ -267,8 +319,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       <Text style={s.legend}>{WIZ.dob}</Text>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <View style={{ flex: 1.4 }}><Select label={WIZ.month} value={v.dobM ? MONTHS[Number(v.dobM) - 1] ?? WIZ.month : WIZ.month} onPress={() => setSheet(id as never)} /></View>
-        <View style={{ flex: 1 }}><Field label={WIZ.day} value={v.dobD} placeholder="DD" keyboardType="number-pad" maxLength={2} onChangeText={(x) => onChange('dobD', x.replace(/\D/g, ''))} autoComplete={id === 'dobM' ? 'birthdate-day' : 'off'} /></View>
-        <View style={{ flex: 1.2 }}><Field label={WIZ.year} value={v.dobY} placeholder="YYYY" keyboardType="number-pad" maxLength={4} onChangeText={(x) => onChange('dobY', x.replace(/\D/g, ''))} autoComplete={id === 'dobM' ? 'birthdate-year' : 'off'} /></View>
+        <View style={{ flex: 1 }}><Field label={WIZ.day} value={v.dobD} placeholder="DD" keyboardType="number-pad" maxLength={2} onChangeText={(x) => onChange('dobD', x.replace(/\D/g, ''))} autoComplete={id === 'dobM' && !kiosk ? 'birthdate-day' : 'off'} /></View>
+        <View style={{ flex: 1.2 }}><Field label={WIZ.year} value={v.dobY} placeholder="YYYY" keyboardType="number-pad" maxLength={4} onChangeText={(x) => onChange('dobY', x.replace(/\D/g, ''))} autoComplete={id === 'dobM' && !kiosk ? 'birthdate-year' : 'off'} /></View>
       </View>
       {err(k) ? <ErrorText text={err(k)!} /> : null}
       <Sheet open={sheet === id} onClose={() => setSheet('')} title={WIZ.month}>
@@ -328,26 +380,28 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#F2F2F7' }} testID="request">
+    <View style={{ flex: 1, backgroundColor: color.grouped }} testID="request">
       <Stack.Screen options={{ title: WIZ.title }} />
       {bot.sheet}
       {game.popup}
+      <Over open={waiting && !bot.open} title={WIZ.waitTitle} body={WIZ.waitBody}><Button size="lg" label={sending ? WIZ.sending : WIZ.tryNow} busy={sending} onPress={() => again.current()} testID="kiosk-waiting" />
+        <Button size="lg" variant="ghost" label={KIOSK.again} onPress={() => kiosk?.again()} testID="kiosk-waiting-again" /></Over>
       <PullActions grouped flush onRefresh={reloadAllLoaded} refreshing={wiz.refreshing} list={(pl) => (
       <ScrollView {...pl} ref={scroll} contentContainerStyle={{ padding: EDGE, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
         {/* REQ-1323: where they are in one line over five bars; a done bar goes back to its step */}
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm, flexWrap: 'wrap' }}>
           <Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{WIZ.stepOf(step, LAST)}</Text>
           {saved ? <Text style={type.small}>{WIZ.saved}</Text> : null}
-          <View style={{ marginLeft: 'auto', flexDirection: 'row' }}>
+          {kiosk ? null : <View style={{ marginLeft: 'auto', flexDirection: 'row' }}>
           <Text accessibilityRole="link" style={[type.small, s.link]} onPress={() => router.push('/cars' as never)}>{WIZ.crumb}</Text>
           <Text accessibilityRole="button" style={[type.small, s.link, { marginLeft: space.sm }]} onPress={startOver}>{WIZ.startOver}</Text>
-          </View>
+          </View>}
         </View>
         <View style={s.steps} accessibilityLabel="Progress">
           {STEPS.map(([b, rest], i) => {
             const n = i + 1; const cur = n === step; const done = n < step;
             return (
-              <Pressable key={b} disabled={!done} onPress={() => show(n)} hitSlop={{ top: 8, bottom: 8 }} accessibilityRole={done ? 'button' : undefined} accessibilityState={{ selected: cur }} accessibilityLabel={`${b}${rest}${done ? WIZ.done : ''}`} style={s.step}>
+              <Pressable key={b} disabled={!done} onPress={() => show(n)} hitSlop={{ top: 10, bottom: 10 }} accessibilityRole={done ? 'button' : undefined} accessibilityState={{ selected: cur }} accessibilityLabel={`${b}${rest}${done ? WIZ.done : ''}`} style={s.step}>
                 <View style={[s.stepBar, (cur || done) && { backgroundColor: done ? color.black : color.red }]} />
               </Pressable>);
           })}
@@ -365,7 +419,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                 {car ? <Text style={type.small}>{fromDay(car.from)}</Text> : option ? <Text style={type.small}>{fromDay(option.from)}</Text> : null}
                 {option && !option.yearConfirmed ? <Text style={type.small}>{WIZ.yearLater}</Text> : null}
               </View>
-              <Icon name="down" size={18} tint="#A1A1A8" />
+              <Icon name="down" size={18} tint={color.onDark} />
             </Pressable>
             {err('car') ? <ErrorText text={err('car')!} /> : null}
             {!instant ? <RequestNotice /> : null}
@@ -395,10 +449,10 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                 {pre.notes.map((n) => <Text key={n.key} style={type.small}><Text style={{ fontFamily: font.semi }}>{WIZ.toUpdate}</Text> {n.message}</Text>)}
               </Notice>) : null}
             <View style={s.box}>
-            <Field label={WIZ.first} value={d.first} onChangeText={(v) => set('first', v)} error={err('first')} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" testID="rq-first" />
-            <Field label={WIZ.last} value={d.last} onChangeText={(v) => set('last', v)} error={err('last')} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" testID="rq-last" />
-            <Field label={emailOptional ? `${WIZ.email} (${WIZ.optional})` : WIZ.email} value={d.email} onChangeText={(v) => set('email', v)} error={err('email')} help={WIZ.emailHint(emailOptional)} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" testID="rq-email" />
-            <Field label={WIZ.mobile} value={d.phone} onChangeText={(v) => set('phone', v)} error={err('phone')} help={WIZ.mobileHint} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" testID="rq-phone" />
+            <Field label={WIZ.first} value={d.first} onChangeText={(v) => set('first', v)} error={err('first')} autoCapitalize="words" autoComplete={kiosk ? 'off' : 'given-name'} textContentType={kiosk ? 'none' : 'givenName'} testID="rq-first" />
+            <Field label={WIZ.last} value={d.last} onChangeText={(v) => set('last', v)} error={err('last')} autoCapitalize="words" autoComplete={kiosk ? 'off' : 'family-name'} textContentType={kiosk ? 'none' : 'familyName'} testID="rq-last" />
+            <Field label={emailOptional ? `${WIZ.email} (${WIZ.optional})` : WIZ.email} value={d.email} onChangeText={(v) => set('email', v)} error={err('email')} help={WIZ.emailHint(emailOptional)} keyboardType="email-address" autoCapitalize="none" autoComplete={kiosk ? 'off' : 'email'} textContentType={kiosk ? 'none' : 'emailAddress'} testID="rq-email" />
+            <Field label={WIZ.mobile} value={d.phone} onChangeText={(v) => set('phone', v)} error={err('phone')} help={WIZ.mobileHint} keyboardType="phone-pad" autoComplete={kiosk ? 'off' : 'tel'} textContentType={kiosk ? 'none' : 'telephoneNumber'} testID="rq-phone" />
             </View>
             <View style={s.box}>
               <Text style={s.legend}>{WIZ.reach}</Text>
@@ -534,7 +588,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
               <Text style={[type.small, s.link]} accessibilityRole="link" onPress={() => open('/terms')}>{WIZ.terms}</Text>
               <Text style={[type.small, s.link]} accessibilityRole="link" onPress={() => open('/privacy')}>{WIZ.privacy}</Text>
             </Wrap>
-            <BookChoice value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!pre?.canBookNow && d.coverage !== '5'} cardsOn={pre?.cardsOn !== false} carOk={!car?.isSample} onRewards={() => open('/account/rewards')} />
+            {kiosk ? null : <BookChoice value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!pre?.canBookNow && d.coverage !== '5'} cardsOn={pre?.cardsOn !== false} carOk={!car?.isSample} onRewards={() => open('/account/rewards')} />}
             {nav(4, sending ? WIZ.sending : instant ? WIZ.bookInstantly : WIZ.send, () => void send(), instant ? 'rq-book-now' : 'rq-send')}
             {instant ? <Text style={[type.small, { marginTop: space.sm }]}>{WIZ.afterInstant(pre?.cardsOn === false)}</Text> : null}
           </>) : null}
@@ -596,12 +650,12 @@ function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 }
 
 const s = StyleSheet.create({
-  h2: { ...type.h1, fontSize: 28, lineHeight: 34, marginBottom: GAP },
-  legend: { ...type.h3, fontSize: 18, lineHeight: 23, color: color.ink, marginBottom: space.sm },
+  h2: { ...type.h1, fontSize: textSize.d2, lineHeight: 34, marginBottom: GAP },
+  legend: { ...type.h3, fontSize: textSize.d4, lineHeight: 23, color: color.ink, marginBottom: space.sm },
   group: { marginBottom: space.md },
   link: { color: color.red, fontFamily: font.semi },
   box: { ...RAISED, padding: space.lg, marginBottom: GAP },
-  car: { flexDirection: 'row', alignItems: 'center', gap: GAP, padding: 12, marginBottom: GAP }, carPic: { width: 112, height: 75, borderRadius: 10, backgroundColor: color.black },
+  car: { flexDirection: 'row', alignItems: 'center', gap: GAP, padding: 12, marginBottom: GAP }, carPic: { width: 112, height: 75, borderRadius: radius.md, backgroundColor: color.black },
   steps: { flexDirection: 'row', gap: 6, marginTop: space.sm },
   step: { flex: 1, height: 24, justifyContent: 'center' },
   stepBar: { height: 5, borderRadius: 3, backgroundColor: COLOR['grey-300'] },
@@ -615,6 +669,6 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.md, alignItems: 'center', paddingVertical: 12 }, hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   pill: { borderWidth: 1.5, borderColor: color.line, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 10, minHeight: 44, justifyContent: 'center' },
   stuck: { borderWidth: 1.5, borderColor: color.ink, borderRadius: radius.md, padding: space.md, marginTop: space.lg, backgroundColor: color.white, gap: space.xs },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white, boxShadow: '0px -4px 16px rgba(0,0,0,0.06)' },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white, boxShadow: lift.up },
   thumb: { width: 56, height: 38, borderRadius: radius.sm }
 });

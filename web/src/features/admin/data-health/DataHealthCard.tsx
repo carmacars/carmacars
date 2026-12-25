@@ -1,10 +1,11 @@
 import './data-health.css';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { door } from '@/server/door';
 import { PhoneOnly } from '@/features/phone/Only';
 import { PhoneWork } from '@/features/phone/Work';
-import { checkedWords, fixedWords, splitChecks, staffLink, type DataHealth } from './model';
+import { carOfItem, checkedWords, fixedWords, splitChecks, staffLink, type DataHealth } from './model';
 
 // Data health on Admin > To do (migration 0441; the owner: "i shouldnt be spotting this myself, u should be telling me this
 // and fixing it urself"). The nightly self-check: one line per problem with its count, opened for the records, each with
@@ -68,12 +69,14 @@ export function DataHealthView({ d, now, staff = false }: { d: DataHealth; now?:
                   <span className="dh__line">{c.line}</span>
                   <span className="dh__more" aria-hidden="true" />
                 </summary>
+                {(c.key === 'car_gaps' || c.key === 'car_value_missing') && <p className="small"><Link prefetch={false} className="link" href={staff ? '/staff/car-gaps' : `/admin/car-gaps${c.key === 'car_value_missing' ? '?show=value' : ''}`} data-testid={`data-health-fill-${c.key}`}>Fill them in on one list</Link></p>}
+                <CarBar rows={c.items.map(carOfItem)} />
                 <ul className="dh__items">
-                  {c.items.map((i, n) => (
+                  <CarItems rows={c.items.map(carOfItem)}>{(i, n) => (
                     <li key={i.id ?? `${c.key}-${n}`} className="dh__item">
                       {i.href ? <Link prefetch={false} className="link" href={i.href}>{i.text}</Link> : <span>{i.text}</span>}
                       {fixOf(c.key, i, n)}
-                    </li>))}
+                    </li>)}</CarItems>
                 </ul>
                 {c.count > c.items.length && <p className="dh__rest small muted">The first {c.items.length} of {c.count}.{c.href && <> <Link prefetch={false} className="link" href={c.href}>See them all</Link></>}</p>}
               </details>

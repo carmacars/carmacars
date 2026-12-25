@@ -20,9 +20,9 @@ export function BookingPeriods({ rows, booking }: { rows: PeriodRow[]; booking: 
     <section className="pt-card adm-card stack" aria-labelledby="periods-h" data-testid="booking-periods">
       <h2 className="d4" id="periods-h">Monthly periods ({rows.length})</h2>
       <p className="small muted">A rental this long is cut into periods.</p>
-      <div className="adm-table-wrap" tabIndex={0} role="region" aria-label="The periods (scrolls sideways)"><table className="adm-table"><caption className="sr-only">Periods</caption>
+      <div className="adm-table-wrap" tabIndex={0} role="region" aria-label="The periods (scrolls sideways)"><table className="adm-table"><caption className="vh">Periods</caption>
         <thead><tr><th scope="col">Period</th><th scope="col">Dates</th><th scope="col">Days</th><th scope="col">Share</th><th scope="col">Agreement</th></tr></thead>
-        <tbody>{rows.map((r) => (
+        <tbody>{/* order: the periods of one rental in turn */ rows.map((r) => (
           <tr key={r.seq} data-testid="period-row">
             <td>{r.seq}</td><td>{when(r.starts_at, false)} to {when(r.ends_at, false)}</td><td>{r.days}</td><td>{money(r.amount_cents)}{r.charge ? <span className="small muted"> ({CHARGE[r.charge]})</span> : null}</td>
             <td>{r.status === 'cancelled' ? 'Cancelled' : r.status === 'upcoming' ? `Sent on ${when(r.sends_on, false)}${r.attempts ? ` (not made: ${r.last_error ?? 'try again'})` : ''}`

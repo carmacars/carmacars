@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { agreementWordingSave } from '@/server/actions/agreements';
@@ -75,7 +76,7 @@ export function AgreementWording({ booking, clauses, now, history, refresh }: { 
         </form>)}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       {history.length > 0 && <details data-testid="wording-history"><summary className="link small">Wording changes ({history.length})</summary>
-        <ul className="small">{history.map((h) => <li key={h.id}>{h.at.slice(0, 16).replace('T', ' ')}, {h.by ?? 'an Admin'}: {list.find((x) => x.code === h.code)?.title ?? h.code} {ACTION[h.action] ?? h.action}. Reason: {h.reason}</li>)}</ul></details>}
+        <ul className="small">{newestFirst(history, 'at').map((h) => <li key={h.id}>{h.at.slice(0, 16).replace('T', ' ')}, {h.by ?? 'an Admin'}: {list.find((x) => x.code === h.code)?.title ?? h.code} {ACTION[h.action] ?? h.action}. Reason: {h.reason}</li>)}</ul></details>}
       <div><button className="btn btn--quiet btn--sm" type="button" onClick={() => { setOpen(false); setCode(null); }}>Close</button></div>
     </div>
   );

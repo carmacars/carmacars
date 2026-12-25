@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useApp } from '@/app-state';
 import { torontoDay } from '@/logic/format';
 import { SEARCH as W } from '@/logic/book/web';
-import { color, shadow, space } from '@/theme';
+import { color, radius, shadow, space } from '@/theme';
 import { Button } from '@/ui/kit';
 import { DateRange, Seg, TimeSelect } from '@/ui/book/parts';
 
@@ -39,5 +39,5 @@ export function DateSearch() {
 }
 
 const s = StyleSheet.create({
-  search: { gap: 14, padding: space.lg, backgroundColor: color.white, borderRadius: 20, ...shadow }
+  search: { gap: 14, padding: space.lg, backgroundColor: color.white, borderRadius: radius.lg, ...shadow }
 });

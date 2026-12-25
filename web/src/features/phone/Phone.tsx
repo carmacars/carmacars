@@ -15,7 +15,7 @@ export interface PhoneRow {
 export interface PhoneSort { label: string; desc?: boolean }
 
 /** A list of things as raised rows, a picture before each. */
-export function PhoneRows({ children }: { rows: PhoneRow[]; sorts?: PhoneSort[]; testId?: string; children?: ReactNode }) { return <>{children}</>; }
+export function PhoneRows({ children }: { rows: PhoneRow[]; sorts?: PhoneSort[]; /** REQ-1356: the car of each row (carRefs of the list), for the car filter */ cars?: Array<string | null> | null; testId?: string; children?: ReactNode }) { return <>{children}</>; }
 /** A card that is not the page's first job: one row with its name, opened with a tap. `rows` are shown in place of the children. */
 export function PhoneFold({ children }: { title: string; hint?: string | null; count?: number | null; icon?: string; urgent?: boolean; open?: boolean; rows?: PhoneRow[]; testId?: string; children?: ReactNode }) { return <>{children}</>; }
 /** The head of one car's page: the car on its stage, its name and the few facts that name it. */

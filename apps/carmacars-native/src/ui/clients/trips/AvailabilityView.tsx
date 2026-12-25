@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import type { CarPic } from '../../../../../../web/src/features/phone/Phone.tsx';
 import type { WorkRow } from '../../../../../../web/src/features/phone/Work.tsx';
@@ -9,6 +9,7 @@ import { rowLook } from '@/ui/screen/place';
 import { PhoneWork } from '../phone/work';
 import { usePortalAct } from '@/api/portal';
 import type { ClientComp } from '../types';
+import { useCarList } from '../common/car-filter';
 import { DateTime, Pick } from './parts';
 import { money } from './pure/format';
 
@@ -22,7 +23,6 @@ export interface AvailCar { id: string; label: string; fleet_number: string | nu
 export interface AvailData { from: string; to: string; cars: AvailCar[] }
 type P = { data: AvailData | null; from: string; to: string; base: '/admin' | '/staff'; canOffer: boolean; error?: string | null; pics?: Record<string, CarPic> };
 
-const AVAIL_CLASSES = ['economy', 'standard', 'premium', 'suv', 'luxury', 'exotic'];
 const fmt = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '');
 const BLOCKING = new Set(['booked', 'on_rent', 'placeholder', 'maintenance', 'blocked', 'out_of_service', 'exit']);
 
@@ -33,7 +33,7 @@ export const AvailabilityView: ClientComp<P> = ({ p, ctx }) => {
   const [data, setData] = useState<AvailData | null>(p.data);
   const [error, setError] = useState<string | null>(p.error ?? null);
   const [pending, setPending] = useState(false);
-  const [f, setF] = useState({ af: from, at: to, ac: sp.get('ac') ?? '', as: sp.get('as') ?? '', ap: sp.get('ap') ?? '' });
+  const [f, setF] = useState({ af: from, at: to, as: sp.get('as') ?? '', ap: sp.get('ap') ?? '' });
   const [onlyFree, setOnlyFree] = useState(sp.get('free') === '1');
   const [sift, setSift] = useState(false);
   const go = async (next: typeof f) => {
@@ -44,8 +44,13 @@ export const AvailabilityView: ClientComp<P> = ({ p, ctx }) => {
     setPending(false);
     if (r.ok) { setData(r.data); setError(null); } else { setData(null); setError(r.message); }
   };
-  const cars = (data?.cars ?? []).filter((c) => !onlyFree || c.available);
-  const free = (data?.cars ?? []).filter((c) => c.available).length;
+  const { bar, rows: list } = useCarList(useMemo(() => (data?.cars ?? []).map((car) => ({ vehicle_id: car.id, car })), [data])); // REQ-1356
+  const [all, setAll] = useState(false);
+  const kept = list.map((r) => r.car);
+  const match = kept.filter((c) => !onlyFree || c.available);
+  // as the website: a few cars first, so the calendar under the list is near
+  const cars = all ? match : match.slice(0, 6);
+  const free = kept.filter((c) => c.available).length;
   const klass = (c: string | null) => (c === 'suv' ? 'SUV' : c ? c.charAt(0).toUpperCase() + c.slice(1) : null);
   // REQ-1323: the cars as rows with their pictures; what holds a car in one line under it, its one action a quiet button.
   const rows: WorkRow[] = cars.map((c) => {
@@ -57,9 +62,9 @@ export const AvailabilityView: ClientComp<P> = ({ p, ctx }) => {
       act: canOffer && c.available ? <Button {...rowLook('row', false)} label="Offer these dates" testID="av-offer"
         onPress={() => ctx.open(`${base}/offers/new?car=${c.id}&from=${encodeURIComponent(f.af)}&to=${encodeURIComponent(f.at)}`)} /> : undefined };
   });
-  const chosen = [f.ac, f.as, f.ap].filter(Boolean).length;
+  const chosen = [f.as, f.ap].filter(Boolean).length;
   return (
-    <FoldCard testID="availability" icon="key" title="Which cars are free" sub={data ? `${free} of ${data.cars.length} for these dates` : 'Pick the pickup and the return'} start={!!(sp.get('af') || sp.get('at'))}>
+    <FoldCard testID="availability" icon="key" title="Which cars are free" sub={data ? `${free} of ${kept.length} for these dates` : 'Pick the pickup and the return'} start={!!(sp.get('af') || sp.get('at'))}>
       <DateTime label="Pickup" value={f.af} onChange={(v) => void go({ ...f, af: v })} testID="av-from" />
       <DateTime label="Return" value={f.at} min={f.af} onChange={(v) => void go({ ...f, at: v })} testID="av-to" />
       <Wrap>
@@ -67,16 +72,16 @@ export const AvailabilityView: ClientComp<P> = ({ p, ctx }) => {
         <Chip label={chosen ? `Filters (${chosen})` : 'Filters'} on={sift || chosen > 0} onPress={() => setSift(!sift)} testID="av-sift" />
       </Wrap>
       {sift ? <View style={{ marginTop: space.md }}>
-        <Pick label="Class" value={f.ac} onChange={(v) => void go({ ...f, ac: v })} testID="av-class"
-          options={[['', 'Every class'], ...AVAIL_CLASSES.map((c) => [c, klass(c)] as [string, string])]} />
         <Pick label="Seats at least" value={f.as} onChange={(v) => void go({ ...f, as: v })} testID="av-seats" options={[['', 'Any'], ...[4, 5, 7, 8].map((n) => [String(n), String(n)] as [string, string])]} />
         <Pick label="Price a day up to" value={f.ap} onChange={(v) => void go({ ...f, ap: v })} testID="av-price" options={[['', 'Any'], ...[60, 80, 100, 150, 200, 300].map((n) => [String(n * 100), money(n * 100)] as [string, string])]} />
       </View> : null}
       {f.at && f.af && f.at <= f.af ? <Notice tone="warn">The return must be after the pickup.</Notice> : null}
       {error ? <Notice tone="bad">{error}</Notice> : null}
-      <Text accessibilityLiveRegion="polite" style={[type.small, { marginVertical: space.sm }]}>{pending ? 'Checking the fleet...' : data ? `${free} of ${data.cars.length} cars available for these dates.` : ''}</Text>
+      <Text accessibilityLiveRegion="polite" style={[type.small, { marginVertical: space.sm }]}>{pending ? 'Checking the fleet...' : data ? `${free} of ${kept.length} cars available for these dates.` : ''}</Text>
+      {bar}
       <View accessibilityState={{ busy: pending }}>
         <PhoneWork ctx={ctx} p={{ rows, empty: data ? { icon: 'car', title: 'No car matches. Change the dates or the filters.' } : null }} kids={null} />
+        {match.length > 6 ? <Button label={all ? 'Show fewer cars' : `Show all ${match.length} cars`} variant="outline" testID="av-all" onPress={() => setAll(!all)} /> : null}
       </View>
     </FoldCard>
   );

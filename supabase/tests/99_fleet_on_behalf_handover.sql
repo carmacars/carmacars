@@ -129,3 +129,51 @@ select test.eq('Admin reads it on the car', jsonb_array_length(public.door(test.
 select test.eq('the owner reads it on their car', jsonb_array_length(public.server_owner_handoffs(test.id('fb_o'), test.id('vehicle:FBB'))), 1);
 select test.throws('customer service does not record one', format($$select public.door(%L, 'aal2', 'ops_do', 'owner_handoff_save', %L)$$, test.id('fb_cs'),
   jsonb_build_object('vehicle', test.id('vehicle:FBB'), 'kind', 'pickup_from_owner', 'photos', '[]'::jsonb)), 'An Admin, Fleet or field staff');
+
+-- ================================================================ REQ-953 (7591): the Unsorted tray of the Camera tab, by role
+create function test.fb_tray(p_user text, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$
+  select public.door(test.id(p_user), 'aal2', p_call, p_name, p) $$;
+create function test.fb_shot(p_user text, p_key text, p_angle text default null) returns jsonb language sql as $$
+  select test.fb_tray(p_user, 'ops_do', 'field_tray_add', jsonb_build_object('key', test.id(p_key), 'path', 'field-tray/' || gen_random_uuid() || '.jpg', 'angle', p_angle)) $$;
+create function test.fb_put(p_user text, p_photo uuid, p_booking text, p_kind text, p_path text default null) returns jsonb language sql as $$
+  select test.fb_tray(p_user, 'ops_do', 'field_tray_assign', jsonb_build_object('id', p_photo, 'booking', (select booking_number from bookings where id = test.b(p_booking)), 'kind', p_kind,
+    'path', coalesce(p_path, 'bookings/' || test.b(p_booking) || '/one-screen/' || gen_random_uuid() || '.jpg'))) $$;
+select test.fb_shot('fb_field', 'fb_shot1', 'front');
+select test.eq('tray: the same shot sent twice is kept once', test.fb_shot('fb_field', 'fb_shot1', 'front') ->> 'duplicate', 'true');
+select test.fb_shot('fb_field', 'fb_shot2');
+select test.eq('tray: another field person, Fleet and an Admin see it', (select string_agg(test.fb_tray(u, 'ops_read', 'field_tray') ->> 'total', ',') from unnest(array['fb_field2', 'fb_fleet', 'fb_admin']) u), '2,2,2');
+select test.throws('tray: a renter cannot read it', $$select test.fb_tray('fb_r', 'ops_read', 'field_tray')$$, 'Only field staff');
+select test.throws('tray: an owner cannot read it', $$select test.fb_tray('fb_o', 'ops_read', 'field_tray')$$, 'Only field staff');
+select test.throws('tray: customer service cannot read it', $$select test.fb_tray('fb_cs', 'ops_read', 'field_tray')$$, 'Only field staff');
+select test.throws('tray: a renter cannot add to it', $$select test.fb_shot('fb_r', 'fb_shot3')$$, 'Only field staff');
+select test.throws('tray: a renter cannot ask what waits for a booking', $$select test.fb_tray('fb_r', 'ops_read', 'field_tray_waiting', jsonb_build_object('booking', test.b('fbA'), 'kind', 'pickup'))$$, 'Only field staff');
+select test.throws('tray: a file outside the tray is refused', $$select test.fb_tray('fb_field', 'ops_do', 'field_tray_add', jsonb_build_object('key', gen_random_uuid(), 'path', 'bookings/x.jpg'))$$, 'check');
+create temp table fb_t as select k.key, t.id from field_tray_photos t join (values ('one', test.id('fb_shot1')), ('two', test.id('fb_shot2'))) k(key, ck) on k.ck = t.client_key;
+select test.throws('tray: a renter cannot assign', $$select test.fb_put('fb_r', (select id from fb_t where key = 'one'), 'fbA', 'return')$$, 'Only field staff');
+select test.throws('tray: a file of another booking is refused', $$select test.fb_put('fb_field2', (select id from fb_t where key = 'one'), 'fbA', 'return', 'bookings/' || test.b('fbB') || '/one-screen/' || gen_random_uuid() || '.jpg')$$, 'check');
+select test.eq('tray: put on a check-out already recorded, it joins that report', test.fb_put('fb_field2', (select id from fb_t where key = 'one'), 'fbA', 'return') ->> 'on_report', 'true');
+select test.eq('tray: with its angle, as taken by the person who took it',
+  (select p.angle || ':' || (p.uploaded_by = test.id('fb_field')) from field_tray_photos t join condition_report_photos p on p.storage_path = t.assigned_path where t.id = (select id from fb_t where key = 'one')), 'front:true');
+select test.throws('tray: an assigned photo is out of reach', $$select test.fb_put('fb_field', (select id from fb_t where key = 'one'), 'fbB', 'return')$$, 'not in the unsorted photos');
+select test.throws('tray: and its address too', $$select test.fb_tray('fb_field', 'ops_read', 'field_tray_gate', jsonb_build_object('id', (select id from fb_t where key = 'one'), 'booking', (select booking_number from bookings where id = test.b('fbA')), 'kind', 'return'))$$, 'not in the unsorted photos');
+-- a check-in not done yet: the photo waits for it and joins it when it is recorded
+select test.rq_new('fbC', 'fb_r', 'FBA', test.fb_local(interval '70 days'), test.fb_local(interval '72 days'));
+select test.op_confirm('fbC', 'fb_r');
+select test.eq('tray: put on a check-in to come, it waits', test.fb_put('fb_fleet', (select id from fb_t where key = 'two'), 'fbC', 'pickup') ->> 'on_report', 'false');
+select test.eq('tray: the check-in screen opens with it', jsonb_array_length(test.fb_tray('fb_field', 'ops_read', 'field_tray_waiting', jsonb_build_object('booking', test.b('fbC'), 'kind', 'pickup'))), 1);
+select test.op_handover('fbC', 'fb_admin', test.fb_local(interval '70 days'), 20800);
+select test.eq('tray: recorded another way, the photo joins the report once', (select count(*) from field_tray_photos t join condition_report_photos p on p.storage_path = t.assigned_path
+  join condition_reports c on c.id = p.condition_report_id where t.id = (select id from fb_t where key = 'two') and c.booking_id = test.b('fbC') and c.kind = 'pickup' and t.attached_at is not null), 1::bigint);
+select test.eq('tray: nobody signed in reads the table itself', has_table_privilege('authenticated', 'field_tray_photos', 'select') or has_table_privilege('anon', 'field_tray_photos', 'select'), false);
+
+-- REQ-955 (7591): the guided steps are the Admin's to change, and only a list the screen can show is kept
+create function test.fb_steps(p_user text, p jsonb) returns jsonb language sql as $$
+  select public.door(test.id(p_user), 'aal2', 'admin_save', 'program_settings', jsonb_build_object('key', 'current', 'values', jsonb_build_object('guided_photo_steps', p))) $$;
+select test.fb_steps('fb_admin', '[{"key":"front","label":"Front","how":"Stand back","outline":"front"},{"key":"step_aa","label":"Keys","how":"","outline":""}]');
+select test.eq('guided steps: the Admin''s list is what the renter gets', (select public.server_guided_steps() -> 1 ->> 'label'), 'Keys');
+select test.throws('guided steps: Fleet cannot change them', $$select test.fb_steps('fb_fleet', null)$$, 'Admin');
+select test.throws('guided steps: field staff cannot', $$select test.fb_steps('fb_field', null)$$, 'Admin');
+select test.throws('guided steps: a renter cannot', $$select test.fb_steps('fb_r', null)$$, 'Admin');
+select test.throws('guided steps: the same step twice is refused', $$select test.fb_steps('fb_admin', '[{"key":"front","label":"A"},{"key":"front","label":"B"}]')$$, 'program_settings_guided_steps_check');
+select test.fb_steps('fb_admin', null);
+select test.ok('guided steps: emptied, the standard list', public.server_guided_steps() is null);

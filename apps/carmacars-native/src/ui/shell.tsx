@@ -15,7 +15,7 @@ export function PreviewBar() {
   const { preview, endPreview, unlock } = useApp();
   const insets = useSafeAreaInsets();
   const rail = useRail();
-  if (!preview) return null;
+  if (!preview || preview.kind === 'kiosk') return null;
   const locked = preview.kind === 'public' && !!preview.locked;
   return (
     <View pointerEvents="box-none" style={[s.pvWrap, { bottom: insets.bottom + (rail ? space.sm : 58) }]}>
@@ -83,7 +83,7 @@ const FAKE_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
  * a request to book. The check itself is the site's own page (/app-check) in a small sheet, usually invisible and done
  * in a second; its token goes with the request and the server verifies it exactly as it does for the website.
  */
-export function useBotCheck(): { ask: () => Promise<string | null>; sheet: ReactNode } {
+export function useBotCheck(): { ask: () => Promise<string | null>; sheet: ReactNode; open: boolean } {
   const { config } = useApp();
   const [open, setOpen] = useState(false);
   const done = useRef<((t: string | null) => void) | null>(null);
@@ -109,14 +109,14 @@ export function useBotCheck(): { ask: () => Promise<string | null>; sheet: React
       </View>
     </Modal>
   );
-  return { ask, sheet };
+  return { ask, sheet, open };
 }
 export const BOT_CHECK_FAILED = 'The security check did not finish. Check your connection and try again.';
 
 const s = StyleSheet.create({
   pvWrap: { position: 'absolute', left: space.md, right: space.md, alignItems: 'center', zIndex: 90 },
   pv: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: 520, alignSelf: 'stretch', backgroundColor: color.black, borderRadius: 14,
-    paddingVertical: 8, paddingLeft: space.md, paddingRight: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
+    paddingVertical: 8, paddingLeft: space.md, paddingRight: 6, shadowColor: color.black, shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
   pvDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.red },
   pvT: { color: color.white, fontFamily: font.semi, fontSize: 14 },
   pvSub: { color: '#A1A1A6', fontFamily: font.text, fontSize: 12 },

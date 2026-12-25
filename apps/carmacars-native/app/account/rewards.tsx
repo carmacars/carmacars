@@ -5,7 +5,7 @@ import { useApp, useAct, useLoad } from '@/app-state';
 import { discountRows, ladderView, pointsWorth, redeemSteps, tierRank, type GameState, type RewardsState, type SavedDiscount, type TierPerk } from '@/logic/account/shared';
 import { cents, dateOnly, day, num } from '@/logic/account/words';
 import { getFlag, openSite, setFlag } from '@/native';
-import { color, font, motion, radius, space, type } from '@/theme';
+import { color, font, motion, radius, space, textSize, type } from '@/theme';
 import { Busy, Button, Chip, Failed, Field, Glow, Screen, Small, useReducedMotion, Wrap } from '@/ui/kit';
 import { FoldCard, IconTile, ItemRow, Pill, SectionHead } from '@/ui/look';
 import { ListGroup, ListRow } from '@/ui/list';
@@ -13,6 +13,7 @@ import { CopyButton, Moment, Say, Section } from '@/ui/account/parts';
 import { BirthdayForm } from '@/ui/account/birthday';
 import { Icon, type IconName } from '@/ui/icons';
 import { RewardsGameClient } from '@/ui/clients/smisc/RewardsGameClient';
+import { SortedList } from '@/ui/sorted-list';
 
 // CarmaCars Rewards (/account/rewards, web app/account/rewards/page.tsx): the tier with its progress and perks, the
 // points and what they are worth, today's game, the saved discounts, points to a code, ways to earn, the tiers, the
@@ -25,10 +26,10 @@ const HOW: Record<TierPerk['code'], (hours: number) => string> = {
 };
 
 /** Quiet words on the black card. */
-const SOFT = '#B8B8BD';
+const SOFT = color.onDarkSoft;
 const st = StyleSheet.create({
-  card: { backgroundColor: color.black, borderRadius: 20, overflow: 'hidden', padding: 18, marginBottom: space.md },
-  points: { fontFamily: font.displayHeavy, fontSize: 44, lineHeight: 50, letterSpacing: -1, color: color.white, fontVariant: ['tabular-nums'] },
+  card: { backgroundColor: color.black, borderRadius: radius.lg, overflow: 'hidden', padding: 18, marginBottom: space.md },
+  points: { fontFamily: font.displayHeavy, fontSize: textSize.huge, lineHeight: 50, letterSpacing: -1, color: color.white, fontVariant: ['tabular-nums'] },
   earn: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingHorizontal: space.md, paddingVertical: 8 }
 });
 
@@ -63,7 +64,7 @@ export default function Rewards() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.md }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={type.eyebrow}>Your tier</Text>
-            <Text accessibilityRole="header" style={[type.h1, { color: color.white, fontSize: 30, lineHeight: 36 }]}>{lv?.current?.name ?? 'Member'}</Text>
+            <Text accessibilityRole="header" style={[type.h1, { color: color.white, fontSize: textSize.big, lineHeight: 36 }]}>{lv?.current?.name ?? 'Member'}</Text>
           </View>
           <Icon name="gift" size={28} tint={color.white} />
         </View>
@@ -170,11 +171,11 @@ export default function Rewards() {
         </FoldCard>) : null}
 
       <FoldCard icon="clock" title="History" testID="rewards-history" sub={w.ledger.length ? null : 'Nothing yet. Your first rental earns points when it closes.'}>
-        {w.ledger.map((x, i) => (
+        <SortedList list="renter-points" rows={w.ledger}>{(x, i) => (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: color.line }}>
             <View style={{ flex: 1, minWidth: 0 }}><Text style={[type.body, { color: color.ink, lineHeight: 21 }]}>{x.reason}{x.reversed ? ' (reversed)' : ''}</Text><Small>{day(x.at)}</Small></View>
-            <Text style={[type.h3, { fontSize: 17, color: x.points > 0 ? color.okStrong : color.ink }]}>{x.points > 0 ? '+' : ''}{num(x.points)}</Text>
-          </View>))}
+            <Text style={[type.h3, { fontSize: textSize.lead, color: x.points > 0 ? color.okStrong : color.ink }]}>{x.points > 0 ? '+' : ''}{num(x.points)}</Text>
+          </View>)}</SortedList>
       </FoldCard>
     </Screen>
   );
@@ -192,7 +193,7 @@ function Earn({ list }: { list: RewardsState['actions'] }) {
         <Pressable key={x.code} accessibilityRole="button" accessibilityState={{ expanded: at === x.code }} onPress={() => setAt(at === x.code ? null : x.code)} style={({ pressed }) => [st.earn, pressed && { backgroundColor: color.field }]}>
           <IconTile icon={EARN_ICON.find(([re]) => re.test(x.label))?.[1] ?? 'gift'} size={32} />
           <View style={{ flex: 1, minWidth: 0 }}><Text style={[type.body, { color: color.ink, lineHeight: 21 }]}>{x.label}</Text><Small>{x.limit}{at === x.code && x.detail ? `. ${x.detail}` : ''}</Small></View>
-          <View style={{ alignItems: 'flex-end' }}><Text style={[type.h3, { fontSize: 17, lineHeight: 22 }]}>{num(x.points)}</Text><Small>{x.code === 'rental' ? `point${x.points === 1 ? '' : 's'} a dollar` : 'points'}</Small></View>
+          <View style={{ alignItems: 'flex-end' }}><Text style={[type.h3, { fontSize: textSize.lead, lineHeight: 22 }]}>{num(x.points)}</Text><Small>{x.code === 'rental' ? `point${x.points === 1 ? '' : 's'} a dollar` : 'points'}</Small></View>
         </Pressable>)),
       ...(list.length > 5 ? [<ListRow key="all" label={all ? 'Show fewer' : `Show all ${list.length}`} onPress={() => setAll(!all)} testID="rewards-earn-all" />] : [])]}</ListGroup>
   );
@@ -208,7 +209,7 @@ function Progress({ value, label, complete }: { value: number; label: string; co
   return (
     <View style={{ marginTop: space.md }} testID="rewards-tier-progress">
       <View accessibilityRole="progressbar" accessibilityLabel="Progress to the next tier" accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100), text: label }}
-        style={{ height: 8, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' }}>
+        style={{ height: 8, borderRadius: radius.pill, backgroundColor: color.glass, overflow: 'hidden' }}>
         <Animated.View style={{ height: '100%', borderRadius: radius.pill, backgroundColor: complete ? color.ok : color.red, width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
       </View>
       <Small style={{ marginTop: space.sm, color: SOFT }}>{label}</Small>

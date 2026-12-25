@@ -6,6 +6,7 @@ import { when } from '@/logic/format';
 import { type } from '@/theme';
 import { Busy, Button, Card, Empty, Failed, Field, Notice, P, Screen, Small } from '@/ui/kit';
 import { WalletPasses } from '@/ui/wallet-passes';
+import { newestFirst } from '../../../web/src/lib/sort.ts';
 
 // REQ-1180: Trackers, for people who use CarmaCars trackers without renting a car (and anyone who has one). Each tracker with
 // its live status and battery, the Rewards points it earns, and adding one with its serial number and the last 6 digits of
@@ -38,8 +39,8 @@ export default function Trackers() {
               </View>
             </Card>
           )) : <Empty title="No trackers yet" body="Add the tracker from your box below." />}
-          {d.alerts.length ? <Card><Text style={type.h3}>Alerts</Text>{d.alerts.map((a) => <View key={a.device + a.at} style={{ gap: 2 }}><P>{a.title}</P><Small>{[when(a.at, false), a.detail].filter(Boolean).join(' · ')}</Small></View>)}</Card> : null}
-          {d.trips.length ? <Card><Text style={type.h3}>Recent trips</Text>{d.trips.map((t) => <View key={t.device + t.started_at} style={{ gap: 2 }}><P>{t.device}: {t.km} km</P><Small>{[when(t.started_at, false), t.max_speed_kmh ? `top speed ${t.max_speed_kmh} km/h` : null].filter(Boolean).join(' · ')}</Small></View>)}</Card> : null}
+          {d.alerts.length ? <Card><Text style={type.h3}>Alerts</Text>{newestFirst(d.alerts, 'at').map((a) => <View key={a.device + a.at} style={{ gap: 2 }}><P>{a.title}</P><Small>{[when(a.at, false), a.detail].filter(Boolean).join(' · ')}</Small></View>)}</Card> : null}
+          {d.trips.length ? <Card><Text style={type.h3}>Recent trips</Text>{newestFirst(d.trips, 'started_at').map((t) => <View key={t.device + t.started_at} style={{ gap: 2 }}><P>{t.device}: {t.km} km</P><Small>{[when(t.started_at, false), t.max_speed_kmh ? `top speed ${t.max_speed_kmh} km/h` : null].filter(Boolean).join(' · ')}</Small></View>)}</Card> : null}
           {d.customer ? <WalletPasses /> : null}
         </>
       )}

@@ -193,7 +193,10 @@ for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]
   const rel = path.relative(APP, f); const src = readFileSync(f, 'utf8');
   const rn = [...src.matchAll(/^import \{([^}]*)\} from 'react-native';/gm)].map((m) => m[1]).join(',');
   ok(rel === 'src/ui/modal.tsx' || !/(^|[\s,])Modal\b/.test(rn), `${rel} takes Modal from react-native: use @/ui/modal`);
+  if (rel === 'src/ui/modal.tsx') ok(/supportedOrientations=\{TURNS\}/.test(src) && /TURNS[^\n]*'landscape'/.test(src), 'src/ui/modal.tsx: every dialog turns with the phone (upright only is what React Native does by itself, and it froze a booking page)');
+  ok(!/flexBasis: [^,}\n]*%'/.test(src), `${rel}: flexBasis in % stays as it was when the row gets another width (an opened iPhone Duo): use width in %`);
   ok(!/width: `\$\{ ?100 \/ \w+ ?\}%/.test(src), `${rel}: a column of 100 / n % can be a hair wider than its row and wrap (a calendar's Saturday did): use WEEKDAY or 99.9 / n`);
+  ok(!/renderScrollComponent[:=][^\n]*=> ?<\w+[^>]*[^/]>/.test(src), `${rel}: renderScrollComponent must return one self-closing component that takes the rows and the ref (GlideScroll in screen/pull-actions.tsx): a list hands them to that element, and with a wrapper there it does not scroll`);
   ok(!/SafeAreaView[^']*from 'react-native-safe-area-context'/.test(src), `${rel} takes SafeAreaView from the library: use @/ui/safe`);
   ok(['src/ui/layout.tsx', 'src/ui/loader.tsx'].includes(rel) || !/\{[^}]*\bwidth\b[^}]*\} = useWindowDimensions\(|useWindowDimensions\(\)\.width|Dimensions\.get\('window'\)\.width/.test(src), `${rel} reads the window's width from react-native: use useWindow of @/ui/layout`);
 }

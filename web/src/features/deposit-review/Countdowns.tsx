@@ -12,7 +12,7 @@ const tone = (l: Level) => (l === 'red' ? 'adm-flag adm-flag--red' : l === 'ambe
 function Cell({ at, level, testId, now, children }: { at: string | null; level: Level; testId: string; now: number; children?: ReactNode }) {
   if (!at) return <span className="muted small">none</span>;
   // blocks: in the app the parts of a cell ran into one line ("11:59 p.m.Deposit review")
-  return <div className="stack-xs"><div><span className={tone(level)} data-testid={testId} data-level={level ?? ''}>{timeLeft(at, now)}</span></div><div className="xs muted">{t(at)}</div>{children ? <div>{children}</div> : null}</div>;
+  return <div className="cd-cell"><div><span className={tone(level)} data-testid={testId} data-level={level ?? ''}>{timeLeft(at, now)}</span></div><div className="xs muted">{t(at)}</div>{children ? <div>{children}</div> : null}</div>;
 }
 
 export function CountdownTable({ c, base, bookingBase, compact = false }: { c: Data; base?: string; bookingBase: string; compact?: boolean }) {
@@ -21,7 +21,7 @@ export function CountdownTable({ c, base, bookingBase, compact = false }: { c: D
   return (
     <div className="stack" data-testid="finance-countdowns">
       {base && <p className="row small" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>Sort: {SORTS.map(([k, l]) => <Link key={k} prefetch={false} scroll={false} className={k === c.sort ? 'link adm-b' : 'link'} href={`${base}${base.includes('?') ? '&' : '?'}sort=${k}`} aria-current={k === c.sort ? 'true' : undefined}>{l}</Link>)}</p>}
-      <Table<Countdown & Record<string, unknown>> testId="countdowns" rows={rows as Array<Countdown & Record<string, unknown>>} rowKey={(r) => r.booking_id}
+      <Table<Countdown & Record<string, unknown>> order="the least time left first" testId="countdowns" rows={rows as Array<Countdown & Record<string, unknown>>} rowKey={(r) => r.booking_id}
         empty="No hold, deposit return or plan payment is coming up." cols={[
           { key: 'booking_number', label: 'Booking', render: (r) => <><Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(r.booking_number)}?tab=money`}>{r.booking_number}</Link><br /><span className="xs muted">{r.plate ?? ''} {r.renter ?? ''}</span></> },
           { key: 'hold', label: 'Deposit hold expires', render: (r) => <Cell at={r.hold_expires_at} level={r.hold_level} testId={`cd-hold-${r.booking_number}`} now={now}>

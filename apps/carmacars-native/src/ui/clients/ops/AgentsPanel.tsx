@@ -1,11 +1,12 @@
 // Mirrors web/src/features/agents/AgentsPanel.tsx (AgentsPanel).
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Appear, Badge, Button, Card, Check, Field, H3, Notice, Row, Small, Wrap } from '@/ui/kit';
+import * as Clipboard from 'expo-clipboard';
+import { Appear, Badge, Button, Card, Check, Chip, Field, H3, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
-import { SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, canUndo, type AgentContact, type AgentItem, type AgentOverview, type AgentRole } from './_web';
-import { Bold, Disc, Pick, useOps, when } from './_kit';
+import { DESK_ORDER, SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, bookingRefs, canUndo, deskCounts, type AgentContact, type AgentItem, type AgentOverview, type AgentRole } from './_web';
+import { Bold, Disc, Lnk, Pick, useOps, when } from './_kit';
 
 // REQ-781 (6150): one panel for Admin, Agents and the staff page. Staff: ask an agent, see their own requests, cancel a waiting one.
 // Admin: every request with what the agent did, retry, undo, and the setup of each agent.
@@ -18,29 +19,28 @@ function Status({ s }: { s: Say }) {
   return <Text accessibilityRole="alert" style={[type.small, { color: s.kind === 'error' ? color.red : color.muted, marginTop: space.xs }]}>{s.text}</Text>;
 }
 
+/** REQ-1174: one box, in your own words; the agent of the role the words name takes it (or choose one). */
 function Ask({ roles, onDone }: { roles: AgentRole[]; onDone: () => void }) {
   const { agent } = useOps();
   const on = roles.filter((r) => r.enabled);
-  const [role, setRole] = useState(on[0]?.role ?? '');
-  const [title, setTitle] = useState('');
-  const [detail, setDetail] = useState('');
+  const [role, setRole] = useState('');
+  const [text, setText] = useState('');
   const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
-  if (!on.length) return <Small>No agent is switched on yet. An Admin switches them on in Admin, Agents.</Small>;
+  if (!on.length) return <Small>No agent is switched on yet. An Admin switches them on in Admin, Agent desk.</Small>;
   const send = async () => {
     setSay({ kind: 'busy', text: 'Sending...' });
-    const r = await agent({ action: 'ask', role, title, detail });
+    const r = await agent({ action: 'tell', text, role });
     if (!r.ok) return setSay({ kind: 'error', text: r.message ?? 'Could not send.' });
-    setTitle(''); setDetail('');
-    setSay({ kind: 'ok', text: `Sent as ${r.number}. You get a notice when the agent answers.` });
+    setText('');
+    setSay({ kind: 'ok', text: `Sent as ${r.number}. It shows on the desk below.` });
     onDone();
   };
-  const short = title.trim().length < 3;
+  const short = text.trim().length < 3;
   return (
     <View testID="ag-ask">
-      <Pick label="Which agent" value={role} options={on.map((r) => [r.role, r.label] as [string, string])} onChange={setRole} testID="ag-role" />
-      <Field label="What should it do" value={title} maxLength={200} onChangeText={setTitle} placeholder="Find the booking for the renter who called about a late return" />
-      <Field label="Details (booking number, name, what you already tried)" value={detail} maxLength={3000} multiline onChangeText={setDetail} />
-      <Button label="Send to the agent" busy={say.kind === 'busy'} disabled={short} hint={short ? 'Say what the agent should do first' : 'Send to the agent'} onPress={() => void send()} testID="ag-send" />
+      <Field label="What should the agent do" value={text} maxLength={4000} multiline onChangeText={setText} placeholder="Enter this booking: Ali Khan, Corolla, 3 days from Friday, paid by e-Transfer" />
+      <Pick label="Agent" value={role} options={[['', 'Pick for me'], ...on.map((r) => [r.role, r.label] as [string, string])]} onChange={setRole} testID="ag-role" />
+      <Button label="Send" busy={say.kind === 'busy'} disabled={short} hint={short ? 'Say what the agent should do first' : 'Send to the agent'} onPress={() => void send()} testID="ag-send" />
       <Status s={say} />
     </View>
   );
@@ -75,7 +75,7 @@ function Setup({ role, admins, onDone }: { role: AgentRole; admins: AgentOvervie
   );
 }
 
-function Item({ it, admin, onDone }: { it: AgentItem; admin: boolean; onDone: () => void }) {
+function Item({ it, admin, onDone, open }: { it: AgentItem; admin: boolean; onDone: () => void; open: (h: string) => void }) {
   const { agent } = useOps();
   const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
   const act = async (action: 'cancel' | 'retry' | 'undo') => {
@@ -91,6 +91,7 @@ function Item({ it, admin, onDone }: { it: AgentItem; admin: boolean; onDone: ()
       <Row style={{ flexWrap: 'wrap' }}><Text style={[type.body, { color: color.ink }]}><Bold>{it.number}</Bold></Text><Badge label={STATUS_LABEL[it.status]} tone={TONE[STATUS_TONE[it.status]] ?? 'muted'} /></Row>
       <Text style={type.body}>{it.title}</Text>
       <Small>{SOURCE_LABEL[it.source]} · {it.role} · {when(it.created_at)}{it.asked_by ? ` · ${it.asked_by}` : ''}</Small>
+      {bookingRefs(it).length ? <Wrap>{bookingRefs(it).map((n) => <Lnk key={n} label={n} onPress={() => open(`/admin/search?q=${n}`)} />)}</Wrap> : null}
       {it.outcome ? <Text style={type.body}>{it.outcome}</Text> : null}
       {it.task_id ? <Small>A To do was opened for a person.</Small> : null}
       {admin && it.actions.length ? (
@@ -140,6 +141,52 @@ function Chat({ role, items, onDone }: { role: AgentRole; items: AgentItem[]; on
   );
 }
 
+/** REQ-856 (6341): every agent account and key in one step; the keys are never drawn, only copied, once. */
+function SetupAll({ onDone }: { onDone: () => void }) {
+  const { agent } = useOps();
+  const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
+  const [lines, setLines] = useState<string[]>([]);
+  const make = async () => {
+    setSay({ kind: 'busy', text: 'Making the accounts and keys...' });
+    const r = await agent<{ ok: boolean; message?: string; lines?: string[] }>({ action: 'setup' });
+    if (!r.ok) return setSay({ kind: 'error', text: r.message ?? 'Could not set the agents up.' });
+    setLines(r.lines ?? []);
+    setSay({ kind: 'ok', text: 'Done. Copy the keys now: they are shown once.' });
+    onDone();
+  };
+  const copy = async () => {
+    const ok = await Clipboard.setStringAsync(`${lines.join('\n')}\n`).catch(() => false);
+    if (!ok) return setSay({ kind: 'error', text: 'The keys could not be copied. Try again.' });
+    setLines([]); setSay({ kind: 'ok', text: 'Copied. The keys are no longer shown.' });
+  };
+  return (
+    <Disc title="Set up all agents" testID="ag-setup-all">
+      <Small>Makes an account and a working key for every agent. Old agent keys stop working.</Small>
+      <Wrap>
+        <Button label="Set up all agents" variant="outline" busy={say.kind === 'busy'} hint="Make the agent accounts and keys" onPress={() => void make()} />
+        {lines.length ? <Button label="Copy the keys" hint="Copy the keys, once" onPress={() => void copy()} testID="ag-copy-keys" /> : null}
+      </Wrap>
+      <Status s={say} />
+    </Disc>
+  );
+}
+
+/** REQ-1174: the desk: every request in its state, what needs a person first. */
+function Desk({ data, onDone, open }: { data: AgentOverview; onDone: () => void; open: (h: string) => void }) {
+  const counts = deskCounts(data.items);
+  const [only, setOnly] = useState<AgentItem['status'] | ''>('');
+  const shown = only ? data.items.filter((it) => it.status === only) : data.items;
+  return (
+    <Card testID="ag-items"><H3>{data.admin ? 'Agent desk' : 'Your requests'}</H3>
+      <Wrap>
+        <Chip label={`All ${data.items.length}`} on={only === ''} onPress={() => setOnly('')} testID="ag-show-all" />
+        {DESK_ORDER.filter((st) => counts[st] > 0 || only === st).map((st) => <Chip key={st} label={`${STATUS_LABEL[st]} ${counts[st]}`} on={only === st} onPress={() => setOnly(st)} testID={`ag-show-${st}`} />)}
+      </Wrap>
+      {shown.length ? shown.map((it) => <Item key={it.id} it={it} admin={data.admin} onDone={onDone} open={open} />) : <Small>Nothing here.</Small>}
+    </Card>
+  );
+}
+
 // REQ-1218 (7294): the owners the agents report to on WhatsApp and take requests from.
 function Contacts({ contacts, onDone }: { contacts: AgentContact[]; onDone: () => void }) {
   const { agent } = useOps();
@@ -173,9 +220,10 @@ export const AgentsPanel: ClientComp<{ data: AgentOverview }> = ({ p, ctx }) => 
   const refresh = () => ctx.reload();
   return (
     <View testID="agents" style={{ gap: space.lg }}>
-      <Card><H3>Ask an agent</H3><Ask roles={data.roles} onDone={refresh} /></Card>
+      <Card><H3>Tell an agent</H3><Ask roles={data.roles} onDone={refresh} /></Card>
       {data.admin ? (
         <Card testID="ag-roles"><H3>The agents</H3>
+          <SetupAll onDone={refresh} />
           {data.roles.map((r) => (
             <View key={r.role} style={{ paddingVertical: space.md, borderTopWidth: 1, borderTopColor: color.line, gap: space.xs }}>
               <Row><Text style={type.body}><Bold>{r.label}</Bold></Text><Badge label={r.enabled ? 'On' : 'Off'} tone={r.enabled ? 'ok' : 'muted'} /></Row>
@@ -188,9 +236,7 @@ export const AgentsPanel: ClientComp<{ data: AgentOverview }> = ({ p, ctx }) => 
         </Card>
       ) : null}
       {data.admin ? <Card testID="ag-wa-card"><H3>WhatsApp with the owners</H3><Contacts contacts={data.contacts ?? []} onDone={refresh} /></Card> : null}
-      <Card testID="ag-items"><H3>{data.admin ? 'Every request' : 'Your requests'}</H3>
-        {data.items.length ? data.items.map((it) => <Item key={it.id} it={it} admin={data.admin} onDone={refresh} />) : <Small>Nothing yet.</Small>}
-      </Card>
+      <Desk data={data} onDone={refresh} open={ctx.open} />
     </View>
   );
 };

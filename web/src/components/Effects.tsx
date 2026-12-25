@@ -2,12 +2,13 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { motionOK } from '@/lib/motion';
+import { hydrated as owned } from '@/portable/motion/hydrated';
 import { cardPhotos } from '@/lib/card-photos';
 import { CAR_OUTLINE_SVG, PHOTO_SELECTOR, SAMPLE_FALLBACK, fallbackStep, imageBroken } from '@/lib/car-placeholder';
 
 // The site's motion runtime (src/styles/motion.css, docs/changes/2026-10-21-motion.md). One listener set for the
 // whole app, no library:
-// - scroll effects of the prototype (fx-*): scroll-driven animations natively, IntersectionObserver elsewhere;
+// - scroll effects of the prototype (fx-*): scroll-driven animations natively (core.css), the finished state elsewhere;
 // - page transitions: a link click inside the site runs as a View Transition (old page out, new page in) where the
 //   browser has them, with a red progress line while the next page loads; elsewhere, or when the page takes longer
 //   than the transition may wait, the new page settles in with a CSS entrance;
@@ -23,8 +24,6 @@ const WAIT_MS = 220; // the longest a View Transition holds the old page while t
 
 type DocVT = Document & { startViewTransition?: (cb: () => Promise<void>) => { finished: Promise<void>; ready: Promise<void> } };
 
-// React marks every element it owns (hydrated or rendered) with a fiber key (as src/portable/motion/runtime.ts hydrated())
-const owned = (el: Element) => Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
 // REQ-1059 (4z): an element React does not own yet is waiting for its hydration only when it sits in a streamed part: the
 // outermost such element under one React owns follows a Suspense marker (comment $, $? or $!) or is still in the hidden
 // holder of a streamed part (div hidden id S:n). One a script put in (a widget, a test) is not React's and is changed at once.
@@ -54,29 +53,7 @@ const boxOf = (el: Element): Element => (el.classList.contains('car-card') && el
 export function Effects() {
   const path = usePathname();
 
-  // prototype scroll effects (unchanged)
-  useEffect(() => {
-    document.documentElement.classList.add('js');
-    const native = CSS.supports?.('animation-timeline: view()');
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const io = native || reduce || !('IntersectionObserver' in window) ? null
-      : new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io?.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px', threshold: 0.08 });
-    // R48: only what React already owns (a part streamed in after the shell waits for its hydration: React #418)
-    const seen = new WeakSet<Element>();
-    let tries = 0, t = 0;
-    const take = () => {
-      let waiting = false;
-      document.querySelectorAll('.fx-wipe, .fx-line, .fx-grow-y').forEach((e) => {
-        if (seen.has(e)) return;
-        if (!owned(e)) { waiting = true; return; }
-        seen.add(e);
-        if (io) io.observe(e); else e.classList.add('is-in');
-      });
-      if (waiting && ++tries <= 25) t = window.setTimeout(take, 400);
-    };
-    take();
-    return () => { window.clearTimeout(t); io?.disconnect(); };
-  }, [path]);
+  useEffect(() => { document.documentElement.classList.add('js'); }, []);
 
   // r50 hotfix2: a car photo that does not load (a missing file, the photo host down) shows the branded placeholder,
   // never the browser's broken-image icon ("?" on an iPhone)
@@ -192,7 +169,13 @@ export function Effects() {
 
   // REQ-1044: a side column taller than the screen does not stick (sticky, its lower cards such as View as could not be reached)
   useEffect(() => {
-    const tall = () => document.querySelectorAll<HTMLElement>('.pt-split__aside').forEach((a) => { a.classList.toggle('is-tall', a.offsetHeight > window.innerHeight - 96); });
+    // a column React has not hydrated yet is looked at again a moment later (REQ-1307: a class put on it before that is a hydration mismatch)
+    let later = 0, tries = 0;
+    const tall = () => {
+      let waiting = false;
+      document.querySelectorAll<HTMLElement>('.pt-split__aside').forEach((a) => { if (!owned(a)) waiting = true; else a.classList.toggle('is-tall', a.offsetHeight > window.innerHeight - 96); });
+      if (waiting && ++tries <= 25) { window.clearTimeout(later); later = window.setTimeout(tall, 400); }
+    };
     const ro = 'ResizeObserver' in window ? new ResizeObserver(tall) : null;
     const seen = new WeakSet<Element>();
     // a side column streamed in after this ran (a loading.tsx boundary) is watched too (Dec 12: the owner page's was not)
@@ -203,7 +186,7 @@ export function Effects() {
     if (main) mo.observe(main, { childList: true, subtree: true });
     watch();
     window.addEventListener('resize', tall, { passive: true });
-    return () => { ro?.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('resize', tall); };
+    return () => { ro?.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); window.clearTimeout(later); window.removeEventListener('resize', tall); };
   }, [path]);
 
   // reveals, image fade-in, counters (and again for what client components add later)

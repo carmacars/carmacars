@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { APP_SCREENS, layBar, PORTAL_PAGES, portalPlan, screenPlan, type BarKey } from './bar-map.ts';
+import { APP_SCREENS, barTitle, layBar, PORTAL_PAGES, portalPlan, screenPlan, type BarKey } from './bar-map.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const files = (dir: string, end: string): string[] => readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((f) => f.split(path.sep).join('/')).filter((f) => f.endsWith(end));
@@ -29,4 +29,5 @@ test('REQ-1323: Call is in sight wherever a screen has it, never in the menu', (
   const has = (...ks: BarKey[]) => (k: BarKey) => ks.includes(k);
   assert.deepEqual(layBar(portalPlan('/admin/bookings/CC-1?tab=money')!, has('callthem', 'message', 'page', 'alerts'), false), { lead: [], main: ['callthem', 'message'], more: ['alerts', 'page'] });
   assert.deepEqual(layBar(portalPlan('/admin')!, all, true), { lead: ['alerts'], main: ['search', 'call', 'create'], more: ['page', 'assistant', 'guide', 'bug'] });
+  assert.deepEqual(['Check-ins and check-outs', 'Requests and offers', 'To do', 'Terms and tax'].map(barTitle), ['Check-ins', 'Requests', 'To do', 'Terms and tax']);
 });

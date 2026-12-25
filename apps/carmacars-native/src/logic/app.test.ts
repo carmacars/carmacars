@@ -129,7 +129,7 @@ test('launch snapshot: shown at once only when it is the same shape, recent, and
 });
 
 test('REQ-1123: widget data never holds a null (a property list cannot, Dec 13 launch crash), and never says "Sign in" before the app has spoken', async () => {
-  const { choicesOf, fitPics, glanceProps, glanceTimeline, keepWidget, picsOf, PIC_MAX, PICS_MAX } = await import('../widgets/props.ts');
+  const { choicesOf, fitPics, glanceProps, glanceTimeline, keepWidget, picsOf, PIC_MAX, PICS_MAX, sheetOf } = await import('../widgets/props.ts');
   const { readFileSync, readdirSync } = await import('node:fs');
   const { join, dirname } = await import('node:path');
   const { fileURLToPath } = await import('node:url');
@@ -146,6 +146,8 @@ test('REQ-1123: widget data never holds a null (a property list cannot, Dec 13 l
   assert.deepEqual(picsOf([face]), ['a', 'b']);
   assert.deepEqual(Object.keys(fitPics([{ url: 'big', src: 'x'.repeat(PIC_MAX + 1) }, ...['a', 'b', 'c', 'd', 'e'].map((url) => ({ url, src: 'x'.repeat(PICS_MAX / 4) }))])), ['a', 'b', 'c', 'd']);
   assert.deepEqual(choicesOf([face]), [{ name: 'Automatic', value: 'auto' }, { name: 'My booking', value: 'trip' }]);
+  // REQ-1369: Apple's sheet writes the stored value beside Show: the name itself (it said "auto")
+  assert.deepEqual(sheetOf(choicesOf([face])), [{ name: 'Automatic', value: 'Automatic' }, { name: 'My booking', value: 'My booking' }]);
   // REQ-1123: a refused widget is created again once, and only a second refusal is told, once
   let made = 0; let told = 0; const hear = () => { told += 1; }; const no = async () => { throw new Error('without a layout'); };
   assert.equal(await keepWidget(async (w: number) => (w ? true : no()), () => 0, () => { made += 1; return 1; }, hear), true);
@@ -286,10 +288,23 @@ test('REQ-1359: answers typed on a shared phone go at sign-out and before anothe
   const { readFileSync, readdirSync } = await import('node:fs');
   const { fileURLToPath } = await import('node:url');
   const src = fileURLToPath(new URL('../', import.meta.url).href);
-  // every file the app keeps in its document folder is a draft that is cleared, or one of these two
+  // every file the app keeps in its document folder is a draft that is cleared, or one of these: a field person's photos not sent yet
+  // (kept under the id of who took them, shown to and sent by that person only) and the games' memory
   const names = readdirSync(src, { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f)).flatMap((f) => [...readFileSync(`${src}/${f}`, 'utf8').matchAll(/Paths\.document, [`']([^`'$]+)/g)].map((m) => m[1]!));
   assert.ok(names.length >= 5);
-  for (const n of names) assert.ok(isDraft(n) || isDraft(`${n}x.json`) || ['field-photos', 'game-memory.json'].includes(n), n);
+  for (const n of names) assert.ok(isDraft(n) || isDraft(`${n}x.json`) || ['field-photos', 'camera-queue.json', 'camera-', 'game-memory.json'].includes(n), n);
   const state = readFileSync(`${src}/app-state.tsx`, 'utf8');
   assert.match(state, /async signOut\(\)[^\n]*forgetLoaded\(\); wipeDrafts\(\);/);
+});
+
+test('REQ-1323: a screen gets the same action function on every render, so an effect that names it runs once', async () => {
+  const { readFileSync } = await import('node:fs');
+  // Dec 25: a new function each time made the car filter ask, answer and draw without end, and the app stood still
+  assert.match(readFileSync(new URL('../api/portal.ts', import.meta.url).pathname, 'utf8'), /return useCallback\(async [\s\S]+\}, \[api\]\);/);
+});
+
+test('REQ-1356: a list whose page set no limit keeps its rows (the limit arrives as null)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const s = readFileSync(new URL('../ui/screen/c/features/admin/SortTable.tsx', import.meta.url).pathname, 'utf8');
+  assert.ok(s.includes('.slice(0, p.max ?? undefined)') && s.includes('fold == null'), 'null read as 0 left every car list empty');
 });

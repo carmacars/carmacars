@@ -1,31 +1,35 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FadeRow, FocusItem } from '@/ui/fade-row';
 import { Animated, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { color, font, radius, space, TOUCH, type } from '@/theme';
+import { color, font, space, TOUCH, type } from '@/theme';
 import { Button, Chip, useReducedMotion } from '@/ui/kit';
 import { getFlag, setFlag, API_URL } from '@/native';
 import type { ClientComp } from '../types';
-import { activeRange, afterReset, parseSort, QUICK_RANGES, rangeFor, rangeHref, RESET, SORT_LABEL, sortItems, span, splitPath, waitWords, withQuery, type SortKey, type SortValues } from './rules';
+import { activeRange, afterReset, QUICK_RANGES, rangeFor, rangeHref, RESET, SORT_LABEL, sortItems, span, splitPath, waitWords, withQuery, withSort, type SortKey, type SortValues } from './rules';
+import { SortCtx, useSortOf, type SortOf } from '@/ui/screen/sorts';
+import { useCarKeeps } from './car-filter';
 import { FormCtx, Picker, type FormValues } from './parts';
 
 // ---------------------------------------------------------------- features/admin/SortTable.tsx
-// The sort of every portal list lives in the address (?sort=newest|oldest|active|az); the rows come from the server.
+// The sort of every portal list: the address, then the person's saved choice (src/ui/screen/sorts.ts); the rows come from the server.
 export interface SortItem { k: string; v: SortValues; node: ReactNode }
-const sortOf = (path: string, def: SortKey | null) => parseSort(splitPath(path).q.get('sort')) ?? def;
+export const SortedBody: ClientComp<{ items: SortItem[]; cars?: Array<string | null> | null } & SortOf> = ({ p, ctx }) => {
+  const sort = useSortOf(ctx.path)(p);
+  const keeps = useCarKeeps(ctx.path, p.cars ?? null);
+  return <>{sortItems(p.items.filter((_, i) => keeps(i)), sort, (i) => i.v).map((i) => <Fragment key={i.k}>{i.node}</Fragment>)}</>;
+};
 
-export const SortedBody: ClientComp<{ items: SortItem[]; def: SortKey | null }> = ({ p, ctx }) =>
-  <>{sortItems(p.items, sortOf(ctx.path, p.def), (i) => i.v).map((i) => <Fragment key={i.k}>{i.node}</Fragment>)}</>;
-
-export const SortSelect: ClientComp<{ options: SortKey[]; def?: SortKey | null; label?: string }> = ({ p, ctx }) => {
-  const { options, def = null, label = 'Sort' } = p;
+export const SortSelect: ClientComp<{ label?: string } & SortOf> = ({ p, ctx }) => {
+  const { options, list, label = 'Sort' } = p;
+  const value = useSortOf(ctx.path)(p);
+  const { keep } = useContext(SortCtx);
   if (!options.length) return null;
-  const value = sortOf(ctx.path, def) ?? options[0]!;
-  const change = (v: string) => { const { path, q } = splitPath(ctx.path); q.set('sort', v); ctx.open(withQuery(path, q)); };
+  const change = (v: SortKey) => { keep(list, v); const { path, q } = splitPath(ctx.path); q.set('sort', withSort(q.get('sort'), list, v)); q.delete('page'); ctx.open(withQuery(path, q)); };
   return (
     <View style={{ marginBottom: space.md }}>
       <Text style={[type.small, { marginBottom: space.xs }]}>{label}</Text>
-      <Picker label={label} value={value} options={options.map((o) => [o, SORT_LABEL[o]])} onChange={change} testID="sort-select" compact />
+      <Picker label={label} value={value} options={options.map((o) => [o, SORT_LABEL[o]])} onChange={(v) => change(v as SortKey)} testID="sort-select" compact />
     </View>
   );
 };

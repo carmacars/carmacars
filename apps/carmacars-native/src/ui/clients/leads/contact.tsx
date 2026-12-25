@@ -12,7 +12,7 @@ import { Sheet, useLeads } from './parts';
 // number (Sales, REQ-613) is called and texted through the platform only: the app sends the masked digits and the lead,
 // the server finds the real number. A full number (an Admin) calls with the phone's own dialer; Text sends from the
 // CarmaCars number. onUsed runs when the button itself is pressed (the lead logs the contact).
-export function ContactButtons({ phone, name, lead, only, onUsed }: { phone: string; name?: string | null; lead: string; only: 'call' | 'text'; onUsed?: () => void }) {
+export function ContactButtons({ phone, name, lead, only, onUsed, label = 'Call', before }: { /** REQ-1299: Claim and call: the claim first; false stops the call */ label?: string; before?: () => Promise<boolean>; phone: string; name?: string | null; lead: string; only: 'call' | 'text'; onUsed?: () => void }) {
   const { phone: post } = useLeads();
   const masked = phoneMasked(phone);
   const who = name?.trim() || phone;
@@ -23,16 +23,17 @@ export function ContactButtons({ phone, name, lead, only, onUsed }: { phone: str
     const r = await post<CallAnswer>('phone_call', { number: phone, ...(name ? { name } : {}), lead });
     setCall({ view: r.ok ? callView(r.data, masked) : { kind: 'problem', message: r.message } });
   };
-  const onCall = () => {
+  const onCall = async () => {
+    if (before && !(await before())) return;
     onUsed?.();
     if (!masked) { void Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => undefined); return; }
     setSheet('call'); void start();
   };
-  // the page of one lead has both in its bar
+  // the page of one lead has both in its bar, so not again on the page; Claim and call stays there too, because its words say it claims
   const one = /\/sales-leads\/[^/?]+/.test(headOf(useRoute().key).path ?? '');
-  useBarAct(only === 'call' ? 'callthem' : 'message', one ? { label: `${only === 'call' ? 'Call' : 'Text'} ${who}`, onPress: only === 'call' ? onCall : () => { onUsed?.(); setSheet('text'); } } : null);
+  useBarAct(only === 'call' ? 'callthem' : 'message', one ? { label: `${only === 'call' ? label : 'Text'} ${who}`, onPress: only === 'call' ? () => void onCall() : () => { onUsed?.(); setSheet('text'); } } : null);
   if (only === 'call') return (<>
-    <RowButton label="Call" variant="outline" onPress={onCall} hint={`Call ${who}`} testID="lead-call" />
+    {one && !before ? null : <RowButton label={label} variant={before ? undefined : 'outline'} onPress={() => void onCall()} hint={`Call ${who}`} testID="lead-call" />}
     <Sheet title={`Call ${who}`} open={sheet === 'call'} onClose={() => setSheet(null)} testID="lead-call-sheet">
       {call.busy || !call.view ? <Small>Starting the call...</Small>
         : call.view.kind === 'ringing' ? <Notice tone="ok">{`Your phone${call.view.calling ? ` (${call.view.calling})` : ''} rings now. Answer it and we connect ${who}. They see the CarmaCars number. The call is noted on their history.`}</Notice>
@@ -43,7 +44,7 @@ export function ContactButtons({ phone, name, lead, only, onUsed }: { phone: str
     </Sheet>
   </>);
   return (<>
-    <RowButton label="Text" variant="outline" onPress={() => { onUsed?.(); setSheet('text'); }} hint={`Text ${who}`} testID="lead-text" />
+    {one ? null : <RowButton label="Text" variant="outline" onPress={() => { onUsed?.(); setSheet('text'); }} hint={`Text ${who}`} testID="lead-text" />}
     <Sheet title={`Text ${who}`} open={sheet === 'text'} onClose={() => setSheet(null)} testID="lead-composer">
       <Composer n={phone} who={who} lead={lead} name={name} onClose={() => setSheet(null)} />
     </Sheet>

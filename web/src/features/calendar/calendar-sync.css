@@ -1,0 +1,8 @@
+/* REQ-1300: one line a car on Calendar sync; the whole line opens it. */
+.cs-car { position: relative; }
+.cs-car > .cs-car__head:only-child { margin-bottom: 0; }
+.cs-car__open { all: unset; cursor: pointer; padding-block: var(--s-1); }
+.cs-car__open::before { content: '\25B8'; display: inline-block; width: 1.2em; color: var(--text-2); }
+.cs-car__open[aria-expanded='true']::before { content: '\25BE'; }
+.cs-car__open:focus-visible { outline: 3px solid var(--red-600); outline-offset: 3px; }
+.cs-car__open[aria-expanded='false']::after { content: ''; position: absolute; inset: 0; }

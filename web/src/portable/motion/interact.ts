@@ -21,6 +21,7 @@
 // Everything that moves checks allowed(); under reduced motion an error is colour and focus only, a success is
 // the word and the tick without the pop. Nothing on screen at first paint is changed.
 import { doneWord, isRemoval, SHAKE_MS } from './feedback.ts';
+import { hydrated as owned } from './hydrated.ts';
 
 export interface FeedbackHooks {
   /** figures that roll when they change (prices, totals, a stepper's count) */
@@ -33,7 +34,6 @@ export interface FeedbackHooks {
 
 const allowed = () => typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   && document.documentElement.dataset.motion !== 'reduced';
-const owned = (el: Element) => Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
 const shown = (el: Element | null | undefined): el is HTMLElement => !!el && el.isConnected && (el as HTMLElement).getClientRects().length > 0 && !el.closest('[hidden], [inert]');
 const feedback = (kind: 'success' | 'error' | 'light') => { try { window.dispatchEvent(new CustomEvent('mo:feedback', { detail: { kind } })); } catch { /* old browser */ } };
 const BTN = 'button, [role="button"], input[type="submit"], input[type="button"], a.btn';
@@ -354,14 +354,20 @@ export function startFeedback(hooks: FeedbackHooks = {}): () => void {
   // A. Rows that change place move there instead of jumping: a table body's rows are measured just before a press or a key
   //    (a sort, a filter), and after the list changes each row that moved slides from where it was.
   const rowTops = new WeakMap<Element, number>();
-  const snap = () => {
-    for (const tb of document.querySelectorAll('tbody')) {
+  //    Only the rows on the screen are measured: the rows below it are not drawn (content-visibility), and measuring one
+  //    draws it. Every row of every table, at each press, took 4 s of the Team page's 7.
+  const snap = (bodies: Iterable<Element>) => {
+    for (const tb of bodies) {
       const rows = tb.children; if (rows.length < 2 || rows.length > 60) continue;
-      const base = tb.getBoundingClientRect().top;
-      for (const r of rows) rowTops.set(r, r.getBoundingClientRect().top - base);
+      const box = tb.getBoundingClientRect(); if (!box.height || box.bottom < 0 || box.top > innerHeight) continue;
+      for (const r of rows) {
+        const b = r.getBoundingClientRect(); if (b.top > innerHeight) break;
+        if (b.bottom > 0) rowTops.set(r, b.top - box.top);
+      }
     }
   };
-  on(document, 'pointerdown', snap, { capture: true, passive: true }); on(document, 'keydown', snap, { capture: true, passive: true });
+  const snapAll = () => snap(document.querySelectorAll('tbody'));
+  on(document, 'pointerdown', snapAll, { capture: true, passive: true }); on(document, 'keydown', snapAll, { capture: true, passive: true });
   const flip = new MutationObserver((list) => {
     if (!ready || !allowed()) return;
     const bodies = new Set<Element>();
@@ -374,7 +380,7 @@ export function startFeedback(hooks: FeedbackHooks = {}): () => void {
         if (Math.abs(d) > 2 && Math.abs(d) < 800) (r as HTMLElement).animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
       }
     }
-    snap();
+    snap(bodies);
   });
   flip.observe(document.body, { childList: true, subtree: true }); off.push(() => flip.disconnect());
   // B. A step that appears slides in from the side it lies on: forward from the right, back from the left. Any

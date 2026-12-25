@@ -39,7 +39,8 @@ export function runGuard(role) {
     const t = String(tool ?? '').replace(/^mcp__carmacars__/, '');
     const needs = [];
     if (DATE_PRICE_WRITES.includes(t) || (MESSAGE_WRITES.includes(t) && STATES_FACTS.test(String(input?.body ?? '')))) {
-      if (!read(BOOKING_READS)) needs.push('the booking or request (get_booking, list_bookings or list_requests)');
+      // a message about a discount code states what the code's own record shows (REQ-1391); an offer still needs the booking
+      if (!read(BOOKING_READS) && !(MESSAGE_WRITES.includes(t) && seen.has('find_promo_code'))) needs.push('the booking or request (get_booking, list_bookings or list_requests)');
       if (!read(RECORD_READS)) needs.push('our own messages and calls with them (message_thread or list_comms)');
     }
     // REQ-1174: a booking is entered on an Admin's word (the site checks whose item it is); the renter and the car's calendar are read first

@@ -9,14 +9,14 @@ import { WhenField } from '@/ui/inputs';
 import { applyChange, bookingNote, CADENCES, CHANNELS, channelNote, clockWords, summaryLine, BOOKING_NOTE, type Channel, type PrefChange, type PrefState, type PrefType } from '@/shared';
 import { ADMIN_EMAIL_NOTE, APP_INSTEAD, appInsteadShown, BOOKING_NOTE_CODES, minutesToTime, switchKey, timeToMinutes } from '../../../../../../web/src/features/notifications/prefs.ts';
 import { Pick, useCall } from './_ui';
-import { color, font, space, type } from '@/theme';
+import { color, font, space, textSize, type } from '@/theme';
 import type { ClientComp } from '../types';
 
 /** One kind of notification: its name, a grey line about it, and a chip for each way it can reach the person. */
 function Row({ t, s, busy, onSwitch, idp, last }: { t: PrefType; s: PrefState; busy: Set<string>; onSwitch: (t: PrefType, c: Channel, on: boolean) => void; idp: string; last: boolean }) {
   return (
-    <View testID={`${idp}-type-${t.code}`} style={{ paddingVertical: 12, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: '#E3E3E8' }}>
-      <Text style={[type.body, { color: color.ink, fontFamily: font.semi, fontSize: 16, lineHeight: 21 }]}>{t.label}</Text>
+    <View testID={`${idp}-type-${t.code}`} style={{ paddingVertical: 12, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: color.hair }}>
+      <Text style={[type.body, { color: color.ink, fontFamily: font.semi, fontSize: textSize.body, lineHeight: 21 }]}>{t.label}</Text>
       {t.detail ? <Small style={{ marginTop: 2 }}>{t.detail}</Small> : null}
       {BOOKING_NOTE_CODES.includes(t.code) && !t.locked && bookingNote(t) ? <Small style={{ marginTop: 2 }}>{BOOKING_NOTE}</Small> : null}
       {!t.live ? <Small style={{ marginTop: 2 }}>Starts when your tracker is installed. Your choice is kept.</Small> : null}
@@ -29,8 +29,8 @@ function Row({ t, s, busy, onSwitch, idp, last }: { t: PrefType; s: PrefState; b
             return (
               <Pressable key={c.key} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: cannot }} accessibilityLabel={`${t.label}: ${c.label}`} hitSlop={5} testID={`${idp}-${t.code}-${c.key}`}
                 onPress={() => { if (!busy.has(k) && !cannot) onSwitch(t, c.key, !on); }} style={[st.way, on && { backgroundColor: color.black, borderColor: color.black }, cannot && { opacity: 0.45 }]}>
-                <Icon name={on ? 'tick' : WAY[c.key]} size={16} tint={on ? color.white : '#6E6E73'} stroke={on ? 2.4 : 1.8} />
-                <Text style={{ fontFamily: font.semi, fontSize: 14, lineHeight: 18, color: on ? color.white : '#3A3A3C' }}>{c.label}</Text>
+                <Icon name={on ? 'tick' : WAY[c.key]} size={16} tint={on ? color.white : color.groupedText} stroke={on ? 2.4 : 1.8} />
+                <Text style={{ fontFamily: font.semi, fontSize: textSize.sm, lineHeight: 18, color: on ? color.white : color.nightLine }}>{c.label}</Text>
               </Pressable>
             );
           })}
@@ -40,7 +40,7 @@ function Row({ t, s, busy, onSwitch, idp, last }: { t: PrefType; s: PrefState; b
   );
 }
 const WAY: Record<Channel, IconName> = { push: 'phoneApp', email: 'mail', text: 'chat' };
-const st = StyleSheet.create({ way: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 13, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: '#DCDCE2', backgroundColor: color.white } });
+const st = StyleSheet.create({ way: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 13, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: color.fillLine, backgroundColor: color.white } });
 
 /** The kinds that are always sent, folded: they cannot be changed, so they do not stand in the way of what can. */
 function Always({ note, children, testID }: { note: string; children: ReactNode; testID: string }) {
@@ -50,7 +50,7 @@ function Always({ note, children, testID }: { note: string; children: ReactNode;
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel="Always on" onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity')); setOpen(!open); }} hitSlop={10}
         style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         <IconTile icon="lock" size={36} /><View style={{ flex: 1 }}><H3>Always on</H3></View>
-        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={18} tint="#A1A1A8" /></View>
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={18} tint={color.onDark} /></View>
       </Pressable>
       <Small style={{ marginTop: space.sm }}>{note}</Small>
       {open ? children : null}

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cardHasOwnPage, glanceView, type GlanceInput } from './model.ts';
+import { cardHasOwnPage, glanceView, shortCar, type GlanceInput } from './model.ts';
 import { livePush, livePushStart } from './live-push.ts';
 import type { GlanceView } from './model.ts';
 import { extractSpoken, maskNumbers } from '../dictation/extract.ts';
@@ -54,6 +54,11 @@ test('work activity: staff next job, owner car out', () => {
 });
 
 // REQ-1368: the Admin widget's "On rent" is the count of bookings (app.rented_now); without it there is no tile, never a wrong 0
+test('REQ-1369: a long car name loses its year and trim, never its model', () => {
+  assert.deepEqual(['2022 Chrysler Pacifica Touring L', '2022 Honda Civic Touring', '2023 Land Rover Range Rover Sport', '2024 Mercedes-Benz C-Class C 300'].map(shortCar),
+    ['Chrysler Pacifica', 'Honda Civic Touring', 'Range Rover Sport', 'Mercedes-Benz C-Class']);
+});
+
 test('admin widget: On rent is the bookings on rent now', () => {
   const dash = { requests: [], late: [], cash: { in_cents: 0 }, fleet: { by_status: { on_rent: 13 } } };
   const onRent = (d: GlanceInput['dash']) => glanceView({ ...base, roles: { ...base.roles, admin: true }, need: 0, dash: d }).board?.stats.find((s) => s.label === 'On rent')?.value;

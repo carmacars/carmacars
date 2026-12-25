@@ -84,7 +84,7 @@ function AuditCard({ a }: { a: Audit }) {
   return (
     <Card title={`Fee check: ${a.month}`} testId="debit-fee-check">
       <p className="small">{a.invoices} invoices to {a.owners} owners, {a.total}, checked against each car&apos;s signed terms. Nothing here is changed automatically.</p>
-      <Table testId="debit-fee-problems" rows={a.problems} rowKey={(r) => String(r.invoice)} empty="Every invoice matches the agreement." cols={[
+      <Table order="invoices to correct, no date" testId="debit-fee-problems" rows={a.problems} rowKey={(r) => String(r.invoice)} empty="Every invoice matches the agreement." cols={[
         { key: 'invoice', label: 'Invoice' }, { key: 'car', label: 'Car' }, { key: 'total', label: 'Total', num: true }, { key: 'problem', label: 'Does not match' }]} />
     </Card>);
 }
@@ -120,7 +120,7 @@ export async function Debits({ ctx: { read }, sp = {} }: { ctx: AdminPage; sp?: 
       ]} />
     </Card>
     <Card title={`Scheduled and processing (${x.upcoming.length})`}>
-      <Table testId="debit-upcoming" rows={x.upcoming} rowKey={(r) => String(r.id)} empty="Nothing scheduled. Notices go out on the notice day." cols={[
+      <Table list="debit-upcoming" order="the next debit first" testId="debit-upcoming" rows={x.upcoming} rowKey={(r) => String(r.id)} empty="Nothing scheduled. Notices go out on the notice day." cols={[
         { key: 'debit_on', label: 'Debit day', render: (r) => d(r.debit_on) },
         { key: 'owner_name', label: 'Owner', render: (r) => <Link prefetch={false} className="link" href={`/admin/owners/${String(r.owner_id)}`}>{String(r.owner_name)}</Link> },
         { key: 'invoice_number', label: 'Invoice', render: inv },
@@ -134,7 +134,7 @@ export async function Debits({ ctx: { read }, sp = {} }: { ctx: AdminPage; sp?: 
       ]} />
     </Card>
     <Card title="Owners">
-      <Table testId="debit-owners" rows={x.owners} rowKey={(r) => String(r.id)} empty="No owner has an invoice yet." cols={[
+      <Table order="one row an owner, with totals" testId="debit-owners" rows={x.owners} rowKey={(r) => String(r.id)} empty="No owner has an invoice yet." cols={[
         { key: 'name', label: 'Owner', render: (r) => <><Link prefetch={false} className="link" href={`/admin/owners/${String(r.id)}`}>{String(r.name)}</Link>{r.is_test ? <> <Badge s="draft">test</Badge></> : null}</> },
         { key: 'mandate', label: 'Bank debit', render: (r) => r.mandate ? `Set up, ending ${String(r.bank_last4 ?? '')}` : <Badge s="failed">No bank debit set up</Badge> },
         { key: 'open_invoices', label: 'Open invoices', num: true },
@@ -152,13 +152,13 @@ export async function Debits({ ctx: { read }, sp = {} }: { ctx: AdminPage; sp?: 
       ]} />
     </Card>
     {x.paused_invoices.length > 0 && <Card title="Paused invoices">
-      <Table rows={x.paused_invoices} rowKey={(r) => String(r.id)} cols={[
+      <Table list="debit-paused" rows={x.paused_invoices} rowKey={(r) => String(r.id)} cols={[
         { key: 'invoice_number', label: 'Invoice' }, { key: 'owner_name', label: 'Owner' }, { key: 'balance_cents', label: 'Balance', num: true, render: (r) => $(r.balance_cents) },
         { key: 'reason', label: 'Reason' }, { key: 'at', label: 'Since', render: (r) => t(r.at) },
         { key: 'act', label: '', render: (r) => <Act action="owner_debit_resume" payload={{ invoice: r.id }} label="Resume" refresh={R} /> }]} />
     </Card>}
     <Card title="Results">
-      <Table testId="debit-recent" rows={x.recent} rowKey={(r) => String(r.id)} empty="No debit has settled yet." cols={[
+      <Table list="debit-recent" testId="debit-recent" rows={x.recent} rowKey={(r) => String(r.id)} empty="No debit has settled yet." cols={[
         { key: 'at', label: 'When', render: (r) => t(r.at) },
         { key: 'owner_name', label: 'Owner' }, { key: 'invoice_number', label: 'Invoice', render: inv },
         { key: 'attempt_no', label: 'Attempt', num: true }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) },
@@ -167,7 +167,7 @@ export async function Debits({ ctx: { read }, sp = {} }: { ctx: AdminPage; sp?: 
       ]} />
     </Card>
     <Card title="Run log">
-      <Table testId="debit-runs" rows={x.runs} rowKey={(r) => String(r.id)} empty="No run yet." cols={[
+      <Table list="debit-runs" testId="debit-runs" rows={x.runs} rowKey={(r) => String(r.id)} empty="No run yet." cols={[
         { key: 'run_on', label: 'Day', render: (r) => d(r.run_on) }, { key: 'kind', label: 'Run', render: (r) => r.kind === 'notice' ? 'Notices' : 'Debits' },
         { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
         { key: 'notices_sent', label: 'Notices', num: true }, { key: 'no_mandate', label: 'No agreement', num: true }, { key: 'scheduled', label: 'Scheduled', num: true },
@@ -177,7 +177,7 @@ export async function Debits({ ctx: { read }, sp = {} }: { ctx: AdminPage; sp?: 
       ]} />
     </Card>
     <Card title="Notices sent">
-      <Table rows={x.notices} rowKey={(r) => String(r.id)} empty="No notice yet." cols={[
+      <Table list="debit-notices" rows={x.notices} rowKey={(r) => String(r.id)} empty="No notice yet." cols={[
         { key: 'sent_at', label: 'Sent', render: (r) => t(r.sent_at) }, { key: 'owner_name', label: 'Owner' }, { key: 'debit_on', label: 'Debit day', render: (r) => d(r.debit_on) },
         { key: 'invoices', label: 'Invoices', num: true }, { key: 'total_cents', label: 'Total', num: true, render: (r) => $(r.total_cents) },
         { key: 'bank_last4', label: 'Account', render: (r) => r.mandate_missing ? <Badge s="failed">No agreement: asked to set up</Badge> : `ending ${String(r.bank_last4 ?? '')}` }

@@ -35,7 +35,7 @@ export const SECTIONS = [
   },
   {
     slug: 'new-r33-money', title: 'New in release 33: charging the renter and owner invoices',
-    blurb: 'Charge the renter after a return with a reason, an expired card hold, the debit deposit fee, and an owner invoice paid outside the platform.',
+    blurb: 'Charge the renter after a return with a reason, an expired card hold, the debit deposit, and an owner invoice paid outside the platform.',
     paths: ['finance', 'admin'],
     guides: ['admin/requests-offers-and-bookings', 'admin/owner-money', 'va/finance'],
     lessons: [
@@ -46,7 +46,7 @@ export const SECTIONS = [
       ,
       L('Holds and the debit deposit',
         S('Hold expired', 'A card hold lapses after about seven days. The deposit panel then says Hold expired; use Charge the card on file instead.', title('Hold expired', 'Charge the card on file instead')),
-        S('Debit and prepaid', 'A deposit charged on a debit or prepaid card carries a card processing fee on the same charge, apart from the deposit, so the refund is the deposit only.', money('A debit deposit', [['Deposit', '$1,000.00'], ['Card processing fee', '2.9% plus 30 cents']])))
+        S('Debit and prepaid', 'A debit card takes a higher deposit, and the whole deposit is refunded after the return. Any fee an Admin sets is its own line on the rental, never on the deposit.', money('A debit deposit', [['Credit card', '1 time the deposit'], ['Debit card', '2 times the deposit']])))
       ,
       L('An owner invoice paid outside the platform',
         S('Already paid', 'On the owner invoice page, choose how it was paid outside the platform: e-Transfer, cash, cheque, bank transfer or card, with the date, reference and amount.', list('Already paid outside the platform', ['How it was paid', 'The date and reference', 'The amount (empty: the balance)'])),
@@ -57,7 +57,7 @@ export const SECTIONS = [
       Q('Where does Charge the renter take the money from first?', ['The card on file', 'The deposit hold while it is valid and covers the amount', 'A pay link', 'The owner'], 1, 'The hold first, then the card on file, then a pay link.'),
       Q('The panel says Hold expired. What now?', ['Capture the hold', 'Charge the card on file instead', 'Release nothing', 'Cancel the booking'], 1, 'A lapsed hold cannot be captured; charge the card on file.'),
       Q('An owner paid an invoice by e-Transfer. Do they get a receipt email?', ['Always', 'Only if you tick Email the owner a receipt', 'Never', 'Only for cash'], 1, 'The receipt is off unless ticked.'),
-      Q('A deposit is charged on a debit card. What is refunded later?', ['The deposit and the card fee', 'The deposit only; the card processing fee is apart', 'Nothing', 'Half the deposit'], 1, 'The fee is on the same charge but apart from the deposit, so the refund is the deposit only.')
+      Q('A deposit is charged on a debit card. What is refunded later?', ['Half the deposit', 'The whole deposit', 'Nothing', 'The deposit less a card fee'], 1, 'A fee is never on the deposit, so the whole deposit goes back.')
     ]
   },
   {

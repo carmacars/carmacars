@@ -121,7 +121,7 @@ export function EarningsCalculator() {
             : <Field key={c.key} label={c.label} help={c.hint} value={own[c.key] ?? ''} placeholder="0" keyboardType="decimal-pad" onChangeText={(t) => setOwn((o) => ({ ...o, [c.key]: t.replace(/[^\d.]/g, '') }))} testID={`ecalc-cost-${c.key}`} />))}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Switch value={insurance} onValueChange={setInsurance} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} accessibilityLabel="Just cheaper insurance" testID="ecalc-insurance" />
+          <Switch style={{ alignSelf: 'center' }} value={insurance} onValueChange={setInsurance} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} accessibilityLabel="Just cheaper insurance" testID="ecalc-insurance" />
           <Text style={type.body}>Just cheaper insurance</Text>
         </View>
       </View>
