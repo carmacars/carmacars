@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { useRearCamera } from '@/features/field/use-rear-camera';
 import { handoverBookingId } from '@/server/actions/self-handover';
 import { ANGLES, type PickedPhoto } from '@/features/handover/angles';
 import { HandoverOneScreen } from '@/features/handover/HandoverOneScreen';
@@ -16,28 +17,18 @@ export function CameraTab({ bookings }: { bookings: Target[] }) {
   const [other, setOther] = useState('');
   const [stage, setStage] = useState('');
   const [kind, setKind] = useState<'pickup' | 'return'>('pickup');
-  const [on, setOn] = useState(false);
   const [shots, setShots] = useState<Shot[]>([]);
   const [finish, setFinish] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const video = useRef<HTMLVideoElement>(null);
-  const stream = useRef<MediaStream | null>(null);
+  const { video, on, open: start, close: stop, shoot: picture } = useRearCamera();
   const seq = useRef(0);
   const stageRef = useRef(stage);
   const targetRef = useRef(target);
   useEffect(() => { stageRef.current = stage; targetRef.current = target; }, [stage, target]);
 
-  const stop = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; setOn(false); };
-  useEffect(() => () => { stream.current?.getTracks().forEach((t) => t.stop()); }, []);
-
   async function open() {
-    setNote(null);
-    if (!navigator.mediaDevices?.getUserMedia) { setNote('This browser has no camera access here. Use Upload many photos instead.'); return; }
-    try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false });
-      stream.current = s; setOn(true);
-      requestAnimationFrame(() => { if (video.current) { video.current.srcObject = s; void video.current.play().catch(() => undefined); } });
-    } catch { setNote('The camera is blocked. Allow it for this site in the browser, then press Open the camera again.'); }
+    const why = await start();
+    setNote(why ? `${why} Or use Upload many photos on Today.` : null);
   }
 
   async function upload(id: number, blob: Blob, angle: string, t: Target) {
@@ -53,20 +44,14 @@ export function CameraTab({ bookings }: { bookings: Target[] }) {
     }
   }
 
-  function shoot() {
-    const v = video.current; const t = targetRef.current;
-    if (!v || !v.videoWidth) return;
+  async function shoot() {
+    const t = targetRef.current;
     if (!t) { setNote('Choose the booking first.'); return; }
-    const c = document.createElement('canvas');
-    const k = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight));
-    c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
-    c.getContext('2d')?.drawImage(v, 0, 0, c.width, c.height);
+    const blob = await picture(1600);
+    if (!blob) return;
     const id = seq.current++; const angle = stageRef.current;
-    c.toBlob((blob) => {
-      if (!blob) return;
-      setShots((cur) => [...cur, { id, url: URL.createObjectURL(blob), angle, state: 'waiting' }]);
-      void upload(id, blob, angle, t);
-    }, 'image/jpeg', 0.85);
+    setShots((cur) => [...cur, { id, url: URL.createObjectURL(blob), angle, state: 'waiting' }]);
+    void upload(id, blob, angle, t);
   }
 
   async function pickOther() {
@@ -99,7 +84,7 @@ export function CameraTab({ bookings }: { bookings: Target[] }) {
         {(['pickup', 'return'] as const).map((k) => <label key={k} className="check"><input type="radio" name="cam-kind" checked={kind === k} onChange={() => setKind(k)} /> {k === 'pickup' ? 'Check-in (pickup)' : 'Check-out (return)'}</label>)}</fieldset>
       {on ? <>
         <video ref={video} className="cam-video" playsInline muted aria-label="Camera" style={{ width: '100%', borderRadius: 'var(--r-2)', background: 'var(--black)' }} />
-        <div className="row"><button className="btn btn--primary" type="button" onClick={shoot} data-testid="cam-shoot">Take photo ({shots.length})</button>
+        <div className="row"><button className="btn btn--primary" type="button" onClick={() => void shoot()} data-testid="cam-shoot">Take photo ({shots.length})</button>
           <button className="btn btn--ghost" type="button" onClick={stop} data-testid="cam-done">Done</button></div>
       </> : <button className="btn btn--primary" type="button" onClick={() => void open()} data-testid="cam-open">Open the camera</button>}
       {note && <p className="alert alert--error" role="alert"><span>{note}</span></p>}

@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PDFDocument, StandardFonts, degrees } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFString, StandardFonts, degrees } from 'pdf-lib';
 import { detectBoxes, type PageText } from './pdf-detect.ts';
 import { layoutProblems, parseLayout, remapSigners, serializeLayout, type Box } from './pdf-layout.ts';
+import { pdfRunsCode } from './pdf-safe.ts';
 import { stampPdf } from './pdf-stamp.ts';
 
 // a one page agreement with two signature blocks, built here: label text and a line after it
@@ -111,4 +112,21 @@ test('REQ-1339: a turned page is stamped where it is seen, and what was typed is
     const cert = ((await (await doc.getPage(2)).getTextContent()).items as Array<{ str: string }>).map((i) => i.str).join(' ');
     assert.match(cert, /Opened/); assert.match(cert, /full name typed: Ada Signer/);
   }
+});
+
+test('REQ-1339: a box on a page or for a signer that is not there stops the signed copy, it is never skipped', async () => {
+  const signers = [{ name: 'Ada Signer', role: 'Signer', signedAt: '2026-12-01T12:00:00Z', method: 'typed', typedName: 'Ada Signer' }];
+  const stamp = async (layout: string) => stampPdf({ source: await sample(), boxes: parseLayout(layout), title: 'Test', sourceSha: 'a'.repeat(64), createdAt: new Date('2026-12-01T12:00:00Z'), signers });
+  await assert.rejects(stamp('s,1,0.1,0.1,0.3,0.05,0;s,9,0.1,0.1,0.3,0.05,0'), /page 9/);
+  await assert.rejects(stamp('s,1,0.1,0.1,0.3,0.05,3'), /signer 4/);
+});
+
+test('REQ-1339: a PDF that runs a script or a program is refused, wherever the action hangs; a plain one is not', async () => {
+  const reopened = async (change: (d: PDFDocument) => void) => { const d = await PDFDocument.load(await sample()); change(d); return pdfRunsCode(await PDFDocument.load(await d.save())); };
+  assert.equal(await reopened(() => undefined), false);
+  assert.equal(await reopened((d) => d.addJavaScript('x', 'app.alert(1)')), true);
+  assert.equal(await reopened((d) => d.catalog.set(PDFName.of('OpenAction'), d.context.obj({ S: 'Launch', F: PDFString.of('a.exe') }))), true);
+  assert.equal(await reopened((d) => d.getPage(0).node.set(PDFName.of('AA'), d.context.obj({ O: { S: 'JavaScript', JS: PDFString.of('x') } }))), true);
+  // a link to a web page is not a script
+  assert.equal(await reopened((d) => d.getPage(0).node.set(PDFName.of('Annots'), d.context.obj([{ Type: 'Annot', Subtype: 'Link', A: { S: 'URI', URI: PDFString.of('https://example.com') } }]))), false);
 });

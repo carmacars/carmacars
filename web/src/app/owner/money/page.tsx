@@ -23,14 +23,18 @@ export default async function OwnerMoney({ searchParams }: { searchParams: Promi
   const [ctx, sp] = await Promise.all([requireOwner('/owner/money'), searchParams]);
   const { user, home } = ctx;
   const nofees = home.kind === 'partner' || !!home.fleet_supplier;
+  if (home.partner?.payout_basis === 'purchase') return (
+    <><ChromePageHeader title={MONEY.title} /><div className="pt-empty" data-testid="partner-per-rental"><p className="d4">{LEDGER.purchase[0]}</p><p className="muted">{LEDGER.purchase[1]}</p></div></>
+  );
   const mtd = await ownerMonthToDate(user);
+  const waiting = payoutWaitingOn(home);
   return (
     <>
       <ChromePageHeader title={MONEY.title} />
-      <PayoutWaiting steps={payoutWaitingOn(home)} />
+      <PayoutWaiting steps={waiting} />
       {home.fleet_lease && <FleetLeaseCard lease={home.fleet_lease} />}
       <OwnerMoneyView home={home} mtd={mtd} links={OWNER_LINKS} base="/owner/money" show={showOf(sp)} nofees={nofees}>
-        {!nofees && home.payout_choice && <PayoutChoiceCard c={home.payout_choice} />}
+        {!nofees && home.payout_choice && <PayoutChoiceCard c={home.payout_choice} needed={waiting.some((s) => s.code === 'invoice_choice')} />}
         {!nofees && <CombineMyInvoices count={home.combinable ?? 0} />}
         <More summary={LEDGER.monthSoFar} testId="owner-money-mtd"><MonthToDate m={mtd} /><OwnerExtras userId={user.id} /></More>
       </OwnerMoneyView>

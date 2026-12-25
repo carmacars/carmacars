@@ -333,6 +333,7 @@ const LABELS: Record<string, string> = {
   notify_lead_new: 'New lead: alert staff (app and phone)', notify_request_unfinished: 'Unfinished request: alert staff (app and phone)',
   notify_owner_lead_new: 'New owner lead: alert staff (app and phone)', notify_hot_visitor: 'Hot visitor: alert staff (app and phone)',
   notify_lead_burst_count: 'Lead alerts: more than this many in the window become one alert', notify_lead_burst_minutes: 'Lead alerts: the window (minutes)',
+  api_access_enabled: 'API keys and Claude connections work', api_calls_per_minute: 'API keys: calls one key may make a minute', api_payout_daily_cap_cents: 'API keys: the most one key may send in payouts in a day',
   alert_money_threshold_cents: 'Staff alert for a payment at or over (cents)', alert_escalate_enabled: 'Pass on an urgent alert nobody opened',
   alert_escalate_minutes: 'Pass it on after (minutes)', alert_brief_enabled: 'Morning brief (8 am) and evening wrap (9 pm)',
   alert_burst_count: 'Group alerts: more than this many of one kind in the window', alert_burst_minutes: 'Group alerts: the window (minutes)',

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { rpc } from '@/lib/db/repo';
 import { assertAdmin } from '@/server/admin/data';
 import { viewAs } from '@/server/view-as';
+import { auth } from '@/lib/auth';
 import { SCOPES, newSecret, secretPrefix, sha256Hex, type Scope } from '@/features/api-access/tools';
 import type { ActionResult } from '@/features/forms/schemas';
 
@@ -35,6 +36,18 @@ export async function revokeApiKey(id: string): Promise<ActionResult<{ id: strin
   try {
     const admin = await adminNotViewing();
     await rpc('server_api_key_revoke', { p_admin: admin.id, p_id: id }, SR);
+    revalidatePath('/admin/settings/api');
+    return { ok: true, data: { id } };
+  } catch (e) { return { ok: false, code: 'error', message: msg(e) }; }
+}
+
+/** REQ-1363 (7581): lets one key issue payouts, or stops it. On needs two-step sign-in, whatever the staff setting says. */
+export async function setKeyPayouts(id: string, on: boolean): Promise<ActionResult<{ id: string }>> {
+  try {
+    const admin = await adminNotViewing();
+    const aal = (await (await auth()).assurance()) ?? 'aal1';
+    if (on === true && aal !== 'aal2') return { ok: false, code: 'two_step', message: 'This needs two-step sign-in.' };
+    await rpc('server_api_key_payouts', { p_admin: admin.id, p_aal: aal, p_id: id, p_on: on === true }, SR);
     revalidatePath('/admin/settings/api');
     return { ok: true, data: { id } };
   } catch (e) { return { ok: false, code: 'error', message: msg(e) }; }

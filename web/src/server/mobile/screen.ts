@@ -148,6 +148,7 @@ export async function walk(node: ReactNode | Promise<ReactNode>, st: { n: number
   if (++st.n > MAX_NODES) throw new TooBig();
   const el = v as { type: unknown; props: Record<string, unknown> & { children?: ReactNode } };
   const type = el.type;
+  if (typeof type === 'string' && el.props.hidden === true) return [];   // a part of the page not shown (REQ-1302: another tab's)
   const props = el.props ?? {};
   if (type === Fragment || type === Suspense) return walk(props.children, st);
   if (typeof type === 'string') {

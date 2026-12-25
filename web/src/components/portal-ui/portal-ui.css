@@ -146,7 +146,7 @@
 /* ---------------------------------------------------------------- charts */
 .pu-chart { display: grid; gap: var(--s-3); margin: 0; min-width: 0; }
 .pu-chart__plot { position: relative; min-width: 0; }
-.pu-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.pu-chart svg { display: block; width: 100%; max-width: 44rem; height: auto; overflow: visible; } /* the axis text grows with the drawing: on a wide card it was twice the page's */
 .pu-chart__cap { font-size: var(--fs-xs); color: var(--text-2); }
 .pu-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s-2); align-items: end; height: 11rem; padding-top: 1.6rem; border-bottom: 1px solid var(--grey-300); }
 .pu-bar { position: relative; height: 100%; display: grid; align-items: end; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: default; }
@@ -160,6 +160,8 @@ button.pu-bar { cursor: pointer; }
 .pu-bar:hover .pu-bar__val, .pu-bar:focus-visible .pu-bar__val, .pu-bar[aria-pressed="true"] .pu-bar__val, .pu-bar.is-on .pu-bar__val { opacity: 1; }
 .pu-bars__labels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s-2); font-size: var(--fs-2xs); color: var(--text-2); text-align: center; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .pu-bars__labels .is-on { color: var(--text); }
+/* twelve months on a phone: every other label, always the newest; the chosen one is said over its bar */
+@media (max-width: 40rem) { .pu-bars__labels.is-dense > :nth-last-child(even) { visibility: hidden; } .pu-bars__labels.is-dense { gap: 0; } .pu-bars__labels.is-dense > * { overflow: visible; white-space: nowrap; } }
 .pu-spark { display: block; width: 100%; height: 2.5rem; }
 .pu-spark path.pu-spark__line { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .pu-spark path.pu-spark__area { fill: currentColor; opacity: 0.12; }

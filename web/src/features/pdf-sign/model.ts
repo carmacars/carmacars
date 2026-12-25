@@ -8,12 +8,13 @@ export const signBase = (p: SignPortal) => `/${p}/send-to-sign`;
 export const PDF_SIGN_MAX_BYTES = 10 * 1024 * 1024;
 export const PDF_SIGN_MAX_PAGES = 60;
 export const MAX_SIGNERS = 10;
+export const PDF_SIGN_NOT_YET = 'Send to sign opens when your account is active.';
 export const PDF_SIGN_CONSENT = 'I have read this document. I agree to sign it electronically, and my signature here binds me as one on paper does.';
 
 export type SignStatus = 'draft' | 'sent' | 'expired' | 'signed' | 'voided';
 export interface SignRow { id: string; title: string; status: SignStatus; created_at: string; sent_at: string | null; completed_at: string | null; expires_at: string | null; has_copy: boolean; sender: string | null; mine: boolean; signers: Array<{ name: string; signed: boolean }> }
 export interface SignDoc { id: string; title: string; status: SignStatus; layout: string; sha256: string; sender: string; created_at: string; sent_at: string | null; expires_at: string | null; completed_at: string | null; voided_at: string | null; has_copy: boolean;
-  signers: Array<{ id: string; name: string; email: string; role_label: string; signed: boolean; sent_count: number; last_sent_at: string | null; viewed_at: string | null; signed_at: string | null }> }
+  signers: Array<{ id: string; name: string; email: string; role_label: string; signed: boolean; /** their link stopped working; another signer's may still work */ expired: boolean; sent_count: number; last_sent_at: string | null; viewed_at: string | null; signed_at: string | null }> }
 /** What a signer's link shows: their own places only. */
 export interface SignLink { title: string; sender: string; name: string; role_label: string; expires_at: string; layout: string; place: number }
 /** A signer as typed; from: the place they had before an edit, null when new. */

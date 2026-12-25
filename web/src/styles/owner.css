@@ -305,3 +305,19 @@
 
 /* the choices of a form an owner signs (OwnerForms), as on the field pages */
 .fd-choices { border: 0; padding: 0; margin: 0; display: grid; gap: var(--s-2); }
+
+/* REQ-1301: on a phone the home hero is the figures (the cars are listed below it), and a car card is a small picture beside
+   its name, not a full-width picture */
+@media (max-width: 63.99rem) { .pu-hero__media:has(> .ow-hero-cars) { display: none; } }
+@media (max-width: 39.99rem) {
+  .pu-car.ow-car { grid-template-columns: 6.5rem minmax(0, 1fr); grid-template-rows: none; column-gap: var(--s-3); padding: var(--s-3); }
+  .ow-car .pu-car__body { display: contents; }
+  .ow-car .pu-car__media { aspect-ratio: 4 / 3; border-radius: var(--pu-radius-sm); align-self: start; }
+  .ow-car .pu-car__pill { left: 3px; top: 3px; max-width: calc(100% - 6px); padding: 0.2rem 0.4rem; gap: 0.25rem; letter-spacing: 0; text-transform: none; }
+  .ow-car .ow-car__head { align-self: center; }
+  .ow-car .pu-car__body > :not(.ow-car__head) { grid-column: 1 / -1; }
+  .ow-car .ow-photo-none { font-size: 0; }
+  .ow-car .pu-car__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ow-car .pu-car__stats > div:nth-child(3):last-child { grid-column: auto; }
+  .ow-car .pu-car__stats dd { font-size: var(--fs-body); }
+}

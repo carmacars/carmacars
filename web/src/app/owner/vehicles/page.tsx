@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { ChromePageHeader } from '@/features/portal/Chrome';
+import { CARS, HOME } from '@/features/app-words/owner-cars';
 import { VehicleCard } from '@/features/owner/Blocks';
 import { ownerView, requireOwner } from '@/server/owner/data';
 import { carThisMonth, upcoming } from '@/features/owner/insights';
@@ -66,7 +67,7 @@ export default async function OwnerCars({ searchParams }: { searchParams: Promis
       <PortalTabs label="Cars" tabs={tabs} current={tab.key} />
       {signNotice}
       {home.vehicles.length ? <ul className="ow-cars">{home.vehicles.map((v) => <VehicleCard key={v.vehicle_id} v={v} compact trackers={home.trackers_available} photo={photo[v.vehicle_id]} live={live[v.vehicle_id]} month={carThisMonth(months, v.vehicle_id)} next={nextOf(v.vehicle_id)} />)}</ul>
-        : <div className="pt-empty"><p className="d4">No vehicles yet</p>{home.kind === 'partner' ? <p className="muted">CarmaCars adds your cars once we agree which ones join.</p> : <Link prefetch={false} className="btn btn--primary" href="/list-your-car/apply">Add your first vehicle</Link>}</div>}
+        : <div className="pt-empty"><p className="d4">No vehicles yet</p>{home.kind === 'partner' ? <><p className="muted">{CARS.partnerNoCars}</p><Link prefetch={false} className="btn btn--primary" href="/owner/partner/add">{HOME.partnerAdd}</Link></> : <Link prefetch={false} className="btn btn--primary" href="/list-your-car/apply">Add your first vehicle</Link>}</div>}
       {terms && <OwnerTermsSummary data={terms} />}
       {limits && <section className="pt-card stack" aria-labelledby="ow-limits" data-testid="owner-price-limits"><h2 className="d4" id="ow-limits">Price limits for every car</h2>
         <p className="small">The lowest and highest daily rate your cars are rented at. Short-notice and booked-ahead pricing, promo codes and our offers stay between them. A car can have its own on its page.</p>

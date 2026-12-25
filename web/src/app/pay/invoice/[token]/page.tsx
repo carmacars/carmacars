@@ -1,7 +1,8 @@
 import '@/styles/portal.css';
 import '@/styles/ui-kit.css';
 import { pageMeta } from '@/features/seo/meta';
-import { money } from '@/lib/format';
+import { endSentence, money } from '@/lib/format';
+import { longDate } from '@/lib/dates';
 import { invoiceByToken } from '@/server/general-invoice';
 import { cardPaymentsOn } from '@/server/card-provider';
 import { InvoicePayForm } from '@/features/finance/InvoicePayForm';
@@ -26,7 +27,7 @@ export default async function InvoicePay({ params, searchParams }: { params: Pro
       <header className="stack">
         <p className="pt-kicker">Invoice {inv.invoice_number}</p>
         <h1 className="d2">{inv.balance_cents > 0 ? `${$(inv.balance_cents)} due` : 'Paid, thank you'}</h1>
-        <p className="muted">For {inv.to_name}{inv.due_on ? `. Due ${inv.due_on}` : ''}.</p>
+        <p className="muted">For {inv.to_name}{inv.due_on ? `. Due ${longDate(inv.due_on)}` : ''}.</p>
       </header>
       {sp.paid === '1' && <p className="alert alert--ok" role="status"><span>Payment received. Thank you.</span></p>}
       <section className="pt-card stack">
@@ -37,7 +38,7 @@ export default async function InvoicePay({ params, searchParams }: { params: Pro
       </section>
       {card && <InvoicePayForm number={inv.invoice_number} token={token} amountCents={inv.balance_cents} />}
       {inv.balance_cents > 0 && <section className="pt-card stack small" data-testid="invoice-other-ways">
-        <p>{card ? 'Or pay' : 'Pay'} by Interac e-Transfer{inv.company?.etransfer ? ` to ${inv.company.etransfer}` : ''}, or by cheque payable to {inv.company?.payee ?? '18122211 Canada Inc.'}. Please quote invoice {inv.invoice_number}.</p>
+        <p>{card ? 'Or pay' : 'Pay'} by Interac e-Transfer{inv.company?.etransfer ? ` to ${inv.company.etransfer}` : ''}, or by cheque payable to {endSentence(inv.company?.payee ?? '18122211 Canada Inc.')} Please quote invoice {inv.invoice_number}.</p>
       </section>}
     </div></div>);
 }

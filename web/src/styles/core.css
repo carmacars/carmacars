@@ -69,6 +69,10 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 .grid > * { min-width: 0; }
 @media (min-width: 48rem) { .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--s-6); } .c-3 { grid-column-end: span 3; } .c-4 { grid-column-end: span 4; } .c-5 { grid-column-end: span 5; } .c-6 { grid-column-end: span 6; } .c-7 { grid-column-end: span 7; } .c-8 { grid-column-end: span 8; } .c-12 { grid-column: 1 / -1; } .s-2 { grid-column-start: 2; } .s-6 { grid-column-start: 6; } .s-7 { grid-column-start: 7; } .s-8 { grid-column-start: 8; } }
 .stack > * + * { margin-top: var(--s-4); }
+/* lines stacked in a table cell or a label: a span is inline, so its lines ran together ("Testshire MutualPat") */
+span.stack { display: flex; flex-direction: column; align-items: flex-start; }
+span.stack > * { max-width: 100%; overflow-wrap: anywhere; }
+span.stack > * + * { margin-top: 4px; }
 .stack-lg > * + * { margin-top: var(--s-6); }
 .row { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-4); align-items: center; }
 .rule { border: 0; border-top: var(--bw) solid var(--line-strong); margin: 0; }
@@ -428,7 +432,10 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
    with the words shown. The open Account menu takes its own row under them. */
 .adm .adm__who .gd-frame-links:has(.hd-go) { display: flex; flex-wrap: wrap; align-items: stretch; gap: 2px; width: 100%; min-width: 0; }
 .adm .adm__who .gd-frame-links:has(.hd-go) > :is(.hd-act, .hd-more) { flex: 1 1 0; min-width: 0; max-width: none; }
-.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open { flex: 1 0 100%; grid-column: 1 / -1; }
+/* open: the button keeps its place in the row (its box steps aside) and the list takes its own row under the bar */
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open { display: contents; }
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open > .hd-more__btn { flex: 1 1 0; width: auto; }
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open > .hd-more__panel { order: 9; }
 .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-act, .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; min-width: 0; height: auto; min-height: 52px; margin: 0;
   padding: 6px 1px; border: 0; border-radius: var(--ui-r-tile); background: transparent; color: var(--text-2); font-size: 0.6875rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.01em;
@@ -889,6 +896,7 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
   .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) :is(th, td) { display: block; min-width: 0; padding: 0.15rem 0; border: 0; background: none; text-align: start; }
   .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) td::before { content: attr(data-label) ": "; font-weight: 600; color: var(--text); }
   .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) td:is([data-label=""], :not([data-label]))::before { content: none; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) td:empty { display: none; } /* REQ-1298: no "Reimbursed:" with nothing after it */
 }
 h1, h2, h3, h4, .lead { text-wrap: balance; }
 p, li, dd, figcaption, .muted { text-wrap: pretty; }

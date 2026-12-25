@@ -78,7 +78,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
                 <span className="adm-sub">{r.vehicle} · pickup {t(r.pickup_at)}</span></li>)}</CarItems>}</ul></> : <p className="small muted">Nothing waiting.</p>}
           </Card>
           <Card title="Offers awaiting renters">
-            {d.offers.length ? <ul className="adm-list">{newestFirst(d.offers, 'expires_at').map((r) => <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.status === 'pending_payment' ? 'signing and payment' : r.expires_at ? `until ${t(r.expires_at)}` : ''}</span></li>)}</ul> : <p className="small muted">No offers out.</p>}
+            {d.offers.length ? <ul className="adm-list">{/* order: the offer that runs out first */ d.offers.map((r) => <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.status === 'pending_payment' ? 'signing and payment' : r.expires_at ? `until ${t(r.expires_at)}` : ''}</span></li>)}</ul> : <p className="small muted">No offers out.</p>}
           </Card>
         </div>
         <div className="stack">

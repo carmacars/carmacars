@@ -271,7 +271,7 @@
   .adm-board > li { animation: adm-rise 300ms var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms); }
   .adm-board > li:nth-child(2) { --i: 1; } .adm-board > li:nth-child(3) { --i: 2; } .adm-board > li:nth-child(4) { --i: 3; }
   .adm-board > li:nth-child(5) { --i: 4; } .adm-board > li:nth-child(6) { --i: 5; } .adm-board > li:nth-child(7) { --i: 6; }
-  .adm-dialog[open], .adm-cmd[open] { animation: adm-pop 200ms var(--ease) both; }
+  .adm-dialog[open], .adm-cmd[open] { animation: adm-pop 200ms var(--ease) backwards; } /* never "both": a kept transform makes the pop-up hold its fixed children, and Report a bug then covers Save */
   .adm-steps-line li { transform-origin: left; animation: adm-grow 300ms var(--ease) both; }
   .adm-wait.is-over .adm-wait__dot { animation: adm-blink 300ms var(--ease-in-out) 3; }
 }

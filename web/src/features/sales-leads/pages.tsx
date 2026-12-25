@@ -10,7 +10,7 @@ import { isBusy, keptReader } from './busy';
 import { RefreshIn } from '@/features/live/realtime/LiveRefresh';
 import { LeadList } from './LeadList';
 import { LeadPage } from './LeadPage';
-import { SalesDashboard, SalesTeam } from './SalesDashboard';
+import { LeadFollowUps, LeadsNotOpen, SalesDashboard, SalesTeam } from './SalesDashboard';
 import { listSort } from '@/server/list-sorts';
 import { LEAD_SORTS, listQuery, type CallTeam, type Dashboard, type LeadContext, type LeadDetail, type LeadList as Data, type LeadType } from './model';
 import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
@@ -31,7 +31,7 @@ export function RequestFailuresCard({ d }: { d: RequestFailures | null }) {
       <ul className="small" style={{ margin: 'var(--s-2) 0' }}>{d.reasons.map((r) => <li key={r.code}><b className="num">{r.n}</b> {r.reason}</li>)}</ul>
       <CarBar rows={d.rows} /><div className="table-wrap"><table className="table small"><thead><tr><th>Who</th><th>Car and dates</th><th>Reason shown to them</th><th>Tries</th><th>Last try</th></tr></thead><tbody>
         {<CarItems rows={newestFirst(d.rows, 'last_at')}>{(r) => (
-          <tr key={r.id}><td><b>{r.name ?? 'No name'}</b><br />{r.email && <a className="link" href={`mailto:${r.email}`}>{r.email}</a>}{r.email && r.phone ? ' ' : ''}{r.phone && <a className="link num" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>{r.phone}</a>}</td>
+          <tr key={r.id}><td><b>{r.name ?? 'No name'}</b><br />{r.email}{r.email && r.phone ? ' ' : ''}{r.phone && <a className="link num" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>{r.phone}</a>}</td>
             <td>{r.car || 'No car chosen'}<br /><span className="muted">{when(r.pickup_at)} to {when(r.return_at)}</span></td>
             <td>{r.reason}{r.unexpected && r.raw ? <><br /><span className="muted">The system said: {r.raw}</span></> : null}</td><td className="num">{r.tries}</td><td>{when(r.last_at)}</td></tr>)}</CarItems>}
       </tbody></table></div>
@@ -54,17 +54,25 @@ export async function SalesLeadsPage({ ctx, sp, base, listBase, type, title, pur
     return <><PageHead title="Sales team" purpose="Each person's leads claimed and won, best first." /><SalesTeam d={d} base={`${base}?tab=team`} sp={sp} calls={calls} /></>;
   }
   const q = { ...listQuery(sp, type), sort: await listSort(sp.sort, 'leads', LEAD_SORTS) };
-  const [{ data: d, keptAt }, dash, failures] = await Promise.all([leadsRead(`${ctx.user?.id ?? ''}:${JSON.stringify(q)}`, () => ctx.read<Data>('sales_leads', q)), admin || type ? Promise.resolve(null) : ctx.read<Dashboard>('sales_dashboard').catch(() => null),
+  const [list, dash, failures] = await Promise.all([leadsRead(`${ctx.user?.id ?? ''}:${JSON.stringify(q)}`, () => ctx.read<Data>('sales_leads', q)).catch((e: unknown) => ({ e })), admin || type ? Promise.resolve(null) : ctx.read<Dashboard>('sales_dashboard').catch(() => null),
     // 2670: the Admin's count of requests to book that did not go through, with the reasons
     admin && !type && ctx.user ? (rpc('server_request_failures', { p_by: ctx.user.id }, { role: 'service_role' }) as unknown as Promise<RequestFailures>).catch(() => null) : Promise.resolve(null)]);
+  // REQ-1299: a person still in training is refused the list: the page says why instead of failing
+  if ('e' in list) {
+    const own = dash ?? (admin ? null : await ctx.read<Dashboard>('sales_dashboard').catch(() => null));
+    if (own?.leads_open !== false) throw list.e;
+    return <><PageHead title={title} purpose={purpose} /><LeadsNotOpen /></>;
+  }
+  const { data: d, keptAt } = list;
   return (
     <>
       <PageHead title={title} purpose={purpose} />
       <div className="stack">
-        {dash && <SalesDashboard d={dash} base={base} />}
+        <LeadFollowUps rows={dash?.follow_ups} base={base} />
         {keptAt !== null && <p className="panel small" role="status" data-testid="leads-kept">The list is from {timeOf(keptAt)}. The system was busy, so this page tries again in {KEPT_RETRY_MS / 1000} seconds.<RefreshIn ms={KEPT_RETRY_MS} /></p>}
         <RequestFailuresCard d={failures} />
         <LeadList d={d} base={base} listBase={listBase ?? base} sp={sp} type={type} renterLink={canOpenRenter(ctx)} />
+        {dash && <SalesDashboard d={dash} />}
       </div>
     </>
   );
@@ -83,5 +91,5 @@ export async function SalesLeadPage({ ctx, id, base, chatBase }: { ctx: PageCtx;
   if (!d) notFound();
   // 3230: a lead that was merged opens the lead it was merged into (an alert's link, a bookmark)
   if (d.moved && d.merged_into) redirect(`${base}/${d.merged_into}`);
-  return <><IntentCard intent={intent} /><LeadPage d={d} base={base} chatHref={d.chat_id ? `${chatBase}?view=chat&id=${d.chat_id}` : null} context={context} renterLink={canOpenRenter(ctx)} /></>;
+  return <LeadPage d={d} intent={<IntentCard intent={intent} />} base={base} chatHref={d.chat_id ? `${chatBase}?view=chat&id=${d.chat_id}` : null} context={context} renterLink={canOpenRenter(ctx)} />;
 }

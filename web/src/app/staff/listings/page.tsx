@@ -28,7 +28,7 @@ export default async function VaListings() {
         <Link prefetch={false} className="btn btn--ghost btn--sm" href="/staff/owners/add-car" data-testid="add-car-link">Add a car for an owner</Link>
         {fn === 'fleet' && <Act action="listing_start" label="Start a listing" variant="primary" fields={[{ name: 'plate', label: 'Plate', type: 'text' }, { name: 'vin', label: 'or VIN', type: 'vin' }, { name: 'colour', label: 'Colour', type: 'text' }, { name: 'odometer_km', label: 'Odometer (km)', type: 'number' }]} go="/staff/listings/{intake_id}" />}
       </PageHead>
-      <Table<I> list="staff-listings" testId="listings" rows={rows} empty="No listings in progress." cols={[
+      <Table<I> list="staff-listings" order="To do: the ones to review or fix first" testId="listings" rows={rows} empty="No listings in progress." cols={[
         { key: 'vehicle_name', label: 'Vehicle', render: (r) => <Link prefetch={false} className="link" href={`/staff/listings/${r.id}`}><CarCell name={r.vehicle_name} photo={photos[String(r.vehicle_id)]} sub={r.plate} /></Link> },
         { key: 'state', label: 'State', render: (r) => <Badge s={r.state} /> }, { key: 'photos', label: 'Photos', num: true }, { key: 'progress', label: 'Work done', render: (r) => <ProgressCell p={prog[r.id]} /> },
         { key: 'listing_status', label: 'Listing', render: (r) => r.listing_status ? <Badge s={r.listing_status} /> : null }, { key: 'reason', label: 'Note', className: 'wrap' }, { key: 'updated_at', label: 'Updated', render: (r) => t(r.updated_at) }]} />

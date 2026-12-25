@@ -2,7 +2,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { opsAct } from '@/server/actions/ops';
-import { SKIP_REASON, skipPayload, skipProblem } from './skip';
+import { SKIP_REASON, isOdometerDoubt, skipPayload, skipProblem } from './skip';
 
 // REQ-558: "Skip the photos" on a check-in or check-out screen. It records the pickup or return now through the 0195
 // record-now path (the same gates as the photos path: the deposit, the renter's signature or an Admin's reason); the skip and
@@ -16,11 +16,15 @@ export function SkipPhotos({ booking, kind, at, km: km0 = '', fuel: fuel0 = '', 
   const [fuel, setFuel] = useState(fuel0);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
+  // REQ-1300: the reading was refused as too far for the days: a tick keeps it
+  const [doubted, setDoubted] = useState(false);
+  const [sure, setSure] = useState(false);
   const send = () => start(async () => {
     const problem = skipProblem(typed, km, fuel);
     if (problem) { setMsg({ ok: false, text: problem }); return; }
-    const r = await opsAct('handover_record_now', skipPayload({ booking, kind, at, typed, km, fuel, extra }), refresh);
+    const r = await opsAct('handover_record_now', skipPayload({ booking, kind, at, typed, km, fuel, extra: sure ? { ...extra, odometer_confirmed: true } : extra }), refresh);
     setMsg(r.ok ? { ok: true, text: `${kind === 'pickup' ? 'Checked in' : 'Checked out'} without photos. Fleet has a task to add the photos and readings.` } : { ok: false, text: r.message });
+    setDoubted(!r.ok && isOdometerDoubt(r.message));
     if (r.ok) router.refresh();
   });
   return (
@@ -36,6 +40,7 @@ export function SkipPhotos({ booking, kind, at, km: km0 = '', fuel: fuel0 = '', 
         </div>
         <p className="small muted">The time is the one above. The skip and the reason go on the report, and Fleet gets a task to add the photos later.</p>
         {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
+        {doubted && <label className="check"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} data-testid={`${testId}-sure`} /> <span>I checked the dash: the odometer is right</span></label>}
         <button className="btn btn--ghost btn--sm" type="button" onClick={send} disabled={pending || msg?.ok === true} title={msg?.ok ? 'Recorded' : pending ? 'Wait for the save to finish' : undefined} data-testid={`${testId}-go`}>{pending ? 'Saving' : 'Record without photos'}</button>
       </div>
     </details>

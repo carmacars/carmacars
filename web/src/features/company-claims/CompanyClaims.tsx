@@ -2,7 +2,7 @@ import Link from '@/components/Link';
 import { door } from '@/server/door';
 import { $, Card, PageHead, Table, Tabs, d } from '@/features/admin/ui';
 import { ClaimForm, ClaimItemForm } from './ClaimForms';
-import { KINDS, STATUSES } from './lists';
+import { KINDS, STATUSES, word } from './model';
 import { PartsCard, PartsList } from './Parts';
 
 // REQ-978 (Mahad doc 2 edit 26): the claims CarmaCars handles itself (repairs, damage), company only: never shown to a renter
@@ -16,7 +16,6 @@ type Claim = Row & { id: string; claim_number: string; status: string; kind: str
   items: Array<Row & { id: string; kind: string; amount_cents: number | null; from_party: string | null; on_date: string; description: string | null; vendor: string | null; document_id: string | null; voided_at: string | null; void_reason: string | null; by: string | null }>;
   invoices: Array<{ id: string; invoice_number: string | null; to_name: string; state: string; total_cents: number; paid_cents: number }> };
 type L = { rows: Claim[]; cars: Array<{ id: string; name: string }>; staff: Array<{ id: string; name: string }> };
-const word = (list: Array<[string, string]>, k: string) => list.find(([v]) => v === k)?.[1] ?? k;
 const ITEM: Record<string, string> = { estimate: 'Estimate', invoice: 'Repair invoice', receipt: 'Receipt', cost: 'Other cost', recovery: 'Recovered', photo: 'Photo', note: 'Note' };
 
 export async function CompanyClaims({ userId, aal, base, sp, financeBase }: { userId: string; aal?: 'aal1' | 'aal2' | null; base: string; sp: Record<string, string | undefined>; financeBase: string | null }) {
@@ -45,14 +44,14 @@ export async function CompanyClaims({ userId, aal, base, sp, financeBase }: { us
           <h3 className="d5">Add</h3>
           <ClaimItemForm claim={one.claim_number} />
           <h3 className="d5">Invoices for this claim</h3>
-          {one.invoices.length ? <ul>{one.invoices.map((i) => <li key={i.id}>{i.invoice_number ?? 'Draft'} to {i.to_name}: {$(i.total_cents)} ({i.state}, received {$(i.paid_cents)})</li>)}</ul> : <p className="muted">None yet.</p>}
-          {financeBase && <p><Link prefetch={false} className="btn btn--ghost btn--sm" href={`${financeBase}?tab=invoices&claim=${one.claim_number}`}>New invoice for this claim</Link></p>}
+          {one.invoices.length ? <ul>{one.invoices.map((i) => <li key={i.id}>{financeBase ? <Link prefetch={false} className="link" href={`${financeBase}?tab=invoices&invoice=${i.id}`}>{i.invoice_number ?? 'Draft'}</Link> : i.invoice_number ?? 'Draft'} to {i.to_name}: {$(i.total_cents)} ({i.state}, received {$(i.paid_cents)})</li>)}</ul> : <p className="muted">None yet.</p>}
+          {financeBase && <p><Link prefetch={false} className="btn btn--ghost btn--sm" href={`${financeBase}?tab=invoices&new=1&claim=${one.claim_number}`}>New invoice for this claim</Link></p>}
         </Card>
         <PartsCard userId={userId} aal={aal} claim={one.claim_number} refresh={base} />
         <Card title="Change the claim"><ClaimForm c={{ ...one, handler_id: one.handler_id }} cars={l.cars} staff={l.staff} base={base} /></Card>
       </>) : <Card title={`${status === 'open' ? 'Open' : status === 'closed' ? 'Closed' : 'All'} claims`}><Table list="company-claims" rows={l.rows} empty="No claims." cols={[
         { key: 'claim_number', label: 'Claim', render: (r) => <Link prefetch={false} className="link" href={`${base}?claim=${String(r.claim_number)}`}>{String(r.claim_number)}</Link> },
-        { key: 'vehicle_name', label: 'Car' }, { key: 'occurred_on', label: 'Date', render: (r) => d(r.occurred_on) }, { key: 'kind', label: 'Type', render: (r) => word(KINDS, String(r.kind)) },
+        { key: 'vehicle_name', label: 'Car', className: 'wrap' }, { key: 'occurred_on', label: 'What', render: (r) => <>{word(KINDS, String(r.kind))}<span className="adm-sub">{d(r.occurred_on)}</span></> },
         { key: 'status', label: 'Status', render: (r) => word(STATUSES, String(r.status)) }, { key: 'handler', label: 'Handler' },
         { key: 'paid_cents', label: 'We paid', num: true, render: (r) => $(r.paid_cents) }, { key: 'recovered_cents', label: 'Recovered', num: true, render: (r) => $(r.recovered_cents) }]} /></Card>}
   </>);

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { mergeAnswers, prefill, sourceHint, stillNeeded, toEighths, type HandoverDefaults } from './one-screen.ts';
+import { mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded, toEighths, type HandoverDefaults } from './one-screen.ts';
 
 const d = (o: Partial<HandoverDefaults> = {}): HandoverDefaults => ({ odometer_km: 48210, odometer_from: 'tracker', fuel_pct: 74, fuel_from: 'tracker', keys_count: 2, keys_from: 'last_report', cleanliness: null, tracker_at: '2026-11-12T15:00:00Z', ...o });
 
@@ -53,4 +53,18 @@ test('the deposit at the check-in is a hold, whatever the length of the rental',
   const src = readFileSync(new URL('./ReadyResolve.tsx', import.meta.url), 'utf8');
   assert.match(src, /startCardRequest\(\{[^}]*kind: 'hold'/);
   assert.doesNotMatch(src, /'setup'/);
+});
+
+test('REQ-1300: a reading that cannot be right is confirmed first', () => {
+  const back = (km: number | undefined, days = 3) => odometerDoubt({ kind: 'return', km, last: 41000, days })?.kind ?? null;
+  assert.equal(back(41800), null);
+  assert.equal(back(45500), null, '1,500 km a day is still believed');
+  assert.equal(back(410000), 'far');
+  assert.equal(back(40000), 'below');
+  assert.equal(back(undefined), null);
+  assert.equal(back(42600, 0.2), 'far', 'part of a day counts as one');
+  assert.match(odometerDoubt({ kind: 'return', km: 410000, last: 41000, days: 3 })!.text, /^369,000 km more than at check-in \(41,000 km\), in 3 days\.$/);
+  const out = (km: number) => odometerDoubt({ kind: 'pickup', km, last: 41000, days: 0 })?.kind ?? null;
+  assert.deepEqual([out(41000), out(45000), out(47000), out(4100)], [null, null, 'far', 'below']);
+  assert.equal(odometerDoubt({ kind: 'pickup', km: 12, last: null, days: 0 }), null, 'nothing to compare it with');
 });

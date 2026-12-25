@@ -27,7 +27,7 @@ export default async function StaffSalesPage({ params, searchParams }: { params:
   const opts: Array<[string, string]> = [['', 'Choose who'], ...options.map((o) => [o.id, `${o.name} (${label(o.function)})`] as [string, string]), ['none', 'Nobody']];
   return (
     <>
-      <PageHead title={`Sales: ${s.staff.name}`} kicker={<><Link prefetch={false} className="link" href="/admin/settings/staff">Staff</Link> · {s.staff.admin && !s.staff.function ? 'Admin' : label(s.staff.function)}</>}>
+      <PageHead title={`Sales: ${s.staff.name}`} kicker={<><Link prefetch={false} className="link" href="/admin/settings/staff">Staff</Link> · <Link prefetch={false} className="link" href={`/admin/staff/${id}`}>{s.staff.name}</Link> · {s.staff.admin && !s.staff.function ? 'Admin' : label(s.staff.function)}</>}>
         {s.staff.function && s.staff.function !== 'field' && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/staff/${id}/scorecard`}>Scorecard</Link>}
         <Act action="commission_rate_set" payload={{ staff: id }} label="Commission rate" testId="commission-rate-set" refresh={[base]} done="Saved."
           fields={[{ name: 'bps', label: 'Flat rate for this person (empty: the Program settings)', type: 'percent', value: s.staff.commission_bps ?? null }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} />

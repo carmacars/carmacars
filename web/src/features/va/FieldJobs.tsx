@@ -46,6 +46,7 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus }: { b: Board;
   const under = crew.filter((s) => s.under_min);
   const late = (j: R) => !j.acknowledged_at && j.status === 'scheduled' && new Date(String(j.scheduled_at)).getTime() - now < 2 * 3600_000;
   const bookingHref = (n: unknown) => `${base}/bookings/${encodeURIComponent(String(n))}`;
+  const noShift = (w: Board['no_shift_days'][number]) => <li key={`${w.booking_id}-${w.leg}`}>{w.leg === 'handover' ? 'Handover' : 'Return'} <Link prefetch={false} className="link" href={bookingHref(w.booking_number)}>{w.booking_number}</Link>, {w.vehicle_name}, {t(w.at)}{w.work_day ? `: planned for ${dayWord(w.work_day)}` : ': no day with shifts to move it to'}</li>;
   return (
     <div className="fj-board">
       <PageHead title="Field jobs" kicker={`${b.unscheduled.length} without a job · ${b.jobs.filter((j) => !j.assigned_to).length} unassigned`} purpose="Today's handovers, returns and moves, then the next three days." />
@@ -54,12 +55,12 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus }: { b: Board;
       {b.no_shift_days.length > 0 && (
         <div className="alert alert--warn" role="status" data-testid="no-shift-days">
           <p><b>{b.no_shift_days.length === 1 ? 'One handover or return falls' : `${b.no_shift_days.length} handovers and returns fall`} on a day with no shifts.</b> Someone must cover {b.no_shift_days.length === 1 ? 'it' : 'them'}, or the booking time must move.</p>
-          <CarBar rows={b.no_shift_days} /><ul>{/* order: the next day first */ <CarItems rows={b.no_shift_days}>{(w) => <li key={`${w.booking_id}-${w.leg}`}>{w.leg === 'handover' ? 'Handover' : 'Return'} <Link prefetch={false} className="link" href={bookingHref(w.booking_number)}>{w.booking_number}</Link>, {w.vehicle_name}, {t(w.at)}{w.work_day ? `: planned for ${dayWord(w.work_day)}` : ': no day with shifts to move it to'}</li>}</CarItems>}</ul>
+          <CarBar rows={b.no_shift_days} /><ul>{/* order: the next day first */ <CarItems rows={b.no_shift_days} fold={3} foldId="no-shift-more">{noShift}</CarItems>}</ul>
         </div>
       )}
       <div className="va-cols">
-        <DayTimeline jobs={b.jobs} now={now} />
-        <CarBoard rows={carBoard(cal, now)} now={now} carHref={(id) => `${base}/vehicles/${id}`} />
+        <DayTimeline jobs={b.jobs} now={now} bookings={`${base}/bookings`} />
+        <CarBoard rows={carBoard(cal, now)} now={now} carHref={(id) => `${base}/vehicles/${id}`} bookings={`${base}/bookings`} />
       </div>
       <div className="stack">
         <Card title="Shifts, next seven days" testId="shifts">
@@ -103,7 +104,7 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus }: { b: Board;
                 { name: 'start', label: 'From', type: 'select', required: true, value: '10:00', options: halfHours() }, { name: 'end', label: 'To', type: 'select', required: true, value: '18:00', options: halfHours() }]} />}</span>; } }]} />
         </Card>
         <Card title="Handovers and returns without a job" testId="unscheduled">
-          <Table order="jobs to schedule, the next first" rows={b.unscheduled} rowKey={(r) => `${r.booking_id}-${r.leg}`} empty="Every handover and return has a job." cols={[
+          <Table order="jobs to schedule, the next first" rows={b.unscheduled} limit={10} rowKey={(r) => `${r.booking_id}-${r.leg}`} empty="Every handover and return has a job." cols={[
             { key: 'at', label: 'When', render: (r) => t(r.at) }, { key: 'leg', label: 'Job', render: (r) => KIND[String(r.leg)] ?? label(r.leg) },
             { key: 'booking_number', label: 'Booking', render: (r) => <Link prefetch={false} className="link" href={bookingHref(r.booking_number)}>{String(r.booking_number)}</Link> },
             { key: 'vehicle_name', label: 'Car', render: (r) => <CarCell name={r.vehicle_name} photo={photos[String(r.vehicle_id)]} /> }, { key: 'place', label: 'Place', className: 'wrap' },
@@ -112,7 +113,7 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus }: { b: Board;
               { name: 'place', label: 'Place', type: 'address', required: true, value: r.place ?? 'Our location' }, { name: 'instructions', label: 'Instructions', type: 'textarea' }]} refresh={R} done="Scheduled." /> }]} />
         </Card>
         <Card title="Jobs, next three days" testId="jobs">
-          <Table order="jobs by time, the next first" rows={b.jobs} focus={focus?.job} empty="No jobs." cols={[
+          <Table order="jobs by time, the next first" rows={b.jobs} limit={10} focus={focus?.job} empty="No jobs." cols={[
             { key: 'scheduled_at', label: 'When', className: 'fj-when', render: (r) => <><span className={late(r) ? 'adm-late' : undefined}>{t(r.scheduled_at)}</span>{r.work_day ? <span className="muted small" data-testid="work-day"><br />planned for {dayWord(String(r.work_day))}</span> : null}{r.place ? <span className="muted small"><br />{String(r.place)}</span> : null}</> },
             { key: 'kind', label: 'Kind', render: (r) => <>{label(r.kind)}{r.auto_created ? <span className="muted small"> · made from the booking</span> : null}</> },
             { key: 'vehicle_name', label: 'Car', render: (r) => <CarCell name={r.vehicle_name} sub={r.booking_number} photo={photos[String(r.vehicle_id)]} /> },

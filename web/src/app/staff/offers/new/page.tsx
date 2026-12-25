@@ -4,6 +4,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { vaPage } from '@/server/va';
 import { PageHead } from '@/features/admin/ui';
 import { OfferComposer, type OcDraft } from '@/features/offers/OfferComposer';
+import type { OfferLead } from '@/features/offers/model';
 import { MyDrafts } from '@/features/supply/UnfinishedRentals';
 import type { DraftRow } from '@/server/actions/supply';
 import { door } from '@/server/door';
@@ -21,7 +22,10 @@ export default async function VaNewOffer({ searchParams }: { searchParams: Promi
   const owner = await door<OwnerDefaults>(user.id, 'ops_read', 'owner_visibility_defaults', {}, aal).catch(() => null);
   const sp = await searchParams;
   const uuid = sp.draft && /^[0-9a-f-]{36}$/i.test(sp.draft) ? sp.draft : null;
-  const [drafts, draft] = await Promise.all([door<DraftRow[]>(user.id, 'ops_read', 'drafts', { kind: 'offer' }, aal).catch(() => [] as DraftRow[]),
+  // REQ-1299: Send an offer from a lead (?lead=): only a lead this person may open
+  const leadId = !uuid && sp.lead && /^[0-9a-f-]{36}$/i.test(sp.lead) ? sp.lead : null;
+  const [lead, drafts, draft] = await Promise.all([leadId ? door<OfferLead | null>(user.id, 'ops_read', 'sales_lead', { id: leadId }, aal).then((l) => (l?.id ? { id: l.id, name: l.name, email: l.email, phone: l.phone } : null)).catch(() => null) : Promise.resolve(null),
+    door<DraftRow[]>(user.id, 'ops_read', 'drafts', { kind: 'offer' }, aal).catch(() => [] as DraftRow[]),
     uuid ? door<{ id: string; data: OcDraft; status: string } | null>(user.id, 'ops_read', 'draft_get', { id: uuid }, aal) : Promise.resolve(null)]);
   const open = draft && draft.status === 'open' ? draft : null;
   return (<>
@@ -30,6 +34,7 @@ export default async function VaNewOffer({ searchParams }: { searchParams: Promi
     <p className="gm-links"><GuideMeLink flow="create-offer" /></p>
     <p className="small" data-testid="open-customer-tablet"><Link prefetch={false} className="btn btn--ghost btn--sm" href="/kiosk">Customer tablet</Link> <span className="muted">Customer in the shop who wants to pick the car themselves: hand them the tablet.</span></p>
     <MyDrafts rows={drafts} base="/staff" current={open?.id} />
-    <OfferComposer key={open?.id ?? 'new'} base="/staff" initialCar={sp.car ?? null} initialFrom={sp.from ?? null} initialTo={sp.to ?? null} draft={open} owner={owner} ourAddr={ourAddress(await getSettings().catch(() => null))} />
+    {lead && <p className="small" data-testid="offer-from-lead">For the lead <Link prefetch={false} className="link" href={`/staff/sales-leads/${lead.id}`}>{lead.name ?? lead.email ?? 'opened'}</Link>.</p>}
+    <OfferComposer key={open?.id ?? lead?.id ?? 'new'} lead={lead} base="/staff" initialCar={sp.car ?? null} initialFrom={sp.from ?? null} initialTo={sp.to ?? null} draft={open} owner={owner} ourAddr={ourAddress(await getSettings().catch(() => null))} />
   </>);
 }

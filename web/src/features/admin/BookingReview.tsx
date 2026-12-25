@@ -1,5 +1,6 @@
 'use client';
 import { Info } from '@/features/forms/Info';
+import { useNow } from '@/lib/use-toronto-now';
 import { PICKUP_PASSED, pickupPassed } from '@/features/offers/pickup-passed';
 import { infoText } from '@/features/info/text';
 import { lineHelp } from '@/features/offers/help';
@@ -132,7 +133,7 @@ async function triedTwice<T>(call: () => Promise<{ ok: true; data: T } | { ok: f
   return { ok: false, code: r.code, message: BUSY.test(r.message) ? 'The server is busy and did not answer twice. Nothing was sent twice: wait a minute, then press the button once more.' : r.message };
 }
 
-export function BookingReview({ b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false, ourAddr = null, warnings = false }: { b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; ourAddr?: string | null;
+export function BookingReview({ b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false, ourAddr = null, warnings = false, noCredit = false }: { /** REQ-1299: customer service earns no sales credit: "Entered for CarmaCars" is chosen already */ noCredit?: boolean; b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; ourAddr?: string | null;
   /** REQ-1289: the checks above the review have something to say */ warnings?: boolean;
   /** r35a (1300): an old offer version loaded back as a new offer to review and send (?revert=N) */
   revert?: Revert | null;
@@ -170,8 +171,10 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   const busy = useRef(false);
   const [preview, setPreview] = useState<{ booking: B; available: boolean; blocker?: string | null } | null>(null);
   // the choice once per booking (0058): a request a staff member entered already carries it
+  // REQ-1299: "Turn into offer" from another page (#rv-send): the browser looked for the form before the page had it
+  useEffect(() => { if (window.location.hash === '#rv-send') requestAnimationFrame(() => document.getElementById('rv-send')?.scrollIntoView({ block: 'center' })); }, []);
   const needChoice = !b.sales_choice && !b.sales_claim_by;
-  const [choice, setChoice] = useState<Choice>('');
+  const [choice, setChoice] = useState<Choice>(noCredit && needChoice ? 'for_carmacars' : '');
   const [problem, setProblem] = useState<string | null>(null);
   // BR-463: an Admin sends past a refusal with a reason (kept in the history and the audit log)
   const [ovr, setOvr] = useState('');
@@ -401,7 +404,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   const pays = () => ({ rental_pay_method: v.rental_pay, deposit_pay_method: v.deposit_pay });
   const channels = () => offerChannels({ by_email: Boolean(v.by_email), by_text: Boolean(v.by_text), mobile: b.renter?.mobile ?? '' });
   const tellRenter = Boolean(v.by_email) || Boolean(v.by_text);
-  const passed = pickupPassed(String(v.pickup_at ?? ''));
+  const passed = pickupPassed(String(v.pickup_at ?? ''), useNow());
   // r48: after a save the screen starts again from the booking as saved (the next render's b), so what shows is what the
   // database kept, never the boxes as typed (a box typed by hand stayed "changed" and was sent again with the next save)
   const saved = useRef(false);

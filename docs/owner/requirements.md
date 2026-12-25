@@ -14428,8 +14428,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 20. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: all portal lists default to newest first.
-- Proof: every list with its order before and now is in docs/lists-order.md; the shared order in web/src/lib/sort.ts and web/src/lib/lists.ts, the Sort control in web/src/features/admin/SortTable.tsx and web/src/components/portal-ui/SortedList.tsx; the choice per person in web/src/server/list-sorts.ts, web/src/app/api/list-sort/route.ts and supabase/migrations/7558_req1336_list_sorts.sql; the app in apps/carmacars-native/src/ui/sorted-list.tsx
-- Test: web/src/features/sales-leads/model.test.ts (every list id opens newest first; the lint rule), web/tests/lint/component-rules.mjs (list-order), supabase/tests/04_rls.sql (list sorts)
+- Proof: every list with its order before and now is in docs/lists-order.md; the shared order in web/src/lib/sort.ts and web/src/lib/lists.ts, the Sort control in web/src/features/admin/SortTable.tsx and web/src/components/portal-ui/SortedList.tsx; the choice per person in web/src/server/list-sorts.ts, web/src/app/api/list-sort/route.ts and supabase/migrations/7558_req1336_list_sorts.sql; the app in apps/carmacars-native/src/ui/sorted-list.tsx; lists of work keep the order the database gives (order beside list)
+- Test: web/src/features/sales-leads/model.test.ts (every list id opens newest first; lists of work open in their own order; the lint rule), web/tests/lint/component-rules.mjs (list-order), supabase/tests/04_rls.sql (list sorts)
 - Live check: sql select to_regclass('public.list_sorts') is not null and not has_table_privilege('anon', 'public.list_sorts', 'select')
 - Done when: each list in every portal opens newest first, keeps a Sort control and remembers it.
 
@@ -14438,18 +14438,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: "the salespeople don't see that as the most immediate people" (queue doc section 23)
 - Rule: a hot lead says why it is hot.
-- Proof: migrations 7556_req1337_lead_heat.sql (app.lead_heat: one heat and its reasons for sl_priority, the list and the lead page; app.job_lead_hot; rule lead_hot) and 7557_req1337_lead_hot_job.sql; web/src/features/sales-leads/LeadHeat.tsx; apps/carmacars-native/src/ui/clients/leads/LeadHeat.tsx
-- Test: supabase/tests/99_offer_claims.sql (REQ-1337 block); web/src/features/sales-leads/model.test.ts
-- Live check: sql select to_regprocedure('app.lead_heat(uuid[],timestamptz)') is not null and exists (select 1 from staff_alert_rules where code = 'lead_hot') and exists (select 1 from cron.job where jobname = 'carmacars-lead-hot' and active)
+- Proof: migrations 7556_req1337_lead_heat.sql (app.lead_heat: one heat and its reasons for sl_priority, the list and the lead page; app.job_lead_hot; rule lead_hot; app.lead_hot_run, its last run) and 7557_req1337_lead_hot_job.sql; web/src/features/sales-leads/LeadHeat.tsx; apps/carmacars-native/src/ui/clients/leads/LeadHeat.tsx
+- Test: supabase/tests/99_offer_claims.sql (REQ-1337 block: who hears it, business hours, a gap in the job); web/src/features/sales-leads/model.test.ts
+- Live check: sql select to_regprocedure('app.lead_heat(uuid[],timestamptz)') is not null and exists (select 1 from staff_alert_rules where rule = 'lead_hot') and exists (select 1 from cron.job where jobname = 'carmacars-lead-hot' and active)
 - Done when: each hot lead shows its reasons and a live badge, and the on shift salesperson is alerted.
 
 ### REQ-1338 Every staff request notifies the right person (Dec 24 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 38. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: no staff request waits unseen.
-- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
-- Test: GAP
+- Proof: docs/staff-requests.md (each kind, who it notifies, where it is decided, who hears the answer); supabase/migrations/7554_req1338_staff_requests_notify.sql; web/src/features/admin/PayCheckCard.tsx; web/src/features/admin/NameChangeCard.tsx (Settings > Staff); web/src/features/va/tasks.ts (adminTaskHref); docs/changes/2026-12-24-req1338-staff-requests.md. Built and tested, waits for the release
+- Test: supabase/tests/99_req556_manager_invite_door.sql (99 req1338 staff requests notify); web/src/features/va/tasks.test.ts
+- Live check: sql select (select count(*) from pg_trigger where tgname in ('tasks_staff_request', 'tasks_staff_request_answered') and tgenabled <> 'D') = 2 and (select count(*) from staff_alert_rules where rule in ('staff_request', 'staff_request_decided')) = 2 and to_regprocedure('app.staff_payout_waiting(uuid)') is not null
 - Done when: each kind of staff request is listed with who it notifies, and each notice is sent.
 
 ### REQ-1339 Upload any PDF for signature from any portal (Dec 24 2026)
@@ -14457,8 +14458,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 21 (he could not find it). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: any PDF can be sent to sign with found fields and a certificate.
-- Proof: supabase/migrations/7552_req1339_send_to_sign.sql; web/src/features/pdf-sign/PdfSignNew.tsx; web/src/features/pdf-sign/PdfSignEdit.tsx; web/src/features/pdf-sign/SignDocument.tsx; web/src/server/pdf-sign.ts; web/src/features/company-documents/pdf-detect.ts; docs/changes/2026-12-24-req1339-send-to-sign.md
-- Test: supabase/tests/99_company_doc_cosign.sql (send to sign, REQ-1339); web/src/features/company-documents/pdf-fields.test.ts
+- Proof: supabase/migrations/7552_req1339_send_to_sign.sql; web/src/features/pdf-sign/PdfSignNew.tsx; web/src/features/pdf-sign/PdfSignEdit.tsx; web/src/features/pdf-sign/SignDocument.tsx; web/src/server/pdf-sign.ts; web/src/features/company-documents/pdf-detect.ts; web/src/features/company-documents/pdf-safe.ts; app.redact_links (7552); docs/changes/2026-12-24-req1339-send-to-sign.md
+- Test: supabase/tests/99_company_doc_cosign.sql (send to sign, REQ-1339: also no private link in a stored message, active accounts only, limits a day); web/src/features/company-documents/pdf-fields.test.ts
 - Done when: Admin, partner, owner and staff can find it, upload a PDF, place fields, send it and get the signed copy.
 - Live check: sql select exists (select 1 from notification_catalogue where code = 'pdf_sign_request') and not exists (select 1 from pdf_sign_documents where status = 'signed' and signed_document_id is null and completed_at < now() - interval '1 hour')
 
@@ -14473,13 +14474,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: each product shows every supplier quote and payment method, unasked quotes apart, and products with no quote are listed.
 
 ### REQ-1341 Agent activity view with undo (Dec 24 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 14. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: what each agent did can be seen and undone where possible.
-- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
-- Test: GAP
+- Proof: supabase/migrations/7560_req1341_agent_activity_undo.sql, web/src/app/admin/agents/page.tsx (Activity tab), web/src/features/agents/AgentActivity.tsx, web/src/features/agents/UndoAction.tsx, web/src/features/agents/activity.ts, web/src/server/agents.ts, apps/carmacars-native/src/ui/clients/ops/UndoAction.tsx
+- Test: supabase/tests/99_req556_manager_invite_door.sql (99 req1341), web/src/features/agents/model.test.ts
 - Done when: Admin sees each agent action, escalation and failure, and can undo those that can be undone.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7560') and to_regclass('public.agent_undos') is not null
 
 ### REQ-1342 Home page sections are not too tall (Dec 24 2026)
 - Status: not started
@@ -14509,12 +14511,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: after a card is submitted the renter sees whether it includes rental cover and the amount.
 
 ### REQ-1345 Upload many car registrations at once (Dec 24 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 18 2026 10:21 UTC (Abbas)
 - Owner: "No, don't block anything, but maybe just implement like a mass registration upload tool or something."
 - Rule: registrations for existing cars can be added in one go.
-- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
-- Test: GAP
+- Proof: web/src/features/vehicles/PermitBulk.tsx (drop area, a result for each file, the unmatched list with a car picker) at /admin/ownership-documents and /staff/ownership-documents, called Registrations; linked from the cars list and a car's documents; apps/carmacars-native/src/ui/clients/fleet/PermitBulk.tsx; supabase/migrations/7561_req1345_registrations_in_bulk.sql (the same file is not filed twice). Nothing blocks a car
+- Live check: sql select position('already' in pg_get_functiondef(p.oid)) > 0 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'permit_file'
+- Test: supabase/tests/99_r51_plate_later.sql section 5b; web/src/features/vehicles/permit-read.test.ts (permitOutcome)
 - Done when: Admin drops many registration files and each is matched to its car, with the unmatched ones listed.
 
 ### REQ-1346 Renters can pay what they owe, including separate invoices (Dec 24 2026)
@@ -14536,12 +14539,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: an offer sent with a message shows that message in the email.
 
 ### REQ-1348 Cancel or unassign a field job from the Admin connector (Dec 24 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc notes (role agent work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: agents can fix a wrong field job.
-- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
-- Test: GAP
+- Proof: supabase/migrations/7553_req1348_field_job_connector.sql (app.field_job_fix over app.cancel_field_job and app.assign_field_job; the preview names the job, booking, time, who holds it and who is told); web/src/features/api-access/tools.ts FIELD_JOB_TOOLS; the Fleet agent may use both (office-agent/roles.json)
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'field_job_fix')
+- Test: supabase/tests/99_req785_crawler_errors.sql section 14; web/src/features/api-access/tools.test.ts (7553)
 - Done when: the connector can cancel and unassign a field job with a preview first.
 
 ### REQ-1355 Instagram reel DhEDCSFoWnw: implement it
@@ -14561,3 +14565,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/partner/supply.test.ts; web/src/features/sales-leads/model.test.ts (the lint rule); supabase/tests/99_req556_manager_invite_door.sql (car_refs, who may read it)
 - Live check: sql select to_regprocedure('public.car_refs(uuid,text[])') is not null
 - Done when: on the live site every Admin and staff list that shows cars has the filter, and choosing a partner, a make, a model or a class leaves only those cars, in the app too.
+
+### REQ-1363 A partner's API key does everything an Admin does, payouts included (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:33 UTC (Abbas)
+- Owner: "make sure [partner]'s API is letting him to do everything that he should be able to do. It should be able to do overrides, it should be able to add bookings, look at statements, payouts, issue payouts. They should be able to do all that stuff through his API."
+- Rule: an Admin's key can hold every scope (Everything on the key screen). Sending payouts is a separate permission per key: off for every key, on only on the site by an Admin with two-step sign-in, never for an agent's key, gone when the key is revoked. issue_payout approves one payout at its exact amount through the site's own approval, so every site rule holds (the Admin call window, holds, switches, the wallet guard), and never pays the same thing twice. One key issues at most the daily limit in Settings > Program > API keys.
+- Proof: supabase/migrations/7581_req1363_issue_payout.sql (app.payout_issue, app.payout_same_source, app.api_key_payouts); web/src/features/api-access (tools.ts PAYOUT_ISSUE_TOOLS, ApiAccessAdmin.tsx, ApiAccessPage.tsx); web/src/server/actions/api-access.ts setKeyPayouts; apps/carmacars-native/src/ui/clients/settings/ApiAccessAdmin.tsx
+- Test: supabase/tests/99_airwallex_payouts.sql (section 12: every refusal, two confirms at once, the daily limit, the queue); web/src/features/api-access/tools.test.ts (REQ-1363)
+- Live check: sql select to_regprocedure('app.payout_issue(uuid,uuid,bigint,text,jsonb,boolean)') is not null
+- Done when: on the live site an Admin allows a partner's key to send payouts, that key issues one waiting payout and it is paid, and every other key is refused.
+
+### REQ-1359 Bring every site and app to full, tested quality: server upkeep (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:07 UTC (Abbas)
+- Owner: "they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working"
+- Rule: the server's settings follow the repository on every deploy, and a change that stops the site's own sign-in goes back by itself.
+- Proof: scripts/deploy/web-vps-remote.sh caddyfile_sync; waiting for its deploy
+- Test: scripts/deploy/cf-site.test.mjs (caddyfile_sync)
+- Done when: a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.

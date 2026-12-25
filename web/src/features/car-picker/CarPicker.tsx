@@ -7,9 +7,9 @@ import { carChosen, filterCars, NO_CAR_CHOICE, type PickCar } from './model';
 // REQ-1078: the one car picker for every staff screen. A search box (make, model, year, plate, car code, fleet number, owner),
 // the car filter (REQ-1356: whose car, make, model, class) and the car list, which keeps the plain select so every form and test
 // that reads it still works. The facts come from one read, kept for the page.
-export function useCarIndex(): CarIndex {
+export function useCarIndex(read = true): CarIndex {
   const [m, setM] = useState<CarIndex>(new Map());
-  useEffect(() => { let on = true; void loadIndex().then((x) => { if (on) setM(x); }); return () => { on = false; }; }, []);
+  useEffect(() => { if (!read) return; let on = true; void loadIndex().then((x) => { if (on) setM(x); }); return () => { on = false; }; }, [read]);
   return m;
 }
 
@@ -17,10 +17,11 @@ export type CarPickerProps = {
   cars: readonly PickCar[]; value?: string; defaultValue?: string; onChange?: (id: string) => void; label?: string; id?: string; name?: string; testId?: string;
   /** the first, empty choice, e.g. "Choose the car" */ placeholder?: string; required?: boolean; disabled?: boolean; invalid?: boolean; describedBy?: string;
   /** a line of text for an option the label does not already carry (e.g. "Free") */ extra?: (c: PickCar) => string; compact?: boolean;
+  /** outside the staff portals: the list as given, no read of the staff car index */ plain?: boolean;
 };
-export function CarPicker({ cars, value: valueProp, defaultValue = '', onChange, label = 'Car', id, name, testId, placeholder = 'Choose the car', required, disabled, invalid, describedBy, extra, compact }: CarPickerProps) {
+export function CarPicker({ cars, value: valueProp, defaultValue = '', onChange, label = 'Car', id, name, testId, placeholder = 'Choose the car', required, disabled, invalid, describedBy, extra, compact, plain }: CarPickerProps) {
   const uid = useId(); const sid = id ?? `cp${uid}`;
-  const index = useCarIndex();
+  const index = useCarIndex(!plain);
   const [own, setOwn] = useState(defaultValue); const value = valueProp ?? own;
   const pick = (v: string) => { setOwn(v); onChange?.(v); };
   const [q, setQ] = useState(''); const [choice, setChoice] = useState(NO_CAR_CHOICE);

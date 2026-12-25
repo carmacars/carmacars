@@ -36,7 +36,7 @@ export default async function OwnerRewardsAdmin() {
       { k: 'Cost this month', v: $(a.cost_month_cents) }, { k: 'Cost this year', v: $(a.cost_year_cents) }]} />
 
     <Card title="To do" testId="orw-todo" tone={open.length ? 'next' : undefined}>
-      <Table<R> list="owner-rewards-open" rows={open as unknown as R[]} rowKey={(x) => String(x.id)} empty="Nothing to ship or answer." cols={[
+      <Table<R> list="owner-rewards-open" order="To do: new requests first" rows={open as unknown as R[]} rowKey={(x) => String(x.id)} empty="Nothing to ship or answer." cols={[
         { key: 'owner', label: 'Owner', className: 'wrap', render: (x) => <Link prefetch={false} className="link" href={`/admin/owners/${String(x.owner_id)}`}>{String(x.owner)}</Link> },
         { key: 'kind', label: 'What', render: (x) => KIND[String(x.kind)] ?? String(x.kind) },
         { key: 'detail', label: 'Details', className: 'wrap', render: (x) => (x.kind === 'upgrade' ? <>{String(x.car ?? '')}<br /><span className="small muted">{String(x.note ?? '')}</span></>

@@ -41,7 +41,7 @@ export function ReviewsDashboard({ o, base, bookingBase, admin, canMatch }: { o:
       ]} />
       <Card title="Review requests on hold" testId="review-holds" tone={o.held.length ? 'warn' : undefined}>
         <p className="small muted">No review request goes while a return or later charge (late, kilometres, fuel, cleaning, smoking, damage, tolls) is open.</p>
-        <Table<Row> list="reviews-held" rows={o.held as unknown as Row[]} rowKey={(r) => String(r.booking_id)} empty="Nothing on hold." cols={[
+        <Table<Row> list="reviews-held" order="To do: the longest on hold first" rows={o.held as unknown as Row[]} rowKey={(r) => String(r.booking_id)} empty="Nothing on hold." cols={[
           { key: 'booking_number', label: 'Booking', render: (r) => <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(String(r.booking_number))}`}>{String(r.booking_number)}</Link> },
           { key: 'renter', label: 'Renter' }, { key: 'vehicle', label: 'Car' },
           { key: 'items', label: 'Open', className: 'wrap', render: (r) => holdLine(r.items as HoldItem[]) },

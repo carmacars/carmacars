@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { realUser } from '@/server/portal/data';
 import { foreignOrigin } from '@/lib/security/same-origin';
-import { agentAsk, agentTell, agentCancel, agentSetRole, agentSetup, agentUndo, agentWaContactSave } from '@/server/agents';
+import { assertAdmin } from '@/server/admin/data';
+import { agentActionUndo, agentAsk, agentTell, agentCancel, agentSetRole, agentSetup, agentUndo, agentWaContactSave } from '@/server/agents';
 import { AGENT_ROLES } from '@/features/agents/model';
 
 // REQ-781 (6150): the Agents pages' actions (Admin and staff). The database decides who may do what: staff ask and cancel
@@ -23,6 +24,9 @@ export async function POST(req: Request) {
       case 'cancel': await agentCancel(user.id, str(b.id, 40), false); return NextResponse.json({ ok: true }, { headers: H });
       case 'retry': await agentCancel(user.id, str(b.id, 40), true); return NextResponse.json({ ok: true }, { headers: H });
       case 'undo': { const r = await agentUndo(user.id, str(b.id, 40)); return NextResponse.json({ ok: true, number: r.number }, { headers: H }); }
+      // REQ-1341: one agent action put back, previewed first (the Admin's two-step sign-in is checked as on every Admin page)
+      case 'undo_preview':
+      case 'undo_action': { const r = await agentActionUndo((await assertAdmin()).id, Math.trunc(Number(b.call)) || 0, b.action === 'undo_action'); return NextResponse.json({ ok: true, ...r }, { headers: H }); }
       case 'set_role':
         await agentSetRole(user.id, str(b.role, 20), str(b.user, 40) || null, b.enabled === true, str(b.note, 2000) || null, Math.min(Math.max(Number(b.max) || 12, 1), 120));
         return NextResponse.json({ ok: true }, { headers: H });

@@ -57,11 +57,11 @@ export function PayoutWaitingBlock({ steps }: { steps?: Array<{ code: string; la
 }
 
 /** 6613 (features/owner/PayoutChoice.tsx): open invoices come off the payout, or the owner pays them first and gets it in full. */
-export function PayoutChoiceBlock({ c, onDone }: { c: { choice: 'deduct' | 'pay_first'; chosen_at?: string | null; open_count: number; open_cents: number }; onDone: () => void }) {
+export function PayoutChoiceBlock({ c, needed, onDone }: { needed: boolean; c: { choice: 'deduct' | 'pay_first'; chosen_at?: string | null; open_count: number; open_cents: number }; onDone: () => void }) {
   const { api } = useApp();
   const a = useAct();
-  // 6690: every owner picks once, open invoices or not
-  if (c.open_count < 1 && c.chosen_at) return null;
+  // asked while an invoice is open or the payout waits for the choice (web PayoutChoice.tsx)
+  if (c.open_count < 1 && !needed) return null;
   const pick = async (choice: 'deduct' | 'pay_first') => {
     if ((choice === c.choice && c.chosen_at) || a.busy) return;
     const r = await a.act('choice', () => api.call('owner.payoutChoice', { body: { choice } }));
@@ -74,7 +74,7 @@ export function PayoutChoiceBlock({ c, onDone }: { c: { choice: 'deduct' | 'pay_
         <Button key={k} label={k === 'deduct' ? INVOICES.choiceDeduct : INVOICES.choicePayFirst} variant={c.chosen_at && c.choice === k ? 'primary' : 'outline'} size="sm"
           busy={a.busy === 'choice' && c.choice !== k} onPress={() => void pick(k)} testID={`payout-choice-${k}`} style={{ marginBottom: space.xs }} />
       ))}
-      <Small>{!c.chosen_at ? INVOICES.choiceNone : c.choice === 'pay_first' ? INVOICES.choiceNowPayFirst : INVOICES.choiceNowDeduct}</Small>
+      <Small>{!c.chosen_at && needed ? INVOICES.choiceNone : c.choice === 'pay_first' ? INVOICES.choiceNowPayFirst : INVOICES.choiceNowDeduct}</Small>
       {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
     </View>
   );

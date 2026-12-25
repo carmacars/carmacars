@@ -18,3 +18,4 @@
 .av__acts { margin: 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .av__none { padding: var(--s-2); color: var(--grey-600); }
 .av__list[aria-busy] { opacity: 0.6; }
+.av__all { justify-self: start; }

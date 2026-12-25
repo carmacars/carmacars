@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { claimItem, moneyDo } from '@/server/actions/money-edits';
 import { DateInput } from '@/components/DateInput';
-import { KINDS, STATUSES } from './lists';
+import { KINDS, STATUSES } from './model';
 
 // REQ-978 (Mahad doc 2 edit 26): open or change a company claim, and add a line to it (an estimate, a repair invoice, a
 // receipt, another cost, money recovered from the renter, the insurer or the owner, a photo, a note) with its file.

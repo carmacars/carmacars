@@ -301,6 +301,35 @@ select test.eq('the sender logs it', (select app.receipt_inbox_done(test.id('x49
   from receipt_inbox r where r.photo_path = (select path from x49m_ri)), 'true');
 select test.eq('and it is no longer waiting', jsonb_array_length(app.receipt_inbox_list(test.id('x49m_fleet'))), 0);
 
+-- 7448 (REQ-1298): an invoice from a booking or a claim knows who it is for; cash recorded on an invoice counts as money in with its
+-- HST; an invoice with a payment on it is not voided over the money; the totals are the list's
+select test.eq('from a booking: the renter', test.x49m('x49_fin', 'invoices', '{"prefill": {"booking": "x49m-1"}}') ->> 'to_name', (select legal_name from renters where id = test.id('renter:x49m_r')));
+update company_claims set recover_from = 'owner' where claim_number = (select v ->> 'claim_number' from x49m_k where k = 'claim');
+select test.eq('from a claim recovered from the owner: the owner', test.x49m('x49_fin', 'invoices', jsonb_build_object('prefill', jsonb_build_object('claim', (select v ->> 'claim_number' from x49m_k where k = 'claim')))) ->> 'to_email',
+  (select o.email from owners o join vehicles v on v.owner_id = o.id where v.id = test.id('vehicle:X49MA')));
+update company_claims set recover_from = 'insurer' where claim_number = (select v ->> 'claim_number' from x49m_k where k = 'claim');
+select test.eq('from a claim recovered from the insurer: nobody is guessed', test.x49m('x49_fin', 'invoices', jsonb_build_object('prefill', jsonb_build_object('claim', (select v ->> 'claim_number' from x49m_k where k = 'claim')))), '{}'::jsonb);
+insert into x49m_k select 'fd0', app.finance_dashboard(test.id('x49_fin'), '{}');
+insert into x49m_k select 'cash', test.x49m('x49_fin', 'invoice_save', jsonb_build_object('to_name', 'X49 Cash', 'to_email', 'x49cash@example.test', 'booking', 'X49M-2',
+  'lines', jsonb_build_array(jsonb_build_object('description', 'Cleaning', 'quantity', 3, 'unit_cents', 3333, 'hst', true), jsonb_build_object('description', 'Discount', 'quantity', 1, 'unit_cents', -1005, 'hst', false))));
+update x49m_k set v = test.x49m('x49_fin', 'invoice_send', jsonb_build_object('id', v ->> 'id')) where k = 'cash';
+select app.partner_invoice_pay(test.id('x49_fin'), jsonb_build_object('id', (select v ->> 'id' from x49m_k where k = 'cash'), 'amount_cents', 5000, 'method', 'cash'));
+insert into x49m_k select 'fd1', app.finance_dashboard(test.id('x49_fin'), '{}');
+select test.eq('the dashboard: the cash is money in, the HST is owed, the twelve months have it too', (select concat_ws('/',
+    (b.v #>> '{money_in,month_invoices_cents}')::bigint - (a.v #>> '{money_in,month_invoices_cents}')::bigint, (b.v #>> '{hst,collected,invoices}')::bigint - (a.v #>> '{hst,collected,invoices}')::bigint,
+    (b.v #>> '{hst,owed_cents}')::bigint - (a.v #>> '{hst,owed_cents}')::bigint, (b.v #>> '{pnl,11,in_cents}')::bigint - (a.v #>> '{pnl,11,in_cents}')::bigint)
+  from x49m_k a, x49m_k b where a.k = 'fd0' and b.k = 'fd1'), '5000/1300/1300/5000');
+select test.eq('the totals are those of the booking shown', (select concat_ws('/', t #>> '{totals,invoiced_cents}', t #>> '{totals,received_cents}', t #>> '{totals,outstanding_cents}', jsonb_array_length(t -> 'rows'))
+  from (select test.x49m('x49_fin', 'invoices', '{"booking": "X49M-2"}') t) x), '10294/5000/5294/1');
+select test.throws('an invoice with cash on it is not voided over the money', $$select app.partner_invoice_void(test.id('x49_fin'), jsonb_build_object('id', (select v ->> 'id' from x49m_k where k = 'cash'), 'reason', 'x'))$$, 'Void the payment first');
+select app.partner_invoice_pay(test.id('x49_fin'), jsonb_build_object('id', (select v ->> 'id' from x49m_k where k = 'cash'), 'void_payment', (select p.id from partner_invoice_payments p where p.invoice_id = (select (v ->> 'id')::uuid from x49m_k where k = 'cash'))));
+select test.lives('the payment voided first: then it is voided', $$select app.partner_invoice_void(test.id('x49_fin'), jsonb_build_object('id', (select v ->> 'id' from x49m_k where k = 'cash'), 'reason', 'x'))$$);
+insert into x49m_k select 'fd2', app.finance_dashboard(test.id('x49_fin'), '{}');
+insert into referral_partners (id, kind, business_name, contact_name, email, referral_code) values (test.id('x49m_partner'), 'body_shop', 'X49 Collision', 'Sam X49', 'x49.partner@example.test', 'X49MPART');
+insert into payouts (payee_type, referral_partner_id, kind, amount_cents, status, scheduled_for, approved_by, paid_at) select 'referral_partner', test.id('x49m_partner'), 'partner_commission', 70000, 'paid', app.today(), test.id('x49_admin'), now();
+insert into x49m_k select 'fd3', app.finance_dashboard(test.id('x49_fin'), '{}');
+select test.eq('a commission transfer to a partner is not a second cost beside the commission', (select (b.v #>> '{pnl,11,payouts_cents}')::bigint - (a.v #>> '{pnl,11,payouts_cents}')::bigint from x49m_k a, x49m_k b where a.k = 'fd2' and b.k = 'fd3'), 0::bigint);
+
 -- 7413 (REQ-1285): a chauffeur booking is billed by card with no licence, ID or date of birth, and confirms when paid
 insert into chauffeur_vehicles (name, slug, kind, passengers, sheet_2h_cents, sheet_3plus_cents) values ('X49 Cullinan', 'x49-cullinan', 'chauffeur_only', 4, 60000, 50000);
 create temp table x49m_ch as select jsonb_build_object('vehicle', 'x49 cullinan', 'name', 'X49 Wedding', 'email', 'x49-wed@example.test', 'date', app.today() + 12, 'start_time', '00:30',

@@ -132,7 +132,7 @@ export const CarCopyPanel: ClientComp<{ d: CarCopyData | null; slug?: string | n
 // ---------------------------------------------------------------- vehicles/Registration.tsx
 type RegistrationData = { vehicle_id: string; vin: string | null; year: number | null; body_type: string | null; trim: string | null; permit_number: string | null; sticker_expires_on: string | null;
   ssc?: { number: string | null; issued_on: string | null; expires_on: string | null }; documents: Array<{ id: string; kind: string; title: string; created_at: string; by: string | null }> };
-const KINDS: Array<[string, string]> = [['ownership_permit', 'Ownership permit'], ['safety_certificate', 'Safety Standards Certificate'], ['owner_insurance_proof', 'Owner’s insurance'], ['other', 'Other document']];
+const KINDS: Array<[string, string]> = [['ownership_permit', 'Registration (ownership permit)'], ['safety_certificate', 'Safety Standards Certificate'], ['owner_insurance_proof', 'Owner’s insurance'], ['other', 'Other document']];
 
 /** Upload one document of a car (vehicle-registration.ts uploadVehicleDocument), as the website's form sends it. */
 export async function uploadDoc(fn: ReturnType<typeof useCall>['fn'], vehicle: string, kind: string, file: Picked, ssc?: { number: string; issued_on: string; expires_on: string }) {
@@ -186,6 +186,7 @@ export const Registration: ClientComp<{ d: RegistrationData }> = ({ p: { d }, ct
         if (r.ok) { setFile(null); ctx.reload(); }
       })} />
       <Msg r={up} />
+      <Button label="Upload registrations for many cars" variant="ghost" onPress={() => ctx.open('/admin/ownership-documents')} testID="reg-many-link" />
     </Section>
   );
 };

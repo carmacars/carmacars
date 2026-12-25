@@ -9,7 +9,7 @@ export default {
   digest: false,
   trigger: 'REQ-1339 (7552): a PDF is sent for signature from Send to sign (Admin, staff, owner or partner). Each signer gets their own link; a reminder sends a new link and the earlier one stops working.',
   timing: 'When the sender presses Send, or Remind',
-  subject: '{{reminder_line}}{{sender_name}} asks you to sign: {{doc_title}}',
+  subject: '{{reminder_line}}Document to sign: {{doc_title}}',
   preheader: 'Read the document and sign it with your own link.',
   ref: 'Document to sign',
   body: [

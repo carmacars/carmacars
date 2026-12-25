@@ -35,7 +35,7 @@ export default async function Listings() {
           confirm="Make every failed or stuck photo again without the image service? Sizes are made here; a photo whose background cannot be replaced now goes on the site as taken, flagged to redo later." done="Queued. The photos are made again over the next minutes." />}
         <Act action="listing_start" label="Start a listing" variant="primary" fields={[{ name: 'plate', label: 'Plate', type: 'text' }, { name: 'vin', label: 'or VIN', type: 'vin' }, { name: 'colour', label: 'Colour', type: 'text' }, { name: 'odometer_km', label: 'Odometer (km)', type: 'number' }]} go="/admin/listings/{intake_id}" />
       </PageHead>
-      <Table<I> list="admin-listings" testId="listings" caption="Listing intakes" rows={rows} empty="No listings in progress." cols={[
+      <Table<I> list="admin-listings" order="To do: the ones to review or fix first" testId="listings" caption="Listing intakes" rows={rows} empty="No listings in progress." cols={[
         { key: 'vehicle_name', label: 'Vehicle', render: (r) => <Link prefetch={false} className="link" href={`/admin/listings/${r.id}`}><CarCell name={r.vehicle_name} photo={photos[String(r.vehicle_id)]} sub={r.plate} /></Link> },
         { key: 'plate', label: 'Plate' }, { key: 'state', label: 'State', render: (r) => <Badge s={r.state} /> },
         { key: 'photos', label: 'Photos', render: (r) => samples.has(r.vehicle_id) ? <span data-testid="listing-using-samples">{r.photos} <Badge s="needs_review">Using sample photos</Badge></span> : String(r.photos) }, { key: 'progress', label: 'Work done', render: (r) => <ProgressCell p={prog[r.id]} /> }, { key: 'listing_status', label: 'Listing', render: (r) => r.listing_status ? <Badge s={r.listing_status} /> : null },

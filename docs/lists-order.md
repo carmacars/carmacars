@@ -6,7 +6,17 @@ Where the order is the meaning (a schedule, steps, a queue, a rate table) the li
 "As the read gives it" means the page drew the rows as the database returned them; many of those were already newest first.
 A list the lint does not see (a list whose rows show no date) is not here. New lists: `web/tests/lint/component-rules.mjs`, rule list-order.
 
-840 lists: 225 newest first with the control, 220 short lists newest first, 6 that open in their own order with the control, 389 that keep their order.
+840 lists: 205 newest first with the control, 214 short lists newest first, 26 that open in their own order with the control, 395 that keep their order.
+A list of work (the longest waiting, the unpaid, the next date first) opens in the order the database gives: `order="To do: ..."` beside `list=`. Its Sort control still offers Newest first and Oldest first.
+
+## Lists that load a capped number of rows
+
+"Oldest first" starts at the oldest row of all (the page passes the sort to the read, `listOrder`): bookings, renters, leads, payments, refunds, deposits, disputes, claims, incidents, statements, owner and insurer invoices (also on Finance), reviews, company expenses, investors, expired offers, emails sent and blocked, audit and data access logs.
+
+"Oldest first" sorts only the newest rows that were loaded (the function has a fixed limit and takes no sort; each needs a migration):
+- 300: call flags, payouts, general and partner invoices, guide readers, bank lines. 500: hiring applications, staff tasks (by due date).
+- 200: Turo trips, unmatched calls and emails, typed contacts, notices read, field spending, partner sign-ups, reward points, blocked contacts, referral payouts and earnings, codes sent to people.
+- 100: game leads, bug reports, automatic debits, tracker events. 60 or less: debit runs and notices, voicemails, Google reviews, owner rewards, coverage clicks, tips and hours of one person, partner bookings of one partner, odometer readings of one car, marketplace log.
 
 ## Admin
 
@@ -19,7 +29,7 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `app/admin/academy/staff/[id]/page.tsx:71` Voided or flagged attempts | before: as the read gives it | date: at | newest first; Sort control, remembered (academy-voided)
 - `app/admin/applications/[id]/page.tsx:90` Documents uploaded (...) | before: as the read gives it | date: created_at | newest first; a short list inside a page, no control
 - `app/admin/applications/page.tsx:30` Owner applications | before: as the read gives it | date: created_at | newest first; Sort control, remembered (owner-applications)
-- `app/admin/call-flags/page.tsx:29` Flags | before: as the read gives it | date: at | newest first; Sort control, remembered (call-flags)
+- `app/admin/call-flags/page.tsx:29` Flags | before: as the read gives it | date: at | usual order: To do: flags nobody has reviewed first; Sort control, remembered (call-flags)
 - `app/admin/call-flags/page.tsx:38` Words that flag a call | before: as the read gives it | date: none | stays: settings: words by category
 - `app/admin/company-documents/[id]/page.tsx:48` Who signs | before: the same | date: none | stays: the signers in signing order
 - `app/admin/company-documents/[id]/page.tsx:94` Version history (...) | before: as the read gives it | date: created_at | newest first; a short list inside a page, no control
@@ -29,8 +39,8 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `app/admin/contact-blocks/page.tsx:19` Blocked contacts | before: as the read gives it | date: at | newest first; Sort control, remembered (contact-blocks)
 - `app/admin/damages/Incidents.tsx:23` Claims | before: as the read gives it | date: created_at | newest first; Sort control, remembered (claims)
 - `app/admin/damages/Incidents.tsx:30` Incidents | before: as the read gives it | date: occurred_at | newest first; Sort control, remembered (incidents)
-- `app/admin/damages/page.tsx:38` Work queue | before: as the read gives it | date: found_at | newest first; Sort control, remembered (damages)
-- `app/admin/expenses/page.tsx:50` Enter an expense without a receipt photo | before: as the read gives it | date: expense_on | newest first; Sort control, remembered (expenses)
+- `app/admin/damages/page.tsx:39` Work queue | before: as the read gives it | date: found_at | newest first; Sort control, remembered (damages)
+- `app/admin/expenses/page.tsx:51` Enter an expense without a receipt photo | before: as the read gives it | date: expense_on | newest first; Sort control, remembered (expenses)
 - `app/admin/hiring/[id]/page.tsx:128` | before: as the read gives it | date: none | stays: the score, line by line
 - `app/admin/hiring/[id]/page.tsx:134` Linked applications | before: as the read gives it | date: created_at | newest first; Sort control, remembered (hiring-linked)
 - `app/admin/hiring/page.tsx:84` Calls on ... (...) | before: as the read gives it | date: none | stays: a day's calls by time
@@ -56,14 +66,14 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `app/admin/insurers/page.tsx:73` By insurer: rates charged and paid | before: as the read gives it | date: none | stays: totals, most billed first
 - `app/admin/insurers/page.tsx:82` By adjuster: rates charged and paid | before: as the read gives it | date: none | stays: totals by adjuster
 - `app/admin/insurers/page.tsx:90` What each insurer owes | before: as the read gives it | date: none | stays: insurers by name, with totals
-- `app/admin/investors/[id]/page.tsx:41` Investments | before: as the read gives it | date: investment_date | newest first; Sort control, remembered (investor-investments)
-- `app/admin/investors/[id]/page.tsx:46` Returns | before: as the read gives it | date: return_month | newest first; Sort control, remembered (investor-returns)
-- `app/admin/investors/[id]/page.tsx:48` Documents and payouts | before: as the read gives it | date: created_at | newest first; Sort control, remembered (investor-documents)
-- `app/admin/investors/[id]/page.tsx:49` Documents and payouts | before: as the read gives it | date: created_at | newest first; Sort control, remembered (investor-payouts)
+- `app/admin/investors/[id]/page.tsx:42` Investments | before: as the read gives it | date: investment_date | newest first; Sort control, remembered (investor-investments)
+- `app/admin/investors/[id]/page.tsx:47` Returns | before: as the read gives it | date: return_month | newest first; Sort control, remembered (investor-returns)
+- `app/admin/investors/[id]/page.tsx:49` Documents and payouts | before: as the read gives it | date: created_at | newest first; Sort control, remembered (investor-documents)
+- `app/admin/investors/[id]/page.tsx:50` Documents and payouts | before: as the read gives it | date: created_at | newest first; Sort control, remembered (investor-payouts)
 - `app/admin/investors/documents/page.tsx:29` Add a document | before: the same | date: none | stays: the kinds of document, a fixed order
 - `app/admin/investors/documents/page.tsx:33` Add a document | before: the same | date: none | stays: current documents by name, archived ones last
 - `app/admin/investors/documents/page.tsx:44` | before: as the read gives it | date: created_at | newest first; a short list inside a page, no control
-- `app/admin/investors/page.tsx:23` | before: newest | date: created_at | newest first; Sort control, remembered (investors)
+- `app/admin/investors/page.tsx:24` | before: newest | date: created_at | newest first; Sort control, remembered (investors)
 - `app/admin/invoices/[number]/page.tsx:72` Lines | before: as the read gives it | date: none | stays: line items of an invoice
 - `app/admin/invoices/[number]/page.tsx:84` Payments and receipts | before: as the read gives it | date: created_at | newest first; a short list inside a page, no control
 - `app/admin/invoices/[number]/page.tsx:91` Automatic debits | before: as the read gives it | date: debit_on | newest first; a short list inside a page, no control
@@ -71,7 +81,7 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `app/admin/invoices/[number]/page.tsx:126` History | before: as the read gives it | date: at | newest first; a short list inside a page, no control
 - `app/admin/lead-generators/page.tsx:32` People | before: as the read gives it | date: none | stays: one row a person, with totals
 - `app/admin/lead-generators/page.tsx:40` Credits | before: as the read gives it | date: signed_at | newest first; Sort control, remembered (lead-generator-credits)
-- `app/admin/listings/page.tsx:38` | before: as the read gives it | date: updated_at | newest first; Sort control, remembered (admin-listings)
+- `app/admin/listings/page.tsx:38` | before: as the read gives it | date: updated_at | usual order: To do: the ones to review or fix first; Sort control, remembered (admin-listings)
 - `app/admin/listings/page.tsx:51` Cars on sample photos (...) | before: as the read gives it | date: none | stays: the next handover first
 - `app/admin/live/history/[id]/page.tsx:62` Linked records | before: as the read gives it | date: requested_at | newest first; a short list inside a page, no control
 - `app/admin/live/history/[id]/page.tsx:72` Other visits from this browser | before: as the read gives it | date: started_at | newest first; a short list inside a page, no control
@@ -95,19 +105,19 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `app/admin/marketing/report/page.tsx:43` By channel | before: as the read gives it | date: none | stays: totals by channel
 - `app/admin/marketing/report/page.tsx:48` By month | before: as the read gives it | date: month | newest first; Sort control, remembered (marketing-months)
 - `app/admin/marketing/social/page.tsx:53` Scheduled posts | before: the same | date: none | stays: the day's drafts by time
-- `app/admin/money/commissions/page.tsx:40` Owner commission requests | before: as the read gives it | date: created_at | usual order: the ones waiting for an answer first; Sort control, remembered (owner-commission-requests)
-- `app/admin/money/commissions/page.tsx:66` Prices to review | before: as the read gives it | date: at | newest first; Sort control, remembered (price-reviews)
-- `app/admin/money/commissions/page.tsx:74` Sourcing claims | before: as the read gives it | date: claim_at | newest first; Sort control, remembered (commission-claims)
-- `app/admin/money/commissions/page.tsx:83` Commission payments | before: as the read gives it | date: paid_on | newest first; Sort control, remembered (commission-payments)
+- `app/admin/money/commissions/page.tsx:42` Owner commission requests | before: as the read gives it | date: created_at | usual order: the ones waiting for an answer first; Sort control, remembered (owner-commission-requests)
+- `app/admin/money/commissions/page.tsx:68` Prices to review | before: as the read gives it | date: at | newest first; Sort control, remembered (price-reviews)
+- `app/admin/money/commissions/page.tsx:76` Sourcing claims | before: as the read gives it | date: claim_at | usual order: To do: the longest waiting first; Sort control, remembered (commission-claims)
+- `app/admin/money/commissions/page.tsx:85` Commission payments | before: as the read gives it | date: paid_on | newest first; Sort control, remembered (commission-payments)
 - `app/admin/money/commissions/page.tsx:91` By person | before: as the read gives it | date: none | stays: one row a person, with totals
-- `app/admin/money/commissions/page.tsx:108` | before: as the read gives it | date: month | newest first; Sort control, remembered (commissions)
+- `app/admin/money/commissions/page.tsx:110` | before: as the read gives it | date: month | newest first; Sort control, remembered (commissions)
 - `app/admin/money/field-pay/page.tsx:38` Hourly rates | before: as the read gives it | date: none | stays: rate table by person
 - `app/admin/money/page.tsx:61` Refunds | before: as the read gives it | date: created_at | newest first; Sort control, remembered (refunds)
 - `app/admin/money/page.tsx:71` Deposits | before: as the read gives it | date: created_at | newest first; Sort control, remembered (deposits)
 - `app/admin/money/page.tsx:78` Disputes | before: as the read gives it | date: opened_at | newest first; Sort control, remembered (disputes)
 - `app/admin/money/page.tsx:85` All payments | before: as the read gives it | date: created_at | newest first; Sort control, remembered (payments)
 - `app/admin/overview/page.tsx:74` Requests waiting | before: the same | date: none | stays: the longest waiting first (REQ-109)
-- `app/admin/overview/page.tsx:80` Offers awaiting renters | before: as the read gives it | date: expires_at | newest first; a short list inside a page, no control
+- `app/admin/overview/page.tsx:80` Offers awaiting renters | before: as the read gives it | date: expires_at | stays: the offer that runs out first
 - `app/admin/overview/page.tsx:85` Pickups today | before: the same | date: none | stays: the day's pickups by time
 - `app/admin/overview/page.tsx:90` Returns today | before: the same | date: none | stays: the day's returns by time
 - `app/admin/overview/page.tsx:93` Late now | before: the same | date: none | stays: the latest car first
@@ -119,13 +129,13 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `app/admin/owner-money/Debits.tsx:160` Results | before: as the read gives it | date: at | newest first; Sort control, remembered (debit-recent)
 - `app/admin/owner-money/Debits.tsx:169` Run log | before: as the read gives it | date: run_on | newest first; Sort control, remembered (debit-runs)
 - `app/admin/owner-money/Debits.tsx:179` Notices sent | before: as the read gives it | date: sent_at | newest first; Sort control, remembered (debit-notices)
-- `app/admin/owner-money/Statements.tsx:24` | before: as the read gives it | date: statement_month | newest first; Sort control, remembered (statements)
-- `app/admin/owners/[id]/page.tsx:158` Documents | before: as the read gives it | date: created_at | newest first; Sort control, remembered (owner-record-documents)
+- `app/admin/owner-money/Statements.tsx:26` | before: as the read gives it | date: statement_month | newest first; Sort control, remembered (statements)
+- `app/admin/owners/[id]/page.tsx:160` Documents | before: as the read gives it | date: created_at | newest first; Sort control, remembered (owner-record-documents)
 - `app/admin/owners/[id]/page.tsx:192` Onboarding prep: ... | before: the same | date: none | stays: the owner's cars
 - `app/admin/owners/[id]/page.tsx:240` Invoices | before: as the read gives it | date: billing_date | newest first; a short list inside a page, no control
 - `app/admin/owners/page.tsx:54` | before: newest first | date: last_at | newest first, sorted in SQL; Sort control, remembered (owner-people)
-- `app/admin/owners/page.tsx:58` | before: the same | date: none | stays: sorted on the server by the chosen sort (owner-people)
-- `app/admin/owners/rewards/page.tsx:39` To do | before: as the read gives it | date: created_at | newest first; Sort control, remembered (owner-rewards-open)
+- `app/admin/owners/page.tsx:54` | before: the same | date: none | stays: sorted on the server by the chosen sort (owner-people)
+- `app/admin/owners/rewards/page.tsx:39` To do | before: as the read gives it | date: created_at | usual order: To do: new requests first; Sort control, remembered (owner-rewards-open)
 - `app/admin/owners/rewards/page.tsx:65` Owners | before: as the read gives it | date: since | newest first; Sort control, remembered (owner-rewards)
 - `app/admin/owners/rewards/page.tsx:74` Shipped and answered | before: as the read gives it | date: created_at | newest first; Sort control, remembered (owner-rewards-done)
 - `app/admin/owners/rewards/page.tsx:82` Latest rewards | before: as the read gives it | date: at | newest first; Sort control, remembered (owner-rewards-recent)
@@ -143,23 +153,23 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `app/admin/renters/[id]/page.tsx:75` Bookings | before: as the read gives it | date: pickup_at | newest first; Sort control, remembered (renter-bookings)
 - `app/admin/reports/page.tsx:60` Every column of the total | before: as the read gives it | date: none | stays: totals by owner or car
 - `app/admin/reviews/page.tsx:34` Ask for a review after a booking with problems? | before: as the read gives it | date: none | stays: bookings with a problem to fix, no date
-- `app/admin/reviews/page.tsx:37` | before: as the read gives it | date: created_at | newest first; Sort control, remembered (reviews)
-- `app/admin/settings/[section]/page.tsx:173` End dates and reminders | before: as the read gives it | date: created_at | newest first; Sort control, remembered (promo-personal)
+- `app/admin/reviews/page.tsx:38` | before: as the read gives it | date: created_at | newest first; Sort control, remembered (reviews)
+- `app/admin/settings/[section]/page.tsx:175` End dates and reminders | before: as the read gives it | date: created_at | newest first; Sort control, remembered (promo-personal)
 - `app/admin/settings/[section]/page.tsx:271` Cars using sample photos (...) | before: as the read gives it | date: none | stays: cars by name
 - `app/admin/settings/[section]/page.tsx:280` Library (...) | before: as the read gives it | date: none | stays: settings: photo library
-- `app/admin/settings/[section]/page.tsx:323` Index coverage (Search Console sample) | before: as the read gives it | date: day | newest first; Sort control, remembered (seo-coverage-days)
-- `app/admin/settings/[section]/page.tsx:334` Indexed share by page family (last 4 weeks) | before: as the read gives it | date: week | newest first; Sort control, remembered (seo-coverage-weeks)
+- `app/admin/settings/[section]/page.tsx:325` Index coverage (Search Console sample) | before: as the read gives it | date: day | newest first; Sort control, remembered (seo-coverage-days)
+- `app/admin/settings/[section]/page.tsx:336` Indexed share by page family (last 4 weeks) | before: as the read gives it | date: week | newest first; Sort control, remembered (seo-coverage-weeks)
 - `app/admin/settings/[section]/page.tsx:341` Car copy (... real cars) | before: as the read gives it | date: none | stays: cars, in the order they need copy
 - `app/admin/settings/[section]/page.tsx:347` Landing pages (...) | before: as the read gives it | date: none | stays: pages by kind
-- `app/admin/settings/[section]/page.tsx:354` Guides (...) | before: as the read gives it | date: content_updated_at | newest first; Sort control, remembered (seo-articles)
-- `app/admin/settings/[section]/page.tsx:432` Recent errors | before: as the read gives it | date: at | newest first; Sort control, remembered (quo-errors)
+- `app/admin/settings/[section]/page.tsx:356` Guides (...) | before: as the read gives it | date: content_updated_at | newest first; Sort control, remembered (seo-articles)
+- `app/admin/settings/[section]/page.tsx:434` Recent errors | before: as the read gives it | date: at | newest first; Sort control, remembered (quo-errors)
 - `app/admin/settings/[section]/page.tsx:523` Defaults in force | before: as the read gives it | date: none | stays: rate table of fees
 - `app/admin/settings/[section]/page.tsx:545` ... on file | before: the same | date: none | stays: settings by name
 - `app/admin/settings/[section]/page.tsx:579` ... cards | before: as the read gives it | date: none | stays: cards by issuer
 - `app/admin/settings/[section]/page.tsx:592` Prices in force | before: as the read gives it | date: none | stays: price table by class and age
 - `app/admin/settings/[section]/page.tsx:600` Where replies go | before: as the read gives it | date: none | stays: settings: reply addresses
-- `app/admin/settings/[section]/page.tsx:674` Staff (...) | before: newest | date: created_at | newest first; Sort control, remembered (staff)
-- `app/admin/settings/[section]/page.tsx:764` Named in AI answers about an accident (last 12 weeks) | before: as the read gives it | date: week | newest first; Sort control, remembered (ai-answer-weeks)
+- `app/admin/settings/[section]/page.tsx:667` Staff (...) | before: newest | date: created_at | newest first; Sort control, remembered (staff)
+- `app/admin/settings/[section]/page.tsx:769` Named in AI answers about an accident (last 12 weeks) | before: as the read gives it | date: week | newest first; Sort control, remembered (ai-answer-weeks)
 - `app/admin/settings/[section]/page.tsx:770` AI and search bots on the site (last 7 days) | before: as the read gives it | date: none | stays: totals by bot
 - `app/admin/settings/call-helper/page.tsx:42` Greetings | before: as the read gives it | date: none | stays: settings: greetings in the order the helper shows them
 - `app/admin/settings/call-helper/page.tsx:47` New situation | before: as the read gives it | date: none | stays: settings: buttons in the order the helper shows them
@@ -189,14 +199,14 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `app/admin/settings/rewards/page.tsx:89` Emails and notices to renters | before: as the read gives it | date: none | stays: settings: notices
 - `app/admin/settings/rewards/page.tsx:123` | before: as the read gives it | date: none | stays: settings: tiers, lowest first
 - `app/admin/settings/rewards/page.tsx:130` | before: as the read gives it | date: none | stays: the holidays of the year
-- `app/admin/settings/rewards/page.tsx:147` Google reviews claimed | before: as the read gives it | date: at | newest first; Sort control, remembered (google-review-claims)
-- `app/admin/settings/rewards/page.tsx:164` | before: as the read gives it | date: at | newest first; Sort control, remembered (reward-points)
+- `app/admin/settings/rewards/page.tsx:148` Google reviews claimed | before: as the read gives it | date: at | newest first; Sort control, remembered (google-review-claims)
+- `app/admin/settings/rewards/page.tsx:165` | before: as the read gives it | date: at | newest first; Sort control, remembered (reward-points)
 - `app/admin/settings/terms/page.tsx:40` Versions | before: as the read gives it | date: published_at | newest first; Sort control, remembered (terms-versions)
 - `app/admin/settings/terms/page.tsx:48` Who accepted ..., version ... | before: as the read gives it | date: accepted_at | newest first; Sort control, remembered (terms-acceptances)
 - `app/admin/settings/usage/page.tsx:60` | before: the same | date: none | stays: the services, a fixed order
 - `app/admin/settings/usage/page.tsx:95` | before: as the read gives it | date: at | newest first; a short list inside a page, no control
 - `app/admin/settings/usage/page.tsx:101` Recent alerts | before: as the read gives it | date: at | newest first; a short list inside a page, no control
-- `app/admin/shift-claims/page.tsx:28` Shift claims | before: as the read gives it | date: claimed_at | newest first; Sort control, remembered (shift-claims)
+- `app/admin/shift-claims/page.tsx:28` Shift claims | before: as the read gives it | date: claimed_at | usual order: a schedule: the next shift first (decided claims: newest first); Sort control, remembered (shift-claims)
 - `app/admin/staff/rewards/page.tsx:44` Staff | before: as the read gives it | date: none | stays: one row a person, with totals
 - `app/admin/staff/rewards/page.tsx:58` Used | before: as the read gives it | date: expense_on | newest first; Sort control, remembered (staff-perks-used)
 - `app/admin/statements/[id]/page.tsx:55` | before: as the read gives it | date: none | stays: lines of a statement
@@ -204,9 +214,9 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `app/admin/statements/[id]/page.tsx:63` Owner lines | before: as the read gives it | date: none | stays: lines of a statement
 - `app/admin/style-guide/page.tsx:44` Table | before: as the read gives it | date: none | stays: an example
 - `app/admin/style-guide/page.tsx:45` Empty state | before: as the read gives it | date: none | stays: an example
-- `app/admin/tasks/page.tsx:28` Staff tasks | before: as the read gives it | date: created_at | usual order: To do: what is due first; Sort control, remembered (tasks)
+- `app/admin/tasks/page.tsx:36` Staff tasks | before: as the read gives it | date: created_at | usual order: To do: what is due first; Sort control, remembered (tasks)
 - `app/admin/tolls/[id]/page.tsx:39` Candidates | before: the same | date: none | stays: the best match first
-- `app/admin/tolls/page.tsx:26` | before: as the read gives it | date: occurred_at | newest first; Sort control, remembered (tolls)
+- `app/admin/tolls/page.tsx:26` | before: as the read gives it | date: occurred_at | usual order: To do: the oldest charge first; Sort control, remembered (tolls)
 - `app/admin/vehicles/page.tsx:68` | before: as the read gives it | date: none | stays: the fleet by fleet number
 - `app/admin/vehicles/samples/page.tsx:26` ... sample car... | before: as the read gives it | date: none | stays: cars by name
 - `app/admin/vehicles/tracking/customers.tsx:13` Tracker customers (...) | before: as the read gives it | date: none | stays: one row a customer
@@ -232,28 +242,28 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `app/staff/field/shifts/page.tsx:103` Coming up | before: the same | date: none | stays: shifts by start time
 - `app/staff/field/shifts/page.tsx:110` | before: the same | date: none | stays: the shift's jobs by time
 - `app/staff/field/shifts/page.tsx:129` Money you spent | before: the same | date: none | stays: the ones without a receipt first, then newest first
-- `app/staff/listings/page.tsx:31` Listings | before: as the read gives it | date: updated_at | newest first; Sort control, remembered (staff-listings)
+- `app/staff/listings/page.tsx:31` Listings | before: as the read gives it | date: updated_at | usual order: To do: the ones to review or fix first; Sort control, remembered (staff-listings)
 - `app/staff/money/Lists.tsx:24` All payments | before: as the read gives it | date: created_at | newest first; Sort control, remembered (payments)
 - `app/staff/money/Lists.tsx:36` Refunds | before: as the read gives it | date: created_at | newest first; Sort control, remembered (refunds)
 - `app/staff/money/Lists.tsx:49` Deposits | before: as the read gives it | date: created_at | newest first; Sort control, remembered (deposits)
-- `app/staff/money/ToHandle.tsx:38` Failed payments | before: as the read gives it | date: created_at | newest first; Sort control, remembered (failed-payments)
+- `app/staff/money/ToHandle.tsx:39` Failed payments | before: as the read gives it | date: created_at | newest first; Sort control, remembered (failed-payments)
 - `app/staff/money/ToHandle.tsx:41` Owner invoices owing | before: the same | date: none | stays: To do: the invoices owing, as the queue gives them
 - `app/staff/money/ToHandle.tsx:47` Deposits to take before pickup | before: as the read gives it | date: none | stays: the next pickup first
 - `app/staff/money/ToHandle.tsx:48` Deposits due back | before: as the read gives it | date: none | stays: To do: the release due first
-- `app/staff/money/ToHandle.tsx:49` Cancellations with a refund to request | before: as the read gives it | date: cancelled_at | newest first; Sort control, remembered (cancellations)
+- `app/staff/money/ToHandle.tsx:50` Cancellations with a refund to request | before: as the read gives it | date: cancelled_at | newest first; Sort control, remembered (cancellations)
 - `app/staff/money/ToHandle.tsx:51` Refunds in progress | before: as the read gives it | date: none | stays: To do: the refund due first
 - `app/staff/money/ToHandle.tsx:53` Owner invoices that failed | before: as the read gives it | date: none | stays: To do: the oldest unpaid bill first
 - `app/staff/money/ToHandle.tsx:54` Owner statements to prepare | before: as the read gives it | date: none | stays: To do: statements to finish
 - `app/staff/my-owner-leads/page.tsx:33` Your leads | before: as the read gives it | date: created_at | newest first; Sort control, remembered (my-owner-leads)
-- `app/staff/owner-money/page.tsx:40` Owner statements | before: as the read gives it | date: statement_month | newest first; Sort control, remembered (statements)
-- `app/staff/owner-money/page.tsx:54` Owner invoices | before: as the read gives it | date: billing_date | newest first; Sort control, remembered (owner-invoices)
+- `app/staff/owner-money/page.tsx:44` Owner statements | before: as the read gives it | date: statement_month | newest first; Sort control, remembered (statements)
+- `app/staff/owner-money/page.tsx:61` Owner invoices | before: as the read gives it | date: billing_date | newest first; Sort control, remembered (owner-invoices)
 - `app/staff/page.tsx:180` Follow-ups due | before: the same | date: none | stays: the follow-up due first
-- `app/staff/page.tsx:218` Every open task | before: as the read gives it | date: created_at | usual order: To do: urgent and due first; Sort control, remembered (staff-queue)
+- `app/staff/page.tsx:225` Every open task | before: as the read gives it | date: created_at | usual order: To do: urgent and due first; Sort control, remembered (staff-queue)
 - `app/staff/recruits/page.tsx:27` People you invited | before: as the read gives it | date: applied_at | newest first; Sort control, remembered (recruits)
 - `app/staff/reviews/page.tsx:16` To review | before: as the read gives it | date: none | stays: To do: the review due first
 - `app/staff/tasks/[id]/page.tsx:41` Notes | before: the same | date: none | stays: a conversation reads oldest first
 - `app/staff/today/page.tsx:45` Coming next | before: the same | date: none | stays: the task due first
-- `app/staff/tolls/page.tsx:29` | before: as the read gives it | date: occurred_at | newest first; Sort control, remembered (tolls)
+- `app/staff/tolls/page.tsx:29` | before: as the read gives it | date: occurred_at | usual order: To do: the oldest charge first; Sort control, remembered (tolls)
 - `app/staff/turo/page.tsx:24` Trips | before: as the read gives it | date: ends_at | newest first; Sort control, remembered (turo-trips)
 - `app/staff/verify/[number]/page.tsx:56` Everything waiting, in one step | before: the same | date: none | stays: the drivers of one booking
 - `app/staff/verify/[number]/page.tsx:60` | before: the same | date: none | stays: the pages of one driver's ID
@@ -269,14 +279,14 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `app/owner/page.tsx:170` | before: the same | date: none | stays: the next booking first
 - `app/owner/partner/page.tsx:74` Price requests | before: as the read gives it | date: created_at | newest first; Sort control, remembered (owner-partner-requests)
 - `app/owner/partner/page.tsx:83` Days not free | before: the same | date: none | stays: days not free, by date
-- `app/owner/partner/page.tsx:94` | before: as the read gives it | date: pickup_at | newest first; Sort control, remembered (owner-partner-agreements)
+- `app/owner/partner/page.tsx:95` | before: as the read gives it | date: pickup_at | newest first; Sort control, remembered (owner-partner-agreements)
 - `app/owner/partner/page.tsx:118` Your VIN list | before: as the read gives it | date: created_at | newest first; a short list inside a page, no control
 - `app/owner/partner/page.tsx:122` Your rental agreements | before: as the read gives it | date: created_at | newest first; a short list inside a page, no control
 - `app/owner/partner/page.tsx:137` Insurance | before: as the read gives it | date: ends_on | newest first; a short list inside a page, no control
 - `app/owner/rewards/page.tsx:74` | before: as the read gives it | date: at | newest first; a short list inside a page, no control
 - `app/owner/rewards/page.tsx:123` | before: as the read gives it | date: at | newest first; a short list inside a page, no control
 - `app/owner/vehicles/RentalHistory.tsx:41` | before: oldest first | date: pickup_at | newest first, sorted in SQL; Sort control, remembered (owner-rental-history)
-- `app/owner/vehicles/RentalHistory.tsx:47` | before: the same | date: none | stays: paged and sorted in SQL by the chosen sort (owner-rental-history)
+- `app/owner/vehicles/RentalHistory.tsx:41` | before: the same | date: none | stays: paged and sorted in SQL by the chosen sort (owner-rental-history)
 - `app/owner/vehicles/[id]/page.tsx:136` Coming up | before: the same | date: none | stays: the next booking first
 
 ## Investor
@@ -400,16 +410,16 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `features/booking-page/BookingCars.tsx:17` | before: the same | date: none | stays: the cars of one rental in turn
 - `features/booking-page/BookingPage.tsx:484` The request as sent | before: as the read gives it | date: at | newest first; a short list inside a page, no control
 - `features/booking-page/BookingPage.tsx:564` Open tasks | before: as the read gives it | date: none | stays: To do: what is due first
-- `features/booking-page/BookingPage.tsx:582` Card payments that failed | before: as the read gives it | date: created_at | newest first; Sort control, remembered (booking-failed-payments)
-- `features/booking-page/BookingPage.tsx:598` | before: as the read gives it | date: created_at | newest first; Sort control, remembered (booking-refunds)
-- `features/booking-page/BookingPage.tsx:650` Payments | before: as the read gives it | date: created_at | newest first; Sort control, remembered (booking-payments)
-- `features/booking-page/BookingPage.tsx:655` Statements | before: as the read gives it | date: issued_at | newest first; Sort control, remembered (booking-statements)
-- `features/booking-page/BookingPage.tsx:656` Offers | before: as the read gives it | date: sent_at | newest first; Sort control, remembered (booking-offers)
-- `features/booking-page/BookingPage.tsx:662` Change requests | before: as the read gives it | date: created_at | newest first; Sort control, remembered (booking-changes)
-- `features/booking-page/BookingPage.tsx:667` Extensions | before: as the read gives it | date: new_return_at | newest first; Sort control, remembered (booking-extensions)
-- `features/booking-page/BookingPage.tsx:669` Questions to the renter | before: as the read gives it | date: asked_at | newest first; Sort control, remembered (booking-questions)
+- `features/booking-page/BookingPage.tsx:589` Card payments that failed | before: as the read gives it | date: created_at | newest first; Sort control, remembered (booking-failed-payments)
+- `features/booking-page/BookingPage.tsx:605` | before: as the read gives it | date: created_at | newest first; Sort control, remembered (booking-refunds)
+- `features/booking-page/BookingPage.tsx:657` Payments | before: as the read gives it | date: created_at | newest first; Sort control, remembered (booking-payments)
+- `features/booking-page/BookingPage.tsx:662` Statements | before: as the read gives it | date: issued_at | newest first; Sort control, remembered (booking-statements)
+- `features/booking-page/BookingPage.tsx:663` Offers | before: as the read gives it | date: sent_at | newest first; Sort control, remembered (booking-offers)
+- `features/booking-page/BookingPage.tsx:669` Change requests | before: as the read gives it | date: created_at | newest first; Sort control, remembered (booking-changes)
+- `features/booking-page/BookingPage.tsx:674` Extensions | before: as the read gives it | date: new_return_at | newest first; Sort control, remembered (booking-extensions)
+- `features/booking-page/BookingPage.tsx:676` Questions to the renter | before: as the read gives it | date: asked_at | newest first; Sort control, remembered (booking-questions)
 - `features/booking-page/BookingPage.tsx:681` Drivers | before: as the read gives it | date: none | stays: the renter, then the other drivers
-- `features/booking-page/BookingPage.tsx:686` Documents | before: as the read gives it | date: created_at | newest first; Sort control, remembered (booking-documents)
+- `features/booking-page/BookingPage.tsx:693` Documents | before: as the read gives it | date: created_at | newest first; Sort control, remembered (booking-documents)
 - `features/booking-page/OverlapNotice.tsx:13` | before: the same | date: none | stays: the overlapping bookings by time
 
 ## shared: bookings-now
@@ -435,7 +445,7 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `features/calendar/CalendarSync.tsx:171` Double bookings ( | before: the same | date: none | stays: the clash that starts first
 - `features/calendar/CalendarSync.tsx:179` Offers over a trip on another platform ( | before: the same | date: none | stays: the clash that starts first
 - `features/calendar/DateRange.tsx:58` | before: the same | date: none | stays: from, then to
-- `features/calendar/TuroSync.tsx:167` Turo emails to check ( | before: as the read gives it | date: received_at | newest first; a short list inside a page, no control
+- `features/calendar/TuroSync.tsx:167` Turo emails to check ( | before: as the read gives it | date: received_at | stays: the longest waiting first
 - `features/calendar/TuroSync.tsx:185` | before: as the read gives it | date: received_at | newest first; a short list inside a page, no control
 - `features/calendar/TuroSync.tsx:236` | before: the same | date: none | stays: the trips by date
 - `features/calendar/TuroSync.tsx:250` Block on Turo | before: the same | date: none | stays: the days by date
@@ -475,7 +485,7 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 
 ## shared: chauffeur
 
-- `features/chauffeur/ChauffeurRequests.tsx:40` Requests (...) | before: as the read gives it | date: service_date | newest first; Sort control, remembered (chauffeur-requests)
+- `features/chauffeur/ChauffeurRequests.tsx:41` Requests (...) | before: as the read gives it | date: service_date | usual order: To do: open requests first, the soonest date first; Sort control, remembered (chauffeur-requests)
 
 ## shared: checkins
 
@@ -505,7 +515,7 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `features/deposit-review/Countdowns.tsx:23` | before: as the read gives it | date: none | stays: the least time left first
 - `features/deposit-review/ReviewList.tsx:31` Plates to check | before: the same | date: none | stays: the deposits to look at, as the check gives them
 - `features/deposit-review/ReviewList.tsx:33` Plates to check | before: as the read gives it | date: returned_at | newest first; a short list inside a page, no control
-- `features/deposit-review/ReviewList.tsx:39` | before: as the read gives it | date: returned_at | newest first; Sort control, remembered (deposit-reviews)
+- `features/deposit-review/ReviewList.tsx:40` | before: as the read gives it | date: returned_at | usual order: To do: the longest waiting first; Sort control, remembered (deposit-reviews)
 - `features/deposit-review/ReviewPage.tsx:82` The checklist | before: as the read gives it | date: none | stays: the checks in the order they are done
 - `features/deposit-review/ReviewPage.tsx:97` Tolls and tickets: Finance checks each place | before: as the read gives it | date: none | stays: the places to check, in order
 - `features/deposit-review/ReviewPage.tsx:109` Pickup and return, angle by angle | before: the same | date: none | stays: the photos side by side
@@ -543,7 +553,7 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 
 ## shared: field-pay
 
-- `features/field-pay/HoursBoard.tsx:33` Clocked in now | before: as the read gives it | date: started_at | newest first; Sort control, remembered (clocked-in)
+- `features/field-pay/HoursBoard.tsx:33` Clocked in now | before: as the read gives it | date: started_at | usual order: the longest on shift first; Sort control, remembered (clocked-in)
 - `features/field-pay/HoursBoard.tsx:43` Hours of the period | before: as the read gives it | date: started_at | newest first; Sort control, remembered (field-shifts)
 
 ## shared: field-portal
@@ -564,14 +574,14 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `features/finance/FinanceOverview.tsx:41` Cash position | before: as the read gives it | date: none | stays: one row a bank account
 - `features/finance/FinanceOverview.tsx:90` Renter balances overdue | before: as the read gives it | date: none | stays: money owed, the longest overdue first
 - `features/finance/FinanceOverview.tsx:101` Insurer invoices unpaid | before: as the read gives it | date: none | stays: money owed, the longest overdue first
-- `features/finance/FinanceOverview.tsx:113` Money in and out by month | before: as the read gives it | date: month | newest first; Sort control, remembered (profit-months)
-- `features/finance/GeneralInvoices.tsx:38` | before: as the read gives it | date: received_on | newest first; Sort control, remembered (general-invoice-payments)
-- `features/finance/GeneralInvoices.tsx:44` Invoices to anyone | before: as the read gives it | date: created_at | newest first; Sort control, remembered (general-invoices)
-- `features/finance/InvoicesHub.tsx:30` Owner invoices | before: as the read gives it | date: billing_date | newest first; Sort control, remembered (owner-invoices)
-- `features/finance/InvoicesHub.tsx:43` Insurer invoices | before: as the read gives it | date: created_at | newest first; Sort control, remembered (insurer-invoices)
-- `features/finance/Unmatched.tsx:125` Recorded by hand | before: as the read gives it | date: received_on | newest first; a short list inside a page, no control
+- `features/finance/FinanceOverview.tsx:115` Money in and out by month | before: as the read gives it | date: month | newest first; Sort control, remembered (profit-months)
+- `features/finance/GeneralInvoices.tsx:46` | before: as the read gives it | date: received_on | newest first; Sort control, remembered (general-invoice-payments)
+- `features/finance/GeneralInvoices.tsx:53` Invoices to anyone | before: as the read gives it | date: created_at | newest first; Sort control, remembered (general-invoices)
+- `features/finance/InvoicesHub.tsx:31` Owner invoices | before: as the read gives it | date: billing_date | newest first; Sort control, remembered (owner-invoices)
+- `features/finance/InvoicesHub.tsx:44` Insurer invoices | before: as the read gives it | date: created_at | newest first; Sort control, remembered (insurer-invoices)
+- `features/finance/Unmatched.tsx:125` Recorded by hand | before: as the read gives it | date: received_on | stays: the longest waiting first
 - `features/finance/Unmatched.tsx:134` e-Transfer notices set aside | before: as the read gives it | date: sent_at | newest first; a short list inside a page, no control
-- `features/finance/Unmatched.tsx:139` Bank deposits not matched | before: as the read gives it | date: posted_on | newest first; a short list inside a page, no control
+- `features/finance/Unmatched.tsx:139` Bank deposits not matched | before: as the read gives it | date: posted_on | stays: the longest waiting first
 
 ## shared: games
 
@@ -613,7 +623,7 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 
 ## shared: insurance
 
-- `features/insurance/InsuranceList.tsx:50` | before: as the read gives it | date: pickup_at | newest first; Sort control, remembered (insurance-rentals)
+- `features/insurance/InsuranceList.tsx:51` | before: as the read gives it | date: pickup_at | usual order: To do: the oldest unpaid first, paid ones last; Sort control, remembered (insurance-rentals)
 - `features/insurance/InsuranceRental.tsx:128` The car not in the fleet | before: the same | date: none | stays: the cars of one rental in turn
 - `features/insurance/InsuranceRental.tsx:149` Versions sent | before: the same | date: none | stays: the newest version first (reversed here)
 - `features/insurance/InsuranceRental.tsx:178` Match the invoice number to the booking | before: as the read gives it | date: at | newest first; a short list inside a page, no control
@@ -682,8 +692,8 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `features/maintenance/Views.tsx:103` Odometer reading | before: as the read gives it | date: none | stays: service items, what is due first
 - `features/maintenance/Views.tsx:114` Tires | before: as the read gives it | date: none | stays: tire sets by season
 - `features/maintenance/Views.tsx:127` Retire the tire set | before: as the read gives it | date: swapped_on | newest first; a short list inside a page, no control
-- `features/maintenance/Views.tsx:131` Service history | before: as the read gives it | date: done_on | newest first; Sort control, remembered (maintenance-records)
-- `features/maintenance/Views.tsx:155` Odometer readings | before: as the read gives it | date: read_at | newest first; Sort control, remembered (odometer-readings)
+- `features/maintenance/Views.tsx:132` Service history | before: as the read gives it | date: done_on | newest first; Sort control, remembered (maintenance-records)
+- `features/maintenance/Views.tsx:156` Odometer readings | before: as the read gives it | date: read_at | newest first; Sort control, remembered (odometer-readings)
 
 ## shared: manual
 
@@ -705,7 +715,7 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `features/marketplace/MarketingView.tsx:155` My listings and log | before: as the read gives it | date: claimed_at | newest first; a short list inside a page, no control
 - `features/marketplace/MarketingView.tsx:159` My listings and log | before: as the read gives it | date: at | newest first; a short list inside a page, no control
 - `features/marketplace/MarketplaceView.tsx:74` | before: the same | date: none | stays: the next day first
-- `features/marketplace/MarketplaceView.tsx:89` The team's listings | before: as the read gives it | date: posted_on | newest first; Sort control, remembered (marketplace-posts)
+- `features/marketplace/MarketplaceView.tsx:90` The team's listings | before: as the read gives it | date: posted_on | newest first; Sort control, remembered (marketplace-posts)
 - `features/marketplace/MarketplaceView.tsx:108` Log | before: as the read gives it | date: at | newest first; a short list inside a page, no control
 
 ## shared: meetings
@@ -803,13 +813,13 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 
 ## shared: owner-money
 
-- `features/owner-money/OwnerMoneyView.tsx:34` | before: as the read gives it | date: date | newest first; Sort control, remembered (owner-ledger)
+- `features/owner-money/OwnerMoneyView.tsx:36` | before: as the read gives it | date: date | usual order: invoices to pay first, then the newest; Sort control, remembered (owner-ledger)
 
 ## shared: owner-pipeline
 
 - `features/owner-pipeline/Board.tsx:24` | before: the same | date: none | stays: the stages in turn
 - `features/owner-pipeline/Board.tsx:27` | before: as the read gives it | date: created_at | newest first; a short list inside a page, no control
-- `features/owner-pipeline/Board.tsx:47` Owner referral credits | before: as the read gives it | date: created_at | newest first; Sort control, remembered (referral-credits)
+- `features/owner-pipeline/Board.tsx:49` Owner referral credits | before: as the read gives it | date: created_at | newest first; Sort control, remembered (referral-credits)
 
 ## shared: owner-stages
 
@@ -833,21 +843,21 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `features/partners-section/Partner.tsx:96` Cars (...) | before: as the read gives it | date: none | stays: cars by name
 - `features/partners-section/Partner.tsx:115` Chauffeur vehicles (...) | before: as the read gives it | date: none | stays: rate table by car
 - `features/partners-section/Partner.tsx:127` Payout account (Admins only) | before: as the read gives it | date: none | stays: the account in use first
-- `features/partners-section/Partner.tsx:132` Bookings | before: as the read gives it | date: pickup_at | newest first; Sort control, remembered (partner-bookings)
-- `features/partners-section/Partner.tsx:135` Statements and payouts | before: as the read gives it | date: statement_month | newest first; Sort control, remembered (partner-statements)
-- `features/partners-section/Partner.tsx:137` Statements and payouts | before: as the read gives it | date: created_at | newest first; Sort control, remembered (partner-payouts)
-- `features/partners-section/Partner.tsx:139` Documents | before: as the read gives it | date: created_at | newest first; Sort control, remembered (partner-documents)
+- `features/partners-section/Partner.tsx:151` Bookings | before: as the read gives it | date: pickup_at | newest first; Sort control, remembered (partner-bookings)
+- `features/partners-section/Partner.tsx:101` Statements and payouts | before: as the read gives it | date: statement_month | newest first; Sort control, remembered (partner-statements)
+- `features/partners-section/Partner.tsx:103` Statements and payouts | before: as the read gives it | date: created_at | newest first; Sort control, remembered (partner-payouts)
+- `features/partners-section/Partner.tsx:155` Documents | before: as the read gives it | date: created_at | newest first; Sort control, remembered (partner-documents)
 - `features/partners-section/PartnerPortalCards.tsx:32` Profit this month | before: as the read gives it | date: none | stays: totals by booking, no date
-- `features/partners-section/PartnerPortalCards.tsx:41` Invite links | before: as the read gives it | date: created_at | newest first; Sort control, remembered (partner-invites)
-- `features/partners-section/PartnerPortalCards.tsx:47` Price requests | before: as the read gives it | date: created_at | usual order: the ones waiting for an answer first; Sort control, remembered (partner-price-requests)
-- `features/partners-section/PartnerPortalCards.tsx:60` Cars to review (...) | before: as the read gives it | date: created_at | newest first; Sort control, remembered (partner-cars-review)
+- `features/partners-section/PartnerPortalCards.tsx:55` Invite links | before: as the read gives it | date: created_at | newest first; Sort control, remembered (partner-invites)
+- `features/partners-section/PartnerPortalCards.tsx:40` Price requests | before: as the read gives it | date: created_at | usual order: the ones waiting for an answer first; Sort control, remembered (partner-price-requests)
+- `features/partners-section/PartnerPortalCards.tsx:30` Cars to review (...) | before: as the read gives it | date: created_at | usual order: To do: the longest waiting first; Sort control, remembered (partner-cars-review)
 - `features/partners-section/PartnerPortalCards.tsx:71` Rules for renters | before: as the read gives it | date: none | stays: rules by car
-- `features/partners-section/PartnerPortalCards.tsx:80` Files and availability | before: as the read gives it | date: created_at | newest first; Sort control, remembered (partner-files)
-- `features/partners-section/PartnerPortalCards.tsx:87` Insurance | before: as the read gives it | date: ends_on | newest first; Sort control, remembered (partner-policies)
+- `features/partners-section/PartnerPortalCards.tsx:103` Files and availability | before: as the read gives it | date: created_at | newest first; Sort control, remembered (partner-files)
+- `features/partners-section/PartnerPortalCards.tsx:92` Insurance | before: as the read gives it | date: ends_on | usual order: To do: policies to verify first; Sort control, remembered (partner-policies)
 - `features/partners-section/PartnerPortalCards.tsx:97` Days the partner blocked | before: as the read gives it | date: none | stays: the next blocked dates first
-- `features/partners-section/PartnerPortalCards.tsx:101` Booking agreements | before: as the read gives it | date: renter_signed_at | newest first; Sort control, remembered (partner-agreements)
+- `features/partners-section/PartnerPortalCards.tsx:109` Booking agreements | before: as the read gives it | date: renter_signed_at | newest first; Sort control, remembered (partner-agreements)
 - `features/partners-section/Partners.tsx:34` Profit on partner cars we re-rent | before: as the read gives it | date: none | stays: totals by booking, no date
-- `features/partners-section/Partners.tsx:41` | before: newest | date: created_at | newest first; Sort control, remembered (partners)
+- `features/partners-section/Partners.tsx:31` | before: newest | date: created_at | newest first; Sort control, remembered (partners)
 - `features/partners-section/ReferralPartner.tsx:76` Past rentals of the insurer | before: as the read gives it | date: date | newest first; Sort control, remembered (referral-past)
 - `features/partners-section/ReferralPartner.tsx:84` Sourcer's commission | before: as the read gives it | date: date | newest first; Sort control, remembered (referral-sourced)
 - `features/partners-section/ReferralPartner.tsx:91` Kickbacks | before: as the read gives it | date: month | newest first; Sort control, remembered (referral-earnings)
@@ -863,7 +873,7 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 ## shared: payouts
 
 - `features/payouts/PayoutBoard.tsx:42` | before: as the read gives it | date: created_at | newest first; Sort control, remembered (payouts)
-- `features/payouts/PayoutBoard.tsx:61` Partner bank accounts to verify | before: as the read gives it | date: created_at | newest first; Sort control, remembered (partner-banks)
+- `features/payouts/PayoutBoard.tsx:61` Partner bank accounts to verify | before: as the read gives it | date: created_at | usual order: To do: the longest waiting first; Sort control, remembered (partner-banks)
 - `features/payouts/PayoutRunChart.tsx:37` This run | before: as the read gives it | date: none | stays: one row an owner in the run
 - `features/payouts/PayoutRunChart.tsx:40` | before: the same | date: none | stays: the cars of one payout
 - `features/payouts/PayoutRunChart.tsx:51` | before: as the read gives it | date: none | stays: one row a person in the run
@@ -936,7 +946,7 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 
 - `features/reviews/OutsideReviews.tsx:14` Customer reviews received elsewhere | before: as the read gives it | date: received_on | newest first; Sort control, remembered (outside-reviews)
 - `features/reviews/ReviewPanel.tsx:53` | before: the same | date: none | stays: the steps in turn
-- `features/reviews/ReviewsDashboard.tsx:44` Review requests on hold | before: as the read gives it | date: held_since | newest first; Sort control, remembered (reviews-held)
+- `features/reviews/ReviewsDashboard.tsx:44` Review requests on hold | before: as the read gives it | date: held_since | usual order: To do: the longest on hold first; Sort control, remembered (reviews-held)
 - `features/reviews/ReviewsDashboard.tsx:60` Google reviews | before: as the read gives it | date: reviewed_at | newest first; Sort control, remembered (review-matches)
 
 ## shared: sales
@@ -992,7 +1002,7 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 
 ## shared: shared-pages
 
-- `features/shared-pages/BookingsPage.tsx:95` | before: newest first, bookings waiting for payment pinned on top | date: created_at | newest first, sorted in SQL; Sort control, remembered (bookings)
+- `features/shared-pages/BookingsPage.tsx:98` | before: newest first, bookings waiting for payment pinned on top | date: created_at | newest first, sorted in SQL; Sort control, remembered (bookings)
 - `features/shared-pages/RentersPage.tsx:46` Renters | before: as the read gives it | date: created_at | newest first; Sort control, remembered (renters)
 - `features/shared-pages/RentersPage.tsx:75` Matches | before: as the read gives it | date: none | stays: renters found by the search
 - `features/shared-pages/RentersPage.tsx:82` | before: as the read gives it | date: pickup_at | newest first; Sort control, remembered (renter-bookings)
@@ -1053,7 +1063,7 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 ## shared: tolls
 
 - `features/tolls/Profiles.tsx:70` | before: the same | date: none | stays: the lines as on the bill
-- `features/tolls/ReadQueue.tsx:12` Notices read | before: as the read gives it | date: created_at | newest first; Sort control, remembered (toll-reads)
+- `features/tolls/ReadQueue.tsx:12` Notices read | before: as the read gives it | date: created_at | usual order: To do: notices to check first; Sort control, remembered (toll-reads)
 - `features/tolls/ReadQueue.tsx:20` Lines not imported | before: as the read gives it | date: occurred_at | newest first; Sort control, remembered (toll-exceptions)
 - `features/tolls/TollReview.tsx:141` | before: the same | date: none | stays: the lines as on the bill
 
@@ -1072,7 +1082,7 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `features/tracking/CarLocation.tsx:45` | before: as the read gives it | date: at | newest first; a short list inside a page, no control
 - `features/tracking/FleetTracking.tsx:166` | before: the same | date: none | stays: the booking with the latest trip first
 - `features/tracking/TrackerEvents.tsx:45` Tracker events | before: as the read gives it | date: at | newest first; Sort control, remembered (tracker-events)
-- `features/tracking/TrackerEvents.tsx:74` Charge ... | before: as the read gives it | date: since | newest first; Sort control, remembered (tracker-pound)
+- `features/tracking/TrackerEvents.tsx:74` Charge ... | before: as the read gives it | date: since | usual order: To do: open flags first; Sort control, remembered (tracker-pound)
 - `features/tracking/TrackerEvents.tsx:109` Pound lots (...) | before: as the read gives it | date: none | stays: pound lots by name
 
 ## shared: unanswered
@@ -1087,7 +1097,7 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `features/va/FieldJobs.tsx:105` Handovers and returns without a job | before: as the read gives it | date: none | stays: jobs to schedule, the next first
 - `features/va/FieldJobs.tsx:114` Jobs, next three days | before: as the read gives it | date: none | stays: jobs by time, the next first
 - `features/va/FieldJobs.tsx:128` Expiry watch | before: as the read gives it | date: none | stays: To do: what expires first
-- `features/va/FieldJobs.tsx:130` Vehicle documents | before: as the read gives it | date: created_at | newest first; Sort control, remembered (fleet-documents)
+- `features/va/FieldJobs.tsx:132` Vehicle documents | before: as the read gives it | date: created_at | newest first; Sort control, remembered (fleet-documents)
 - `features/va/FleetDay.tsx:27` | before: the same | date: none | stays: the day's work by time
 - `features/va/FleetDay.tsx:65` Cars right now | before: the same | date: none | stays: the cars by name
 - `features/va/LatePanel.tsx:23` | before: the same | date: none | stays: the steps in turn
@@ -1095,18 +1105,18 @@ A list the lint does not see (a list whose rows show no date) is not here. New l
 - `features/va/QueueHome.tsx:96` Waiting for a reply | before: the same | date: none | stays: the longest waiting first (REQ-109)
 - `features/va/SalesBoard.tsx:77` | before: as the read gives it | date: none | stays: today, this week, this month
 - `features/va/SalesBoard.tsx:85` Follow-ups due (...) | before: the same | date: none | stays: the follow-up due first
-- `features/va/SalesBoard.tsx:91` Deals | before: as the read gives it | date: at | newest first; Sort control, remembered (sales-deals)
+- `features/va/SalesBoard.tsx:92` Deals | before: as the read gives it | date: at | newest first; Sort control, remembered (sales-deals)
 - `features/va/Scorecard.tsx:25` By week | before: the same | date: none | stays: weeks across, a chart
 - `features/va/TeamSales.tsx:23` Sales in ... | before: as the read gives it | date: none | stays: one row a person, with totals
 
 ## shared: vehicle-page
 
-- `features/vehicle-page/VehiclePage.tsx:243` Bookings | before: as the read gives it | date: pickup_at | newest first; Sort control, remembered (car-bookings)
-- `features/vehicle-page/VehiclePage.tsx:268` Rate history | before: as the read gives it | date: effective_from | newest first; Sort control, remembered (car-rates)
+- `features/vehicle-page/VehiclePage.tsx:244` Bookings | before: as the read gives it | date: pickup_at | newest first; Sort control, remembered (car-bookings)
+- `features/vehicle-page/VehiclePage.tsx:269` Rate history | before: as the read gives it | date: effective_from | newest first; Sort control, remembered (car-rates)
 - `features/vehicle-page/VehiclePage.tsx:276` Fees for this car | before: as the read gives it | date: none | stays: rate table of fees
 - `features/vehicle-page/VehiclePage.tsx:282` Protection Plan prices (this car or its class) | before: as the read gives it | date: none | stays: price table by age
-- `features/vehicle-page/VehiclePage.tsx:329` Documents | before: as the read gives it | date: created_at | newest first; Sort control, remembered (car-documents)
-- `features/vehicle-page/VehiclePage.tsx:442` Documents | before: as the read gives it | date: created_at | newest first; Sort control, remembered (car-files)
+- `features/vehicle-page/VehiclePage.tsx:330` Documents | before: as the read gives it | date: created_at | newest first; Sort control, remembered (car-documents)
+- `features/vehicle-page/VehiclePage.tsx:443` Documents | before: as the read gives it | date: created_at | newest first; Sort control, remembered (car-files)
 
 ## shared: vehicles
 
@@ -1145,7 +1155,7 @@ Every other portal page in the app is the website's page, drawn natively, with t
 - `app/investor/documents.tsx:93` | before: as the read gives it | date: created_at | newest first; Sort control, remembered (investor-files)
 - `app/owner/documents/index.tsx:83` | before: as the read gives it | date: created_at | newest first; Sort control, remembered (owner-my-documents)
 - `app/owner/money.tsx:50` | before: as the read gives it | date: on_date | newest first; a short list inside a page, no control
-- `app/owner/money.tsx:57` | before: as the read gives it | date: date | newest first; Sort control, remembered (owner-ledger)
+- `app/owner/money.tsx:72` | before: as the read gives it | date: date | usual order: invoices to pay first, then the newest; Sort control, remembered (owner-ledger)
 - `app/owner/partner/index.tsx:66` Price requests | before: as the read gives it | date: created_at | newest first; Sort control, remembered (owner-partner-requests)
 - `app/owner/partner/index.tsx:79` Days not free | before: as the read gives it | date: pickup_at | newest first; Sort control, remembered (owner-partner-agreements)
 - `app/owner/partner/index.tsx:99` Insurance | before: as the read gives it | date: ends_on | newest first; a short list inside a page, no control
@@ -1159,7 +1169,7 @@ Every other portal page in the app is the website's page, drawn natively, with t
 - `src/ui/clients/cars/drive-import.tsx:136` Earlier imports | before: as the read gives it | date: created_at | newest first; a short list inside a page, no control
 - `src/ui/clients/cars/vehicle.tsx:169` | before: as the read gives it | date: created_at | newest first; a short list inside a page, no control
 - `src/ui/clients/claims/FinancePanels.tsx:61` Field spending to approve or pay back | before: as the read gives it | date: spent_on | newest first; a short list inside a page, no control
-- `src/ui/clients/fleet/TuroSync.tsx:158` Turo emails to check ( | before: as the read gives it | date: received_at | newest first; a short list inside a page, no control
+- `src/ui/clients/fleet/TuroSync.tsx:158` Turo emails to check ( | before: as the read gives it | date: received_at | stays: the longest waiting first
 - `src/ui/clients/fleet/TuroSync.tsx:175` Last emails (...) | before: as the read gives it | date: received_at | newest first; a short list inside a page, no control
 - `src/ui/clients/leads/LeadDuplicates.tsx:31` | before: as the read gives it | date: created_at | newest first; a short list inside a page, no control
 - `src/ui/clients/leads/LeadPhone.tsx:61` | before: as the read gives it | date: at | newest first; a short list inside a page, no control
@@ -1174,7 +1184,7 @@ Every other portal page in the app is the website's page, drawn natively, with t
 - `src/ui/clients/money/ExtensionMoney.tsx:41` Extensions | before: as the read gives it | date: new_return_at | newest first; a short list inside a page, no control
 - `src/ui/clients/money/ProtectionChange.tsx:98` | before: as the read gives it | date: at | newest first; a short list inside a page, no control
 - `src/ui/clients/money/Unmatched.tsx:145` e-Transfer notices set aside | before: as the read gives it | date: sent_at | newest first; a short list inside a page, no control
-- `src/ui/clients/money/Unmatched.tsx:153` Bank deposits not matched | before: as the read gives it | date: posted_on | newest first; a short list inside a page, no control
+- `src/ui/clients/money/Unmatched.tsx:153` Bank deposits not matched | before: as the read gives it | date: posted_on | stays: the longest waiting first
 - `src/ui/clients/money/money-tools.tsx:142` Tips | before: as the read gives it | date: paid_at | newest first; a short list inside a page, no control
 - `src/ui/clients/ops/Lens.tsx:134` | before: as the read gives it | date: at | newest first; a short list inside a page, no control
 - `src/ui/clients/ops/LiveVisitors.tsx:141` Signals in the last 24 hours | before: as the read gives it | date: at | newest first; a short list inside a page, no control

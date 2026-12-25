@@ -34,7 +34,8 @@ export async function glanceFor(u: { id: string; email: string; aal: 'aal1' | 'a
           // more than one page would draw a wrong total: then no chart
           .then((r) => (r.count > r.rows.length ? null : r.rows.map((x) => ({ at: x.processed_at, cents: Number(x.amount_cents) })))).catch(() => null)
       : Promise.resolve(null),
-    !roles.admin && (roles.va === 'sales' || roles.va_functions?.includes('sales')) ? door<NonNullable<GlanceInput['sales']>>(u.id, 'ops_read', 'sales_dashboard', {}, u.aal).catch(() => null) : Promise.resolve(null)]);
+    !roles.admin && (roles.va === 'sales' || roles.va_functions?.includes('sales')) ? door<NonNullable<GlanceInput['sales']> | { leads_open: false }>(u.id, 'ops_read', 'sales_dashboard', {}, u.aal)
+          .then((x) => ('month' in x ? x : null)).catch(() => null) : Promise.resolve(null)]);
   const earned = month ? (await import('@/features/owner/now')).earnedThisMonth(month) : null;
   const carsOut = home ? home.vehicles.filter((v) => v.status === 'on_rent').map((v) => v.name) : null;
   return glanceView({ now: new Date().toISOString(), roles: { admin: roles.admin, staff: staffish && !roles.admin, owner: roles.owner, renter: roles.renter }, need, handovers, trip, earned, carsOut, incident, dash, paid, sales, ownerTrips: month?.in_progress ?? null, ownerCars: home?.vehicles.length ?? null });

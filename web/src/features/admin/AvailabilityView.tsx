@@ -19,6 +19,7 @@ export interface AvailCar { id: string; label: string; fleet_number: string | nu
 export interface AvailData { from: string; to: string; cars: AvailCar[] }
 
 const fmt = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '');
+const AVAIL_FIRST = 6;
 const BLOCKING = new Set(['booked', 'on_rent', 'placeholder', 'maintenance', 'blocked', 'out_of_service', 'exit']);
 
 export function AvailabilityView({ data, from, to, base, canOffer, error }: { data: AvailData | null; from: string; to: string; base: '/admin' | '/staff'; canOffer: boolean; error?: string | null }) {
@@ -38,8 +39,11 @@ export function AvailabilityView({ data, from, to, base, canOffer, error }: { da
   const every = useMemo(() => data?.cars ?? [], [data]);
   const refs = useMemo(() => every.map((c) => c.id), [every]);
   const { keeps } = useCarFilter(refs); // REQ-1356: whose car, make, model and class
+  const [all, setAll] = useState(false);
   const kept = every.filter((_, i) => keeps(i));
-  const cars = kept.filter((c) => !onlyFree || c.available);
+  const match = kept.filter((c) => !onlyFree || c.available);
+  // the calendar is under this list: a few cars first (the free ones lead), the rest on a tap
+  const cars = all ? match : match.slice(0, AVAIL_FIRST);
   const free = kept.filter((c) => c.available).length;
   return (
     <section className="av" aria-labelledby={`${id}-h`} data-testid="availability">
@@ -76,8 +80,9 @@ export function AvailabilityView({ data, from, to, base, canOffer, error }: { da
             </li>
           );
         })}
-        {data && cars.length === 0 && <li className="av__none">No car matches. Change the dates or the filters.</li>}
+        {data && match.length === 0 && <li className="av__none">No car matches. Change the dates or the filters.</li>}
       </ul>
+      {match.length > AVAIL_FIRST && <button type="button" className="btn btn--ghost btn--sm av__all" aria-expanded={all} onClick={() => setAll(!all)} data-testid="av-all">{all ? 'Show fewer cars' : `Show all ${match.length} cars`}</button>}
     </section>
   );
 }

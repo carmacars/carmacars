@@ -7,7 +7,7 @@ import { NewInsuranceRental, type InsDraft, type InsF } from './NewInsuranceRent
 const INS_NEW = '__new__';
 import { torontoInputOf } from '@/lib/dates';
 import { DraftGone } from './DraftGone';
-import { CLAIM_STATUS } from './model';
+import { CLAIM_STATUS, RENTAL_TABS } from './model';
 
 // The three pages of Insurance replacements (5120), shared by Admin and the staff portal (Finance, customer service): each
 // route checks its portal first, then reads through the staff door, which checks the person again.
@@ -20,7 +20,7 @@ export async function ListPage({ who, base, sp }: { who: Who; base: InsBase; sp:
   return <InsuranceList data={data} base={base} sp={s} />;
 }
 
-export async function RentalPage({ who, base, number, added }: { who: Who; base: InsBase; number: string; added: boolean }) {
+export async function RentalPage({ who, base, number, added, tab }: { who: Who; base: InsBase; number: string; added: boolean; tab?: string }) {
   if (!/^[A-Za-z]{2,4}-\d{3,8}$/.test(number)) notFound();
   const x = await door<InsRental>(who.userId, 'ops_read', 'insurer_rental', { booking: number }, who.aal).catch((e: unknown) => {
     if (e instanceof Error && /not billed to an insurer|booking: the booking number/.test(e.message)) return null;
@@ -33,7 +33,7 @@ export async function RentalPage({ who, base, number, added }: { who: Who; base:
     x.invoice ? door<{ versions?: Array<{ version_no: number; blindspot: string | null }> }>(who.userId, 'ops_read', 'agreement_state', { booking: x.booking.id }, who.aal).catch(() => null) : Promise.resolve(null),
     door<Car[]>(who.userId, 'ops_read', 'manual_rental_vehicles', {}, who.aal).catch(() => [] as Car[])]);
   const latest = [...(st?.versions ?? [])].sort((a, b) => b.version_no - a.version_no)[0];
-  return <InsuranceRental x={x} base={base} added={added} packReady={!!latest?.blindspot} cars={cars} />;
+  return <InsuranceRental x={x} base={base} added={added} packReady={!!latest?.blindspot} cars={cars} tab={RENTAL_TABS.find((k) => k === tab) ?? 'rental'} />;
 }
 
 type Car = { id: string; name: string; plate: string | null; retired: boolean };

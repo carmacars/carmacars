@@ -183,6 +183,12 @@ select test.eq('quotes: best is the lowest confirmed EXW price in each currency:
   (select string_agg(q ->> 'supplier', ',' order by q ->> 'supplier') from jsonb_array_elements(test.sqb('Ex5 frames') -> 'quotes') q where (q ->> 'best')::boolean), 'Ex5 Alpha,Ex5 Delta');
 select test.sqs('supplier_quote_confirm', test.sqq('Ex5 frames', 'Ex5 Beta'));
 select test.eq('quotes: a lower one confirmed takes the mark', (test.sqq('Ex5 frames', 'Ex5 Alpha') ->> 'best') || '/' || (test.sqq('Ex5 frames', 'Ex5 Beta') ->> 'best'), 'false/true');
+select test.sqs('supplier_quote_save', '{"item": "Ex5 frames", "supplier": "Ex5 Eta", "unit_price": 0.5, "currency": "USD", "price_terms": "exw", "moq": 5000}');
+select test.sqs('supplier_quote_confirm', test.sqq('Ex5 frames', 'Ex5 Eta'));
+select test.eq('quotes: a lower price whose MOQ is above the 500 we want is not the lowest quote', (test.sqq('Ex5 frames', 'Ex5 Eta') ->> 'best') || '/' || (test.sqq('Ex5 frames', 'Ex5 Beta') ->> 'best'), 'false/true');
+select test.sqs('sourcing_item_save', '{"title": "Ex5 frames", "quantity": null}'::jsonb || jsonb_build_object('id', test.sqb('Ex5 frames') ->> 'id'));
+select test.eq('quotes: with no quantity set, no MOQ is left out', test.sqq('Ex5 frames', 'Ex5 Eta') ->> 'best', 'true');
+select test.sqs('sourcing_item_save', '{"title": "Ex5 frames", "quantity": 500}'::jsonb || jsonb_build_object('id', test.sqb('Ex5 frames') ->> 'id'));
 select test.sqs('supplier_quote_save', jsonb_build_object('id', test.sqq('Ex5 frames', 'Ex5 Beta') ->> 'id', 'notes', 'n', 'alipay', 'yes'));
 select test.eq('quotes: a note keeps the confirmation, the payment answer is on the supplier', (test.sqq('Ex5 frames', 'Ex5 Beta') ->> 'verified') || '/' || (select alipay from suppliers where name = 'Ex5 Beta'), 'true/yes');
 select test.sqs('supplier_quote_save', jsonb_build_object('id', test.sqq('Ex5 frames', 'Ex5 Beta') ->> 'id', 'unit_price', 1.05));

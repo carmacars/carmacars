@@ -11817,7 +11817,7 @@
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "each list in every portal opens newest first, keeps a Sort control and remembers it.",
   "reason": "every list with its order before and now is in docs/lists-order.md; the shared order in web/src/lib/sort.ts and web/src/lib/lists.ts, the Sort control in web/src/features/admin/SortTable.tsx and web/src/components/portal-ui/SortedList.tsx; the choice per person in web/src/serv...",
-  "test": "web/src/features/sales-leads/model.test.ts (every list id opens newest first; the lint rule), web/tests/lint/component-rules.mjs (list-order), supabase/tests/04_rls.sql (list sorts)"
+  "test": "web/src/features/sales-leads/model.test.ts (every list id opens newest first; lists of work open in their own order; the lint rule), web/tests/lint/component-rules.mjs (list-order), supabase/tests/04_rls.sql (list sorts)"
  },
  {
   "id": "REQ-1337",
@@ -11826,18 +11826,18 @@
   "status": "in progress",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "each hot lead shows its reasons and a live badge, and the on shift salesperson is alerted.",
-  "reason": "migrations 7556_req1337_lead_heat.sql (app.lead_heat: one heat and its reasons for sl_priority, the list and the lead page; app.job_lead_hot; rule lead_hot) and 7557_req1337_lead_hot_job.sql; web/src/features/sales-leads/LeadHeat.tsx; apps/carmacars-native/src/ui/clients/leads...",
-  "test": "supabase/tests/99_offer_claims.sql (REQ-1337 block); web/src/features/sales-leads/model.test.ts"
+  "reason": "migrations 7556_req1337_lead_heat.sql (app.lead_heat: one heat and its reasons for sl_priority, the list and the lead page; app.job_lead_hot; rule lead_hot; app.lead_hot_run, its last run) and 7557_req1337_lead_hot_job.sql; web/src/features/sales-leads/LeadHeat.tsx; apps/carma...",
+  "test": "supabase/tests/99_offer_claims.sql (REQ-1337 block: who hears it, business hours, a gap in the job); web/src/features/sales-leads/model.test.ts"
  },
  {
   "id": "REQ-1338",
   "title": "Every staff request notifies the right person (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "each kind of staff request is listed with who it notifies, and each notice is sent.",
-  "reason": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-  "test": ""
+  "reason": "docs/staff-requests.md (each kind, who it notifies, where it is decided, who hears the answer); migrations/7554_req1338_staff_requests_notify.sql; web/src/features/admin/PayCheckCard.tsx; web/src/features/admin/NameChangeCard.tsx (Settings > Staff); web/src/features/v...",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (99 req1338 staff requests notify); web/src/features/va/tasks.test.ts"
  },
  {
   "id": "REQ-1339",
@@ -11846,8 +11846,8 @@
   "status": "in progress",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "Admin, partner, owner and staff can find it, upload a PDF, place fields, send it and get the signed copy.",
-  "reason": "migrations/7552_req1339_send_to_sign.sql; web/src/features/pdf-sign/PdfSignNew.tsx; web/src/features/pdf-sign/PdfSignEdit.tsx; web/src/features/pdf-sign/SignDocument.tsx; web/src/server/pdf-sign.ts; web/src/features/company-documents/pdf-detect.ts; docs/changes/2026-1...",
-  "test": "supabase/tests/99_company_doc_cosign.sql (send to sign, REQ-1339); web/src/features/company-documents/pdf-fields.test.ts"
+  "reason": "migrations/7552_req1339_send_to_sign.sql; web/src/features/pdf-sign/PdfSignNew.tsx; web/src/features/pdf-sign/PdfSignEdit.tsx; web/src/features/pdf-sign/SignDocument.tsx; web/src/server/pdf-sign.ts; web/src/features/company-documents/pdf-detect.ts; web/src/features/co...",
+  "test": "supabase/tests/99_company_doc_cosign.sql (send to sign, REQ-1339: also no private link in a stored message, active accounts only, limits a day); web/src/features/company-documents/pdf-fields.test.ts"
  },
  {
   "id": "REQ-1340",
@@ -11863,11 +11863,11 @@
   "id": "REQ-1341",
   "title": "Agent activity view with undo (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "Admin sees each agent action, escalation and failure, and can undo those that can be undone.",
-  "reason": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-  "test": ""
+  "reason": "migrations/7560_req1341_agent_activity_undo.sql, web/src/app/admin/agents/page.tsx (Activity tab), web/src/features/agents/AgentActivity.tsx, web/src/features/agents/UndoAction.tsx, web/src/features/agents/activity.ts, web/src/server/agents.ts, apps/carmacars-native/s...",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (99 req1341), web/src/features/agents/model.test.ts"
  },
  {
   "id": "REQ-1342",
@@ -11903,11 +11903,11 @@
   "id": "REQ-1345",
   "title": "Upload many car registrations at once (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 18 2026 10:21 UTC (Abbas)",
   "done_when": "Admin drops many registration files and each is matched to its car, with the unmatched ones listed.",
-  "reason": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-  "test": ""
+  "reason": "web/src/features/vehicles/PermitBulk.tsx (drop area, a result for each file, the unmatched list with a car picker) at /admin/ownership-documents and /staff/ownership-documents, called Registrations; linked from the cars list and a car's documents; apps/carmacars-native/src/ui/...",
+  "test": "supabase/tests/99_r51_plate_later.sql section 5b; web/src/features/vehicles/permit-read.test.ts (permitOutcome)"
  },
  {
   "id": "REQ-1346",
@@ -11933,11 +11933,11 @@
   "id": "REQ-1348",
   "title": "Cancel or unassign a field job from the Admin connector (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "the connector can cancel and unassign a field job with a preview first.",
-  "reason": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-  "test": ""
+  "reason": "migrations/7553_req1348_field_job_connector.sql (app.field_job_fix over app.cancel_field_job and app.assign_field_job; the preview names the job, booking, time, who holds it and who is told); web/src/features/api-access/tools.ts FIELD_JOB_TOOLS; the Fleet agent may us...",
+  "test": "supabase/tests/99_req785_crawler_errors.sql section 14; web/src/features/api-access/tools.test.ts (7553)"
  },
  {
   "id": "REQ-1355",
@@ -11958,5 +11958,25 @@
   "done_when": "on the live site every Admin and staff list that shows cars has the filter, and choosing a partner, a make, a model or a class leaves only those cars, in the app too.",
   "reason": "web/src/features/car-picker (model.ts, CarFilter.tsx, facts.ts), web/src/features/admin/SortTable.tsx, web/src/components/portal-ui/SortedList.tsx (CarBar, CarItems), web/src/server/car-scope.ts (long lists search every record), web/src/app/api/staff/car-index/route.ts, supaba...",
   "test": "web/src/features/partner/supply.test.ts; web/src/features/sales-leads/model.test.ts (the lint rule); supabase/tests/99_req556_manager_invite_door.sql (car_refs, who may read it)"
+ },
+ {
+  "id": "REQ-1363",
+  "title": "A partner's API key does everything an Admin does, payouts included (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 21:33 UTC (Abbas)",
+  "done_when": "on the live site an Admin allows a partner's key to send payouts, that key issues one waiting payout and it is paid, and every other key is refused.",
+  "reason": "migrations/7581_req1363_issue_payout.sql (app.payout_issue, app.payout_same_source, app.api_key_payouts); web/src/features/api-access (tools.ts PAYOUT_ISSUE_TOOLS, ApiAccessAdmin.tsx, ApiAccessPage.tsx); web/src/server/actions/api-access.ts setKeyPayouts; apps/carmaca...",
+  "test": "supabase/tests/99_airwallex_payouts.sql (section 12: every refusal, two confirms at once, the daily limit, the queue); web/src/features/api-access/tools.test.ts (REQ-1363)"
+ },
+ {
+  "id": "REQ-1359",
+  "title": "Bring every site and app to full, tested quality: server upkeep (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 21:07 UTC (Abbas)",
+  "done_when": "a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.",
+  "reason": "scripts/deploy/web-vps-remote.sh caddyfile_sync; waiting for its deploy",
+  "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync)"
  }
 ]

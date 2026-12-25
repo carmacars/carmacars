@@ -1,8 +1,8 @@
 import { newestFirst } from '@/lib/sort';
 import { rpc } from '@/lib/db/repo';
 import { siteUrl } from '@/lib/site';
-import { CONNECTOR_URL, TOOLS, WRITABLE } from './tools';
-import { NewKey, RevokeKey, type KeyRow } from './ApiAccessAdmin';
+import { CONNECTOR_URL, SCOPES, TOOLS, WRITABLE } from './tools';
+import { KeyPayouts, NewKey, RevokeKey, type KeyRow } from './ApiAccessAdmin';
 
 // Admin > Settings > API access (release 28, B3; migration 0562): how to connect Claude, the keys and connections, and
 // every call with the values before and after.
@@ -42,12 +42,13 @@ export async function ApiAccessPage({ adminId }: { adminId: string }) {
       <section className="pt-card adm-card stack" aria-labelledby="api-h-keys">
         <div className="pt-card__head"><h2 className="d4" id="api-h-keys">Keys and connections ({live.length} working)</h2></div>
         {v.keys.length ? (
-          <div className="adm-table-wrap"><table className="adm-table" data-testid="api-keys">
-            <thead><tr><th scope="col">Name</th><th scope="col">Person</th><th scope="col">Scopes</th><th scope="col">Last used</th><th scope="col">State</th><th scope="col"><span className="vh">Revoke</span></th></tr></thead>
+          <div className="adm-scroll"><table className="adm-table adm-table--cards" data-testid="api-keys">
+            <thead><tr><th scope="col">Name</th><th scope="col">Person</th><th scope="col">Scopes</th><th scope="col">Can send payouts</th><th scope="col">Last used</th><th scope="col">State</th><th scope="col"><span className="vh">Revoke</span></th></tr></thead>
             <tbody>{newestFirst(v.keys, 'created_at').map((k) => (
-              <tr key={k.id}><td>{k.name} <span className="adm-sub pt-mono">{k.prefix}…</span></td><td>{k.email}</td><td className="small">{k.scopes.join(', ')}</td><td>{when(k.last_used_at)}</td>
-                <td>{k.revoked_at ? `Revoked ${when(k.revoked_at)}` : k.kind === 'oauth' ? `Connected, renews until ${when(k.expires_at)}` : 'Working'}</td>
-                <td>{!k.revoked_at && <RevokeKey id={k.id} label={k.name} />}</td></tr>))}</tbody>
+              <tr key={k.id}><td data-label="Name">{k.name} <span className="adm-sub pt-mono">{k.prefix}…</span></td><td data-label="Person">{k.email}</td><td className="small" data-label="Scopes">{SCOPES.every((s) => k.scopes.includes(s)) ? 'Everything' : k.scopes.join(', ')}</td>
+                <td data-label="Can send payouts">{k.payouts ? <b>Yes</b> : 'No'} {!k.revoked_at && (k.payouts || k.payouts_possible) && <KeyPayouts id={k.id} label={k.name} on={k.payouts} />}</td><td data-label="Last used">{when(k.last_used_at)}</td>
+                <td data-label="State">{k.revoked_at ? `Revoked ${when(k.revoked_at)}` : k.kind === 'oauth' ? `Connected, renews until ${when(k.expires_at)}` : 'Working'}</td>
+                {k.revoked_at ? <td /> : <td data-label="Revoke"><RevokeKey id={k.id} label={k.name} /></td>}</tr>))}</tbody>
           </table></div>) : <p className="adm-empty">No keys or connections yet.</p>}
       </section>
 

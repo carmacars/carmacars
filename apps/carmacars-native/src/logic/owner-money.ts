@@ -1,5 +1,6 @@
 // Owner money screens: money and dates written as the site's owner pages write them (web/src/lib/format.ts money with cents,
-// features/owner/Blocks.tsx day and monthOf, features/owner-rewards/model.ts pct, dollars and fmtDay). No imports.
+// features/owner/Blocks.tsx day and monthOf, features/owner-rewards/model.ts pct, dollars and fmtDay). Types only are imported.
+import type { PayoutStep } from '../../../../web/src/features/owner/types.ts';
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -53,7 +54,7 @@ export interface FleetLease {
 }
 export interface OwnerMoney {
   home: {
-    kind?: 'program' | 'partner' | 'company'; fleet_supplier?: boolean; fleet_lease?: FleetLease | null; next_payout_date: string;
+    kind?: 'program' | 'partner' | 'company'; partner?: { payout_basis?: string } | null; fleet_supplier?: boolean; fleet_lease?: FleetLease | null; next_payout_date: string;
     owner: { owner_type: 'individual' | 'corporation'; legal_name: string; corporation_name: string | null };
     invoices: InvoiceRow[];
     /** REQ-1023 (6541): how many open invoices the owner can combine now */
@@ -61,7 +62,7 @@ export interface OwnerMoney {
     /** 6613: take open invoices off the payout (deduct) or pay them first */
     payout_choice?: { choice: 'deduct' | 'pay_first'; open_count: number; open_cents: number };
     /** 6740: each step the owner still has to do before a payout can be sent */
-    payout_waiting_on?: Array<{ code: string; label: string; href: string }>;
+    payout_waiting_on?: PayoutStep[];
     statements: Array<{ id: string; statement_number: string; statement_month: string; payout_date: string; status: string; payout_cents: number }>;
     payouts: Array<{ id: string; kind: string; amount_cents: number; method: string; scheduled_for: string; status: string; merged_into?: string | null }>;
     payment_methods: Array<{ id: string; kind: string; status: string; brand_or_bank: string | null; last4: string | null; is_default: boolean }>;

@@ -105,7 +105,7 @@ function RequestRow({ r, c, target, at, base, admin, refresh }: { r: Req; c: Car
   const tone = requested ? (r.waiting_minutes > target ? 'is-late' : 'is-new') : r.status === 'expired' ? 'is-expired' : 'is-offer';
   // one clear next step
   const primary = free || r.state === 'pushed_back'
-    ? { label: 'Turn into offer', href: admin ? `${href}?tab=review` : href, kind: 'primary' }
+    ? { label: 'Turn into offer', href: `${href}?tab=review#rv-send`, kind: 'primary' }
     : ['offered', 'pending_payment'].includes(r.status) || r.state === 'waiting_on_renter' ? { label: 'Follow up', href, kind: 'primary' }
     : { label: 'Open', href, kind: 'ghost' };
   return (

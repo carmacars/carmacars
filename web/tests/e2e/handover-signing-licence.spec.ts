@@ -465,6 +465,7 @@ test('the steps still to do are listed at the top and each link goes to its plac
   const targets: Array<[string, RegExp, string]> = [['paid', /tab=money/, 'bk-money'], ['agreement', /tab=documents/, 'bk-documents'], ['verified', /tab=documents/, 'bk-documents']];
   for (const [key, tab, anchor] of targets) {
     await page.goto(base, { waitUntil: 'networkidle' });
+    await page.getByTestId('sale-steps-ms-all').click(); // REQ-1297: the card opens on the step to do now, the rest behind Show all
     const toggle = page.getByTestId(`sale-steps-ms-${key}-toggle`);
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click(); // the step to do now opens by itself
     const link = page.getByTestId(`sale-steps-ms-${key}-detail`).getByRole('link', { name: 'Go there' });

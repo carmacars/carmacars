@@ -58,6 +58,7 @@ export function DataHealthView({ d, now, staff = false }: { d: DataHealth; now?:
                   <span className="dh__line">{c.line}</span>
                   <span className="dh__more" aria-hidden="true" />
                 </summary>
+                {(c.key === 'car_gaps' || c.key === 'car_value_missing') && <p className="small"><Link prefetch={false} className="link" href={staff ? '/staff/car-gaps' : `/admin/car-gaps${c.key === 'car_value_missing' ? '?show=value' : ''}`} data-testid={`data-health-fill-${c.key}`}>Fill them in on one list</Link></p>}
                 <CarBar rows={c.items.map(carOfItem)} />
                 <ul className="dh__items">
                   <CarItems rows={c.items.map(carOfItem)}>{(i, n) => (

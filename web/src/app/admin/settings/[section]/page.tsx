@@ -11,6 +11,7 @@ import type { ApprovalRow } from '@/features/staff-onboarding/model';
 import { OnboardingApprovals } from '@/features/staff-onboarding/Approvals';
 import { DataIssuesCard } from '@/features/data-checks/DataIssuesCard';
 import { NameChangeCard } from '@/features/admin/NameChangeCard';
+import { PayCheckCard, type PayCheck } from '@/features/admin/PayCheckCard';
 import { nameChangesFor } from '@/server/self-profile';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
@@ -92,6 +93,8 @@ const RETIRED_PROGRAM = /^(ai_(assistant_reserve_bps|background_bps|live_bps|rel
 const PROGRAM_GROUPS: Array<[string, (k: string) => boolean]> = [
   // hotfix 3650: the one switch for card payments (off, or the processor not taking charges: renters pay by e-Transfer)
   ['Card payments (off: renters pay by e-Transfer and upload the screenshot)', (k) => ['card_payments', 'card_provider', 'e_transfer_email'].includes(k)],
+  // REQ-1363 (7581)
+  ['API keys', (k) => k.startsWith('api_')],
   ['Company', (k) => k.startsWith('company_') || ['incident_line_phone', 'privacy_officer_name', 'privacy_officer_email', 'signing_officer_name', 'signing_officer_title', 'signing_officer_authorized_on', 'timezone', 'hst_bps'].includes(k)],
   // r48 RW (3260 to 3263): staff rewards, owner rewards, the content calendar and notification preferences
   ['Staff rewards (discounts and free rental days for in-person staff in Canada)', (k) => k.startsWith('staff_perk_')],
@@ -476,7 +479,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     const used = new Set<string>();
     const cp = await cardPayments();
     const { cur, bar } = tabsOf([['money', 'Booking and money'], ['messages', 'Messages and site'], ['fleet', 'Fleet and staff']] as const);
-    const tabOfGroup = (title: string) => (/^(Card payments|Company|Booking requests|Owner-use|Fuel|Coverage|Owner debits|Deposits|Speeding|Return charges|Delivery|Close returned|Tolls|Invoices:|Insurer invoices|Add-ons)/.test(title) ? 'money'
+    const tabOfGroup = (title: string) => (/^(Card payments|API keys|Company|Booking requests|Owner-use|Fuel|Coverage|Owner debits|Deposits|Speeding|Return charges|Delivery|Close returned|Tolls|Invoices:|Insurer invoices|Add-ons)/.test(title) ? 'money'
       : /^(Notification|Email and|AI auto|Live visitors|Review requests|Search copy|Vehicle pages|Forms left|Phone number box|Text alerts|Phone and texts|Sign-in by phone|The CarmaCars app|Advertising|Promo codes|Discount games|Facebook|Listings)/.test(title) ? 'messages' : 'fleet');
     return (<>{head}{bar}
       {/* hotfix 3650: where card payments stand: the switch below, and the processor's own answer */}
@@ -532,7 +535,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       classes: { table: 'vehicle_classes', key: 'code', rows: s.classes, fields: (r) => [{ name: 'code', label: 'Code', required: true, value: r.code }, { name: 'label', label: 'Label', required: true, value: r.label }, { name: 'sort_order', label: 'Order', type: 'number', value: r.sort_order }, { name: 'is_active', label: 'Shown', type: 'bool', value: r.is_active ?? true }] },
       airports: { table: 'airports', key: 'id', rows: s.airports, fields: (r) => [{ name: 'code', label: 'Code', required: true, value: r.code }, { name: 'name', label: 'Name', required: true, value: r.name }, { name: 'latitude', label: 'Latitude', type: 'number', required: true, value: r.latitude }, { name: 'longitude', label: 'Longitude', type: 'number', required: true, value: r.longitude }, { name: 'distance_km', label: 'Distance (km)', type: 'number', value: r.distance_km }, { name: 'surcharge_cents', label: 'Surcharge', type: 'money', value: r.surcharge_cents }, { name: 'is_active', label: 'Offered', type: 'bool', value: r.is_active ?? true }],
         extra: <Card title="Delivery rate and origin"><SaveForm table="program_settings" rowKey="current" testId="delivery" fields={fieldsFrom(s.program, ['delivery_base_cents', 'delivery_included_km', 'delivery_per_km_cents', 'delivery_road_factor', 'delivery_min_cents', 'delivery_max_cents', 'delivery_round_cents', 'delivery_origin_address', 'company_latitude', 'company_longitude'])} /></Card> },
-      insurers: { table: 'insurers', key: 'id', rows: s.insurers, fields: (r) => [{ name: 'name', label: 'Name', required: true, value: r.name }, { name: 'billing_contact_name', label: 'Billing contact (optional: invoices go to each booking\'s adjuster)', value: r.billing_contact_name }, { name: 'billing_email', label: 'Billing email (optional: used when a booking has no adjuster email)', type: 'email', value: r.billing_email }, { name: 'billing_phone', label: 'Billing phone', type: 'tel', value: r.billing_phone }, { name: 'claims_email', label: 'General claims email (a bounced invoice goes again here, once)', type: 'email', value: r.claims_email }, { name: 'claims_phone', label: 'General claims phone', type: 'tel', value: r.claims_phone }, { name: 'billing_address', label: 'Billing address', type: 'address', value: r.billing_address }, { name: 'notes', label: 'Notes', type: 'textarea', value: r.notes }, { name: 'never_email', label: 'Never email this insurer (invoices go another way; REQ-1009)', type: 'bool', value: r.never_email ?? false }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active ?? true }] },
+      insurers: { table: 'insurers', key: 'id', rows: s.insurers, fields: (r) => [{ name: 'name', label: 'Name', required: true, value: r.name }, { name: 'billing_contact_name', label: 'Billing contact (optional: invoices go to each booking\'s adjuster)', value: r.billing_contact_name }, { name: 'billing_email', label: 'Billing email (optional: used when a booking has no adjuster email)', type: 'email', value: r.billing_email }, { name: 'billing_phone', label: 'Billing phone', type: 'tel', value: r.billing_phone }, { name: 'claims_email', label: 'General claims email (a bounced invoice goes again here, once)', type: 'email', value: r.claims_email }, { name: 'claims_phone', label: 'General claims phone', type: 'tel', value: r.claims_phone }, { name: 'billing_address', label: 'Billing address', type: 'address', value: r.billing_address }, { name: 'notes', label: 'Notes', type: 'textarea', value: r.notes }, { name: 'never_email', label: 'Never email this insurer (invoices go another way)', type: 'bool', value: r.never_email ?? false }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active ?? true }] },
       'promo-codes': { table: 'promo_codes', key: 'id', rows: s.promo_codes, extra: <PromoExtra s={s} />, fields: (r) => [{ name: 'code', label: 'Code', required: true, value: r.code }, { name: 'description', label: 'Description', value: r.description }, { name: 'percent_bps', label: 'Percent off the rental', type: 'percent', value: r.percent_bps, info: 'discount_scope' }, { name: 'amount_cents', label: 'or amount off', type: 'money', value: r.amount_cents }, { name: 'valid_from', label: 'Valid from', type: 'datetime', value: r.valid_from }, { name: 'valid_until', label: 'Valid until', type: 'datetime', value: 'id' in r ? r.valid_until : promoEnd(s.program), hint: 'Starts 30 days ahead. Empty means no end date: only for a public code. A code for one person always has an end date.' }, { name: 'max_uses', label: 'Maximum uses', type: 'number', value: r.max_uses }, { name: 'once_per_renter', label: 'Once per renter', type: 'bool', value: r.once_per_renter ?? true }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active ?? true }] },
       'quick-replies': { table: 'quick_replies', key: 'id', rows: s.quick_replies, fields: (r) => [{ name: 'title', label: 'Title', required: true, value: r.title }, { name: 'body', label: 'Text', type: 'textarea', required: true, value: r.body }, { name: 'category', label: 'Category', value: r.category }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active ?? true }] }
     };
@@ -609,6 +612,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     // REQ-709 (5501): a staff member's name change request shows here too, beside Change name on their row
     const staffIds = new Set(s.staff.map((r) => String(r.id)));
     const nameChanges = (await nameChangesFor(user.id)).filter((n) => staffIds.has(n.user_id));
+    const payChecks = await door<PayCheck[]>(user.id, 'admin_read', 'staff_payout_waiting', {}).catch((): PayCheck[] => []);
     // REQ-510 (5673): who is outside the Team WhatsApp chat, with the one deadline they were given
     const outOfChat = await door<Record<string, { deadline: string }>>(user.id, 'admin_read', 'staff_team_chat', {}).catch(() => ({} as Record<string, { deadline: string }>));
     // r50 (5020): who resigned: Resigning (the last day, the reason, the To do) or Resigned, with the dates
@@ -632,21 +636,10 @@ export default async function Section({ params, searchParams }: { params: Promis
       {approvals.length > 0 && (tq ? filterApprovals(approvals, tq).length > 0 : true) && <Card title="Waiting for your approval" id="onboarding-approvals-card" testId="staff-top-approvals" tone="next"><OnboardingApprovals admin refresh={['/admin/settings/staff']} rows={filterApprovals(approvals, tq)} /></Card>}
       {head}
       <NameChangeCard items={nameChanges} refresh={['/admin/settings/staff']} />
+      <PayCheckCard items={payChecks} refresh={['/admin/settings/staff']} />
       {/* r48 FE (3197): what looks wrong on each staff member's record */}
       <DataIssuesCard userId={user.id} audience="staff" refresh="/admin/settings/staff" />
       <p className="small" data-testid="onboarding-pipeline-link">Hiring and onboarding in one place, stage by stage: <Link prefetch={false} className="link" href="/admin/hiring?tab=stages">People &gt; Hiring &gt; Pipeline</Link>.</p>
-      <Card title="Invite"><p className="small muted">Add a person you found yourself: no application. Name, email and the work are needed. An invitation email lets them choose a password. Owners and investors are invited from <Link prefetch={false} className="link" href="/admin/portals#invite">Admin &gt; Portals</Link>.</p><InviteForm roles={['staff']} testId="staff-invite" /></Card>
-      {await (async () => {
-        const acc = await door<{ allowed: string[]; test: string[]; holders: Array<{ email: string; name: string | null; allowed: boolean; test: boolean }> }>(user.id, 'ops_read', 'admin_access').catch(() => null);
-        if (!acc) return null;
-        return (
-          <Card title="Admin access" testId="admin-access">
-            <p className="small">Only these addresses can hold the Admin role. The database refuses it for anyone else, and invitations do not offer it.</p>
-            <AdminAccessForm allowed={acc.allowed} />
-            <p className="small muted">Automated test account: {acc.test.join(', ')}. It is used by the verify workflow, is not a person and cannot be removed here.</p>
-            <ul className="adm-list" data-testid="admin-holders">{acc.holders.map((h) => <li key={h.email}><span>{h.email}{h.name ? ` (${h.name})` : ''}</span><span className="small">{h.test ? 'automated test account' : h.allowed ? 'allowed' : 'not on the list'}</span></li>)}</ul>
-          </Card>);
-      })()}
       <GetForm className="row adm-filters" action="/admin/settings/staff" aria-label="Find staff" data-testid="staff-filter">
         <label className="field"><span className="field__label">Find a person</span><input className="input" type="search" name="q" defaultValue={tq} placeholder="Name, email, role or function" data-testid="staff-search" /></label>
         <label className="check"><input type="checkbox" role="switch" className="switch" name="all" value="1" defaultChecked={tall} data-testid="staff-show-all" /> <span>Show previous hires and inactive{hiddenStaff > 0 && !tall ? ` (${hiddenStaff} hidden)` : ''}</span></label>
@@ -669,7 +662,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         </div>)}
       </details>
 
-      <Card title={`Staff (${staffRows.length})`}><Table list="staff" rows={staffRows.filter((x) => !isTestStaffEmail(x.email))} empty="No one matches: clear the search, or tick Show previous hires and inactive." testId="staff" cols={[{ key: 'full_name', label: 'Name', render: (r) => <>{String(r.full_name ?? '')}{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="adm-flag adm-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
+      <Card title={`Staff (${staffRows.length})`}><Table list="staff" rows={staffRows.filter((x) => !isTestStaffEmail(x.email))} empty="No one matches: clear the search, or tick Show previous hires and inactive." testId="staff" cols={[{ key: 'full_name', label: 'Name', render: (r) => <><Link prefetch={false} className="link" href={`/admin/staff/${String(r.id)}`} data-testid={`person-${String(r.email)}`}>{String(r.full_name || r.email || '')}</Link>{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="adm-flag adm-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
           {waitingFor.get(String(r.id))?.step === 'whatsapp' ? <span className="cr-sub small" data-testid={`wa-tag-${String(r.email)}`}><span className="adm-flag">Tag them in the team WhatsApp group</span> They cannot confirm the groups until you have.</span> : null}
           {r.status !== 'active' && !access[String(r.id)]?.locked_at ? <span className="cr-sub small" data-testid={`ended-${String(r.email)}`}><span className="adm-flag adm-flag--red">Access ended</span>{access[String(r.id)]?.ended_on ? ` ${dayWords(String(access[String(r.id)]!.ended_on))}` : ''}. {access[String(r.id)]?.end_reason ? `Reason: ${access[String(r.id)]!.end_reason}` : 'No reason was recorded.'}</span> : null}
           {outOfChat[String(r.id)] ? <span className="cr-sub small" data-testid={`not-in-chat-${String(r.email)}`}><span className="adm-flag adm-flag--red">Not in the Team chat</span> Access ends {dayWords(String(outOfChat[String(r.id)]!.deadline).slice(0, 10))} unless they join.</span> : null}
@@ -722,6 +715,18 @@ export default async function Section({ params, searchParams }: { params: Promis
                 fields={[{ name: 'last_day', label: 'Last day', type: 'date', required: true, value: torontoToday, hint: 'Today ends their access now; a later day ends it after that day.' }, { name: 'reason', label: 'Reason (as they gave it)', type: 'textarea' }]} />)}
           {r.status === 'active' ? <Act action="staff_end" payload={{ user: r.id }} label={resigned[String(r.id)]?.status === 'pending' ? 'End access now' : 'End access'} variant="danger" title={`End ${String(r.full_name)}'s access now`} submitLabel="End access" testId={`end-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Ended: the staff portal is closed to them." fields={[{ name: 'reason', label: 'Why (they and Admin see this)', type: 'textarea', required: true, hint: 'The staff portal closes to them at once.' }]} />
             : <Act action="staff_restore" payload={{ user: r.id }} label="Restore" refresh={['/admin/settings/staff']} />}</span></details> }]} /></Card>
+      <Card title="Invite"><p className="small muted">Add a person you found yourself: no application. Name, email and the work are needed. An invitation email lets them choose a password. Owners and investors are invited from <Link prefetch={false} className="link" href="/admin/portals#invite">Admin &gt; Portals</Link>.</p><InviteForm roles={['staff']} testId="staff-invite" /></Card>
+      {await (async () => {
+        const acc = await door<{ allowed: string[]; test: string[]; holders: Array<{ email: string; name: string | null; allowed: boolean; test: boolean }> }>(user.id, 'ops_read', 'admin_access').catch(() => null);
+        if (!acc) return null;
+        return (
+          <Card title="Admin access" testId="admin-access">
+            <p className="small">Only these addresses can hold the Admin role. The database refuses it for anyone else, and invitations do not offer it.</p>
+            <AdminAccessForm allowed={acc.allowed} />
+            <p className="small muted">Automated test account: {acc.test.join(', ')}. It is used by the verify workflow, is not a person and cannot be removed here.</p>
+            <ul className="adm-list" data-testid="admin-holders">{acc.holders.map((h) => <li key={h.email}><span>{h.email}{h.name ? ` (${h.name})` : ''}</span><span className="small">{h.test ? 'automated test account' : h.allowed ? 'allowed' : 'not on the list'}</span></li>)}</ul>
+          </Card>);
+      })()}
       {await (async () => {
         const sm = await read<SalesModes>('sales_modes').catch(() => null);
         return sm ? <SalesModesCard data={sm} /> : null;

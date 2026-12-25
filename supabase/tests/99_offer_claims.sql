@@ -538,6 +538,32 @@ select app.job_lead_hot();
 select test.ok('alert: not to a person who just got the hot visitor alert about them', test.heat_told('a7') is null);
 select test.ok('alert: and no hot visitor alert to a person who just got the hot lead', not exists (select 1 from app.lead_alert_users('staff_hot_visitor', jsonb_build_object('session_id', test.id('ses:heat_a6'))) x where x.user_id = test.id('heat_s1'))
   and exists (select 1 from app.lead_alert_users('staff_hot_visitor', jsonb_build_object('session_id', test.id('ses:heat_visit'))) x where x.user_id = test.id('heat_s1')));
+-- who has it is on shift, and the alert would leave them out: the others hear it, not nobody
+select test.heat_seen('heat_s1', 'heat_s2');
+select test.heat_turn('a9');
+update leads set assigned_to = test.id('heat_s2') where id = test.id('lead:heat_a9');
+insert into notifications (user_id, code, title, entity, entity_id, dedupe_key) values (test.id('heat_s2'), 'staff_hot_visitor', 'Hot visitor: Heat a9', 'visitor', test.id('vis:heat_a9'), 'heat:a9');
+select app.job_lead_hot();
+select test.eq('alert: who has it is left out by the alert, so the others on shift', test.heat_told('a9'), 'heat_s1@example.test');
+-- a pickup day alone: at midnight it waits for business hours, and a stop of the job makes nothing new (March 4 2031, Toronto)
+select test.heat_seen(variadic '{}');
+insert into leads (id, kind, name, email, source, status, payload, created_at) values
+  (test.id('lead:heat_mid'), 'buyer', 'Heat Mid', 'heat_mid@example.com', 'web', 'new', '{"pickup_at": "2031-03-05T18:00:00-05:00"}', now() - interval '40 days');
+create function test.heat_events(p text) returns integer language sql as $$ select count(*)::int from app_events where payload ->> 'rule' = 'lead_hot' and entity_id = test.id('lead:heat_' || p) $$;
+select app.job_lead_hot('2031-03-04 05:01+00');
+select test.ok('alert: a pickup that became tomorrow at midnight waits, still due', test.heat_events('mid') = 0 and (select due from app.lead_hot where lead_id = test.id('lead:heat_mid')));
+insert into visitor_sessions (id, visitor_id, known_email, consent, started_at, last_seen_at, current_path) values
+  (test.id('ses:heat_night'), test.id('vis:heat_night'), 'heat_night@example.com', 'analytics', '2031-03-04 05:01+00', '2031-03-04 05:02+00', '/cars/some-car');
+insert into leads (id, kind, name, email, source, status, payload, created_at) values
+  (test.id('lead:heat_night'), 'contact', 'Heat Night', 'heat_night@example.com', 'text_in', 'contacted', '{}', now() - interval '40 days');
+select app.job_lead_hot('2031-03-04 05:02+00');
+select test.eq('alert: a customer on the site at night does not wait', test.heat_events('night') || '|' || test.heat_events('mid'), '1|0');
+select app.job_lead_hot('2031-03-04 13:00+00');
+select test.eq('alert: and the pickup goes out at 8 in the morning', test.heat_events('mid'), 1);
+select app.job_lead_hot('2031-03-04 23:00+00');
+select test.eq('alert: the job stood still for 10 hours, and a lead that was hot then is not new', test.heat_events('mid'), 1);
+delete from app.lead_hot where lead_id in (test.id('lead:heat_mid'), test.id('lead:heat_night'));
+update leads set handled_at = now() where id in (test.id('lead:heat_mid'), test.id('lead:heat_night'));
 -- suspended and academy-locked people, and test addresses
 update users set status = 'suspended' where id = test.id('heat_s1');
 update staff_profiles set onboarding_exempt = false where user_id = test.id('heat_lock');

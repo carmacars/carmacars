@@ -18,12 +18,14 @@ export type Col<T> = { key: string; label: string; num?: boolean; render?: (r: T
  *  page's order and the control still offers the others. */
 type Order = { list: ListId; order?: string } | { list?: undefined; order: string };
 
-export function Table<T extends Record<string, unknown>>({ cols, rows, empty = 'Nothing here yet.', caption, rowKey, testId, list, order, focus, carOf }: {
+export function Table<T extends Record<string, unknown>>({ cols, rows, empty = 'Nothing here yet.', caption, rowKey, testId, list, order, focus, carOf, limit }: {
   cols: Array<Col<T>>; rows: T[]; empty?: string; caption?: string; rowKey?: (r: T, i: number) => string; testId?: string;
   /** r48: the key of the row an alert opened (?job=, ?slot=, ...): marked and scrolled into view */
   focus?: string | null;
   /** REQ-1356: the car of a row whose own fields do not say it (carRef reads vehicle_id, the booking or the row's id); false: no car filter */
   carOf?: ((r: T) => string | null) | false;
+  /** a long list shows this many rows first, the rest behind Show all */
+  limit?: number;
 } & Order) {
   if (!rows.length) return <>{carOf === false ? null : <CarFilterBar refs={[]} />}<p className="adm-empty" data-testid={testId ? `${testId}-empty` : undefined}>{empty}</p></>;
   const fields = list && rows.length > 1 ? listFields(rows, LISTS[list]) : null;
@@ -33,7 +35,9 @@ export function Table<T extends Record<string, unknown>>({ cols, rows, empty = '
   const cars = carOf === false ? null : carOf ? rows.map(carOf) : carRefs(rows);
   const keyOf = (r: T, i: number) => (rowKey ? rowKey(r, i) : String(r.id ?? i));
   const mark = (r: T, i: number) => (focus && keyOf(r, i) === focus ? { className: 'is-focus', 'data-focus-row': '' } : {});
-  const items = options.length && fields && list ? rows.map((r, i) => ({ k: keyOf(r, i), v: valuesOf(r, fields), node: (
+  // the row an alert opened must be there to scroll to
+  const cut = focus || limit === undefined || rows.length <= limit ? undefined : limit;
+  const items = options.length && fields ? rows.map((r, i) => ({ k: keyOf(r, i), v: valuesOf(r, fields), node: (
     <tr role="row" {...mark(r, i)}>
       {cols.map((c) => <td key={c.key} role="cell" data-label={c.label} className={[c.num ? 'num' : '', c.className ?? ''].join(' ').trim() || undefined}>{c.render ? c.render(r) : fmt(r[c.key])}</td>)}
     </tr>) })) : null;
@@ -49,7 +53,8 @@ export function Table<T extends Record<string, unknown>>({ cols, rows, empty = '
       <table className="adm-table adm-table--dense adm-table--cards" role="table" data-testid={testId}>
         {caption && <caption className="vh">{caption}</caption>}
         <thead role="rowgroup"><tr role="row">{cols.map((c) => <th key={c.key} role="columnheader" scope="col" className={c.num ? 'num' : undefined}>{c.label}</th>)}</tr></thead>
-        {items ? <SortedBody items={items} cars={cars} list={list!} options={options} def={def} /> : <tbody role="rowgroup">{plain && cars ? <CarRows cars={cars}>{plain}</CarRows> : plain}</tbody>}
+        {items ? <SortedBody items={items} cars={cars} list={list!} options={options} def={def} limit={cut} cols={cols.length} />
+          : <tbody role="rowgroup">{plain && (cars || cut) ? <CarRows cars={cars} fold={cut} cols={cols.length}>{plain}</CarRows> : plain}</tbody>}
       </table>
     </div>
     {focus && rows.some((r, i) => keyOf(r, i) === focus) ? <FocusRow /> : null}

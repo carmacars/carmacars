@@ -5,7 +5,7 @@
 -- An item is anything with a price to compare, so a later use (car parts of a claim, REQ-212) points its items at a claim and
 -- keeps these suppliers and quotes. A quote is unverified until an Admin confirms it on the page; the connector never confirms.
 -- What is missing is "not asked" or "no answer" (supplier_quotes.asked), never a guess. Best price: the lowest confirmed EXW
--- price of the item in each currency. Admins only.
+-- price of the item in each currency, among the quotes whose MOQ is not above the quantity we want. Admins only.
 -- app.door, app.api_call, app.api_action and app.api_target gain their branches in place (no new wrapper).
 set local check_function_bodies = off;
 
@@ -127,9 +127,9 @@ language sql stable security definer set search_path = public, app, pg_temp as $
                               ('lead_time', q.lead_time is null), ('samples', q.samples is null)) g(k, missing) where g.missing),
       'source', q.source, 'document_id', q.document_id, 'inbound_email_id', q.inbound_email_id, 'verified', q.verified_at is not null, 'verified_at', q.verified_at,
       'verified_by', (select u.full_name from users u where u.id = q.verified_by),
-      'best', q.verified_at is not null and q.discarded_at is null and q.price_terms = 'exw' and not exists (
+      'best', q.verified_at is not null and q.discarded_at is null and q.price_terms = 'exw' and (q.moq <= i.quantity) is not false and not exists (
         select 1 from supplier_quotes x where x.item_id = q.item_id and x.currency = q.currency and x.price_terms = 'exw' and x.verified_at is not null
-           and x.discarded_at is null and x.unit_price < q.unit_price))
+           and x.discarded_at is null and x.unit_price < q.unit_price and (x.moq <= i.quantity) is not false))
     from sourcing_items i, suppliers s where i.id = q.item_id and s.id = q.supplier_id
 $$;
 

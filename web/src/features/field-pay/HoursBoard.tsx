@@ -30,7 +30,7 @@ export function HoursBoard({ data, base, extra = '' }: { data: PayData; base: st
         {data.period.next ? <>{' · '}<Link prefetch={false} className="link" href={nav(data.period.next)}>Later period</Link></> : null}
       </p>
       <Card title="Clocked in now" testId="clocked-in">
-        {data.clocked_in.length ? <Table<Clocked & Record<string, unknown>> list="clocked-in" rows={data.clocked_in as Array<Clocked & Record<string, unknown>>} rowKey={(r) => r.shift_id} cols={[
+        {data.clocked_in.length ? <Table<Clocked & Record<string, unknown>> list="clocked-in" order="the longest on shift first" rows={data.clocked_in as Array<Clocked & Record<string, unknown>>} rowKey={(r) => r.shift_id} cols={[
           { key: 'name', label: 'Staff member' }, { key: 'started_at', label: 'Since', render: (r) => t(r.started_at) },
           { key: 'act', label: '', render: (r) => <Act ops action="field_shift_edit" payload={{ id: r.shift_id }} label="Clock out for them" testId={`clockout-${r.shift_id}`} refresh={R} done="Clocked out."
             fields={[{ name: 'ended_at', label: 'Ended', type: 'datetime', required: true, value: new Date().toISOString() }, { name: 'reason', label: 'Reason', type: 'text', required: true, hint: 'It is written in the log of changes.' }]} /> }]} />

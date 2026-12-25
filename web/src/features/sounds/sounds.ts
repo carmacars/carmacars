@@ -44,6 +44,18 @@ export function cue(kind: SoundKind | null, canSound: boolean): { pill: string |
   return kind ? { pill: KIND_LABEL[kind], sound: canSound } : { pill: null, sound: false };
 }
 
+/** What the line on screen says: a notification by its own title with a link to it, else the kind's words. `latest` is the
+ *  person's newest unread alert (/api/alerts/latest); one older than the mark is not the thing that just arrived. */
+export function pillWords(kind: SoundKind, seen: Seen | null, now: Marks, latest: { title: string; url: string | null; created_at: string } | null): { message: string; href: string | null } {
+  const at = num(now.alert?.at);
+  const fresh = at > (seen?.alert ?? 0) && latest && Date.parse(latest.created_at) >= at - 1000;
+  return fresh ? { message: latest.title, href: latest.url } : { message: KIND_LABEL[kind], href: null };
+}
+/** The kinds that show a line: sounds off silences the sound, not the line; only visitors follow the sound switch. */
+export function pillPrefs(p: Prefs): Prefs {
+  return { on: true, off: !p.on || p.off.includes('visitor') ? ['visitor'] : [] };
+}
+
 /** The person's choices as kept in the browser; anything unreadable is the default (all sounds on). */
 export function readPrefs(raw: string | null | undefined): Prefs {
   try {

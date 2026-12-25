@@ -34,20 +34,28 @@ function useSort({ list, options, def }: SortOf): SortKey {
   return resolveSort(useSearchParams().get('sort'), useContext(Prefs).saved, list, options, def);
 }
 
+/** The rows a list keeps, the first `fold` of them until More is pressed. The rest counts what the sort and the car filter keep. */
+function Folded({ rows, fold, foldId, cols }: { rows: ReactNode[]; fold?: number; foldId?: string; /** a table: the columns the button spans */ cols?: number }) {
+  const [all, setAll] = useState(false);
+  if (fold === undefined || all || rows.length <= fold) return <>{rows}</>;
+  const more = <button type="button" className="btn btn--ghost btn--sm" onClick={() => setAll(true)} data-testid={foldId ?? 'table-show-all'}>{cols ? `Show all ${rows.length}` : `${rows.length - fold} more`}</button>;
+  return <>{rows.slice(0, fold)}{cols ? <tr role="row"><td role="cell" colSpan={cols}>{more}</td></tr> : <li>{more}</li>}</>;
+}
+
 /** The rows in the chosen order (the portal pages are dynamic, so the server already reads ?sort= and the saved choice).
- *  They are the children, newest first, one for each of `values`: an app build that does not know this part draws them so. */
-export function SortedRows({ values, children, cars = null, ...of }: { values: SortValues[]; children: ReactNode[] } & CarsOf & SortOf) {
+ *  They are the children, in the order the list opens in, one for each of `values`: an app build that does not know this part draws them so. */
+export function SortedRows({ values, children, cars = null, fold, foldId, ...of }: { values: SortValues[]; children: ReactNode[]; fold?: number; foldId?: string } & CarsOf & SortOf) {
   const sort = useSort(of);
   const { keeps } = useCarFilter(cars);
-  return <>{sortItems(values.map((v, i) => ({ v, i })).filter((x) => keeps(x.i)), sort, (x) => x.v).map(({ i }) => <Fragment key={i}>{children[i]}</Fragment>)}</>;
+  return <Folded fold={fold} foldId={foldId} rows={sortItems(values.map((v, i) => ({ v, i })).filter((x) => keeps(x.i)), sort, (x) => x.v).map(({ i }) => <Fragment key={i}>{children[i]}</Fragment>)} />;
 }
 
 /** R48: no Suspense boundary inside the tbody: with the pages streamed (loading.tsx), a boundary there completed into
  *  table rows that were gone ("Cannot read properties of null (reading 'parentNode')", the rows drawn twice). */
-export function SortedBody({ items, cars = null, ...of }: { items: SortItem[] } & CarsOf & SortOf) {
+export function SortedBody({ items, cars = null, limit, cols, ...of }: { items: SortItem[]; /** rows shown before Show all */ limit?: number; cols?: number } & CarsOf & SortOf) {
   const sort = useSort(of);
   const { keeps } = useCarFilter(cars);
-  return <tbody role="rowgroup">{sortItems(items.filter((_, i) => keeps(i)), sort, (i) => i.v).map((i) => <Fragment key={i.k}>{i.node}</Fragment>)}</tbody>;
+  return <tbody role="rowgroup"><Folded fold={limit} cols={cols ?? 1} rows={sortItems(items.filter((_, i) => keeps(i)), sort, (i) => i.v).map((i) => <Fragment key={i.k}>{i.node}</Fragment>)} /></tbody>;
 }
 
 function Select({ label, ...of }: SortOf & { label: string }) {
@@ -79,8 +87,8 @@ export function SortSelect({ label = 'Sort', ...of }: { label?: string } & SortO
 }
 
 /** REQ-1356: rows that keep their own order (cards, a schedule), with only the car filter. The rows are the children, one for
- *  each of `cars`; `max`: the list shows only the first few that pass. */
-export function CarRows({ cars, max, children }: { cars: Array<string | null>; max?: number; children: ReactNode[] }) {
+ *  each of `cars`; `max`: the list shows only the first few that pass; `fold`: the first few, the rest behind More. */
+export function CarRows({ cars, max, fold, foldId, cols, children }: { cars: Array<string | null> | null; max?: number; fold?: number; foldId?: string; cols?: number; children: ReactNode[] }) {
   const { keeps } = useCarFilter(cars);
-  return <>{children.filter((_, i) => keeps(i)).slice(0, max)}</>;
+  return <Folded fold={fold} foldId={foldId} cols={cols} rows={children.filter((_, i) => keeps(i)).slice(0, max)} />;
 }

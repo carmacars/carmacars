@@ -9,7 +9,7 @@ const METHOD: Record<string, string> = { pdf_text: 'PDF text', vision: 'Vision m
 export function ReadQueue({ q, base }: { q: Q; base: '/admin' | '/staff' }) {
   return (<>
     <Card title="Notices read" testId="toll-reads">
-      <Table list="toll-reads" rows={q.reads} empty="No notice read yet." testId="toll-reads-table" cols={[
+      <Table list="toll-reads" order="To do: notices to check first" rows={q.reads} empty="No notice read yet." testId="toll-reads-table" cols={[
         { key: 'read_number', label: 'Read', render: (r) => <Link prefetch={false} className="link" href={`${base}/tolls/read/${r.id}`}>{r.read_number}</Link> },
         { key: 'status', label: 'Status', render: (r) => <Badge s={r.status === 'in_review' ? 'needs_review' : r.status === 'confirmed' ? 'done' : 'cancelled'}>{r.status === 'in_review' ? 'To check' : r.status === 'confirmed' ? 'Confirmed' : 'Discarded'}</Badge> },
         { key: 'authority', label: 'Issuer' }, { key: 'file_name', label: 'File', className: 'wrap' }, { key: 'method', label: 'Read from', render: (r) => METHOD[r.method] ?? r.method },

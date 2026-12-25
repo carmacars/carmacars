@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { age, BEFORE_TODAY_FILTER, bulkFilter, bulkWords, claimPaceWords, claimWords, contactLinks, contextLine, heatWords, holdWords, HISTORY_LABEL, listQuery, minutes, owedWords, pct, phoneMasked, phoneOwner, signalGroup, stateOf, type LeadClaim, type LeadHold } from './model.ts';
+import { age, CALL_RESULTS, followUpAt, followUpFor, BEFORE_TODAY_FILTER, bulkFilter, bulkWords, claimPaceWords, claimWords, contactLinks, contextLine, heatWords, holdWords, HISTORY_LABEL, listQuery, minutes, owedWords, pct, phoneMasked, phoneOwner, signalGroup, stateOf, type LeadClaim, type LeadHold } from './model.ts';
 import { taskHref, adminTaskHref, type Task } from '../va/tasks.ts';
 import { intentChips } from '../intent/model.ts';
 
@@ -308,6 +308,19 @@ test('lists: rows without the date go last, ties and the usual order stay as the
   assert.deepEqual(sortRows([{ id: 1, created_at: '2026-01-01' }, { id: 2, created_at: '2026-01-01' }], 'newest').map((r) => r.id), [1, 2]);
   assert.deepEqual(sortRows([{ id: 1, created_at: '2026-01-01' }, { id: 2, created_at: '2026-01-02' }], 'usual').map((r) => r.id), [1, 2]);
 });
+test('lists of work open in the order the database gives (what waits longest or is due first), not newest first', () => {
+  const src = join(import.meta.dirname, '..', '..');
+  const work: Record<string, string[]> = {
+    'features/chauffeur/ChauffeurRequests.tsx': ['chauffeur-requests'], 'features/insurance/InsuranceList.tsx': ['insurance-rentals'],
+    'app/admin/tolls/page.tsx': ['tolls'], 'app/staff/tolls/page.tsx': ['tolls'], 'features/tolls/ReadQueue.tsx': ['toll-reads'],
+    'features/deposit-review/ReviewList.tsx': ['deposit-reviews'], 'features/reviews/ReviewsDashboard.tsx': ['reviews-held'],
+    'app/admin/listings/page.tsx': ['admin-listings'], 'app/staff/listings/page.tsx': ['staff-listings'], 'app/admin/call-flags/page.tsx': ['call-flags'],
+    'app/admin/owners/rewards/page.tsx': ['owner-rewards-open'], 'app/admin/shift-claims/page.tsx': ['shift-claims'],
+    'app/admin/money/commissions/page.tsx': ['commission-claims'], 'features/payouts/PayoutBoard.tsx': ['partner-banks'],
+    'features/partners-section/PartnerPortalCards.tsx': ['partner-cars-review', 'partner-policies'], 'features/tracking/TrackerEvents.tsx': ['tracker-pound'],
+    'features/field-pay/HoursBoard.tsx': ['clocked-in'] };
+  for (const [file, ids] of Object.entries(work)) for (const id of ids) assert.match(readFileSync(join(src, file), 'utf8'), new RegExp(`list="${id}" order=`), `${id} in ${file}`);
+});
 test('leads: Newest first, Hottest first and Oldest first; newest is the default', () => {
   assert.deepEqual(LEAD_SORTS, ['newest', 'priority', 'oldest']);
   assert.equal(resolveSort(undefined, {}, 'leads', LEAD_SORTS, 'newest'), 'newest');
@@ -350,4 +363,24 @@ test('hot lead reasons: at most three, the time moves on, a cold lead does not r
   assert.equal(heatWords({ hot: true, reasons: [on, wait, r('a', 'A'), r('b', 'B')] }).split(' \u00b7 ').length, 3);
   assert.equal(heatWords({ hot: false, reasons: [r('came_in', 'Came in 3 days ago')] }), '');
   assert.equal(heatWords({ hot: false }), '');
+});
+
+test('REQ-1299: a call result starts with its follow-up; days are 10 a.m. in Toronto, winter and summer', () => {
+  assert.deepEqual(CALL_RESULTS.map(([r]) => followUpFor(r)), ['none', '3h', 'tomorrow', 'none', 'none']);
+  const winter = Date.parse('2026-12-24T22:30:00Z'), summer = Date.parse('2026-07-10T02:30:00Z');   // 5:30 p.m. Dec 24; 10:30 p.m. Jul 9
+  assert.equal(followUpAt('none', null, winter), null);
+  assert.equal(followUpAt('3h', null, winter), '2026-12-25T01:30:00.000Z');
+  assert.equal(followUpAt('tomorrow', null, winter), '2026-12-25T15:00:00.000Z');
+  assert.equal(followUpAt('tomorrow', null, summer), '2026-07-10T14:00:00.000Z');
+  assert.equal(followUpAt('3d', null, winter), '2026-12-27T15:00:00.000Z');
+  assert.equal(followUpAt('pick', null, winter), null);
+  assert.equal(followUpAt('pick', '2026-12-30T16:00:00.000Z', winter), '2026-12-30T16:00:00.000Z');
+});
+
+test('REQ-1299: the lead and request pages never open the staff member\'s own mail app, and the queue opens the offer form', () => {
+  const read = (f: string) => readFileSync(join(import.meta.dirname, f), 'utf8');
+  for (const f of ['pages.tsx', '../offers/RequestClaim.tsx']) assert.doesNotMatch(read(f), /mailto:/, f);
+  assert.match(read('../bookings-now/RequestsQueue.tsx'), /label: 'Turn into offer', href: `\$\{href\}\?tab=review#rv-send`/);
+  // the phone app may save a call result too
+  assert.match(read('../mobile-api/contract.ts'), /'lead_log_call'/);
 });

@@ -37,7 +37,7 @@ export function ReviewList({ d: v, base, bookingBase }: { d: Data; base: string;
           </Card>
         </div>
       ) : (
-        <div data-guide="dr-list"><Table<ListRow & Record<string, unknown>> list="deposit-reviews" testId="dr-list" rows={v.rows as Array<ListRow & Record<string, unknown>>} rowKey={(r) => r.booking_number} empty="Nothing waiting." cols={[
+        <div data-guide="dr-list"><Table<ListRow & Record<string, unknown>> list="deposit-reviews" order="To do: the longest waiting first" testId="dr-list" rows={v.rows as Array<ListRow & Record<string, unknown>>} rowKey={(r) => r.booking_number} empty="Nothing waiting." cols={[
           { key: 'booking_number', label: 'Booking', render: (r) => <Link prefetch={false} className="link" href={href(r.booking_number)}>{r.booking_number}</Link> },
           { key: 'plate', label: 'Car', render: (r) => `${r.plate ?? ''} ${r.vehicle}`.trim() },
           { key: 'renter', label: 'Renter' },
