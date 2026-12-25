@@ -1,0 +1,62 @@
+# The payment pages: scripts, headers and providers (REQ-1408)
+
+Card payments run in Airwallex's Drop-in. The card form is a frame from `checkout.airwallex.com`: the card number is typed
+into Airwallex's page, never ours. Our page around the frame can still be attacked (a changed script could show a false
+form), so its scripts are listed, controlled and checked every day (PCI DSS 6.4.3 and 11.6.1).
+
+## What may run on a payment page
+
+A payment page is any page with a card form: the pay links, the invoice links, the booking's payment step, gift cards and
+the portals. All use one loader (`web/src/lib/card-js.ts`) and one policy (`web/src/lib/security/csp.ts`).
+
+| Script | Why it is needed | What controls it |
+| --- | --- | --- |
+| Our own files under `/_next/static/chunks/` | The page itself | Built from this repository; released only through the checks in CI; the daily check compares each file with the build's copy |
+| Our own scripts inside the page | Older browsers, a page left open across a release, translated pages, paused motion, where a visit came from, the phone app | Listed word for word with the reason in `web/src/lib/security/payment-page.ts` (`OWN_INLINE`); each response has its own nonce |
+| React's and Next's code inside the page | Puts the parts of the page in place and hands over its data | Listed by fingerprint (`FIXED_INLINE`); page data must be plain JSON |
+| Airwallex.js, `static.airwallex.com` | Opens Airwallex's card form | Its address is the only one the loader uses; its fingerprint is kept with each daily check. Airwallex changes it without notice, so a new fingerprint alone is not an alarm |
+| Apple Pay, `applepay.cdn-apple.com` | The Apple Pay button | Loaded by Airwallex.js, which checks it against a fixed fingerprint |
+| Cloudflare Turnstile, `challenges.cloudflare.com` | The bot check on forms | The policy allows this address only |
+| Cloudflare's bot check, `/cdn-cgi/challenge-platform/` | Keeps automated card testing away | Added by Cloudflare to our pages; the part in the page is listed by fingerprint |
+
+A new script on a payment page needs three things in one change: the reason, approval by an Admin, and its line in the
+code list above and in this table.
+
+## The daily check
+
+`/api/jobs/payment-page` runs once a day (`app.payment_page_due`). It reads `/pay/check` and `/pay/invoice/check` from
+outside, through Cloudflare, as a payer's browser does. These two open without a person's own link and have the same frame,
+headers and scripts as every pay page. It compares:
+
+1. every security header, the content security policy included, with the one this release sends;
+2. every script in the page with the list;
+3. every script file with the build's own copy.
+
+Each run is a row in `payment_page_checks`: that table is the evidence. A difference alerts the Admins at once
+(`payment_page_changed`, urgent). A page that cannot be read is tried again each hour and alerts after two days without a
+good check. PCI DSS asks for a check at least every seven days.
+
+After an alert: if a release or a Cloudflare setting explains the change, correct the list in the next release. If nothing
+explains it, follow [card-data-incident-plan.md](card-data-incident-plan.md) at once.
+
+The check reads the page as the server sends it. It does not see what a browser extension or a virus on the payer's own
+device adds.
+
+## Providers that touch card payments
+
+| Provider | What it does for us | Its part | Our part |
+| --- | --- | --- | --- |
+| Airwallex | Card form, processing, saved cards, refunds, disputes | Everything that holds or sends card numbers | The page around the form, our API key, who can sign in to its dashboard |
+| Cloudflare | Stands in front of the site: certificate, firewall, bot checks | Its network and the traffic passing through | Our settings, who can sign in |
+| OVH | The server the website runs on | The building, the machine and its network | The system on it, its updates, its firewall and its keys |
+
+A new provider that can touch a payment page is added here before it is used, after a check of its PCI DSS standing.
+
+Once a year, before the PCI form is signed, an Admin keeps these for each provider in Admin > Company documents, not here:
+
+- the agreement in force, with the words in which the provider accepts its responsibility for card data;
+- its current PCI DSS Attestation of Compliance, with its date and the service it covers;
+- which requirements are the provider's and which are ours.
+
+A provider whose document is missing, out of date or does not cover the service we use is written on the PCI form as it is,
+never as checked.
