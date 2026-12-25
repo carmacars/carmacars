@@ -5,7 +5,7 @@ Program settings charge no processing fee on a debit deposit now. The guides and
 Pages that name a car use the right article ("Rent an Acura", "Rent an Audi"). The chauffeur form's vehicle list fits a phone. The local test server sends the live site's own security policy, so a page is tested under the rules it ships with.
 
 ## Guides
-Renter: Sign and pay. Admin: Requests, offers and bookings; Settings. Finance: Finance.
+`renter/sign-and-pay`, `admin/requests-offers-and-bookings`, `admin/settings`, `va/finance`
 
 ## For renters
 - Paying with a debit card has no processing fee. The deposit is higher than on a credit card, and you get it back after the return.

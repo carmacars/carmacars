@@ -1,6 +1,6 @@
 'use client';
 import { reportClientError } from '@/lib/client-error/report';
-import { reloadIfStale } from '@/lib/client-error/recover';
+import { noticeIfStale } from '@/lib/client-error/recover';
 import { putFile } from './put-progress';
 import { sendFileWith, type Reply, type UploadLink } from './send-file';
 
@@ -19,5 +19,5 @@ const wait = async (ms: number) => {
 export async function sendFile<L extends UploadLink, C = null>(p: { body: Blob; link: () => Promise<Reply<L>>; confirm?: (ticket: string) => Promise<Reply<C>>; onProgress?: (pct: number) => void }) {
   try {
     return await sendFileWith<L, C>({ put: putFile, online: () => navigator.onLine !== false, wait, report: (m, detail) => { const e = new Error(m); e.stack = detail; reportClientError(e); } }, p);
-  } catch (e) { reloadIfStale(e); throw e; }
+  } catch (e) { noticeIfStale(e); throw e; }
 }
