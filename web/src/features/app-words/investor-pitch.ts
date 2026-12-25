@@ -6,7 +6,9 @@
 
 export const LEGAL_ENTITY = '18122211 Canada Inc.';
 
-/** The raise and its two options, as the deck states them. */
+/** The raise and its two options. Option 1 is the Investment Agreement (docs/source/v2_investment.md: a fixed yearly
+ *  percentage, $20,000 minimum, nothing earned for the first 6 months). Option 2 stays "not open yet" until a lawyer has
+ *  written its agreement: the one we have gives no share of profit (REQ-478, Dec 24). */
 export const RAISE = {
   amount: 500_000,
   funds: [
@@ -14,7 +16,7 @@ export const RAISE = {
     { label: 'Reserve for the funded cars', amount: 50_000 },
     { label: 'Operating cushion', amount: 50_000 }
   ],
-  option1: { lowPct: 10, highPct: 15 },
+  option1: { lowPct: 10, highPct: 15, minimum: 20_000, lockupMonths: 6 },
   option2: { lowPct: 20, highPct: 25 }
 } as const;
 
@@ -22,11 +24,15 @@ const dollars = (n: number) => `$${Math.round(n).toLocaleString('en-CA')}`;
 /** Simple interest, paid monthly: the amount x the yearly percentage / 12. */
 export const monthlyInterest = (amount: number, pct: number) => (amount * pct) / 100 / 12;
 
+/** What both options say on every page, once. */
+export const OPTION_ONE_START = `Nothing is earned in the first ${RAISE.option1.lockupMonths} months.`;
+export const OPTION_TWO_STATE = 'Not open yet: it needs its own agreement first.';
+
 /** The terms in plain words, the same on every page (label, text). */
 export const TERMS: ReadonlyArray<readonly [string, string]> = [
   ['The raise', `${dollars(RAISE.amount)}: ${RAISE.funds.map((f) => `${dollars(f.amount)} ${f.label.toLowerCase()}`).join(', ')}.`],
-  ['Option 1: interest', `${RAISE.option1.lowPct} to ${RAISE.option1.highPct}% a year, paid monthly, simple interest (${dollars(monthlyInterest(RAISE.amount, RAISE.option1.lowPct))} to ${dollars(monthlyInterest(RAISE.amount, RAISE.option1.highPct))} a month on ${dollars(RAISE.amount)}).`],
-  ['Option 2: profit share', `${RAISE.option2.lowPct} to ${RAISE.option2.highPct}% profit share from the cars this money puts on the road.`],
+  ['Option 1: interest', `${RAISE.option1.lowPct} to ${RAISE.option1.highPct}% a year, fixed. Minimum ${dollars(RAISE.option1.minimum)}. ${OPTION_ONE_START} Then paid monthly, simple interest (${dollars(monthlyInterest(RAISE.amount, RAISE.option1.lowPct))} to ${dollars(monthlyInterest(RAISE.amount, RAISE.option1.highPct))} a month on ${dollars(RAISE.amount)}).`],
+  ['Option 2: profit share', `${RAISE.option2.lowPct} to ${RAISE.option2.highPct}% profit share from the cars this money puts on the road. ${OPTION_TWO_STATE}`],
   ['Who may invest', 'Offered only to eligible investors under a prospectus exemption.'],
   ['Your agreement', 'Final terms are set in the signed agreement.'],
   ['Who you invest with', LEGAL_ENTITY]
@@ -60,7 +66,8 @@ export const SLIDES: PitchSlide[] = [
   { id: 'competitors', title: 'Big chains, peer-to-peer, and CarmaCars', kicker: 'Competitors', tone: 'grey' },
   { id: 'difference', title: 'What makes us different', kicker: 'The difference' },
   { id: 'platform', title: 'Found in search, answered by AI', kicker: 'Search and AI' },
-  { id: 'demand', title: 'The demand is already here', kicker: 'Demand', tone: 'dark' },
+  { id: 'platform-today', title: 'What runs today, and what is being built', kicker: 'The platform', tone: 'grey' },
+  { id: 'demand', title: 'The demand is already here', kicker: 'Demand, November 2026', tone: 'dark' },
   { id: 'per-car', title: 'What one car earns', kicker: 'Per car' },
   { id: 'ask', title: `The ask: ${dollars(RAISE.amount)}`, kicker: 'The ask', tone: 'red' },
   { id: 'about', title: 'About us', kicker: 'About' }
@@ -99,9 +106,28 @@ export const PLATFORM = {
   /** REQ-103: programmatic SEO as a feature, with no page count (the owner: no page-count promises). */
   programmatic: 'Programmatic SEO: search pages for cars, places and what people look for (rideshare and delivery work, occasions, detailing, body shop), built from our data and kept current by the platform.',
   ai: [
-    'Automatic answers to common questions by text, email, chat and social messages, around the clock',
+    'Automatic answers to common questions by text, email and chat, around the clock',
     'Every call from the site recorded, transcribed and summarised on the customer\u2019s history',
     'An intent score on every lead (hot, warm or cold) with what they want, so sales call the right person first'
+  ]
+} as const;
+
+/** REQ-1365: what is live and what is not yet. A line moves from `next` to `live` only when it is switched on for real people. */
+export const PLATFORM_TODAY = {
+  live: [
+    'Booking online from search to signature, with card payments, deposit holds and Rewards',
+    'Portals for renters, owners, partner companies, staff and investors',
+    'Owner statements and payouts that check themselves before they go',
+    'Insurance replacement rentals, from the claim to the paid invoice',
+    'Software agents that answer waiting messages and hand hard cases to a person',
+    'Hiring, training and staff pay on the same platform'
+  ],
+  next: [
+    'The phone app in the stores: the iPhone version is in testing and in Apple\u2019s review',
+    'A GPS tracker in every car, shown on our live map',
+    'Apple Wallet passes for bookings, Rewards and owners\u2019 earnings',
+    'Expense cards for field staff',
+    'Automatic answers on WhatsApp, Instagram and Messenger'
   ]
 } as const;
 
@@ -109,7 +135,7 @@ export const DIFFERENCE = ['Capital-light supply', 'One fleet insurance policy',
 
 export const DEMAND = [
   { big: '8 to 11', text: 'rental requests a day from organic traffic alone' },
-  { big: 'About 15%', text: 'of requests filled today' },
+  { big: 'About 15%', text: 'of requests filled' },
   { big: '$0', text: 'spent on marketing' },
   { big: '$45k+', text: 'collected since opening mid-October' },
   { big: '25', text: 'commission-only sales staff being onboarded' }

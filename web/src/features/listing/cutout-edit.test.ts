@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { alphaOf, compose, dab, masksDiffer, sameAdjust, stroke, studioPlan, union } from './cutout-edit.ts';
-import { cutoutSizes, cutoutSrcSet, isCutoutKey, isCutoutWidth } from '../../lib/cutout-sizes.ts';
+import { cutoutSizes, cutoutKey, cutoutSrc, cutoutSrcSet, isCutoutKey, isCutoutWidth } from '../../lib/cutout-sizes.ts';
 
 test('dab: erase lowers the alpha to nothing at its centre, soft at its edge; restore raises it; the rest untouched', () => {
   const W = 40, H = 40, m = new Uint8ClampedArray(W * H).fill(255);
@@ -65,11 +65,13 @@ test('REQ-939: only a cutout key of the public bucket is served', () => {
   assert.equal(isCutoutWidth(4000), false);
 });
 
-test('REQ-939: a phone gets a small WebP, the full file stays the largest choice', () => {
-  assert.equal(cutoutSrcSet({ path: `site/cutouts/${id}/left-cut-c0d66c.png`, width: 1600 }, url),
-    `/cutout/480/site/cutouts/${id}/left-cut-c0d66c.png 480w, /cutout/960/site/cutouts/${id}/left-cut-c0d66c.png 960w, https://api.example/site/cutouts/${id}/left-cut-c0d66c.png 1600w`);
-  assert.equal(cutoutSrcSet({ path: `site/cutouts/${id}/left-cut-c0d66c.png`, width: 400 }, url), undefined);
-  assert.equal(cutoutSrcSet({ path: '/sample-photos/suv.jpg', width: 1600 }, url), undefined);
+test('REQ-939, REQ-1333: a cutout is WebP at every size, named by its car; the older address still reads', () => {
+  const c = { path: `site/cutouts/${id}/left-cut-c0d66c.png`, width: 1200, alt: '2021 Hyundai Sonata' }, at = (w: number) => `/cutout/${w}/${c.path}/2021-hyundai-sonata.webp`;
+  assert.equal(cutoutSrcSet(c), `${at(480)} 480w, ${at(960)} 960w, ${at(1440)} 1200w`);
+  assert.equal(cutoutSrc(c, url), at(1440));
+  assert.equal(cutoutSrcSet({ ...c, width: 400 }), undefined);
+  assert.equal(cutoutSrc({ path: '/sample-photos/suv.jpg', width: 1600 }, url), url('/sample-photos/suv.jpg'));
+  for (const p of [c.path, `${c.path}/2021-hyundai-sonata.webp`, `site/cutouts/${id}/left-cut-c0d66c.webp`]) assert.equal(isCutoutKey(cutoutKey(p.split('/'))), true);
 });
 
 test('REQ-939: the car is drawn at its box share of the section', () => {

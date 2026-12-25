@@ -6,7 +6,9 @@
 // checkReleaseDuplicateClasses. The app keeps the fork, which keeps the original API the Voice SDK calls.
 const fs = require('node:fs');
 const path = require('node:path');
-const { withAndroidManifest, withAppBuildGradle, withDangerousMod, withEntitlementsPlist, withGradleProperties } = require('expo/config-plugins');
+// loaded when a plugin runs, not when the file is read: the tests read neverEmpty without an installed app (the CI fast job)
+const lazy = (name) => (...args) => require('expo/config-plugins')[name](...args);
+const [withAndroidManifest, withAppBuildGradle, withDangerousMod, withEntitlementsPlist, withGradleProperties] = ['withAndroidManifest', 'withAppBuildGradle', 'withDangerousMod', 'withEntitlementsPlist', 'withGradleProperties'].map(lazy);
 
 // REQ-1123: the app hands the widget and the Live Activities their data through a keychain group of the team, not an App
 // Group (WidgetsStorage.swift says why). The app's own group stays first: that is where the sign-in is kept, out of the

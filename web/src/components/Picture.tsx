@@ -1,5 +1,6 @@
 import type { SlotPhoto, Photo } from '@/lib/types';
-import { photoUrl, photoSrcSet } from '@/lib/photo';
+import { photoSrc, photoSrcSet } from '@/lib/photo';
+import { ownSrcSet } from '@/lib/photo-fit';
 import { CARD_FADE, CARD_STEP, cardKeyframes } from '@/lib/studio-covers';
 import { carFitOf } from '@/lib/car-fit';
 
@@ -22,8 +23,8 @@ export function SlotPicture({ p, eager = false, sizes = '100vw', alt }: { p: Slo
   return (
     <>
     <picture>
-      <source media="(min-width: 48rem)" srcSet={photoUrl(p.wide.path)} width={p.wide.width} height={p.wide.height} />
-      <img src={photoUrl(p.tall.path)} width={p.tall.width} height={p.tall.height} alt={alt ?? p.alt} sizes={sizes}
+      <source media="(min-width: 48rem)" srcSet={ownSrcSet({ ...p.wide, alt: p.alt }) ?? photoSrc({ ...p.wide, alt: p.alt })} sizes={sizes} width={p.wide.width} height={p.wide.height} />
+      <img src={photoSrc({ ...p.tall, alt: p.alt })} srcSet={ownSrcSet({ ...p.tall, alt: p.alt })} width={p.tall.width} height={p.tall.height} alt={alt ?? p.alt} sizes={sizes}
         loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" />
     </picture>
     <SlotCredit p={p} />
@@ -38,7 +39,7 @@ export function CarImage({ p, eager = false, sizes = '(min-width: 64rem) 33vw, 1
   const f = fit ? carFitOf(p) : null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={photoUrl(p.path)} srcSet={srcSet} sizes={sizes} width={p.width ?? width} height={p.height ?? height} alt={alt ?? p.alt}
+    <img src={photoSrc(p)} srcSet={srcSet} sizes={sizes} width={p.width ?? width} height={p.height ?? height} alt={alt ?? p.alt}
       loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" style={f ? { transform: f.css } : undefined} />
   );
 }
@@ -54,11 +55,11 @@ export function StudioTurn({ photos, sizes = '(min-width: 64rem) 33vw, 100vw' }:
   return (
     <span className="car-card__studio" aria-hidden="true" data-testid="card-studio" data-count={n}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {plate && <img className="car-card__studio-plate" src={photoUrl(plate)} width={1800} height={1200} alt="" loading="lazy" decoding="async" data-testid="card-studio-plate" />}
+      {plate && <img className="car-card__studio-plate" src={photoSrc({ path: plate, width: 1800, alt: 'Car rental studio' })} width={1800} height={1200} alt="" loading="lazy" decoding="async" data-testid="card-studio-plate" />}
       {n > 1 && <style>{`${cardKeyframes(n)}.car-card__studio[data-count="${n}"] img{animation:card-studio-${n} ${n * CARD_STEP}s linear infinite}`}</style>}
       {photos.map((p, i) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={p.path} src={photoUrl(p.path)} srcSet={photoSrcSet(p)}
+        <img key={p.path} src={photoSrc(p)} srcSet={photoSrcSet(p)}
           sizes={sizes} width={p.width ?? 1800} height={p.height ?? 1200} alt="" loading="lazy" decoding="async"
           style={{ ...(n > 1 ? { animationDelay: `${i === 0 ? -CARD_FADE : i * CARD_STEP - CARD_FADE}s` } : { opacity: 1 }), transform: carFitOf(p)?.css }} />))}
     </span>
