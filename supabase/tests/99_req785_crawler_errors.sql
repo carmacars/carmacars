@@ -283,7 +283,7 @@ select test.eq('12 the priority sitemap lists a town inside the ring and not one
 -- REQ-1153 (7702): a page with a click in search is in search too, and only that page of the place; it stays after a quiet month
 insert into app.gsc_page_query (kind, key, clicks, impressions, position, window_end) values
   ('page', '/car-rental/suv-rental/req1176-out-on', 1, 3, 30, date '2030-01-28'), ('page', '/car-rental/van-rental/req1176-out-on', 0, 4, 2, date '2030-01-28'),
-  ('page', '/car-rental/moving-day-car-rental/req1176-out-on', 1, 2, 30, date '2030-01-28');  -- 7712: forwards to truck-rental
+  ('page', '/car-rental/moving-day-car-rental/req1176-out-on', 1, 2, 30, date '2030-01-28');  -- 7713: forwards to truck-rental
 select app.sitemap_priority_refresh();
 delete from app.gsc_page_query where key like '%req1176-out-on';
 select app.sitemap_priority_refresh();
