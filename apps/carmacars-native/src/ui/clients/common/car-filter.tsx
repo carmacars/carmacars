@@ -63,7 +63,7 @@ export function CarControls({ refs, facts, value, onChange }: { refs: NonNullabl
   const chosen = carChosen(value);
   const cars = new Set((facts ?? []).flatMap((f) => carsOf(f).map((x) => x.id))).size;
   // a list the filter left empty still offers the way back
-  if (refs.length ? !cars || (!chosen && (refs.length < CAR_FILTER_ROWS || cars < 2)) : !chosen) return null;
+  if (chosen ? refs.length > 0 && !facts?.some(Boolean) : !cars || refs.length < CAR_FILTER_ROWS || cars < 2) return null;
   const keeps = keepsOf(facts, value);
   return (
     <View style={{ marginBottom: space.md }} testID="car-filter" accessibilityLabel="Filter the cars">

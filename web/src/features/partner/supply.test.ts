@@ -64,6 +64,8 @@ test('REQ-1356: a lead\'s words give the make, model and class, and unknown word
   const kept = (c: Partial<CarChoice>) => rows.map((f, i) => (carPasses(f, by(c)) ? i : '')).join('');
   // both cars a lead names count; an owner's own car is nobody's here; what is not recognized has its own choice
   assert.deepEqual([kept({}), kept({ whose: 'p1' }), kept({ whose: 'ours' }), kept({ make: 'Honda', model: 'Civic' }), kept({ make: 'none' })], ['0123', '0', '0', '02', '13']);
+  // an owner who wants to list a CR-V does not take the partner's CR-V out of the choices
+  assert.ok(carFacets([rows[0], wordFacts(wordsRef('Honda CR-V', true), index)], by({})).whose.some((o) => o.key === 'p1'));
   for (const c of [{}, { make: 'Honda' }, { make: 'none' }]) assert.equal(carFacets(rows, by(c)).make.at(-1)!.label, 'Car not recognized (2)');
 });
 

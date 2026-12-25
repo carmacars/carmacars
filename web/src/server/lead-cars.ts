@@ -12,9 +12,9 @@ interface LeadCar { id: string; source: string; own: boolean; car: string | null
  *  the page shows elsewhere. */
 export async function leadsWithCars(read: (q: Record<string, unknown>) => Promise<LeadList>, userId: string, q: Record<string, unknown>, sp: Record<string, string | undefined>, skip: readonly string[] = []): Promise<LeadList> {
   const choice = readCarChoice((n) => sp[n]), chosen = carChosen(choice);
-  const [first, cars] = await Promise.all([read(chosen ? { ...q, cars: true, limit: 1, offset: 0 } : { ...q, cars: true }), door<CarFacts[] | null>(userId, 'ops_read', 'car_index', {})]);
+  const [{ cars: named, ...first }, cars] = await Promise.all([read(chosen ? { ...q, cars: true, limit: 1, offset: 0 } : { ...q, cars: true }) as Promise<LeadList & { cars?: LeadCar[] | null }>, door<CarFacts[] | null>(userId, 'ops_read', 'car_index', {})]);
   const index = new Map((cars ?? []).map((c) => [c.id, c] as const));
-  const all = ((first as { cars?: LeadCar[] | null }).cars ?? []).filter((l) => !skip.includes(l.source)).map((l) => {
+  const all = (named ?? []).filter((l) => !skip.includes(l.source)).map((l) => {
     const known = !l.own && l.car ? index.get(l.car) : undefined;
     const said = known ? { car: known, fits: [known], say: '' } : readWords(l.text, index);
     const ref = said.car && !l.own ? said.car.id : wordsRef(said.say, l.own);

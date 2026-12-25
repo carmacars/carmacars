@@ -45,7 +45,7 @@ function CarFilterControls({ refs, local }: { refs: ReadonlyArray<string | null>
   const chosen = carChosen(value);
   const cars = new Set((facts ?? []).flatMap((f) => carsOf(f).map((x) => x.id))).size;
   // a list the filter left empty (read from the database for the chosen cars) still offers the way back
-  if (refs.length ? !cars || (!chosen && (refs.length < CAR_FILTER_ROWS || cars < 2)) : !chosen) return null;
+  if (chosen ? refs.length > 0 && !facts?.some(Boolean) : !cars || refs.length < CAR_FILTER_ROWS || cars < 2) return null;
   const go = (c: CarChoice) => {
     const q = new URLSearchParams(sp.toString());
     for (const [k, name] of Object.entries(CAR_PARAMS)) { const v = c[k as keyof CarChoice]; if (v) q.set(name, v); else q.delete(name); }

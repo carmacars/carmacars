@@ -93,7 +93,7 @@ export function carFacets(facts: ReadonlyArray<CarFacts | undefined>, c: CarChoi
     return [...m].map(([key, x]) => ({ key, label: `${x.label} (${x.n})` })).sort((a, b) => a.label.localeCompare(b.label, 'en', { numeric: true }));
   };
   const inGroup = left('whose');
-  const known = rows.flat();
+  const known = rows.flat().filter((f) => f.whose_id); // not a lead's own car
   const whose = whoseChoices(known.map((f) => ({ id: f.id, label: '' })), new Map(known.map((f) => [f.id, f] as const))).slice(1)
     .map((o) => ({ key: o.key, label: `${o.label} (${inGroup.filter((cars) => cars.some((f) => inWhose(f, o.key))).length})` }));
   // the choice in force stays in its field, also over a list that has none of those cars
