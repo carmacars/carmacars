@@ -9405,6 +9405,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      deposit_message_checks: {
+        Row: {
+          booking_id: string;
+          source: string;
+          words: string;
+          note: string;
+          checked_by: string;
+          checked_at: string;
+        };
+        Insert: {
+          booking_id: string;
+          source: string;
+          words: string;
+          note: string;
+          checked_by: string;
+          checked_at?: string;
+        };
+        Update: {
+          booking_id?: string;
+          source?: string;
+          words?: string;
+          note?: string;
+          checked_by?: string;
+          checked_at?: string;
+        };
+        Relationships: [];
+      };
       deposit_overrides: {
         Row: {
           id: string;
