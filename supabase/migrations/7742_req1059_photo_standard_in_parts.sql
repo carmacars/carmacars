@@ -20,7 +20,7 @@ declare
   v_start timestamptz := clock_timestamp();
   v_cars jsonb;
   v_used integer;
-  -- 7741: the fleet read answers what it finished in 4 seconds and where to go on (the API stops a call at 8)
+  -- 7742: the fleet read answers what it finished in 4 seconds and where to go on (the API stops a call at 8)
   v_from integer := greatest(coalesce(nullif(p ->> 'offset', '')::integer, 0), 0);
   v_ids uuid[]; v_total integer; v_read integer := 0; v_list jsonb[] := '{}'; v_id uuid;
 begin
@@ -97,7 +97,7 @@ AS $function$
                           when coalesce((r ->> 'sample_photos')::boolean, false) then 'sample'
                           when nullif(r #>> '{cover,path}', '') is null then 'none'
                           else 'real' end from row_),
-    'cover_generated', (select coalesce((r #>> '{cover,generated}')::boolean, false) from row_),   -- 7741: for app.photo_standard_car, which takes it out
+    'cover_generated', (select coalesce((r #>> '{cover,generated}')::boolean, false) from row_),   -- 7742: for app.photo_standard_car, which takes it out
     'done', app.photo_r45_car_done(v.id),
     'last_run', (select max((ph.r45 ->> 'at')::timestamptz) from vehicle_photos ph where ph.vehicle_id = v.id and ph.replaced_at is null and ph.status <> 'rejected'),
     'admin_path', '/admin/vehicles/' || v.id)
@@ -113,7 +113,7 @@ AS $function$
 declare x jsonb := app.photo_standard_car_pre3700(p_vehicle);
 begin
   if x is null then return null; end if;
-  -- 7741: the listing row is built once a car (it was built a second time here)
+  -- 7742: the listing row is built once a car (it was built a second time here)
   return (x - 'cover_generated') || jsonb_build_object(
     'cover', case when coalesce((x ->> 'cover_generated')::boolean, false) then 'studio' else x ->> 'cover' end,
     'resorting', (select count(*) from vehicle_photos ph where ph.vehicle_id = p_vehicle and ph.shot_type = 'other' and ph.replaced_at is null
@@ -128,6 +128,6 @@ declare d text := pg_get_functiondef('app.api_call_pre2923(text,text,jsonb,text)
   o text := $o$'limit', a ->> 'limit'))$o$; n text := $n$'limit', a ->> 'limit', 'offset', a ->> 'offset'))$n$;
 begin
   if position(n in d) > 0 then return; end if;
-  if position('photo_standard_read(k.user_id, jsonb_build_object(''vehicle'', a ->> ''vehicle'', ' || o in d) = 0 then raise exception '7741: the photo_standard call was not found'; end if;
+  if position('photo_standard_read(k.user_id, jsonb_build_object(''vehicle'', a ->> ''vehicle'', ' || o in d) = 0 then raise exception '7742: the photo_standard call was not found'; end if;
   execute replace(d, 'photo_standard_read(k.user_id, jsonb_build_object(''vehicle'', a ->> ''vehicle'', ' || o, 'photo_standard_read(k.user_id, jsonb_build_object(''vehicle'', a ->> ''vehicle'', ' || n);
 end $$;

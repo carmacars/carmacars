@@ -43,22 +43,22 @@ select test.ok('REQ-1059: photo_standard reads the kept listing row for each car
   and position('public_listing_row_live(' in pg_get_functiondef('app.photo_standard_car_pre3030(uuid)'::regprocedure)) = 0);
 select test.ok('REQ-1059: one car''s photo_standard still answers its cover',
   app.photo_standard_car((select id from vehicles order by id limit 1)) ? 'cover' or not exists (select 1 from vehicles));
--- REQ-1059 (7741): the fleet read answers in parts (4 connector calls ran into the 8 s limit); the parts hold each car once, in order
-select test.mk_user('ps7741', 'admin') as ps7741 \gset
+-- REQ-1059 (7742): the fleet read answers in parts (4 connector calls ran into the 8 s limit); the parts hold each car once, in order
+select test.mk_user('ps7742', 'admin') as ps7742 \gset
 begin;
 update vehicles set is_sample = false where id in (select id from vehicles where retired_at is null order by id limit 5);
-insert into vehicle_photos (vehicle_id, angle, original_path) select id, 'front', 'vehicles/' || id || '/original/ps7741.jpg' from vehicles where not is_sample and retired_at is null order by id limit 5;
-insert into api_keys (user_id, name, prefix, key_hash, scopes) values (:'ps7741', 'ps7741', 'ccak_ps7741', repeat('7', 64), array['admin:read']);
-create temp table ps7741_all as select app.photo_standard_read(:'ps7741', '{"limit": 500}') j;
-create temp table ps7741_a as select app.photo_standard_read(:'ps7741', '{"limit": 2}') j;
-create temp table ps7741_b as select app.api_call(repeat('7', 64), 'photo_standard', jsonb_build_object('limit', 500, 'offset', (select (j ->> 'next_offset')::integer from ps7741_a)), 'test') -> 'result' j;
+insert into vehicle_photos (vehicle_id, angle, original_path) select id, 'front', 'vehicles/' || id || '/original/ps7742.jpg' from vehicles where not is_sample and retired_at is null order by id limit 5;
+insert into api_keys (user_id, name, prefix, key_hash, scopes) values (:'ps7742', 'ps7742', 'ccak_ps7742', repeat('7', 64), array['admin:read']);
+create temp table ps7742_all as select app.photo_standard_read(:'ps7742', '{"limit": 500}') j;
+create temp table ps7742_a as select app.photo_standard_read(:'ps7742', '{"limit": 2}') j;
+create temp table ps7742_b as select app.api_call(repeat('7', 64), 'photo_standard', jsonb_build_object('limit', 500, 'offset', (select (j ->> 'next_offset')::integer from ps7742_a)), 'test') -> 'result' j;
 -- the values are kept, then checked after the rollback: a result written before it would be rolled back too
-select (a.j ->> 'next_offset') || '/' || (jsonb_array_length(x.j -> 'cars') - 2 - (a.j ->> 'cars_left')::integer) || '/' || (b.j ? 'next_offset')::text as ps7741_next,
-  jsonb_array_length(x.j -> 'cars') >= 5 and (a.j -> 'cars') || (b.j -> 'cars') = x.j -> 'cars' and not (x.j -> 'cars' -> 0 ? 'cover_generated') as ps7741_whole
-from ps7741_a a, ps7741_b b, ps7741_all x \gset
+select (a.j ->> 'next_offset') || '/' || (jsonb_array_length(x.j -> 'cars') - 2 - (a.j ->> 'cars_left')::integer) || '/' || (b.j ? 'next_offset')::text as ps7742_next,
+  jsonb_array_length(x.j -> 'cars') >= 5 and (a.j -> 'cars') || (b.j -> 'cars') = x.j -> 'cars' and not (x.j -> 'cars' -> 0 ? 'cover_generated') as ps7742_whole
+from ps7742_a a, ps7742_b b, ps7742_all x \gset
 rollback;
-select test.eq('REQ-1059: a part says where to go on and how many cars are left', :'ps7741_next', '2/0/false');
-select test.ok('REQ-1059: the parts together are the whole read, and no helper field shows', nullif(:'ps7741_whole', '')::boolean);
+select test.eq('REQ-1059: a part says where to go on and how many cars are left', :'ps7742_next', '2/0/false');
+select test.ok('REQ-1059: the parts together are the whole read, and no helper field shows', nullif(:'ps7742_whole', '')::boolean);
 select test.eq('REQ-1059: each car''s listing row is built once',
   (select count(*) from pg_proc where proname in ('photo_standard_car', 'photo_standard_car_pre3700', 'photo_standard_car_pre3030') and prosrc like '%public_listing_row(%'), 1);
 -- REQ-1059: partner website cars that match two cars on file are one Admin To do, updated each run, closed when none is left
