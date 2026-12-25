@@ -554,7 +554,7 @@ select app.job_next_rental(test.nr_now() + interval '20 hours');
 select test.eq('an extending renter is not asked again and the car is not offered', test.nr_types('NR-1'), 'extend_ask/done,extend_ask/done'::text);
 select app.job_next_rental(test.nr_now() + interval '22 hours');
 select test.eq('an extension still unpaid after 12 hours is asked about again', test.nr_types('NR-1'), 'extend_ask/done,extend_ask/done,extend_ask/open'::text);
-insert into agent_escalations (role, source, source_ref, title, prompt, status, finished_at)
+insert into agent_escalations (role, source, source_ref, title, detail, status, finished_at)
 select 'cs', 'todo', id::text, 'x', 'x', 'failed', test.nr_now() + interval '22 hours' from tasks
  where booking_id = test.id('booking:NR-1') and task_type = 'extend_ask' and status = 'open';
 select app.job_next_rental(test.nr_now() + interval '29 hours');
