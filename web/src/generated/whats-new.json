@@ -1444,6 +1444,7 @@
      "When a card payment is still being checked, the add-ons, gift card and pay link pages say so instead of showing a card form that does not open.",
      "A gift card you started to buy earlier can be paid for when you come back to it.",
      "A pay link that stopped working after a refused card gives a new card form.",
+     "The site opens in older Android browsers again.",
      "The site no longer refreshes itself while you are looking at it.",
      "The cars on the home, fleet and delivery pages change without a flash and never cover the words.",
      "A wrong or old link shows the page not found at once, with links to the cars, never a white page."

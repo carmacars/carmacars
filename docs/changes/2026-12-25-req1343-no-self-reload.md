@@ -11,12 +11,14 @@ slow the server could send its last good copy, made by the build before, so the 
   while the page scrolls. The unused drive-off mode of `SlotCars` is removed.
 - A car no longer stands behind the words on the fleet, delivery, home and list your car bands (REQ-1318), on a phone, a tablet
   or a computer.
-- No new CI tests, as the owner asked: the code that could loop is gone.
+- No new CI tests for flashing or reloads, as the owner asked: the code that could loop is gone. One unit test in an existing file
+  refuses a day written with en-CA, because it stopped people from booking.
 
 ## Guides
 No guide change: no button or path named in a guide changed.
 
 ## For renters
+- The site opens in older Android browsers again.
 - The site no longer refreshes itself while you are looking at it.
 - The cars on the home, fleet and delivery pages change without a flash and never cover the words.
 

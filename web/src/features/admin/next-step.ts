@@ -65,7 +65,7 @@ export function essentials(x: NextStepInput): Essential[] | undefined {
 }
 
 const TZ = 'America/Toronto';
-const dayKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const dayKey = (d: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 /** "Fri Oct 31, 10:00 a.m." in Toronto time */
 export function when(iso: string): string {
   const d = new Date(iso);

@@ -74,7 +74,7 @@ export default async function Candidate({ params, searchParams }: { params: Prom
   // the calls of the same day in time order: Previous and Next go straight to the neighbour's rubric
   let prev: { id: string; full_name: string } | null = null; let next: { id: string; full_name: string } | null = null;
   if (a.slot_starts_at) {
-    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(a.slot_starts_at));
+    const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(a.slot_starts_at));
     const sch = await read<{ calls: Array<{ id: string; full_name: string; slot_starts_at: string | null }> }>('hiring_schedule', { day }).catch(() => null);
     const calls = (sch?.calls ?? []).filter((c) => c.slot_starts_at).sort((p1, p2) => String(p1.slot_starts_at).localeCompare(String(p2.slot_starts_at)));
     const i = calls.findIndex((c) => c.id === id);

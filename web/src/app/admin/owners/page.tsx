@@ -80,7 +80,7 @@ export default async function AdminOwners({ searchParams }: { searchParams: Prom
 async function Checklists({ userId, show }: { userId: string; show: 'open' | 'all' }) {
   const all = await door<OwnerChecklistRow[]>(userId, 'ops_read', 'owner_checklists', {});
   const rows = show === 'all' ? all : all.filter((r) => r.open > 0);
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   return (
     <>
       <PageHead title="Paid and signed" purpose="What each owner has left to pay or sign.">

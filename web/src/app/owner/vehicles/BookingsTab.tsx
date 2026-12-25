@@ -12,7 +12,7 @@ import type { HistoryQuery } from '@/features/owner/history';
 import { RentalHistory } from './RentalHistory';
 
 const TZ = 'America/Toronto';
-const ymd = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const ymd = (d: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // A month of the owner's cars: each day shows the bookings on it. Renter names only where the

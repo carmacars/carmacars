@@ -80,7 +80,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
   const start0 = useMemo(() => { const d = new Date(Date.now() + 86_400_000); d.setMinutes(0, 0, 0); d.setHours(10); return d; }, []);
   const [f, setF] = useState<Record<string, string>>({ vehicle_id: '', pickup_at: local(start0), return_at: local(new Date(start0.getTime() + 3 * 86_400_000)),
     pickup_method: 'collected', return_method: 'returned', booking_type: 'standard', coverage_option: '1', price_tax: 'plus', source: 'phone', mode: field ? 'link' : 'other_way', method: 'e_transfer',
-    received_on: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) });
+    received_on: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' }) });
   const [flags, setFlags] = useState({ do_not_email: false, new_renter: field, policy: false });
   const [paidBy, setPaidBy] = useState<RentalPaidBy>(field ? 'link' : 'e_transfer');
   const [depositBy, setDepositBy] = useState<DepositPay>('card');

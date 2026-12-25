@@ -70,7 +70,7 @@ export const monthName = (m: string) => new Date(`${m.slice(0, 7)}-01T12:00:00Z`
 // a text that a spreadsheet would run as a formula starts with a quote (amounts like -12.50 stay numbers)
 const cell = (v: unknown) => { const r = String(v ?? ''); const s = /^[=+@\t]|^-(?![\d.])/.test(r) ? `'${r}` : r; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 /** a timestamp's date in Toronto (the date a booking is counted by) */
-export const torontoDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+export const torontoDay = (iso: string) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' });
 const money = (c: unknown) => (Number(c ?? 0) / 100).toFixed(2);
 const csv = (rows: unknown[][]) => rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 

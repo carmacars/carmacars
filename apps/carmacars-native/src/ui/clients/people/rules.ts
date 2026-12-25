@@ -183,7 +183,7 @@ export interface MeetingsPage { me: string; admin: boolean; scope: 'mine' | 'all
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 export const LENGTHS = [15, 30, 45, 60, 90] as const;
 const TZ = 'America/Toronto';
-const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const dayKey = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 const dayLabel = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric' });
 const timeLabel = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
 export const clock = (iso: string): string => timeLabel.format(new Date(iso)).replace(/\s?a\.m\./i, ' am').replace(/\s?p\.m\./i, ' pm');
