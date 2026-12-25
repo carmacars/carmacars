@@ -7,6 +7,7 @@ import { phoneKeep, topCurrent, type TopIcon, type TopLink } from './links';
 // REQ-143: the most used pages as their own buttons on the top bar, before Alerts and Account (the same .hd-act button:
 // icon above the word on a phone, a cell of the rail's grid on a desktop, admin-ui.css "the menu's top").
 const ICON: Record<TopIcon, React.ReactNode> = {
+  checkin: <><circle cx="8" cy="12" r="4" /><path d="M12 12h9M18 12v3.5M21 12v2.5" /></>,
   todo: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17" /></>,
   bookings: <><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
   insurance: <><path d="M12 3.5 5 6v5.5c0 4.2 2.9 7.7 7 9 4.1-1.3 7-4.8 7-9V6z" /><path d="m9 12 2 2 4-4" /></>,
