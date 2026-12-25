@@ -1,3 +1,4 @@
+import { clockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import './activity.css';
 import Link from '@/components/Link';
@@ -7,7 +8,7 @@ import { NoteRemove } from './NoteRemove';
 import { CallExtras } from './CallExtras';
 import { TYPE_LABEL, activityQuery, byDay, hiddenFields, itemAction, itemMeta, logHref, P, type ActivityItem, type ActivityPage } from './model';
 
-const clock = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const clock = (iso: string) => clockTo(iso);
 
 export interface ActivityLogProps {
   data: ActivityPage | null;

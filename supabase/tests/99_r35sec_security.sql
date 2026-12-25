@@ -155,6 +155,8 @@ select test.ok('lens: no table is open to anon or signed-in users', not exists (
 select test.ok('lens: row level security is on for all five', (select bool_and(relrowsecurity) from pg_class where oid = any (array['lens_views','lens_clicks','lens_recordings','lens_watch','lens_frame']::regclass[])));
 select test.ok('lens: anon cannot run the server functions', not has_function_privilege('anon', 'server_lens_ingest(jsonb)', 'execute') and not has_function_privilege('anon', 'server_lens_state()', 'execute'));
 select test.ok('lens: the server can', has_function_privilege('service_role', 'server_lens_ingest(jsonb)', 'execute') and has_function_privilege('service_role', 'server_lens_state()', 'execute'));
+select test.mk_user('r35s_admin', 'admin');
+select test.mk_renter('r35s_renter');
 do $$ declare s uuid := gen_random_uuid(); n integer; begin
   insert into visitor_sessions (id, visitor_id, consent, started_at, last_seen_at) values (s, gen_random_uuid(), 'essential', now(), now());
   perform server_lens_ingest(jsonb_build_object('sid', s, 'vid', gen_random_uuid(), 'pv', gen_random_uuid(), 'path', '/', 'dev', 'desktop', 'start', true));
@@ -166,7 +168,7 @@ do $$ declare s uuid := gen_random_uuid(); n integer; begin
   exception when others then perform test.ok('lens: a stranger cannot watch', true); end;
 
   -- a signed-in person's page copy is never kept, and nobody can watch them
-  update visitor_sessions set consent = 'analytics', user_id = (select id from users limit 1) where id = s;
+  update visitor_sessions set consent = 'analytics', user_id = test.id('r35s_admin') where id = s;
   perform server_lens_ingest(jsonb_build_object('sid', s, 'vid', (select visitor_id from visitor_sessions where id = s), 'pv', gen_random_uuid(), 'path', '/', 'dev', 'desktop', 'dh', 900, 'vw', 1200, 'vh', 800, 'z', encode('\x1f8b0800000000000000'::bytea, 'base64')));
   perform test.eq('lens: a signed-in person leaves clicks and scroll but no page copy', (select count(*) from lens_recordings where session_id = s), 0::bigint);
 end $$;
@@ -175,9 +177,8 @@ end $$;
 -- its week is the last 7 Toronto days (today included), the 7 days before it the comparison
 do $$
 declare
-  adm uuid := (select user_id from user_roles where role = 'admin' limit 1);
-  rnt uuid := (select r.user_id from renters r where r.user_id is not null
-                and not exists (select 1 from owners o where o.user_id = r.user_id) and not exists (select 1 from user_roles x where x.user_id = r.user_id) limit 1);
+  adm uuid := test.id('r35s_admin');
+  rnt uuid := test.id('r35s_renter');
   t date := app.today();
   b jsonb; a jsonb; ok boolean;
 begin
@@ -196,7 +197,7 @@ begin
     perform app.visitor_pulse(rnt); ok := false;
   exception when insufficient_privilege then ok := true;
   end;
-  perform test.ok('pulse: a renter cannot read it', rnt is null or ok);
+  perform test.ok('pulse: a renter cannot read it', ok);
   perform test.ok('pulse: never callable by a browser role', not has_function_privilege('authenticated', 'app.visitor_pulse(uuid)', 'execute')
     and not has_function_privilege('anon', 'app.visitor_pulse(uuid)', 'execute'));
   delete from visitor_sessions where visitor_id in ('00000000-0000-4000-8000-00000000a908', '00000000-0000-4000-8000-00000000b908', '00000000-0000-4000-8000-00000000c908');

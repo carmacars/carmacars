@@ -1,3 +1,4 @@
+import { longClockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Card } from '@/features/admin/ui';
@@ -11,7 +12,7 @@ import '@/features/townhall/townhall.css';
 // r50 (5010): the weekly townhall in the site: the call beside this week's deck (the presenter, an Admin, moves the
 // slides for everyone), attendance recorded by itself. When an Admin switched to the outside link (the media server is
 // down) or the media server is not set up, the page offers that link instead.
-const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const when = (iso: string) => longClockTo(iso);
 
 export async function TownhallLive({ userId, base }: { userId: string; base: '/admin' | '/staff' }) {
   const v = await door<Townhall & { in_site?: boolean; calls_mode?: string }>(userId, 'ops_read', 'townhall', {});

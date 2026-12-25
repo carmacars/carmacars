@@ -1,5 +1,6 @@
 'use client';
 import './calendar-sync.css';
+import { dayClockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -22,7 +23,7 @@ export interface Conflict { id: string; kind: 'booking' | 'offer'; vehicle: stri
   booking_number: string; booking_status: string; pickup_at: string; return_at: string }
 export interface SyncData { enabled: boolean; minutes: number; alert_failures: number; turnaround_minutes: number; export_turnaround: boolean; cars: CarRow[]; conflicts: Conflict[]; failing: number; turo: TuroData }
 
-const at = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' }) : 'never');
+const at = (iso: string | null) => (iso ? dayClockTo(iso) : 'never');
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/Toronto' });
 const span = (s: string, e: string, allDay: boolean) => (allDay ? `${day(s)} to ${day(new Date(new Date(e).getTime() - 1).toISOString())}` : `${at(s)} to ${at(e)}`);
 const hours = (m: number) => (m % 60 === 0 ? `${m / 60} hour${m === 60 ? '' : 's'}` : `${m} minutes`);

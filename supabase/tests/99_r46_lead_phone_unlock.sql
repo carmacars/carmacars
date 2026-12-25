@@ -109,7 +109,7 @@ select test.eq('the table and the functions are the server''s only',
 select test.mk_user('zp_em_admin', 'admin');
 select test.eq('owners@ is an owner lead inbox, help@ a renter one, others none',
   app.email_lead_inbox_kind('Owners') || '/' || app.email_lead_inbox_kind('help') || '/' || coalesce(app.email_lead_inbox_kind('trips'), 'none'), 'owner_program/contact/none');
-select app.email_lead_capture('{"from": "Ola.Owner@Example.test", "name": "Ola Owner", "subject": "I have a Camry", "body": "Can I list it?", "inbox": "owners", "ref": "<m1@x>"}'::jsonb);
+select app.email_lead_capture('{"from": "Ola.Owner@People.example", "name": "Ola Owner", "subject": "I have a Camry", "body": "Can I list it?", "inbox": "owners", "ref": "<m1@x>"}'::jsonb);
 select app.email_lead_capture('{"from": "ola.owner@people.example", "subject": "I have a Camry", "body": "Can I list it?", "inbox": "owners", "ref": "<m1@x>"}'::jsonb);
 select test.eq('one lead for a retried email, an owner lead from email', (select count(*)::int || '/' || min(kind) || '/' || min(source) from leads where payload ->> 'message_id' = '<m1@x>'), '1/owner_program/email');
 select test.eq('an unknown inbox makes no lead', app.email_lead_capture('{"from": "a@people.example", "inbox": "trips", "ref": "<m2@x>"}'::jsonb) ->> 'ok', 'false');

@@ -105,16 +105,6 @@ fi
 PLAN="$LOGS/plan.json"
 node scripts/affected-tests.mjs --base "$BASEREF" > "$PLAN"
 DBF="$(node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1]));console.log(p.db.join(" "))' "$PLAN") $EXTRA"
-# a release file that reads another file's data says "-- slice-with: 99_x.sql" in its first lines: run that file first
-# (Dec 13: 99_r33f_signatures_terms.sql chosen alone stopped the run on test.q33owner(), defined by 99_r33_fleet_supplier.sql)
-DBF="$(node -e '
-const fs = require("fs"); const out = [];
-for (const f of process.argv.slice(1)) {
-  const p = "supabase/tests/" + f; const m = fs.existsSync(p) && /slice-with: (99_\S+\.sql)/.exec(fs.readFileSync(p, "utf8").slice(0, 2000));
-  if (m && !out.includes(m[1])) out.push(m[1]);
-  if (!out.includes(f)) out.push(f);
-}
-console.log(out.join(" "));' $DBF)"
 E2EF="$(node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1]));console.log(p.e2e.join(" "))' "$PLAN")"
 FULL="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1])).full)' "$PLAN")"
 [ "$FULL" = true ] && echo "NOTE: shared files changed ($(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1])).reasons.slice(0,3).join("; "))' "$PLAN")): also run ci.yml with full=true"
@@ -125,7 +115,7 @@ mkdir -p "$LOGS/db-base" "$LOGS/res"; chmod 777 "$LOGS/db-base" "$LOGS/res" 2>/d
 # The fresh database depends only on the migrations, helpers, 00_ and test.sh; the base files' result also on the files
 # themselves. A state that passed once is kept in ~/.cache/carmacars-preflight and not run again.
 key() { (git ls-tree -r HEAD -- supabase/migrations supabase/tests scripts/test.sh scripts/cron-jobs.mjs | grep -vE "$1") | sha1sum | cut -c1-16; }
-KEY="$(key 'supabase/tests/([1-9]|0[1-9]|timings\.json|needs-base)')"; BKEY="$(key 'supabase/tests/(99_|timings\.json|needs-base)')"
+KEY="$(key 'supabase/tests/([1-9]|0[1-9]|needs-base)')"; BKEY="$(key 'supabase/tests/(99_|needs-base)')"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/carmacars-preflight"
 if [ -f "$CACHE/$KEY/base.dump" ]; then
   cp "$CACHE/$KEY"/base.dump* "$LOGS/db-base/"; echo "  ok    migrations (same as an earlier run: cached $KEY)"
@@ -140,28 +130,8 @@ if [ -f "$LOGS/db-base/base.dump" ] && { [ -n "$NB" ] || [ ! -f "$CACHE/$BKEY.pa
   BASEPID=$!
 elif [ -f "$CACHE/$BKEY.passed" ]; then echo "  ok    base files (passed in an earlier run: $BKEY)"; fi
 if [ -n "${DBF// /}" ] && [ -f "$LOGS/db-base/base.dump" ]; then
-  # three lists at once, each on its own server (a 99_ file never needs another's data; a slice-with pair stays together):
-  # one after another they took 30 minutes (Dec 22). The longest files first, by supabase/tests/timings.json.
-  node -e '
-const fs = require("fs"); const t = JSON.parse(fs.readFileSync("supabase/tests/timings.json", "utf8")); const secs = t.files ?? t;
-const list = process.argv.slice(1); const groups = []; const of = {};
-for (const f of list) {
-  const p = "supabase/tests/" + f; const m = fs.existsSync(p) && /slice-with: (99_\S+\.sql)/.exec(fs.readFileSync(p, "utf8").slice(0, 2000));
-  const g = m && of[m[1]] ? of[m[1]] : { files: [], s: 0 };
-  if (!g.files.length) groups.push(g);
-  g.files.push(f); g.s += Number(secs[f]) || 5; of[f] = g;
-}
-const lanes = [0, 1, 2].map(() => ({ files: [], s: 0 }));
-for (const g of groups.sort((a, b) => b.s - a.s)) { const l = lanes.sort((a, b) => a.s - b.s)[0]; l.files.push(...g.files); l.s += g.s; }
-console.log(lanes.filter((l) => l.files.length).map((l) => l.files.join(" ")).join("\n"));' $DBF > "$LOGS/db-lanes.txt"
-  n=0; pids=()
-  while IFS= read -r lane; do
-    n=$((n + 1))
-    CARMACARS_TEST_PHASE=release CARMACARS_TEST_DUMP="$LOGS/db-base/base.dump" CARMACARS_TEST_ONLY="$lane" scripts/test.sh > "$LOGS/db-release-$n.log" 2>&1 < /dev/null &
-    pids+=($!)
-  done < "$LOGS/db-lanes.txt"
-  BAD=0; for pid in "${pids[@]}"; do wait "$pid" || BAD=1; done
-  if [ "$n" = 0 ] || [ "$BAD" = 1 ]; then echo "  FAIL  release files"; grep -hE "^FAILED|WARNING:  FAIL|ERROR:" "$LOGS"/db-release-*.log | head -30 | sed 's/^/        /'; FAIL=1; else echo "  ok    release files: $DBF"; fi
+  if CARMACARS_TEST_PORT=54331 CARMACARS_TEST_PHASE=release CARMACARS_TEST_DUMP="$LOGS/db-base/base.dump" CARMACARS_TEST_ONLY="$DBF" scripts/test.sh > "$LOGS/db-release.log" 2>&1 < /dev/null; then echo "  ok    release files: $DBF"
+  else echo "  FAIL  release files"; grep -hE "^FAILED|WARNING:  FAIL|ERROR:" "$LOGS/db-release.log" | head -30 | sed 's/^/        /'; FAIL=1; fi
 fi
 
 if [ -n "$BASEPID" ]; then

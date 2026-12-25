@@ -1,4 +1,5 @@
 'use client';
+import { dayClockTo } from '@/lib/clock';
 import { useEffect, useState, useTransition } from 'react';
 import { staffDo, staffRead } from '@/server/actions/staff-tools';
 import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
@@ -58,7 +59,7 @@ export function fleetLine(f: Pick<R45Fleet, 'cars' | 'waiting' | 'left_today' | 
   const photos = f.cars.reduce((a, c) => a + c.at_standard, 0), total = f.cars.reduce((a, c) => a + c.total, 0);
   return `${done} of ${f.cars.length} car${f.cars.length === 1 ? '' : 's'} at ${f.spec}, ${photos} of ${total} photos. ${f.waiting} waiting for Gemini, ${f.left_today} Gemini calls left today.`;
 }
-const when = (s: string | null) => (s ? new Date(s).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Never');
+const when = (s: string | null) => (s ? dayClockTo(s) : 'Never');
 
 /** r48 AN (3150): the render backfill's progress (every published car). */
 export type RenderBackfill = { cars: number; done: number; renders_live: number; flagged: number; waiting: number; left_today: number; asked_at: string | null };

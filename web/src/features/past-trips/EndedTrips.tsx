@@ -1,4 +1,5 @@
 'use client';
+import { dayClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -71,7 +72,7 @@ export function EndedTrips({ rows, base, admin, canNoShow }: { rows: EndedRow[];
                 <td className="small" data-label="Now">{r.status === 'confirmed' ? 'Pickup not recorded' : r.status === 'on_rent' ? 'On rent' : 'Returned, not closed'}</td>
                 <td data-label="Car">{r.vehicle}{r.plate ? <span className="muted small"> · {r.plate}</span> : null}</td>
                 <td data-label="Renter">{r.renter ?? ''}</td>
-                <td className="small" data-label="Return due">{new Date(r.return_at).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} <span className="adm-late">{pastDue(r.hours_past)} ago</span></td>
+                <td className="small" data-label="Return due">{dayClockTo(r.return_at)} <span className="adm-late">{pastDue(r.hours_past)} ago</span></td>
                 <td className="small" data-label="Deposit">{moneyLine(r.money)}</td>
               </tr>))}</tbody></table></div>)}
       </section>
