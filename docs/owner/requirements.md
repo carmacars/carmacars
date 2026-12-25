@@ -10335,7 +10335,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/sdk-runner.test.mjs; office-agent/agent.test.mjs; supabase/tests/99_req556_manager_invite_door.sql (spend alert block)
 - Done when: with the key set, a waiting item is taken on Haiku and finished; spend.json shows the cost; at 75% and 90% of the credit Admin gets a To do each; at 90% the agents take nothing new and a waiting item becomes a To do saying why.
 
-
 ## REQ-854 Hide the automated test accounts from the staff lists (Dec 11 2026)
 - Status: done
 - Proof: features/data-checks/DataIssuesCard.tsx:5 drops test accounts; app/admin/settings/[section]/page.tsx both Staff agreements lists; features/staff/test-accounts.ts
@@ -10554,8 +10553,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - REQ-883, 888, 889, 892, 944 guides and academy: migrations 6470 (guides: Upload many photos, What you found in the car and tires, debit deposit any amount, check-outs list) and 6471 (academy sections r883-upload-many-photos and r883-checkout-findings-tires, grandfathered).
 - Live check: page /car-rental/suv-rental/austin-tx status 301 /car-rental/suv-rental/united-states
 - Live check: page /cars/honda/civic/1998 status 301 /cars/honda/civic
-
-
 
 ## REQ-996 Payments recorded accurately, never "paid $0.00" (Dec 11 2026)
 - Status: done
@@ -10894,7 +10891,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a renter or staff member never waits on the AI. Barcode and OCR read IDs first (REQ-835); a model check that has not answered in 12 seconds is handed to staff (unsure, To do) and the person carries on signing, uploading or picking up.
 - Done when: on production a signature saves within seconds even when the AI is slow or down, and the late check shows as a staff To do.
 - Live check: sql select exists (select 1 from task_rules where task_type ilike '%signature%' or task_type ilike '%id_check%')
-
 
 ## REQ-865 Combine leads by person, and say sent to all salespeople (Dec 7 2026)
 - Status: done
@@ -11919,8 +11915,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6412')
 - Live check: sql select exists (select 1 from sms_templates where code = 'renter_request_received' and body ilike '%complete your profile%' and body ilike '%real offer%')
 
-
-
 ## REQ-993 Open the renter profile from a request, offer or lead (Dec 11 2026)
 - Status: done
 - Proof: supabase/migrations/6414_req993_renter_profile_for_sales.sql (Sales may read a renter in their window; the requests list carries renter_id), web/src/features/bookings-now/parts.tsx and RequestsQueue.tsx (Renter profile link on a request or offer row), BookingPage.tsx (Renter profile button), OfferComposer.tsx (link under the chosen renter), sales-leads/pages.tsx (the lead's Renter record link now also for Sales), app: app/sales/offer.tsx and app/sales/lead/[id].tsx
@@ -11931,7 +11925,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every request, offer and lead screen of Admin and every staff role has a one-tap link to the renter profile with all past bookings, calls, texts, chats, emails and payments, on web and in the app.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.admin_requests')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6414')
-
 
 ## REQ-980 Show who sent each message or made each call (Dec 11 2026)
 - Status: done
@@ -11984,7 +11977,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.routines where routine_name = 'server_staff_search')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6490')
 - Live check: owner the team asks a few real renters and staff to find five common things and lists what was slow (the Rule calls it a step for the team)
-
 
 ## REQ-979 Photo carousels loop round (Dec 11 2026)
 - Status: in progress
@@ -12828,7 +12820,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a partner photo copied after this is live is at most 1600 px.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6656')
 
-
 ### REQ-1078 Every staff car list and car picker is searchable and filters by owner and partner
 - Status: done
 - Asked: Dec 12 2026 10:43 UTC (Abbas, edited to add the car's reference number)
@@ -12861,7 +12852,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a test chat asking "Can I use the car for Uber Eats?" gets the rideshare answer in seconds, not "A person will reply shortly".
 - Live check: code web/src/features/chat/policy.ts has "rideshare"
 - Addendum Dec 24 2026: Abbas had also asked "Why does it say the team is away. Shouldn't it be code based and then ai and then people?" The chat now says the team is away only outside opening hours: supabase/migrations/7535_req1095_chat_away_after_hours_only.sql, tested in supabase/tests/99_req613_contact_guard.sql.
-
 
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')
 - Done when: 6647 is live, the two chapters read as in the repo, and the next train's CI runs the new check green.
@@ -15081,8 +15071,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the offer and the booking never show different amounts.
 - Rule: adding, changing or taking off one charge on a confirmed booking never moves the Protection Plan's price by itself (found Dec 24 2026 on a preview: taking off a fee put the plan back to the price table and the renter would have owed more).
 - Rule: a paid extension is billed once: a later change of a fee, the car or the dates never charges its days again, and the next extension keeps the booked price a day (found Dec 25 2026 while testing).
-- Proof: supabase/migrations/7684_req1335_extension_not_billed_twice.sql; supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; supabase/migrations/7529_req1335_fee_change_keeps_the_plan_price.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx; checked live Dec 25 (train4z89): the connector's change_booking_fees preview on a paid booking showed the new total, the credit and that the renter is told
-- Test: supabase/tests/99_req570_offer_edit_fees.sql (sections 7 to 10)
+- Rule: when a paid extension's days are taken off, a new daily rate is set, or its plan or daily charge comes off later, only the part no longer used is owed back, once.
+- Proof: supabase/migrations/7703_req1335_extension_changed_later.sql (waiting for its deploy); supabase/migrations/7684_req1335_extension_not_billed_twice.sql; supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; supabase/migrations/7529_req1335_fee_change_keeps_the_plan_price.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx; checked live Dec 25 (train4z89): the connector's change_booking_fees preview on a paid booking showed the new total, the credit and that the renter is told
+- Test: supabase/tests/99_req570_offer_edit_fees.sql (sections 7 to 11)
 - Done when: changing a charge makes a new offer version, tells the renter and shows the balance or credit.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_price_told')
 - Live check: sql select exists (select 1 from notification_catalogue where code = 'renter_price_changed' and in_catalogue and position('new_total' in template_html) > 0)
@@ -15470,6 +15461,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; waiting for its deploy
 - Test: supabase/tests/99_r35r_deposit_review.sql (section 9b)
 - Done when: on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.
+### REQ-1389 A quiet edit stays quiet, and one week's pay link at a time (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 04:46 UTC (Abbas); the three faults were seen live the same night
+- Owner: "Just do everything you can without me." (Dec 25 2026); "Automate all of these things so I never have to do them again" (Dec 25 2026 03:23 UTC)
+- Found: a booking edited with "tell the renter" off still emailed the renter to sign, by a day weeks in the past; a weekly rental got next week's pay link while this week was unpaid; two open links of one amount could not be told apart to cancel one.
+- Rule: a new version of the agreement made by an edit saved without telling the renter is not emailed. The booking's history says so, and staff send it from the booking.
+- Rule: the email never names a past day as the day to sign by.
+- Rule: a rental paid weekly gets the next week's pay link only once the week in progress is paid; until then one To do asks to collect it. A link of a week that no longer follows the return is closed.
+- Rule: cancel_pay_link gives the id of each open link and takes that id.
+- Proof: supabase/migrations/7705_req1389_quiet_edit_one_week.sql; web/src/features/api-access/tools.ts; waiting for its deploy
+- Test: supabase/tests/99_overdue_returns.sql (sections 10 and 11); supabase/tests/99_r48_money_fixes.sql
+- Done when: on the live site a quiet edit adds the "Not emailed" line and no email, and a weekly rental that owes this week has a "Collect" To do and no link for the next week.
 
 ### REQ-1383 The website asks staff for their missing details by itself, until everything is in (Dec 24 2026)
 - Status: in progress
