@@ -11,6 +11,9 @@ name: vps-ops
 #   apply-storage-backup bin/ and the systemd units installed, the nightly copy of the uploaded files (volumes/storage)
 #                        to s3://<bucket>/storage/ switched on (carmacars-storage-backup.timer, 06:50 UTC: incremental,
 #                        encrypted, deleted or replaced files kept 30 days under storage/trash/<day>/) and run once now
+#   server-backup-copy   a fresh database backup, encrypted, onto the server's own disk (backup/server-copy, root only), read back
+#                        from there, restored into a scratch PostgreSQL on the runner and compared table by table. Also counts
+#                        what the backup bucket holds against the server's files. Removes nothing. Counts and sizes only.
 #   copy-backups-bucket  the hosted project's Storage bucket `backups` (skipped by the copy: its rows are on the server
 #                        without their files) copied file by file through the Storage API, then every row checked
 #   pause-check          read only (REQ-437): the server keys present or missing, the hosted project's pg_cron jobs and newest
@@ -67,7 +70,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check, etransfer-audit]
+        options: [backup-report, server-backup-copy, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check, etransfer-audit]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -178,6 +181,49 @@ jobs:
             jq -r '.ladder[] | "| \(.walg_retain_full) / \(.logical_keep_days) | \(.projected_bytes / 1e9 * 100 | floor / 100) GB |"' "$R"
           } >> "$GITHUB_STEP_SUMMARY"
           if jq -e '.plan.over_target' "$R" > /dev/null; then echo "::warning title=plan::even the smallest retention is projected over the target"; fi
+
+  server-backup-copy:
+    if: inputs.action == 'server-backup-copy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: PostgreSQL 17 and age
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-common age > /dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
+          sudo apt-get install -y -q postgresql-17 postgresql-client-17 > /dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Dump, encrypt, copy to the server's disk
+        run: |
+          mkdir -p "$RUNNER_TEMP/backup"
+          BACKUP_TARGET=server BACKUP_DIR="$RUNNER_TEMP/backup" scripts/backup/backup.sh | tee "$RUNNER_TEMP/backup.out"
+          echo "STAMP=$(tail -n 1 "$RUNNER_TEMP/backup.out")" >> "$GITHUB_ENV"
+          rm -rf "$RUNNER_TEMP/backup"
+      - name: Read that copy back from the server, restore it into a scratch PostgreSQL 17 and compare every table
+        run: |
+          source scripts/deploy/vps.sh
+          mkdir -p "$RUNNER_TEMP/copy"
+          vps_ssh "sudo tar -C /opt/carmacars/backup/server-copy/$STAMP -cf - ." < /dev/null | tar -C "$RUNNER_TEMP/copy" -xf -
+          scripts/backup/restore-test.sh --dir "$RUNNER_TEMP/copy"
+          vps_ssh "echo disk: \$(df -h --output=size,avail,pcent /opt/carmacars | tail -n 1); echo wal waiting: \$(sudo find /opt/carmacars/wal-spool -type f | wc -l) files; echo database WAL archived per day is in backup-report" < /dev/null | sed 's/^/::notice title=server::/'
+      - name: Remove the copy from the runner
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/backup" "$RUNNER_TEMP/copy"
+      - name: Which Cloudflare R2 buckets exist, and how much is in each (names and sizes only)
+        if: always()
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          api() { curl -sS --max-time 60 "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/r2/buckets$1" -H "Authorization: Bearer $CF_TOKEN"; }
+          l=$(api "") || l='{}'
+          jq -e '.success' <<<"$l" > /dev/null || { echo "::notice title=r2::the bucket list could not be read with this token"; exit 0; }
+          for b in $(jq -r '.result.buckets[].name' <<<"$l"); do
+            u=$(api "/$b/usage") || u='{}'
+            echo "::notice title=r2::$b: $(jq -r '.result.objectCount // "?"' <<<"$u") objects, $(jq -r '((.result.payloadSize // 0) | tonumber) / 1e6 | floor' <<<"$u") MB"
+          done
 
   copy-backups-bucket:
     if: inputs.action == 'copy-backups-bucket'
