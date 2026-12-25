@@ -12,12 +12,15 @@ create function app.lead_cars(p_ids uuid[]) returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'source', app.sl_source(l), 'own', app.sl_type(l) = 'owner',
            'car', coalesce(v.id, b.vehicle_id, s.vehicle_id),
-           'text', regexp_replace(concat_ws(' ', w.car, replace(k.slug, '-', ' '), left(l.message, 600)), '\s+', ' ', 'g'))), '[]'::jsonb)
+           'text', regexp_replace(concat_ws(' ', w.car, replace(k.slug, '-', ' '), left(l.message, 600), left(m.words, 600)), '\s+', ' ', 'g'))), '[]'::jsonb)
     from leads l
     left join lateral (select c.page from contact_captures c where c.lead_id = l.id order by c.last_at desc limit 1) c on true
     cross join lateral (select coalesce(nullif(btrim(l.vehicle_text), ''), nullif(btrim(l.payload ->> 'vehicle'), ''), nullif(btrim(l.payload ->> 'car'), ''),
                                         nullif(concat_ws(' ', l.payload ->> 'year', l.payload ->> 'make', l.payload ->> 'model'), '')) as car) w
-    cross join lateral (select substring(concat_ws(' ', l.message, l.source_url, c.page) from '/(?:cars|book)/([a-z0-9-]+)') as slug) k
+    -- the duplicates merged into this lead (3230) may be the ones that named the car
+    left join lateral (select string_agg(concat_ws(' ', o.vehicle_text, left(o.message, 300), o.source_url), ' ' order by o.created_at desc) as words
+                         from jsonb_array_elements(case when jsonb_typeof(l.payload -> 'merged') = 'array' then l.payload -> 'merged' else '[]'::jsonb end) x join leads o on o.id = case when x ->> 'id' ~ '^[0-9a-f-]{36}$' then (x ->> 'id')::uuid end) m on true
+    cross join lateral (select substring(concat_ws(' ', l.message, l.source_url, c.page, m.words) from '/(?:cars|book)/([a-z0-9-]+)') as slug) k
     left join vehicles v on v.id::text = l.payload ->> 'vehicle_id'
     left join bookings b on b.id::text = l.payload ->> 'booking_id'
     left join lateral (select x.vehicle_id from vehicle_listings x where x.slug = k.slug limit 1) s on true
