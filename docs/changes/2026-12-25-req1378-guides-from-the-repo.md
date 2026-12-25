@@ -11,7 +11,7 @@ REQ-1378. No screen, email or price changes. One migration: 7751.
 - Why: in one day 116,601 of 146,067 new migration lines were copies of guide chapters.
 - `scripts/check-guides-published.mjs` and `supabase/seed/gen-guides.mjs` are gone.
 - The migrations up to 7748 are folded into the baseline.
-- Folding the guide migrations showed that the guide check had matched some labels to the guides' own old text. Two were stale and are corrected (Print the cards, Add to my calendar); 28 are labels the app builds from parts or headings, listed under `folded_labels` in `scripts/guides-accuracy-allow.json`, a list that only shrinks.
+- Folding the guide migrations showed that the guide check had matched some labels to the guides' own old text. Two were stale and are corrected (Print the cards, Add to my calendar); 28 are headings, labels the app builds from parts, or not yet matched word for word: listed under `folded_labels` in `scripts/guides-accuracy-allow.json`, a list that only shrinks, as each chapter is next edited.
 
 ## Guides
-Admin, Sales and Field: two button names corrected (Print the cards, Add to my calendar). Nothing else a person does on a screen is different.
+`admin/fleet-and-listings`, `va/fleet`, `field/my-hours-and-pay`: two button names corrected (Print the cards, Add to my calendar). Nothing else a person does on a screen is different.
