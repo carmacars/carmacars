@@ -211,7 +211,12 @@ select b.id, b.renter_id, x.purpose, 'charge', 'card', x.cents, 'succeeded' from
 select test.eq('REQ-1314: an extension, add-on, toll and later charge paid: the first payment due is unchanged', test.pq7('due', test.at('2033-06-15 10:00')), test.pq7('one', test.at('2033-06-15 10:00')) - 100);
 select test.eq('REQ-1314: the same after the second due date', test.pq7('due', test.at('2033-07-02 10:00')), test.pq7('two', test.at('2033-07-02 10:00')) - 100);
 select test.eq('REQ-1314: and they mark no payment of the plan as paid', test.pq7('rows_paid', now()) || '/' || test.pq7('paid', now()), '0/100');
+create temp table pq7_link as select (public.renter_balance_payreq(test.id('booking:PQ-7'), test.id('pq_r1'), md5('pq7a') || md5('pq7b'), true) ->> 'id')::uuid id;
+select test.eq('REQ-1314: the link for the payment due can be charged', (select public.server_payreq_still_owed(id) ->> 'ok' from pq7_link), 'true');
 update payments set amount_cents = test.pq7('one', now()) where booking_id = test.id('booking:PQ-7') and purpose = 'booking_total';
+select test.eq('REQ-1314: the same payment recorded by staff meanwhile: the open link never takes the next one early',
+  (select (public.server_payreq_still_owed(id) ->> 'ok') || '/' || (test.pq7('open', now()) > 0) from pq7_link), 'false/true');
+drop table pq7_link;
 select test.eq('REQ-1314: the first payment made: nothing due before the second date', test.pq7('due', test.at('2033-06-30 10:00')) || '/' || test.pq7('rows_paid', now()), '0/1');
 select test.eq('REQ-1314: the second payment due on its day', test.pq7('due', test.at('2033-07-02 10:00')), test.pq7('two', now()) - test.pq7('one', now()));
 update payments set amount_cents = amount_cents + 5000 where booking_id = test.id('booking:PQ-7') and purpose = 'booking_total';
