@@ -10783,10 +10783,10 @@
   "id": "REQ-1083",
   "title": "A callback To do closes when the customer is called or texted back",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 13:57 UTC",
   "done_when": "after the deploy the backlog of handled callbacks closes.",
-  "reason": "Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; migrations/7307_req1083_todo_auto_close_restored.sql (guarded: no change where 6662 was already applied) wraps app.dh_resolved_tasks",
+  "reason": "",
   "test": "supabase/tests/99_offer_claims.sql (7307/7308 and 7524 blocks)"
  },
  {
