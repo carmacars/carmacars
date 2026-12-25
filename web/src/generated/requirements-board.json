@@ -12287,7 +12287,7 @@
   "asked": "Dec 24 2026 20:14 UTC (Abbas)",
   "done_when": "no public page on the live site says the deposit is taken an hour before pickup.",
   "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7608_req1317_public_payment_words.sql; migrations/7614_req1317_deposit_day_guides.sql; web/src/lib/pay-words.ts; web/src/features/fleet/car-search.ts",
-  "test": "web/src/features/fleet/quiz.test.ts; web/src/features/vin/car-identity.test.ts; supabase/tests/14_web_app.sql"
+  "test": "web/src/features/fleet/quiz.test.ts; web/src/features/vin/car-identity.test.ts; supabase/tests/14_web_app.sql; web/src/features/seo/no-fleet-size.test.ts; supabase/tests/51_real_car_listing_format.sql"
  },
  {
   "id": "REQ-1318",

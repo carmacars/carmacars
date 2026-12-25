@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Your documents', path: '/account/documents', noindex: true, description: 'Your rental agreements, receipts, statements and uploads.' });
 
 const KIND: Record<string, string> = { rental_agreement: 'Rental agreement', receipt: 'Receipt', renter_statement: 'Statement', condition_report: 'Condition Report', coverage_proof: 'Proof of coverage', id_front: 'Licence, front', id_back: 'Licence, back', face: 'Selfie' };
-const ID = ['id_front', 'id_back', 'face'];
+const ID = ['id_front', 'id_back', 'face', 'face_photo'];
 
 export default async function Documents() {
   const user = await requireUser('/account/documents');

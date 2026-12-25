@@ -10,7 +10,8 @@ type PayFacts = Pick<SiteFacts, 'deposit_timing' | 'deposit_auto_hour' | 'card_p
 
 /** The copy names the debit fee while Program settings charge one. At a fee of 0 the words leave every sentence by themselves. */
 export const debitFeeWords = (s: string, charged: boolean): string => (charged || !/fee/.test(s) ? s
-  : s.replace(/(?:, and debit adds a fee|,? and a fee is added), both shown before you pay/g, ', shown before you pay').replace(/, and (?:a debit card|debit) adds a fee/g, ''));
+  : s.replace(/with a higher deposit and a fee, both shown/g, 'with a higher deposit, shown').replace(/with a higher deposit and a fee/g, 'with a higher deposit')
+    .replace(/, and a fee is added\. You see both before/g, '. You see it before').replace(/(?:, and debit adds a fee|,? and a fee is added), both shown before you pay/g, ', shown before you pay').replace(/, and (?:a debit card|debit) adds a fee|, and a fee is added/g, ''));
 
 /** {{payWays}}, {{depWhen}}, {{DepWhen}} and {{depOther}}, and debitFee ('' when none is charged). A fact the database does not send yet reads as today's setting. */
 export function payTokens(f: PayFacts): Record<string, string> {

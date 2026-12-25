@@ -28,7 +28,7 @@ export function nextStep(b: TripLike, o: { selfCheckin?: boolean } = {}): NextSt
   return { key: 'none', title: '', cta: null, path: null };
 }
 export const STATUS_WORD: Record<string, string> = { requested: 'Request sent', offered: 'Offer ready', pending_payment: 'Awaiting payment', confirmed: 'Confirmed', on_rent: 'On trip', returned: 'Returned', closed: 'Completed',
-  cancelled: 'Cancelled', expired: 'Expired', declined: 'Declined' };
+  cancelled: 'Cancelled', expired: 'Expired', declined: 'Not booked' };
 /** Trips in the order a renter needs them: on trip, then upcoming by pickup, then past, newest first. */
 export function sortTrips<T extends { status: string; pickup_at: string }>(list: readonly T[]): { current: T[]; past: T[] } {
   const live = (s: string) => ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent'].includes(s);

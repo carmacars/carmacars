@@ -39,9 +39,9 @@ export function VehicleHead({ trail, h1, lead, img, alt, facts, cta = ['#invento
           <Crumbs trail={trail} />
           <h1 className="d1 vp-head__h1">{h1}</h1>
           <p className="lead muted">{lead}</p>
-          {alsoLine && <p className="small muted vp-head__also" data-testid="also-searched">{alsoLine}</p>}
           {facts.length > 0 && <dl className="keyspecs vp-head__facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
           <p className="vp-head__cta"><a className="btn btn--primary btn--lg" href={cta[0]}>{cta[1]}</a></p>
+          {alsoLine && <p className="small muted vp-head__also" data-testid="also-searched">{alsoLine}</p>}
         </div>
         {/* 0149: the licensed photo of the model's generation with its credit (a photo of another year says so); else the studio drawing */}
         {photo ? <StockFigure p={photo} alt={stockAlt(photo)} className="vp-head__media" main note={stockNote(photo)} />
