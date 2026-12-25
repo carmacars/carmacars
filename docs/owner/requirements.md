@@ -14446,9 +14446,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 01:20 UTC (Abbas, with the renter at the car)
 - Owner: "[The renter] is here. His deposit wasn't taken. When I go on his phone and I click the pay deposit button, it says to save a card, but the card is already saved. Charges deposit. And fix that permanently." and "Make sure this is done automatically in the future."
 - Rule: on the pickup day the site places the hold on the saved card by itself. A refusal is tried again by itself: every 3 hours, then every 30 minutes from an hour before the pickup, 5 tries in all, unless the bank wants the renter to approve it. The deposit page (the renter's link, or the phone handed over at the car) shows the saved card and places the hold in one tap; another card is a second button. No screen asks to save a card before a deposit: "Save a card" on the Money tab is gone (the card processor saves no card without a payment).
-- Proof: supabase/migrations/7435_req1293_deposit_hold_retry.sql, supabase/migrations/7739_req1293_deposit_amount_for_the_card.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx. Dec 24: Left: one renter with a saved card opens a deposit link on the live site and sees that card.
+- Proof: supabase/migrations/7435_req1293_deposit_hold_retry.sql, supabase/migrations/7739_req1293_deposit_amount_for_the_card.sql, supabase/migrations/7747_req1293_deposit_amount_on_the_renter_pages.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx. Dec 24: Left: one renter with a saved card opens a deposit link on the live site and sees that card.
 - Seen live (Dec 24): the 8:00 am hold on a saved card was placed by itself. Open: the deposit link with a saved card is shown by the browser test only, no renter has used one live yet.
-- Found live (Dec 25): with a saved debit card the hold asked the higher debit deposit, but the emails and the deposit link said the credit card amount, and the link did not offer the saved card. 7739: the link, the emails and the lists of what is needed all say the amount for the card on file.
+- Found live (Dec 25): with a saved debit card the hold asked the higher debit deposit, but the emails and the deposit link said the credit card amount, and the link did not offer the saved card. 7739: the link, the emails and the lists of what is needed all say the amount for the card on file. 7747: so do the booking page, the trips page, the app, the rental walkthrough, "Deposit still owed" and its To do for staff.
 - Test: supabase/tests/99_deposit_pickup_day.sql, web/tests/e2e/offers-and-rentals.spec.ts
 - Done when: live, a confirmed booking with a saved card gets its hold on the pickup day with nobody pressing a button, and a deposit link of a renter with a saved card shows that card.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7435')
@@ -14953,6 +14953,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (step 4: a chauffeur client pays the invoice link by card)
 - Added Dec 25 (a renter's checkout, Dec 24 9:34 pm Toronto): the pay page opened a second time could get a payment without the secret its form needs (Airwallex gives it when a payment is made or read by its id, never in its list), so the card form never opened. The payment is now read by its id, and renewed when it still has none. Test: airwallex.test.ts, whose fake list now leaves the secret out as Airwallex does.
 - Added Dec 25 (every card page): add-ons, gift cards, owner invoices, the owner's card on file, invoice links and pay links now start their form through one shared step, as the booking's pay page does. A payment already held, being checked or paid is said plainly, never an empty form, and the processor's own words are never shown. A pay link whose payment was cancelled or left at the bank check gets a new one, never beside one that is still good. Code: web/src/server/portal/intent-key.ts (cardStarted, payLinkSpent). Test: airwallex.test.ts (REQ-1309, an invoice link opened again and again).
+- Found live (Dec 25): three payers were told "The card form did not open ... Nothing was charged" after 15 seconds, and all three paid; for the invoice, staff got a false alert. The form can work without its ready event, or be slow. Now the window says only what to do if no form is there, and staff are told when there is no sign of the form after a minute or when the person closes it. Code: web/src/lib/card-js.ts, dropInShown in web/src/integrations/payments/airwallex-token.ts. Test: airwallex.test.ts (REQ-1309, a card window is called empty only).
 - Done when: on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.
 - Live check: sql select to_regprocedure('public.server_invoice_pay_trouble(uuid, text)') is not null
 
@@ -15524,7 +15525,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "figure out how to reduce all of the code bases by about 50%."
 - Rule: lines are counted with one script over the tracked text files, lock files left out, before and after. No page, feature or mandatory test is lost. What is cut: old migrations fold into a baseline once they are live; one-off generators go once their output is live; a thing built twice becomes one.
 - Found: 1,743,465 lines on Dec 25, of which 1,045,118 were migrations (582,754 of them the guides and the academy written again and again) and about 371,000 hand-written code. In the day after the first fold the count grew by 107,000 lines: 116,601 of 146,067 new migration lines were guide chapters, written three times each. 7754 publishes them from docs/guides/content instead. Count after the second fold: 957,663 lines (45% fewer).
-- Proof: supabase/migrations/7755_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)
+- Proof: supabase/migrations/7758_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)
 - Test: supabase/tests/30_supply_manual_rentals.sql; web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline
 - Done when: the count is about half of the first one, the full test suite passes, and the live site runs that build.
 
@@ -15685,6 +15686,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP (the owner asked for no new tests here)
 - Done when: every website portal and all 10 app portals are walked, pressed and filmed on the version that is live, the faults found are fixed, and the owner has the films.
 
+### REQ-1397 A pay link paid before an extension is saved pays the added days (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:20 UTC (Abbas; found Dec 25 when a renter paid for a week more and the booking then showed the same amount as owed)
+- Owner: "I just need everything built completely with no fuck-ups whatsoever."
+- Rule: when a staff edit of a confirmed or running rental leaves exactly the amount of a later link paid in the last 7 days open, that payment pays the booking, before the renter is told anything. Another amount, a payment that paid a charge, or one with a refund is never moved.
+- Proof: supabase/migrations/7753_req1397_paid_ahead_counts.sql
+- Test: supabase/tests/99_r35h_extension_all_in.sql (7753 block)
+- Done when: on the live site no running rental shows an open balance equal to a link its renter has paid.
+- Live check: sql select not exists (select 1 from payment_requests q join payments p on p.id = q.payment_id join bookings b on b.id = q.booking_id where q.kind = 'charge' and q.covers = 'later' and q.status = 'paid' and p.purpose = 'post_rental' and p.status = 'succeeded' and b.status::text in ('confirmed', 'on_rent') and p.amount_cents = app.booking_part_open(b.id, 'balance'))
+
 ### REQ-1396 A renter due today gets an answer to every message, and list_comms shows portal messages (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 24 2026 21:20 UTC (Abbas; found Dec 25 when two renters with a pickup that morning waited 15 and 45 minutes)
@@ -15743,10 +15754,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found: since Dec 7 no AI answers for photos (REQ-836), so the automatic plate check asked nobody and covered nothing; a partner car's photo was never checked (6220); the cover left a close-up plate partly readable; a phone photo lost the mark that says which way is up, so it showed on its side.
 - Rule: the plates on every new photo are found by our own server, with no paid or outside service, and blurred so that nothing can be read at any size. The photo as it was is kept privately, nothing is deleted, Undo works, and a finder that is down never blocks an upload. A partner car's photo stays public at once (Dec 5) and is covered right after it is copied. Photos already on the site are not changed by this.
 - Rule: a phone photo is stored upright, or keeps its turn, on every way in.
-- Proof: infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)
-- Test: web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block)
+- Proof: infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql; supabase/migrations/7756_req1393_plate_checks_get_a_turn.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)
+- Test: web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block; a full queue of studio steps)
 - Done when: on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.
-- Live check: sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder') and not exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting' and replaced_at is null and processed_path is not null and status in ('processed', 'approved') and created_at < now() - interval '6 hours')
+- Live check: sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder')
+- Live check: sql select not exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting' and replaced_at is null and processed_path is not null and status in ('processed', 'approved') and created_at < now() - interval '6 hours')
+- Live check: sql select not exists (select 1 from listing_jobs where kind = 'plate_auto' and status in ('queued', 'running') and next_attempt_at < now() - interval '1 hour')
+- Live check: sql select exists (select 1 from vehicle_photos where created_at > '2026-12-25 16:30+00' and original_path like 'partners/%')
 
 ### REQ-1370 Every photo upload takes many at once and sends in the background (Dec 25 2026)
 - Status: in progress

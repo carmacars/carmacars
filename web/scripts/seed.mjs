@@ -307,7 +307,7 @@ try {
 } finally {
   await sql.end();
 }
-// the user guides (0044, 7755): the chapters whose text changed since their last release. A separate process with
+// the user guides (0044, 7758): the chapters whose text changed since their last release. A separate process with
 // Node's TypeScript support, so the HTML comes from the same renderer as Admin > Settings > Guides > Publish.
 execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings', path.join(WEB, 'scripts/seed-guides.mjs')],
   { stdio: 'inherit', env: { ...process.env, DATABASE_URL: url } });

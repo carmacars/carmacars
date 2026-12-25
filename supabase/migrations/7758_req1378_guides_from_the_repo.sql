@@ -30,7 +30,7 @@ declare
   v_old text := 'if s.published_md = v_md and s.body_md = v_md';
   v_def text := pg_get_functiondef(f);
 begin
-  if position(v_old in v_def) = 0 then raise exception '7755: guide_release_section changed, look again'; end if;
+  if position(v_old in v_def) = 0 then raise exception '7758: guide_release_section changed, look again'; end if;
   execute replace(v_def, v_old, 'if s.published_title = p_title and s.published_blurb is not distinct from p_blurb and s.published_md = v_md and s.body_md = v_md');
 end $$;
 

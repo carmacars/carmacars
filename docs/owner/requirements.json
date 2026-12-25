@@ -12787,7 +12787,7 @@
     "rule": "any change that alters a screen updates its guide chapter and its academy section in the same branch (CLAUDE.md, Owner requirements 7). A guide never names a button or a path that no screen has (upkeep.test.ts).",
     "done_when": "every change on the train that a staff member, Admin, field worker or owner sees has its guide text and academy section for every role, and the guide and academy checks pass.",
     "proof": "6070 (academy train 3 for cs, sales, fleet, finance, field), 6071 (guides); docs/guides/src/guides/train3.py; 7589_req795_academy_present_provider.sql (no old card company, deposit on pickup day, a payouts lesson; nobody passes a section again)",
-    "test": "scripts/check-guides-accuracy.mjs; scripts/check-guides-published.mjs; scripts/check-change-guides.mjs; supabase/tests/99_r50_heal.sql",
+    "test": "scripts/check-guides-accuracy.mjs; scripts/check-migrations.mjs; scripts/check-change-guides.mjs; supabase/tests/99_r50_heal.sql",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6070')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6071')"
@@ -17256,7 +17256,7 @@
     "owner_quote": "\"at the very end of doing all of these edits, make sure relevant academy and guide sections are updated too\"; \"I'm not confident that you've done a full sweep of all the threads.\"",
     "rule": "a guide chapter changed in docs/guides/content is published by a migration of the same train; CI on release branches fails otherwise.",
     "done_when": "6647 is live, the three chapters read as in the repo, and the next train's CI runs the new check green.",
-    "proof": "scripts/check-guides-published.mjs, .github/workflows/ci.yml, supabase/migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md Dec 22, proven live: live audit run 51198715938",
+    "proof": "scripts/check-migrations.mjs, .github/workflows/ci.yml, supabase/migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md Dec 22, proven live: live audit run 51198715938",
     "test": "GAP (the check itself is the guard; run it against a train base)",
     "live_checks": [
       "code supabase/migrations/6647_req1069_guides_sweep.sql has \"REQ-1069\"",
@@ -19491,7 +19491,7 @@
     "owner_quote": "\"[The renter] is here. His deposit wasn't taken. When I go on his phone and I click the pay deposit button, it says to save a card, but the card is already saved. Charges deposit. And fix that permanently.\" and \"Make sure this is done automatically in the future.\"",
     "rule": "on the pickup day the site places the hold on the saved card by itself. A refusal is tried again by itself: every 3 hours, then every 30 minutes from an hour before the pickup, 5 tries in all, unless the bank wants the renter to approve it. The deposit page (the renter's link, or the phone handed over at the car) shows the saved card and places the hold in one tap; another card is a second button. No screen asks to save a card before a deposit: \"Save a card\" on the Money tab is gone (the card processor saves no card without a payment).",
     "done_when": "live, a confirmed booking with a saved card gets its hold on the pickup day with nobody pressing a button, and a deposit link of a renter with a saved card shows that card.",
-    "proof": "supabase/migrations/7435_req1293_deposit_hold_retry.sql, supabase/migrations/7739_req1293_deposit_amount_for_the_card.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx. Dec 24: Left: one renter with a saved card opens a deposit link on the live site and sees that card.",
+    "proof": "supabase/migrations/7435_req1293_deposit_hold_retry.sql, supabase/migrations/7739_req1293_deposit_amount_for_the_card.sql, supabase/migrations/7747_req1293_deposit_amount_on_the_renter_pages.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx. Dec 24: Left: one renter with a saved card opens a deposit link on the live site and sees that card.",
     "test": "supabase/tests/99_deposit_pickup_day.sql, web/tests/e2e/offers-and-rentals.spec.ts",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7435')"
@@ -20988,8 +20988,8 @@
     "owner_quote": "\"figure out how to reduce all of the code bases by about 50%.\"",
     "rule": "lines are counted with one script over the tracked text files, lock files left out, before and after. No page, feature or mandatory test is lost. What is cut: old migrations fold into a baseline once they are live; one-off generators go once their output is live; a thing built twice becomes one.",
     "done_when": "the count is about half of the first one, the full test suite passes, and the live site runs that build.",
-    "proof": "scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)",
-    "test": "web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline",
+    "proof": "supabase/migrations/7758_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)",
+    "test": "supabase/tests/30_supply_manual_rentals.sql; web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline",
     "live_checks": []
   },
   {
@@ -21183,6 +21183,21 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1397",
+    "title": "A pay link paid before an extension is saved pays the added days (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 21:20 UTC (Abbas; found Dec 25 when a renter paid for a week more and the booking then showed the same amount as owed)",
+    "owner_quote": "\"I just need everything built completely with no fuck-ups whatsoever.\"",
+    "rule": "when a staff edit of a confirmed or running rental leaves exactly the amount of a later link paid in the last 7 days open, that payment pays the booking, before the renter is told anything. Another amount, a payment that paid a charge, or one with a refund is never moved.",
+    "done_when": "on the live site no running rental shows an open balance equal to a link its renter has paid.",
+    "proof": "supabase/migrations/7753_req1397_paid_ahead_counts.sql",
+    "test": "supabase/tests/99_r35h_extension_all_in.sql (7753 block)",
+    "live_checks": [
+      "sql select not exists (select 1 from payment_requests q join payments p on p.id = q.payment_id join bookings b on b.id = q.booking_id where q.kind = 'charge' and q.covers = 'later' and q.status = 'paid' and p.purpose = 'post_rental' and p.status = 'succeeded' and b.status::text in ('confirmed', 'on_rent') and p.amount_cents = app.booking_part_open(b.id, 'balance'))"
+    ]
+  },
+  {
     "id": "REQ-1396",
     "title": "A renter due today gets an answer to every message, and list_comms shows portal messages (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -21249,10 +21264,13 @@
     "owner_quote": "\"Are the photos being done as cutouts in the exact angles that the sample photos are in with the license plates being removed?\"",
     "rule": "a phone photo is stored upright, or keeps its turn, on every way in.",
     "done_when": "on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.",
-    "proof": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)",
-    "test": "web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block)",
+    "proof": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql; supabase/migrations/7756_req1393_plate_checks_get_a_turn.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)",
+    "test": "web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block; a full queue of studio steps)",
     "live_checks": [
-      "sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder') and not exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting' and replaced_at is null and processed_path is not null and status in ('processed', 'approved') and created_at < now() - interval '6 hours')"
+      "sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder')",
+      "sql select not exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting' and replaced_at is null and processed_path is not null and status in ('processed', 'approved') and created_at < now() - interval '6 hours')",
+      "sql select not exists (select 1 from listing_jobs where kind = 'plate_auto' and status in ('queued', 'running') and next_attempt_at < now() - interval '1 hour')",
+      "sql select exists (select 1 from vehicle_photos where created_at > '2026-12-25 16:30+00' and original_path like 'partners/%')"
     ]
   },
   {
