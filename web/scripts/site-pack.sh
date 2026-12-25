@@ -17,7 +17,7 @@ case "${1:-}" in
     tar -C "$d" -c . | $z -1 > "${2:?file}" ;;
   start)
     mkdir -p "${3:?folder}"; tar -C "$3" -xzf "${2:?file}"
-    NEXT_STANDALONE_DIR="$3" ENV_FILE="$PWD/.env.local" PORT=3000 DEPLOY_VERSION="${GITHUB_SHA:-local}" \
+    NEXT_STANDALONE_DIR="$3" LOCAL_STORAGE_DIR="${LOCAL_STORAGE_DIR:-$PWD/.local-storage}" ENV_FILE="$PWD/.env.local" PORT=3000 DEPLOY_VERSION="${GITHUB_SHA:-local}" \
       nohup node --no-warnings scripts/vps-server.mjs > "$LOG" 2>&1 < /dev/null &
     echo $! > "$LOG.pid"
     for _ in $(seq 1 120); do curl -sf -o /dev/null http://localhost:3000/healthz && exit 0; sleep 1; done

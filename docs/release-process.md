@@ -139,7 +139,7 @@ One run of ci.yml with deploy=true does it all; nobody starts the website by han
 | 0 | `fast`, `db-fresh` (every migration, then a database dump), `site` (one build, as the server runs it) and the AI review, side by side |
 | 2 | `db-base` and the 6 `db` slices, each on the dump |
 | 5 | 6 browser jobs and the page speed job, each starting the one build with its database |
-| 11 | the database deploy, then deploy-vps.yml starts by itself (`tested=true`: the build was just tested) |
+| 11 | the database deploy, then deploy-vps.yml starts by itself (`tested=<commit>`: that build was just tested; it stops when the branch has moved on) |
 | 17 | live and checked; then guides.yml and gsc.yml |
 
 - A release file (99_) that needs data the base files leave is listed in `supabase/tests/needs-base.txt` and runs after them.

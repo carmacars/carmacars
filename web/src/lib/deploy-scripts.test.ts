@@ -199,7 +199,9 @@ test('REQ-1387: the website goes live only after its database, and skips its own
   assert.match(deploy, /needs: \[fast, db-suite, full, ai-review, ai-review-push\]/);
   const start = deploy.indexOf('gh workflow run deploy-vps.yml');
   assert.ok(start > deploy.indexOf('scripts/deploy/supabase.sh migrate') && deploy.indexOf('scripts/deploy/supabase.sh migrate') > 0, 'the migrations come first');
-  assert.match(deploy.slice(start, start + 200), /-f tested=\$\{\{ inputs\.checks \}\}/, 'a run without checks never says it tested the build');
+  assert.match(deploy.slice(start, start + 260), /-f tested=\$\{\{ inputs\.checks && !inputs\.e2e_grep && github\.sha \|\| '' \}\}/, 'a run without every check never says it tested the build');
+  assert.match(deploy.slice(start - 260, start), /steps\.migrate\.outcome == 'success'/, 'failed migrations start no website');
+  assert.match(vps, /if: inputs\.tested && inputs\.tested != github\.sha\n(?:[^\n]*\n){3}\s+exit 1/, 'a commit pushed after the checks is not shipped');
   assert.match(vps, /inputs\.action == 'deploy' && !inputs\.tested/, 'an untested build is tested first');
 });
 

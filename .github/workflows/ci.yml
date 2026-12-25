@@ -1012,6 +1012,7 @@ jobs:
           NEXT_PUBLIC_VEHICLE_PHOTOS_URL: ${{ vars.NEXT_PUBLIC_VEHICLE_PHOTOS_URL }}
         run: $RUN "Cloudflare" scripts/deploy/cloudflare.sh token resources subdomain turnstile dns images
       - name: Migrations (new ones only), Auth settings, outbox sender, calendar sync, SMS hook secret
+        id: migrate
         continue-on-error: ${{ inputs.emergency == true }}
         run: $RUN "Supabase" scripts/deploy/supabase.sh migrate templates auth outbox calsync smshook
       - name: The Quo phone line (the key, our webhook for the CarmaCars number and its signing secret; never another account)
@@ -1045,12 +1046,14 @@ jobs:
           done
           echo "::notice title=deploy::Database API ready after $(( $(date +%s) - t0 )) s (last read: $out, $ok fast in a row)"
       # REQ-1387: a person started deploy-vps by hand after this job; it now starts as soon as the new schema answers. This run's
-      # browser jobs tested the server's build of this commit, so it does not test it again (tested=true).
+      # browser jobs tested the server's build of this commit, so it does not test it again (tested=<this commit>). A run without
+      # checks, or with only some browser tests (e2e_grep), leaves it empty and the smoke runs first; an emergency run whose
+      # migrations failed starts no website.
       - name: Start the website's deploy (deploy-vps.yml)
-        if: ${{ env.WEB_LIVE_ON == 'vps' && inputs.environment == 'production' && inputs.web }}
+        if: ${{ env.WEB_LIVE_ON == 'vps' && inputs.environment == 'production' && inputs.web && steps.migrate.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run deploy-vps.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f action=deploy -f tested=${{ inputs.checks }}
+        run: gh workflow run deploy-vps.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f action=deploy -f tested=${{ inputs.checks && !inputs.e2e_grep && github.sha || '' }}
       - name: Build the Worker
         if: env.WEB_LIVE_ON != 'vps'
         working-directory: web

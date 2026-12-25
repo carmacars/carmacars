@@ -40,9 +40,9 @@ on:
         options: [deploy, switch, rollback, rollback-image, test]
         default: deploy
       tested:
-        description: This commit passed ci.yml's browser jobs, which test this same build (ci.yml sets it); off runs the Node smoke first
-        type: boolean
-        default: false
+        description: The commit whose build passed ci.yml's browser jobs (ci.yml sets it); empty runs the Node smoke first
+        type: string
+        default: ''
       cron:
         description: The job tick on the server (on only after the Worker's cron is off)
         type: choice
@@ -69,6 +69,7 @@ permissions:
 concurrency:
   group: deploy-vps
   cancel-in-progress: false
+  queue: max   # a waiting rollback keeps its place when ci.yml starts a deploy
 
 jobs:
   # The switch tested before DNS changes: HOSTING_TARGET=node built on the runner (7 GB of memory), the Node entry started
@@ -84,6 +85,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/full-stack
+      - name: Types (the build skips them)
+        run: npm run -s typecheck
       - name: The Cloudflare cutover script against a stand-in of the API (steps A and B, rollback, Origin CA, permissions)
         run: ../.github/ci-run.sh "Cloudflare cutover" node --test ../scripts/deploy/cf-site.test.mjs
       - name: Node entry smoke (pages, headers, inbound email)
@@ -174,6 +177,12 @@ jobs:
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       RUN: ${{ github.workspace }}/.github/ci-run.sh
     steps:
+      - name: The branch still is at the commit that was tested (a push since then has neither its tests nor its migrations)
+        if: inputs.tested && inputs.tested != github.sha
+        env: { TESTED: "${{ inputs.tested }}" }
+        run: |
+          echo "::error title=deploy::the branch moved from $TESTED to $GITHUB_SHA after the checks: run ci.yml with deploy=true on it"
+          exit 1
       - uses: actions/checkout@v4
       - name: Rollback of the image (the one that ran before the last deploy)
         if: inputs.action == 'rollback-image'
