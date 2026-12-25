@@ -475,10 +475,12 @@ export const HANDLERS: Handlers = {
   'sales.leads': async (c) => {
     const s = await staff(c, 'sales');
     const { listQuery, LEAD_SORTS } = await import('@/features/sales-leads/model');
+    const { leadsWithCars } = await import('@/server/lead-cars');
+    const sp = Object.fromEntries(c.query) as Record<string, string | undefined>;
     const { listSort } = await import('@/server/list-sorts');
-    const q = { ...listQuery(Object.fromEntries(c.query) as Record<string, string | undefined>), sort: await listSort(c.query.get('sort') ?? undefined, 'leads', LEAD_SORTS) };
+    const q = { ...listQuery(sp), sort: await listSort(c.query.get('sort') ?? undefined, 'leads', LEAD_SORTS) };
     const { liveTokens } = await import('@/server/live');
-    const [leads, dashboard, live] = await Promise.all([s.read('sales_leads', q), s.roles.admin ? null : s.read('sales_dashboard').catch(() => null), liveTokens(s.u.id, ['leads'])]);
+    const [leads, dashboard, live] = await Promise.all([leadsWithCars((p) => s.read('sales_leads', p) as Promise<import('@/features/sales-leads/model').LeadList>, s.u.id, q, sp), s.roles.admin ? null : s.read('sales_dashboard').catch(() => null), liveTokens(s.u.id, ['leads'])]);
     return ok({ leads, dashboard, live: live.leads ?? null });
   },
   'sales.lead': async (c) => {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { usePortalAct } from '@/api/portal';
-import { CAR_FILTER_ROWS, CAR_PARAMS, carChosen, carFacets, carPasses, carRefs, NO_CAR_CHOICE, readCarChoice, withCarChoice, type CarChoice, type CarFacts } from '@/shared';
+import { CAR_FILTER_ROWS, CAR_PARAMS, carChosen, carFacets, carPasses, carRefs, carsOf, isWords, NO_CAR_CHOICE, readCarChoice, withCarChoice, wordFacts, type CarChoice, type CarFacts } from '@/shared';
 import { space, type } from '@/theme';
 import { Button } from '@/ui/kit';
 import type { ClientComp } from '../types';
@@ -25,13 +25,13 @@ const known = new Map<string, string | null>();
 /** The facts of the car of each row, in the rows' order; null until they are read. */
 export function useCarFacts(refs: Refs): Array<CarFacts | undefined> | null {
   const act = usePortalAct();
-  const key = refs ? refs.join() : '';
+  const key = refs ? refs.join('\n') : '';
   const [read, setRead] = useState<{ key: string; index: ReadonlyMap<string, CarFacts> } | null>(null);
   useEffect(() => {
-    if (!key.replace(/,/g, '')) return;
+    if (!key.trim()) return;
     let on = true;
     void loadIndex(act).then(async (index) => {
-      const open = [...new Set(key.split(','))].filter((r) => r && !index.has(r) && !known.has(r));
+      const open = [...new Set(key.split('\n'))].filter((r) => r && !isWords(r) && !index.has(r) && !known.has(r));
       for (let i = 0; index.size && i < open.length; i += 100) {
         const part = open.slice(i, i + 100);
         const r = await act<{ status: number; body: { cars?: Record<string, string> } }>('fn', 'common.carRefs', { refs: part }).catch(() => null);
@@ -41,7 +41,7 @@ export function useCarFacts(refs: Refs): Array<CarFacts | undefined> | null {
     });
     return () => { on = false; };
   }, [key, act]);
-  return useMemo(() => (read && read.key === key ? key.split(',').map((r) => read.index.get(r) ?? read.index.get(known.get(r) ?? '')) : null), [read, key]);
+  return useMemo(() => (read && read.key === key ? key.split('\n').map((r) => (isWords(r) ? wordFacts(r, read.index) : read.index.get(r) ?? read.index.get(known.get(r) ?? ''))) : null), [read, key]);
 }
 
 const FIELDS: ReadonlyArray<[keyof CarChoice, string, string]> = [['whose', 'Whose car', 'All cars'], ['make', 'Make', 'Any make'], ['model', 'Model', 'Any model'], ['cls', 'Class', 'Any class']];
@@ -58,9 +58,10 @@ export function CarFilterFields({ facts, value, onChange, testID = 'car-filter' 
 
 const keepsOf = (facts: Array<CarFacts | undefined> | null, value: CarChoice) => { const on = !!facts && facts.some(Boolean) && carChosen(value); return (i: number) => !on || carPasses(facts![i], value); };
 
-function Controls({ refs, facts, value, onChange }: { refs: NonNullable<Refs>; facts: Array<CarFacts | undefined> | null; value: CarChoice; onChange: (c: CarChoice) => void }) {
+/** The filter's fields, count and Clear, over a choice the caller keeps. */
+export function CarControls({ refs, facts, value, onChange }: { refs: NonNullable<Refs>; facts: Array<CarFacts | undefined> | null; value: CarChoice; onChange: (c: CarChoice) => void }) {
   const chosen = carChosen(value);
-  const cars = new Set((facts ?? []).map((f) => f?.id).filter(Boolean)).size;
+  const cars = new Set((facts ?? []).flatMap((f) => carsOf(f).map((x) => x.id))).size;
   // a list the filter left empty still offers the way back
   if (refs.length ? !cars || (!chosen && (refs.length < CAR_FILTER_ROWS || cars < 2)) : !chosen) return null;
   const keeps = keepsOf(facts, value);
@@ -90,7 +91,7 @@ function PathBar({ refs, path, open }: { refs: NonNullable<Refs>; path: string; 
     q.delete('page');
     open(withQuery(base, q));
   };
-  return <Controls refs={refs} facts={facts} value={readCarChoice((n) => q.get(n))} onChange={go} />;
+  return <CarControls refs={refs} facts={facts} value={readCarChoice((n) => q.get(n))} onChange={go} />;
 }
 
 // ---------------------------------------------------------------- the app's own lists
@@ -101,7 +102,7 @@ export function useCarList<T extends object>(rows: readonly T[]): { bar: ReactNo
   const [value, setValue] = useState(NO_CAR_CHOICE);
   const keeps = useCallback((i: number) => keepsOf(facts, value)(i), [facts, value]);
   const shown = useMemo(() => rows.filter((_, i) => keeps(i)), [rows, keeps]);
-  return { bar: refs ? <Controls refs={refs} facts={facts} value={value} onChange={setValue} /> : null, rows: shown, chosen: carChosen(value), clear: () => setValue(NO_CAR_CHOICE) };
+  return { bar: refs ? <CarControls refs={refs} facts={facts} value={value} onChange={setValue} /> : null, rows: shown, chosen: carChosen(value), clear: () => setValue(NO_CAR_CHOICE) };
 }
 export function CarList<T extends object>({ rows, children }: { rows: readonly T[]; children: (r: T, i: number) => ReactNode }) {
   const list = useCarList(rows);

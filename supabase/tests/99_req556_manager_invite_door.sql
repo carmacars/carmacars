@@ -322,6 +322,19 @@ select test.eq('6674: the request rule alert goes to the Admins only (staff_book
 insert into notifications (user_id, code, title, dedupe_key) select test.id('tl6674_s1'), 'staff_lead_new', 'tl6674 lead', 'tl6674:a' union all select test.id('tl6674_s2'), 'staff_lead_new', 'tl6674 lead', 'tl6674:b';
 select test.eq('6674: the Not opened alert names the group, not its people', app.escalation_group_label('staff_lead_new', null::bigint, 'tl6674 lead', now()), 'All Sales');
 select test.ok('6674: the escalation code lists no names', position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0 and position('did not open it in' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0);
+-- 7634 (REQ-1356): the lead list says which car each lead is about, and reads and assigns only the leads the car filter keeps
+insert into leads (kind, name, phone, message, source, source_url, status, payload)
+select 'contact', 'Lc7634 ' || k, '+1416555064' || k, case k when 2 then 'A Honda CR-V please' end, 'web', case k when 3 then 'https://carmacars.ca/cars/' || (select slug from vehicle_listings where slug is not null order by slug limit 1) end, 'new',
+       case k when 1 then (select jsonb_build_object('booking_id', b.id) from bookings b where b.vehicle_id is not null order by b.id limit 1) else '{}'::jsonb end
+  from generate_series(1, 3) k;
+create temp table lc7634 as select c.* from jsonb_to_recordset(app.sales_leads(test.id('rq6150_admin'), '{"q":"lc7634","cars":true,"limit":1}'::jsonb) -> 'cars') c(id uuid, car uuid, text text);
+select test.ok('lead cars: every lead of the list, not only the page, with its booking''s car, its link''s car or its words',
+  (select count(*) = 3 and count(*) filter (where car = (select b.vehicle_id from bookings b where b.vehicle_id is not null order by b.id limit 1)) >= 1
+      and count(*) filter (where car = (select vehicle_id from vehicle_listings where slug is not null order by slug limit 1)) >= 1 and count(*) filter (where car is null and text like '%Honda CR-V%') = 1 from lc7634));
+select test.ok('lead ids: the list and the bulk assign keep to the chosen leads',
+  (select app.sales_leads(test.id('rq6150_admin'), jsonb_build_object('q', 'lc7634', 'ids', jsonb_build_array(id))) ->> 'count' = '1'
+      and (select array_agg(x) from app.lead_bulk_targets(jsonb_build_object('filter', jsonb_build_object('q', 'lc7634', 'ids', jsonb_build_array(id)))) x) = array[id] from lc7634 where car is null));
+select test.ok('lead cars: the browser roles cannot call it', not has_function_privilege('authenticated', 'app.lead_cars(uuid[])', 'execute') and not has_function_privilege('anon', 'app.lead_cars(uuid[])', 'execute'));
 select test.ok('6674: a group lead alert already says "Sent to All Sales", so the Not opened alert never adds a name to it', position($$'Not opened. %2$s'$$ in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) > 0);
 -- 6658 (REQ-1078): the car index for the staff car pickers: staff only, each car with its owner, partner and fleet number
 select test.mk_owner('ci6658_owner');

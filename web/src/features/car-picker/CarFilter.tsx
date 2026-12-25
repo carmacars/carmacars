@@ -2,7 +2,7 @@
 import { Suspense, useCallback, useMemo } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCarFacts } from './facts';
-import { CAR_FILTER_ROWS, CAR_PARAMS, carChosen, carFacets, carPasses, NO_CAR_CHOICE, readCarChoice, withCarChoice, type CarChoice, type CarFacts } from './model';
+import { CAR_FILTER_ROWS, CAR_PARAMS, carChosen, carFacets, carPasses, carsOf, NO_CAR_CHOICE, readCarChoice, withCarChoice, type CarChoice, type CarFacts } from './model';
 
 // REQ-1356: the one car filter of every staff list: whose car, make, model and class. Table and SortedList draw it by
 // themselves above any list whose rows show a car; a client list uses useCarFilter. Admin and staff pages only: who owns a
@@ -43,7 +43,7 @@ function CarFilterControls({ refs, local }: { refs: ReadonlyArray<string | null>
   const router = useRouter();
   const sp = useSearchParams();
   const chosen = carChosen(value);
-  const cars = new Set((facts ?? []).map((f) => f?.id).filter(Boolean)).size;
+  const cars = new Set((facts ?? []).flatMap((f) => carsOf(f).map((x) => x.id))).size;
   // a list the filter left empty (read from the database for the chosen cars) still offers the way back
   if (refs.length ? !cars || (!chosen && (refs.length < CAR_FILTER_ROWS || cars < 2)) : !chosen) return null;
   const go = (c: CarChoice) => {

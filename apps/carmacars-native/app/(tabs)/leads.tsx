@@ -10,14 +10,16 @@ import { LeadHeatLine } from '@/ui/clients/leads/LeadHeat';
 import type { HeatReason } from '@/ui/clients/leads/model';
 import { useLiveReload } from '@/ui/clients/sframe/Live';
 import { PULL_LISTS } from '../../../../web/src/features/pull-refresh/lists.ts';
+import { CarControls, useCarFacts } from '@/ui/clients/common/car-filter';
+import { CAR_PARAMS, NO_CAR_CHOICE, type CarChoice } from '@/shared';
 import { SortPick, useListSort } from '@/ui/sorted-list';
 import { LEAD_SORTS } from '../../../../web/src/features/sales-leads/model.ts';
 
 // Leads for Sales: the pool and my own, claimed with one tap (the database holds the claim rules and the cap). Phone
 // numbers are masked exactly as on the site; calling and texting go through the platform from the lead's screen.
-export interface LeadRow { id: string; type: 'renter' | 'owner' | 'partner'; source: string; name: string | null; phone: string | null; email: string | null; excerpt: string; vehicle: string | null; created_at: string;
+export interface LeadRow { id: string; type: 'renter' | 'owner' | 'partner'; source: string; name: string | null; phone: string | null; email: string | null; excerpt: string; vehicle: string | null; fits?: string | null; created_at: string;
   status: string; outcome: string | null; claim: { name: string; until: string; mine: boolean } | null; hold?: { name: string; locked: boolean } | null; hot: boolean; live?: boolean; reasons?: HeatReason[]; new: boolean }
-interface Leads { leads: { rows: LeadRow[]; count: number; mine_active: number; max_active: number; next_claim_at?: string | null }; dashboard: { today: { claimed: number; won: number }; open_pool: number } | null; /** the live updates' topic of the leads */ live?: string | null }
+interface Leads { leads: { rows: LeadRow[]; count: number; car_refs?: string[]; mine_active: number; max_active: number; next_claim_at?: string | null }; dashboard: { today: { claimed: number; won: number }; open_pool: number } | null; /** the live updates' topic of the leads */ live?: string | null }
 const VIEWS: Array<[string, string, Record<string, string>]> = [['open', 'Open', {}], ['mine', 'Mine', { mine: '1' }], ['new', 'New', { status: 'new' }], ['unclaimed', 'Not claimed', { status: 'unclaimed' }]];
 
 export default function LeadsTab() {
@@ -26,8 +28,11 @@ export default function LeadsTab() {
   const [view, setView] = useState('open');
   const q = VIEWS.find(([k]) => k === view)![2];
   const [sort, setSort] = useListSort('leads', LEAD_SORTS);
-  const list = useLoad<Leads>(`sales.leads:${view}:${sort}`, () => api.call('sales.leads', { query: { ...q, sort } }) as Promise<{ ok: true; data: Leads } | { ok: false; code: string; message: string }>);
+  const [car, setCar] = useState(NO_CAR_CHOICE);
+  const list = useLoad<Leads>(`sales.leads:${view}:${sort}:${Object.values(car).join('|')}`, () => api.call('sales.leads', { query: { ...q, sort, ...Object.fromEntries(Object.entries(CAR_PARAMS).map(([k, name]) => [name, car[k as keyof CarChoice] || undefined])) } }) as Promise<{ ok: true; data: Leads } | { ok: false; code: string; message: string }>);
   useLiveReload(list.data?.live ? [list.data.live] : [], list.reload);
+  const refs = list.data?.leads.car_refs ?? null;
+  const facts = useCarFacts(refs);
   const { busy, error, act } = useAct();
   const claim = async (id: string) => { const r = await act(id, () => api.call('sales.leadAct', { body: { action: 'lead_claim', p: { lead: id } } })); if (r.ok) list.reload(); };
   if (list.loading) return <Busy label="Loading leads" />;
@@ -40,10 +45,11 @@ export default function LeadsTab() {
     <PullActions onRefresh={list.reload} refreshing={list.refreshing} actions={tray} testID="leads">
       <Wrap style={{ marginBottom: space.md }}>{VIEWS.map(([k, label]) => <Chip key={k} label={label} on={view === k} onPress={() => setView(k)} />)}</Wrap>
       <SortPick value={sort} options={LEAD_SORTS} onChange={setSort} />
+      {refs ? <CarControls refs={refs} facts={facts} value={car} onChange={setCar} /> : null}
       <Small style={{ marginBottom: space.md }}>You hold {d.mine_active} of {d.max_active} leads{list.data.dashboard ? ` · ${list.data.dashboard.open_pool} in the pool · ${list.data.dashboard.today.won} won today` : ''}</Small>
       {error ? <Notice tone="bad">{error}</Notice> : null}
       {!d.rows.length ? <Empty title="No leads here" body="New leads arrive as alerts when Leads alerts are on in Profile." /> : null}
-      {d.rows.map((l) => (
+      {/* cars: the server read only the leads the car filter keeps */ d.rows.map((l) => (
         <Card key={l.id} onPress={() => router.push(`/sales/lead/${l.id}` as never)} label={`Lead ${l.name ?? 'without a name'}`} testID={`lead-${l.id}`}>
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>
@@ -53,7 +59,7 @@ export default function LeadsTab() {
             {l.new ? <Badge label="New" /> : null}
           </Row>
           <LeadHeatLine hot={l.hot} live={l.live ?? false} reasons={l.reasons ?? []} />
-          {l.vehicle ? <Text style={[type.body, { marginTop: space.xs }]}>{l.vehicle}</Text> : null}
+          {l.vehicle ? <Text style={[type.body, { marginTop: space.xs }]}>{l.vehicle}{l.fits ? ` (fits: ${l.fits})` : ''}</Text> : null}
           {l.excerpt ? <Small style={{ marginTop: space.xs }}>{l.excerpt}</Small> : null}
           {l.claim ? <Small style={{ marginTop: space.sm }}>{l.claim.mine ? 'Yours' : `Claimed by ${l.claim.name}`}</Small>
             : l.hold?.locked ? <Small style={{ marginTop: space.sm }}>{l.hold.name} is handling a call</Small>

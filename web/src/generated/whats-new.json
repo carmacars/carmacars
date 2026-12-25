@@ -1281,15 +1281,18 @@
      "The next payout says if it waits on you, is late on our side, or goes on a date",
      "A request to book your own car shows in your bookings while you wait for us",
      "Rental history, statements, documents and rewards open newest first. Sort remembers your choice.",
-     "Documents > Send to sign: upload your own PDF and send it to the people who sign. You both get the signed copy."
+     "Documents > Send to sign: upload your own PDF and send it to the people who sign. You both get the signed copy.",
+     "Earnings by car: every booking of the month for each of your cars, with CSV and PDF"
     ],
     "staff": [
      "Customer service: an owner's own booking is confirmed when they sign. You get a To do only when it could not be.",
      "Customer service: an owner's own booking whose car is not back yet waits, with a To do that says which booking holds the car. Record that return and it confirms by itself.",
+     "In the app, your notification choices save again, and picking the car or category of an expense opens a list you can search.",
      "Shifts in the app: swipe through the week, one day at a time.",
      "Filters on Payments and reports work in the app.",
      "In the app, tap a day on My shifts to go straight to that day.",
      "If an old app version left a black CarmaCars box on your Lock Screen, open the app once and it goes away.",
+     "Update the app to 1.0.36 to see your next check-in or check-out on the Lock Screen. Older versions no longer show it there.",
      "The phone widget now shows today's check-ins and check-outs with times, or your leads if you work in Sales.",
      "Finance: a toll that could not be billed opens a To do with the reason.",
      "A temporary licence paper can be approved at the handover. Ask for the photo card with it.",
@@ -1324,6 +1327,7 @@
      "Leads and Calendar no longer break when they open, wherever you work",
      "Calendar days are Toronto days in every time zone",
      "Finance: a new urgent To do, \"the client cannot pay by card\", names the invoice and the chauffeur booking. Contact the client and offer e-Transfer.",
+     "Sales: Web presence has tabs now. The partners to ask for a link are under Links.",
      "Lists open newest first. Change Sort and the list opens that way for you next time, on your phone and your computer.",
      "Leads open newest first. Sort also offers Hottest first and Oldest first.",
      "Requests, tolls and deposit reviews still show the longest waiting first.",
@@ -1333,16 +1337,36 @@
      "Reports from field jobs go straight to Fleet, Finance or customer service",
      "Me > Send to sign: upload a PDF, check the boxes and send it by email to the people who sign.",
      "Meetings and Townhall are now one item in the menu.",
+     "The copy of an email or a text shows \"(private link)\" where the customer got their own link. To give them the link again, send it again.",
      "Fleet and customer service: Cars, Registrations takes many registrations at once, and the cars list links to it. The same file is never filed twice.",
      "Every list with cars filters by whose car it is (ours or a partner such as 01 Motors), make, model and class",
      "Press Clear cars to see the whole list again",
-     "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear."
+     "Fleet and Finance: list the parts a claimed car needs, add the prices you find and choose the best. Open Our claims, then Parts to find.",
+     "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear.",
+     "Finance: Money has Car earnings, the same view and downloads",
+     "You get one alert when a request turns into an instant booking",
+     "Alerts stay on when the browser drops them"
+    ],
+    "renters": [
+     "Our guides now say clearly that you can pay with a debit card: the deposit is higher and a fee is added, both shown before you pay.",
+     "The phone widget now shows your car, when it is due and a countdown.",
+     "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
+     "Your deposit hold goes on your saved card in one tap. No need to type it again.",
+     "A card page works whenever you open it, also hours after the email came.",
+     "Past trips, documents, gift cards and rewards open newest first. Sort remembers your choice.",
+     "Your profile page lists what is missing, and a complete profile turns your open request into an instant booking when the car is still free"
     ],
     "admins": [
+     "Place, city and car pages are shorter again and lead with their own local facts.",
+     "Every page and guide gives the same answer about debit cards.",
      "Public pages keep loading while the database is updated.",
      "The black CarmaCars box on the iPhone Lock Screen goes away once you open the app. Your next check-ins and check-outs are in the widget.",
+     "App version 1.0.36 clears an old CarmaCars box from the iPhone Lock Screen as soon as you open it.",
      "The phone widget now shows what needs you, requests, cars on rent, late returns, money in and the next check-ins and check-outs. Add the large size to see the seven-day chart.",
+     "Gemini studio: the three-quarter views now come with their own angle drawing.",
+     "Gemini studio: interior views now ask for the background behind the windows to be removed (REQ-447).",
      "Every charged toll is billed to the renter: from the deposit, or by a pay link when there is none.",
+     "Nine 01 Motors cars have a new value for the Protection Plan and now offer it. You can change a value on the car page.",
      "Deposit holds on the saved card are tried again by themselves until the pickup.",
      "Data health now lists only leads nobody has answered, and each sample car request once per person",
      "Emails from government offices and marketing desks no longer show up as leads",
@@ -1367,6 +1391,8 @@
      "An insurance rental opens in tabs, with the next step at the top",
      "The insurance list marks a rental whose return has passed, and shows status and balance beside the claim",
      "You get an urgent alert when a client cannot pay an invoice link by card.",
+     "Marketing > Web presence now has every business listing, the text to paste, 20 ready posts and a monthly backlink report.",
+     "A business listing that is wrong or gone becomes a To do by itself.",
      "Lists open newest first, and Sort remembers your choice for each list.",
      "Lists of work open with what waits longest: tolls, listings to review, call flags, shift claims, partner cars and bank accounts to check.",
      "Bookings that wait for payment are no longer held at the top of the bookings list; they stand by their date.",
@@ -1383,14 +1409,17 @@
      "Undo puts an agent's change back: you see what will change first",
      "Cars, Vehicles, Registrations: drop many registrations at once. Each file shows its car, or waits for you to pick one.",
      "Claude can cancel a field job or take it off a person. It shows the job, who holds it and who is told, and waits for your yes.",
-     "The calendar, the tracking map, claims, expenses, reviews and tasks have the same car filter"
-    ],
-    "renters": [
-     "The phone widget now shows your car, when it is due and a countdown.",
-     "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
-     "Your deposit hold goes on your saved card in one tap. No need to type it again.",
-     "A card page works whenever you open it, also hours after the email came.",
-     "Past trips, documents, gift cards and rewards open newest first. Sort remembers your choice."
+     "The calendar, the tracking map, claims, expenses, reviews and tasks have the same car filter",
+     "Settings > API access: Everything gives a new key every scope.",
+     "Settings > API access: Allow payouts lets one key issue payouts, up to a daily limit you set in Settings > Program.",
+     "Every claim now has a parts list: search for each part, compare quotes, choose one. Open Our claims, then Parts to find.",
+     "Our claims opens again when it holds a claim.",
+     "The investor deck, Live sheets and their downloads describe both investment options the way the agreement does.",
+     "The monthly investor video describes only features that are switched on today.",
+     "Money, Company has Car earnings: every dollar each car made and cost in a month, with CSV and PDF",
+     "An open request turns into an instant booking by itself once the renter's profile and ID are complete",
+     "A deposit release cannot be asked for while a toll or ticket is still open",
+     "Alerts stay on when the browser drops them"
     ],
     "partners": [
      "Forms keep what you typed and show which field to fix",
@@ -1402,7 +1431,22 @@
      "Your name and amounts fit on a phone",
      "Statements say when a return is still to be paid",
      "Updates opens on the newest releases, with a button for the rest",
-     "Statements and files open newest first. Sort remembers your choice."
+     "Statements and files open newest first. Sort remembers your choice.",
+     "The two investment options now say when returns start, the smallest amount, and that the profit share is not open yet."
+    ]
+   }
+  },
+  "u20261225": {
+   "date": "2026-12-25",
+   "seq": 0,
+   "summary": "What went live on December 25, 2026.",
+   "sections": {
+    "staff": [
+     "Leads filter by whose car, make, model and class, and each card says whose cars fit",
+     "Leads with no car we know are under Make, Car not recognized"
+    ],
+    "admins": [
+     "Assign in bulk, Everything the filter matches, follows the car filter"
     ]
    }
   }

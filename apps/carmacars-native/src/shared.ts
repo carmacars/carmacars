@@ -48,7 +48,8 @@ export { contactLeaks, hasContact } from '../../../web/src/features/contact-guar
 
 
 // the staff car search and the car filter (REQ-1078, REQ-1356)   web/src/features/car-picker/model.ts
-export { CAR_FILTER_ROWS, CAR_PARAMS, carChosen, carFacets, carPasses, carRefs, filterCars, NO_CAR_CHOICE, readCarChoice, withCarChoice, type CarChoice, type CarFacts } from '../../../web/src/features/car-picker/model.ts';
+export { CAR_FILTER_ROWS, CAR_PARAMS, carChosen, carFacets, carPasses, carRefs, carsOf, filterCars, NO_CAR_CHOICE, readCarChoice, withCarChoice, type CarChoice, type CarFacts } from '../../../web/src/features/car-picker/model.ts';
+export { isWords, wordFacts, wordsRef } from '../../../web/src/features/car-picker/typed.ts';
 // REQ-1123: the widgets' card and the trip's Live Activity
 export { liveProps } from '../../../web/src/features/glance/model.ts';
 export type { GlanceBoard, GlanceCard, GlanceNext, GlanceStat, GlanceTrip, GlanceView, GlanceWork, LiveKind } from '../../../web/src/features/glance/model.ts';
