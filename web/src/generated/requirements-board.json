@@ -12718,5 +12718,15 @@
   "done_when": "on the live site email_staff previews a message to a staff member with the address of their record.",
   "reason": "migrations/7676_req1379_email_staff.sql (app.staff_admin_message); web/src/features/api-access/tools.ts (email_staff); emails/src/emails/staff_admin_message.mjs",
   "test": "supabase/tests/99_r34o_book_now_connector.sql (7676 block); web/src/features/api-access/tools.test.ts"
+ },
+ {
+  "id": "REQ-1384",
+  "title": "Deposit releases check themselves for damage, money and time (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 03:23 UTC (Abbas)",
+  "done_when": "on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.",
+  "reason": "migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; waiting for its deploy",
+  "test": "supabase/tests/99_r35r_deposit_review.sql (section 9b)"
  }
 ]

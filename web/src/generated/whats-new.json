@@ -1577,6 +1577,9 @@
      "When a card payment is still being checked, the add-ons, gift card and pay link pages say so instead of showing a card form that does not open.",
      "A gift card you started to buy earlier can be paid for when you come back to it.",
      "A pay link that stopped working after a refused card gives a new card form.",
+     "The site opens in older Android browsers again.",
+     "The site no longer refreshes itself while you are looking at it.",
+     "The cars on the home, fleet and delivery pages change without a flash and never cover the words.",
      "A wrong or old link shows the page not found at once, with links to the cars, never a white page."
     ],
     "admins": [
@@ -1624,6 +1627,7 @@
      "Check-in and check-out dates are written in words, and the page uses the full width of a tablet.",
      "Changing a fee after a paid extension no longer charges the extra days twice.",
      "Changing one fee on a booking no longer changes the Protection Plan's price.",
+     "After an update, your page stays put and a bar offers Refresh when you are ready.",
      "Leads filter by whose car, make, model and class, and each card says whose cars fit",
      "Leads with no car we know are under Make, Car not recognized",
      "Bookings > Going out today: every car leaving today, late and unfinished ones first",
@@ -1632,6 +1636,8 @@
      "Owner leads can now come from a partner site. The lead's message names the site and the car.",
      "A pickup or return missing its photos or readings: you get one reminder a day until it is done. Open it and add them.",
      "Fleet: after two days, what is left comes to you in one alert a day.",
+     "A text or call that mentions damage now holds the deposit until Fleet checks it: open Deposit reviews.",
+     "Returned cars whose deposit is due back show the day on the To do.",
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
     ],
     "owners": [

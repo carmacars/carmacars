@@ -15433,3 +15433,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r34o_book_now_connector.sql (7676 block); web/src/features/api-access/tools.test.ts
 - Done when: on the live site email_staff previews a message to a staff member with the address of their record.
 - Live check: sql select app.api_action('email_staff') ->> 'name' = 'staff_message'
+
+### REQ-1384 Deposit releases check themselves for damage, money and time (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 03:23 UTC (Abbas)
+- Owner: "Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself."
+- Found: a $500 release was prepared on a booking whose damage was only in texts and a call; two others asked for card holds that had lapsed; about 21 returned cars waited for Fleet's check with nobody reminded.
+- Rule: a release waits while a message of the renter or our staff since the pickup mentions damage. Fleet or an Admin sees the exact words and clears them with a reason, or opens an incident.
+- Rule: Fleet, not an Admin, is reminded of an unsigned deposit review before the deposit is due back, and every day once it is late.
+- Rule: a prepared release comes off the list when no money is held, less is left than it asks, or damage came up. This never releases, charges or messages anyone.
+- Proof: supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; waiting for its deploy
+- Test: supabase/tests/99_r35r_deposit_review.sql (section 9b)
+- Done when: on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.
