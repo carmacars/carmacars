@@ -162,6 +162,17 @@ select test.throws('My pay opens nothing else: a field read is refused', format(
 update staff_reimbursements set status = 'declined', decline_reason = 'prx test: nothing owed' where staff_id = test.id('prx_gone');
 select test.eq('once nothing is owed My pay closes by itself', app.my_roles(test.id('prx_gone')) ->> 'payee_only', 'false');
 select test.throws('and its door call is refused', format($$select app.door(%L, 'aal1', 'ops_read', 'payee_summary')$$, test.id('prx_gone')), 'Nothing is owed');
+-- REQ-1283 (7572): once paid, My pay stays open for the statements for a year, and pay details can no longer be changed
+insert into field_pay_runs (period_start, period_end, status) values (date '2019-03-01', date '2019-03-31', 'draft');
+insert into field_pay_lines (run_id, staff_id, currency, rate_cents, commission_cents, gross_cents, status, method, paid_on)
+select id, test.id('prx_gone'), 'CAD', 2000, 5000, 5000, 'paid', 'bank_transfer', app.today() - 10 from field_pay_runs where period_start = date '2019-03-01';
+select test.eq('a person who left and was paid keeps My pay for the statements', format('%s|%s|%s', app.my_roles(test.id('prx_gone')) ->> 'payee_only',
+  app.my_roles(test.id('prx_gone')) ->> 'payee_owed', jsonb_array_length(app.door(test.id('prx_gone'), 'aal1', 'ops_read', 'payee_summary') -> 'statements')), 'true|false|1');
+select test.throws('but cannot change pay details, nothing being owed', format($$select app.door(%L, 'aal1', 'ops_do', 'payee_pay_details_save', '{}')$$, test.id('prx_gone')), 'Nothing is owed');
+update field_pay_lines set paid_on = (app.today() - interval '13 months')::date where staff_id = test.id('prx_gone');
+select test.eq('a year after the last payment it closes', app.my_roles(test.id('prx_gone')) ->> 'payee_only', 'false');
+delete from field_pay_lines where staff_id = test.id('prx_gone');
+delete from field_pay_runs where period_start = date '2019-03-01';
 
 -- ================================================================ 7. REQ-1130 and REQ-1114 (6685): no salary without a signed agreement and clocked time;
 -- someone who left is never held by the academy; a VA with the Field function is paid their field hours

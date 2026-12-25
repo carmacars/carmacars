@@ -31,6 +31,8 @@ test('links: pages the app has open as screens', () => {
 });
 test('links: every other portal page is the page itself as a native screen, with its query (REQ-844)', () => {
   assert.deepEqual(targetFor('https://carmacars.ca/admin/bookings?status=on_rent'), { kind: 'screen', href: '/s?path=%2Fadmin%2Fbookings%3Fstatus%3Don_rent' });
+  // REQ-1328: the "On the phone with" alert keeps the company it opens
+  assert.deepEqual(targetFor('/staff/insurance-replacements?insurer_call=1a.2b'), { kind: 'screen', href: '/s?path=%2Fstaff%2Finsurance-replacements%3Finsurer_call%3D1a.2b' });
   assert.deepEqual(targetFor('/staff/tolls#x'), { kind: 'screen', href: '/s?path=%2Fstaff%2Ftolls' });
   assert.deepEqual(targetFor('/staffing'), { kind: 'web', path: '/staffing' });
   assert.deepEqual(targetFor('/pay/abc123'), { kind: 'web', path: '/pay/abc123' });
