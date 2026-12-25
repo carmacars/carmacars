@@ -26,6 +26,6 @@ declare
   d text := pg_get_functiondef('app.api_call_pre1156(text, text, jsonb, text)'::regprocedure);
   v_old constant text := 'v_out := app.door(k.user_id, ''aal2'', ''admin_read'', ''settings'', ''{}''::jsonb);';
 begin
-  if position(v_old in d) = 0 then raise exception '7660: the text to change was not found'; end if;
+  if position(v_old in d) = 0 then raise exception '7662: the text to change was not found'; end if;
   execute replace(d, v_old, 'v_out := app.settings_without_values(app.door(k.user_id, ''aal2'', ''admin_read'', ''settings'', ''{}''::jsonb));');
 end $$;
