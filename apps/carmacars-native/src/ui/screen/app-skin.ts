@@ -89,6 +89,7 @@ export const appSkin = (w: number): CssRule[] => [
   // a guide's pins and frames sit on the picture; its step strip reads down, the number over the step
   [['.gd-pin'], { position: 'absolute', borderRadius: 999 }, {}], [['.gd-hl'], { position: 'absolute' }, {}],
   [['.gd-flow', 'li'], { $cols: 1, $tracks: null, rowGap: 2 }, {}], [['.gd-flow', 'em'], {}, { fontStyle: 'normal', color: GREY }],
+  [['.app-title', '.small'], {}, { fontFamily: 'inter-400' }], [['.app-title', 'small'], {}, { fontFamily: 'inter-400' }],
   [['.adm-pill'], { alignSelf: 'flex-start' }, {}], [['.app-value', '.adm-pill'], { alignSelf: 'flex-end' }, {}],
   [['.bk-row__no'], {}, { textDecorationLine: 'none' }],
   [['.ow-meta'], { alignItems: 'center', marginBottom: 8 }, {}],

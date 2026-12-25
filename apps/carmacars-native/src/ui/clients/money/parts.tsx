@@ -4,6 +4,7 @@ import { Modal } from '@/ui/modal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
+import { useAnchor } from '@/ui/screen/anchors';
 import { Appear, Button, Notice } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { Icon } from '@/ui/icons';
@@ -49,9 +50,9 @@ export const Msg = ({ msg }: { msg: MsgState }) => (msg ? <Appear><Notice tone={
 export const slot = (x: unknown): ReactNode => (isValidElement(x) || typeof x === 'string' ? (x as ReactNode) : null);
 
 /** pt-card adm-card with its head: the title and what sits beside it. */
-export function Panel({ title, aside, children, testID }: { title: string; aside?: ReactNode; children?: ReactNode; testID?: string }) {
+export function Panel({ id = '', title, aside, children, testID }: { /** a #id link of the page comes here */ id?: string; title: string; aside?: ReactNode; children?: ReactNode; testID?: string }) {
   return (
-    <View style={st.card} testID={testID}>
+    <View ref={useAnchor(id)} collapsable={false} style={st.card} testID={testID}>
       <View style={st.head}>
         <Text accessibilityRole="header" style={[type.h3, { flexShrink: 1 }]}>{title}</Text>
         {typeof aside === 'string' ? <Text style={[type.small, { flexShrink: 1, textAlign: 'right' }]}>{aside}</Text> : aside}
@@ -212,7 +213,7 @@ export const st = StyleSheet.create({
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center' },
   dotIn: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.red },
   select: { minHeight: TOUCH + 2, borderRadius: radius.sm, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  option: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, borderRadius: radius.sm, gap: space.sm },
+  option: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, borderRadius: radius.sm, gap: space.sm },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: TOUCH, paddingVertical: space.xs, marginBottom: space.sm },
   sheetHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   close: { minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' },

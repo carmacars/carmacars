@@ -371,7 +371,7 @@ function BlockInner({ n, m, inRow, mid, even, cell }: { mid?: boolean; n: SNode;
   if (tick) return <Tick input={tick} label={textOf(n.kids).trim()} />;
   if (isButton(n)) return <HostButton n={n} m={m} inRow={inRow} mid={mid} even={even} />;
   if (c.includes('adm-b')) return <Badge label={textOf(n.kids)} tone={c.includes('adm-b--red') ? 'red' : c.includes('adm-b--light') || c.includes('adm-b--grey') || c.includes('adm-b--wait') ? 'muted' : 'dark'} mid={mid} />;
-  if (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('lf__chips') || c.includes('pt-tabs') || c.includes('ui-tabs')) return <Chips n={n} />;
+  if (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('lf__chips') || c.includes('pt-tabs') || c.includes('ui-tabs') || c.includes('vs-tabs--top')) return <Chips n={n} />;
   if (tag === 'table') return <TableCards n={n} />;
   if (c.includes('pu-ring')) return <Ring n={n} />;
   // a list or term list the site lays out itself (a grid, a row, no bullets) is drawn as those boxes, as on the site
@@ -759,6 +759,8 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
   const scope = useScope();
   const inCard = useMemo(() => ({ ...scope, tight: true }), [scope]);
   // a value at the right of its line (app-skin: a pill there stands right too)
+  // (the small line under the name reads as a line of text, not as part of the bold name)
+  const inTitle = useMemo(() => ({ ...inCard, chain: [...scope.chain, { tag: 'td', cls: ['app-title'] }] }), [inCard, scope]);
   const inValue = useMemo(() => ({ ...inCard, chain: [...scope.chain, { tag: 'td', cls: ['app-value'] }] }), [inCard, scope]);
   // what is drawn of a cell: not the parts the app leaves out
   const seen = (ns: SNode[]): SNode[] => ns.filter((k) => k.t === 'text' || !(hidden(k) || (k.t === 'el' && look(k, scope.chain).hide))).map((k) => (k.t === 'el' ? { ...k, kids: seen(k.kids) } : k));
@@ -786,7 +788,7 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
         const kids = cell.t === 'el' ? cell.kids : [];
         if (cell === at?.cell) return (
           <View key={j} style={s.rowHead}>
-            <View style={{ flex: 1, minWidth: 0 }}>{href && title ? <><Text style={s.rowTitle}>{keep(title)}</Text>{under ? <Text style={type.small}>{keep(under)}</Text> : null}</> : <Nodes nodes={kids} text={s.rowTitle} />}</View>
+            <View style={{ flex: 1, minWidth: 0 }}>{href && title ? <><Text style={s.rowTitle}>{keep(title)}</Text>{under ? <Text style={type.small}>{keep(under)}</Text> : null}</> : <ScopeCtx.Provider value={inTitle}><Nodes nodes={kids} text={s.rowTitle} /></ScopeCtx.Provider>}</View>
             {href ? <KitIcon name="next" size={18} tint="#C4C4C7" /> : null}
           </View>);
         const label = head[j] ?? '';

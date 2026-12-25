@@ -4,6 +4,8 @@ import { Card } from '@/features/admin/ui';
 import { door } from '@/server/door';
 import { when } from '@/features/agreement/model';
 import { addDays, shortDate, torontoParts, torontoToday } from '@/lib/dates';
+import { PhoneWork } from '@/features/phone/Work';
+import { bookingPics } from '@/server/car-pics';
 import { fmtDuration } from './late';
 import { ReturnedButton } from './ReturnedButton';
 import { dueCounts, groupDue, showOf, type DueRow } from './due';
@@ -18,6 +20,13 @@ export async function HandoversDue({ userId, aal, base, show }: { userId: string
   const today = torontoToday();
   const groups = groupDue(rows, kind, (iso) => torontoParts(iso).date, today, addDays(today, 1));
   const n = dueCounts(rows);
+  const pics = await bookingPics(rows.map((r) => r.booking_number));
+  const at = (r: DueRow) => `${base}/bookings/${encodeURIComponent(r.booking_number)}`;
+  const named = (g: string) => (g === 'Late' || g === 'Today' || g === 'Tomorrow' ? g : shortDate(g));
+  const acts = (r: DueRow) => <>
+    <Act ops action="handover_open" payload={{ booking: r.booking_number, kind: r.kind }} label={r.kind === 'pickup' ? 'Check in' : 'Check out'} variant="primary"
+      go={`${at(r)}/handover/{job}`} testId={`due-open-${r.kind}-${r.booking_number}`} />
+    {r.kind === 'return' && <ReturnedButton booking={r.booking_number} number={r.booking_number} variant="ghost" refresh={[`${base}/handovers`]} testId={`due-returned-${r.booking_number}`} />}</>;
   const chips: Array<[typeof kind, string, number]> = [['all', 'All', n.all], ['pickup', 'Check-ins', n.pickup], ['return', 'Check-outs', n.return]];
   return (
     <div className="stack" data-testid="handovers-due">
@@ -27,20 +36,18 @@ export async function HandoversDue({ userId, aal, base, show }: { userId: string
         <Link prefetch={false} className="btn btn--sm btn--ghost" href={`${base}/old-photos?mode=bulk`} data-testid="due-bulk">Upload many photos</Link>
       </nav>
       {groups.length ? groups.map(([g, list]) => (
-        <Card key={g} title={`${g === 'Late' || g === 'Today' || g === 'Tomorrow' ? g : shortDate(g)} (${list.length})`} tone={g === 'Late' ? 'warn' : undefined} testId={`due-group-${g}`}>
-          <ul className="adm-list">{list.map((r) => {
-            const b = `${base}/bookings/${encodeURIComponent(r.booking_number)}`;
-            return (
+        <PhoneWork key={g} title={named(g)} count={list.length} testId={`due-group-${g}`} rows={list.map((r) => ({ id: `${r.kind}-${r.booking_number}`, href: at(r), title: r.vehicle ?? r.booking_number,
+          sub: [r.renter, r.booking_number].filter(Boolean).join(' \u00b7 '), note: when(r.at), pic: pics[r.booking_number] ?? null, act: acts(r), testId: `due-${r.kind}-${r.booking_number}`,
+          pills: [{ label: r.kind === 'pickup' ? 'Check-in' : 'Check-out' }, ...(r.late ? [{ label: `${r.kind === 'pickup' ? 'Late by' : 'Overdue by'} ${fmtDuration(r.minutes_late)}`, tone: 'red' as const }] : [])] }))}>
+        <Card title={`${named(g)} (${list.length})`} tone={g === 'Late' ? 'warn' : undefined} testId={`due-group-${g}`}>
+          <ul className="adm-list">{list.map((r) => (
               <li key={`${r.kind}-${r.booking_number}`} data-testid={`due-${r.kind}-${r.booking_number}`}>
-                <span>{when(r.at)} <Link prefetch={false} className="link" href={b}>{r.booking_number}</Link> {r.renter ?? ''}</span>
+                <span>{when(r.at)} <Link prefetch={false} className="link" href={at(r)}>{r.booking_number}</Link> {r.renter ?? ''}</span>
                 <span className={r.late ? 'small adm-late' : 'small'}>{r.kind === 'pickup' ? (r.late ? `check-in, late by ${fmtDuration(r.minutes_late)}` : 'check-in') : (r.late ? `check-out, overdue by ${fmtDuration(r.minutes_late)}` : 'check-out')}</span>
                 <span className="adm-sub">{r.vehicle}{r.plate ? ` · ${r.plate}` : ''}</span>
-                <Act ops action="handover_open" payload={{ booking: r.booking_number, kind: r.kind }} label={r.kind === 'pickup' ? 'Check in' : 'Check out'} variant="primary"
-                  go={`${b}/handover/{job}`} testId={`due-open-${r.kind}-${r.booking_number}`} />
-                {r.kind === 'return' && <ReturnedButton booking={r.booking_number} number={r.booking_number} variant="ghost" refresh={[`${base}/handovers`]} testId={`due-returned-${r.booking_number}`} />}
-              </li>);
-          })}</ul>
-        </Card>)) : <Card title="Nothing due" testId="due-empty"><p className="small muted">No check-in or check-out is late or due in the next 3 days{kind === 'all' ? '' : kind === 'pickup' ? ' (check-ins)' : ' (check-outs)'}.</p></Card>}
+                {acts(r)}
+              </li>))}</ul>
+        </Card></PhoneWork>)) : <Card title="Nothing due" testId="due-empty"><p className="small muted">No check-in or check-out is late or due in the next 3 days{kind === 'all' ? '' : kind === 'pickup' ? ' (check-ins)' : ' (check-outs)'}.</p></Card>}
     </div>
   );
 }
