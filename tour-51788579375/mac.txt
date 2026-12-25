@@ -180,3 +180,29 @@ PID    COMMAND          %CPU MEM
 1636   backboardd       0.0  66M 
 2448   WidgetRenderer_D 0.0  64M 
 2449   Family           0.0  64M 
+Fri Dec 25 13:40:32 UTC 2026
+13:40  up 35 mins, 1 user, load averages: 30.15 42.53 62.99
+Load Avg: 30.86, 42.47, 62.85 
+CPU usage: 65.36% user, 34.63% sys, 0.0% idle 
+SharedLibs: 200M resident, 36M data, 72M linkedit.
+MemRegions: 99454 total, 662M resident, 99M private, 970M shared.
+PhysMem: 7030M used (2064M wired, 2668M compressor), 119M unused.
+VM: 328T vsize, 6144M framework vsize, 17180(0) swapins, 66664(0) swapouts.
+Networks: packets: 6465884/8527M in, 322933/121M out.
+Disks: 2256732/63G read, 396045/29G written.
+
+PID    COMMAND          %CPU MEM 
+1529   SimRenderServer  0.0  228M
+1550   SimMetalHost     0.0  208M
+1614   SpringBoard      0.0  206M
+76146  MercuryPosterExt 0.0  179M
+1745   PosterBoard      0.0  116M
+1551   SimMetalHost     0.0  89M 
+1061   Runner.Worker    0.0  85M 
+1054   Runner.Listener  0.0  82M 
+470    Spotlight        0.0  76M 
+1636   backboardd       0.0  68M 
+69578  WidgetConfigurat 0.0  67M 
+2450   Spotlight        0.0  67M 
+2448   WidgetRenderer_D 0.0  64M 
+2449   Family           0.0  64M 
