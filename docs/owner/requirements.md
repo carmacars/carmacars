@@ -14881,7 +14881,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Approve them"
 - Found: approve_owner_car asks for the application's id and no lookup returned it, so the approval could not be done from the connector.
 - Rule: get_owner lists each application still to decide with its id, status, whether it waits for the owner's signature, and its cars.
-- Proof: supabase/migrations/7660_req1376_owner_applications_lookup.sql (app.api_owner_row)
+- Proof: supabase/migrations/7664_req1376_owner_applications_lookup.sql (app.api_owner_row)
 - Test: supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)
 - Done when: on the live site get_owner for an owner with a waiting application returns that application's id.
 - Live check: sql select pg_get_functiondef('app.api_owner_row(uuid)'::regprocedure) like '%waiting_on_owner%'

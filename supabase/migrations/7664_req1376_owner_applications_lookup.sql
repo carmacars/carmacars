@@ -1,4 +1,4 @@
--- 7660 (REQ-1376): get_owner names the owner's open applications. approve_owner_car needs the application's id, which only the
+-- 7664 (REQ-1376): get_owner names the owner's open applications. approve_owner_car needs the application's id, which only the
 -- page /admin/applications/<id> showed, so a car could not be approved from the connector. app.api_owner_row (get_owner, and
 -- the before and after of update_owner) gets "applications": each application still to decide, with its id, status, whether it
 -- waits for the owner's signature, and its cars. Read only; the grants stay as they are (create or replace).
