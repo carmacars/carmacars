@@ -145,6 +145,14 @@ select test.eq('9 site_errors groups after masking: one group, two people, both 
   '2|2|["staff:sales", "visitor"]|GET render /req910: boom for [email]');
 select test.throws('9 only an Admin reads the site errors', $$select app.site_errors(test.id('crawl_sales'), '{}')$$, 'Only an Admin');
 delete from client_errors where path like '/req910/%';
+-- REQ-542 (7600): a closed card window, a card the bank declined and another origin's frame are not a broken page; a card window that fails stays one
+select test.eq('9d a closed card window, a declined card and a foreign frame are foreign',
+  concat_ws('|', app.client_error_kind('card form: window closed by the renter'),
+            app.client_error_kind('card form: Drop-in error event: {"type":"dropIn","error":{"code":"issuer_declined","message":"Please try a different card"}}'),
+            app.client_error_kind('Blocked a frame with origin "https://carmacars.ca" from accessing a cross-origin frame. Protocols, domains, and ports must match.')), 'foreign|foreign|foreign');
+select test.eq('9e any other card window failure, and a frame error from our own code, stay a crash',
+  concat_ws('|', app.client_error_kind('card form: script blocked or offline'), app.client_error_kind('card form: Drop-in error event: {"error":{"code":"unauthorized"}}'),
+            app.client_error_kind('Blocked a frame with origin "https://carmacars.ca" from accessing a cross-origin frame.', 'at x (https://carmacars.ca/_next/static/chunks/a.js:1:1)')), 'crash|crash|crash');
 
 -- ================================================================ 10. REQ-285 (7080): the sitemaps Google holds, on the Search Console card
 delete from app.gsc_sitemap_log where path like '/req285-%';
@@ -312,3 +320,54 @@ select test.eq('13 ai_answers shows the visits of a bot and its good answers',
   (select x ->> 'ok' from jsonb_array_elements(test.r1188('ai_answers') #> '{result,bots_7_days}') x where x ->> 'bot' = 'Req1188Bot'), '3');
 delete from app.ai_bot_minutes where bot = 'Req1188Bot';
 delete from app.ai_answer_checks where checked_on = date '2026-12-23' and engine = 'brave';
+
+-- ================================================================ 14. REQ-1331, REQ-1332, REQ-1334 (7545, 7546): listings, posts, checks and the monthly report
+select test.eq('14 the owner''s platforms are listed, those that are not for us say so', (select count(*) || '|' || count(*) filter (where status = 'declined') from web_presence_targets
+  where name in ('CarmaCars website', 'Google Business Profile', 'Google Reviews', 'Facebook Page', 'Instagram', 'LinkedIn company page', 'YouTube channel', 'Yelp for Business', 'Trustpilot', 'Tripadvisor for owners',
+    'Better Business Bureau', 'Apple Business Connect', 'Bing Places for Business', 'Wikipedia', 'Reddit account', 'Threads', 'Angi', 'Thumbtack', 'Yellow Pages Canada', 'ChatGPT business profile')), '20|3');
+select test.eq('14 20 searches with three posts each; every article is under 330 words and every answer says who we are',
+  (select count(distinct phrase_no) || '|' || count(*) || '|' || count(*) filter (where channel = 'linkedin' and array_length(regexp_split_to_array(body, '\s+'), 1) >= 330) || '|' || count(*) filter (where channel = 'reddit' and body !~ 'work for CarmaCars')
+     from web_presence_targets where kind = 'post'), '20|60|0|0');
+insert into web_presence_targets (name, kind, steps, owner_step) values ('Req1334 page', 'directory', 'Test listing, ten letters', false);
+create function test.wp(p jsonb) returns jsonb language sql as $$ select app.web_presence_save(test.id('req1188_adm'), p || jsonb_build_object('id', (select id from web_presence_targets where name = 'Req1334 page'))) $$;
+select test.throws('14 a listing that is not live cannot be checked', $$select test.wp('{"outcome": "same"}')$$);
+select test.wp('{"outcome": "live", "live_url": "https://example.test/carma"}');
+select test.throws('14 a problem needs its reason', $$select test.wp('{"outcome": "differs"}')$$);
+select test.wp('{"outcome": "differs", "note": "The old phone number"}');
+select test.eq('14 a wrong listing is an Admin To do', (select queue || '|' || status from tasks where dedupe_key = 'web_presence_fix:' || (select id from web_presence_targets where name = 'Req1334 page')), 'admin|open');
+update web_presence_targets set checked_at = now() - interval '8 days' where name = 'Req1334 page';
+select test.ok('14 the page is due again after a week', app.presence_check_due() -> 'pages' @> '[{"url": "https://example.test/carma"}]');
+select app.presence_check_store(jsonb_build_array(jsonb_build_object('id', (select id from web_presence_targets where name = 'Req1334 page'), 'result', 'unreadable')));
+select test.eq('14 a page nobody could read keeps its last result and is not asked again the same week',
+  (select check_result || '|' || (app.presence_check_due() -> 'pages' @> '[{"url": "https://example.test/carma"}]') from web_presence_targets where name = 'Req1334 page'), 'differs|false');
+select app.presence_check_store(jsonb_build_array(jsonb_build_object('id', (select id from web_presence_targets where name = 'Req1334 page'), 'result', 'same')));
+select test.eq('14 the server''s read never overrules a person who found the details wrong', (select check_result from web_presence_targets where name = 'Req1334 page'), 'differs');
+select test.wp('{"outcome": "same"}');
+select test.eq('14 a later check that finds it right closes the To do', (select status from tasks where dedupe_key = 'web_presence_fix:' || (select id from web_presence_targets where name = 'Req1334 page')), 'done');
+-- the monthly report: a link made, one lost, a site that sent a visitor (never a search engine or us)
+update web_presence_log set created_at = '2031-02-10 15:00+00' where target_id = (select id from web_presence_targets where name = 'Req1334 page') and outcome = 'live';
+insert into web_presence_log (week_of, target_id, outcome, created_at) select '2031-02-10', id, 'gone', '2031-02-20 15:00+00' from web_presence_targets where name = 'Req1334 page';
+insert into visitor_sessions (id, visitor_id, started_at, referrer) select gen_random_uuid(), gen_random_uuid(), '2031-02-12 15:00+00', r from unnest(array['www.req1334-blog.test', 'www.google.ca', 'carmacars.ca']) r;
+insert into app.gsc_image_daily (day, clicks, impressions) values ('2031-02-11', 2, 90) on conflict (day) do nothing;
+select app.job_web_presence_month('2031-03-01 14:00+00');
+select app.job_web_presence_month('2031-03-02 14:00+00');
+select test.eq('14 the month''s report: made, lost, the sites that sent visitors, image search',
+  (select concat_ws('|', report #>> '{made,0,name}', report #>> '{lost,0}', report ->> 'sites', report ->> 'image_impressions') from web_presence_months where month = '2031-02-01'), 'Req1334 page|Req1334 page|[["req1334-blog.test", 1]]|90');
+select test.eq('14 one To do for the report', (select count(*)::int from tasks where dedupe_key = 'web_presence_month:2031-02-01'), 1);
+-- the connector
+select test.eq('14 the connector shows one search''s posts and the words to paste',
+  (select jsonb_array_length(r #> '{result,posts}') || '|' || (r #>> '{result,details,0,0}') from test.r1188('web_presence', '{"phrase": 4}') r), '3|Name');
+create temp table _wp as select jsonb_build_object('id', (select id from web_presence_targets where name = 'Req1334 page'), 'outcome', 'gone', 'note', 'Removed') a;
+select test.eq('14 a check through the connector: the preview changes nothing, the confirmed call records it',
+  (select (select check_result from web_presence_targets where name = 'Req1334 page') || '|' || (test.r1188('record_web_presence', a || jsonb_build_object('confirm', true, 'preview_id', test.r1188('record_web_presence', a) #>> '{result,preview_id}')) ->> 'ok') from _wp), 'same|true');
+select test.eq('14 and it is recorded', (select check_result from web_presence_targets where name = 'Req1334 page'), 'gone');
+select test.eq('14 the renter searches: a run with a number that was not asked is refused, a good one is kept',
+  (select coalesce(test.r1188('record_phrase_answers', '{"engine": "google", "named": [12], "checked": 10}') ->> 'ok', 'null') || '|' ||
+          (app.web_phrase_run(test.id('req1188_adm'), '{"engine": "google", "named": [2], "checked": 10, "day": "2026-12-23"}') ->> 'searches')), 'false|10');
+select test.eq('14 the page shows it', (select e -> 'named' ->> 'google' from jsonb_array_elements(app.web_presence_read(test.id('req1188_adm')) -> 'phrases') e where e ->> 'no' = '2'), 'true');
+delete from web_phrase_answers where checked_on = date '2026-12-23';
+delete from web_presence_months where month = '2031-02-01';
+delete from app.gsc_image_daily where day = '2031-02-11';
+delete from visitor_sessions where started_at = '2031-02-12 15:00+00';
+delete from tasks where dedupe_key = 'web_presence_month:2031-02-01' or dedupe_key = 'web_presence_fix:' || (select id from web_presence_targets where name = 'Req1334 page');
+delete from web_presence_targets where name = 'Req1334 page';

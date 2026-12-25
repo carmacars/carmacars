@@ -3,6 +3,7 @@ import { door } from '@/server/door';
 import { storage } from '@/integrations/storage';
 import { fileResponse } from '@/server/files';
 import { renderPartnerInvoice } from '@/features/documents/pdf';
+import { csvCell } from '@/features/field-pay/model';
 import { MAX_PHOTO_BYTES, UUID } from '@/features/returns/claim';
 import { imageSniff } from '@/lib/file-sniff';
 import { foreignOrigin } from '@/lib/security/same-origin';
@@ -11,7 +12,6 @@ import { foreignOrigin } from '@/lib/security/same-origin';
 // invoice for the bookkeeper. POST (id, file): a cheque photo for a payment about to be recorded, private storage.
 export const dynamic = 'force-dynamic';
 const cents = (c: unknown) => (Number(c ?? 0) / 100).toFixed(2);
-const cell = (v: unknown) => { const t = String(v ?? ''); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
 export async function GET(req: Request) {
   const user = await realUser();
   if (!user) return new Response('Not found', { status: 404 });
@@ -21,7 +21,7 @@ export async function GET(req: Request) {
       const d = await door<{ invoices: Array<Record<string, unknown>> }>(user.id, 'ops_read', 'partner_invoices', {});
       const rows = [['Invoice', 'Partner', 'Claim', 'Kind', 'Issued', 'Due', 'Status', 'Total', 'Received', 'Outstanding'],
         ...d.invoices.map((i) => [i.invoice_number ?? 'draft', i.partner, i.claim_number, i.kind, i.issued_on, i.due_on, i.state, cents(i.total_cents), cents(i.paid_cents), cents(i.balance_cents)])];
-      return new Response(rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n', { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="partner-invoices.csv"', 'cache-control': 'no-store' } });
+      return new Response(rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n', { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="partner-invoices.csv"', 'cache-control': 'no-store' } });
     }
     const id = u.searchParams.get('id') ?? '';
     if (!UUID.test(id)) return new Response('Not found', { status: 404 });

@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { color } from '@/theme';
+import { color, font, space, type } from '@/theme';
 
 // Parts the staff phone and the caller pop-up share. Every portal page carries both; a page under another one in the
 // stack stays mounted, so only the page on top draws them (one phone screen, one caller card).
@@ -20,3 +20,13 @@ export function useAnnounce(text: string): void {
   const [said, setSaid] = useState('');
   useEffect(() => { if (text && text !== said) { AccessibilityInfo.announceForAccessibility(text); setSaid(text); } }, [text, said]);
 }
+
+/** A link in a caller card, and one of its rows: the name of a thing beside what it is. */
+export const link = { color: color.ink, textDecorationLine: 'underline', fontFamily: font.semi } as const;
+export function Kv({ k, children, testID }: { k: string; children: ReactNode; testID: string }) {
+  return <View style={s.kv}><Text style={s.k}>{k}</Text><View style={{ flex: 1, minWidth: 0 }} testID={testID}>{children}</View></View>;
+}
+const s = StyleSheet.create({
+  kv: { flexDirection: 'row', gap: space.md, paddingVertical: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderColor: color.line },
+  k: { width: 92, fontFamily: font.semi, fontSize: type.small.fontSize, lineHeight: type.body.lineHeight, color: color.muted }
+});

@@ -5,7 +5,9 @@ import { publicEnv } from './public-env';
 export const photoUrl = (path: string) => (/^https?:\/\//.test(path) || path.startsWith('/sample-photos/') || path.startsWith('/addon-photos/') || path.startsWith('/studio/') ? path : `${publicEnv.photosUrl}/${path.replace(/^\//, '')}`);
 
 import { photoSrcSetWith } from './photo-sizes';
-import { fitSrcSet, ownSrcSet } from './photo-fit';
+import { fitSrc, pageSrcSet } from './photo-fit';
 // REQ-1059: a stored photo with no smaller copies of its own (partner photos) is drawn from the server's copies at card widths
 // REQ-318: one with copies of its own is drawn from the same route at card widths (WebP)
-export const photoSrcSet = (p: Parameters<typeof photoSrcSetWith>[0]) => { const own = photoSrcSetWith(p, photoUrl); return own ? ownSrcSet(p, photoUrl) ?? own : fitSrcSet(p.path); };
+export const photoSrcSet = (p: Parameters<typeof photoSrcSetWith>[0] & { alt?: string | null }) => pageSrcSet(p, photoSrcSetWith(p, photoUrl));
+/** REQ-1333: the one public address of a photo (src, structured data, sitemap): the small named WebP of a stored photo, else the file itself. */
+export const photoSrc = (p: { path: string; width?: number | null; alt?: string | null }) => fitSrc(p) ?? photoUrl(p.path);

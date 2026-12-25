@@ -6,6 +6,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useAct } from '../act';
 import { color, space, type } from '@/theme';
 import { Appear, Check, Chip, Notice, Wrap } from '@/ui/kit';
+import { LongPick, MANY } from '../money/parts';
 
 export type Say = { ok: boolean; text: string } | null;
 
@@ -31,6 +32,7 @@ export function Status({ s }: { s: Say }) {
 
 /** The website's select, as chips (one chosen). */
 export function Pick<T extends string | number>({ label, value, options, onChange, disabled, testID }: { label: string; value: T; options: Array<[T, string]>; onChange: (v: T) => void; disabled?: boolean; testID?: string }) {
+  if (options.length > MANY) return <LongPick label={label} value={value} options={options} onChange={onChange} disabled={disabled} testID={testID} />;
   return (
     <View style={{ marginBottom: space.md }} testID={testID}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>

@@ -43,8 +43,11 @@ async function register(kind: 'trip' | 'work', a: Tok & { getId(): string }, sen
   a.addPushTokenListener((e) => post(e.pushToken));
 }
 
+/** When the card's clock runs out, only while that is still ahead: a card already past its time has no such moment. */
+const ahead = (until: string | undefined): Date | undefined => (until && Date.parse(until) > Date.now() ? new Date(until) : undefined);
+
 async function showWork(p: WorkProps | null, send: SendToken) {
-  const stale = p?.until ? new Date(p.until) : undefined;
+  const stale = ahead(p?.until);
   const f = Work as unknown as FactoryW | null;
   if (!f) return;
   try {
@@ -52,7 +55,7 @@ async function showWork(p: WorkProps | null, send: SendToken) {
     if (!p) { await Promise.all(all.map((a) => a.end('immediate').catch(() => undefined))); return; }
     const [first, ...rest] = all;
     await Promise.all(rest.map((a) => a.end('immediate').catch(() => undefined)));
-    const live = first ? (await first.update(p, stale), first) : f.start(p, `carmacars://${p.path.replace(/^\//, '')}`, stale);
+    const live = first ? (await first.update(p, stale), first) : f.start(p, undefined, stale);
     await register('work', live, send);
   } catch { /* Live Activities turned off in Settings, or an iPhone without them */ }
 }
@@ -65,7 +68,7 @@ async function showTrip(p: TripProps | null, url: string | null, send: SendToken
     if (!p) { await Promise.all(all.map((a) => a.end('immediate').catch(() => undefined))); return; }
     const [first, ...rest] = all;
     await Promise.all(rest.map((a) => a.end('immediate').catch(() => undefined)));
-    const live = first ? (await first.update(p, new Date(p.until)), first) : f.start(p, url ?? undefined, new Date(p.until));
+    const live = first ? (await first.update(p, ahead(p.until)), first) : f.start(p, url ?? undefined, ahead(p.until));
     await register('trip', live, send);
   } catch { /* Live Activities turned off in Settings, or an iPhone without them */ }
 }
@@ -107,8 +110,13 @@ function useCallActivity() {
 /** REQ-1123: false once the phone refused to keep the widget's data. A Live Activity would then have nothing to draw and show as
  *  an empty black box on the Lock Screen (Abbas Dec 23), so none is started and any standing one is ended. */
 let drawable = true;
-function hand(p: GlanceProps) {
-  try { if (Platform.OS === 'ios') Glance.updateTimeline(glanceTimeline(p, Date.now())); else Glance.updateSnapshot(p); drawable = true; } catch (e) { drawable = false; report(e, 'widget'); }
+async function hand(p: GlanceProps) {
+  try {
+    if (Platform.OS !== 'ios') { Glance.updateSnapshot(p); return; }
+    Glance.updateTimeline(glanceTimeline(p, Date.now()));
+    // the phone says nothing when it did not keep the data: read back what was just written
+    drawable = (await Glance.getTimeline()).length > 0;
+  } catch (e) { drawable = false; report(e, 'widget'); }
 }
 
 export function useWidgetSync() {
@@ -123,12 +131,12 @@ export function useWidgetSync() {
     const run = async (force: boolean) => {
       if (!force && Date.now() - last.current < MIN_GAP_MS) return;
       last.current = Date.now();
-      if (!who) { hand(glanceProps(null, 'out')); await showTrip(null, null, send); await showWork(null, send); return; }
+      if (!who) { await hand(glanceProps(null, 'out')); await showTrip(null, null, send); await showWork(null, send); return; }
       const r = await api.call('glance').catch(() => null);
       if (gone || !r || !r.ok) return;
       const v = r.data as GlanceView;
       // a website older than the board: the widget keeps its starting words
-      hand(v.board === undefined ? glanceProps(null, 'new') : glanceProps(v.board, 'in', v.at));
+      await hand(v.board === undefined ? glanceProps(null, 'new') : glanceProps(v.board, 'in', v.at));
       await showTrip(drawable ? tripProps(v) : null, v.trip ? `carmacars://${v.trip.path.replace(/^\//, '')}` : null, send);
       await showWork(drawable ? workProps(v) : null, send);
     };

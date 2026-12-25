@@ -5,6 +5,7 @@ import { AppleRelayNote } from '@/features/forms/AppleRelayNote';
 import { InfoTip } from '@/components/InfoTip';
 import { scrollOption } from '@/lib/nav/same-page';
 import { AffiliateNote } from '@/features/coverage/AffiliateNote';
+import { coverAmountLines } from '@/features/coverage/cards';
 import Link from '@/components/Link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -20,7 +21,7 @@ import { toWizardCar, type BookingCarRow, type WizardCarShape } from './wizard-c
 import { SampleMatch } from './SampleMatch';
 import { addDays, clock, longDate, MONTHS, torontoMinutesNow, torontoToday, validIso, validTime } from '@/lib/dates';
 import { money } from '@/lib/format';
-import { photoUrl } from '@/lib/photo';
+import { photoSrc } from '@/lib/photo';
 import { BookChoice, setInstantHint, type BookHow } from '@/features/booking/BookChoice';
 import { coverageCardCheck, coverageCards, loadRequestDraft, requestAccount, saveRequestDraft, submitBookingRequest, type CoverageCardCheck } from '@/server/actions/booking';
 import { CARD_ACK, OPCF_ACK } from '@/features/protection/model';
@@ -551,7 +552,8 @@ export function RequestWizard(p: WizardProps) {
                     <select className="input" id="rq-card" value={d.coverageCard} onChange={(e) => set('coverageCard', e.target.value)} data-testid="coverage-card-select" {...aria('coverageCard', 'rq-card')}>
                       <option value="">{cardList === null ? WIZ.loadingCards : WIZ.chooseCard}</option>{(cardList ?? []).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
                     <p className="hint">{WIZ.notOnList}</p>{errEl('coverageCard', 'rq-card')}</div>
-                  {cardCheck && <p className={`alert ${cardCheck.result === 'covered' ? 'alert--ok' : 'alert--error'}`} role="status" data-testid="coverage-card-result"><span>{cardCheck.result === 'covered' ? cardCheck.message : WIZ.cardNo(cardCheck.message)}</span></p>}
+                  {cardCheck && <p className={`alert ${cardCheck.result === 'covered' ? 'alert--ok' : 'alert--error'}`} role="status" data-testid="coverage-card-result"><span>{cardCheck.result === 'covered' ? cardCheck.message : WIZ.cardNo(cardCheck.message)}
+                    {coverAmountLines(cardCheck).map((l) => <span key={l} className="small" style={{ display: 'block' }} data-testid="coverage-card-amount">{l}</span>)}</span></p>}
                   <label className={`check ${fieldCls('coverageCardAck')}`}><input type="checkbox" checked={d.coverageCardAck} onChange={(e) => set('coverageCardAck', e.target.checked)} data-testid="coverage-card-ack" /> <span>{CARD_ACK}</span></label>{errEl('coverageCardAck', 'rq-card-ack')}
                 </div>)}
               {insurerFields}
@@ -632,7 +634,7 @@ export function RequestWizard(p: WizardProps) {
               {car ? (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {car.cover && <img src={photoUrl(car.cover.path)} alt="" width={1800} height={1200} loading="lazy" />}
+                  {car.cover && <img src={photoSrc(car.cover)} alt="" width={1800} height={1200} loading="lazy" />}
                   <div><b>{[car.year, car.name].filter(Boolean).join(' ')}</b><span className="small muted">{car.trim}</span></div>
                 </>
               ) : option ? <div><b>{option.label.replace(/, from \$[\d,.]+ a day$/, '')}</b></div> : <p className="muted">{WIZ.chooseToSee}</p>}

@@ -39,7 +39,7 @@ import { StaffDefaults, type StaffDefaultsValue } from '@/features/admin/StaffDe
 import { GameSettings, type CostBasis, type Prize } from '@/features/games/GameSettings';
 import type { GameReport } from '@/features/games/GameLeads';
 import { GateReport, GateSwitches, type GateReportData } from '@/features/phone-gate/GateReport';
-import { ArticleEditor, BusinessListings, PageEditor, type ArticleRow, type Listing, type PageRow } from '@/features/seo/SeoAdmin';
+import { ArticleEditor, PageEditor, type ArticleRow, type PageRow } from '@/features/seo/SeoAdmin';
 import { AddonsAdmin, type AddonsData } from '@/features/addons/AddonsAdmin';
 import { VehiclePagesAdmin, type VpData } from '@/features/vehicles/VehiclePagesAdmin';
 import { StockPhotosAdmin, type StockData } from '@/features/vehicles/StockPhotosAdmin';
@@ -232,11 +232,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         <li>Then submit the sitemap https://carmacars.ca/sitemap.xml in both. IndexNow tells Bing about changes by itself (key file: /{String(s.site.indexnow_key ?? '')}.txt).</li>
       </ol></Card>
       <Card title="Business listings" testId="business-listings-card">
-        <BusinessListings listings={(s.site.business_listings ?? {}) as Record<string, Listing>} nap={[
-          ['Name', String(s.site.business_name ?? s.site.brand_name ?? '')],
-          ['Address', [s.site.business_street, [s.site.business_city, s.site.business_region].filter(Boolean).join(', ') + (s.site.business_postal_code ? ` ${String(s.site.business_postal_code)}` : '')].filter(Boolean).join(', ')],
-          ['Phone', String(s.site.phone_display ?? s.site.phone ?? '')], ['Website', String(s.site.site_url ?? '')], ['Hours', String(s.site.opening_hours_text ?? '')],
-          ['Categories', ((s.site.business_categories as string[] | null) ?? []).join(', ')], ['Description', String(s.site.business_description ?? '')]]} />
+        <p className="small">Every site, its status and the text to paste are in <Link prefetch={false} className="link" href="/admin/marketing/presence" data-testid="to-web-presence">Marketing, Web presence</Link>. The text comes from the fields below.</p>
       </Card>
       {group(['Business name, address and phone'])}
       </>}
@@ -671,7 +667,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         </div>)}
       </details>
 
-      <Card title={`Staff (${staffRows.length})`}><Table rows={staffRows.filter((x) => !isTestStaffEmail(x.email))} empty="No one matches: clear the search, or tick Show previous hires and inactive." testId="staff" defaultSort="newest" cols={[{ key: 'full_name', label: 'Name', render: (r) => <>{String(r.full_name ?? '')}{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="adm-flag adm-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
+      <Card title={`Staff (${staffRows.length})`}><Table rows={staffRows.filter((x) => !isTestStaffEmail(x.email))} empty="No one matches: clear the search, or tick Show previous hires and inactive." testId="staff" defaultSort="newest" cols={[{ key: 'full_name', label: 'Name', render: (r) => <><Link prefetch={false} className="link" href={`/admin/staff/${String(r.id)}`}>{String(r.full_name ?? r.email)}</Link>{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="adm-flag adm-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
           {waitingFor.get(String(r.id))?.step === 'whatsapp' ? <span className="cr-sub small" data-testid={`wa-tag-${String(r.email)}`}><span className="adm-flag">Tag them in the team WhatsApp group</span> They cannot confirm the groups until you have.</span> : null}
           {r.status !== 'active' && !access[String(r.id)]?.locked_at ? <span className="cr-sub small" data-testid={`ended-${String(r.email)}`}><span className="adm-flag adm-flag--red">Access ended</span>{access[String(r.id)]?.ended_on ? ` ${dayWords(String(access[String(r.id)]!.ended_on))}` : ''}. {access[String(r.id)]?.end_reason ? `Reason: ${access[String(r.id)]!.end_reason}` : 'No reason was recorded.'}</span> : null}
           {outOfChat[String(r.id)] ? <span className="cr-sub small" data-testid={`not-in-chat-${String(r.email)}`}><span className="adm-flag adm-flag--red">Not in the Team chat</span> Access ends {dayWords(String(outOfChat[String(r.id)]!.deadline).slice(0, 10))} unless they join.</span> : null}

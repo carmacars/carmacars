@@ -14,10 +14,10 @@ export function photoAlt(alt: string | null | undefined, city: string, brand: st
 export interface LdPhoto { path: string; alt: string; width?: number; height?: number; real?: boolean; sample?: boolean; generated?: boolean; placeholder?: boolean }
 
 /** One ImageObject per real photo of the car (at most 12): what it shows, who owns it, where, and the first as the page's picture. */
-export function photoObjects(photos: LdPhoto[], o: { abs: (p: string) => string; pageUrl: string; title: string; city: string; brand: string; businessId: string; year: number }): Array<Record<string, unknown>> {
+export function photoObjects(photos: LdPhoto[], o: { abs: (p: LdPhoto) => string; pageUrl: string; title: string; city: string; brand: string; businessId: string; year: number }): Array<Record<string, unknown>> {
   return photos.filter((p) => p.real && !p.sample && !p.placeholder && p.path && p.alt).slice(0, 12).map((p, i) => ({
-    '@type': 'ImageObject', '@id': `${o.pageUrl}#photo-${i + 1}`, contentUrl: o.abs(p.path), url: o.abs(p.path), name: `${o.title}: ${p.alt.replace(/,? for rent in .*$/, '')}`,
-    caption: photoAlt(p.alt, o.city, o.brand), description: `${o.title}, a rental car in ${o.city} from ${o.brand}.`, encodingFormat: /\.webp(\?|$)/i.test(p.path) ? 'image/webp' : 'image/jpeg',
+    '@type': 'ImageObject', '@id': `${o.pageUrl}#photo-${i + 1}`, contentUrl: o.abs(p), url: o.abs(p), name: `${o.title}: ${p.alt.replace(/,? for rent in .*$/, '')}`,
+    caption: photoAlt(p.alt, o.city, o.brand), description: `${o.title}, a rental car in ${o.city} from ${o.brand}.`, encodingFormat: /\.webp(\?|$)/i.test(o.abs(p)) ? 'image/webp' : 'image/jpeg',
     ...(p.width ? { width: p.width } : {}), ...(p.height ? { height: p.height } : {}), representativeOfPage: i === 0,
     creator: { '@id': o.businessId }, creditText: o.brand, copyrightNotice: `${o.year} ${o.brand}`, acquireLicensePage: o.pageUrl, contentLocation: { '@type': 'City', name: o.city }
   }));

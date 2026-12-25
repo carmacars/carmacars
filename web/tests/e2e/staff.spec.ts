@@ -207,6 +207,20 @@ test('va: finance asks for a refund above the limit and it becomes an Admin appr
   const ap = await ctx(browser, phone);
   await signIn(ap, admin.email, '/admin');
   await ap.goto('/admin/tasks?queue=admin'); await expect(ap.getByTestId('tasks')).toContainText(`Booking ${req.booking_number}: approve a refund`);
+  // REQ-277: the Admin sends the Finance person their agreement; on a 375 px phone it shows the filled fields, the text and one Sign button
+  await ap.goto('/admin/settings/staff');
+  const agr = ap.locator(`[id="staff-agr-${fin.id}"]`);
+  await agr.getByTestId('send-generated').click();
+  await agr.getByTestId('gen-start').fill('2026-03-02');
+  await agr.getByRole('button', { name: 'Send to sign' }).click();
+  await expect(agr.getByTestId('send-generated-done')).toBeVisible({ timeout: 30_000 });
+  await page.setViewportSize(vp(true));
+  await page.goto('/staff/sign');
+  for (const words of ['Check your details', 'Val Assistant, Philippines', '2026-03-02', 'monthly, on the 10th']) { const e = page.getByText(words).first(); await e.scrollIntoViewIfNeeded(); await expect(e).toBeVisible(); }
+  await expect(page.getByRole('button', { name: 'Sign', exact: true })).toHaveCount(1);
+  await noOverflow(page);
+  const pdf = await page.request.get((await page.getByRole('link', { name: 'Read the PDF' }).first().getAttribute('href'))!);
+  expect(pdf.headers()['content-type']).toContain('pdf');
   await sql.end();
 });
 

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { instantWhyNot } from './book-choice-rules.ts';
 import { upsell, upsellText } from './upsell.ts';
+import { missingAction, missingSummary, type ProfileMissing } from '../portal/profile-missing.ts';
 
 test('r50 (3900): Book instantly is open only to a renter who may book at once, for a car and dates that can be booked at once', () => {
   assert.equal(instantWhyNot({ canBookNow: true, carOk: true }), null);
@@ -40,4 +41,21 @@ test('REQ-UPSELL: no nudge when far from the rate, past the longest rental, with
   assert.equal(upsell({ days: 5, rentalCents: 20000, ...base, weekly: 50000 }), null);
   assert.equal(upsell({ days: 30, rentalCents: 90000, ...base }), null);
   assert.equal(upsell({ days: 0, rentalCents: 0, ...base }), null);
+});
+
+test('REQ-1106: the profile checklist counts what is done, says what an open request does, and gives one action per missing item', () => {
+  const it = (key: string, done: boolean, state?: string) => ({ key, label: key, done, state });
+  const m: ProfileMissing = { complete: false, requests: [{ booking_number: 'CC-1' }],
+    items: [it('legal_name', true), it('address_line1', false), it('mobile', false), it('identity', false, 'unverified'), it('email', true)] };
+  const s = missingSummary(m);
+  assert.deepEqual([s.done, s.total, s.percent, s.left.length], [2, 5, 40, 3]);
+  assert.match(s.line, /instant booking by itself/);
+  assert.match(missingSummary({ ...m, requests: [] }).line, /book instantly/);
+  assert.equal(missingSummary({ ...m, complete: true }).line, 'Your profile is complete.');
+  assert.equal(missingAction(m.items[1]!, m.requests).href, '#pt-contact');
+  assert.equal(missingAction(m.items[3]!, m.requests).href, '/account/bookings/CC-1/verify');
+  assert.equal(missingAction(it('identity', false, 'rejected'), m.requests).text, 'Send new photos');
+  assert.equal(missingAction(it('identity', false, 'pending'), m.requests).href, null);
+  assert.equal(missingAction(m.items[3]!, []).href, null);
+  assert.equal(missingAction(m.items[0]!, m.requests).href, null);
 });

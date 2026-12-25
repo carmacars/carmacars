@@ -12,7 +12,7 @@ mkdir -p "$OUT"
 ws=$(ls -d ios/*.xcworkspace | head -1)
 scheme=$(basename "$ws" .xcworkspace)
 xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -sdk iphonesimulator \
-  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO -quiet
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY=- -quiet
 app=$(ls -d build/sim/Build/Products/Release-iphonesimulator/*.app | head -1)
 bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
 

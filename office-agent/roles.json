@@ -68,7 +68,7 @@
     "title": "Growth",
     "browser": true,
     "write": [
-      "record_ai_answers",
+      "record_ai_answers", "record_web_presence", "record_phrase_answers",
       "complete_todo"
     ]
   },
@@ -81,6 +81,15 @@
       "update_renter",
       "complete_todo",
       "match_toll"
+    ]
+  },
+  "field": {
+    "title": "Field dispatch",
+    "browser": false,
+    "write": [
+      "assign_field_job",
+      "schedule_detail",
+      "complete_todo"
     ]
   }
 }

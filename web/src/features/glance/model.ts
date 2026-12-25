@@ -17,7 +17,7 @@ export interface GlanceCard {
 }
 export interface GlanceTrip { number: string; car: string; label: string; until: string; path: string }
 /** REQ-1191: the second Live Activity: a staff member's next check-in or check-out (with its clock) or an owner's car that is out now */
-export interface GlanceWork { kind: 'job' | 'owner' | 'help'; title: string; detail: string; until: string | null; path: string }
+export interface GlanceWork { kind: 'job' | 'owner' | 'help' | 'late' | 'lead' | 'shift' | 'offer' | 'pay'; title: string; detail: string; until: string | null; path: string }
 export interface GlanceView { at: string; cards: GlanceCard[]; /** a trip whose pickup or return is within a day, or any rental in progress until its return: the Live Activity */ trip: GlanceTrip | null; work: GlanceWork | null;
   /** what the home and lock screen widgets draw since 1.0.35 (older builds read `cards`) */ board?: GlanceBoard | null }
 
@@ -49,6 +49,8 @@ export interface GlanceInput {
   carsOut?: string[] | null;
   /** REQ-1191: a renter's open accident or breakdown with the written report still owed (number and deadline only) */
   incident?: { number: string; kind: string; due_at: string } | null;
+  /** REQ-1364: what the person's card can count down to (migration 7583 server_live_facts) */
+  live?: LiveFacts | null;
   /** the Admin overview's own figures (app.admin_dashboard) */
   dash?: { requests: Array<{ awaiting_renter: boolean }>; late: unknown[]; fleet: { by_status: Record<string, number> }; cash: { in_cents: number } } | null;
   /** money taken in the last seven days, one row a payment (the overview's "Cash in" rule) */
@@ -60,6 +62,14 @@ export interface GlanceInput {
   ownerCars?: number | null;
 }
 
+/** REQ-1364: a booking number, a car and a time only (app.live_facts holds no name, phone number, address or amount). */
+export interface LiveFacts {
+  shift: { ends_at: string; jobs_left: number } | null;
+  job: { id: string; kind: string; at: string; started: boolean; vehicle: string; booking_number: string | null } | null;
+  claim: { id: string; until: string; owner: boolean } | null;
+  offer: { number: string; vehicle: string; until: string } | null;
+  pay: { number: string; vehicle: string; until: string } | null;
+}
 type Row = NonNullable<GlanceInput['handovers']>[number];
 const LIVE_WINDOW_MS = 24 * 3600_000;
 const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' });
@@ -91,9 +101,13 @@ export function glanceView(g: GlanceInput): GlanceView {
   }
   const t = g.trip;
   // REQ-1191: a trip in progress shows its return clock the whole rental (iOS ends an activity after 8 hours; the app starts it again when opened)
-  const future = !!t && Date.parse(t.until) >= Date.parse(g.now);
+  // REQ-1364: a late return stays for a day, saying it is due now, so the renter sees it until the car is back
+  const future = !!t && Date.parse(t.until) >= Date.parse(g.now) - (/^return/i.test(t.label) ? LIVE_WINDOW_MS : 0);
   const soon = future && (Math.abs(Date.parse(t!.until) - Date.parse(g.now)) <= LIVE_WINDOW_MS || /^return/i.test(t!.label));
-  return { at: g.now, cards, board: boardOf(g, rows), trip: soon && t && !g.roles.admin ? { ...t, path: `/account/bookings/${encodeURIComponent(t.number)}` } : null, work: g.roles.admin ? null : workOf(g, rows) };
+  const work = workOf(g, rows);
+  // REQ-1364: an offer or a payment is the one thing to do for that booking: its pickup clock waits
+  const asked = !!t && (work?.kind === 'offer' || work?.kind === 'pay') && work.path.startsWith(`/account/bookings/${encodeURIComponent(t.number)}/`);
+  return { at: g.now, cards, board: boardOf(g, rows), trip: soon && t && !asked && !g.roles.admin ? { ...t, path: `/account/bookings/${encodeURIComponent(t.number)}` } : null, work };
 }
 
 const TZ = 'America/Toronto';
@@ -168,30 +182,70 @@ function boardOf(g: GlanceInput, today: Row[]): GlanceBoard | null {
 }
 
 /** REQ-1123 (Abbas, Dec 24: "There's still that black weird notification thing"): app builds before 1.0.32 cannot draw a Live
- *  Activity and leave an empty black box on the Lock Screen. They get none, and the one they left is ended the next time the
+ *  Activity and leave an empty black box on the Lock Screen, and builds before 1.0.36 cannot take away one that iOS ended (it
+ *  stays up to 4 hours more). They get none, and the one they left is ended the next time the
  *  app reads its glance. `app` is the app's header ("1.0.31 ios"). */
-const DRAWS_ACTIVITIES = [1, 0, 32];
-export function glanceForApp(v: GlanceView, app: string | null): GlanceView {
+const DRAWS_ACTIVITIES = [1, 0, 36];
+const before = (app: string | null, build: number[]) => {
   const n = (app ?? '').split(' ')[0]!.split('.').map(Number);
-  const d = DRAWS_ACTIVITIES.map((x, i) => (n[i] ?? 0) - x).find((x) => x !== 0) ?? 0;
-  return n.length === 3 && d < 0 ? { ...v, trip: null, work: null } : v;
-}
+  return n.length === 3 && (build.map((x, i) => (n[i] ?? 0) - x).find((x) => x !== 0) ?? 0) < 0;
+};
+/** An Admin's card waits until Abbas has seen the black box gone from his phone (Dec 24, asked twice that day): then set this true. */
+const ADMIN_CARDS = false;
+export const glanceForApp = (v: GlanceView, app: string | null): GlanceView =>
+  before(app, DRAWS_ACTIVITIES) || (!ADMIN_CARDS && v.board?.who === 'admin') ? { ...v, trip: null, work: null } : v;
+/** REQ-1364: from this build the work card carries its own page, so a tap opens what the card says now; older builds open the
+ *  page the card was started with. */
+export const cardHasOwnPage = (app: string | null): boolean => !!app && !before(app, [1, 0, 38]);
 
-/** The Live Activity for work (never for an Admin: their widget has it, and the box would stand on the Lock Screen all day): the next check-in or check-out within 6 hours (staff), else an owner's car that is out now. A lock screen shows a booking number and a car only. */
+const JOB: Record<string, string> = { handover: 'Check-in', delivery: 'Delivery', return_check_in: 'Check-out', pickup_from_renter: 'Collect a car', detail: 'Cleaning', photo_shoot: 'Photos',
+  tracker_install: 'Tracker install', tracker_removal: 'Tracker removal', registry_run: 'Registry run', recovery: 'Recovery', other: 'Job' };
+
+/** The Live Activity for work (REQ-1191, REQ-1364): the one thing with a clock that needs this person now, most pressing first.
+ *  Admin: a car late back or a handover within the hour, never all day (Abbas, Dec 24, about the black box). Staff: a lead they
+ *  claimed and have not contacted, their own next job, the next check-in or check-out, then their shift. Renter: an incident
+ *  report, an offer about to expire, a payment to finish. Owner: a car that is out and when it is back. */
+// Titles stay under 19 letters: a long clock beside them cut "Contact your renter lead" (Simulator, Dec 24).
 function workOf(g: GlanceInput, rows: Row[]): GlanceWork | null {
   const now = Date.parse(g.now);
-  const next = rows.find((r) => Date.parse(r.at) >= now - 30 * 60_000 && Date.parse(r.at) <= now + 6 * 3600_000);
-  if (next && g.roles.staff) {
-    return { kind: 'job', title: `${next.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${next.booking_number}`, detail: `${next.vehicle}${next.late ? ' · late' : ''}`.trim(), until: next.at, path: '/staff/today' };
+  const within = (iso: string, before: number, after: number) => Date.parse(iso) >= now - before && Date.parse(iso) <= now + after;
+  const MIN = 60_000, HOUR = 60 * MIN;
+  const f = g.live ?? null;
+  const handover = (r: Row, path: string): GlanceWork => ({ kind: 'job', title: `${r.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${r.booking_number}`, detail: `${r.vehicle}${r.late ? ' · late' : ''}`.trim(), until: r.at, path });
+  if (g.roles.admin) {
+    const late = rows.filter((r) => r.kind === 'return' && r.late && within(r.at, 12 * HOUR, 0));
+    if (late.length) return { kind: 'late', title: late.length === 1 ? `Late back ${late[0]!.booking_number}` : `${late.length} cars late back`, detail: late.slice(0, 2).map((r) => r.vehicle).join(', '), until: late[0]!.at,
+      path: late.length === 1 ? `/admin/bookings/${encodeURIComponent(late[0]!.booking_number)}` : '/admin/bookings?status=on_rent' };
+    const next = rows.find((r) => within(r.at, 30 * MIN, HOUR));
+    return next ? handover(next, `/admin/bookings/${encodeURIComponent(next.booking_number)}`) : null;
   }
-  // REQ-1191: roadside help: a renter with an accident or breakdown open sees the report clock until the report is in
-  if (g.roles.renter && g.incident) {
-    const due = Date.parse(g.incident.due_at);
-    const open = Number.isFinite(due) && due > now;
-    return { kind: 'help', title: `${g.incident.kind === 'breakdown' ? 'Breakdown' : 'Accident'} ${g.incident.number}`, detail: open ? 'Report and photos due' : 'Report overdue', until: open ? g.incident.due_at : null, path: '/account/incident' };
+  if (g.roles.staff) {
+    if (f?.claim && within(f.claim.until, 0, 24 * HOUR)) return { kind: 'lead', title: `Your ${f.claim.owner ? 'owner' : 'renter'} lead`, detail: 'Contact them in time', until: f.claim.until, path: `/staff/sales-leads/${f.claim.id}` };
+    if (f?.job) return { kind: 'job', title: JOB[f.job.kind] ?? 'Job', detail: `${f.job.booking_number ? `${f.job.booking_number} · ` : ''}${f.job.vehicle}${f.job.started ? ' · started' : ''}`, until: f.job.at, path: `/staff/field/jobs/${f.job.id}` };
+    const next = rows.find((r) => within(r.at, 30 * MIN, 6 * HOUR));
+    if (next) return handover(next, '/staff/today');
+    if (f?.shift) {
+      const over = Date.parse(f.shift.ends_at) <= now;
+      return { kind: 'shift', title: over ? 'Clock out' : 'On shift', detail: over ? 'Your shift is over' : f.shift.jobs_left ? `${f.shift.jobs_left} ${f.shift.jobs_left === 1 ? 'job' : 'jobs'} left today` : 'No jobs left today', until: f.shift.ends_at, path: '/staff/field' };
+    }
+  }
+  if (g.roles.renter) {
+    // roadside help: the report clock until the report is in
+    if (g.incident) {
+      const due = Date.parse(g.incident.due_at);
+      const open = Number.isFinite(due) && due > now;
+      return { kind: 'help', title: `${g.incident.kind === 'breakdown' ? 'Breakdown' : 'Accident'} ${g.incident.number}`, detail: open ? 'Report and photos due' : 'Report overdue', until: open ? g.incident.due_at : null, path: '/account/incident' };
+    }
+    const book = (n: string, page: string) => `/account/bookings/${encodeURIComponent(n)}/${page}`;
+    if (f?.offer && within(f.offer.until, 0, 24 * HOUR)) return { kind: 'offer', title: `Offer ${f.offer.number}`, detail: f.offer.vehicle, until: f.offer.until, path: book(f.offer.number, 'offer') };
+    if (f?.pay && within(f.pay.until, 0, 24 * HOUR)) return { kind: 'pay', title: `Payment ${f.pay.number}`, detail: f.pay.vehicle, until: f.pay.until, path: book(f.pay.number, 'pay') };
   }
   const out = g.carsOut ?? [];
-  if (g.roles.owner && out.length) return { kind: 'owner', title: out.length === 1 ? 'Your car is out' : `${out.length} of your cars are out`, detail: out.slice(0, 2).join(', '), until: null, path: '/owner' };
+  if (g.roles.owner && out.length) {
+    // the clock is the return, on its last day only: a rental can be weeks long
+    const back = (g.ownerTrips ?? []).filter((t) => t.status === 'on_rent').map((t) => t.return_at).filter((x) => within(x, 0, LIVE_WINDOW_MS)).sort()[0] ?? null;
+    return { kind: 'owner', title: back ? 'Car back soon' : out.length === 1 ? 'Your car is out' : `${out.length} of your cars are out`, detail: out.slice(0, 2).join(', '), until: back, path: '/owner' };
+  }
   return null;
 }
 

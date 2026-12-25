@@ -18,6 +18,8 @@ test('REQ-1281: an app error is reported once, with its version and no id or que
 test('REQ-1281: every screen has a boundary, and no part of a page is called as a function (its hooks would be the page\'s)', () => {
   const root = readFileSync(fileURLToPath(import.meta.url.replace('src/logic/report-error.test.ts', 'app/_layout.tsx')), 'utf8');
   assert.match(root, /screenErrorBoundary: PageProblem/); assert.match(root, /PageProblem as ErrorBoundary/); assert.match(root, /^catchAll\(\);/m);
+  const problem = readFileSync(fileURLToPath(import.meta.url.replace('logic/report-error.test.ts', 'ui/problem.tsx')), 'utf8');
+  assert.match(problem, /!__DEV__ && REAL_PHONE\) void fetch/, 'a Simulator run raises no alert on the live site');
   const render = readFileSync(fileURLToPath(import.meta.url.replace('logic/report-error.test.ts', 'ui/screen/render.tsx')), 'utf8');
   assert.doesNotMatch(render, /\{(A|C)\((props|\{)/);
 });
