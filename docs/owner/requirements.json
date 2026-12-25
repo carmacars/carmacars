@@ -20443,7 +20443,7 @@
     "owner_quote": "\"a lot of the homepage sections on Karma Cars have a height that's just way too high. I don't think you've done a thorough enough look through on everything.\"",
     "rule": "no home page section is taller than its content needs.",
     "done_when": "each home page section is checked at 375 and 1440 px and the tall ones are shorter.",
-    "proof": "built on Dec 24, waiting for its release and a live check: the home page is 28% shorter at 375 px (13,971 to 9,898) and 32% at 1440 px (10,238 to 6,912); web/src/app/page.tsx",
+    "proof": "built on Dec 24, waiting for its release and a live check: the home page is 28% shorter at 375 px (13,971 to 9,898) and 32% at 1440 px (10,238 to 6,912); web/src/app/page.tsx. Dec 25: /makes folds each make and a model page folds its older years; supabase/migrations/7720_req1342_similar_same_class.sql",
     "test": "GAP: layout, measured in a browser at 375 and 1440",
     "live_checks": []
   },
