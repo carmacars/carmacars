@@ -777,3 +777,5 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
   .adm :is(p, div, article, section) > a.link.small, .adm details > summary.link { display: inline-flex; align-items: center; min-height: 40px; }
   .adm .qb-icon { width: 44px; height: 44px; }
 }
+/* REQ-1307: the time left, the date and what happens then, one under the other (they ran together: "23 hThu") */
+.cd-cell { display: inline-grid; gap: 2px; vertical-align: top; }
