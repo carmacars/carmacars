@@ -191,7 +191,7 @@ export const ADMIN_TOOLS: Tool[] = [
   write('publish_car', 'Publish a car now', 'Put a car on the site now (Publish now); open warnings are listed in the answer.', ['vehicle_id'], { vehicle_id: id('The car') }),
   // REQ-1052 (6601)
   write('photo_resort', 'Sort a car\'s detail photos again', 'Queue every detail photo of a car (filed as "other") for the vision sort again. A photo that says queued but has no job is cleared first so it is queued for real; photos already sorted and photos being sorted are left alone. The answer counts queued, stuck_cleared and already_running.', ['vehicle'], { vehicle: id('The car') }),
-  // REQ-1388 (7749)
+  // REQ-1388 (7760)
   write('photo_hide', 'Hide or show a car photo', 'Hide one photo of a car from every public place (the car\'s page, the cards, the sitemap, the feeds and posts) without deleting it, or show it again with hidden false. Showing puts back only a photo that is approved. The photo ids are in photo_standard with a vehicle (images). A picture already posted elsewhere stays there.', ['photo', 'hidden'],
     { photo: id('The photo'), hidden: { type: 'boolean', description: 'true hides it, false shows it again' } }),
   write('photo_move', 'Move a photo to another car', 'Move a photo filed on the wrong car to the car it shows. When that car already has a photo of this view, it goes with the extra photos. An edited outside photo is made again for its new car and is off the site until then (made_again true). A hidden photo stays hidden. A studio view made by AI is refused: hide it instead.', ['photo', 'vehicle'],

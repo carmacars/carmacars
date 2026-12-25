@@ -248,7 +248,7 @@ insert into vehicle_photos (id, vehicle_id, angle, shot_type, original_path, pro
 values (test.id('rs28_side'), test.id('vehicle:rs28_car'), 'left', 'left', 'rs28/s.jpg', 'rs28/s.jpg', 'approved', 2, 'not_visible', true, 'done', true, true, jsonb_build_object('redo_live', 'rs28/s.jpg'));
 select test.eq('7732: the studio view leads and both real photos stay', test.rs28_page(), 's.jpg 1.jpg 2.jpg');
 
--- migration 7749 (REQ-1388): an Admin hides a photo, shows it again, moves it to another car; the connector's links (fixtures ph17_)
+-- migration 7760 (REQ-1388): an Admin hides a photo, shows it again, moves it to another car; the connector's links (fixtures ph17_)
 select test.mk_user('ph17_admin', 'admin');
 select test.mk_user('ph17_fleet', 'va', 'fleet');
 select test.mk_owner('ph17_olive');
@@ -308,7 +308,7 @@ select test.eq('a partner photo''s link names vehicle-public, a listing photo''s
      from jsonb_array_elements(app.comms_listing_files(jsonb_build_object('cars', jsonb_build_array(jsonb_build_object('vehicle_id', test.id('vehicle:ph17_b'))))) #> '{cars,0,images}') e
     where e #>> '{image,_file,key}' like '%/ph17/%'), 'vehicle-originals:vehicles vehicle-public:partners');
 
--- 7749 (REQ-1388): an old address of a hidden or moved photo leads nowhere (fixtures pg17_)
+-- 7760 (REQ-1388): an old address of a hidden or moved photo leads nowhere (fixtures pg17_)
 create or replace function test.pg17(p_car text) returns text language sql as $$
   select 'vehicles/' || test.id('vehicle:' || p_car) || '/a-car-front-' || left(test.id('pg17_p')::text, 8) || '-c0ffee1.jpg' $$;
 select test.mk_owner('pg17_olive');
@@ -316,17 +316,17 @@ select test.mk_vehicle('pg17_a', 'pg17_olive');
 select test.mk_vehicle('pg17_b', 'pg17_olive');
 insert into vehicle_photos (id, vehicle_id, angle, shot_type, original_path, processed_path, status, sort_order, plate_status, is_public, background_status)
 values (test.id('pg17_p'), test.id('vehicle:pg17_a'), 'front', 'front', 'pg17/1.jpg', 'pg17/1.jpg', 'approved', 0, 'not_visible', true, 'done');
-select test.ok('7749: a photo on the page keeps its old addresses', not public.photo_old_gone(test.pg17('pg17_a')));
+select test.ok('7760: a photo on the page keeps its old addresses', not public.photo_old_gone(test.pg17('pg17_a')));
 select test.ph17('photo_hide', jsonb_build_object('photo', test.id('pg17_p'), 'hidden', true));
-select test.ok('7749: a hidden photo''s old address leads nowhere', public.photo_old_gone(test.pg17('pg17_a')));
+select test.ok('7760: a hidden photo''s old address leads nowhere', public.photo_old_gone(test.pg17('pg17_a')));
 select test.ph17('photo_hide', jsonb_build_object('photo', test.id('pg17_p'), 'hidden', false));
 select test.ph17('photo_move', jsonb_build_object('photo', test.id('pg17_p'), 'vehicle', test.id('vehicle:pg17_b')));
-select test.ok('7749: a moved photo''s old address does not lead back to the wrong car', public.photo_old_gone(test.pg17('pg17_a')));
-select test.ok('7749: under the car it moved to it still works', not public.photo_old_gone(test.pg17('pg17_b')));
-select test.ok('7749: the server only', not has_function_privilege('anon', 'public.photo_old_gone(text)', 'execute')
+select test.ok('7760: a moved photo''s old address does not lead back to the wrong car', public.photo_old_gone(test.pg17('pg17_a')));
+select test.ok('7760: under the car it moved to it still works', not public.photo_old_gone(test.pg17('pg17_b')));
+select test.ok('7760: the server only', not has_function_privilege('anon', 'public.photo_old_gone(text)', 'execute')
   and not has_function_privilege('authenticated', 'public.photo_old_gone(text)', 'execute'));
 
--- 7749: the Gemini studio shows one car's waiting views, and reaches the ones past the first page (fixtures gs49_)
+-- 7760: the Gemini studio shows one car's waiting views, and reaches the ones past the first page (fixtures gs49_)
 select test.mk_user('gs49_admin', 'admin');
 select test.mk_owner('gs49_olive');
 select test.mk_vehicle('gs49_a', 'gs49_olive');
@@ -338,8 +338,8 @@ select test.id('vehicle:' || c), s, s, 'gs49/' || c || s, 'processing', 1, true,
   from unnest(array['gs49_a', 'gs49_b']) c, unnest(array['front', 'rear']) s;
 create or replace function test.gs49(p_car text, p_limit integer, p_offset integer) returns jsonb language sql as $$
   select public.server_studio_list(test.id('gs49_admin'), p_limit, case when p_car is null then null else test.id('vehicle:' || p_car) end, p_offset) $$;
-select test.eq('7749: one car''s views only', (select string_agg(distinct e ->> 'vehicle_id', ',') from jsonb_array_elements(test.gs49('gs49_b', 80, 0) -> 'items') e),
+select test.eq('7760: one car''s views only', (select string_agg(distinct e ->> 'vehicle_id', ',') from jsonb_array_elements(test.gs49('gs49_b', 80, 0) -> 'items') e),
   test.id('vehicle:gs49_b')::text);
-select test.eq('7749: and how many of them wait', (test.gs49('gs49_b', 1, 0) ->> 'total')::int, 2);
-select test.ok('7749: the next page has the next view', test.gs49('gs49_b', 1, 0) #>> '{items,0,photo_id}' <> test.gs49('gs49_b', 1, 1) #>> '{items,0,photo_id}');
-select test.ok('7749: the server only', not has_function_privilege('authenticated', 'public.server_studio_list(uuid, integer, uuid, integer)', 'execute'));
+select test.eq('7760: and how many of them wait', (test.gs49('gs49_b', 1, 0) ->> 'total')::int, 2);
+select test.ok('7760: the next page has the next view', test.gs49('gs49_b', 1, 0) #>> '{items,0,photo_id}' <> test.gs49('gs49_b', 1, 1) #>> '{items,0,photo_id}');
+select test.ok('7760: the server only', not has_function_privilege('authenticated', 'public.server_studio_list(uuid, integer, uuid, integer)', 'execute'));

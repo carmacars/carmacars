@@ -12994,9 +12994,9 @@
   "title": "Listing photos for every car made by Claude from our real photos, compared with the AI model (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
-  "asked": "Dec 25 2026 05:03 UTC (Abbas)",
+  "asked": "Dec 25 2026 05:03 UTC (the owner)",
   "done_when": "he has seen the side by side picture, and every car has a draft set with a count of done, needs a better photo, and missing angles.",
-  "reason": "migrations/7749_req1388_photo_hide_move.sql; web/src/features/listing/PhotoViews.tsx (hide, move and links). The draft sets: GAP",
+  "reason": "migrations/7760_req1388_photo_hide_move.sql; web/src/features/listing/PhotoViews.tsx (hide, move and links). The draft sets: GAP",
   "test": "supabase/tests/99_r48_plates_present.sql (REQ-1388, hide, move and links). The draft sets: GAP"
  },
  {

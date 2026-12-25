@@ -9,7 +9,7 @@ import { CarPicker } from '@/features/car-picker/CarPicker';
 // REQ-144 (7602): what each of the car's own photos shows, said by a person (no AI sorts photos). The site leads with the side
 // or front view, so a wrong label put a steering wheel first. The photos stand in the site's order; choosing a view files the
 // photo there and the order follows. Admin, Fleet and customer service, on the car's Listing tab.
-// REQ-1388 (7749): an Admin also hides a photo from the site and shows it again, or moves it to the car it belongs to.
+// REQ-1388 (7760): an Admin also hides a photo from the site and shows it again, or moves it to the car it belongs to.
 type Views = { photos: Array<{ id: string; path: string; shot: string; public: boolean; hidden: boolean }>; views: Array<{ code: string; label: string }>;
   admin: boolean; cars: Array<{ id: string; label: string }> | null };
 
