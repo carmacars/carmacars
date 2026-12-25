@@ -173,6 +173,15 @@ test('REQ-836: on the Workers Free plan the image model answers text, never an i
     const no = await apiText(conf, 0, api(free)).generate({ ...chatReq, task });
     assert.ok(!no.ok && /Workers Paid/.test(no.message), task);
   }
+  // REQ-1377: background writing never uses up the free allowance that the licence photos need
+  for (const task of ['guide_rewrite', 'car_copy'] as const) {
+    const no = await apiText(conf, 0, api(free)).generate({ ...chatReq, task });
+    assert.ok(!no.ok && /Workers Paid/.test(no.message), task);
+  }
+  let asked = 0;
+  const spent = await apiVision(conf, { fetch: api(() => { asked++; return { status: 429, json: { errors: [{ message: 'AiError: you have used up your daily free allocation of 10,000 neurons' }] } }; }) })
+    .read({ purpose: 'licence_read', imageDataUrl: 'data:image/jpeg;base64,AAAA', system: 's', prompt: 'p', schema: {}, maxOutputTokens: 10 }, []);
+  assert.ok(!spent.ok && spent.reason === 'unavailable' && asked === 1, 'an allowance that is used up is not asked again');
   const off = await apiText(conf, 0, api(() => ({ status: 403, json: { errors: [{ message: 'Authentication error' }] } }))).generate(chatReq);
   assert.ok(!off.ok && /AI_API_KEY/.test(off.message));
 });
