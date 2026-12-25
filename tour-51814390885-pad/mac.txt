@@ -154,3 +154,55 @@ PID    COMMAND         %CPU MEM
 228    syspolicyd      0.0  53M 
 436    Siri AI         0.0  52M 
 4521   MobileCal       0.0  44M 
+Fri Dec 25 17:49:44 UTC 2026
+17:49  up 48 mins, 1 user, load averages: 40.73 41.04 57.69
+Load Avg: 40.73, 41.04, 57.69 
+CPU usage: 57.6% user, 42.93% sys, 0.0% idle 
+SharedLibs: 103M resident, 29M data, 43M linkedit.
+MemRegions: 97315 total, 881M resident, 197M private, 783M shared.
+PhysMem: 6674M used (2111M wired, 1849M compressor), 483M unused.
+VM: 422T vsize, 57G framework vsize, 79603(0) swapins, 135141(0) swapouts.
+Networks: packets: 6516148/8587M in, 322849/92M out.
+Disks: 1648183/113G read, 390318/29G written.
+
+PID    COMMAND         %CPU MEM 
+1826   SimRenderServer 0.0  336M
+26771  Gestures-Runner 0.0  287M
+1874   SimMetalHost    0.0  192M
+1886   SpringBoard     0.0  161M
+26483  xcodebuild      0.0  103M
+1089   Runner.Worker   0.0  91M 
+1876   SimMetalHost    0.0  88M 
+1909   backboardd      0.0  82M 
+1079   Runner.Listener 0.0  79M 
+165    WindowServer    0.0  58M 
+228    syspolicyd      0.0  53M 
+436    Siri AI         0.0  52M 
+4521   MobileCal       0.0  46M 
+2199   Spotlight       0.0  36M 
+Fri Dec 25 17:51:06 UTC 2026
+17:51  up 49 mins, 1 user, load averages: 43.35 43.01 57.03
+Load Avg: 43.35, 43.01, 57.03 
+CPU usage: 36.15% user, 63.84% sys, 0.0% idle 
+SharedLibs: 119M resident, 28M data, 43M linkedit.
+MemRegions: 96790 total, 852M resident, 188M private, 637M shared.
+PhysMem: 6931M used (2077M wired, 1632M compressor), 226M unused.
+VM: 423T vsize, 57G framework vsize, 79615(0) swapins, 135141(0) swapouts.
+Networks: packets: 6524798/8592M in, 330879/95M out.
+Disks: 1672196/114G read, 393953/30G written.
+
+PID    COMMAND         %CPU MEM 
+1826   SimRenderServer 0.0  214M
+1874   SimMetalHost    0.0  191M
+44274  CarmaCars       0.0  170M
+1876   SimMetalHost    0.0  120M
+1886   SpringBoard     0.0  115M
+1089   Runner.Worker   0.0  92M 
+1079   Runner.Listener 0.0  79M 
+1909   backboardd      0.0  63M 
+165    WindowServer    0.0  58M 
+228    syspolicyd      0.0  53M 
+436    Siri AI         0.0  52M 
+4521   MobileCal       0.0  47M 
+2199   Spotlight       0.0  36M 
+1977   PosterBoard     0.0  36M 
