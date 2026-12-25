@@ -2,7 +2,7 @@
 title: Plate checks get their turn in the photo queue
 date: 2026-12-25
 ---
-Plate checks get their turn in the photo queue (REQ-1393, 7754).
+Plate checks get their turn in the photo queue (REQ-1393, 7756).
 
 - A plate check is now taken in turn with the other photo steps. Extra studio steps come after it. Studio steps keep half of every run.
 - Cause: more studio steps were always due than one run takes, so no plate check ran after 7722 went live.

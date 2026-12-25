@@ -1,4 +1,4 @@
--- 7754 (REQ-1393): the plate checks get their turn in the photo queue.
+-- 7756 (REQ-1393): the plate checks get their turn in the photo queue.
 -- Live, Dec 25: the plate finder was up and no photo was checked. The claim (2530, 5400) gave half of every claim to the studio
 -- steps, let the other studio steps fill the rest (kind rank 3) and put plate_auto after them (rank 4). There are always more
 -- studio steps due (24) than one run takes (12), so a plate check was never handed out and the photo stayed private.
@@ -7,7 +7,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7754: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '7756: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
