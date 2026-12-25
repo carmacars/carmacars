@@ -15696,7 +15696,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7757_req1398_credit_note_reaches_the_payout.sql; web/src/features/api-access/tools.ts (credit_owner_invoice)
 - Test: supabase/tests/46_owner_terms_invoices.sql (7757 block); web/src/features/api-access/tools.test.ts
 - Done when: on the live site both December invoices are credited, each owner's January statement shows the credit once, and neither month is billed again.
-- Live check: sql select exists (select 1 from owner_credits where credit_note_id is not null)
+- Live check: sql select (select count(*) from owner_credits where credit_note_id is not null and status in ('open', 'credited') and incurred_on <= date '2026-12-31') >= 2 and not exists (select 1 from owner_credits c join owner_invoices i on i.id = c.credit_note_id where c.amount_cents <> -i.total_cents or c.status not in ('open', 'credited', 'waived') or (c.status = 'open' and i.status <> 'issued'))
 
 ### REQ-1397 A pay link paid before an extension is saved pays the added days (Dec 25 2026)
 - Status: in progress
