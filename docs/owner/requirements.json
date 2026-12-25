@@ -15747,7 +15747,7 @@
     "owner_quote": "\"Server busy keeps popping up for staff, if it’s because of inactive tabs then that should be fixed asap\"",
     "rule": "owned by Stop the database busy errors.",
     "done_when": "no busy errors from idle tabs.",
-    "proof": "Dec 19: its outcome live check passes on the live audit (run 50450343059). Dec 22: the busy errors of Dec 21 20:40Z and Dec 22 08:07Z were our own load tests (kind load_test since 7405); E-J3LQFZ (22:13Z) was the staff Leads page: the list took 5.8 s for one Sales person on the live server (vps-ops db-load run 51191817739). supabase/migrations/7405_req938_leads_page_speed.sql: 1.6 s to 0.3 s on a local copy with 700 leads, output identical",
+    "proof": "Dec 19: its outcome live check passes on the live audit (run 50450343059). Dec 22: the busy errors of Dec 21 20:40Z and Dec 22 08:07Z were our own load tests (kind load_test since 7405); E-J3LQFZ (22:13Z) was the staff Leads page: the list took 5.8 s for one Sales person on the live server (vps-ops db-load run 51191817738). supabase/migrations/7405_req938_leads_page_speed.sql: 1.6 s to 0.3 s on a local copy with 700 leads, output identical",
     "test": "supabase/tests/99_req805_person_reads.sql (7405 lines)",
     "live_checks": [
       "sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and kind <> 'load_test' and message ilike '%busy%') < 5"
