@@ -11956,7 +11956,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 21:07 UTC (Abbas)",
   "done_when": "a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.",
-  "reason": "scripts/deploy/web-vps-remote.sh caddyfile_sync; waiting for its deploy",
-  "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync)"
+  "reason": "scripts/deploy/web-vps-remote.sh caddyfile_sync; migrations/7595_req1359_database_permissions.sql, web/src/server/sign-in-ip.ts twoStepPaused, web/src/features/handover/angles.ts reportPhotoKey; waiting for its deploy",
+  "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts"
  }
 ]
