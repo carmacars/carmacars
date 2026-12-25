@@ -587,6 +587,9 @@ def build():
     g.task('Say what each photo shows', f'{P("Cars", "Vehicles")}, a car, then the {B("Listing")} tab.')
     g.para(f'{B("What each photo shows")} lists the car\'s own photos in the site\'s order. Choose the view each one shows. The side and front views come first, '
            'so an inside photo never leads the page. A view has one photo: the photo that had it moves down.')
+    g.para(f'A photo that should not be seen: press {B("Hide from the site")} under it. It leaves the car\'s page, the cards and every other public place at once and is kept here. '
+           f'{B("Show on the site")} puts it back. A photo of another car: press {B("Move to another car")}, choose the car, then {B("Move the photo")}. '
+           'An outside photo that was edited is made again for its new car first.')
 
     g.task('Cover the licence plate', f'On each public photo press {B("Cover the plate")}. The editor opens.')
     g.steps([

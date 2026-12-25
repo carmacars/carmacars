@@ -60,6 +60,8 @@ const SQL = readFileSync(new URL('../../../../supabase/migrations/0732_connector
   + readFileSync(new URL('../../../../supabase/migrations/6548_req1027_update_lead_connector.sql', import.meta.url), 'utf8')
   // REQ-1052 (6601): photo_resort
   + readFileSync(new URL('../../../../supabase/migrations/6601_req1052_photo_resort_connector.sql', import.meta.url), 'utf8')
+  // REQ-1388 (7749): photo_hide, photo_move
+  + readFileSync(new URL('../../../../supabase/migrations/7749_req1388_photo_hide_move.sql', import.meta.url), 'utf8')
   // REQ-1023 (6541, 6613): the combined-invoice tools and set_owner_payout_choice
   + readFileSync(new URL('../../../../supabase/migrations/6541_req1023_combined_invoice_connector.sql', import.meta.url), 'utf8')
   + readFileSync(new URL('../../../../supabase/migrations/6613_req1056_owner_payout_invoice_choice.sql', import.meta.url), 'utf8')

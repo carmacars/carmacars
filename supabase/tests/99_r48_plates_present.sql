@@ -247,3 +247,79 @@ select test.eq('7732: before a studio view, the two real photos', test.rs28_page
 insert into vehicle_photos (id, vehicle_id, angle, shot_type, original_path, processed_path, status, sort_order, plate_status, is_public, background_status, ai_generated, r48, r45)
 values (test.id('rs28_side'), test.id('vehicle:rs28_car'), 'left', 'left', 'rs28/s.jpg', 'rs28/s.jpg', 'approved', 2, 'not_visible', true, 'done', true, true, jsonb_build_object('redo_live', 'rs28/s.jpg'));
 select test.eq('7732: the studio view leads and both real photos stay', test.rs28_page(), 's.jpg 1.jpg 2.jpg');
+
+-- migration 7749 (REQ-1388): an Admin hides a photo, shows it again, moves it to another car; the connector's links (fixtures ph17_)
+select test.mk_user('ph17_admin', 'admin');
+select test.mk_user('ph17_fleet', 'va', 'fleet');
+select test.mk_owner('ph17_olive');
+select test.mk_vehicle('ph17_a', 'ph17_olive');
+select test.mk_vehicle('ph17_b', 'ph17_olive');
+insert into vehicle_photos (id, vehicle_id, angle, shot_type, original_path, processed_path, status, sort_order, is_cover, plate_status, is_public, background_status, ai_generated, r48)
+values (test.id('ph17_front'), test.id('vehicle:ph17_a'), 'front', 'front', 'partners/ph17/1.jpg', 'partners/ph17/1.jpg', 'approved', 0, true, 'not_visible', true, 'done', false, false),
+       (test.id('ph17_rear'), test.id('vehicle:ph17_a'), 'rear', 'rear', 'vehicles/ph17/o2.jpg', 'vehicles/ph17/2.jpg', 'approved', 1, false, 'not_visible', true, 'done', false, false),
+       (test.id('ph17_wait'), test.id('vehicle:ph17_a'), 'trunk', 'trunk', 'ph17/3.jpg', 'ph17/3.jpg', 'processed', 2, false, 'not_visible', false, 'done', false, false),
+       (test.id('ph17_render'), test.id('vehicle:ph17_a'), 'left', 'left', 'ph17/4.jpg', 'ph17/4.jpg', 'approved', 3, false, 'not_visible', false, 'done', true, true),
+       (test.id('ph17_bfront'), test.id('vehicle:ph17_b'), 'front', 'front', 'ph17/5.jpg', 'ph17/5.jpg', 'approved', 0, true, 'not_visible', true, 'done', false, false);
+create or replace function test.ph17(p_name text, p jsonb, p_who text default 'ph17_admin') returns jsonb language sql as $$
+  select app.door(test.id(p_who), 'aal2', 'ops_do', p_name, p) $$;
+create or replace function test.ph17_page(p_car text) returns text language sql as $$
+  select coalesce(string_agg(right(e ->> 'path', 5), ' ' order by n), '') from jsonb_array_elements(app.public_listing_photos(test.id('vehicle:' || p_car))) with ordinality t(e, n)
+   where not coalesce((e ->> 'sample')::boolean, false) and e ->> 'path' like '%ph17%' $$;
+select test.throws('Fleet does not hide a photo', format('select test.ph17(%L, %L::jsonb, %L)', 'photo_hide', jsonb_build_object('photo', test.id('ph17_front'), 'hidden', true), 'ph17_fleet'), '%Only an Admin%');
+select test.throws('Fleet does not move a photo', format('select test.ph17(%L, %L::jsonb, %L)', 'photo_move', jsonb_build_object('photo', test.id('ph17_front'), 'vehicle', test.id('vehicle:ph17_b')), 'ph17_fleet'), '%Only an Admin%');
+select test.eq('before: both photos are on the page', test.ph17_page('ph17_a'), '1.jpg 2.jpg');
+select test.ph17('photo_hide', jsonb_build_object('photo', test.id('ph17_front'), 'hidden', true));
+select test.eq('a hidden photo is off the page', test.ph17_page('ph17_a'), '2.jpg');
+select test.ok('and no longer the cover', (select not is_cover from vehicle_photos where id = test.id('ph17_front')));
+update vehicle_photos set is_public = true, status = 'approved' where id = test.id('ph17_front');
+select test.ok('a job or a publish does not put it back', (select not is_public and hidden_at is not null and replaced_at is null from vehicle_photos where id = test.id('ph17_front')));
+select test.ok('a studio view is never made from it', app.photo_r48_refs(test.id('vehicle:ph17_a'), 'front')::text not like '%ph17/1.jpg%');
+select test.ok('the Listing tab lists it as hidden', exists (select 1 from jsonb_array_elements(app.photo_views(test.id('ph17_admin'), jsonb_build_object('vehicle', test.id('vehicle:ph17_a'))) -> 'photos') e
+  where e ->> 'id' = test.id('ph17_front')::text and (e ->> 'hidden')::boolean));
+select test.ph17('photo_hide', jsonb_build_object('photo', test.id('ph17_front'), 'hidden', false));
+select test.eq('shown again: back on the page, first', test.ph17_page('ph17_a'), '1.jpg 2.jpg');
+select test.ph17('photo_hide', jsonb_build_object('photo', test.id('ph17_wait'), 'hidden', true));
+select test.ph17('photo_hide', jsonb_build_object('photo', test.id('ph17_wait'), 'hidden', false));
+select test.ok('a photo that waits for approval is not published by Show', (select not is_public from vehicle_photos where id = test.id('ph17_wait')));
+
+select test.throws('a studio view is not moved', format('select test.ph17(%L, %L::jsonb)', 'photo_move', jsonb_build_object('photo', test.id('ph17_render'), 'vehicle', test.id('vehicle:ph17_b'))), '%made for its car%');
+select test.ph17('photo_move', jsonb_build_object('photo', test.id('ph17_front'), 'vehicle', test.id('vehicle:ph17_b')));
+select test.eq('the moved photo leaves the first car', test.ph17_page('ph17_a'), '2.jpg');
+select test.eq('and stands after the photo the other car has of that view', test.ph17_page('ph17_b'), '5.jpg 1.jpg');
+select test.eq('filed with the extra photos', (select shot_type from vehicle_photos where id = test.id('ph17_front')), 'exterior_more');
+select test.eq('the first car still has one cover', (select count(*) from vehicle_photos where vehicle_id = test.id('vehicle:ph17_a') and is_cover), 1::bigint);
+select test.eq('an edited outside photo is made again for its new car', test.ph17('photo_move', jsonb_build_object('photo', test.id('ph17_rear'), 'vehicle', test.id('vehicle:ph17_b'))) ->> 'made_again', 'true');
+select test.ok('off the site until then, its job on the new car''s listing', (select not ph.is_public and i.vehicle_id = ph.vehicle_id and exists (select 1 from listing_jobs j where j.vehicle_photo_id = ph.id and j.kind = 'process_photo' and j.intake_id = i.id)
+  from vehicle_photos ph join listing_intakes i on i.id = ph.intake_id where ph.id = test.id('ph17_rear')));
+insert into vehicle_photos (id, vehicle_id, angle, shot_type, original_path, status, sort_order) values (test.id('ph17_new'), test.id('vehicle:ph17_a'), 'dashboard', 'dashboard', 'ph17/6.jpg', 'uploaded', 4);
+select test.eq('a photo not processed yet is processed for its new car', test.ph17('photo_move', jsonb_build_object('photo', test.id('ph17_new'), 'vehicle', test.id('vehicle:ph17_b'))) ->> 'made_again', 'true');
+
+-- the connector: a preview changes nothing, the confirm does it; a partner car's photo links name the bucket its file is in
+insert into api_keys (user_id, created_by, name, key_hash, prefix, scopes) values (test.id('ph17_admin'), test.id('ph17_admin'), 'ph17', encode(sha256('cc_live_ph17'::bytea), 'hex'), 'cc_live_ph17', array['admin:read', 'admin:write']);
+create or replace function test.ph17_api(p_tool text, p jsonb) returns jsonb language sql as $$ select app.api_call(encode(sha256('cc_live_ph17'::bytea), 'hex'), p_tool, p, 'test') $$;
+create temp table ph17_pv as select test.ph17_api('photo_hide', jsonb_build_object('photo', test.id('ph17_front'), 'hidden', true)) r;
+select test.eq('the preview says what changes', (select r #>> '{result,will_change,on_site,after}' from ph17_pv), 'false');
+select test.ok('and changes nothing', (select hidden_at is null from vehicle_photos where id = test.id('ph17_front')));
+select test.ok('the confirm is done', (test.ph17_api('photo_hide', jsonb_build_object('photo', test.id('ph17_front'), 'hidden', true, 'confirm', true, 'preview_id', (select r #>> '{result,preview_id}' from ph17_pv))) #>> '{result,done}')::boolean);
+select test.ok('the photo is hidden after it', (select hidden_at is not null from vehicle_photos where id = test.id('ph17_front')));
+select test.eq('photo_move previews the new car', test.ph17_api('photo_move', jsonb_build_object('photo', test.id('ph17_front'), 'vehicle', test.id('vehicle:ph17_a'))) #>> '{result,will_change,vehicle_id,after}', test.id('vehicle:ph17_a')::text);
+select test.eq('a partner photo''s link names vehicle-public, a listing photo''s vehicle-originals',
+  (select string_agg(distinct (e #>> '{image,_file,bucket}') || ':' || split_part(e #>> '{image,_file,key}', '/', 1), ' ' order by (e #>> '{image,_file,bucket}') || ':' || split_part(e #>> '{image,_file,key}', '/', 1))
+     from jsonb_array_elements(app.comms_listing_files(jsonb_build_object('cars', jsonb_build_array(jsonb_build_object('vehicle_id', test.id('vehicle:ph17_b'))))) #> '{cars,0,images}') e
+    where e #>> '{image,_file,key}' like '%/ph17/%'), 'vehicle-originals:vehicles vehicle-public:partners');
+
+-- 7749 (REQ-1388): an old address of a hidden or moved photo leads nowhere (fixtures pg17_)
+create or replace function test.pg17(p_car text) returns text language sql as $$
+  select 'vehicles/' || test.id('vehicle:' || p_car) || '/a-car-front-' || left(test.id('pg17_p')::text, 8) || '-c0ffee1.jpg' $$;
+select test.mk_owner('pg17_olive');
+select test.mk_vehicle('pg17_a', 'pg17_olive');
+select test.mk_vehicle('pg17_b', 'pg17_olive');
+insert into vehicle_photos (id, vehicle_id, angle, shot_type, original_path, processed_path, status, sort_order, plate_status, is_public, background_status)
+values (test.id('pg17_p'), test.id('vehicle:pg17_a'), 'front', 'front', 'pg17/1.jpg', 'pg17/1.jpg', 'approved', 0, 'not_visible', true, 'done');
+select test.ok('7749: a photo on the page keeps its old addresses', not public.photo_old_gone(test.pg17('pg17_a')));
+select test.ph17('photo_hide', jsonb_build_object('photo', test.id('pg17_p'), 'hidden', true));
+select test.ok('7749: a hidden photo''s old address leads nowhere', public.photo_old_gone(test.pg17('pg17_a')));
+select test.ph17('photo_hide', jsonb_build_object('photo', test.id('pg17_p'), 'hidden', false));
+select test.ph17('photo_move', jsonb_build_object('photo', test.id('pg17_p'), 'vehicle', test.id('vehicle:pg17_b')));
+select test.ok('7749: a moved photo''s old address does not lead back to the wrong car', public.photo_old_gone(test.pg17('pg17_a')));
+select test.ok('7749: under the car it moved to it still works', not public.photo_old_gone(test.pg17('pg17_b')));

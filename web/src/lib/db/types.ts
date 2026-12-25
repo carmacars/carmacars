@@ -40713,6 +40713,7 @@ export type Database = {
           r48_source: string | null;
           shrink_level: number;
           shrunk_at: string | null;
+          hidden_at: string | null;
         };
         Insert: {
           id?: string;
@@ -40767,6 +40768,7 @@ export type Database = {
           r48_source?: string | null;
           shrink_level?: number;
           shrunk_at?: string | null;
+          hidden_at?: string | null;
         };
         Update: {
           id?: string;
@@ -40821,6 +40823,7 @@ export type Database = {
           r48_source?: string | null;
           shrink_level?: number;
           shrunk_at?: string | null;
+          hidden_at?: string | null;
         };
         Relationships: [];
       };
