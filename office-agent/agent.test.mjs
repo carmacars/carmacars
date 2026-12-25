@@ -90,6 +90,10 @@ test('REQ-1277: no date, price or payment step on a renter\'s word: the booking 
   w('mcp__carmacars__find_promo_code', {}); w('mcp__carmacars__message_thread', {});
   assert.equal(w('mcp__carmacars__reply_message', { body: 'Your code takes 5% off the rental charge, up to $75, until Dec 31.' }), null);
   assert.match(w('mcp__carmacars__send_offer', {}) ?? '', /booking or request/, 'an offer still needs the booking or request');
+  // REQ-1374: an owner's next step rests on the owner's own record, no booking
+  const o = runGuard('cs');
+  o('mcp__carmacars__message_thread', {}); o('mcp__carmacars__owner_next_step', {});
+  assert.equal(o('mcp__carmacars__reply_message', { body: 'Your next step is to sign the agreement; the payment method comes after it.' }), null);
   const f = runGuard('finance');
   f('mcp__carmacars__get_booking', {});
   assert.match(f('mcp__carmacars__prepare_money_action', {}) ?? '', /payments/);
