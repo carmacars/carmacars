@@ -6,3 +6,8 @@ public: signed out
 13:29:19 public 5/10 /chat
 13:30:20 public 6/10 /book
 13:31:12 public 7/10 /saved
+13:32:10 public 8/10 /list-your-car/apply
+13:32:57 public 9/10 /info/how-it-works
+13:33:44 public 10/10 /info/faq
+renter: signed in
+13:34:47 renter 1/12 /more
