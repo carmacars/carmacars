@@ -1,0 +1,71 @@
+== 1
+SCROLL RCTEnhancedScrollView 0x10de08000 {{0, 0}, {402, 774}} hidden=0 style=<UIScrollEdgeEffectStyle: 0x10decab80> ui=1 bg=(null)
+VEIL _TtCC5UIKit20ScrollEdgeEffectView12BackdropView 0x117eed180 {{0, 0}, {402, 156}} hidden=0 alpha=1.00 ui=1 bg=(null)
+   in _UITouchPassthroughView < RCTEnhancedScrollView < RCTScrollViewComponentView < RCTViewComponentView < RCTViewComponentView < RNSSafeAreaViewComponentView < RNSScreenContentWrapper < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenStackView < RCTViewComponentView < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenNavigationContainerView < RNSSafeAreaViewComponentView < RNSScreenContentWrapper < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenStackView < RNCSafeAreaProviderComponentView < RNCSafeAreaProviderComponentView < RCTRootComponentView < RCTSurfaceView < RCTSurfaceHostingProxyRootView < UIDropShadowView < UITransitionView < UIWindow
+TOP _TtCC5UIKit20ScrollEdgeEffectView12BackdropView 0x117eed180 {{0, 0}, {402, 156}} alpha=1.00 bg=(null)
+SCROLL RCTEnhancedScrollView 0x10de09400 {{0, 1168.666633605957}, {402, 314.33333333333326}} hidden=0 style=<UIScrollEdgeEffectStyle: 0x10decaaa0> ui=1 bg=(null)
+VEIL UIKit.ScrollEdgeEffectView 0x117d37480 {{0, 0}, {402, 156}} hidden=0 alpha=1.00 ui=2 bg=(null)
+   in _UITouchPassthroughView < RCTEnhancedScrollView < RCTScrollViewComponentView < RCTViewComponentView < RCTViewComponentView < RNSSafeAreaViewComponentView < RNSScreenContentWrapper < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenStackView < RCTViewComponentView < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenNavigationContainerView < RNSSafeAreaViewComponentView < RNSScreenContentWrapper < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenStackView < RNCSafeAreaProviderComponentView < RNCSafeAreaProviderComponentView < RCTRootComponentView < RCTSurfaceView < RCTSurfaceHostingProxyRootView < UIDropShadowView < UITransitionView < UIWindow
+TOP UIKit.ScrollEdgeEffectView 0x117d37480 {{0, 0}, {402, 156}} alpha=1.00 bg=(null)
+BAR 0x10ddb1500 {{0, 62}, {402, 54}} ui=2 standard=<UINavigationBarAppearance: 0x120720b00>
+	Background(0x116ee3900): visibility=hidden
+	Title(0x117c6d2d0): titleTextAttributes=default largeTitleTextAttributes=default
+	Plain BarButtonItems(0x1205158c0): baseStyle=plain normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default)
+	Prominent BarButtonItems(0x120515880): baseStyle=prominent normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default)
+	Back Buttons(0x120515ac0): baseStyle=backButton backIndicator=default mask=default normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default) basedOn=0x117d30140 edge=(null) item=<UINavigationBarAppearance: 0x116ee3d80>
+	Background(0x116ee3980): color=UIExtendedSRGBColorSpace 0 0 0 0 visibility=hidden
+	Title(0x117c6d2d0): titleTextAttributes=default largeTitleTextAttributes=default
+	Plain BarButtonItems(0x117ca1d40): baseStyle=plain normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default)
+	Prominent BarButtonItems(0x117ca1d80): baseStyle=prominent normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default)
+	Back Buttons(0x117ca1dc0): baseStyle=backButton backIndicator=default mask=default normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default) basedOn=0x117d30140
+VEIL _UIBarBackground 0x110b71e00 {{0, 0}, {402, 116}} hidden=0 alpha=1.00 ui=2 bg=(null)
+   in RNSNavigationBar < UILayoutContainerView < RNSScreenStackView < RCTViewComponentView < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenNavigationContainerView < RNSSafeAreaViewComponentView < RNSScreenContentWrapper < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenStackView < RNCSafeAreaProviderComponentView < RNCSafeAreaProviderComponentView < RCTRootComponentView < RCTSurfaceView < RCTSurfaceHostingProxyRootView < UIDropShadowView < UITransitionView < UIWindow
+TOP _UIBarBackground 0x110b71e00 {{0, 0}, {402, 116}} alpha=1.00 bg=(null)
+TOP UIImageView 0x117d34a00 {{0, 0}, {402, 116}} alpha=1.00 bg=UIExtendedSRGBColorSpace 0 0 0 0
+BAR 0x10ddb1200 {{0, -116}, {402, 54}} ui=1 standard=<UINavigationBarAppearance: 0x120720180>
+	Background(0x116ee3900): visibility=hidden
+	Title(0x117c6d2d0): titleTextAttributes=default largeTitleTextAttributes=default
+	Plain BarButtonItems(0x120514780): baseStyle=plain normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default)
+	Prominent BarButtonItems(0x1205147c0): baseStyle=prominent normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default)
+	Back Buttons(0x120517bc0): baseStyle=backButton backIndicator=default mask=default normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default) basedOn=0x117d30140 edge=(null) item=(null)
+VEIL _UIBarBackground 0x110b70c80 {{0, -178}, {402, 116}} hidden=0 alpha=1.00 ui=1 bg=(null)
+   in RNSNavigationBar < UILayoutContainerView < RNSScreenNavigationContainerView < RNSSafeAreaViewComponentView < RNSScreenContentWrapper < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenStackView < RNCSafeAreaProviderComponentView < RNCSafeAreaProviderComponentView < RCTRootComponentView < RCTSurfaceView < RCTSurfaceHostingProxyRootView < UIDropShadowView < UITransitionView < UIWindow
+TOP _UIBarBackground 0x110b70c80 {{0, -178}, {402, 116}} alpha=1.00 bg=(null)
+== 2
+== 3
+== 4
+== 5
+== 6
+== 7
+== 8
+== 9
+SCROLL RCTEnhancedScrollView 0x10de08000 {{0, 0}, {402, 774}} hidden=1 style=<UIScrollEdgeEffectStyle: 0x10decab80> ui=1 bg=UIExtendedGrayColorSpace 0 1
+VEIL _TtCC5UIKit20ScrollEdgeEffectView12BackdropView 0x117eed180 {{0, 0}, {402, 102}} hidden=0 alpha=1.00 ui=1 bg=(null)
+   in _UITouchPassthroughView < RCTEnhancedScrollView < RCTScrollViewComponentView < RCTViewComponentView < RCTViewComponentView < RNSSafeAreaViewComponentView < RNSScreenContentWrapper < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenStackView < RCTViewComponentView < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenNavigationContainerView < RNSSafeAreaViewComponentView < RNSScreenContentWrapper < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenStackView < RNCSafeAreaProviderComponentView < RNCSafeAreaProviderComponentView < RCTRootComponentView < RCTSurfaceView < RCTSurfaceHostingProxyRootView < UIDropShadowView < UITransitionView < UIWindow
+TOP _TtCC5UIKit20ScrollEdgeEffectView12BackdropView 0x117eed180 {{0, 0}, {402, 102}} alpha=1.00 bg=(null)
+SCROLL RCTEnhancedScrollView 0x10de09400 {{0, 1168.666633605957}, {402, 314.33333333333326}} hidden=1 style=<UIScrollEdgeEffectStyle: 0x10decab80> ui=1 bg=UIExtendedGrayColorSpace 0 1
+VEIL UIKit.ScrollEdgeEffectView 0x117d37480 {{0, 0}, {402, 102}} hidden=0 alpha=0.00 ui=1 bg=(null)
+   in _UITouchPassthroughView < RCTEnhancedScrollView < RCTScrollViewComponentView < RCTViewComponentView < RCTViewComponentView < RNSSafeAreaViewComponentView < RNSScreenContentWrapper < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenStackView < RCTViewComponentView < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenNavigationContainerView < RNSSafeAreaViewComponentView < RNSScreenContentWrapper < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenStackView < RNCSafeAreaProviderComponentView < RNCSafeAreaProviderComponentView < RCTRootComponentView < RCTSurfaceView < RCTSurfaceHostingProxyRootView < UIDropShadowView < UITransitionView < UIWindow
+TOP UIKit.ScrollEdgeEffectView 0x117d37480 {{0, 0}, {402, 102}} alpha=0.00 bg=(null)
+BAR 0x10ddb1500 {{0, 62}, {402, 54}} ui=2 standard=<UINavigationBarAppearance: 0x120720b00>
+	Background(0x116ee3900): visibility=hidden
+	Title(0x117c6d2d0): titleTextAttributes=default largeTitleTextAttributes=default
+	Plain BarButtonItems(0x1205158c0): baseStyle=plain normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default)
+	Prominent BarButtonItems(0x120515880): baseStyle=prominent normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default)
+	Back Buttons(0x120515ac0): baseStyle=backButton backIndicator=default mask=default normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default) basedOn=0x117d30140 edge=(null) item=<UINavigationBarAppearance: 0x116ee3d80>
+	Background(0x116ee3980): color=UIExtendedSRGBColorSpace 0 0 0 0 visibility=hidden
+	Title(0x117c6d2d0): titleTextAttributes=default largeTitleTextAttributes=default
+	Plain BarButtonItems(0x117ca1d40): baseStyle=plain normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default)
+	Prominent BarButtonItems(0x117ca1d80): baseStyle=prominent normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default)
+	Back Buttons(0x117ca1dc0): baseStyle=backButton backIndicator=default mask=default normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default) basedOn=0x117d30140
+VEIL _UIBarBackground 0x110b71e00 {{0, 0}, {402, 116}} hidden=1 alpha=1.00 ui=2 bg=(null)
+   in RNSNavigationBar < UILayoutContainerView < RNSScreenStackView < RCTViewComponentView < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenNavigationContainerView < RNSSafeAreaViewComponentView < RNSScreenContentWrapper < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenStackView < RNCSafeAreaProviderComponentView < RNCSafeAreaProviderComponentView < RCTRootComponentView < RCTSurfaceView < RCTSurfaceHostingProxyRootView < UIDropShadowView < UITransitionView < UIWindow
+TOP UIImageView 0x117d34a00 {{0, 0}, {402, 116}} alpha=0.00 bg=UIExtendedSRGBColorSpace 0 0 0 0
+BAR 0x10ddb1200 {{0, -116}, {402, 54}} ui=1 standard=<UINavigationBarAppearance: 0x120720180>
+	Background(0x116ee3900): visibility=hidden
+	Title(0x117c6d2d0): titleTextAttributes=default largeTitleTextAttributes=default
+	Plain BarButtonItems(0x120514780): baseStyle=plain normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default)
+	Prominent BarButtonItems(0x1205147c0): baseStyle=prominent normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default)
+	Back Buttons(0x120517bc0): baseStyle=backButton backIndicator=default mask=default normal=(titleTextAttributes=default) highlighted=(titleTextAttributes=default) disabled=(titleTextAttributes=default) focused=(titleTextAttributes=default) basedOn=0x117d30140 edge=(null) item=(null)
+VEIL _UIBarBackground 0x110b70c80 {{0, -178}, {402, 116}} hidden=1 alpha=1.00 ui=1 bg=(null)
+   in RNSNavigationBar < UILayoutContainerView < RNSScreenNavigationContainerView < RNSSafeAreaViewComponentView < RNSScreenContentWrapper < RNSScreenView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < RNSScreenStackView < RNCSafeAreaProviderComponentView < RNCSafeAreaProviderComponentView < RCTRootComponentView < RCTSurfaceView < RCTSurfaceHostingProxyRootView < UIDropShadowView < UITransitionView < UIWindow
