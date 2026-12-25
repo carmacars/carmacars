@@ -14542,8 +14542,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."
 - Found: 18 section drawings in storage carried a small "STAND-IN" line in a corner: it showed on /how-it-works, /contact and the app's delivery and list-your-car pages. The Dec 12 check read only the files that come with the site.
 - Rule: no picture on the site or in the app carries a placeholder label. The section drawings come with the site, clean; a real photo set in Site content still replaces them.
-- Proof: built Dec 25, waiting for its release and a live check: prototype/tools/make-standins.mjs draws no label; web/scripts/slot-plates.mjs copies the drawings to web/public/site-plates; web/src/lib/photo.ts and web/src/server/mobile/content.ts use them
-- Test: scripts/check-text.sh
+- Proof: built Dec 25, waiting for its release and a live check: prototype/tools/make-standins.mjs draws no label; web/scripts/slot-plates.mjs copies the drawings to web/public/site-plates; web/src/lib/photo.ts and web/src/server/mobile/content.ts use them; both pages looked at on Dec 25, no label left
+- Test: scripts/check-text.sh (fails on the label in web/public, prototype/assets and apps)
 - Done when: the live /how-it-works, /contact, /delivery and /list-your-car pages and the app's own pages name no picture with the label.
 
 ### REQ-1331 Business listings with identical details and LocalBusiness data (Dec 24 2026)
