@@ -1,6 +1,6 @@
 # AI inventory (REQ-835, Dec 7 2026)
 
-Rule: code first. A model runs only where plain code cannot do the job. Only the server's own model exists (REQ-732).
+Rule: code first. A model runs only where plain code cannot do the job. The models are on Workers AI (REQ-836, docs/owner/ai-provider.md); the server's own model is gone.
 
 ## Replaced with plain code
 | Feature | Now | Where |
@@ -27,7 +27,7 @@ Rule: code first. A model runs only where plain code cannot do the job. Only the
 | Fuel gauge (dash photo) | the needle is a picture: odometer digits alone would not fill the form |
 | Toll and fine notices (scanned), partner agreement fields, plate boxes on listing photos | many layouts and positions: the existing PDF text profiles cover typed PDFs, scans need the model |
 | Car colour read, photo sort and marks, guide review | judging what is in a picture |
-| Interview scoring and follow-up | it decides hires (Sales are auto-hired at a score): keyword rules can be gamed and would hire or reject the wrong people; staff still review |
+| Interview scoring and follow-up (scores need the paid plan, docs/owner/ai-provider.md) | it decides hires (Sales are auto-hired at a score): keyword rules can be gamed and would hire or reject the wrong people; staff still review |
 | Staff assistant | free-form questions to staff tools |
 | Translation (new strings, once, stored per language) | no rule translates new text; results are stored and reused |
 | Guide rewrite, blog articles | writing |
