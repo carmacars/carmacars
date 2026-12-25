@@ -24,3 +24,5 @@ cs: signed in
 04:03:27 cs 2/12 /s?path=%2Fstaff
 04:04:13 cs 3/12 /s?path=%2Fstaff%2Fmessages
 04:05:34 cs 4/12 /s?path=%2Fstaff%2Fbookings
+  FAIL cs /s?path=%2Fstaff%2Fbookings: a pull at the top refreshes
+04:06:50 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
