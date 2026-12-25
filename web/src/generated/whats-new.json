@@ -1415,7 +1415,13 @@
    "sections": {
     "renters": [
      "Coming back to the pay page after a first visit always gives a card form that opens.",
+     "When a card payment is still being checked, the add-ons, gift card and pay link pages say so instead of showing a card form that does not open.",
+     "A gift card you started to buy earlier can be paid for when you come back to it.",
+     "A pay link that stopped working after a refused card gives a new card form.",
      "A wrong or old link shows the page not found at once, with links to the cars, never a white page."
+    ],
+    "owners": [
+     "Paying an invoice or saving a card says when the last card payment is still being checked, instead of showing a card form that does not open."
     ],
     "admins": [
      "In Settings > Channel partners a key has a new box: Send cars their visitors want to list with us. It is off until you tick it."
