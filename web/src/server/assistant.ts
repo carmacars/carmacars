@@ -1,12 +1,13 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
-import { door } from '@/server/door';
+import { door, rolesOf } from '@/server/door';
 import { env } from '@/lib/env';
 import { torontoInstant } from '@/lib/dates';
 import { ask, type AssistantModel, type Deps, type Details, type Out, type Turn } from '@/features/assistant/agent';
 import { apiModel, fakeModel } from '@/features/assistant/models';
-import type { Portal, VaFn, Who } from '@/features/assistant/tools';
+import { TOOLS, type Portal, type VaFn, type Who } from '@/features/assistant/tools';
+import { asksChange } from '@/features/assistant/route';
 import type { FieldList } from '@/features/field/types';
 import type { Todo } from '@/features/admin/todo/types';
 import { needCount, ownLines, teamLine } from '@/features/admin/todo/need';
@@ -91,9 +92,16 @@ export async function runAssistant(i: AskInput): Promise<Out[]> {
     find: async (kind, q) => (await door<{ rows: Array<Record<string, unknown>> }>(i.userId, 'ops_read', 'assistant_find', { portal: i.portal, kind, q, ...extra }, i.aal)).rows,
     available: async (from, to) => (await rpc('search_available', { p_pickup: torontoInstant(from, '10:00'), p_return: torontoInstant(to, '10:00'), p_filters: {} as Json }, { role: 'anon' })) as unknown as Array<Record<string, unknown>>,
     staff: async (what, p) => door<Record<string, unknown>>(i.userId, 'ops_read', what, { ...p, ...extra }, i.aal),
+    look: (kind, p) => door<Record<string, unknown>>(i.userId, 'ops_read', 'assistant_look', { portal: i.portal, ...p, kind, ...extra }, i.aal),
+    ops: (name, p) => door<Record<string, unknown>>(i.userId, name === 'my_shifts' ? 'field_read' : name === 'finance_dashboard' ? (i.portal === 'admin' ? 'admin_read' : 'va_read') : 'ops_read', name, { ...p, ...extra }, i.aal),
+    policy: async (q) => { const c = await import('@/server/chat'); return (await import('@/features/chat/agent')).knownAnswer(await c.chatFacts(), { text: q, history: [] })?.reply ?? null; },
     propose: async (p) => door<{ id: string; summary: string; details?: Details }>(i.userId, 'ops_do', 'assistant_propose', { portal: i.portal, tool: p.tool, name: p.name, args: p.args, summary: p.summary, details: p.details ?? null, ...extra }, i.aal)
   };
-  return (await ask(deps, { text: i.text, history: i.history })).out;
+  const t0 = Date.now();
+  const r = await ask(deps, { text: i.text, history: i.history });
+  // 7762: each question and whether it had an answer, so the gaps show ("What could you not answer?", Admins)
+  await door(i.userId, 'ops_do', 'assistant_log', { portal: i.portal, question: i.text, change: asksChange(i.text) || r.tools.some((x) => TOOLS[x].change), tools: r.tools, answered: r.answered, by_code: r.by_code, ms: Date.now() - t0, ...extra }, i.aal).catch(() => undefined);
+  return r.out;
 }
 
 /** Confirm or cancel a card: the stored action runs through the door as the person (app.assistant_confirm). */
@@ -106,6 +114,22 @@ export async function decide(i: { userId: string; aal: 'aal1' | 'aal2' | null; p
   const r = await door<{ ok: boolean; error?: string; result?: Record<string, unknown> }>(i.userId, 'ops_do', 'assistant_confirm', { id: i.id, ...extra }, i.aal);
   if (!r.ok) return { ok: false, text: `Not done: ${r.error ?? 'the database refused it'}. Nothing was changed.` };
   const x = r.result ?? {};
+  // 7763: a reply to a renter is checked and marked done by the database first, then sent here as Messages sends it: one try, never two
+  if (x.send && typeof x.send === 'object') {
+    const roles = await rolesOf(i.userId);
+    try {
+      const sent = await (await import('@/server/messenger')).msgDo({ id: i.userId, side: 'staff', admin: i.portal === 'admin' && roles.admin, va: !!roles.va, field: roles.field, aal: i.aal, viewing: false }, 'reply', x.send as Record<string, unknown>) as { emailed?: boolean } | null;
+      return { ok: true, text: (x.send as { by: string }).by === 'sms' ? 'Sent by text.' : sent?.emailed === false ? 'Sent to their account, not emailed: this booking is marked "do not email".' : 'Sent to their account and by email.' };
+    } catch (e) {
+      const why = e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'the message did not go';
+      await door(i.userId, 'ops_do', 'assistant_reply_failed', { id: i.id, error: why, ...extra }, i.aal).catch(() => undefined);
+      return { ok: false, text: `Not sent: ${why}. Check the conversation in Messages before you send it again.` };
+    }
+  }
+  if (typeof x.total_before_cents === 'number' && typeof x.total_cents === 'number') {
+    const open = Number(x.open_cents ?? 0);
+    return { ok: true, text: `Done. The booking now totals $${(x.total_cents / 100).toFixed(2)}.${open > 0 ? ` $${(open / 100).toFixed(2)} to collect (the booking's Money tab).` : ''}`, result: r.result };
+  }
   // Book it now (0770, 0810): an Admin's booking is approved at once, so the renter's agreement is made here; staff's waits for an Admin
   const bn = (x.book_now && typeof x.book_now === 'object' ? x.book_now : x) as { status?: string };
   await (await import('@/server/book-now')).bookNowAgreement(x).catch(() => undefined);
