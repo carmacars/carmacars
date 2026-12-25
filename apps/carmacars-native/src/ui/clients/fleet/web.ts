@@ -5,7 +5,7 @@ export { PICKUP_PASSED, pickupPassed } from '../../../../../../web/src/features/
 export { lineHelp } from '../../../../../../web/src/features/offers/help.ts';
 export { COVERAGE, DEPOSIT_PAY, PLACES, RENTAL_LINE, RENTAL_PAY, daysBetween, droppedByPrice, firstName, feeTableRows, hasMobile, lineKey, liveFees, PLAN_LINE_TYPES, missing, missingFields, offerChannels, offerChoices, offerPayload, periodShares, typedRental,
   type MissingField, type OfferForm, type OfferLead, type PlaceKind, type Role } from '../../../../../../web/src/features/offers/model.ts';
-export { beforeTax, convertTyped, discountOrder, discountWords, hstOf, linesBeforeTax, shownAmount, solveRental, totalDifference, TAX_MODE_OPTIONS, type DiscountCut, type TaxMode } from '../../../../../../web/src/features/sales/taxIncluded.ts';
+export { beforeTax, convertTyped, discountOrder, discountWords, hstOf, linesBeforeTax, newMemo, shownAmount, totalDifference, totalSendable, totalState, totalWords, TAX_MODE_OPTIONS, type TaxMode, type TotalState } from '../../../../../../web/src/features/sales/taxIncluded.ts';
 export { partnerSteps, type PartnerCheck } from '../../../../../../web/src/features/partner/supply.ts';
 export { CHECKIN_ANGLES, issuesOf, missingAngles, serviceWords, type NextService, type Photo } from '../../../../../../web/src/features/checkins/model.ts';
 export { PREP_ITEMS, clockText } from '../../../../../../web/src/features/field-portal/model.ts';
@@ -22,3 +22,4 @@ export { torontoToUtc } from '../../../../../../web/src/features/turo/email.ts';
 export { TAX_MODE_KEY } from '../../../../../../web/src/features/sales/taxIncluded.ts';
 export { callPlan, e164, prettyNumber, telHref } from '../../../../../../web/src/features/phone/quo-links.ts';
 export { callView, checkMyNumber, type CallAnswer, type CallView } from '../../../../../../web/src/features/phone/my-number.ts';
+export { ourPlace } from '../../../../../../web/src/features/portal/our-place.ts';

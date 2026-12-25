@@ -235,6 +235,8 @@ export function portalPlan(path: string): BarPlan | null {
   return /^(admin|staff)(\/|$)/.test(p) && plan.main.length ? { lead: ['alerts'], ...plan } : plan;
 }
 export const screenPlan = (name: string): BarPlan | null => { const k = SCREENS.get(name); return k ? SCREEN_PLANS[k as ScreenKind] : null; };
+/** A page's name as a phone's bar holds it beside its buttons: "Check-ins and check-outs" was cut off mid word there. */
+export const barTitle = (t: string): string => (t.length > 15 ? t.split(/ and |, |: /)[0]! : t);
 export const isPortalScreen = (name: string): boolean => SCREENS.get(name) === 'portal';
 
 /** The buttons a bar shows: what the plan asks for and this page and person have. */

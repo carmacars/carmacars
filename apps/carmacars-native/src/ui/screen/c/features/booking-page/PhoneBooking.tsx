@@ -92,8 +92,9 @@ function PhoneBooking({ p, kids, ctx }: ClientProps) {
       </View>
       {more ? <View testID="more-actions" style={[RAISED, { padding: 14 }]}><RowPlace.Provider value="row"><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Nodes nodes={menu} /></View></RowPlace.Provider></View> : null}
     </View>);
-  if (wide) return <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start', marginBottom: 14 }}><View style={{ flex: 1 }}>{hero}</View><View style={{ flex: 1, gap: 14 }}>{card}{rest}</View></View>;
-  return <View style={{ gap: 14, marginBottom: 14 }}>{hero}{rest}{card}</View>;
+  // two places of their own, not the one column turned: opening an iPhone Duo kept the column's widths and left the renter a sliver
+  if (wide) return <View key="beside" style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start', marginBottom: 14 }}><View style={{ flex: 1, minWidth: 0 }}>{hero}</View><View style={{ flex: 1, minWidth: 0, gap: 14 }}>{card}{rest}</View></View>;
+  return <View key="under" style={{ gap: 14, marginBottom: 14 }}>{hero}{rest}{card}</View>;
 }
 registerClient('features/booking-page/PhoneBooking.tsx#PhoneBooking', PhoneBooking);
 

@@ -12,7 +12,7 @@ import { voiceErrorText } from '../../../../../../web/src/features/phone/twilio.
 export type VoicePhase = 'idle' | 'dialing' | 'starting' | 'calling' | 'ringing_in' | 'in_call' | 'problem';
 /** The dialer's tabs. */
 export type DialTab = 'keypad' | 'contacts' | 'insurance';
-export interface VoiceState { phase: VoicePhase; tab?: DialTab; who?: string; number?: string; since?: number; muted?: boolean; held?: boolean; message?: string; ring?: boolean; out?: boolean; min?: boolean }
+export interface VoiceState { phase: VoicePhase; tab?: DialTab; who?: string; number?: string; since?: number; muted?: boolean; held?: boolean; message?: string; ring?: boolean; out?: boolean; min?: boolean; /** the phone lost its line on a call made here: offer it again */ redial?: boolean }
 export interface VoiceContact { name: string; number: string; shown: string; lead: string | null; renter: string | null }
 type Act = ReturnType<typeof usePortalAct>;
 type Answer = { status: number; body: Record<string, unknown> };
@@ -110,7 +110,7 @@ function watch(c: Call, who: string, number?: string, out?: boolean) {
   const end = (e?: unknown) => {
     if (current !== c) return;
     current = null;
-    if (e) set({ phase: 'problem', message: problemText(e), ring: ringing });
+    if (e) set({ phase: 'problem', message: problemText(e), ring: ringing, redial: !!out && !!lastCall && SOCKET_CODES.has((e as { code?: number }).code ?? 0) });
     else if (state.phase !== 'problem') set({ phase: 'idle', ring: ringing });
   };
   c.on(Call.Event.Disconnected, (e) => end(e));
@@ -158,10 +158,15 @@ export function startVoice(): void {
   });
 }
 
+interface CallArgs { number: string; booking?: string | null; name?: string | null; lead?: string | null; renter?: string | null }
+let lastCall: CallArgs | null = null;
+/** The last call made here, again. */
+export function redial(): void { if (lastCall) void placeCall(lastCall); }
 /** A call to a person with the CarmaCars number as caller ID (the server finds a number masked for Sales). */
-export async function placeCall(o: { number: string; booking?: string | null; name?: string | null; lead?: string | null; renter?: string | null }): Promise<void> {
+export async function placeCall(o: CallArgs): Promise<void> {
   if (current || incoming || state.phase === 'starting' || state.phase === 'calling' || state.phase === 'in_call') return;
   const my = ++attempt;
+  lastCall = o;
   // on a phone the call starts as a bar, so the Call helper under it shows (REQ-563, REQ-638)
   minimized = true;
   const shown = o.number;

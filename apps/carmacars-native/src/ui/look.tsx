@@ -88,7 +88,7 @@ export function Figures({ items, style }: { items: Array<{ key: string; icon: Ic
         const quiet = String(f.value) === '0';
         return (
           <Pressable key={f.key} disabled={!f.onPress} onPress={f.onPress} accessibilityRole={f.onPress ? 'button' : 'text'} accessibilityLabel={`${f.label}: ${f.value}${f.hint ? `, ${f.hint}` : ''}`}
-            style={({ pressed }) => [RAISED, s.figure, { flexBasis: four ? '22%' : '46%' }, pressed && { backgroundColor: color.field }]}>
+            style={({ pressed }) => [RAISED, s.figure, { width: four ? '22%' : '46%' }, pressed && { backgroundColor: color.field }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text style={[s.num, quiet && { color: color.quiet }, f.urgent && { color: color.red }]} numberOfLines={1} adjustsFontSizeToFit>{f.value}</Text>
               <IconTile icon={f.icon} size={32} tone={f.urgent ? 'red' : 'light'} />

@@ -13,6 +13,8 @@ import { PullActions, type PullAction } from '@/ui/screen/pull-actions';
 import '@/ui/screen/c';
 import { OverlayHost } from '@/ui/screen/overlay';
 import { lookOf } from '@/logic/bar-look';
+import { barTitle } from '@/logic/bar-map';
+import { useLayout } from '@/ui/layout';
 import { headOf, setHead, useBarAct, type BarItem } from '@/ui/head';
 import { FrameStrip } from '@/ui/screen/frame-strip';
 
@@ -23,6 +25,7 @@ export interface PullConfig { search?: { placeholder: string; param?: string }; 
 
 export function PortalPage({ path, pull: given, tab = false, onPath }: { path: string; pull?: PullConfig; /** a tab: no title change, opens other pages as screens */ tab?: boolean; onPath?: (p: string) => void }) {
   const { api, open, config } = useApp();
+  const { tablet } = useLayout();
   const router = useRouter();
   setSite(config?.site_url);
   // which page this is decides the buttons of the bar (logic/bar-map.ts)
@@ -77,7 +80,7 @@ export function PortalPage({ path, pull: given, tab = false, onPath }: { path: s
     <OverlayHost>
     <ListBar actions={pull?.actions ?? []} at={path} go={ctx.open} />
     <PullActions onRefresh={doc.reload} refreshing={doc.refreshing} search={search} actions={actions} testID={`screen-${base}`} padded={false} tint={GROUPED_BG} jump={jump}>
-      {tab ? null : <Stack.Screen options={{ title: d.title }} />}
+      {tab ? null : <Stack.Screen options={{ title: tablet ? d.title : barTitle(d.title) }} />}
       <FrameStrip menu={d.menu} ctx={ctx} />
       {/* REQ-1039: never a dead end; a page this account does not open (403) or that is gone (404) offers the way home */}
       {d.status === 404 || d.status === 403 ? <View style={{ padding: space.lg }}><Empty title={d.status === 403 ? 'Not part of your account' : 'This page has moved'} action={<Button label="Go to my home" onPress={() => router.replace('/' as never)} testID="screen-home" />} /></View> : <ScreenNodes nodes={d.nodes} ctx={drawn} page />}

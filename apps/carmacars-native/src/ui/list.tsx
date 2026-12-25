@@ -34,7 +34,7 @@ export function ListRow({ label, hint, value, onPress, on, onToggle, tone, busy,
         {hint ? <Text style={s.hint}>{busy && !still ? 'One moment...' : hint}</Text> : null}
       </View>
       {value ? <Text style={s.value} numberOfLines={1}>{value}</Text> : null}
-      {onToggle ? <Switch value={!!on} onValueChange={onToggle} disabled={busy} trackColor={{ true: '#34C759', false: '#E9E9EA' }} thumbColor={color.white} {...(Platform.OS === 'web' ? { activeThumbColor: color.white } : null)} accessibilityLabel={label} testID={testID} /> : null}
+      {onToggle ? <Switch style={{ alignSelf: 'center' }} value={!!on} onValueChange={onToggle} disabled={busy} trackColor={{ true: '#34C759', false: '#E9E9EA' }} thumbColor={color.white} {...(Platform.OS === 'web' ? { activeThumbColor: color.white } : null)} accessibilityLabel={label} testID={testID} /> : null}
       {picked ? <Icon name="tick" size={22} tint={color.red} stroke={2.4} /> : null}
       {onPress && !onToggle && tone !== 'red' && picked === undefined ? <Icon name="next" size={18} tint={QUIET} /> : null}
     </>
