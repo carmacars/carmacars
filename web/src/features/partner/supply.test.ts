@@ -58,6 +58,8 @@ test('the staff car picker and its owner and partner index are never used by pub
     .filter((f) => /car-picker|car-index/.test(readFileSync(f, 'utf8')));
   assert.deepEqual(hits, []);
   assert.match(readFileSync('src/app/api/staff/car-index/route.ts', 'utf8'), /realUser\(\)[\s\S]*ops_read/);
+  // REQ-1356: read with GET only: every other method is refused while an Admin views as a person, and the filter then never loads
+  assert.doesNotMatch(readFileSync('src/app/api/staff/car-index/route.ts', 'utf8') + readFileSync('src/features/car-picker/facts.ts', 'utf8'), /function POST|method: 'POST'/);
 });
 
 // REQ-1078 (7th pass, Dec 13): an Admin or staff form that picks from the whole fleet uses the car field (search and whose car),

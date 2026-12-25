@@ -22,13 +22,14 @@ function ask(refs: string[]): Promise<void> {
     asked = Promise.resolve().then(async () => {
       waiting = null;
       const all = [...batch];
-      for (let i = 0; i < all.length; i += 1000) {
-        const part = all.slice(i, i + 1000);
-        const r = await fetch('/api/staff/car-index', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refs: part }) }).catch(() => null);
-        if (!r?.ok) continue; // asked again when the list is next drawn
+      // read with GET, a hundred to an address: a POST counts as a change and is refused while an Admin views as a person
+      await Promise.all(Array.from({ length: Math.ceil(all.length / 100) }, async (_, n) => {
+        const part = all.slice(n * 100, n * 100 + 100);
+        const r = await fetch(`/api/staff/car-index?refs=${part.map(encodeURIComponent).join()}`, { credentials: 'same-origin' }).catch(() => null);
+        if (!r?.ok) return; // asked again when the list is next drawn
         const cars = ((await r.json()) as { cars: Record<string, string> }).cars;
         for (const x of part) known.set(x, cars[x] ?? null);
-      }
+      }));
     });
   }
   refs.forEach((x) => waiting!.add(x));
