@@ -35,7 +35,7 @@ let lastCar = -1;
 // with Reduce Motion, or before any cutout is made, the website's red ring instead. REQ-1002 (Dec 12): the whole page slides
 // down and a red band with a road opens above it; the car drives on that road, never over the page, and every pull shows
 // the next car of the fleet (web/src/features/pull-refresh/cars.ts, the same rules as the website). VoiceOver and TalkBack get every action as a named action of the list (no gesture needed).
-export interface ListProps { onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void; scrollEventThrottle: number; bounces: false; overScrollMode: 'never'; /** `glide`: spread on a FlatList */ contentInsetAdjustmentBehavior?: 'automatic'; renderScrollComponent?: (p: ScrollViewProps) => ReactElement }
+export interface ListProps { onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void; scrollEventThrottle: number; bounces: false; overScrollMode: 'never'; /** `glide`: spread on a FlatList */ contentInsetAdjustmentBehavior?: 'automatic'; contentInset?: { bottom: number }; renderScrollComponent?: (p: ScrollViewProps) => ReactElement }
 export interface PullAction { key: string; label: string; glyph: string; onPress: () => void }
 export interface PullSearch { value: string; onChange: (v: string) => void; placeholder?: string; onSubmit?: () => void }
 
@@ -82,6 +82,8 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   const inTabs = useInTabs();
   // a pushed page runs on under the home bar, with room for it after its last line
   const insets = useSafeAreaInsets(); const low = insets.bottom; const runs = !inTabs && !flush && !footer && !list;
+  // so do a list and the bar under a page: nothing stops in a straight line above an empty band (the iPhone Duo has no tab bar there)
+  const lists = !inTabs && !flush && !footer && !!list && Platform.OS === 'ios'; const foots = !inTabs && !flush && !!footer;
   // the page's bar (ui/bar.tsx) follows this scroll view: its colour, its search, and the large title it starts with
   const inner = useContext(HeadOff);
   const big = useContext(BigTitleCtx);
@@ -244,7 +246,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
 
   return (
     <GroupedProvider value={grouped}><InPage.Provider value={true}>
-    <SafeAreaView style={[s.screen, { backgroundColor: bg }]} edges={inTabs || flush || runs ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
+    <SafeAreaView style={[s.screen, { backgroundColor: bg }]} edges={inTabs || flush || runs || lists || foots ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
       {header}
       <PullHold.Provider value={hold}><View style={{ flex: 1, overflow: 'hidden' }} {...pan.panHandlers} onTouchStartCapture={() => { from.current = top.current; moved.current = false; hold.current.touch = false; }}
         accessibilityActions={a11y}
@@ -255,7 +257,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
         }}>
         {/* moved as a whole, a list under the iPhone's bar would lose its place there: its content moves inside it instead */}
         {list ? <Animated.View collapsable={false} style={{ flex: 1, transform: under ? undefined : [{ translateY: shift }] }}>{list({ onScroll: (e) => { onY(e.nativeEvent.contentOffset.y); }, scrollEventThrottle: 16, bounces: false, overScrollMode: 'never',
-          ...(under ? { contentInsetAdjustmentBehavior: 'automatic' as const, renderScrollComponent: (q: ScrollViewProps) => <GlideScroll {...q} shift={shift} /> } : {}) })}</Animated.View> : <PageScroll on={!inner}><ScrollView ref={scroller} contentContainerStyle={[contentStyle ?? (padded && s.pad), { flexGrow: 1 }, runs && low > 0 && !under && { paddingBottom: low + Number(box?.paddingBottom ?? box?.padding ?? (contentStyle || !padded ? 0 : space.xxl)) }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never" contentInsetAdjustmentBehavior={under ? 'automatic' : 'never'}
+          ...(under ? { contentInsetAdjustmentBehavior: 'automatic' as const, renderScrollComponent: (q: ScrollViewProps) => <GlideScroll {...q} shift={shift} /> } : lists ? { contentInset: { bottom: low } } : {}) })}</Animated.View> : <PageScroll on={!inner}><ScrollView ref={scroller} contentContainerStyle={[contentStyle ?? (padded && s.pad), { flexGrow: 1 }, runs && low > 0 && !under && { paddingBottom: low + Number(box?.paddingBottom ?? box?.padding ?? (contentStyle || !padded ? 0 : space.xxl)) }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never" contentInsetAdjustmentBehavior={under ? 'automatic' : 'never'}
           scrollEventThrottle={16} onScroll={(e) => { onY(e.nativeEvent.contentOffset.y); }} testID={testID ? `${testID}-list` : undefined}>
           {big ? <Animated.View style={{ transform: [{ translateY: shift }] }}><BigTitle gutter={padded || !tablet ? undefined : gutterAt(cssWidthFor(winW))} style={{ marginHorizontal: -pad, width: 'auto', alignSelf: 'stretch', marginTop: 2 - padTop, marginBottom: padTop ? 12 : 0 }} /></Animated.View> : null}
           {search && searchOpen ? (
@@ -320,7 +322,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
         ) : null}
         </View>
       </View></PullHold.Provider>
-      {footer ? (rawFooter ? footer : <View style={s.footer}>{footer}</View>) : null}
+      {footer ? <View style={foots && { backgroundColor: color.white, paddingBottom: low }}>{rawFooter ? footer : <View style={s.footer}>{footer}</View>}</View> : null}
     </SafeAreaView>
     </InPage.Provider></GroupedProvider>
   );
