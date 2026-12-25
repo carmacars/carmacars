@@ -41,6 +41,7 @@ import { renterCheckin } from '@/server/checkins';
 import { renterDetails } from '@/server/portal/renter-details';
 import { cardPayments } from '@/server/card-provider';
 import { door } from '@/server/door';
+import { creditWords, homeOweRows, OWED_STATUSES, oweRows, type RenterBalance, type RenterOwed } from '@/features/portal/owed';
 import { googleWalletReady, walletReady } from '@/server/wallet';
 import type { SessionUser } from '@/lib/auth';
 
@@ -118,8 +119,9 @@ export async function homeView(user: SessionUser): Promise<HomeView> {
   const checkin = full && ['confirmed', 'on_rent'].includes(full.status) ? await renterCheckin(user.id, full.booking_number) : null;
   const phone = settings?.phone_display ?? settings?.phone ?? null;
   // the loyalty card and the saved discounts under the trips (r40 2423, queue 240)
-  const [loyalty, codes] = await Promise.all([loyaltyOf(user.id, list.filter((b) => b.status === 'closed' && b.booking_type !== 'owner').length),
-    rpc('server_my_discounts' as never, { p_user: user.id } as never, SR).then((x) => (x ?? []) as unknown as SavedDiscount[]).catch(() => [] as SavedDiscount[])]);
+  const [loyalty, codes, owed] = await Promise.all([loyaltyOf(user.id, list.filter((b) => b.status === 'closed' && b.booking_type !== 'owner').length),
+    rpc('server_my_discounts' as never, { p_user: user.id } as never, SR).then((x) => (x ?? []) as unknown as SavedDiscount[]).catch(() => [] as SavedDiscount[]),
+    rpc('renter_owed' as never, { p_by: user.id } as never, SR).then((x) => x as unknown as RenterOwed).catch(() => null)]);
   const row = (b: BookingSummary, isPast: boolean): TripRow => {
     const clock = tripClock(b);
     return { number: b.booking_number, car: carTitle(b), status: statusOf(b), meta: !isPast && clock ? clock.label : `${when(b.pickup_at, false)} to ${when(b.return_at, false)}`,
@@ -136,7 +138,7 @@ export async function homeView(user: SessionUser): Promise<HomeView> {
     phone: phone && full && ['confirmed', 'on_rent'].includes(full.status) ? { display: phone, tel: settings?.phone ?? phone } : null,
     incident: full?.status === 'on_rent' ? incidentHref(full.booking_number) : null,
     track: full && ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent'].includes(full.status) ? trackOf(full, (renterMissing(lic)?.length ?? 0) > 0) : null,
-    checkin: checkin?.on ? nextLine(checkin) : null, sign_pay: signPay,
+    checkin: checkin?.on ? nextLine(checkin) : null, sign_pay: signPay, owed: homeOweRows(owed),
     hero: full ? heroOf(full, photo(full), settings) : null,
     others_title: current.length + upcoming.length > 1 && current.some((b) => b.id !== nearest?.id) ? 'Current and upcoming' : 'Upcoming',
     others: others.map((b) => row(b, false)), past: past.map((b) => row(b, true)), past_folded: current.length + upcoming.length > 0,
@@ -178,10 +180,11 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const readingCharges = (report?.charges ?? []).filter((c) => READING_CHARGE_KEYS.has(c.key) && c.amount_cents !== 0);
   const laterLines = new Set((addons?.items ?? []).filter((a) => a.after_booking).map((a) => a.line_item_id).filter(Boolean));
   const step = nextStep(b);
-  const balance = open(['confirmed', 'on_rent', 'returned']) ? ((await rpc('renter_balance', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as { balance_cents: number } | null) : null;
+  const balance = open(OWED_STATUSES) ? ((await rpc('renter_balance', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as RenterBalance | null) : null;
   const balanceDue = balance && balance.balance_cents > 0 ? balance.balance_cents : 0;
+  const owed = oweRows(balance);  // 7526 (REQ-1346)
   const depOwed = b.status === 'on_rent' && b.booking_type !== 'owner' ? ((await rpc('server_my_deposit_pending', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as { pending: boolean; amount_cents?: number } | null) : null;
-  const cardState = open(['confirmed', 'on_rent', 'returned']) && b.booking_type !== 'owner' ? await cardPayments() : null;
+  const cardState = (open(['confirmed', 'on_rent', 'returned']) || owed.length > 0) && b.booking_type !== 'owner' ? await cardPayments() : null;
   const cardOff = !!cardState && !cardOn(cardState);
   const etDep = cardOff && open(['confirmed', 'on_rent']) && (b.deposit_cents ?? 0) > 0 ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as RenterEtransfer | null) : null;
   const showEtDep = !!etDep && ((etDep.deposit_method === 'e_transfer' && etDep.deposit_cents > 0) || !!etDep.open);
@@ -210,6 +213,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const parts = m.parts.map((p) => ({ key: p.key, label: p.label, amount: c$(p.cents), state: p.state, note: p.note ?? null, href: p.sub ? bookingPath(b.booking_number, p.sub) : null,
     cta: p.state === 'owing' || p.state === 'info' ? p.cta ?? null : null }));
   if (balanceDue && !b.link_due) parts.push({ key: 'owe-balance', label: 'Balance due', amount: c$(balanceDue), state: 'owing', note: 'after a change or a charge added', href: null, cta: null });
+  for (const r of owed) parts.push({ key: `owe-${r.key}`, label: r.title, amount: c$(r.cents), state: 'owing', note: null, href: null, cta: null });
   const firstOwing = m.parts.find((p) => p.state === 'owing');
   const receipts = [...b.documents.filter((d) => !d.purged && ['receipt', 'renter_statement'].includes(d.kind)).map((d) => ({ key: d.id, title: KIND[d.kind] ?? d.title ?? 'Receipt', meta: when(d.created_at, false), href: `/account/documents/${d.id}`, badge: 'PDF' })),
     ...files.filter((f) => ['receipt', 'renter_statement', 'statement'].includes(f.kind)).map((f) => ({ key: `${f.kind}:${f.key}`, title: f.title, meta: when(f.at, false), href: `/files/${f.kind}/${f.key}`, badge: 'PDF' }))];
@@ -248,6 +252,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     etransfer: showEtDep ? etDep : null,
     deposit_owed: depOwed?.pending && !showEtDep ? money(Number(depOwed.amount_cents ?? b.deposit_cents ?? 0), { cents: true }) : null,
     balance: balanceDue > 0 ? { cents: balanceDue, card_off: cardOff, e_transfer_email: cardState?.e_transfer_email ?? null } : null,
+    owed: { rows: owed, card_off: cardOff, e_transfer_email: cardState?.e_transfer_email ?? null }, credit: creditWords(balance?.credit_cents ?? 0),
     change_waiting: waiting ? { title: waiting.status === 'proposed' ? 'We suggest a change to your booking' : 'Your change is approved', note: waiting.note ?? 'Review the new details and answer.' } : null,
     questions: b.info_requests.filter((q) => q.status === 'open').map((q) => ({ id: q.id, question: q.question, reply_by: q.reply_by ? `Please answer by ${when(q.reply_by)}.` : null })),
     walk: walk?.enabled && b.status !== 'closed' ? { done: walk.done ?? 0, total: walk.total ?? 13, stage: STAGES.find((x) => x.key === walk.stage)?.title ?? 'Before pickup', started: (walk.done ?? 0) > 0 } : null,
@@ -268,7 +273,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     messages: thread.length, thread: thread as BookingView['thread'],
     documents: [...b.documents.filter((d) => !d.purged).map((d) => ({ key: d.id, title: (d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title) ?? 'Document', meta: when(d.created_at, false), href: `/account/documents/${d.id}`, badge: BADGE[d.kind] ?? 'PDF' })),
       ...files.map((f) => ({ key: `${f.kind}:${f.key}`, title: f.title, meta: when(f.at, false), href: `/files/${f.kind}/${f.key}`, badge: 'PDF' }))],
-    money: { paid_cents: m.paidCents, owing_cents: m.owingCents + (b.link_due ? 0 : balanceDue), parts,
+    money: { paid_cents: m.paidCents, owing_cents: m.owingCents + (b.link_due ? 0 : balanceDue) + owed.reduce((k, r) => k + r.cents, 0), parts,
       pay: firstOwing?.sub ? { href: bookingPath(n, firstOwing.sub), label: `${firstOwing.key === 'owe-booking' && !signed ? 'Sign and pay' : 'Pay'} ${c$(firstOwing.cents)}` } : null,
       price_title: b.status === 'requested' ? 'Estimated price (not final)' : 'Price details', price_open: open(['offered', 'pending_payment', 'requested']),
       price: priceOf(b.lines.filter((l) => l.stage === 'booking' && !laterLines.has(l.id)), b.hst_at_booking_cents, b.renter_due_at_booking_cents,

@@ -18,5 +18,6 @@ test('the CSV has the lines, the net, every kickback and repair cost, quoted whe
   assert.match(lines[4]!, /Net \(kickbacks less repair costs\),,850\.00/);
   assert.match(lines[5]!, /^Kickback,2026-11-01,2022 Car,Body shop kickback,,1000\.00,,,PI-000001,"Shop, Inc\.",$/);
   assert.match(lines[6]!, /^Repair cost,2026-11-02,2022 Car,Garage,"Bumper ""front""",400\.00,52\.00,CarmaCars,,,CL-1001$/);
+  assert.match(toCsv({ ...x, repairs: [{ ...x.repairs[0]!, vendor: '=1+1' }] }), /,'=1\+1,/, 'a typed formula stays text (REQ-1359)');
   assert.equal(paidByLabel('insurer'), 'The insurer');
 });
