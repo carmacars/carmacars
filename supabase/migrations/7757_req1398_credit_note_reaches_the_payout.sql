@@ -113,3 +113,7 @@ select pg_temp.patch_fn('app.build_owner_statement_0025(uuid, date, uuid)'::regp
   if o.hst_number is not null and btrim(o.hst_number) <> '' and v_hst_base > 0 then
     v_hst := public.calc_hst(v_hst_base, $n$);
 select pg_temp.patch_fn('app.build_owner_statement_0025(uuid, date, uuid)'::regprocedure, E'v_credits_all bigint := 0;', E'v_credits_all bigint := 0; v_hst_base bigint;');
+
+-- ================================================================ 6. why the To do needs an Admin (REQ-1377)
+insert into task_rules (task_type, queue, title, auto_close, auto_close_note, admin_only)
+values ('owner_credit_by_hand', 'admin', 'Pay an owner credit by hand', 'person', 'An Admin decides: money goes out', 'money goes out');
