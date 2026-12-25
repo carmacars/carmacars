@@ -309,11 +309,9 @@ test('field: a full handover with every photo and the renter signature, then a l
   await page.getByTestId('odometer').fill(String(odo!.o + 12));
   await page.getByTestId('fuel').fill('7');
   await page.getByTestId('keys-more').click(); await page.getByTestId('keys-more').click();
-  const shots = await page.locator('[data-testid^="shot-"]').count();
-  expect(shots).toBe(19);
   await check(page, 'field photos');
-  for (let i = 1; i <= shots; i++) await page.getByTestId(`shot-${i}`).setInputFiles({ name: `${i}.png`, mimeType: 'image/png', buffer: PNG });
-  await expect(page.getByTestId('upload-count')).toContainText('19 of 19 photos taken · all uploaded', { timeout: 60_000 });
+  await page.getByTestId('add-photos').setInputFiles([1, 2, 3].map((i) => ({ name: `${i}.png`, mimeType: 'image/png', buffer: PNG })));
+  await expect(page.getByTestId('upload-count')).toContainText('3 photos added · all uploaded', { timeout: 60_000 });
   await page.getByTestId('damage-open').click();
   await expect(page.getByTestId('car-diagram')).toBeVisible();
   await expect(page.getByTestId('summary')).toContainText(`${odo!.o + 12} km`);
@@ -323,7 +321,7 @@ test('field: a full handover with every photo and the renter signature, then a l
   await complete(page, 'Checked in');
   const [after] = await sql`select b.status::text s, (select count(*)::int from condition_report_photos p join condition_reports c on c.id = p.condition_report_id where c.booking_id = b.id and c.kind = 'pickup') photos,
     (select renter_signature_ref is not null and completed_at is not null from condition_reports c where c.booking_id = b.id and c.kind = 'pickup') signed from bookings b where b.id = ${req.booking_id}`;
-  expect(after).toMatchObject({ s: 'on_rent', photos: 19, signed: true });
+  expect(after).toMatchObject({ s: 'on_rent', photos: 3, signed: true });
 
   // the return: three hours late, with a new scratch
   await sql.begin(async (tx) => {
@@ -341,8 +339,8 @@ test('field: a full handover with every photo and the renter signature, then a l
   await page.getByTestId('fuel').fill('6');
   await page.getByTestId('keys-more').click(); await page.getByTestId('keys-more').click();
   await page.getByLabel('Standard').check();
-  for (let i = 1; i <= 19; i++) await page.getByTestId(`shot-${i}`).setInputFiles({ name: `r${i}.png`, mimeType: 'image/png', buffer: PNG });
-  await expect(page.getByTestId('upload-count')).toContainText('19 of 19 photos taken · all uploaded', { timeout: 60_000 });
+  await page.getByTestId('add-photos').setInputFiles([1, 2, 3].map((i) => ({ name: `r${i}.png`, mimeType: 'image/png', buffer: PNG })));
+  await expect(page.getByTestId('upload-count')).toContainText('3 photos added · all uploaded', { timeout: 60_000 });
   await page.getByTestId('damage-open').click();
   const box = (await page.getByTestId('car-diagram').boundingBox())!;
   await page.getByTestId('car-diagram').click({ position: { x: box.width * 0.5, y: box.height * 0.9 } });

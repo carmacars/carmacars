@@ -1608,6 +1608,7 @@
      "The site no longer refreshes itself while you are looking at it.",
      "The cars on the home, fleet and delivery pages change without a flash and never cover the words.",
      "A wrong or old link shows the page not found at once, with links to the cars, never a white page.",
+     "Pick all your photos at once; you can go on while they send.",
      "A red check now confirms each finished step: booked, signed, paid."
     ],
     "admins": [
@@ -1692,6 +1693,9 @@
      "Open a check-in: it says Good to go or Not yet, with what is left.",
      "Unpaid rental or deposit shows with its amount and a button to take it.",
      "Compare the person with the licence and their photo, then press It's a match or Not a match.",
+     "Field check-in and check-out: one button for all the photos. Pick them at once; no more 19 boxes.",
+     "You can go on while they send, even finish the check-in: it completes when they arrive.",
+     "A booking's photo report now shows check-in beside check-out for each angle. Move a photo filed wrong, or tap \"Look for new damage\".",
      "The site reminds owners and answers their common questions. You get a To do only after the last reminder, with what is already done.",
      "A licence that cannot be used comes to you: call the renter. Late cars and insurer rentals at their end date come to you too.",
      "When an insurer's authorized days run out and the car is still out, you get a To do: ask for more days or arrange the return.",
@@ -1718,6 +1722,7 @@
      "Your terms and your statements list your cars in the same order as the Cars page",
      "Messages uses the full width of your screen.",
      "Paying an invoice or saving a card says when the last card payment is still being checked, instead of showing a card form that does not open.",
+     "Pick several pages at once; they send while you carry on.",
      "Home now shows one card with the one thing to do for your car, why, and how long it takes.",
      "Ask a question in Messages: common ones are answered at once, and a person answers the rest."
     ],
