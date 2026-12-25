@@ -12078,5 +12078,15 @@
   "done_when": "on the live site no person has two new, unassigned follow-ups or \"Answer Email\" To dos outside a booking, and no past \"not acknowledged\" job alarm sits beside its booking's pickup or return To do.",
   "reason": "migrations/7654_req1375_todo_repeats.sql (built, not live yet: it ships with the next release)",
   "test": "supabase/tests/99_offer_claims.sql (7654 block)"
+ },
+ {
+  "id": "REQ-1376",
+  "title": "The connector finds an owner's open application, so an approval needs no portal page (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 01:24 UTC (Abbas)",
+  "done_when": "on the live site get_owner for an owner with a waiting application returns that application's id.",
+  "reason": "migrations/7660_req1376_owner_applications_lookup.sql (app.api_owner_row)",
+  "test": "supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)"
  }
 ]
