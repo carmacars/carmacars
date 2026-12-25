@@ -64,3 +64,39 @@ owner: signed in
 field: signed in
 20:09:32 field 1/12 /more
 20:10:10 field 2/12 /s?path=%2Fstaff%2Ffield
+20:10:25 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
+20:10:39 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
+20:11:12 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
+20:11:25 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
+  FAIL field /s?path=%2Fstaff%2Ffield%2Fold-photos: a pull at the top refreshes
+20:11:42 field 7/12 /s?path=%2Fstaff%2Ffield%2Fnow
+20:11:55 field 8/12 /s?path=%2Fstaff%2Ffield%2Fhelp
+20:12:06 field 9/12 /s?path=%2Fstaff%2Ffield%2Fguide
+20:12:30 field 10/12 /s?path=%2Fstaff%2Ffield%2Ftraining
+20:12:41 field 11/12 /s?path=%2Fstaff%2Ffield%2Fprofile
+20:12:55 field 12/12 /s?path=%2Fstaff%2Ffield%2Frewards
+renter: signed in
+20:13:29 renter-text 1/5 /trips
+20:13:32 renter-text 2/5 /trip/S-00001/chat
+20:13:35 renter-text 3/5 /chat
+20:13:37 renter-text 4/5 /trip/S-00001
+20:13:40 renter-text 5/5 /cars
+admin: signed in
+20:13:52 admin-text 1/5 /todo
+20:13:55 admin-text 2/5 /s?path=%2Fadmin%2Fmessages
+20:13:58 admin-text 3/5 /s?path=%2Fadmin%2Fsettings
+20:14:00 admin-text 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+20:14:03 admin-text 5/5 /bookings
+renter: signed in
+20:14:22 renter-dark 1/5 /trips
+20:14:25 renter-dark 2/5 /trip/S-00001/chat
+20:14:28 renter-dark 3/5 /chat
+20:14:31 renter-dark 4/5 /trip/S-00001
+20:14:33 renter-dark 5/5 /cars
+admin: signed in
+20:14:50 admin-dark 1/5 /todo
+20:14:53 admin-dark 2/5 /s?path=%2Fadmin%2Fmessages
+20:14:56 admin-dark 3/5 /s?path=%2Fadmin%2Fsettings
+20:14:59 admin-dark 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+20:15:02 admin-dark 5/5 /bookings
+renter: signed in
