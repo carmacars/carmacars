@@ -1,4 +1,4 @@
--- 7670 (REQ-1377, Dec 25: "Automate all of these things so I never have to do them again, and don't ask me these questions").
+-- 7671 (REQ-1377, Dec 25: "Automate all of these things so I never have to do them again, and don't ask me these questions").
 -- A To do reaches an Admin only when it has to be an Admin, and the reason is written down.
 --   1. task_rules.admin_only says why (money out, access, a legal act, an owner's price). A rule in the Admin queue without a
 --      reason is refused by the database, so a new kind of To do cannot land there by default.
@@ -8,21 +8,14 @@
 --   4. Kinds the website already settles by itself raise nothing: a failed owner fee and a missing bank debit come off the
 --      next payout, staff pay details need no check (REQ-1272), commissions approve themselves once their problem is gone, and a new hire's
 --      open steps are chased with the hire.
--- No applied migration is edited: functions are patched from their live text. SCHEMA_MARKER 7670.
+-- No applied migration is edited: functions are patched from their live text. SCHEMA_MARKER 7671.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7670: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
+  if position(p_old in d) = 0 then raise exception '7671: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
   execute replace(d, p_old, p_new);
 end $$;
-
-alter table tasks drop constraint tasks_queue_check;
-alter table tasks add constraint tasks_queue_check check (queue in ('finance', 'fleet', 'cs', 'sales', 'growth', 'admin', 'tech'));
-alter table task_rules drop constraint task_rules_queue_check;
-alter table task_rules add constraint task_rules_queue_check check (queue in ('finance', 'fleet', 'cs', 'sales', 'growth', 'admin', 'tech'));
-alter table task_rules add column admin_only text;
-comment on column task_rules.admin_only is 'Why this kind of To do needs an Admin. Required in the Admin queue (REQ-1377)';
 
 -- ================================================================ who does it
 create temp table route (task_type text primary key, queue text not null, title text not null, why text) on commit drop;
@@ -104,8 +97,8 @@ insert into route (task_type, queue, title, why) values
   ('incident', 'fleet', 'Incident', null),
   ('capture_follow_up', 'sales', 'Follow up a visitor', null);
 insert into task_rules (task_type, queue, title, admin_only, auto_close, auto_close_note)
-select r.task_type, r.queue, r.title, r.why, case when r.queue = 'admin' then 'person' else 'expires' end,
-       case when r.queue = 'admin' then 'An Admin decides: ' || r.why end
+select r.task_type, r.queue, r.title, r.why, 'person',   -- none of these closed by age before
+       case when r.queue = 'admin' then 'An Admin decides: ' || r.why else 'Closed when the work is done' end
   from route r where not exists (select 1 from task_rules t where t.task_type = r.task_type);
 update task_rules t set queue = r.queue, admin_only = r.why from route r where t.task_type = r.task_type and t.queue = 'admin';
 -- the kinds that had a rule and stay: the reason, by what they decide
@@ -118,7 +111,6 @@ update task_rules set admin_only = case
     when task_type ~ '(price|maintenance_bill)' then 'the price of a claim or a service'
     else 'decided by an Admin before REQ-1377' end
  where queue = 'admin' and admin_only is null;
-alter table task_rules add constraint task_rules_admin_says_why check (queue <> 'admin' or length(btrim(coalesce(admin_only, ''))) >= 5);
 
 -- ================================================================ the kinds the website settles by itself
 create function app.todo_site_settles(p_type text) returns boolean
@@ -165,3 +157,5 @@ update tasks set queue = 'cs' where queue = 'admin' and status in ('open', 'in_p
 
 revoke all on function app.todo_site_settles(text), app.task_route_admin() from public, anon, authenticated;
 grant execute on function app.todo_site_settles(text), app.task_route_admin() to service_role;
+
+alter table task_rules add constraint task_rules_admin_says_why check (queue <> 'admin' or length(btrim(coalesce(admin_only, ''))) >= 5);

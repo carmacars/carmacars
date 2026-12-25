@@ -45,7 +45,7 @@ function Shot({ u, pending, reject }: { u: DocUpload; pending: boolean; reject: 
       {/* r48 (3071): a decided image opens again with View (logged); after the 90-day purge, the day it was removed */}
       {(u.status !== 'submitted' || u.purged_at) && <DocView upload={u.id} call="field_read" label={KIND[u.kind] ?? u.kind.replace(/_/g, ' ')} purgedAt={u.purged_at} testId={`licence-${u.kind}-view`} />}
       {u.status === 'rejected' && u.reject_reason && <p className="small muted">Rejected: {u.reject_reason}</p>}
-      {u.status === 'submitted' && !u.purged_at && <LicenceReviewReject kind={u.kind} pending={pending} onReject={reject} />}
+      {(u.status === 'submitted' || u.by_site) && !u.purged_at && <LicenceReviewReject kind={u.kind} pending={pending} onReject={reject} />}
     </div>
   );
 }

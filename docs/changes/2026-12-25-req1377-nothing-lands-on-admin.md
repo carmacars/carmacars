@@ -7,7 +7,7 @@ A To do reaches an Admin only when it has to be an Admin, and every kind has its
 A booking that is accepted and not paid gets its handover job a day before the pickup, with a note to keep the keys until it is paid. The renter gets the link to pay a day before and again 3 hours before. The rules that release an unpaid car did not change, and no price changed.
 
 ## Guides
-Admin guide: the licence reader is on, and who calls about a licence that cannot be used.
+`admin/requests-offers-and-bookings`: the licence reader is on, and who calls about a licence that cannot be used. `field/my-jobs`: a handover that is not paid yet.
 
 ## For Admin
 - The website approves clear Ontario licences. Field staff only compare the face.

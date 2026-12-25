@@ -43,14 +43,14 @@ function Reject({ testId, pending, onReject }: { testId: string; pending: boolea
 function Upload({ u, pending, reject }: { u: DocUpload; pending: boolean; reject: (reason: string) => void }) {
   return (
     <div className="gd-doc" data-testid={`doc-${u.kind}`}>
-      <p className="pt-kicker">{KIND[u.kind] ?? u.kind.replace(/_/g, ' ')} <span className={`badge ${u.status === 'submitted' ? '' : 'badge--outline'}`}>{u.status === 'submitted' ? 'waiting' : u.status}</span></p>
+      <p className="pt-kicker">{KIND[u.kind] ?? u.kind.replace(/_/g, ' ')} <span className={`badge ${u.status === 'submitted' ? '' : 'badge--outline'}`}>{u.status === 'submitted' ? 'waiting' : u.by_site ? 'approved by the website' : u.status}</span></p>
       {u.status === 'submitted' && u.url ? (u.mime_type === 'application/pdf'
         ? <p><a className="link" href={u.url} target="_blank" rel="noreferrer">Open the PDF (link valid one minute)</a></p>
         // eslint-disable-next-line @next/next/no-img-element -- a one-minute signed private image, never cached
         : <img className="adm-idimg" src={u.url} alt={KIND[u.kind] ?? u.kind} referrerPolicy="no-referrer" />) : null}
       {(u.status !== 'submitted' || u.purged_at) && <DocView upload={u.id} label={KIND[u.kind] ?? u.kind.replace(/_/g, ' ')} purgedAt={u.purged_at} testId={`doc-${u.kind}-view`} />}
       {u.status === 'rejected' && u.reject_reason && <p className="small muted">Rejected: {u.reject_reason}</p>}
-      {u.status === 'submitted' && !u.purged_at && <Reject testId={`doc-${u.kind}`} pending={pending} onReject={reject} />}
+      {(u.status === 'submitted' || u.by_site) && !u.purged_at && <Reject testId={`doc-${u.kind}`} pending={pending} onReject={reject} />}
     </div>
   );
 }

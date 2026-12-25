@@ -20,6 +20,8 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
+update program_settings set licence_auto_approve = true where not licence_auto_approve;
+
 alter table verification_uploads add column auto_approved_at timestamptz;
 comment on column verification_uploads.auto_approved_at is 'The website approved this licence photo by itself (REQ-1377): no person reviewed it';
 alter table verification_uploads drop constraint verification_uploads_check2;
@@ -50,6 +52,8 @@ begin
   -- the same province the checks go by: the barcode, else the front
   if not coalesce(app.licence_is_ontario(coalesce(case when bk.source = 'barcode' then bk.issuer end, fr.issuer)), false) then return false; end if;
   if app.licence_issue(b.id, p_driver) is not null then return false; end if;
+  -- and every line staff see says Pass (front and back the same licence, also when the back was read without its barcode)
+  if not app.licence_all_pass(app.licence_checks(b.id, p_driver)) then return false; end if;
   -- the printed front and the barcode say the same: licence_issue goes by the barcode, so a card whose front says otherwise is a person's to look at
   if bk.source = 'barcode' and (
        (fr.expires_on is distinct from bk.expires_on)
@@ -125,6 +129,15 @@ select pg_temp.patch_fn('app.licence_reuse(uuid,uuid,uuid)'::regprocedure,
   $n$u.kind, u.document_id, case when u.auto_approved_at is not null and (src.status <> 'verified' or src.verified_by is null) then 'submitted' else u.status end, v_iv, coalesce(p_by, u.uploaded_by), now(),
             case when u.auto_approved_at is not null then case when src.status = 'verified' then src.verified_by end else u.reviewed_by end, u.reviewed_at)   -- 7669: verified by a person at the handover$n$);
 
+-- a person who sees something wrong rejects it, as any other photo
+select pg_temp.patch_fn('app.review_verification_upload_pre0071(uuid,uuid,boolean,text)'::regprocedure,
+  $o$  if u.status <> 'submitted' then$o$,
+  $n$  if u.status <> 'submitted' and not (u.status = 'approved' and u.auto_approved_at is not null and p_approve is false) then   -- 7669$n$);
+select pg_temp.patch_fn('app.review_verification_upload_pre0071(uuid,uuid,boolean,text)'::regprocedure,
+  $o$         reviewed_by = p_by, reviewed_at = now()$o$, $n$         reviewed_by = p_by, reviewed_at = now(), auto_approved_at = null$n$);
+select pg_temp.patch_fn(f, $o$'status', u.status, 'uploaded_at', u.uploaded_at,$o$, $n$'status', u.status, 'by_site', u.auto_approved_at is not null, 'uploaded_at', u.uploaded_at,$n$)
+  from unnest(array['app.field_licence_read(uuid,jsonb)', 'app.doc_review_read_pre0169(uuid,jsonb)', 'app.sales_licence_read(uuid,jsonb)']::regprocedure[]) f;
+
 -- 5. customer service calls the renter
 select pg_temp.patch_fn('app.licence_ask_sweep(timestamptz)'::regprocedure,
   $o$p_title => format('%s: allow this licence or not?', r.booking_number)$o$,
@@ -147,7 +160,6 @@ select pg_temp.patch_fn('app.comms_id_check(uuid,uuid,jsonb)'::regprocedure,
   $o$'reviewed_by', app.comms_staff_name(u.reviewed_by),$o$,
   $n$'reviewed_by', case when u.auto_approved_at is not null then 'the website' else app.comms_staff_name(u.reviewed_by) end,$n$);
 
-update program_settings set licence_auto_approve = true where not licence_auto_approve;
 alter table program_settings alter column licence_auto_approve set default true;
 
 revoke all on function app.licence_auto_approve(uuid, uuid), app.licence_auto_recheck(timestamptz) from public, anon, authenticated;

@@ -465,13 +465,22 @@ select test.eq('REQ-1377: a licence that waited is approved by the sweep', test.
 -- the rental and the licence no longer fit each other: taken back, once
 update licence_reads set expires_on = date '2031-08-04' where booking_id = test.id('booking:LB1');
 select test.eq('REQ-1377: the licence no longer fits the dates: the approval is taken back, once', app.licence_auto_recheck(now()) || '/' || app.licence_auto_recheck(now()) || ' ' || test.lic_auto('LB1'), '1/0 pending/0/false/0');
+-- the back read without its barcode says another person
+select test.lic_id('LC3', '{"quality": "blurry"}');
+update licence_reads set quality = 'ok' where booking_id = test.id('booking:LC3') and side = 'licence_front';
+update licence_reads set source = 'vision', last_name = 'Other', date_of_birth = '1970-01-01', licence_number = 'O1234-56789-00101' where booking_id = test.id('booking:LC3') and side = 'licence_back';
+select test.eq('REQ-1377: a back that shows another licence is for a person', app.licence_auto_approve(test.id('booking:LC3'), test.id('driver:LC3'))::text || ' ' || test.lic_auto('LC3'), 'false pending/0/false/0');
+-- a person sees what the website missed
+select test.lic_id('LC4');
+select app.review_verification_upload(test.id('up:LC4f'), test.id('lic_admin'), false, 'The card looks changed');
+select test.eq('REQ-1377: a person may reject a photo the website approved', (select status || '/' || (auto_approved_at is null) || '/' || (reviewed_by = test.id('lic_admin')) from verification_uploads where id = test.id('up:LC4f')), 'rejected/true/true');
 select test.throws('REQ-1377: nobody can mark a selfie as approved by the website', $$update verification_uploads set status = 'approved', auto_approved_at = now() where id = test.id('up:LB1s')$$, 'verification_uploads_auto');
 select test.lic_job('LA1');
 select test.eq('REQ-1377: the handover asks only for the face', test.lic_door('licence_review', 'LA1') ->> 'face_only', 'true');
 select test.eq('REQ-1377: the same face at the car settles it', (test.lic_door('licence_approve_all', 'LA1') ->> 'approved') || ' ' || test.lic_state('LA1'), '1 verified/3/true');
 select test.ok('REQ-1377: the server''s only', not has_function_privilege('authenticated', 'app.licence_auto_approve(uuid, uuid)', 'execute') and not has_function_privilege('anon', 'app.licence_auto_recheck(timestamptz)', 'execute'));
 
--- ================================================================ REQ-1377 (7670): a To do reaches an Admin only with a written reason
+-- ================================================================ REQ-1377 (7671): a To do reaches an Admin only with a written reason
 select test.throws('REQ-1377: an Admin rule without a reason is refused', $$insert into task_rules (task_type, queue, title, auto_close, auto_close_note) values ('zz_new_kind', 'admin', 'x', 'person', 'x')$$, 'task_rules_admin_says_why');
 select test.eq('REQ-1377: every kind a function raises for an Admin has a rule that says why, or goes to staff or the website''s list', (
   select string_agg(distinct c.kind, ', ') from (
@@ -490,7 +499,7 @@ select test.eq('REQ-1377: staff work to staff, a site fault to the website''s li
   test.lic_routed('daily_check_problem', 'zz1') || '/' || test.lic_routed('job_failed', 'zz2') || '/' || test.lic_routed('payout_problem', 'zz3') || '/' || test.lic_routed('verify_staff_payout', 'zz4') || '/' || test.lic_routed('daily_check_problem', 'escalated:zz5'),
   'fleet/tech/admin/none/admin');
 
--- ================================================================ REQ-1377 (7671): accepted, not paid, close to the pickup
+-- ================================================================ REQ-1377 (7672): accepted, not paid, close to the pickup
 select test.mk_renter('lic_unpaid');
 select test.mk_vehicle('LICCARU', 'lic_olga');
 select test.mk_booking('LIC-U', 'LICCARU', 'lic_unpaid', '2031-09-02 10:00', '2031-09-05 10:00', 'pending_payment');
@@ -513,6 +522,13 @@ select test.eq('REQ-1377: and once more within 3 hours', test.lic_near('LIC-U'),
 update bookings set pickup_at = now() + interval '5 hours', return_at = now() + interval '3 days 5 hours' where id = test.id('booking:LIC-U');
 select test.eq('REQ-1377: close to the pickup: one handover job that says the keys stay', (select split_part(test.lic_near('LIC-U'), '/', 1) || '/' || split_part(test.lic_near('LIC-U'), '/', 2)), '1/true');
 select test.throws('REQ-1377: an unpaid booking is never handed over', $$update bookings set status = 'on_rent' where id = test.id('booking:LIC-U')$$, '');
+update bookings set status = 'requested' where id = test.id('booking:LIC-U');
+select test.eq('REQ-1377: released: nobody is sent to the pickup', split_part(test.lic_near('LIC-U'), '/', 1), '0');
+alter table bookings disable trigger user;
+update bookings set status = 'pending_payment' where id = test.id('booking:LIC-U');
+alter table bookings enable trigger user;
+select app.unpaid_pickup_sweep(now());
+select test.eq('REQ-1377: accepted again: the job is made again', split_part(test.lic_near('LIC-U'), '/', 1), '1');
 select test.mk_booking('LIC-W', 'LICCARU', 'lic_unpaid', '2031-11-02 10:00', '2031-11-05 10:00', 'confirmed');
 update field_jobs f set instructions = u.instructions from field_jobs u where u.booking_id = test.id('booking:LIC-U') and u.kind in ('handover', 'delivery') and f.booking_id = test.id('booking:LIC-W') and f.kind in ('handover', 'delivery');
 select test.ok('REQ-1377: the note is on the job', test.lic_near('LIC-W') like '2/true/%');

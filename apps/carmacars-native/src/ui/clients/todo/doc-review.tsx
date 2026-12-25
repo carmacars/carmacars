@@ -12,7 +12,7 @@ import { Buttons, Fold, kitVariant, Kicker, Msg, Sheet, useCall, Why } from './p
 // sees. otherUploads, approvableItems, approveLabel and removedOn are copied from web features/admin/doc-split.ts,
 // doc-approve.ts and features/docs-view/types.ts (pure).
 type Msg = { ok: boolean; text: string };
-interface DocUpload { id: string; kind: string; driver_id: string | null; status: string; reject_reason: string | null; mime_type: string | null; url?: string | null; purged_at?: string | null }
+interface DocUpload { id: string; kind: string; driver_id: string | null; status: string; by_site?: boolean; reject_reason: string | null; mime_type: string | null; url?: string | null; purged_at?: string | null }
 interface LicenceCheck { key: string; label: string; ok: boolean | null; detail: string | null }
 interface LicenceRead { full_name?: string; date_of_birth?: string; licence_number?: string; licence_class?: string; expires_on?: string; issuer?: string; source?: string }
 interface PrimarySwap { state: 'needed' | 'resolved' | 'undone' | 'overridden'; from_name: string | null; to_name: string | null; issuer: string | null; reason: string | null }
@@ -97,12 +97,12 @@ function Upload({ u, pending, reject }: { u: DocUpload; pending: boolean; reject
   return (
     <View testID={`doc-${u.kind}`} style={{ marginBottom: space.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.xs }}>
-        <Kicker>{name}</Kicker><Badge label={u.status === 'submitted' ? 'waiting' : u.status} tone={u.status === 'submitted' ? 'dark' : 'muted'} />
+        <Kicker>{name}</Kicker><Badge label={u.status === 'submitted' ? 'waiting' : u.by_site ? 'approved by the website' : u.status} tone={u.status === 'submitted' ? 'dark' : 'muted'} />
       </View>
       {u.status === 'submitted' && u.url ? <Shown url={u.url} pdf={u.mime_type === 'application/pdf'} label={KIND[u.kind] ?? u.kind} /> : null}
       {u.status !== 'submitted' || u.purged_at ? <DocView upload={u.id} label={name} purgedAt={u.purged_at} testId={`doc-${u.kind}-view`} /> : null}
       {u.status === 'rejected' && u.reject_reason ? <Small>Rejected: {u.reject_reason}</Small> : null}
-      {u.status === 'submitted' && !u.purged_at ? <Reject testId={`doc-${u.kind}`} pending={pending} onReject={reject} /> : null}
+      {(u.status === 'submitted' || u.by_site) && !u.purged_at ? <Reject testId={`doc-${u.kind}`} pending={pending} onReject={reject} /> : null}
     </View>
   );
 }
