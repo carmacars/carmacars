@@ -92,7 +92,7 @@ async function AdminBookings({ ctx, sp }: { ctx: PageCtx; sp: Record<string, str
   const at = new Date().getTime();
   return (
     <>
-      <BookingsHead current="all" lead={`${count} found. Open one for its trip, payments and documents.`} />
+      <BookingsHead current="all" lead={`${count} found. Open one for its trip, payments and documents.`} counts={await bookingsCounts(user.id, tabsOf(null))} />
       <ListFilters id="admin-bookings" base="/admin/bookings?view=all" sp={sp} search={{ placeholder: 'Booking number, name, email, phone, plate, car code or insurer', action: '/admin/bookings' }}
         chips={{ name: 'status', label: 'Status', options: STATUSES }} kept={['bill', 'supply', 'added']} />
       {!outIds && listed.length > 1 && <div className="adm-sortbar"><SortSelect list="bookings" options={['newest', 'oldest']} def="newest" /></div>}

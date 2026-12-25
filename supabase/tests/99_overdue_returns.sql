@@ -336,6 +336,8 @@ select test.mk_booking('OR-22', 'ORM', 'or_r', test.or_tonight(), test.or_t(inte
 select test.mk_booking('OR-23', 'ORN', 'or_r', test.or_t(- interval '1 minute'), test.or_t(interval '4 days'), 'on_rent');
 update bookings set handed_over_at = now() where booking_number = 'OR-23';
 select test.mk_booking('OR-24', 'ORN', 'or_r', test.or_t(interval '5 days'), test.or_t(interval '6 days'), 'confirmed');
+select test.mk_booking('OR-25', 'ORM', 'or_r', '2025-05-01 10:00', '2025-05-04 10:00', 'closed');
+update payments set status = 'failed' where booking_id in (select id from bookings where booking_number in ('OR-17', 'OR-20', 'OR-21', 'OR-24', 'OR-25'));  -- mk_booking pays them
 insert into field_jobs (id, booking_id, vehicle_id, kind, scheduled_at, work_day, assigned_to, status)
 values (test.id('or21:job'), test.id('booking:OR-21'), test.id('vehicle:ORL'), 'handover', now() + interval '1 minute', app.today(), test.id('or_field'), 'scheduled');
 create function test.or_go(p_user text, p_call text default 'ops_read') returns jsonb language sql as $$
@@ -351,11 +353,13 @@ select test.ok('going out: what each still needs, who has the job, and an offer 
 select test.ok('going out: the office sees money and the phone; Sales neither; field staff the phone on their own job only',
   (select f #> '{OR-21,pay}' is not null and (f #> '{OR-21,renter}') ? 'phone' and not (s -> 'OR-21') ? 'pay' and not (s #> '{OR-21,renter}') ? 'phone' and not (s #> '{OR-20,needs}') ? 'deposit'
       and (d #> '{OR-21,renter}') ? 'phone' and not (d #> '{OR-20,renter}') ? 'phone' and not (d -> 'OR-21') ? 'pay'
+      and (f #> '{OR-21,needs}') ? 'payment' and not (s #> '{OR-21,needs}') ? 'payment' and (s #> '{OR-21,needs}') ? 'office'
      from test.or_go('or_fin') f, test.or_go('or_sales') s, test.or_go('or_field', 'field_read') d));
 create function test.or_owes(p_user text) returns jsonb language sql as $$
   select coalesce(jsonb_object_agg(x ->> 'number', x), '{}') from jsonb_array_elements(public.door(test.id(p_user), 'aal2', 'ops_read', 'overdue_payments', '{}') -> 'rows') x $$;
 select test.ok('overdue: an unpaid rental past its payment date, however old, and not one still ahead',
   (select o ? 'OR-20' and o ? 'OR-17' and not o ? 'OR-24' and (o #>> '{OR-20,due_cents}')::bigint > 0 from test.or_owes('or_fin') o));
-insert into payments (booking_id, kind, method, status, amount_cents, currency) select id, 'charge', 'e_transfer', 'succeeded', renter_due_at_booking_cents, 'CAD' from bookings where booking_number = 'OR-20';
+update payments set status = 'succeeded' where booking_id = test.id('booking:OR-20');
+select test.ok('overdue: a closed rental that still owes stays on the list', test.or_owes('or_fin') ? 'OR-25');
 select test.ok('overdue: paid, it leaves the list', not test.or_owes('or_fin') ? 'OR-20');
 select test.throws('overdue: Sales does not read it', $$select test.or_owes('or_sales')$$, 'Admin, Finance');

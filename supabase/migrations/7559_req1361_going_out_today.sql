@@ -21,31 +21,36 @@ begin
   with today as (
     select b.*, b.handed_over_at is not null or b.status::text in ('on_rent', 'returned', 'closed') as gone
       from bookings b
-     where not coalesce(b.is_placeholder, false) and not b.is_test
+     where not coalesce(b.is_placeholder, false) and not b.is_test and not (b.status::text = 'confirmed' and app.booking_is_placeholder(b.id))
        and ((b.status::text in ('requested', 'offered', 'tentative', 'pending_payment', 'confirmed', 'on_rent', 'returned', 'closed')
              and app.local_date(coalesce(b.handed_over_at, b.pickup_at)) = v_today)
             -- booked for an earlier day, not recorded as gone, and its rental is still running
-            or (b.status::text = 'confirmed' and b.handed_over_at is null and app.local_date(b.pickup_at) < v_today and b.return_at > v_now))
+            or (b.status::text in ('confirmed', 'pending_payment') and b.handed_over_at is null and app.local_date(b.pickup_at) < v_today and b.return_at > v_now))
   ), x as (
-    select t.*, j.assigned_to as job_to, j.id as job_id, coalesce(j.mine, false) as mine,
+    select t.*, j.assigned_to as job_to, j.id as job_id, exists (select 1 from field_jobs m where m.booking_id = t.id and m.status <> 'cancelled' and m.assigned_to = p_by) as mine,
            t.pickup_at < v_now and not t.gone as late,
-           case when v_full then app.booking_pay_schedule(t.id, greatest(v_now, t.pickup_at)) end as pay,
+           app.booking_pay_schedule(t.id, v_now) as pay,
            case when t.gone then '[]'::jsonb
                 when t.status::text in ('requested', 'tentative') then '["request"]'::jsonb
                 when t.status::text = 'offered' then '["offer"]'::jsonb
                 else app.pickup_needs(t.id) end as needs0
       from today t
-      left join lateral (select f.id, f.assigned_to, exists (select 1 from field_jobs m where m.booking_id = t.id and m.status <> 'cancelled' and m.assigned_to = p_by) as mine
-                           from field_jobs f where f.booking_id = t.id and f.kind in ('handover', 'delivery') and f.status <> 'cancelled'
+      left join lateral (select f.id, f.assigned_to from field_jobs f where f.booking_id = t.id and f.kind in ('handover', 'delivery') and f.status <> 'cancelled'
                           order by (f.assigned_to is not null) desc, f.scheduled_at limit 1) j on true
+  ), n as (
+    select x.*,
+           -- to pay before the car goes: the instalment due by the pickup, or everything while the booking waits for its payment
+           not x.gone and (x.status::text = 'pending_payment' or x.status::text = 'confirmed' and coalesce((x.pay ->> 'state') in ('overdue', 'soon', 'upcoming')
+             and (x.pay #>> '{next,due_at}')::timestamptz <= greatest(x.pickup_at, v_now), false)) as owes
+      from x offset 0
   ), y as (
     select x.*,
            -- an ID sent and waiting for a person is not the same as no ID
            (select coalesce(jsonb_agg(case when n = 'id' and exists (select 1 from verification_uploads u where u.booking_id = x.id and u.status = 'submitted' and u.kind <> 'coverage_proof') then 'id_review' else n end order by o), '[]'::jsonb)
               from jsonb_array_elements_text(x.needs0) with ordinality e(n, o) where v_full or n <> 'deposit')
-           || case when not x.gone and x.status::text in ('confirmed', 'pending_payment') and (x.pay ->> 'state') = 'overdue'
-                     or not x.gone and x.status::text = 'pending_payment' then '["payment"]'::jsonb else '[]'::jsonb end as needs
-      from x
+           -- Sales and field staff see no money: the car is not ready, the office knows why
+           || case when v_full and x.owes then '["payment"]'::jsonb when not v_full and (x.owes or x.needs0 ? 'deposit') then '["office"]'::jsonb else '[]'::jsonb end as needs
+      from n x
   )
   select coalesce(jsonb_agg(jsonb_build_object(
            'booking_id', y.id, 'number', y.booking_number, 'status', y.status, 'gone', y.gone, 'late', y.late,
@@ -79,14 +84,20 @@ begin
              'car', app.fleet_board_car(x.vehicle_id),
              'renter', (select jsonb_build_object('id', r.id, 'name', r.legal_name, 'phone', r.mobile, 'email', r.email) from renters r where r.id = x.renter_id),
              'pay', x.pay - 'schedule', 'later_cents', x.later,
-             'due_cents', case when x.pay ->> 'state' = 'overdue' then (x.pay #>> '{next,cents}')::bigint else 0 end + x.later)
+             'due_cents', case when x.pay ->> 'state' = 'overdue' and x.status::text not in ('cancelled', 'no_show') then (x.pay #>> '{next,cents}')::bigint else 0 end + x.later)
            -- the oldest debt first
-           order by case when x.pay ->> 'state' = 'overdue' then (x.pay #>> '{next,due_at}')::timestamptz else coalesce(x.checked_in_at, x.return_at) end)
+           order by case when x.pay ->> 'state' = 'overdue' then (x.pay #>> '{next,due_at}')::timestamptz else x.return_at end)
       from (select b.*, app.booking_pay_schedule(b.id, now()) as pay, app.booking_balance_open(b.id) as later
               from bookings b
-             where b.status::text in ('confirmed', 'on_rent', 'returned', 'closed') and b.booking_type <> 'owner'
-               and not coalesce(b.is_placeholder, false) and not b.is_test) x
-     where x.later > 0 or (x.pay ->> 'state' = 'overdue' and x.status::text <> 'closed')), '[]'::jsonb));
+             where b.booking_type <> 'owner' and not coalesce(b.is_placeholder, false) and not b.is_test
+               and (b.status::text in ('confirmed', 'on_rent', 'returned')
+                    or (b.status::text = 'pending_payment' and b.pickup_at < now())
+                    -- over: only where money can still be open, so the list stays quick as they add up
+                    or (b.status::text = 'closed' and b.total_due_at_booking_cents > app.booking_paid_cents(b.id))
+                    or (b.status::text in ('closed', 'cancelled', 'no_show') and exists (select 1 from booking_line_items l where l.booking_id = b.id and l.stage <> 'booking'
+                          and l.statement_id is not null and l.voided_at is null and l.charged_to_renter and l.amount_cents > 0)))
+            offset 0) x
+     where x.later > 0 or (x.pay ->> 'state' = 'overdue' and x.status::text not in ('cancelled', 'no_show'))), '[]'::jsonb));
 end $$;
 comment on function app.overdue_payments(uuid, jsonb) is 'Every rental with a payment past its date or charges open after the return, the oldest first, with no cut-off (7559, REQ-1362).';
 

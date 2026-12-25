@@ -16,8 +16,8 @@ export function todayGroups(rows: readonly TodayRow[]): Array<[TodayGroup, Today
   return (['Late', 'Not ready', 'Ready', 'Gone'] as const).map((g): [TodayGroup, TodayRow[]] => [g, rows.filter((r) => of(r) === g)]).filter(([, x]) => x.length > 0);
 }
 
-const WORDS: Record<string, string> = { request: 'Request: no offer sent', offer: 'Offer not accepted yet', payment: 'Not paid', id_review: 'ID waiting for review' };
-const WAITS = new Set(['request', 'offer', 'id_review']);
+const WORDS: Record<string, string> = { request: 'Request: no offer sent', offer: 'Offer not accepted yet', payment: 'Not paid', id_review: 'ID waiting for review', office: 'Waiting on the office' };
+const WAITS = new Set(['request', 'offer', 'id_review', 'office']);
 /** What the car still needs, in words. "Nobody assigned" is said beside the time, so it is not said twice. */
 export const todayNeeds = (r: Pick<TodayRow, 'needs' | 'pay'>): Array<{ word: string; tone: 'amber' | 'red' }> => r.needs.filter((n) => n !== 'nobody').map((n) => ({
   word: n === 'payment' && r.pay?.next ? `${money(r.pay.next.cents)} not paid` : WORDS[n] ?? needWords({ needs: [n] })[0]!, tone: WAITS.has(n) ? 'amber' : 'red' }));
