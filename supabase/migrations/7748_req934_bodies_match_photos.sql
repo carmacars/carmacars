@@ -15,7 +15,36 @@ insert into body_seen values
   ('CC-MJA8', 'Wrangler', 'Convertible', 'SUV', 4, null),
   ('CC-S644', 'C-Class', null, 'Sedan', 4, null), ('CC-J3QJ', 'E-Class', null, 'Sedan', 4, null);
 
--- 2. a car whose body is corrected leaves the class of its old body (it stood under Coupe and Convertible)
+update vehicle_listings l set body_style = s.body, doors = s.doors, seats = coalesce(s.seats, l.seats),
+       spec_sources = l.spec_sources || jsonb_build_object('body_style', 'seen in its photos (7748)', 'doors', 'seen in its photos (7748)')
+  from body_seen s join vehicles v on v.car_code = s.code
+ where v.id = l.vehicle_id and not v.is_sample
+   and coalesce(nullif(btrim(l.body_style), ''), nullif(btrim(v.body_type), '')) is not distinct from s.was;
+update vehicles v set body_type = s.body
+  from body_seen s, vehicle_listings l
+ where v.car_code = s.code and l.vehicle_id = v.id and l.body_style = s.body and nullif(btrim(v.body_type), '') is not null and v.body_type is distinct from s.body;
+-- they leave the class of the old body (the new one is added by app.vehicle_listing_norm_specs)
+delete from vehicle_class_links k using vehicles v, body_seen s
+ where v.car_code = s.code and k.vehicle_id = v.id and k.source = 'vehicle' and k.class_code = lower(s.was) and k.class_code <> coalesce(v.class::text, '')
+   and exists (select 1 from vehicle_listings l where l.vehicle_id = v.id and l.body_style = s.body);
+drop table body_seen;
+
+-- 2. the scan fills a body only when the model has one body, or its name says which
+create or replace function app.listing_body_fill() returns integer
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare n integer;
+begin
+  update vehicle_listings l set body_style = app.car_body_known(v.make, v.model, v.trim)
+    from vehicles v
+   where v.id = l.vehicle_id and not v.is_sample and nullif(btrim(l.body_style), '') is null and nullif(btrim(v.body_type), '') is null
+     and app.car_body_known(v.make, v.model, v.trim) is not null
+     and not (app.car_body_known(v.make, v.model, v.trim) = 'Coupe' and lower(concat_ws(' ', v.model, v.trim)) !~ '\mcoupe\M'
+              and lower(v.model) ~ '^(r8|911|570s|600lt|720s|750s|artura|huracan|huracon|aventador|corvette|488|f8|296|812|sf90|mc20|vantage|db11|continental gt|amg gt|4 series|m4)\M');
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- 3. from now on a car whose body is corrected leaves the class of its old body (before, it stood under Coupe and Convertible)
 create or replace function app.listing_body_class_moves() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
@@ -31,28 +60,3 @@ drop trigger if exists vehicle_listings_body_class_moves on public.vehicle_listi
 create trigger vehicle_listings_body_class_moves after update of body_style on public.vehicle_listings
   for each row when (new.body_style is not null and old.body_style is not null and new.body_style is distinct from old.body_style)
   execute function app.listing_body_class_moves();
-
-update vehicle_listings l set body_style = s.body, doors = s.doors, seats = coalesce(s.seats, l.seats),
-       spec_sources = l.spec_sources || jsonb_build_object('body_style', 'seen in its photos (7748)', 'doors', 'seen in its photos (7748)')
-  from body_seen s join vehicles v on v.car_code = s.code
- where v.id = l.vehicle_id and not v.is_sample
-   and coalesce(nullif(btrim(l.body_style), ''), nullif(btrim(v.body_type), '')) is not distinct from s.was;
-update vehicles v set body_type = s.body
-  from body_seen s, vehicle_listings l
- where v.car_code = s.code and l.vehicle_id = v.id and l.body_style = s.body and nullif(btrim(v.body_type), '') is not null and v.body_type is distinct from s.body;
-drop table body_seen;
-
--- 3. the scan fills a body only when the model has one body, or its name says which
-create or replace function app.listing_body_fill() returns integer
-language plpgsql security definer set search_path = public, app, pg_temp as $$
-declare n integer;
-begin
-  update vehicle_listings l set body_style = app.car_body_known(v.make, v.model, v.trim)
-    from vehicles v
-   where v.id = l.vehicle_id and not v.is_sample and nullif(btrim(l.body_style), '') is null and nullif(btrim(v.body_type), '') is null
-     and app.car_body_known(v.make, v.model, v.trim) is not null
-     and not (app.car_body_known(v.make, v.model, v.trim) = 'Coupe' and lower(concat_ws(' ', v.model, v.trim)) !~ '\mcoupe\M'
-              and lower(v.model) ~ '^(r8|911|570s|600lt|720s|750s|artura|huracan|huracon|aventador|corvette|488|f8|296|812|sf90|mc20|vantage|db11|continental gt|amg gt|4 series|m4)\M');
-  get diagnostics n = row_count;
-  return n;
-end $$;
