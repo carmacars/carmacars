@@ -1,4 +1,6 @@
 'use server';
+import { after } from 'next/server';
+import { sortHandover } from '@/server/handover-sort';
 import { revalidatePath } from 'next/cache';
 import { DbError, rpc } from '@/lib/db/repo';
 import { bookingPath } from '@/features/portal/status';
@@ -36,6 +38,7 @@ export async function selfPickup(p: { number: string; at?: string; odometer_km?:
     const out = (await rpc('server_self_handover_submit' as never, { p_user: user.id, p: { booking: b.id, kind: 'pickup', at: p.at || null, odometer_km: km || null,
       fuel_pct: p.fuel_pct || null, note: p.note ?? '', photos: p.photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), reading: p.reading ?? null } } as never, SR)) as unknown as { status: string; reason?: string };
     revalidatePath(bookingPath(p.number));
+    after(() => sortHandover(b.id));
     return { ok: true, data: out };
   } catch (e) { return { ok: false, message: msg(e) }; }
 }
@@ -63,6 +66,7 @@ export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | '
       photos: p.photos, reading: p.reading ?? null, deposit_waiver_reason: p.deposit_waiver_reason || null, deposit_pending_reason: p.deposit_pending_reason || null, signature_override_reason: p.signature_override_reason || null, on_behalf_of: p.on_behalf_of || null, condition: p.kind === 'return' ? p.condition ?? null : null, ...(va ? { _va: va } : {})
     }, aal);
     for (const x of p.refresh ?? []) revalidatePath(x);
+    after(() => sortHandover(p.booking));
     return { ok: true, data: r };
   } catch (e) { return { ok: false, message: msg(e) }; }
 }

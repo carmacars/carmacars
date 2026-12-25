@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { toStandardImage } from '@/features/uploads/standard-image';
+import { sendPhotos, useOutbox } from '@/features/uploads/outbox';
+import { photoGroup } from './PhotoPicker';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { ANGLES, angleLabel, type PickedPhoto, type PhotoScope } from './angles';
 
@@ -18,11 +19,11 @@ const HOW: Record<string, string> = {
 };
 const ORDER = ['front', 'front_left', 'left', 'rear_left', 'rear', 'rear_right', 'right', 'front_right', 'wheels', 'interior_front', 'interior_rear', 'odometer', 'fuel', 'trunk', 'damage'];
 
-export function GuidedShots({ scope, id, photos, onChange, onSkips, testId = 'guided' }: {
-  scope: PhotoScope; id: string; photos: PickedPhoto[]; onChange: (p: PickedPhoto[]) => void; onSkips?: (s: string) => void; testId?: string;
+export function GuidedShots({ scope, id, photos, pickerId, onSkips, testId = 'guided' }: {
+  scope: PhotoScope; id: string; photos: PickedPhoto[]; pickerId: string; onSkips?: (s: string) => void; testId?: string;
 }) {
   const [i, setI] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const box = useOutbox();
   const [err, setErr] = useState<string | null>(null);
   const [skips, setSkips] = useState<Record<string, string>>({});
   const [why, setWhy] = useState('');
@@ -33,19 +34,15 @@ export function GuidedShots({ scope, id, photos, onChange, onSkips, testId = 'gu
       <p><b>All steps done.</b> {photos.length} photo{photos.length === 1 ? '' : 's'} saved{Object.keys(skips).length ? `; skipped: ${Object.keys(skips).map((k) => angleLabel(k)).join(', ')}` : ''}.</p>
       <button className="btn btn--ghost btn--sm" type="button" onClick={() => setI(0)}>Go back to the first step</button>
     </div>);
+  const group = photoGroup(scope, id, pickerId);
+  const sending = box.group(group).filter((j) => j.args.angle === step && j.state !== 'done');
   const have = photos.filter((p) => p.angle === step);
-  async function take(f: File | undefined) {
+  const taken = have.length + sending.length;
+  // the camera closes and Next is there at once: the photo sends behind the person, into the same list as the picker's
+  function take(f: File | undefined) {
     if (!f) return;
-    setBusy(true); setErr(null);
-    try {
-      const fd = new FormData();
-      fd.append('file', await toStandardImage(f), 'photo.jpg'); fd.append('scope', scope); fd.append('id', id);
-      const r = await fetch('/api/handover-photo', { method: 'POST', body: fd });
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; bucket?: string; path?: string; message?: string };
-      if (!j.ok || !j.path) throw new Error(j.message ?? 'The photo could not be saved. Try again.');
-      onChange([...photos, { bucket: j.bucket ?? 'condition-photos', path: j.path, angle: step!, name: angleLabel(step) }]);
-    } catch (e) { setErr(e instanceof Error ? e.message : 'The photo could not be saved. Try again.'); }
-    setBusy(false);
+    setErr(null);
+    sendPhotos(group, [f], '/api/handover-photo', { scope, id, angle: step! });
   }
   const skip = () => {
     if (why.trim().length < 3) { setErr('Say why you skip this one (a few words).'); return; }
@@ -58,15 +55,15 @@ export function GuidedShots({ scope, id, photos, onChange, onSkips, testId = 'gu
       <p className="small muted" data-testid={`${testId}-count`}>Step {i + 1} of {keys.length}</p>
       <h3 className="d4">{angleLabel(step)}</h3>
       <p>{HOW[step]}</p>
-      <label className="btn btn--primary" htmlFor={`${testId}-cam`}>{have.length ? 'Take it again' : busy ? 'Saving' : 'Open the camera'}
-        <input className="vh" id={`${testId}-cam`} type="file" accept={PHOTO_ACCEPT} capture="environment" disabled={busy} onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ''; }} data-testid={`${testId}-input`} /></label>
-      {have.length > 0 && <p className="small" role="status">Saved. Check it is sharp and the whole {angleLabel(step).toLowerCase()} shows; take it again if not.</p>}
+      <label className="btn btn--primary" htmlFor={`${testId}-cam`}>{taken ? 'Take it again' : 'Open the camera'}
+        <input className="vh" id={`${testId}-cam`} type="file" accept={PHOTO_ACCEPT} capture="environment" onChange={(e) => { take(e.target.files?.[0]); e.target.value = ''; }} data-testid={`${testId}-input`} /></label>
+      {taken > 0 && <p className="small" role="status">{sending.length ? 'Sending.' : 'Saved.'} Check it is sharp and the whole {angleLabel(step).toLowerCase()} shows; take it again if not.</p>}
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
       <div className="row">
         <button className="btn btn--ghost btn--sm" type="button" disabled={i === 0} onClick={() => setI(i - 1)}>Back</button>
-        <button className="btn btn--primary btn--sm" type="button" disabled={!have.length} onClick={() => setI(i + 1)} data-testid={`${testId}-next`}>Next</button>
+        <button className="btn btn--primary btn--sm" type="button" disabled={!taken} onClick={() => setI(i + 1)} data-testid={`${testId}-next`}>Next</button>
       </div>
-      {!have.length && <div className="field"><label className="label" htmlFor={`${testId}-why`}>Cannot take this one? Say why</label>
+      {!taken && <div className="field"><label className="label" htmlFor={`${testId}-why`}>Cannot take this one? Say why</label>
         <input className="input" id={`${testId}-why`} value={why} onChange={(e) => setWhy(e.target.value)} />
         <button className="btn btn--quiet btn--sm" type="button" onClick={skip}>Skip this step</button></div>}
     </section>

@@ -25,6 +25,8 @@ export function fakeVision(): VisionModel {
         what: 'Synthetic oil change', plate: 'ZZZZ 123', vin: null, confidence: 90 } };
       // a scanned partner agreement (5280, REQ-157): one signature line low on the page
       if (req.purpose === 'agreement_fields') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: { fields: [{ kind: 'signature', label: 'Renter signature', x: 0.1, y: 0.8, w: 0.4, h: 0.05 }] } };
+      // REQ-1371: a check-in photo sorted, and no new damage between two
+      if (req.purpose === 'handover_sort') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: req.prompt.includes('"new"') ? { new: [] } : { angle: 'front' } };
       // a VIN photo (release 28): the same synthetic VIN, read with an O for the 0 the reader corrects
       if (req.purpose === 'vin_read') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: { vin: '3FAKEPRM5RTOOOO42', other: [] } };
       // a licence photo (release 31): the front, sharp and whole, nothing printed read (the back's barcode carries the

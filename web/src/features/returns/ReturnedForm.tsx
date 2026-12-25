@@ -4,7 +4,8 @@ import { instantOfTorontoInput } from '@/lib/dates';
 import { useState } from 'react';
 import { DateInput } from '@/components/DateInput';
 import { MAX_PICKED_PHOTOS, claimPayload, reportNote } from './claim';
-import { PhotoPicker } from '@/features/handover/PhotoPicker';
+import { PhotoPicker, photoGroup } from '@/features/handover/PhotoPicker';
+import { outbox } from '@/features/uploads/outbox';
 import { DashReading } from '@/features/handover/DashReading';
 import { emptyReading, readingPayload, readingPhotos, readingProblem, readingValues } from '@/features/handover/reading';
 import type { PickedPhoto } from '@/features/handover/angles';
@@ -17,7 +18,7 @@ import type { PickedPhoto } from '@/features/handover/angles';
 
 export function ReturnedForm({ token }: { token: string }) {
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
-  const [uploading, setUploading] = useState(0);
+  const [queued, setQueued] = useState(false);
   const now = useTorontoNow();
   const [typed, setAt] = useState<string | null>(null);
   const at = typed ?? now;
@@ -38,12 +39,20 @@ export function ReturnedForm({ token }: { token: string }) {
     return { bucket: j.bucket ?? 'condition-photos', path: j.path };
   };
 
+  const group = photoGroup('return-claim', token, 'returned-photos');
+
   async function send() {
     setErr(null);
     const { odometer_km: km, fuel_pct: fuel } = readingValues(reading);
     const v = claimPayload({ returned_at: instantOfTorontoInput(at) ?? undefined, odometer_km: km, fuel_pct: fuel, note,
       photos: [...photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), ...readingPhotos(reading)], reading: readingPayload(reading) });
     if (!v.ok) { setErr(v.message); return; }
+    if (outbox.unsent(group)) {
+      await outbox.finishWhenSent({ group, kind: 'returned', label: 'Your return report', href: window.location.pathname,
+        args: { url: `/api/returned/${token}`, payload: v.payload, kept: photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), tail: readingPhotos(reading) } });
+      setQueued(true);
+      return;
+    }
     setBusy(true);
     try {
       // A reply that is not JSON (a gateway error or a dropped connection) is tried once more by itself; sending twice
@@ -60,6 +69,7 @@ export function ReturnedForm({ token }: { token: string }) {
       }
       if (!res || !res.j) throw new Error(`The report could not be sent${res ? ` (error ${res.status})` : ''}. Try again, or call us.`);
       if (!res.j.ok) throw new Error(res.j.message ?? 'The report could not be sent. Try again, or call us.');
+      void outbox.clear(group);
       setDone(true);
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'The report could not be sent. Call us instead.');
@@ -67,6 +77,13 @@ export function ReturnedForm({ token }: { token: string }) {
       setBusy(false);
     }
   }
+
+  if (queued) return (
+    <div className="pt-ok" role="status" data-testid="returned-queued">
+      <h2 className="d4">Almost done</h2>
+      <p>Your report sends itself when the photos arrive. Keep this page open until the line at the bottom is gone.</p>
+    </div>
+  );
 
   if (done) return (
     <div className="pt-ok" role="status" data-testid="returned-done">
@@ -77,7 +94,7 @@ export function ReturnedForm({ token }: { token: string }) {
 
   return (
     <form className="stack" data-testid="returned-form" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-      <PhotoPicker scope="return-claim" id={token} upload={upload} photos={photos} onChange={setPhotos} onBusy={setUploading} max={MAX_PICKED_PHOTOS} label="Photos of the car where you left it (all sides, keys)" testId="returned-photos" />
+      <PhotoPicker scope="return-claim" id={token} url={`/api/returned/${token}/photo`} photos={photos} onChange={setPhotos} max={MAX_PICKED_PHOTOS} label="Photos of the car where you left it (all sides, keys)" testId="returned-photos" />
       <p className="small muted" data-testid="returned-note">{reportNote(readingProblem(reading))}</p>
       <div className="field">
         <label className="label" htmlFor="ret-at">When you returned it</label>
@@ -89,7 +106,7 @@ export function ReturnedForm({ token }: { token: string }) {
         <textarea className="textarea" id="ret-note" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
-      <button className="btn btn--primary" type="submit" disabled={busy || uploading > 0 || readingBusy} data-testid="returned-submit">{busy ? 'Sending' : uploading ? 'Uploading photos' : "I've returned the car"}</button>
+      <button className="btn btn--primary" type="submit" disabled={busy || readingBusy} data-testid="returned-submit">{busy ? 'Sending' : "I've returned the car"}</button>
     </form>
   );
 }

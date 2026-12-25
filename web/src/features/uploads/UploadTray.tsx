@@ -1,0 +1,37 @@
+'use client';
+import Link from '@/components/Link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef } from 'react';
+import { useOutbox } from './outbox';
+
+// The one line that shows what is still on its way, on every page: photos being sent, a save waiting for them, and
+// anything that failed (retry it, or go back to the screen and remove it). Nothing to show, nothing on the screen.
+export function UploadTray() {
+  const box = useOutbox();
+  const router = useRouter();
+  const sending = box.jobs.filter((j) => j.state !== 'done' && !(j.state === 'failed' && !j.retry)).length;
+  const refused = box.jobs.filter((j) => j.state === 'failed' && !j.retry);
+  const stuck = box.finishes.filter((f) => f.state === 'failed' && !f.retry);
+  const waiting = box.finishes.filter((f) => !stuck.includes(f));
+  // a waiting save went through: the page on screen is read again
+  const saves = useRef(0);
+  useEffect(() => {
+    if (saves.current > box.finishes.length) router.refresh();
+    saves.current = box.finishes.length;
+  });
+  if (!sending && !refused.length && !box.finishes.length) return null;
+  return (
+    <div className="upl" role="status" aria-live="polite" data-testid="upload-tray">
+      {sending > 0 && <p>Sending {sending} photo{sending === 1 ? '' : 's'}{typeof navigator !== 'undefined' && navigator.onLine === false ? ': waiting for a connection' : ''}</p>}
+      {waiting.map((f) => <p key={f.group}>{f.label} saves when its photos arrive</p>)}
+      {refused.map((j) => (
+        <p key={j.id} className="upl__bad">{j.name || 'A photo'}: {j.error}{' '}
+          <button type="button" className="btn btn--quiet btn--sm" onClick={() => box.retry(j.group)}>Retry</button>
+          <button type="button" className="btn btn--quiet btn--sm" onClick={() => void box.remove(j.id)}>Remove</button></p>))}
+      {stuck.map((f) => (
+        <p key={f.group} className="upl__bad">{f.label} is not saved: {f.error}{' '}
+          <Link className="btn btn--quiet btn--sm" href={f.href}>Open</Link>
+          <button type="button" className="btn btn--quiet btn--sm" onClick={() => box.retry(f.group)}>Try again</button></p>))}
+    </div>
+  );
+}

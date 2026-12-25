@@ -145,3 +145,17 @@
 .profile-missing__list .is-done .profile-missing__mark { background: var(--black); border-color: var(--black); color: var(--white); }
 .profile-missing__label { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
 .profile-missing__list .is-done .profile-missing__label { color: var(--grey-600, rgb(0 0 0 / 0.6)); }
+
+/* the background upload line (features/uploads/UploadTray.tsx): above the page's own bottom bars, never wider than the screen */
+.upl { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 90; max-width: 560px; margin-inline: auto; max-height: 40vh; overflow-y: auto; padding: 8px 14px; border-radius: var(--ui-r-tile); background: var(--black); color: var(--white); font-size: 14px; }
+.upl p { margin: 4px 0; overflow-wrap: anywhere; }
+.upl .btn { color: inherit; }
+.upl__bad { color: var(--ui-warn-on-ink); }
+
+/* REQ-1371: check-in beside check-out, angle by angle */
+.hr-cmp { margin-top: var(--s-4); }
+.hr-cmp__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); margin-bottom: var(--s-2); }
+.hr-cmp__side { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.hr-cmp__side figure { margin: 0; }
+.hr-cmp__side img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--ui-r-tile); }
+.hr-cmp__side .select { width: 100%; }
