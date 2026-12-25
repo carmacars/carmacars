@@ -14682,3 +14682,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_offer_claims.sql (7654 block)
 - Done when: on the live site no person has two new, unassigned follow-ups or "Answer Email" To dos outside a booking, and no past "not acknowledged" job alarm sits beside its booking's pickup or return To do.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7654')
+
+### REQ-1376 The connector finds an owner's open application, so an approval needs no portal page (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 01:24 UTC (Abbas)
+- Owner: "Approve them"
+- Found: approve_owner_car asks for the application's id and no lookup returned it, so the approval could not be done from the connector.
+- Rule: get_owner lists each application still to decide with its id, status, whether it waits for the owner's signature, and its cars.
+- Proof: supabase/migrations/7664_req1376_owner_applications_lookup.sql (app.api_owner_row)
+- Test: supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)
+- Done when: on the live site get_owner for an owner with a waiting application returns that application's id.
+- Live check: sql select pg_get_functiondef('app.api_owner_row(uuid)'::regprocedure) like '%waiting_on_owner%'
