@@ -21421,7 +21421,7 @@
     "rule": "no agent and no thread promises or repeats free days, a paused, stopped or waived charge, a credit or a refund unless the owner or the co-owner approved that exact thing. When a car has a fault, the message says that a person will confirm any adjustment. The connector refuses any other message: an agent hands it back to a person, and an Admin's key sends one only with promise_approved (who approved it, when and in what words), which stays in the connector's log.",
     "done_when": "it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.",
     "proof": "web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/briefs/common.md",
-    "test": "web/src/features/api-access/promises.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through)",
+    "test": "web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through)",
     "live_checks": []
   }
 ]

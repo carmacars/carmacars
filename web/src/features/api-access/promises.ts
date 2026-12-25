@@ -1,7 +1,7 @@
 // REQ-1408: no message written by software promises a customer money or time: free days, a paused or waived charge, a credit or a
 // refund. The connector (app/api/mcp) asks promiseIn() before every message a role agent or a thread sends. An agent is always
 // refused and hands back; an Admin's key may send it only with promise_approved: who of the owners approved this exact thing, and when.
-// Pure functions, read sentence by sentence, tested on the messages that went wrong (promises.test.ts).
+// Pure functions, read sentence by sentence, tested on the messages that went wrong (tools.test.ts).
 
 /** The words of each tool that the customer reads. */
 const WORDS: Record<string, string[]> = {

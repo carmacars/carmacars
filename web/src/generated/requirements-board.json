@@ -13067,6 +13067,6 @@
   "asked": "Dec 25 2026 23:31 UTC and 23:32 UTC (the owner, about CC-10023)",
   "done_when": "it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.",
   "reason": "web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/briefs/common.md",
-  "test": "web/src/features/api-access/promises.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through)"
+  "test": "web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through)"
  }
 ]
