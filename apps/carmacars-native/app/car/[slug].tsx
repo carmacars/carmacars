@@ -5,6 +5,7 @@ import { FlatList, LayoutAnimation, Platform, Pressable, ScrollView, Share, Styl
 import { useWindow } from '@/ui/layout';
 import { Modal } from '@/ui/modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PageScroll } from '@/ui/system-bar';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -148,7 +149,7 @@ export default function CarScreen() {
       <Stack.Screen options={{ title: w.name }} />
       <CarBar slug={c.slug} onShare={share} />
       <PullActions onRefresh={page.reload} refreshing={page.refreshing} testID="car-pull" flush padded={false} dark={darkH} photo={topH} list={(pl) => (
-      <ScrollView ref={scroll} {...pl} contentContainerStyle={{ paddingBottom: space.xxl + foot }} keyboardShouldPersistTaps="handled" onScroll={(e) => { pl.onScroll(e); onScroll(e); }} scrollEventThrottle={64}>
+      <PageScroll><ScrollView ref={scroll} {...pl} contentContainerStyle={{ paddingBottom: space.xxl + foot }} keyboardShouldPersistTaps="handled" onScroll={(e) => { pl.onScroll(e); onScroll(e); }} scrollEventThrottle={64}>
         {/* the gallery: swipe, a counter, thumbnails, a tap opens it full screen */}
         <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; setDarkH(e.nativeEvent.layout.height); }}>
           {photos.length ? (
@@ -319,7 +320,7 @@ export default function CarScreen() {
           {d.similar.map((x, i) => <CarCard key={x.slug} c={x} index={i} onOpen={() => router.push({ pathname: '/car/[slug]', params: { slug: x.slug, ...(ready ? { from, to, tf, tt } : {}) } } as never)} />)}
         </View>
         {d.promo.length ? <View style={{ paddingHorizontal: side - space.lg }}><PageBlocks doc={{ page: c.canonical_path, title: w.name, h1: w.name, blocks: d.promo }} /></View> : null}
-      </ScrollView>)}>{null}</PullActions>
+      </ScrollView></PageScroll>)}>{null}</PullActions>
 
       {gate.sheet}
       {c.taking_requests && barOn ? (

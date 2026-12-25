@@ -100,7 +100,8 @@ const SCREEN = ['RNSScreen.mm', '- (void)updateContentScrollViewEdgeEffectsIfExi
 {
 `];
 // Over a dark top the system's veil under the bar is hidden. Setting its style after `hidden` brought it back, in grey (Home, Dec 25):
-// the style goes first, and the list is told it is dark there, so a veil that still comes is black on black.
+// the style goes first. The word reaches only a list inside a PageScroll (ui/system-bar.ios.tsx): Home and the car page had none,
+// so the grey stayed (iOS 27, Dec 25).
 const EDGE = 'helpers/scroll-view/RNSScrollEdgeEffectApplicator.mm';
 // The screen of all the tabs finds the same list and gave it its own word (automatic) as it appeared, which put the grey back
 // (Home, Dec 25, second look): a list with a marker takes the marker's word only.
@@ -116,10 +117,7 @@ const VEIL = [
     return;
   }
 `],
-  [EDGE, '        edgeEffect.hidden = true;\n        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n', '        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n        edgeEffect.hidden = true;\n'],
-  [EDGE, '    [RNSScrollEdgeEffectApplicator configureEffect:scrollView.topEdgeEffect withEnum:[provider topScrollEdgeEffect]];\n', `    [RNSScrollEdgeEffectApplicator configureEffect:scrollView.topEdgeEffect withEnum:[provider topScrollEdgeEffect]];
-    scrollView.overrideUserInterfaceStyle = [provider topScrollEdgeEffect] == RNSScrollEdgeEffectHidden ? UIUserInterfaceStyleDark : UIUserInterfaceStyleUnspecified;
-`]
+  [EDGE, '        edgeEffect.hidden = true;\n        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n', '        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n        edgeEffect.hidden = true;\n']
 ];
 // The list's search field stands under the page's name. The library hands the field over first and says where it goes after, so
 // iOS 26 sometimes had put it at the foot of the screen already (staff Messages), or over the bar on a page that was already

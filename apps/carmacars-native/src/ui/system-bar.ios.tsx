@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Image, Platform, StyleSheet, View } from 'react-native';
+import { Animated, Image, Platform, StyleSheet, View } from 'react-native';
 import { useIsFocused, useNavigation, useRoute, type NativeStackHeaderItem } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/build/react-navigation/elements/Header/HeaderHeightContext';
 import { ScreenStack, ScreenStackHeaderLeftView, ScreenStackHeaderSearchBarView, ScreenStackItem, SearchBar, type SearchBarCommands, type SearchBarProps } from 'react-native-screens';
@@ -76,17 +76,22 @@ const DarkTop = createContext(false);
 // and soft everywhere else: over a dark photo the system's own pick on an opened iPhone Duo was a grey bar with a hard edge
 const edges = (dark: boolean) => ({ top: dark ? 'hidden' : 'soft', bottom: 'automatic', left: 'automatic', right: 'automatic' } as const);
 const Page = ({ h, top, dark, children }: { h: Head; top: number; dark: boolean; children: ReactNode }) => (
-  <BarTop.Provider value={top}><DarkTop.Provider value={dark}><View style={{ flex: 1, backgroundColor: h.bg, paddingTop: h.under ? 0 : top }}>{children}{GLASS && h.under && !dark ? <Wash tint={h.bg} max={top} field={!!h.field} /> : null}</View></DarkTop.Provider></BarTop.Provider>
+  <BarTop.Provider value={top}><DarkTop.Provider value={dark}><View style={{ flex: 1, backgroundColor: h.bg, paddingTop: h.under ? 0 : top }}>{children}{GLASS && h.under && !dark ? <Wash h={h} max={top} /> : null}</View></DarkTop.Provider></BarTop.Provider>
 );
 /** The page's own colour under the bar, fading out below it. The system's soft edge takes the colour of what scrolls under it:
  *  behind a dark car photo the clock and the page's name were black on black (an owner's Cars, Dec 25). On the page's own
  *  colour it cannot be seen. */
-function Wash({ tint, max, field }: { tint: string; max: number; field: boolean }) {
-  const bar = useSafeAreaInsets().top + 54 + (field ? 50 : 0);
-  const height = Math.min(max || bar, bar) + 12;
+function Wash({ h, max }: { h: Head; max: number }) {
+  const small = useSafeAreaInsets().top + 54; const tint = h.bg;
+  const at = (bar: number) => ({ position: 'absolute', top: 0, left: 0, right: 0, height: Math.min(max || bar, bar) + 12, backgroundImage: `linear-gradient(to bottom, ${tint}f0 0%, ${tint}cc 70%, ${tint}00 100%)` } as const);
+  // the search field stands in the bar only once the large title above it has gone: at rest that part would fade the title itself
+  const come = h.y.interpolate({ inputRange: [44, 64], outputRange: [0, 1], extrapolate: 'clamp' });
   return (
     // a gradient of the view itself: a drawn one (Svg) kept its first width, and washed the left half of an opened iPhone Duo
-    <View pointerEvents="none" accessible={false} style={{ position: 'absolute', top: 0, left: 0, right: 0, height, backgroundImage: `linear-gradient(to bottom, ${tint}f0 0%, ${tint}cc 70%, ${tint}00 100%)` }} />);
+    <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
+      <View style={at(small)} />
+      {h.field ? <Animated.View style={[at(small + 50), { opacity: come }]} /> : null}
+    </View>);
 }
 
 /** A tab: a system bar of its own over the tab's page. */

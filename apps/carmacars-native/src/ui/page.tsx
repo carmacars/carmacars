@@ -4,6 +4,7 @@ import { EDGE, FoldCard, GAP, IconTile, RAISED, SectionHead } from '@/ui/look';
 import type { IconName } from '@/ui/icons';
 import { useBarTop } from '@/ui/bar-top';
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { PageScroll } from '@/ui/system-bar';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Linking, Platform, Pressable, Settings, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -153,12 +154,12 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
       <SafeAreaView style={s.screen} edges={inTabs || !bar ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID}>
         {/* REQ-1251: the public pages take the same branded pull-down as every other screen */}
         <PullActions onRefresh={onRefresh ?? reloadAllLoaded} refreshing={refreshing} onScrollTick={view.onScroll} grouped flush dark={darkTop(doc) ? headH : 0} list={(pl) => (
-        <ScrollView {...pl} ref={ref} contentContainerStyle={{ flexGrow: 1, paddingBottom: inTabs || bar ? 0 : low }} keyboardShouldPersistTaps="handled">
+        <PageScroll on={darkTop(doc)}><ScrollView {...pl} ref={ref} contentContainerStyle={{ flexGrow: 1, paddingBottom: inTabs || bar ? 0 : low }} keyboardShouldPersistTaps="handled">
           <view.Provider value={view.vp}>
           <View onLayout={(e) => setHeadH(e.nativeEvent.layout.height)} style={darkTop(doc) ? { backgroundColor: color.black, paddingTop: barTop } : { paddingTop: barTop }}><PageHead doc={doc} /></View>
           <View onLayout={(e) => { base.current = e.nativeEvent.layout.y; }}><PageBlocks doc={doc} slots={slots} /></View>
           </view.Provider>
-        </ScrollView>)}>{null}</PullActions>
+        </ScrollView></PageScroll>)}>{null}</PullActions>
         {bar ? <Sticky b={bar} /> : null}
       </SafeAreaView>
     </PageCtx.Provider>

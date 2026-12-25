@@ -16,7 +16,7 @@ on:
       platform:
         description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; wallet-cert = Apple's Wallet certificate, made and kept in the server's vault, so the next website deploy shows Add to Apple Wallet; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; store-status = where each App Store version, its pictures and its review stand, read only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = version's newest build to App Review with the listing texts and, with apps_run set, that screenshots run's pictures; a version still waiting in line is withdrawn first)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, store-status, sim-tour, sim-devices, sim-look, sim-video, web-video, sim-widgets, android-widgets, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, store-status, sim-tour, sim-devices, sim-video, web-video, sim-widgets, android-widgets, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -761,31 +761,6 @@ jobs:
         env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
         run: bash scripts/tour-shots.sh "${{ github.run_id }}"
 
-  # what the system draws over a page, read and tried with the debugger in an app that is already built (apps_run)
-  sim-look:
-    if: inputs.platform == 'sim-look'
-    runs-on: ${{ inputs.mac }}
-    timeout-minutes: 45
-    permissions:
-      contents: write   # the pictures go to the app-shots branch
-      actions: read     # the built app of an earlier run
-    defaults:
-      run:
-        working-directory: apps/carmacars-native
-    env:
-      REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
-      RUN: ${{ github.run_id }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24 }
-      - uses: actions/download-artifact@v4
-        with: { name: devices-answers, path: apps/carmacars-native/build, run-id: "${{ inputs.who }}", github-token: "${{ github.token }}" }
-      - uses: actions/download-artifact@v4
-        with: { name: devices-app, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run }}", github-token: "${{ github.token }}" }
-      - run: bash scripts/sim-devices.sh boot phone
-      - run: bash scripts/sim-look.sh
-
   # REQ-1323 (Abbas Dec 24: "simulate all the app builds ... in iPhone Duo, iPad, regular iPhone, all of the modes"): the real app
   # with real touches on three devices. The site runs once on Linux and its answers are kept, so a Mac has only the Simulator.
   devices-site:
@@ -837,7 +812,7 @@ jobs:
     needs: [devices-site, devices-app]
     if: inputs.platform == 'sim-devices' && !cancelled() && needs.devices-site.result == 'success' && needs.devices-app.result != 'failure' && needs.devices-app.result != 'cancelled' && (needs.devices-app.result == 'success' || inputs.apps_run != '')
     runs-on: ${{ matrix.kind == 'duo' && 'xcode-27' || inputs.mac }}   # the Duo exists from Xcode 27.1 on
-    timeout-minutes: 110
+    timeout-minutes: 130
     strategy:
       fail-fast: false
       matrix:
@@ -861,7 +836,7 @@ jobs:
       - name: The Simulator
         run: bash scripts/sim-devices.sh boot ${{ matrix.kind }}
       - name: Every portal, with real touches
-        timeout-minutes: 55
+        timeout-minutes: ${{ matrix.kind == 'duo' && 85 || 55 }}
         run: |
           (while sleep 120; do bash scripts/tour-shots.sh "${{ github.run_id }}-${{ matrix.kind }}" || true; done) > /dev/null 2>&1 &
           node scripts/sim-devices.mjs --kind ${{ matrix.kind }} --udid "$SIM" --max 12 --minutes ${{ matrix.kind == 'duo' && 70 || 40 }}
