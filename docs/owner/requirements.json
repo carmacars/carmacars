@@ -8174,7 +8174,7 @@
     "owner_quote": "\"check all errors and bug reports, and make sure they're all addressed.\"",
     "rule": "every open bug report and every distinct site error group of the last 14 days has a cause (file and line) or \"unknown\", and is fixed with a test, closed with a reply to the reporter, or handed to the owner with the decision he must make.",
     "done_when": "each open bug report is fixed (status fixed, with a reply), already fixed, or marked as needing the owner; each error group of the last 14 days has a cause and a fix commit or a named next step; each fix has a test that fails before it.",
-    "proof": "Dec 25 2026: a connector link to a file that is not in storage threw a server error; 70 in an hour made self-healing restart the website at 05:54 UTC. It answers 404 now (web/src/app/api/connector/file/route.ts). The one open report (BR-489) and the /api/agent timeouts are fixed by 7667 in the next release.",
+    "proof": "Dec 25 2026, 4z99 live: BR-489 and BR-505 closed, no connector file, agent or connector timeouts after the release. One React #418 on the home page at 10:12 UTC, cause unknown: replays of the live page show it comes from an element nobody sees inside Next's title part or at the end of main (over 600 timed loads did not make it happen). Next step: the report names that element now (web/src/lib/client-error/noise.ts hydrationDiff).",
     "test": "supabase/tests/99_req785_crawler_errors.sql (9d, 9e); web/src/lib/caught-read.test.ts; web/src/lib/client-error/noise.test.ts",
     "live_checks": [
       "sql select not exists (select 1 from bug_reports where status in ('new', 'triaged'))",
