@@ -723,8 +723,8 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .footer-browse + .footer-legal { margin-top: var(--s-3); }
 .footer-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-2) var(--s-5); margin-top: var(--s-7); padding-block: var(--s-4); border-top: 1px solid var(--grey-800); font-size: var(--fs-xs); color: var(--grey-400); }
 .footer-mark { display: block; margin-top: var(--s-7); margin-bottom: -0.14em; margin-left: -0.04em; color: var(--white); user-select: none; }
-/* on a phone the round chat button stands under the mark, not on it */
-@media (max-width: 47.99rem) { .footer-mark { padding-bottom: 68px; } }
+/* the chat and cookies buttons stand under the mark, not on it */
+.footer-mark { padding-bottom: 88px; }
 @media (min-width: 56rem) { .footer-grid { grid-template-columns: 1.4fr 2.6fr repeat(3, 1fr); } .footer-cta, .footer-rent { grid-column: auto; } }
 @media (min-width: 80rem) { .footer-rent ul { columns: 3; } }
 
@@ -906,7 +906,7 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 @media (max-width: 63.99rem) {
   .header-actions { min-width: 0; gap: min(var(--s-2), 8px); }
   .header-actions > * { flex: none; }
-  .header-actions > .btn--primary { flex: 0 1 auto; min-width: 0; overflow: hidden; font-size: min(var(--fs-sm), 15px); padding-inline: min(0.9rem, 14px); }
+  .header-actions > .btn--primary { flex: 0 1 auto; min-width: 0; overflow: hidden; font-size: min(var(--fs-sm), 15px); padding-inline: clamp(8px, 3vw - 1px, 14px); }
   .site-header .site-search-btn { padding-inline: min(0.4rem, 8px); }
   .site-header .wordmark img { height: min(clamp(1.4rem, 0.9rem + 1.6vw, 2.1rem), 30px); max-width: 34vw; }
   .site-header .wrap { padding-inline: min(var(--gutter, 1.25rem), 24px); }
