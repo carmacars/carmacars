@@ -1659,6 +1659,7 @@
      "New To do before every return: ask whether the renter keeps the car. The Customer service agent takes it first.",
      "A car confirmed coming back with nothing after it gets a To do to line up the next rental. The Sales agent takes it first.",
      "Search lists your last pages, and messages show the moment you press Send.",
+     "Customers now get a greeting on each holiday, often with a small code and points. Sales sees the list under Marketing, Promo calendar.",
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
     ],
     "admins": [
@@ -1736,7 +1737,8 @@
      "Admin connector: list_comms now shows portal messages too.",
      "Bookings: extra days paid by link before you change the return date no longer show as owed.",
      "Owner invoices: a credit note on a paid invoice is now added to the owner's next payout by itself. Do not send the money by hand as well.",
-     "Pin to the top, on a car's page in Admin, now also puts the car first on the home page and its make's page."
+     "Pin to the top, on a car's page in Admin, now also puts the car first on the home page and its make's page.",
+     "Holiday greetings: Marketing, Promo calendar, Holiday greetings lists every holiday we email people on, with the gift, the words and a test to yourself."
     ],
     "renters": [
      "The What's new note no longer opens on top of your offer, signing or payment page. It waits for your next page.",
@@ -1769,6 +1771,7 @@
      "Pick all your photos at once; you can go on while they send.",
      "A mistyped email address now says what is wrong before you send.",
      "Your messages show the moment you press Send.",
+     "We send you a greeting on the holidays, often with a small code, and points on your profile.",
      "A red check now confirms each finished step: booked, signed, paid.",
      "Car pages now describe the exact car in the photos: its doors, its seats and whether the roof opens.",
      "Every car's page now describes that car: its shape, its seats and what it is good for.",
