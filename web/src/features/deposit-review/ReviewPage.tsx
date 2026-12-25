@@ -77,6 +77,13 @@ export async function ReviewPage({ d: v, report, base, tollsHref, refresh }: { d
         </p>
       </Card>
 
+      {(v.messages?.length ?? 0) > 0 && <Card title="Damage in the messages" testId="dr-messages" guide="dr-messages" aside={<span className="adm-b adm-b--amber">holds the deposit</span>}>
+        <ul className="stack-xs">{v.messages!.map((m) => (
+          <li key={m.source} className="small wrap"><b>{m.by === 'renter' ? 'Renter' : 'Our side'}</b>, {m.channel}, {t(m.at)}: &ldquo;{m.words}&rdquo;</li>))}</ul>
+        {(v.may.fleet || v.may.admin) && <Act ops action="deposit_message_clear" payload={{ ...P, sources: v.messages!.map((m) => m.source) }} label="Not damage to charge" variant="primary" testId="dr-messages-clear"
+          fields={[{ name: 'note', label: 'Why it is not damage to charge', type: 'textarea', required: true, hint: 'If it is damage, open an incident on the booking instead.' }]} refresh={refresh} done="Checked." />}
+      </Card>}
+
       {v.exists && <Card title="The checklist" testId="dr-items" guide="dr-items">
         <p className="small muted">Fleet checks each item first, then Finance double-checks it. An issue needs a note; put the amount to bill when you know it.</p>
         <Table<ReviewItem & Record<string, unknown>> rows={v.items as Array<ReviewItem & Record<string, unknown>>} rowKey={(r) => r.item} cols={[
