@@ -68,7 +68,7 @@ test('REQ-065: VA only for remote assistants, never for in-person staff', () => 
 
 // REQ-1240: a person with two staff functions gets one staff role in the switcher and one combined top bar; REQ-1239: field Create has Upload a receipt
 test('REQ-1240: field plus sales is one staff role, one top bar, one Create list', async () => {
-  const { staffTop, staffCreate } = await import('../top-bar/links.ts');
+  const { phoneKeep, staffTop, staffCreate } = await import('../top-bar/links.ts');
   const roles = rolesFor(R({ va: 'sales', va_functions: ['sales'], field: true, owner: true, functions: ['sales', 'field'] }));
   const one = oneStaffRole(roles);
   assert.deepEqual(one.map((r) => r.key), ['sales', 'owner'], 'no second Field work portal beside Sales');
