@@ -10,3 +10,12 @@ public: signed out
 09:36:37 public 6/10 /book
 09:37:15 public 7/10 /saved
 09:37:56 public 8/10 /list-your-car/apply
+renter: signed in
+09:38:55 renter 1/12 /more
+  FAIL renter: the tab "Home" opens / (/more)
+  FAIL renter: the tab "Cars" opens /cars (/more)
+  FAIL renter: the tab "Trips" opens /trips (/more)
+  FAIL renter: the tab "Rewards" opens /rewards (/more)
+  FAIL renter: the tab "Account" opens /profile (/more)
+09:39:56 renter 2/12 /trips
+09:40:58 renter 3/12 /trip/S-00001/chat
