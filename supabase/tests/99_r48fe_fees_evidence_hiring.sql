@@ -302,10 +302,13 @@ insert into academy_enrollments (user_id, path_code, enrolled_at) values (test.i
 update academy_enrollments set enrolled_at = now() - interval '3 days' where user_id = test.id('fe_new_sales');
 create temp table fe_gate as select id, academy_gate g from program_settings;
 update program_settings set academy_gate = true;
-select test.eq('three days without progress: one nudge', app.academy_nudges_run(now()), 1);
+-- counted for this person: another file of the slice may leave a person who is due a nudge too
+select app.academy_nudges_run(now());
+select test.eq('three days without progress: one nudge', (select count(*) from academy_nudges where user_id = test.id('fe_new_sales')), 1::bigint);
 select test.eq('the day 2 nudge, to the person', (select string_agg(day::text, ',') from academy_nudges where user_id = test.id('fe_new_sales')), '2');
 select test.eq('not twice', app.academy_nudges_run(now()), 0);
-select test.eq('two more days: the day 4 nudge', (select app.academy_nudges_run(now() + interval '2 days')), 1);
+select app.academy_nudges_run(now() + interval '2 days');
+select test.eq('two more days: the day 4 nudge', (select count(*) from academy_nudges where user_id = test.id('fe_new_sales')), 2::bigint);
 update program_settings p set academy_gate = f.g from fe_gate f where f.id = p.id;
 
 -- ================================================================ owner use (3195)
