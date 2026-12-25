@@ -22,7 +22,7 @@ export function NoticeList({ items, max }: { items: Notice[]; max?: number }) {
     <div className="stack">
       {unread.length > 0 && <div><button className="btn btn--ghost btn--sm" type="button" disabled={a.pending} onClick={() => a.run(() => markRead(null), () => router.refresh())}>{W.markAll}</button></div>}
       <ul className="pt-notes">
-        {shown.map((n) => (
+        {/* order: sorted newest first above */ shown.map((n) => (
           <li key={n.id} className={n.read_at ? '' : 'is-unread'}>
             <div className="stack" style={{ gap: 'var(--s-1)' }}>
               <p className="pt-notes__title">{noTags(n.title)}{!n.read_at && <span className="vh">{W.unread}</span>}</p>

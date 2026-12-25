@@ -3,7 +3,7 @@
 Tables show as cards on a phone with their column names, lists no longer touch their headings, and every column of an owner's rental history is in view on a tablet. An owner with many cars picks a car from a list instead of a wall of buttons, and older messages are folded so the settings under them are near. On a phone the page scrolls on after the end of a conversation. Investor pages use the width of a computer screen.
 
 ## Guides
-Owner guide, Bookings: with more than 6 cars, choose the car in Filter by car.
+`owner/bookings-and-your-own-use`: with more than 6 cars, choose the car in Filter by car.
 
 ## For owners
 - Cars, Bookings: with more than 6 cars, choose the car in Filter by car
