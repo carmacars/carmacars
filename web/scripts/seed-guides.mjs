@@ -3,7 +3,7 @@
 // renderer the Admin's Publish uses (src/features/guides/markdown.ts).
 //
 // A guide without sections gets them all, published as version 1. In a guide that has them, each chapter whose text here
-// changed since it was last released is published (REQ-1378, migration 7758): an Admin's edit stays until then, and goes to the
+// changed since it was last released is published (REQ-1378, migration 7759): an Admin's edit stays until then, and goes to the
 // history with Revert. --replace-local rewrites them on the local stack only.
 import fs from 'node:fs';
 import path from 'node:path';

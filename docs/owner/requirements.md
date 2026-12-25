@@ -703,7 +703,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-050 Guide changes need no owner review
 - Status: done
-- Proof: 5262 (guide republish needs no review); scripts/check-guides-accuracy.mjs and check-guides-published.mjs run in .github/workflows/ci.yml:154,201
+- Proof: 5262 (guide republish needs no review); scripts/check-guides-accuracy.mjs runs in .github/workflows/ci.yml; the deploy publishes the chapters (web/scripts/seed-guides.mjs, REQ-1378)
 - Test: scripts/check-guides-accuracy.mjs
 - Asked: Nov 26 02:46
 - Rule: guides and academy match the app automatically; the owner does not approve guide changes. When a layout or flow changes, guides, academy, quizzes and videos stay accurate.
@@ -13450,7 +13450,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Did you update the Academy and guides and investor portal and anything else like that?"
 - Rule: after each train the guides, academy sections, practice runs, investor deck and help pages say what the screens do. A guide edit reaches production by a migration (REQ-1069 guard).
 - Proof: supabase/migrations/7212_req1164_guides_sweep.sql, supabase/migrations/7213_req1164_academy_expense_card.sql, web/src/features/deck/features.ts, docs/changes/2026-12-14-req1164-docs-refresh-4z11.md. Dec 23: both migrations are live, and the guide checks (names on screens, published copy equals the source) pass on every train
-- Test: GAP (guide-labels.mjs and check-guides-published.mjs are the checks)
+- Test: GAP (guide-labels.mjs is the check)
 - Done when: 7212 and 7213 are live and the guides, academy and deck read as the screens do through train 4z11.
 - Live check: sql select count(*) = 2 from supabase_migrations.schema_migrations where version in ('7212', '7213')
 
@@ -15525,7 +15525,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "figure out how to reduce all of the code bases by about 50%."
 - Rule: lines are counted with one script over the tracked text files, lock files left out, before and after. No page, feature or mandatory test is lost. What is cut: old migrations fold into a baseline once they are live; one-off generators go once their output is live; a thing built twice becomes one.
 - Found: 1,743,465 lines on Dec 25, of which 1,045,118 were migrations (582,754 of them the guides and the academy written again and again) and about 371,000 hand-written code. In the day after the first fold the count grew by 107,000 lines: 116,601 of 146,067 new migration lines were guide chapters, written three times each. 7754 publishes them from docs/guides/content instead. Count after the second fold: 957,663 lines (45% fewer).
-- Proof: supabase/migrations/7758_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)
+- Proof: supabase/migrations/7759_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)
 - Test: supabase/tests/30_supply_manual_rentals.sql; web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline
 - Done when: the count is about half of the first one, the full test suite passes, and the live site runs that build.
 

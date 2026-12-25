@@ -386,7 +386,7 @@ select test.eq('guides: the new chapter is published with its HTML and history; 
 select test.eq('guides: the guide version goes up by one, so its stored PDF shows as older than the web guide',
   (select version from guides where portal = 'va') - (select version from g48), 1);
 
--- REQ-1378: the deploy publishes a chapter when the repository's text changed; an Admin's edit stays until then (migration 7758)
+-- REQ-1378: the deploy publishes a chapter when the repository's text changed; an Admin's edit stays until then (migration 7759)
 select test.eq('a guide without sections waits for the seed', app.guide_release_changed('field', 'gr-a', 'chapter', null, 'A', 'b', 'one', '<p>one</p>'), 'missing');
 insert into guide_sections (portal, kind, sort_order, slug, title, body_md, published_title, published_md, published_html, published_hidden, draft_version, published_version, published_at)
 values ('va', 'chapter', 1, 'gr-a', 'A', 'edited', 'A', 'edited', '<p>edited</p>', false, 2, 2, now());
