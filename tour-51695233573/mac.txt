@@ -24,3 +24,29 @@ PID   COMMAND          %CPU MEM
 1418  backboardd       0.0  39M 
 2024  icloudmailagent  0.0  38M 
 1554  amsengagementd   0.0  37M 
+Fri Dec 25 01:15:57 UTC 2026
+ 1:15  up 6 mins, 1 user, load averages: 58.49 79.00 41.16
+Load Avg: 58.93, 78.75, 41.30 
+CPU usage: 35.84% user, 64.15% sys, 0.0% idle 
+SharedLibs: 332M resident, 127M data, 204M linkedit.
+MemRegions: 79214 total, 645M resident, 137M private, 772M shared.
+PhysMem: 6985M used (1879M wired, 2641M compressor), 170M unused.
+VM: 305T vsize, 6144M framework vsize, 0(0) swapins, 0(0) swapouts.
+Networks: packets: 790116/1083M in, 55939/8727K out.
+Disks: 543393/16G read, 169374/6119M written.
+
+PID   COMMAND          %CPU MEM 
+1390  SimMetalHost     0.0  183M
+1387  SimRenderServer  0.0  168M
+1397  SpringBoard      0.0  92M 
+1024  Runner.Worker    0.0  88M 
+1018  Runner.Listener  0.0  73M 
+454   Spotlight        0.0  72M 
+159   WindowServer     0.0  54M 
+1360  diskimagesiod    0.0  48M 
+3304  MercuryPosterExt 0.0  45M 
+1392  SimMetalHost     0.0  45M 
+3785  FitnessWidget    0.0  41M 
+1418  backboardd       0.0  39M 
+3132  NewsTag          0.0  37M 
+2879  NewsToday2       0.0  37M 
