@@ -334,6 +334,32 @@ select test.q5_long('Q5-17', 280, true);
 select test.q5_edit('Q5-17', jsonb_build_object('return_at', (select pickup_at + interval '5 days' from bookings where booking_number = 'Q5-17')));
 select test.eq('the plan, days going back to a cut extension: the first 4 days'' price stays', app.trip_fee_ratio(b.id, 'coverage_sold', 14), 1::numeric)
   from bookings b where booking_number = 'Q5-17';
+-- 7694: two paid extensions, the second longer and both with the plan: neither payment stands as rent paid, and every day of rental earns points
+select test.mk_booking('Q5-18', 'Q5V', 'q5_r', to_char(app.today() + 320, 'YYYY-MM-DD') || ' 10:00', to_char(app.today() + 324, 'YYYY-MM-DD') || ' 10:00', 'confirmed', 40000);
+update bookings set coverage_option = 3, request_details = coalesce(request_details, '{}'::jsonb) where booking_number = 'Q5-18';
+select app.sync_booking_price(test.id('booking:Q5-18'));
+create temp table q5_18 as select app.booking_rental_paid_cents(id) as paid, app.booking_part_open(id, 'balance') as owes from bookings where booking_number = 'Q5-18';
+select test.ok('the rental is partly paid', (select paid > 0 and owes > 0 from q5_18), (select paid || '|' || owes from q5_18));
+create function test.q5_ext18(p_days int) returns void language plpgsql as $$
+declare b bookings;
+begin
+  select * into b from bookings where booking_number = 'Q5-18';
+  perform app.request_extension(b.id, test.id('q5_admin'), b.return_at + make_interval(days => p_days));
+  perform app.approve_extension(id, test.id('q5_admin')) from booking_extensions where booking_id = b.id and status = 'requested';
+  perform app.confirm_extension_payment(id, jsonb_build_object('processor', 'airwallex', 'payment_id', 'pi_test_q518_' || p_days), total_cents, now(), test.id('q5_admin')) from booking_extensions where booking_id = b.id and status = 'approved';
+  -- one transaction has one now(): the second extension's line is the later one
+  update booking_line_items l set created_at = now() + make_interval(days => p_days) from booking_extensions e where e.id = l.extension_id and e.booking_id = b.id and e.new_return_at = b.return_at + make_interval(days => p_days);
+end $$;
+select test.q5_ext18(1);
+select test.eq('one paid extension: the rent paid and the rent owed stay', (select app.booking_rental_paid_cents(id) || '|' || app.booking_part_open(id, 'balance') from bookings where booking_number = 'Q5-18'), (select paid || '|' || owes from q5_18));
+select test.q5_ext18(14);
+select test.eq('and a longer one after it: still the same', (select app.booking_rental_paid_cents(id) || '|' || app.booking_part_open(id, 'balance') from bookings where booking_number = 'Q5-18'), (select paid || '|' || owes from q5_18));
+set session_replication_role = replica; -- closed without the pickup and return steps
+update bookings set status = 'closed' where booking_number = 'Q5-18';
+reset session_replication_role;
+select app.rewards_on_close_pre1305(test.id('booking:Q5-18'));
+select test.ok('points count both extensions whole', exists (select 1 from reward_ledger v, bookings b where b.booking_number = 'Q5-18' and v.booking_id = b.id and v.reason like '%' || to_char((b.rental_charge_cents + app.extensions_other(b.id)) / 100.0, 'FM$999,999,990.00') || ' after discounts)'
+  and app.extensions_other(b.id) > 0), (select string_agg(v::text, ' ') from reward_ledger v where v.booking_id = test.id('booking:Q5-18')));
 -- a non-refundable rental keeps its fixed discount: its extension is confirmed, cut and loses its plan without an error
 select test.q5_long('Q5-14', 200, true, 'non_refundable');
 select test.ok('non-refundable: the extension is paid', exists (select 1 from booking_extensions where booking_id = test.id('booking:Q5-14') and status = 'confirmed' and rental_part_cents is null));

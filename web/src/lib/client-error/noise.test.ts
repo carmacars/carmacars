@@ -2,7 +2,9 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NOISE, cutOff, foreignError, hydrationDiff, hydrationHints, HYDRATION, type DiffNode } from './noise.ts';
+import { readFileSync } from 'node:fs';
+import { NOISE, cutOff, foreignError, hydrationDiff, hydrationHints, hydrationKind, HYDRATION, type DiffNode } from './noise.ts';
+import { hydrated } from '../../portable/motion/hydrated.ts';
 
 const O = 'https://example.test';
 test('foreignError: extension and injected scripts are left out, our own crashes are kept', () => {
@@ -26,6 +28,20 @@ test('hydrationHints (REQ-1059): names what changed the page before React, no te
   assert.ok(hydrationHints(doc, { tz: 'Asia/Manila', age: 4 }).endsWith(' tel=2 tz=Asia/Manila age=4s'));
   assert.ok(HYDRATION.test('Minified React error #418; visit https://react.dev/errors/418?args[]=HTML'));
   assert.ok(!HYDRATION.test('error #4180'));
+  assert.equal(hydrationKind('Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]='), 'kind=text');
+  assert.equal(hydrationKind('#418'), 'kind=unknown');
+});
+test('hydrated (REQ-542): an element of a part still hydrating is not changed, its React fiber being there is not enough (#418)', () => {
+  const root = { alternate: {}, return: null, flags: 0 };
+  const part = { alternate: null, return: root, flags: 4096 }; // Hydrating: the part waits for one of its scripts
+  const el = { __reactFiber$x: { alternate: null, return: part, flags: 0 } } as unknown as Element;
+  assert.equal(hydrated(el), false);
+  part.flags = 0; // committed
+  assert.equal(hydrated(el), true);
+  assert.equal(hydrated({} as Element), false);
+  // the rule is React's own (getNearestMountedFiber): look at hydrated.ts again when a new React changes it
+  const react = readFileSync(new URL('../../../node_modules/next/dist/compiled/react-dom/cjs/react-dom-client.production.js', import.meta.url), 'utf8');
+  assert.match(react, /nextNode && !nextNode\.alternate;[\s\S]{0,120}node\.flags & 4098/);
 });
 
 test('REQ-1059: a thrown value that is not an Error is described, not "Unknown error"', async () => {

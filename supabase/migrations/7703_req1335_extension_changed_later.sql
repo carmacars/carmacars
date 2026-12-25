@@ -73,7 +73,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
    where e.booking_id = p_booking and e.status = 'confirmed' group by e.id $$;
 select pg_temp.patch_fn('app.booking_all_in_pre2370(uuid)'::regprocedure, 'coalesce((select sum(e.new_days - e.previous_days) from booking_extensions e',
   'coalesce((select sum(coalesce(e.kept_days, e.new_days) - e.previous_days) from booking_extensions e');
--- sales commissions, referral credits, the owner's list and reports count an extension whole, as they did: the booking's rental charge now leaves this part out
+-- sales commissions, referral credits, reward points, the owner's list and reports count an extension whole, as they did: the booking's rental charge now leaves this part out
 create function app.extensions_other(p_booking uuid) returns bigint
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select coalesce(sum(greatest(x.amt - e.rental_part_cents, 0)), 0)::bigint
@@ -87,6 +87,20 @@ select pg_temp.patch_fn('app.owner_pipeline_advance()'::regprocedure, $o$rental_
 select pg_temp.patch_fn('app.owner_pipeline_advance()'::regprocedure, $o$calc_bps(b.rental_charge_cents - b.discount_cents$o$, $n$calc_bps(b.rental_charge_cents + app.extensions_other(b.id) - b.discount_cents$n$);
 select pg_temp.patch_fn('app.owner_portal_bookings(uuid,timestamp with time zone,timestamp with time zone)'::regprocedure, $o$then b.rental_charge_cents - b.discount_cents$o$, $n$then b.rental_charge_cents + app.extensions_other(b.id) - b.discount_cents$n$);
 select pg_temp.patch_fn('app.staff_sales(uuid,uuid,jsonb)'::regprocedure, $o$'rental_cents', greatest(b.rental_charge_cents - b.discount_cents$o$, $n$'rental_cents', greatest(b.rental_charge_cents + app.extensions_other(b.id) - b.discount_cents$n$);
+do $$
+declare
+  f regprocedure;
+  o constant text := 'b.rental_charge_cents - b.discount_cents';
+begin
+  foreach f in array array['app.rewards_on_close_pre1305(uuid)', 'app.lead_dashboard(uuid, jsonb)', 'app.game_report(uuid, jsonb)', 'app.game_report_pre0081(uuid, jsonb)']::regprocedure[] loop
+    if position(o in pg_get_functiondef(f)) = 0 then raise exception '7703: % is not the version this patch was written for', f; end if;
+    execute replace(pg_get_functiondef(f), o, 'b.rental_charge_cents + app.extensions_other(b.id) - b.discount_cents');
+  end loop;
+end $$;
+select pg_temp.patch_fn('app.townhall_slides_1505(date)'::regprocedure, 'sum(b.rental_charge_cents) c from bookings b', 'sum(b.rental_charge_cents + app.extensions_other(b.id)) c from bookings b');
+-- 7694: what an extension brought to the booking's rental charge is its rental part
+select pg_temp.patch_fn('app.booking_rental_paid_cents(uuid)'::regprocedure, 'case when x.rental_difference_cents between',
+  'case when x.rental_part_cents is not null then x.rental_part_cents when x.rental_difference_cents between');
 -- a charge given back is no longer in the extension's price: put on again, it covers those days itself
 select pg_temp.patch_fn('app.extension_holds(uuid, uuid, timestamptz, boolean, text, uuid, uuid)'::regprocedure, E'  select exists (',
   E'  select not exists (select 1 from booking_extensions g where g.id = p_extension and concat_ws(\'|\', p_code, coalesce(p_driver::text, \'\'), coalesce(p_addon::text, \'\')) = any (g.given_back))\n    and exists (');

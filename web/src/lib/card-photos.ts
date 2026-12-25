@@ -3,7 +3,7 @@ import type { Photo } from '@/lib/types';
 import { photoSrc, photoSrcSet, photoUrl } from '@/lib/photo';
 import { publicRead } from '@/lib/browser-rpc';
 import { motionOK } from '@/lib/motion';
-import { hydrated } from '@/portable/motion/runtime';
+import { hydrated as owned } from '@/portable/motion/hydrated';
 import { carFitOf } from '@/lib/car-fit';
 import { loopTarget } from './carousel-loop.ts';
 import { DRIVE_MS, DRIVE_NAV_MS, DRIVE_RESET_MS, AUTO_MS, INTENT_MS, OPEN_FALLBACK_MS, READY_WAIT_MS, parseBox, plainClick, rearPivot, segmentAt, slidePhotos, snapIndex, stepIndex } from './card-photos-model.ts';
@@ -40,8 +40,6 @@ function photosOf(slug: string): Promise<Photo[]> {
   return p;
 }
 const srcSetOf = (p: Photo) => photoSrcSet(p) ?? '';
-// nothing is added to a card before React has hydrated it
-const owned = hydrated;
 const coverOf = (c: Card) => c.slides[0]?.querySelector('img') ?? null;
 
 /** prefetch: the router's prefetch, so the car page is ready by the time the car has driven off (Dec 11). */
