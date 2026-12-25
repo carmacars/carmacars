@@ -15,6 +15,8 @@ REQ-1387. No email or price changes. One screen changes: a public page that fail
 - ci.yml starts deploy-vps.yml after the database deploy. guides.yml and gsc.yml start after the website is live.
 - The job that only builds the website no longer installs browser libraries, and the build no longer writes a cache nobody reads.
 - The website image goes to the server as a zstd file, about a tenth of the gzip one. Docker reads it itself.
+- The deploy's fee check says whether every owner invoice matches, or how many do not, and where Admin sees them. It no longer writes amounts, owners or invoice numbers in the run's log, which is public (REQ-1296).
+- The deploy names the guide chapters it publishes (REQ-1378).
 - App builds and films wait in one line, whatever their branch.
 - `web/scripts/vps-server.mjs` answers that page with status 503, so a search engine comes back later. The test makes a page fail through a path that exists only when the test starts the server (`E2E_FAULTS=1`, from the same machine).
 - A browser test no longer fails when another company's address is down.
