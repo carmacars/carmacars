@@ -164,6 +164,7 @@ export const NOTICES = {
   open: 'Open',
   markOne: 'Mark as read',
   unread: ' (unread)',
+  older: (n: number) => `Show ${n} older`,
   offersTitle: 'Offers and news',
   marketing: 'CarmaCars offers and news by email.',
   always: 'Booking, payment and safety messages are always sent.'

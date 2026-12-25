@@ -22,11 +22,11 @@ export function FleetLeaseCard({ lease }: { lease: FleetLeaseView }) {
           <thead><tr>{FLEET_LEASE.head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
           <tbody>{lease.cars.map((c) => (
             <tr key={c.vehicle_id}>
-              <td><Link prefetch={false} className="link" href={`/owner/vehicles/${c.vehicle_id}`}>{c.name}</Link>{c.plate ? <small className="muted"> · {c.plate}</small> : null}</td>
-              <td>{c.tier === 'troubled' ? FLEET_LEASE.troubled : c.tier === 'regular' ? FLEET_LEASE.regular : '-'}</td>
-              <td>{c.monthly_cents !== null ? money(c.monthly_cents) : '-'}</td>
-              <td>{c.delivered_on ? day(c.delivered_on) : <span className="muted">{FLEET_LEASE.waiting}</span>}</td>
-              <td>{c.next_payment_on ? day(c.next_payment_on) : '-'}</td>
+              <td className="pu-table__lead"><Link prefetch={false} className="link" href={`/owner/vehicles/${c.vehicle_id}`}>{c.name}</Link>{c.plate ? <small className="muted"> · {c.plate}</small> : null}</td>
+              <td data-label={FLEET_LEASE.head[1]}>{c.tier === 'troubled' ? FLEET_LEASE.troubled : c.tier === 'regular' ? FLEET_LEASE.regular : '-'}</td>
+              <td data-label={FLEET_LEASE.head[2]}>{c.monthly_cents !== null ? money(c.monthly_cents) : '-'}</td>
+              <td data-label={FLEET_LEASE.head[3]}>{c.delivered_on ? day(c.delivered_on) : <span className="muted">{FLEET_LEASE.waiting}</span>}</td>
+              <td data-label={FLEET_LEASE.head[4]}>{c.next_payment_on ? day(c.next_payment_on) : '-'}</td>
             </tr>))}</tbody>
         </table></div>
       ) : <p className="small muted">{FLEET_LEASE.noCar} <Link prefetch={false} className="link" href="/list-your-car/apply">{FLEET_LEASE.addCar}</Link>.</p>}
