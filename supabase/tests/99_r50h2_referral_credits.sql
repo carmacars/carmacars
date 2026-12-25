@@ -253,7 +253,7 @@ select test.eq('incorporation: the report shows the referral and the money recei
 delete from incorporation_referrals where owner_id = test.id('owner:rfr_olga');
 update incorporation_affiliate a set provider_name = o.provider_name, link_template = o.link_template, commission_note = o.commission_note, enabled = o.enabled from rfr_inc o where a.singleton;
 
--- ================================================================ REQ-1374 (7648): owners get through the steps without a salesperson
+-- ================================================================ REQ-1374 (7651): owners get through the steps without a salesperson
 select test.mk_owner('rfr_step', 'RFRSTEP1');
 update owners set phone = '416-555-0174', first_name = 'Stella' where id = test.id('owner:rfr_step');
 insert into vehicles (id, owner_id, fleet_number, year, make, model, vin, class, status, management_mode, onboarding_method, on_fleet_policy)

@@ -1,4 +1,4 @@
--- 7648 (REQ-1374; the owner, Dec 25 2026): car owners get through onboarding without a salesperson.
+-- 7651 (REQ-1374; the owner, Dec 25 2026): car owners get through onboarding without a salesperson.
 -- "Car owners shouldn't need so much salespeople involvement. Ai agents and very clear emails and pages should help guide
 -- them through what they need to do and all of their questions"
 -- Seen live Dec 25: an owner got up to three "next step" cards that counted differently (2 of 6, 5 of 9); after the first
@@ -24,18 +24,11 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7648: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
+  if position(p_old in d) = 0 then raise exception '7651: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
 -- ================================================================ 1. the steps in the owner's words
-alter table owner_stage_defs
-  add column owner_label  text check (owner_label is null or char_length(owner_label) between 3 and 80),
-  add column owner_why    text check (owner_why is null or char_length(owner_why) <= 300),
-  add column promise_days integer not null default 3 check (promise_days between 1 and 30);
-comment on column owner_stage_defs.owner_label is 'REQ-1374 (7648): the step as the owner reads it, a thing to do ("Sign your agreements"), not the finished state.';
-comment on column owner_stage_defs.owner_why is 'REQ-1374 (7648): why the step is needed, one line for the owner.';
-comment on column owner_stage_defs.promise_days is 'REQ-1374 (7648): business days this step may wait on CarmaCars before the owner is told it is late and the Admins are alerted.';
 update owner_stage_defs d set owner_label = x.l, owner_why = x.w, promise_days = x.p
   from (values
     ('application', 'Finish your application', 'We need your details and the car''s to check it can join.', 1),
@@ -52,18 +45,7 @@ update owner_stage_defs d set owner_label = x.l, owner_why = x.w, promise_days =
 update owner_stage_defs set where_text = 'At the CarmaCars office, {{company_address}}.',
        owner_action = 'We contact you to book a time. Bring the car, clean inside, with both keys.' where code = 'inspection';
 
-alter table owner_pipeline
-  add column turn_since timestamptz,
-  add column remind_step      text,
-  add column remind_since     timestamptz,
-  add column reminders        integer not null default 0 check (reminders >= 0),
-  add column last_reminder_at timestamptz;
-comment on column owner_pipeline.turn_since is 'REQ-1374 (7648): since when the step waits on the one it waits on now. stage_since is the whole step; a step can pass from the owner to us (documents uploaded, then checked).';
 update owner_pipeline set turn_since = stage_since;
-comment on column owner_pipeline.remind_step is 'REQ-1374 (7648): the step that waits on the owner now, with the reminders counted from remind_since; empty while it waits on CarmaCars.';
-alter table program_settings
-  add column owner_step_reminder_days integer[] not null default array[2, 5, 10] check (cardinality(owner_step_reminder_days) between 1 and 6);
-comment on column program_settings.owner_step_reminder_days is 'REQ-1374 (7648): the days after a step becomes the owner''s turn when a reminder goes by itself (2, 5 and 10).';
 
 -- ================================================================ 2. the track says it to the owner, and one next step
 -- While we set the terms, the owner can already complete the profile and sign the main agreement (sign first, 3800).
