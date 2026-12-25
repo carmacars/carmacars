@@ -1,8 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { color, font, space, type } from '@/theme';
+import { color, font, textSize } from '@/theme';
+import { Icon, type IconName } from '@/ui/icons';
+import { IconTile } from '@/ui/look';
 
 // Parts the staff phone and the caller pop-up share. Every portal page carries both; a page under another one in the
 // stack stays mounted, so only the page on top draws them (one phone screen, one caller card).
@@ -21,12 +23,18 @@ export function useAnnounce(text: string): void {
   useEffect(() => { if (text && text !== said) { AccessibilityInfo.announceForAccessibility(text); setSaid(text); } }, [text, said]);
 }
 
-/** A link in a caller card, and one of its rows: the name of a thing beside what it is. */
+/** A link in a caller card. */
 export const link = { color: color.ink, textDecorationLine: 'underline', fontFamily: font.semi } as const;
-export function Kv({ k, children, testID }: { k: string; children: ReactNode; testID: string }) {
-  return <View style={s.kv}><Text style={s.k}>{k}</Text><View style={{ flex: 1, minWidth: 0 }} testID={testID}>{children}</View></View>;
+/** One thing to know about the caller: its picture, the answer, and under it what it is. */
+export function Kv({ k, icon, children, testID, onPress, urgent }: { k: string; icon: IconName; children: ReactNode; testID: string; onPress?: () => void; urgent?: boolean }) {
+  return (
+    <Pressable disabled={!onPress} accessibilityRole={onPress ? 'link' : undefined} onPress={onPress} style={({ pressed }) => [s.kv, pressed && { opacity: 0.6 }]}>
+      <IconTile icon={icon} size={36} tone={urgent ? 'red' : 'light'} />
+      <View style={{ flex: 1, minWidth: 0 }}><View testID={testID}>{children}</View><Text style={s.k}>{k}</Text></View>
+      {onPress ? <Icon name="next" size={16} tint={color.groupedMark} /> : null}
+    </Pressable>);
 }
 const s = StyleSheet.create({
-  kv: { flexDirection: 'row', gap: space.md, paddingVertical: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderColor: color.line },
-  k: { width: 92, fontFamily: font.semi, fontSize: type.small.fontSize, lineHeight: type.body.lineHeight, color: color.muted }
+  kv: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderColor: color.hair },
+  k: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 17, color: color.groupedText }
 });

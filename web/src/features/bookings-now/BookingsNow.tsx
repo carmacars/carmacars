@@ -1,4 +1,5 @@
 'use client';
+import type { CarPic } from '@/features/phone/Phone';
 import { newestFirst } from '@/lib/sort';
 import './bookings-now.css';
 import Link from '@/components/Link';
@@ -19,7 +20,7 @@ import {
 // pickup), coming back today and tomorrow, going out in 72 hours with what is ready, the money due in 7 days and the free
 // cars. Fresh data every 30 seconds while the page is visible (the Live map's pattern); the countdowns move every 30
 // seconds. Every time is Toronto time. Field staff get the cars without the money (the database leaves it out).
-export function BookingsNow({ initial: first, at, src, base }: { initial: Board | null; at: number; src: string; base: string | null }) {
+export function BookingsNow({ initial: first, at, src, base }: { initial: Board | null; at: number; src: string; base: string | null; /** the cars' pictures, drawn by the app (REQ-1323) */ pics?: Record<string, CarPic> }) {
   const { data: b, now, err } = useLive(src, first, at);
   const [filter, setFilter] = useState<OutFilter>('all');
   const [bill, setBill] = useState<BillFilter>('all');

@@ -1,5 +1,8 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
+import { moverUrl } from '@/lib/movers';
+import { photoUrl } from '@/lib/photo';
+import { publicEnv } from '@/lib/public-env';
 import type { Json } from '@/lib/db/types';
 import { currentUser } from '@/server/portal/data';
 import { door, rolesOf, sessionAal } from '@/server/door';
@@ -34,7 +37,18 @@ export async function msgWho(side: Side): Promise<Who | null> {
 
 const call = (w: Who, name: string, p: Record<string, unknown>) => rpc(FN[w.side] as never, { p_user: w.id, p_call: name, p: p as unknown as Json } as never, SR) as unknown as Promise<Record<string, unknown>>;
 
+/** REQ-1323: the side cutouts of the cars a person's conversations are about, by booking number: the app stands the car
+ *  beside the booking. The bookings come from what this person may read, never from the asker. */
+async function carPictures(w: Who, p: Record<string, unknown>): Promise<Record<string, string>> {
+  const seen = w.side === 'renter' ? ((await call(w, 'list', {})).rows as Array<{ booking: string }> | undefined)?.map((r) => r.booking)
+    : w.side === 'staff' ? ((await call(w, 'thread', { key: p.key })).context as { bookings?: Array<{ number: string }> } | null)?.bookings?.map((b) => b.number) : [];
+  if (!seen?.length) return {};
+  const got = (await rpc('server_widget_cars', { p_bookings: seen, p_vehicles: [] }, SR)) as unknown as { cars: Record<string, { path: string }> };
+  return Object.fromEntries(Object.entries(got.cars ?? {}).map(([k, c]) => [k, moverUrl(c.path, publicEnv.appUrl, photoUrl)]));
+}
+
 export async function msgRead(w: Who, what: string, p: Record<string, unknown>): Promise<unknown> {
+  if (what === 'cars') return carPictures(w, p);
   if (!(w.side === 'staff' ? STAFF_READS : CUSTOMER_READS).has(what)) throw new Error('Unknown read');
   return call(w, what, p);
 }

@@ -75,6 +75,44 @@ function neverEmpty(lib) {
     fs.writeFileSync(p, s.replace(from, () => to));
   }
 }
+// REQ-1323: the iPhone's bar follows the page's own scroll view (its large title goes into the bar, its edge gets the system's
+// material). The screens library tells the bar only in its new containers; ours is the older one, which asks for it here.
+const SCREEN = ['RNSScreen.mm', '- (void)updateContentScrollViewEdgeEffectsIfExists\n{\n', `- (void)registerDescendantScrollView:(UIScrollView *)scrollView fromMarker:(UIView *)marker
+{
+  [self.controller setContentScrollView:scrollView forEdge:NSDirectionalRectEdgeTop];
+  [self updateContentScrollViewEdgeEffectsIfExists];
+  // a list that comes after its page was waiting starts under the small title: at its top the large one stands
+  __weak UIScrollView *list = scrollView;
+  __weak UINavigationController *nav = self.controller.navigationController;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+    UIScrollView *v = list;
+    if (v == nil || v.isTracking || v.isDecelerating || v.contentOffset.y > 0 || !nav.navigationBar.prefersLargeTitles) return;
+    [nav.navigationBar sizeToFit];
+    [nav.view layoutIfNeeded];
+    [v setContentOffset:CGPointMake(v.contentOffset.x, -v.adjustedContentInset.top) animated:NO];
+  });
+}
+
+- (void)updateContentScrollViewEdgeEffectsIfExists
+{
+`];
+// Over a dark top the system's veil under the bar is hidden. Setting its style after `hidden` brought it back, in grey (Home, Dec 25):
+// the style goes first, and the list is told it is dark there, so a veil that still comes is black on black.
+const EDGE = 'helpers/scroll-view/RNSScrollEdgeEffectApplicator.mm';
+const VEIL = [
+  [EDGE, '        edgeEffect.hidden = true;\n        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n', '        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n        edgeEffect.hidden = true;\n'],
+  [EDGE, '    [RNSScrollEdgeEffectApplicator configureEffect:scrollView.topEdgeEffect withEnum:[provider topScrollEdgeEffect]];\n', `    [RNSScrollEdgeEffectApplicator configureEffect:scrollView.topEdgeEffect withEnum:[provider topScrollEdgeEffect]];
+    scrollView.overrideUserInterfaceStyle = [provider topScrollEdgeEffect] == RNSScrollEdgeEffectHidden ? UIUserInterfaceStyleDark : UIUserInterfaceStyleUnspecified;
+`]
+];
+function barFollows(lib) {
+  for (const [f, from, to] of [SCREEN, ...VEIL]) {
+    const p = path.join(lib, f); const s = fs.readFileSync(p, 'utf8');
+    if (s.includes(to)) continue;
+    if (s.split(from).length !== 2) throw new Error(`react-native-screens' ${f} changed: update SCREEN and VEIL in plugins/with-carmacars.js`);
+    fs.writeFileSync(p, s.replace(from, () => to));
+  }
+}
 /** REQ-084: the widget extension's index.swift with the Control Center button (ControlCenter.swift) in its bundle. */
 function withControl(index) {
   const last = '    WidgetLiveActivity()\n';
@@ -100,6 +138,7 @@ const withWidgetStorage = (config) => withDangerousMod(withEntitlementsPlist(con
   const root = c.modRequest.projectRoot;
   const lib = path.join(path.dirname(require.resolve('expo-widgets/package.json', { paths: [root] })), 'ios');
   neverEmpty(lib);
+  barFollows(path.join(path.dirname(require.resolve('react-native-screens/package.json', { paths: [root] })), 'ios'));
   const file = path.join(lib, 'WidgetsStorage.swift');
   const now = fs.readFileSync(file, 'utf8');
   const names = (s) => [...new Set([...s.matchAll(/static (?:func|var) (\w+)/g)].map((m) => m[1]))].filter((n) => n !== 'query' && n !== 'write' && n !== 'read').sort().join();

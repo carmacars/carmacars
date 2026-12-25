@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import { useApp } from '@/app-state';
 import { cacheFile } from '../claims/_ui';
+import { LongPick, MANY } from '../money/parts';
 import { Pressable, Text, View } from 'react-native';
 import { Appear, Chip, Notice, Small, Wrap } from '@/ui/kit';
 import { color, space, type } from '@/theme';
@@ -27,8 +28,9 @@ export function Disclosure({ title, children, open: start = false, testID }: { t
   );
 }
 
-/** A website select as chips: one is on. A long choice wraps inside its chip instead of running off the screen. */
+/** A website select as chips: one is on; a long list opens in a sheet (the form fields' mapping had 13 chips each). A long choice wraps inside its chip instead of running off the screen. */
 export function Choice<T extends string | number>({ label, value, options, onChange, testID }: { label?: string; value: T; options: Array<{ v: T; l: string }>; onChange: (v: T) => void; testID?: string }) {
+  if (options.length > MANY) return <LongPick label={label} value={value} options={options.map((o) => [o.v, o.l] as const)} onChange={onChange} testID={testID} />;
   return (
     <View style={{ marginBottom: space.md }} testID={testID}>
       {label ? <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text> : null}

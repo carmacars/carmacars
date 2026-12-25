@@ -37,7 +37,8 @@
 .pr-actions { padding-block-start: var(--s-2); border-block-start: 1px solid var(--k-border); }
 .pr-result { margin: 0; padding: var(--s-3); border-inline-start: 4px solid var(--ui-ok); background: var(--surface); }
 .pr-runs { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
-.pr-runs li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; align-items: center; border: 1px solid var(--k-border); border-radius: var(--r-2); padding: .6rem .8rem; }
+.pr-runs__t { flex: 1 1 0; min-width: 0; }
+.pr-runs li { display: flex; justify-content: space-between; gap: .5rem; align-items: center; border: 1px solid var(--k-border); border-radius: var(--r-2); padding: .6rem .8rem; }
 @media (prefers-reduced-motion: reduce) { .pr-bar > span { transition: none; } }
 /* REQ-794: the renter's phone (a sample phone beside the staff portal), its messages and the code pop-up */
 .pr-phone { position: relative; inline-size: min(100%, 24rem); margin-inline: auto; border: 10px solid var(--grey-900); border-radius: 2rem; background: var(--white); overflow: hidden; min-inline-size: 0; }

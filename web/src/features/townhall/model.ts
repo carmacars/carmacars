@@ -1,4 +1,6 @@
 // The weekly townhall (1062). Pure: the deck page and the unit tests share it.
+import { plain } from '../admin/words.ts';
+
 export interface Point { label: string; value: string }
 /** 1068: a staff member's tile on the people slide: their role's numbers and an Admin's shout-out. */
 export interface Person { user_id: string; name: string; role: string; points: Point[] | null; shoutout?: string | null }
@@ -24,7 +26,7 @@ export interface UpcomingMeeting { meeting_at: string; cancelled: boolean; reaso
 
 /** r45 (2863): a past meeting in words: "held: 6 there, 1 missed" or "not held (the reason)". */
 export function meetingWords(m: PastMeeting): string {
-  return m.held ? `held: ${m.attended} there, ${m.missed} missed` : `not held${m.reason ? ` (${m.reason})` : ''}: nobody counts as absent`;
+  return m.held ? `held: ${m.attended} there, ${m.missed} missed` : `not held${m.reason ? ` (${plain(m.reason)})` : ''}: nobody counts as absent`;
 }
 
 /** 1505: the run's clock: each section's start minute (0 for the first), for the presenter */

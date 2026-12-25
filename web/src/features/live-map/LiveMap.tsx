@@ -468,7 +468,7 @@ function Kpis({ k }: { k: Kpi | undefined }) {
   const d = k && typeof k.requests_yesterday === 'number' ? k.requests_today - k.requests_yesterday : null;
   const delta = d === null ? null : <span className={`lm-delta${d > 0 ? ' is-up' : d < 0 ? ' is-down' : ''}`}>{d > 0 ? `+${d}` : d < 0 ? `${d}` : 'same as'} vs yesterday</span>;
   const items: Array<[string, string, boolean?, React.ReactNode?]> = [
-    ['On site now', String(k?.active_now ?? 0), true], ['Requests today', String(k?.requests_today ?? 0), false, delta], ['On rent now', String(k?.on_rent_now ?? 0)],
+    ['On site now', String(k?.active_now ?? 0), true], ['Requests today', String(k?.requests_today ?? 0), false, delta], ['On rent now', String(k?.on_rent_now ?? 0), false, k?.not_recorded ? <span className="lm-delta">{k.not_recorded} more, no check-in recorded</span> : null],
     ['Collected this month', k?.collected_month_cents === null || k?.collected_month_cents === undefined ? '' : compactMoney(k.collected_month_cents)]
   ];
   return (

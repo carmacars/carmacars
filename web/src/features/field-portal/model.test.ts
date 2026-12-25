@@ -1,5 +1,6 @@
 // The field staff portal (r35 part X): tabs, card words and steps, the SIN check, money typed.
 //   npm run test:unit
+import { nextSection } from '../academy/model.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { nextToSend, sendOf, type Item } from '../field/queue.ts';
@@ -26,6 +27,10 @@ test('r35 (1051): the jobs waiting on a shift in plain words', () => {
 test('five tabs with Camera (REQ-953), and Sales only for a person who opted in', () => {
   assert.deepEqual(fieldTabs({}).map((t) => t.label), ['Today', 'Camera', 'My shifts', 'My pay', 'Training']);
   assert.deepEqual(fieldTabs({ salesOptIn: true }).map((t) => t.label), ['Today', 'Camera', 'My shifts', 'My pay', 'Training', 'Sales']);
+  // REQ-1307: Continue the Sales path opens the first section not passed; a path has no page of its own (it was "not found")
+  const sec = (slug: string, passed: boolean, open = true) => ({ slug, open, passed });
+  assert.equal(nextSection({ code: 'sales', sections: [sec('start', true), sec('offers', false), sec('last', false, false)] }), '/staff/academy/sales/offers');
+  assert.equal(nextSection({ code: 'sales', sections: [sec('start', true)] }), '/staff/academy');
 });
 
 test('each address belongs to one tab; the old ones to their new place', () => {

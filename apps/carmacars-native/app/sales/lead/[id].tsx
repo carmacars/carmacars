@@ -6,6 +6,7 @@ import { forgetLoaded, useAct, useApp, useLoad } from '@/app-state';
 import { screenHref } from '@/logic/links';
 import { ago, when } from '@/logic/format';
 import { space, type } from '@/theme';
+import { useBarAct } from '@/ui/head';
 import { Badge, Busy, Button, Card, Chip, Failed, Field, H2, Notice, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
 
 // One lead. Calling and texting go through the platform: the app only ever holds the masked number it was shown
@@ -16,6 +17,13 @@ interface Lead { id: string; type: string; source: string; name: string | null; 
   contacts: Array<{ at: string; channel: string; note: string | null; by: string }>; calls: Array<{ at: string; kind: string; direction: string; missed: boolean; text: string | null }>;
   history: Array<{ at: string; action: string; who: string; note: string | null }> }
 const OUTCOMES: Array<[string, string]> = [['contacted', 'Contacted'], ['call_booked', 'Call booked'], ['applied', 'Applied'], ['won', 'Won'], ['lost', 'Lost']];
+
+/** Call and Text of the lead, in the screen's bar. */
+function LeadBar({ who, onCall, onText }: { who: string; onCall: (() => void) | null; onText: (() => void) | null }) {
+  useBarAct('callthem', onCall ? { label: `Call ${who}`, onPress: onCall } : null);
+  useBarAct('message', onText ? { label: `Text ${who}`, onPress: onText } : null);
+  return null;
+}
 
 export default function LeadScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -63,6 +71,7 @@ export default function LeadScreen() {
   return (
     <Screen testID="lead" onRefresh={lead.reload} refreshing={lead.refreshing}>
       <Stack.Screen options={{ title: 'Lead' }} />
+      <LeadBar who={l.name ?? 'the lead'} onCall={l.phone && canCall ? () => void call() : null} onText={l.phone && canText ? () => setPanel('text') : null} />
       <Text style={type.h1}>{l.name ?? 'No name yet'}</Text>
       <Row style={{ marginBottom: space.md }}><Badge label={l.outcome ?? l.status} tone={l.outcome === 'won' ? 'ok' : l.outcome === 'lost' ? 'muted' : 'dark'} /><Small>{l.source} · {ago(l.created_at)}</Small></Row>
       {error ? <Notice tone="bad">{error}</Notice> : null}

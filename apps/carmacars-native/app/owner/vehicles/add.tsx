@@ -12,11 +12,11 @@ export default function AddCars() {
   const { api, open } = useApp();
   const router = useRouter();
   const p = useLoad<{ ownerId: string; fleet: boolean; partner: boolean }>('owner.addPage', () => as(api.call('owner.addPage')));
-  if (p.loading) return <><Stack.Screen options={{ title: ADD_CARS.title }} /><Busy label="Loading" /></>;
+  if (p.loading) return <><Stack.Screen options={{ title: ADD_CARS.title }} /><Screen grouped><Busy label="Loading" /></Screen></>;
   if (!p.data) return <><Stack.Screen options={{ title: ADD_CARS.title }} /><Failed message={p.error ?? 'This page could not be loaded.'} onRetry={p.reload} /></>;
   const { ownerId, fleet, partner } = p.data;
   return (
-    <Screen onRefresh={p.reload} refreshing={p.refreshing} testID="owner-add-cars">
+    <Screen grouped onRefresh={p.reload} refreshing={p.refreshing} testID="owner-add-cars">
       <Stack.Screen options={{ title: ADD_CARS.title }} />
       <Small style={{ marginBottom: space.md }}>{ADD_CARS.purpose}</Small>
       {partner ? <Notice>{CARS.partnerNoCars}</Notice> : (

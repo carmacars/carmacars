@@ -50,9 +50,9 @@ export interface Series { key: string; label: string; values: Array<number | nul
 
 /**
  * Lines over months (for example the Invested Amount and the Returns to date), with month ticks, a value axis and the
- * numbers in a visually hidden table. Values in cents; `fmt` formats a tick.
+ * numbers in a visually hidden table. Values in cents (or counts, with `whole`); `fmt` says a value in words.
  */
-export function LineChart({ labels, series, title, fmt, testId, height = 240 }: { labels: string[]; series: Series[]; title: string; fmt: (v: number) => string; testId?: string; height?: number }) {
+export function LineChart({ labels, series, title, fmt, whole, testId, height = 240 }: { labels: string[]; series: Series[]; title: string; fmt: (v: number) => string; /** counts, not cents: the axis shows whole numbers */ whole?: boolean; testId?: string; height?: number }) {
   const W = 420, H = height, L = 52, R = 10, T = 12, B = 26;
   const all = series.flatMap((s) => s.values.filter((v): v is number => v !== null));
   const max = Math.max(1, ...all);
@@ -65,14 +65,18 @@ export function LineChart({ labels, series, title, fmt, testId, height = 240 }: 
     return d.trim();
   };
   const every = Math.max(1, Math.ceil(labels.length / 5));
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((p) => p * nice);
+  // each tick word once: a small axis read "$0" five times
+  const word = whole ? (t: number) => String(t) : compact;
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((p) => (whole ? Math.round(p * nice) : p * nice)).filter((t, i, a) => a.findIndex((x) => word(x) === word(t)) === i);
+  // the first label starts at the axis, so on a dense axis the next one would run into it
+  const crowded = labels.length > 12;
   return (
     <figure className="pu-chart" data-testid={testId}>
       <div className="pu-chart__plot">
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title} focusable="false">
           <defs><linearGradient id="pu-grad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#D0111B" stopOpacity="0.22" /><stop offset="1" stopColor="#D0111B" stopOpacity="0" /></linearGradient></defs>
-          {ticks.map((t) => <g key={t}><line className="pu-area__grid" x1={L} x2={W - R} y1={y(t)} y2={y(t)} /><text className="pu-area__tick" x={L - 8} y={y(t) + 4} textAnchor="end">{compact(t)}</text></g>)}
-          {labels.map((l, i) => ((i % every === 0 && labels.length - 1 - i >= every) || i === labels.length - 1) ? <text key={i} className="pu-area__tick" x={x(i)} y={H - 8} textAnchor={i === 0 ? 'start' : i === labels.length - 1 ? 'end' : 'middle'}>{l}</text> : null)}
+          {ticks.map((t) => <g key={t}><line className="pu-area__grid" x1={L} x2={W - R} y1={y(t)} y2={y(t)} /><text className="pu-area__tick" x={L - 8} y={y(t) + 4} textAnchor="end">{word(t)}</text></g>)}
+          {labels.map((l, i) => ((i % every === 0 && labels.length - 1 - i >= every && !(crowded && i === every)) || i === labels.length - 1) ? <text key={i} className="pu-area__tick" x={x(i)} y={H - 8} textAnchor={i === 0 ? 'start' : i === labels.length - 1 ? 'end' : 'middle'}>{l}</text> : null)}
           {series.filter((s) => s.fill).map((s) => {
             const d = path(s.values); const first = s.values.findIndex((v) => v !== null); const last = s.values.length - 1 - [...s.values].reverse().findIndex((v) => v !== null);
             return d ? <path key={`f${s.key}`} className="pu-area__fill" d={`${d} L${x(last)} ${y(0)} L${x(first)} ${y(0)} Z`} /> : null;

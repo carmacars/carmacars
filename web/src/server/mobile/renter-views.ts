@@ -34,9 +34,9 @@ import type { AddonBox, BookingView, DetailsView, Hero, HomeView, LoyaltyView, N
 import { TITLE, changeText, label, planText, whatHappens, type ProtectionOptions } from '@/features/protection/model';
 import { addonNotes, addonPrice, selectable } from '@/features/addons/model';
 import { ladderView, type RewardsState } from '@/features/rewards/types';
-import { stampsOf } from '@/features/loyalty/stamps';
+import { stampsOf, tierMember } from '@/features/loyalty/stamps';
 import type { SavedDiscount } from '@/features/rewards/discounts';
-import type { CardList } from '@/features/coverage/cards';
+import { cardName, type CardList } from '@/features/coverage/cards';
 import { bookingDriverLinks } from '@/server/portal/driver-links';
 import { askNow, onPlan } from '@/features/portal/after-trip';
 import { afterTrip, askedNow, myBookings, myTripPhotos, reviewState } from '@/server/portal/data';
@@ -181,7 +181,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const protection = b.booking_type !== 'owner' && open(['pending_payment', 'confirmed', 'on_rent'])
     ? await rpc('renter_protection_options' as never, { p_booking: b.id, p_by: user.id } as never, SR).then((x) => x as unknown as ProtectionOptions).catch(() => null) : null;
   const protectionCards = protection && protection.option !== 4 ? (((await rpc('card_coverage_public', {}).catch(() => null)) as unknown as CardList | null)?.cards ?? [])
-    .filter((c) => c.is_active && c.coverage !== 'none').map((c) => ({ id: c.id, label: `${c.issuer} ${c.card}` })) : [];
+    .filter((c) => c.is_active && c.coverage !== 'none').map((c) => ({ id: c.id, label: cardName(c) })) : [];
   const links = b.agreement && b.drivers.some((d) => d.role === 'additional') ? await bookingDriverLinks(b.id, user.id) : [];
   const readingCharges = (report?.charges ?? []).filter((c) => READING_CHARGE_KEYS.has(c.key) && c.amount_cents !== 0);
   const laterLines = new Set((addons?.items ?? []).filter((a) => a.after_booking).map((a) => a.line_item_id).filter(Boolean));
@@ -346,7 +346,7 @@ export async function loyaltyOf(userId: string, trips: number): Promise<LoyaltyV
   const next = r.occasions?.holidays?.[0] ?? null;
   const pct = r.occasions?.holiday_pct ?? null;
   const st = stampsOf(trips);
-  return { tier: `${r.tier.name} member`, points: r.balance.toLocaleString('en-CA'), ladder: lv ? { progress: lv.progress, line: lv.line } : null, stamps: { on: st.onCard, of: st.of, line: st.line },
+  return { tier: tierMember(r.tier.name), points: r.balance.toLocaleString('en-CA'), ladder: lv ? { progress: lv.progress, line: lv.line } : null, stamps: { on: st.onCard, of: st.of, line: st.line },
     wallet: { apple: walletReady(), google: googleWalletReady() },
     season: next ? `${next.name} weekend, ${day(next.from)} to ${day(next.to)}: ${pct ? `${pct} off when you book direct.` : 'book direct and earn points.'}` : null, referral_url: r.referral_url };
 }

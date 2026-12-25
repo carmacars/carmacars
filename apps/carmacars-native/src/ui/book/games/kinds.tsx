@@ -123,7 +123,7 @@ export function Scratch({ prize, reduced, onReveal }: GameProps) {
         </View>
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]} pointerEvents={gone ? 'none' : 'auto'} {...pan.panHandlers} accessibilityElementsHidden>
           <View style={[StyleSheet.absoluteFill, { flexDirection: 'row', flexWrap: 'wrap' }]} pointerEvents="none">
-            {Array.from({ length: COLS * ROWS_S }, (_, i) => <View key={i} style={{ width: `${100 / COLS}%`, height: `${100 / ROWS_S}%`, backgroundColor: off.has(i) ? 'transparent' : (i + Math.floor(i / COLS)) % 2 ? ART.silver : ART.silverLight }} />)}
+            {Array.from({ length: COLS * ROWS_S }, (_, i) => <View key={i} style={{ width: `${99.9 / COLS}%`, height: `${100 / ROWS_S}%`, backgroundColor: off.has(i) ? 'transparent' : (i + Math.floor(i / COLS)) % 2 ? ART.silver : ART.silverLight }} />)}
           </View>
           {off.size === 0 ? <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]} pointerEvents="none"><Text style={[type.body, { fontFamily: font.display, color: color.body }]}>Scratch here</Text></View> : null}
         </Animated.View>

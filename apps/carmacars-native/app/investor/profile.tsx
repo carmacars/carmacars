@@ -30,7 +30,7 @@ export default function InvestorProfile() {
   const { home: h, two_step, self, sign_in, reach } = l.data;
   const ctx = { open, reload: l.reload, path: '/investor/profile' };
   return (
-    <Screen testID="investor-profile" onRefresh={l.reload} refreshing={l.refreshing}>
+    <Screen grouped testID="investor-profile" onRefresh={l.reload} refreshing={l.refreshing}>
       <Stack.Screen options={{ title: PROFILE.title }} />
       <Small style={{ marginBottom: space.md }}>{PROFILE.purpose}</Small>
       <Panel title={PROFILE.contact}>

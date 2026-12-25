@@ -24,7 +24,7 @@ import { movedLeads } from '@/features/sales-leads/model';
 type Acct = { id: string; email: string; name: string; status: string };
 
 export const dynamic = 'force-dynamic';
-export const metadata = pageMeta({ title: 'Owner applications', path: '/admin/owners', noindex: true, description: 'Owner applications.' });
+export const metadata = pageMeta({ title: 'Owners', path: '/admin/owners', noindex: true, description: 'Every owner with their cars, applications, terms and invoices.' });
 
 export default async function AdminOwners({ searchParams }: { searchParams: Promise<{ view?: string; show?: string; q?: string; status?: string; sort?: string }> }) {
   const [{ user }, sp] = await Promise.all([requireAdmin('/admin/owners'), searchParams]);

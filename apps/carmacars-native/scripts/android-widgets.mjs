@@ -60,7 +60,7 @@ for (const who of ['admin', 'staff', 'sales', 'owner', 'renter']) {
   shot(`7-${who}`);
   const words = nodes(`7-${who}`).filter((n) => n.words).map((n) => n.words).join(' | ');
   console.log(`SEEN ${who}: ${words}`);
-  if (/Sign in|Open CarmaCars/.test(words) || !/need|handover|leads|earned|Return in/i.test(words)) { console.log(`::error::the Android widget shows nothing useful for ${who}`); bad++; }
+  if (/Sign in|Open CarmaCars/.test(words) || !/Cars out|Next job|Open leads|Return/i.test(words)) { console.log(`::error::the Android widget shows nothing useful for ${who}`); bad++; }
 }
 ask.close(); site.close();
 process.exit(bad || note !== 'signed in' ? 1 : 0);

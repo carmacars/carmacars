@@ -1,3 +1,4 @@
+import { OnToday } from '@/features/staff/OnToday';
 import '@/styles/portal.css';
 import { SortPrefs } from '@/features/admin/SortTable';
 import { mySorts } from '@/server/list-sorts';
@@ -69,7 +70,7 @@ async function loadCounts(userId: string, office: boolean, held: string[]): Prom
 async function DataChecks({ userId }: { userId: string }) { return <DataCheckModal issues={await dataChecks(userId, 'staff')} />; }
 async function AddressCard({ read, portal }: { read: Promise<HomeAddressState>; portal: 'va' | 'field' }) {
   const h = await read;
-  return h.missing ? <HomeAddressBanner portal={portal} /> : null;
+  return h.missing ? <OnToday><HomeAddressBanner portal={portal} /></OnToday> : null;
 }
 // shows its children only once the home address is in
 async function AddressGate({ read, children }: { read: Promise<HomeAddressState>; children: React.ReactNode }) { return (await read).missing ? null : <>{children}</>; }

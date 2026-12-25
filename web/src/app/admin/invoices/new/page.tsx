@@ -22,7 +22,7 @@ export default async function NewInvoice({ searchParams }: { searchParams: Promi
     return (
       <>
         <PageHead kicker={<Link prefetch={false} className="link" href="/admin/owner-money?tab=invoices">Owner invoices</Link>} title="New invoice" />
-        <p>Choose the owner.</p>
+        <p>{owners.length ? 'Choose the owner.' : 'No owner is on file yet.'} {!owners.length && <Link prefetch={false} className="link" href="/admin/owners">Add an owner</Link>}</p>
         <ul className="adm-list" data-testid="invoice-new-owners">{owners.map((o) => <li key={o.owner_id}><Link prefetch={false} className="link" href={`/admin/invoices/new?owner=${o.owner_id}`}>{o.legal_name}</Link><span className="small">{o.vehicles} car{o.vehicles === 1 ? '' : 's'}</span></li>)}</ul>
       </>
     );

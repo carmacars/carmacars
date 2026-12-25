@@ -41,7 +41,7 @@ test('a channel that cannot be used says why in plain words', () => {
   assert.equal(channelNote(state(), 'text'), null);
   assert.match(channelNote(state({ channels: { ...state().channels, text: { on: false, why_not: 'no_verified_phone', chosen: null, paused: false } } }), 'text')!, /confirm a mobile number/);
   assert.match(channelNote(state({ channels: { ...state().channels, text: { on: true, why_not: null, chosen: 'both', paused: true } } }), 'text')!, /going by email right now/);
-  assert.match(channelNote(state({ channels: { ...state().channels, push: { on: true, devices: 0 } } }), 'push')!, /Turn them on from the bell/);
+  assert.match(channelNote(state({ channels: { ...state().channels, push: { on: true, devices: 0 } } }), 'push')!, /Turn them on where you want them/);
   assert.equal(channelNote(state(), 'email'), null);
 });
 

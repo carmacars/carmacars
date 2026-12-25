@@ -1,6 +1,7 @@
 import { newestFirst } from '@/ui/clients/common/rules';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, AppState, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useWindow } from '@/ui/layout';
 import { useApp } from '@/app-state';
 import { NativeMap, type DotSpec } from '../ops/MapView';
 import { usePortalAct } from '@/api/portal';
@@ -108,7 +109,7 @@ function PulseMap({ d, fresh }: { d: Pulse; fresh: Set<string>; width: number })
 
 export const VisitorPulse: ClientComp = () => {
   const act = usePortalAct();
-  const { width: screen } = useWindowDimensions();
+  const { width: screen } = useWindow();
   const [d, setD] = useState<Pulse | null>(null);
   const [err, setErr] = useState(false);
   const [hide, setHide] = useState(false);
@@ -195,6 +196,7 @@ export const VisitorPulse: ClientComp = () => {
           </View>
           <View testID="vp-top" style={{ marginTop: space.lg }}>
             <Text style={s.eyebrow}>Top locations</Text>
+            {!d.places.length ? <Text style={s.empty}>No visits with a location yet.</Text> : null}
             {topLocations(d.places).map((c) => (
               <View key={c.city} style={[s.li, { justifyContent: 'space-between' }]}><Text style={[s.liText, { flexShrink: 1 }]}>{c.city}</Text><Hid hide={hide} w={28}><Text style={s.b}>{c.n}</Text></Hid></View>))}
           </View>

@@ -51,7 +51,7 @@ function approveLabel(items: string[]): string {
 
 const Shown = ({ url, pdf, label, testID }: { url: string; pdf: boolean; label: string; testID?: string }) => (pdf
   ? <Pressable accessibilityRole="link" accessibilityLabel="Open the PDF (link valid one minute)" onPress={() => void Linking.openURL(url)} style={{ minHeight: 48, justifyContent: 'center' }} testID={testID}>
-    <Text style={[type.body, { color: color.red, textDecorationLine: 'underline' }]}>Open the PDF (link valid one minute)</Text></Pressable>
+    <Text style={[type.body, { color: color.red }]}>Open the PDF (link valid one minute)</Text></Pressable>
   : <Image source={{ uri: url }} accessibilityLabel={label} contentFit="contain" cachePolicy="none" style={{ width: '100%', aspectRatio: 1.5, borderRadius: radius.sm, backgroundColor: color.field, marginBottom: space.sm }} testID={testID} />);
 
 /** The View button of a reviewed document (web features/docs-view/DocView.tsx): a one-minute private link, logged. */

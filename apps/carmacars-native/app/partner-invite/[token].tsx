@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { when } from '@/logic/format';
-import { Busy, Failed, H1, P, Screen, Small } from '@/ui/kit';
+import { Busy, Failed, P, Screen, Small } from '@/ui/kit';
 import { InviteClaim } from '@/ui/partner';
 
 // The partner invite link (web app/partner-invite/[token]/page.tsx, REQ-989): one use, it expires. Public: the token is the key.
@@ -23,7 +23,6 @@ export default function PartnerInvite() {
   return (
     <Screen testID="partner-invite">
       <Stack.Screen options={{ title: 'Partner invite' }} />
-      <H1>Partner invite</H1>
       {p.ok ? <>
         <P>{`Register ${p.business_name ?? 'your company'} as a CarmaCars partner. This link works once, until ${when(p.expires_at)}.`}</P>
         <InviteClaim token={token} business={p.business_name} email={p.email} />

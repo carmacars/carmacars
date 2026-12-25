@@ -19,6 +19,7 @@ import { addonsNote, refusalResult, transient, uniqueDrivers, type Refusal } fro
 import { requestMeta } from '@/server/request';
 import { captureDone, pendingAddBooking, visitorCookie } from '@/server/capture';
 import { PARTNER_COOKIE } from '@/features/partner-crm/feed-key';
+import { cardName } from '@/features/coverage/cards';
 import { kioskPass, readKioskPass } from '@/server/kiosk';
 
 // Request to book (docs/blueprint/02-booking-and-renter.md section 3). The server validates with the
@@ -293,7 +294,7 @@ export interface CoverageCardCheck { result: 'covered' | 'not_covered' | 'review
 /** The cards on our list (for the form's picker) and, with a card, whether it covers this car for these dates. */
 export async function coverageCards(): Promise<Array<{ id: string; label: string }>> {
   const list = (await rpc('card_coverage_public', {}).catch(() => null)) as unknown as { cards?: Array<{ id: string; issuer: string; card: string; is_active: boolean; coverage: string }> } | null;
-  return (list?.cards ?? []).filter((c) => c.is_active && c.coverage !== 'none').map((c) => ({ id: c.id, label: `${c.issuer} ${c.card}` }));
+  return (list?.cards ?? []).filter((c) => c.is_active && c.coverage !== 'none').map((c) => ({ id: c.id, label: cardName(c) }));
 }
 export async function coverageCardCheck(p: { car: string; from: string; to: string; card: string; ack: boolean }): Promise<CoverageCardCheck | null> {
   try {

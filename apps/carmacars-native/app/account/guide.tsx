@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Linking, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView } from '@/ui/safe';
 import { Stack } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import type { AccGuide } from '@/logic/account/shared';
@@ -10,6 +10,7 @@ import { day } from '@/logic/account/words';
 import { openSite } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Failed, Field, Small } from '@/ui/kit';
+import { GuideHead } from '@/ui/account/parts';
 import { GuideBlocks } from '@/ui/account/guide-html';
 
 // The renter guide (/account/guide, web GuideView): the cover, the stored PDF, search within the guide, the contents
@@ -70,22 +71,14 @@ export default function Guide() {
       <PullActions onRefresh={r.reload} refreshing={r.refreshing} testID="guide-pull" padded={false} list={(pl) => (
       <ScrollView ref={scroll} {...pl} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         {r.loading ? <Busy label="Loading the guide" /> : !g ? <Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /> : (<>
-          <Appear>
-            <View style={{ backgroundColor: color.black, borderRadius: radius.lg, padding: space.lg, marginBottom: space.lg }}>
-              <Text style={[type.eyebrow, { marginBottom: space.xs }]}>User guide</Text>
-              <Text accessibilityRole="header" style={[type.h1, { color: color.white }]}>{g.title}</Text>
-              <View style={{ width: 48, height: 3, backgroundColor: color.red, marginVertical: space.sm }} />
-              {g.promise ? <Text style={[type.body, { color: color.white }]}>{g.promise}</Text> : null}
-              <Text style={[type.small, { color: color.quiet, marginTop: space.md }]}>{g.site.replace(/^https?:\/\//, '')}{edition ? ` · Edition of ${edition}` : ''}</Text>
-            </View>
-          </Appear>
+          <GuideHead kicker="User guide" title={g.title} promise={g.promise} foot={`${g.site.replace(/^https?:\/\//, '')}${edition ? ` · Edition of ${edition}` : ''}`} />
           {g.version > 0 ? (<>
             {g.pdf ? <Button label="Download PDF" onPress={() => void pdf()} busy={pdfBusy} testID="guide-pdf" /> : null}
             {pdfErr ? <Small style={{ color: color.red }}>{pdfErr}</Small> : null}
             <Text style={[type.small, { marginBottom: space.md }]} testID="guide-pdf-note">
               {g.pdf ? <>PDF updated <Text style={{ fontFamily: font.semi }}>{day(g.pdf.generated_at)}</Text>{g.pdf.stale ? <>; the web guide has newer edits (updated {day(g.published_at)}).</> : '.'}</>
-                : 'No PDF is stored yet.'}
-              {edition && !g.pdf?.stale ? ` Web guide updated ${edition}.` : ''}
+                : null}
+              {edition && !g.pdf?.stale ? `${g.pdf ? ' ' : ''}Web guide updated ${edition}.` : ''}
             </Text>
             <Field label="Search this guide" placeholder="Search this guide" value={q} onChangeText={setQ} autoCorrect={false} autoCapitalize="none" returnKeyType="search" clearButtonMode="while-editing" testID="guide-search" />
             {note ? <Text accessibilityLiveRegion="polite" style={[type.small, { marginBottom: space.md }]} testID="guide-search-note">{note}</Text> : null}
