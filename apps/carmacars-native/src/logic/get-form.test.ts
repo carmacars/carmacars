@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { formQuery, formStart, tickKey } from './get-form.ts';
 
 test('REQ-1039: boxes of one name are ticked and sent one by one', () => {
@@ -13,5 +14,5 @@ test('REQ-1039: boxes of one name are ticked and sent one by one', () => {
 });
 
 test('REQ-1323: a filter form keeps its fields: only a row of links is drawn as chips', () => {
-  assert.match(readFileSync(new URL('../ui/screen/render.tsx', import.meta.url), 'utf8'), /tag !== 'form' && \(c\.includes\('adm-filters'\)[^\n]*<Chips/);
+  assert.match(readFileSync(path.join(import.meta.dirname, '../ui/screen/render.tsx'), 'utf8'), /tag !== 'form' && \(c\.includes\('adm-filters'\)[^\n]*<Chips/);
 });
