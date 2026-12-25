@@ -12028,5 +12028,15 @@
   "done_when": "a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.",
   "reason": "scripts/deploy/web-vps-remote.sh caddyfile_sync; waiting for its deploy",
   "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync)"
+ },
+ {
+  "id": "REQ-1366",
+  "title": "A number goes away once the alert or message is opened (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 (Abbas)",
+  "done_when": "on the live site a staff member opens a conversation and a second staff member's Messages number drops, and opening an alert's page lowers the bell.",
+  "reason": "not built until live: migrations/7600_req1366_numbers_clear_once_opened.sql, web/src/features/alerts/BellLive.tsx",
+  "test": "supabase/tests/99_req805_person_reads.sql (7600)"
  }
 ]

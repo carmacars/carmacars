@@ -19802,5 +19802,18 @@
     "proof": "scripts/deploy/web-vps-remote.sh caddyfile_sync; waiting for its deploy",
     "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1366",
+    "title": "A number goes away once the alert or message is opened (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 (Abbas)",
+    "owner_quote": "\"Do this and also fix the alerts shit. If it’s opened then it shouldn’t be numbered there anymore. And if anyone opens a message, it shouldn’t show as a number to ANYONE anymore.\"",
+    "rule": "opening an alert, the Alerts feed or the page an alert points at takes it off the person's number. A customer conversation any staff member opens counts for no one until the customer writes again; \"Waiting\" stays until a reply. Staff chats count per person. The backlog counts as read from the release; nothing is deleted.",
+    "done_when": "on the live site a staff member opens a conversation and a second staff member's Messages number drops, and opening an alert's page lowers the bell.",
+    "proof": "not built until live: supabase/migrations/7600_req1366_numbers_clear_once_opened.sql, web/src/features/alerts/BellLive.tsx",
+    "test": "supabase/tests/99_req805_person_reads.sql (7600)",
+    "live_checks": []
   }
 ]
