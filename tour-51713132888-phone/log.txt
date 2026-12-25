@@ -63,3 +63,15 @@ owner: signed in
 03:57:39 owner 4/12 /owner/money
 03:57:49 owner 5/12 /chat
 03:58:05 owner 6/12 /owner/vehicles
+03:58:33 owner 7/12 /owner/statements
+03:58:45 owner 8/12 /owner/invoices
+03:58:51 owner 9/12 /owner/documents
+03:58:58 owner 10/12 /owner/payouts
+03:59:06 owner 11/12 /owner/vehicles/add
+03:59:12 owner 12/12 /owner/guide
+field: signed in
+03:59:48 field 1/12 /more
+  FAIL field: the tab "More" opens /more (/w4)
+04:00:19 field 2/12 /s?path=%2Fstaff%2Ffield
+04:00:29 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
+04:00:41 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
