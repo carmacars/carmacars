@@ -7,8 +7,9 @@ const a = process.argv.slice(2);
 const opt = (k, d) => (a.includes(k) ? a[a.indexOf(k) + 1] : d);
 const cap = Number(opt('--cap', 12)), base = opt('--base', 'origin/main');
 const git = (...x) => execFileSync('git', x, { encoding: 'utf8' }).trim();
-// joining the base again (its last fixes) is not one more branch
-const inBase = (sha) => { try { git('merge-base', '--is-ancestor', sha, base); return true; } catch { return false; } };
-const n = git('rev-list', '--merges', '--first-parent', '--parents', `${base}..HEAD`).split('\n').filter((l) => l && !inBase(l.split(' ')[2])).length;
+// joining the base again (its last fixes), or a branch again with its next commits, is not one more branch
+const within = (sha, of) => { try { git('merge-base', '--is-ancestor', sha, of); return true; } catch { return false; } };
+const heads = git('rev-list', '--merges', '--first-parent', '--parents', `${base}..HEAD`).split('\n').filter(Boolean).map((l) => l.split(' ')[2]);
+const n = heads.filter((h, i) => !within(h, base) && !heads.some((later, k) => k < i && within(h, later))).length;
 if (n > cap) { console.error(`train size: ${n} merges since main, the cap is ${cap}. Ship what is green now and start the next train.`); process.exit(1); }
 console.log(`train size: ${n} merges since main (cap ${cap})`);
