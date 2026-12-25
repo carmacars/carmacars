@@ -1,0 +1,6 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-25 19:03:18.438 E  CarmaCars[93819:3f739] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 19:03:18.441 E  CarmaCars[93819:3f739] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 19:03:18.441 E  CarmaCars[93819:3f739] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 19:03:18.483 E  CarmaCars[93819:3f739] [com.apple.network:connection] <compose failure [shared UUID]>
