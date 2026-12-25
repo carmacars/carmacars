@@ -212,7 +212,8 @@ export function SaveForm(props: (SaveP & { ctx?: ClientCtx }) | ClientProps<Save
   const save = useMorph();
   useEffect(() => { if (res?.ok) { const t = setTimeout(() => setRes(null), 4000); return () => clearTimeout(t); } }, [res]);
   const submit = async () => {
-    const vals = form.collect(); if (!vals) return;
+    // the field that stops it can be above the screen: the button says so too
+    const vals = form.collect(); if (!vals) { setRes({ ok: false, message: 'Not saved yet: a field above needs you.' }); save.result(false); return; }
     // only what changed on an existing row; everything on a new one
     const send = rowKey ? Object.fromEntries(Object.entries(vals).filter(([k]) => { const x = fields.find((y) => y.name === k)!; return convert(x, initial(x)).v !== vals[k] && JSON.stringify(convert(x, initial(x)).v) !== JSON.stringify(vals[k]); })) : vals;
     if (rowKey && !Object.keys(send).length) { setRes({ ok: false, message: 'Nothing changed.' }); save.result(false); return; }
