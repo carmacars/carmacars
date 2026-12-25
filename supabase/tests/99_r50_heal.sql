@@ -284,3 +284,8 @@ update bug_reports set status = 'fixed', fixed_in = 'self-healing', status_chang
 select app.heal_close_reports(now() + interval '3 hours');
 select test.eq('REQ-1373 a report closed by itself opens again when the problem was seen after the close',
   (select status from bug_reports where id = (test.heal_inc('site_error:/heal-quiet')).bug_report_id), 'triaged');
+update heal_incidents set healed_by = 'playbook' where fingerprint = 'site_error:/heal-quiet';
+update bug_reports set context = context || '{"kept_open": true}' where id = (test.heal_inc('site_error:/heal-quiet')).bug_report_id;
+select app.heal_close_reports(now() + interval '5 hours');
+select test.eq('REQ-1373 a report a person or a migration kept open is never closed by the sweep',
+  (select status from bug_reports where id = (test.heal_inc('site_error:/heal-quiet')).bug_report_id), 'triaged');

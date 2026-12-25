@@ -20,6 +20,7 @@ begin
     update bug_reports r set status = 'fixed', status_changed_at = p_now, fixed_in = 'self-healing',
            admin_notes = left(concat_ws(E'\n', nullif(r.admin_notes, ''), format('Closed by itself on %s: the problem has been gone an hour.', to_char(p_now at time zone 'America/Toronto', 'Mon DD HH24:MI'))), 8000)
      where r.status in ('new', 'triaged') and r.context ->> 'filed_by' = 'self-healing'
+       and r.status_changed_at is distinct from p_now and not (r.context ? 'kept_open')
        and exists (select 1 from heal_incidents h where h.bug_report_id = r.id)
        and not exists (select 1 from heal_incidents h where h.bug_report_id = r.id and (h.status in ('open', 'healing', 'escalated') or h.last_seen > p_now - interval '1 hour'))
        and not exists (select 1 from heal_incidents h where h.bug_report_id = r.id and h.healed_by = 'itself' and (h.source = 'site_error' or h.key = 'crawler_app_error'))
@@ -30,5 +31,6 @@ begin
 end $$;
 
 update bug_reports set status = 'triaged', status_changed_at = now(), fixed_in = null,
+       context = context || jsonb_build_object('kept_open', true),
        admin_notes = left(concat_ws(E'\n', nullif(admin_notes, ''), 'Opened again (7641): the same error was seen again after self-healing closed it.'), 8000)
  where number in (357, 480, 489) and status = 'fixed' and fixed_in = 'self-healing' and context ->> 'filed_by' = 'self-healing';
