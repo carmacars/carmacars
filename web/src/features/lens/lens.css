@@ -1,7 +1,7 @@
 /* Lens (REQ-1096, REQ-1097): Visitors > Lens and the live page view. The design kit's tokens only; nothing scrolls sideways. */
 .lens { display: grid; gap: var(--s-4, 16px); min-width: 0; }
 .lens-top, .lens-filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; min-width: 0; }
-.lens-seg { display: inline-flex; flex-wrap: wrap; padding: 4px; gap: 4px; background: var(--grey-100); border-radius: 1.375rem; max-width: 100%; }
+.lens-seg { display: inline-flex; flex-wrap: wrap; padding: 4px; gap: 4px; background: var(--grey-100); border-radius: var(--ui-r-card); max-width: 100%; }
 .lens-seg__b { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--ui-r-pill); background: none; font: inherit; font-weight: 600; color: var(--grey-600); cursor: pointer; }
 .lens-seg__b:hover { color: var(--black); }
 .lens-seg__b.is-on { background: var(--black); color: var(--white); box-shadow: inset 0 -3px 0 var(--red-600); }

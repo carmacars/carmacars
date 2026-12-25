@@ -388,6 +388,9 @@ button.ms__label:focus-visible { outline: 2px solid var(--red-600); outline-offs
    components' own heights. */
 :where(.adm, .va, .pt, .ow, .fd) { accent-color: var(--red-600); }
 :where(.adm, .va, .pt, .ow, .fd) :where(input:is([type="checkbox"], [type="radio"]):not([class])) { width: 1.25rem; height: 1.25rem; flex: none; }
+/* a select beside its label stays inside a narrow row ("Assign to" ran past its box on a folding phone) */
+label.row > select { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+:where(.row, .adm-actions, form, fieldset, div) > label.row { min-width: 0; max-width: 100%; }
 @media (pointer: coarse) {
   :is(.adm-filters a, .adm-tabs a, .ui-chip, .bn-chip, .msg__chip, .qr__b, .si__jump a, .hub__tabs a, .gn__head, .gn__single, .gn__links a, .btn--sm, .btn--quiet, .adm-table .btn, .ms__label, .qb-icon, .mp-copy, .sl-src--dup,
     .footer-portal a, .footer-portal .footer-btn, .footer-portal .motion-pause, .site-header .wordmark):not(#\#) { min-height: 44px; }

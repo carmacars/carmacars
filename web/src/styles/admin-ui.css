@@ -305,6 +305,7 @@ td .adm-sub { display: block; font-size: var(--fs-2xs); color: var(--text-2); ma
 .si__sec { display: grid; gap: var(--s-3); scroll-margin-top: 9rem; }
 .si__head { display: grid; gap: 2px; padding-left: var(--s-3); border-left: 4px solid var(--red-600); }
 .si__head h2, .si__head p { margin: 0; }
+@media (max-height: 30rem) { .si__bar { position: static; } }
 @media (max-width: 47.99rem) { .si__bar { position: static; } .si__jump a { min-height: 44px; } }
 
 /* ---------------------------------------------------------------- the menu's top (r32)
