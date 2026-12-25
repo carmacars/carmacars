@@ -12183,10 +12183,10 @@
   "id": "REQ-1373",
   "title": "A bug report is not closed while its problem is still there",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 00:47 UTC (Abbas)",
   "done_when": "7641 is live and BR-357, BR-480 and BR-489 show as open.",
-  "reason": "migrations/7641_req1373_heal_reports_stay_open.sql (app.heal_close_reports)",
+  "reason": "",
   "test": "supabase/tests/99_r50_heal.sql (REQ-1373 lines)"
  },
  {
