@@ -52,6 +52,8 @@ const SQL = readFileSync(new URL('../../../../supabase/migrations/0732_connector
   + readFileSync(new URL('../../../../supabase/migrations/5732_req800_overlap_override.sql', import.meta.url), 'utf8')
   // REQ-860 (6371): correct_handover_time, create_claim
   + readFileSync(new URL('../../../../supabase/migrations/6371_req860_time_fix_claim_create.sql', import.meta.url), 'utf8')
+  // REQ-1219 (7630): correct_readings
+  + readFileSync(new URL('../../../../supabase/migrations/7630_req1219_readings_after_the_return.sql', import.meta.url), 'utf8')
   // REQ-863 (6372): change_signin_email
   + readFileSync(new URL('../../../../supabase/migrations/6372_req863_owner_signin_email.sql', import.meta.url), 'utf8')
   // REQ-1027 (6548): update_lead

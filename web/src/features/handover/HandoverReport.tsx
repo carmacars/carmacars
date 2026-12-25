@@ -15,7 +15,7 @@ const SIDE: Record<string, string> = { pickup: 'Check-in (pickup)', return: 'Che
 const shotName = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const pct = (v: number | null, electric: boolean | null) => (v === null || v === undefined ? '' : electric ? `${v}%` : `${Math.round(v / 12.5)}/8 (${v}%)`);
 
-export async function HandoverReport({ r, staff, canWaive, canCorrect, refresh = [] }: { r: HandoverReportData; staff: boolean; canWaive?: boolean; canCorrect?: boolean; refresh?: string[] }) {
+export async function HandoverReport({ r, staff, canWaive, canCorrect, canReadings, refresh = [] }: { r: HandoverReportData; staff: boolean; canWaive?: boolean; canCorrect?: boolean; canReadings?: boolean; refresh?: string[] }) {
   const s = await storage();
   const signed = await Promise.all(r.reports.map(async (side) => ({ side, photos: await Promise.all(side.photos.map(async (p) => ({ ...p, src: await s.signedDownloadUrl(p.bucket as Bucket, p.path, 900).catch(() => null) }))) })));
   const late = r.minutes_late > 0;
@@ -41,6 +41,13 @@ export async function HandoverReport({ r, staff, canWaive, canCorrect, refresh =
               fields={[{ name: 'at', label: 'Actual check-out', type: 'datetime', required: true, value: r.checked_in_at }, { name: 'reason', label: 'Why', type: 'text', required: true }]} done="Corrected." />}
           </div>
         )}
+        {/* 7630 (REQ-1219): readings found after the handover, so the km and fuel are billed */}
+        {canReadings && ['on_rent', 'returned', 'closed'].includes(r.status) && <Act ops action="booking_readings_set" payload={{ booking: r.booking_id }} label="Correct the readings" testId="correct-readings" refresh={refresh} done="Saved."
+          fields={[{ name: 'odometer_out_km', label: 'Odometer at check-in (km)', type: 'number', min: 0, value: r.km_out ?? undefined },
+            ...(r.status === 'on_rent' ? [] : [{ name: 'odometer_in_km', label: 'Odometer at check-out (km)', type: 'number' as const, min: 0, value: r.km_in ?? undefined }]),
+            { name: 'fuel_out_pct', label: `${r.electric ? 'Charge' : 'Fuel'} at check-in (%)`, type: 'number', min: 0, max: 100, value: r.fuel_out_pct ?? undefined },
+            ...(r.status === 'on_rent' ? [] : [{ name: 'fuel_in_pct', label: `${r.electric ? 'Charge' : 'Fuel'} at check-out (%)`, type: 'number' as const, min: 0, max: 100, value: r.fuel_in_pct ?? undefined }]),
+            { name: 'reason', label: 'Where they come from', type: 'text', required: true, wide: true }]} />}
       </section>
       {(() => {
         // 0910: the odometer and fuel at check-in and check-out side by side, with both dashboard photos and what they cost

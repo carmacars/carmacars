@@ -10966,7 +10966,7 @@
   "status": "in progress",
   "asked": "Dec 18 2026 14:40 UTC (Abbas)",
   "done_when": "on the live site the 38 renter 407 tolls stuck at \"dispute it first\" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.",
-  "reason": "migrations/7431_req1219_stored_407_file_and_return_readings.sql; migrations/7436_req1219_tolls_reach_a_statement.sql; .github/workflows/vps-ops.yml (charges-check)",
+  "reason": "migrations/7630_req1219_readings_after_the_return.sql (app.booking_readings_write, booking_readings_set, the one screen after a return); web/src/features/handover/HandoverReport.tsx (Correct the readings); web/src/features/api-access/tools.ts (correct_readings)",
   "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1219 blocks: grounds, the job, the return charges)"
  },
  {

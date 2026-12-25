@@ -409,7 +409,7 @@ def build():
     g.steps([
         f'On a confirmed booking press {B("Check in (pickup)")}; on a booking on rent, {B("Check out (return)")}. Today lists the ones due, each with its button.',
         'The checklist field staff use opens: readings (km and fuel or charge), the photo set with the plate and the gauges, damage close-ups and both signatures.',
-        f'Afterwards press {B("Photo report")}: times, Late by, kilometres, fuel, photos and the return charges. Fleet waives a charge with {B("Waive")} and a reason.',
+        f'Afterwards press {B("Photo report")}: times, Late by, kilometres, fuel, photos and the return charges. Fleet waives a charge with {B("Waive")} and a reason. A reading missing after the return? Fleet and Finance press {B("Correct the readings")} on the photo report and type what the dashboard photo shows. The km and fuel are then billed by themselves.',
     ])
 
     g.task('Check in or out for a field person', 'A field person sends you the photos and the selfie (for example on WhatsApp). You enter the check-in (pickup) or check-out (return) for them, and they keep the credit.')

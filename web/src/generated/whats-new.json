@@ -1349,6 +1349,19 @@
      "The two investment options now say when returns start, the smallest amount, and that the profit share is not open yet."
     ]
    }
+  },
+  "u20261225": {
+   "date": "2026-12-25",
+   "seq": 0,
+   "summary": "What went live on December 25, 2026.",
+   "sections": {
+    "admins": [
+     "Odometer or fuel missing after a return? Open the photo report and press Correct the readings. The extra km and fuel are billed by themselves."
+    ],
+    "staff": [
+     "Fleet and Finance: add a missing odometer or fuel after the return with Correct the readings on the photo report. Adding photos and readings on one screen now works after the return too."
+    ]
+   }
   }
  }
 }
