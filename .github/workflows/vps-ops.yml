@@ -492,9 +492,10 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          echo "-- error times"
-          echo "-- database calls of the staff agents over 2 s, last 12 h: time, ms, function"
-          docker logs -t --since 12h supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."server_agent[a-z_]*"' | awk '/^2026/{t=substr($0,12);d="";next}/^dur/{d=$2;next}d!=""{print t, int(d), $0}' | tail -60
+          echo "-- timeouts since 03:00: time, function (last named)"
+          docker logs -t --since 2026-12-25T03:00:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|canceling statement due to statement timeout|PL/pgSQL function [a-z_0-9.]+' | awk '/^2026/{t=substr($0,12);next}/^cancel/{print t, $0;n=0;next}/^PL/{if(n++<2)print t, $0}' | tail -24
+          echo "-- staff agents' check over 2 s"
+          docker logs -t --since 2026-12-25T03:00:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."server_agent[a-z_]*"' | awk '/^2026/{t=substr($0,12);d="";next}/^dur/{d=$2;next}d!=""{print t, int(d), $0}' | tail -14
           echo "== done"
           REMOTE
   db-explain:
