@@ -1,5 +1,6 @@
 -- 7674 (REQ-1377): a "Prepared by Claude" To do closes once its money has moved, whoever did it and wherever they pressed it.
--- A deposit release: the booking has a deposit given back and none still held. A payout: it is sent, paid, cancelled or merged into another.
+-- A deposit release: nothing of the booking's deposit is left to give back, and every refund or release of it went through (one that waits
+-- for the card processor or failed keeps the To do open). A payout: it is paid, cancelled or merged into another; sent is not paid yet.
 -- Nothing here moves money.
 -- Also: customer service hears when the days an insurer authorized run out while the car is still out (the days after it are unpaid).
 -- The return time on file can be later, so insurer_end_reached says nothing then. One To do per authorization; it closes when the
@@ -9,9 +10,12 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select case
     when t.title like 'Prepared by Claude: deposit release of %'
       and exists (select 1 from deposits d where d.booking_id = t.booking_id and d.released_at is not null)
-      and not exists (select 1 from deposits d where d.booking_id = t.booking_id and d.released_at is null and d.status in ('pending', 'held', 'captured')) then 'The deposit was given back'
+      and not exists (select 1 from deposits d where d.booking_id = t.booking_id and d.status <> 'failed'
+                       and (d.released_at is null or d.held_back_cents > 0 or d.applied_cents + d.released_cents < d.amount_cents))
+      and not exists (select 1 from payments p where p.booking_id = t.booking_id and p.purpose = 'deposit' and p.kind in ('refund', 'release')
+                       and p.status not in ('succeeded', 'cancelled')) then 'The deposit was given back'
     when t.title like 'Prepared by Claude: payout of %' and t.related_table = 'payouts'
-      then (select 'The payout is ' || p.status from payouts p where p.id = t.related_id and p.status in ('sent', 'paid', 'cancelled', 'merged'))
+      then (select 'The payout is ' || p.status from payouts p where p.id = t.related_id and p.status in ('paid', 'cancelled', 'merged'))
   end
 $$;
 
@@ -41,7 +45,9 @@ begin
      and t.dedupe_key is distinct from 'insurer_days_over:' || k.id || ':' || app.insurer_days_over(k, p_now);
   for b in select k.* from bookings k where k.status = 'on_rent' and app.insurer_days_over(k, p_now) is not null loop
     v_key := 'insurer_days_over:' || b.id || ':' || app.insurer_days_over(b, p_now);
-    continue when exists (select 1 from tasks t where t.dedupe_key = v_key);
+    -- once per authorization, unless this job closed it itself (a return that was undone: the car is out again)
+    continue when exists (select 1 from tasks t where t.dedupe_key = v_key
+                           and (t.status in ('open', 'in_progress', 'waiting') or t.completion_note is distinct from 'The car is back or more days are authorized'));
     perform app.raise_task(p_type => 'insurer_days_over',
       p_title => format('Insurer days are over on %s: get more days or the car back', b.booking_number),
       p_detail => format('The insurer authorized this rental up to %s and the car is still out. The days after it are not paid by the insurer. Ask the adjuster for more days and record them on the rental, or arrange the return.',
