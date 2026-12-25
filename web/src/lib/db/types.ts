@@ -34851,6 +34851,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      staff_details_asks: {
+        Row: {
+          user_id: string;
+          asks: number;
+          last_on: string | null;
+          missing: string[];
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          asks?: number;
+          last_on?: string | null;
+          missing?: string[];
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          asks?: number;
+          last_on?: string | null;
+          missing?: string[];
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       staff_digest_items: {
         Row: {
           id: string;
