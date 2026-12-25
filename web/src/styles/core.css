@@ -1024,5 +1024,7 @@ body:has(.menu-panel.is-open, .popover[role="dialog"]:not([hidden])) :is(.cookie
 body:has(.cookie-chip) .site-footer { padding-bottom: 4rem; } /* the last footer line stays clear of it */
 .cookie-chip { position: fixed; z-index: 60; left: var(--s-3); bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); background: var(--black); color: var(--white); border: 0; border-radius: var(--ui-r-pill); padding: 0.35rem 0.8rem; min-height: 32px; font: inherit; font-size: 0.75rem; cursor: pointer; box-shadow: var(--shadow-float); }
 /* above the page's own bottom bar, never on its price or title (REQ-1318: it covered "From $119" on car pages) */
-@media (max-width: 63.99rem) { body:has(.sk-sticky) .cookie-chip { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 63.99rem) { body:has(.sk-sticky) :is(.cookie, .cookie-chip) { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); } }
+/* on a narrow phone the words of that bar take two lines each: the notice, its button and the chat button stand clear of it */
+@media (max-width: 29.99rem) { html:not([data-shell='app']):has(.sk-sticky) :is(.cookie, .cookie-chip, .ccw) { bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px)); } }
 body:has(.bookbar.is-on) .cookie-chip { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
