@@ -18,6 +18,8 @@ const POLL_MS = 30_000;
 const pollMs = () => { try { return Number((window as unknown as { __ccClaimPollMs?: number }).__ccClaimPollMs) || POLL_MS; } catch { return POLL_MS; } };
 interface Ctx { state: ClaimState | null; takeOver: () => void; /** 6400 (REQ-871): the visible Claim and Release buttons */ claimNow: () => void; release: () => void; pending: boolean; problem: string | null }
 const C = createContext<Ctx | null>(null);
+/** the short reason a ClaimGate gives the buttons inside it (ClaimOff) */
+const Off = createContext<string | null>(null);
 
 export function RequestClaim({ booking, status, answering, va, children }: {
   booking: string; status: string;
@@ -129,9 +131,15 @@ export function ClaimGate({ children, testId, explain = false }: { children: Rea
           <span className="alert__title">The answer buttons are off for now</span>
           <span>{v.why}{v.canTakeOver && c && <> <button type="button" className="btn btn--sm btn--ghost" disabled={c.pending} onClick={c.takeOver}>{c.pending ? 'Taking over' : 'Take over'}</button></>}</span>
         </div>)}
-      <div className={locked ? 'rc-gate rc-gate--locked' : 'rc-gate'} inert={locked} data-testid={testId} data-locked={locked ? 'true' : 'false'}>{children}</div>
+      <div className={locked ? 'rc-gate rc-gate--locked' : 'rc-gate'} inert={locked} data-testid={testId} data-locked={locked ? 'true' : 'false'}><Off.Provider value={v.off}>{children}</Off.Provider></div>
     </>
   );
+}
+
+/** REQ-1307 (BR-478): the short reason beside a send button that a ClaimGate has off; the full one is above the form, out of sight there. */
+export function ClaimOff() {
+  const off = useContext(Off);
+  return off ? <p className="alert alert--warn small" data-testid="claim-off"><span>{off}</span></p> : null;
 }
 
 /** 6400 (REQ-869): the renter's email address, a link to the email form of the booking (REQ-1299: it sends from CarmaCars, never from
