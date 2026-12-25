@@ -129,7 +129,7 @@ export const EXTRA2: Record<string, Bank> = {
     'Bring the card in your name that paid for the booking.',
     'The payment card and the licence must match the driver\'s name.',
     'At pickup, have your original licence and the payment card ready.',
-    'Debit works on every car, and so does e-Transfer. The deposit is higher, and debit adds a fee, both shown before you pay.',
+    'Debit works on every car, and so does e-Transfer. The deposit is higher, and the full cost is shown before you pay.',
     'Your original licence, not a photo, comes with you to the handover.'
   ],
   'c.need.protect': [
@@ -342,7 +342,7 @@ export const EXTRA2: Record<string, Bank> = {
     ['t-record', 'Tell us about your record in your request; it helps us answer quickly.'],
     ['t-newdriver', 'A rental is a good way for a new driver to get highway experience on a trip.'],
     ['t-newcomer', 'Bring the licence you have; a person reviews it before we confirm.'],
-    ['t-payment', 'Paying by debit? The deposit is higher and a fee is added, both shown before you pay.'],
+    ['t-payment', 'Paying by debit? The deposit is higher, and the full cost is shown before you pay.'],
     ['t-ev', 'Ask about charging in your request if you are new to electric cars.'],
     ['t-delivery', 'Delivery is priced in your offer, and you choose the address and the time.'],
     ['t-airportterm', 'Send your flight number so we can plan around the arrival time.'],

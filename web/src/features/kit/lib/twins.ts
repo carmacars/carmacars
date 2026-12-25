@@ -24,7 +24,7 @@ export const TWINS: Record<string, Bank> = {
     ['t-luxury', 'Premium cars carry a higher deposit, shown on each car\'s page.'],
     ['t-airportterm', 'We meet renters at {{airports}} with the car, at the time we confirm.'],
     ['t-delivery', 'Delivery to your address is priced in your offer; pickup from us is free.'],
-    ['t-payment', 'No credit card? Pay with a debit card in your name or by e-Transfer. The deposit is higher, and debit adds a fee.'],
+    ['t-payment', 'No credit card? Pay with a debit card in your name or by e-Transfer. The deposit is higher, and the full cost is shown before you pay.'],
     ['t-newcomer', 'Licences from outside Ontario are reviewed by a person before we confirm.'],
     ['t-record', 'Eligibility and any deposit are confirmed when you book; a valid licence is required.'],
     ['t-ev', 'Electric cars show their range and charging details on their page.'],

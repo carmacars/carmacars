@@ -132,10 +132,10 @@ export const COMMON: Record<string, Bank> = {
     'You can pay by {{payWays}}, in your own name.',
     'Pay by {{payWays}}. We see your licence at pickup, and the card if you used one.',
     'A card must be in the driver\'s name, and we check it with the licence in person.',
-    'A credit card in your name, a debit card or e-Transfer: you choose when you pay. The deposit is lowest with a credit card, and debit adds a fee.',
+    'A credit card in your name, a debit card or e-Transfer: you choose when you pay. The deposit is lowest with a credit card, and the full cost is shown before you pay.',
     'You show your original licence, and your card if you paid by card, when we hand you the keys.',
     'Your licence comes with you to the pickup, and the card if you paid by card.',
-    'No credit card? Choose debit card or e-Transfer when you pay. The deposit is higher, and debit adds a fee, both shown before you pay.'
+    'No credit card? Choose debit card or e-Transfer when you pay. The deposit is higher, and the full cost is shown before you pay.'
   ],
   'c.need.protect': [
     'Third-party liability is included in the rate. For damage to the car, you choose one of three options before pickup.',

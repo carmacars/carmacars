@@ -78,10 +78,10 @@ test('REQ-1317: "8 seater", "van", "EV", "truck", "chevy" and "benz" find cars',
 });
 
 test('REQ-1317, REQ-412, REQ-1107: the public pages say the payment ways and the deposit time of the settings', () => {
-  const now = payTokens({ deposit_timing: 'pickup_day', deposit_auto_hour: 8, card_payments: true, debit_deposit_multiplier: 2, offline_deposit_multiplier: 2, debit_deposit_fee_bps: 300 });
+  const now = payTokens({ deposit_timing: 'pickup_day', deposit_auto_hour: 8, card_payments: true, debit_deposit_multiplier: 2, offline_deposit_multiplier: 2 });
   assert.equal(now.payWays, 'credit card, debit card or e-Transfer');
   assert.equal(now.depWhen, 'at 8 am on pickup day');
-  assert.equal(now.depOther, 'With a debit card or by e-Transfer the deposit is twice the credit card amount. With debit, a 3% processing fee on that deposit is added to the rental.');
+  assert.equal(now.depOther, 'With a debit card or by e-Transfer the deposit is twice the credit card amount, and the full cost is shown before you pay.');
   const other = payTokens({ deposit_timing: 'handover', card_payments: false, offline_deposit_multiplier: 1 });
   assert.deepEqual([other.payWays, other.depWhen, other.depOther], ['e-Transfer', 'at the handover', '']);
   // the landing pages and guides kept in the database say today's rules too, whatever was written
