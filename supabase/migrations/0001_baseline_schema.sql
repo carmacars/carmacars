@@ -136465,7 +136465,7 @@ begin
             'to_pay_cents', greatest(coalesce(st.payout_cents, 0), 0),
             'payout_id', p.id, 'payout_status', p.status, 'payout_cents', p.amount_cents,
             'waiting_on', to_jsonb(app.owner_payout_blockers(o.id)),
-            -- Abbas Dec 21 2026 22:50 UTC: "Vehicles should owe insurance from after they're onboarded". Each car: the date the
+            -- Owner, Dec 21 2026 22:50 UTC: "Vehicles should owe insurance from after they're onboarded". Each car: the date the
             -- site counts insurance from, its batch of the 15th, and every month billed; a car with no date is flagged, not guessed
             'cars', coalesce((select jsonb_agg(jsonb_build_object(
                        'vehicle_id', v.id, 'name', v.year || ' ' || v.make || ' ' || v.model,
