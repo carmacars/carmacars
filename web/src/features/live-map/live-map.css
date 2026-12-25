@@ -27,7 +27,7 @@
 .lm-map__note { position: absolute; inset: auto 1em 1em 1em; margin: 0; color: var(--quiet); }
 /* the Canvas 2D map (canvas.ts, Release 26): the canvas under its page elements, which sit at the top left and move by transform */
 .lm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.lm-canvas__layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.lm-canvas__layer { position: absolute; inset: 0; transform-origin: 0 0; pointer-events: none; overflow: hidden; }
 .lm-canvas__layer > * { pointer-events: auto; position: absolute; left: 0; top: 0; }
 .lm-hq--abs, .lm-car--abs { pointer-events: none; }
 .lm-car--abs.lm-car--pick { pointer-events: auto; }

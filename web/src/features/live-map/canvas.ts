@@ -53,7 +53,7 @@ export class CanvasMap {
   private ro: ResizeObserver | null = null;
   private dead = false;
   /** REQ-1305: this map moves by hand too: a drag, two fingers, the wheel, the plus and minus buttons. While it moves the
-   *  background is the last picture moved along (drawing it afresh is the slow part); it is drawn sharp when the hand rests. */
+   *  screen is the last picture moved along (drawing it afresh is the slow part); it is drawn sharp when the hand rests. */
   private moving = false;
   private rest: ReturnType<typeof setTimeout> | undefined;
   private bg = document.createElement('canvas');
@@ -120,11 +120,18 @@ export class CanvasMap {
     const at = this.spotOf(id), dy = at ? at.y + at.h / 2 - y : 0;
     if (Math.abs(dy) > 12) { this.held = true; this.look({ ...this.cam, y: this.cam.y + dy / this.scale() }); }
   }
+  /** How far the last picture has been moved and scaled since it was drawn. */
+  private shift() {
+    if (!this.bgCam) return null;
+    const { w, h } = this.size(), f = 2 ** (this.cam.z - this.bgCam.z), sc = this.scale();
+    return { f, dx: (w - w * f) / 2 + (this.bgCam.x - this.cam.x) * sc, dy: (h - h * f) / 2 + (this.bgCam.y - this.cam.y) * sc };
+  }
   spotOf(id: string): Spot | null {
+    const { f, dx, dy } = (this.moving && this.shift()) || { f: 1, dx: 0, dy: 0 };
     const v = this.photos.get(id), at = this.placed.get(id);
-    if (v && at) return this.spot(at.x, at.y, v.w, v.h);
+    if (v && at) return this.spot(dx + at.x * f, dy + at.y * f, v.w, v.h);
     const h = this.hits.find((q) => q.id === id);
-    return h ? this.spot(h.x, h.y, 12, 12) : null;
+    return h ? this.spot(dx + h.x * f, dy + h.y * f, 12, 12) : null;
   }
 
   /** The camera, kept inside the area and the zooms the WebGL map allows. */
@@ -253,6 +260,7 @@ export class CanvasMap {
   // ---------------------------------------------------------------- pointer: the same as the WebGL map's
   private wire() {
     const hit = (e: MouseEvent) => {
+      if (this.moving && e.type === 'click') { this.moving = false; this.drawNow(); }
       const r = this.canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       const slack = this.lastType === 'touch' ? TOUCH_PX : MOUSE_PX;
       const best = nearest(this.hits.filter((q) => Math.hypot(q.x - x, q.y - y) <= Math.max(q.r, slack)), x, y) ?? null;
@@ -333,12 +341,16 @@ export class CanvasMap {
       c.restore();
     };
 
-    // while a hand moves the map: the last background, moved along
-    if (this.moving && this.bgCam) {
-      const f = 2 ** (z - this.bgCam.z), sc = this.scale();
+    // while a hand moves the map: the last picture and its page elements, moved along; drawn afresh when the hand rests, or
+    // when the picture no longer fills the box
+    const sh = this.moving ? this.shift() : null;
+    if (sh && Math.abs(sh.dx + (w * sh.f - w) / 2) < w * 0.3 && Math.abs(sh.dy + (h * sh.f - h) / 2) < h * 0.3 && sh.f > 0.7 && sh.f < 1.6) {
       c.fillStyle = '#11161f'; c.fillRect(0, 0, w, h);
-      c.drawImage(this.bg, w / 2 - (w * f) / 2 + (this.bgCam.x - this.cam.x) * sc, h / 2 - (h * f) / 2 + (this.bgCam.y - this.cam.y) * sc, w * f, h * f);
-    } else {
+      c.drawImage(this.bg, sh.dx, sh.dy, w * sh.f, h * sh.f);
+      this.layer.style.transform = `translate(${sh.dx}px, ${sh.dy}px) scale(${sh.f})`;
+      return;
+    }
+    this.layer.style.transform = '';
     // the land, the GTA a shade lighter, the glow where people live, the ridges, the lead heat: all under the water
     c.fillStyle = '#11161f'; c.fillRect(0, 0, w, h);
     fillPolys(of(land, 'k', 'muni'), '#161d29');
@@ -364,11 +376,6 @@ export class CanvasMap {
     for (const f of of(land, 'k', 'arterial')) stroke(lines(f.geometry), '#5d6a82', lerpZ(z, 0.7, 1.3) * k, lerpZ(z, 0.45, 0.7));
     for (const f of hwy) stroke(lines(f.geometry), '#f59e0b', lerpZ(z, 5, 8) * k, 0.07);
     for (const f of hwy) stroke(lines(f.geometry), f.properties.kind === 'parkway' ? '#7a6646' : '#9a7a4e', lerpZ(z, f.properties.kind === 'parkway' ? 0.7 : 1, f.properties.kind === 'parkway' ? 1.3 : 1.8) * k, 0.7);
-
-    this.bg.width = this.canvas.width; this.bg.height = this.canvas.height;
-    this.bg.getContext('2d')!.drawImage(this.canvas, 0, 0);
-    this.bgCam = { ...this.cam };
-    }
     // Fleet tracking: the zone and a trip's route
     if (this.zone) stroke([[...this.zone, this.zone[0]!]], '#22d3ee', 1.2 * k, 0.5, [4 * k, 4 * k]);
     if (this.trail) { stroke([this.trail], '#22d3ee', 8 * k, 0.25); stroke([this.trail], '#a5f3fc', 2.4 * k); }
@@ -474,6 +481,9 @@ export class CanvasMap {
     for (const n of names.sort((a, b) => Number(b.hot) - Number(a.hot) || Number(b.known) - Number(a.known))) label(n.who, n.x, n.y, 11 * k, '#dbe4f3', 0, 600, 0, ['left'], n.known ? 0.95 : 0.7);
 
     this.box.dataset.zoom = z.toFixed(2);
+    if (this.bg.width !== this.canvas.width || this.bg.height !== this.canvas.height) { this.bg.width = this.canvas.width; this.bg.height = this.canvas.height; }
+    this.bg.getContext('2d')!.drawImage(this.canvas, 0, 0);
+    this.bgCam = { ...this.cam };
   }
 
   /** The photo cards: placed, then moved apart (model.separate), with home base fixed. */
