@@ -5,7 +5,10 @@
 --   1. owner_credits.credit_note_id     the credit note a credit comes from; one credit per note
 --   2. trigger owner_credit_note_payout a credit note issued puts its amount on the owner's next statement; voided, it takes
 --                                       it off again, and it is not voided once a statement paid it
---   3. app.owner_invoice_credit_note    all credit notes of one invoice together are never more than was paid or deducted
+--                                       An owner who gets no more statements: an Admin To do to pay it by hand instead
+--   3. app.owner_invoice_credit_note    all credit notes of one invoice together are never more than was paid or deducted,
+--                                       less a prepaid month it still holds; an invoice with a live note is not voided
+--   5. app.build_owner_statement_0025   the credit already carries the HST that was billed: no HST is added on top
 --   4. connector tool credit_owner_invoice (preview, then confirm), refused for an agent
 -- The invoice itself stays: a month that was billed is not billed again. Credit notes issued before this are not touched.
 -- SCHEMA_MARKER 7754. No applied migration is edited.
@@ -38,7 +41,17 @@ begin
       select v.id into v_vehicle from vehicles v where v.owner_id = new.owner_id
        order by (v.retired_at is null) desc, v.enrollment_date nulls last, v.created_seq limit 1;
     end if;
-    if v_vehicle is null then raise exception 'This owner has no car to put the credit on' using errcode = '23514'; end if;
+    -- the owners a monthly run builds a statement for (app.job_statements_cutoff)
+    if v_vehicle is null or not exists (
+         select 1 from owners o where o.id = new.owner_id and o.status in ('lead', 'active', 'in_default', 'exited')
+            and exists (select 1 from vehicles v where v.owner_id = o.id and v.enrollment_date is not null)
+            and not (o.status = 'exited' and exists (select 1 from owner_statements s where s.owner_id = o.id and s.is_final and s.status in ('approved', 'paid')))) then
+      perform app.raise_task(p_type => 'owner_credit_by_hand', p_queue => 'admin', p_owner => new.owner_id,
+        p_title => format('Pay credit note %s by hand: %s', new.invoice_number, app.fmt_money(-new.total_cents)),
+        p_detail => 'This owner gets no more monthly statements, so no payout will carry the credit. Send it, then finish this To do.',
+        p_related_table => 'owner_invoices', p_related_id => new.id, p_dedupe => 'owner_credit_by_hand:' || new.id);
+      return null;
+    end if;
     insert into owner_credits (owner_id, vehicle_id, kind, description, amount_cents, incurred_on, created_by, credit_note_id)
     values (new.owner_id, v_vehicle, 'correction',
             left(format('Credit note %s for invoice %s: %s', new.invoice_number,
@@ -49,28 +62,52 @@ begin
     if c.status = 'credited' then
       raise exception 'Credit note % was already paid out on a statement', new.invoice_number using errcode = '23514';
     end if;
+    update tasks set status = 'cancelled', completed_at = now(), completion_note = 'The credit note was voided' where dedupe_key = 'owner_credit_by_hand:' || new.id and status not in ('done', 'cancelled');
+    if c.id is null then return null; end if;
     update owner_credits set status = 'waived' where id = c.id;
-    for r in select distinct s.owner_id, s.statement_month from owner_statements s join owner_statement_lines l on l.owner_statement_id = s.id
-              where l.owner_credit_id = c.id and s.status = 'draft' loop
+    for r in select s.owner_id, s.statement_month from owner_statements s
+              where s.status = 'draft' and exists (select 1 from owner_statement_lines l where l.owner_statement_id = s.id and l.owner_credit_id = c.id)
+              for update loop
       perform app.build_owner_statement(r.owner_id, r.statement_month, new.voided_by);
     end loop;
+    -- held for approval, or approved a moment ago: the line stays, so the note does too
+    if exists (select 1 from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id where l.owner_credit_id = c.id and s.status <> 'void') then
+      raise exception 'Credit note % is on a statement that is held or approved. Rebuild that statement first.', new.invoice_number using errcode = '23514';
+    end if;
   end if;
   return null;
 end $$;
 revoke all on function app.owner_credit_note_payout() from public, anon, authenticated;
+grant execute on function app.owner_credit_note_payout() to service_role;
 create trigger owner_credit_note_payout after update of status on owner_invoices
   for each row when (new.kind = 'credit_note' and new.status is distinct from old.status) execute function app.owner_credit_note_payout();
 
 -- ================================================================ 3. never more than was paid
 select pg_temp.patch_fn('app.owner_invoice_credit_note(uuid, jsonb)'::regprocedure,
   '  insert into audit_log (actor_user_id, action, entity_table, entity_id, after)',
-  $b$  if (select -sum(x.total_cents) from owner_invoices x where x.credit_for_invoice_id = i.id and x.status <> 'void') > i.paid_cents + i.deducted_cents then
-    raise exception 'All credits on invoice % together cannot be more than was paid on it (%)', i.invoice_number, app.fmt_money(i.paid_cents + i.deducted_cents) using errcode = '23514';
+  $b$  if (select -sum(x.total_cents) from owner_invoices x where x.credit_for_invoice_id = i.id and x.status <> 'void') 
+     > i.paid_cents + i.deducted_cents - coalesce((select sum(v.amount_cents - v.applied_cents) from vehicle_prepaids v where v.source_invoice_id = i.id), 0) then
+    raise exception 'All credits on invoice % together cannot be more than was paid on it, less any prepaid month it still holds', i.invoice_number using errcode = '23514';
   end if;
   insert into audit_log (actor_user_id, action, entity_table, entity_id, after)$b$);
+
+select pg_temp.patch_fn('app.owner_invoice_void(uuid, jsonb)'::regprocedure, '  v_old := i.status;',
+  $b$  if exists (select 1 from owner_invoices x where x.credit_for_invoice_id = i.id and x.status <> 'void') then
+    raise exception 'Invoice % has a credit note. Void the credit note first.', i.invoice_number using errcode = '23514';
+  end if;
+  v_old := i.status;$b$);
 
 -- ================================================================ 4. the connector
 select pg_temp.patch_fn('app.api_action(text)'::regprocedure, E'case p_tool\n',
   E'case p_tool\n' || $b$    when 'credit_owner_invoice' then '{"call":"ops_do","name":"owner_invoice_credit_note","target":"invoice"}'::jsonb
 $b$);
 select pg_temp.patch_fn('app.agent_guard_pre7313(text, text, boolean)'::regprocedure, '''void_owner_invoice'',', '''void_owner_invoice'', ''credit_owner_invoice'',');
+
+-- ================================================================ 5. no HST on top of a credit that already carries it
+select pg_temp.patch_fn('app.build_owner_statement_0025(uuid, date, uuid)'::regprocedure, $o$  if o.hst_number is not null and btrim(o.hst_number) <> '' and v_net_all + v_credits_all > 0 then
+    v_hst := public.calc_hst(v_net_all + v_credits_all, $o$,
+  $n$  v_hst_base := v_net_all + v_credits_all - coalesce((select sum(l.amount_cents) from owner_statement_lines l join owner_credits c on c.id = l.owner_credit_id
+                                                      where l.owner_statement_id = v_id and c.credit_note_id is not null), 0);
+  if o.hst_number is not null and btrim(o.hst_number) <> '' and v_hst_base > 0 then
+    v_hst := public.calc_hst(v_hst_base, $n$);
+select pg_temp.patch_fn('app.build_owner_statement_0025(uuid, date, uuid)'::regprocedure, E'v_credits_all bigint := 0;', E'v_credits_all bigint := 0; v_hst_base bigint;');
