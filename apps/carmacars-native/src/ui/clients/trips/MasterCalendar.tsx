@@ -9,12 +9,13 @@ import { usePortalAct } from '@/api/portal';
 import { getFlag, setFlag } from '@/native';
 import type { ClientComp, ClientCtx } from '../types';
 import { CarPhoto, DateTime, Pick, Sheet, Toggle } from './parts';
-import { BAR, lane, rowHeight, stack, topOf } from './pure/calendar-stack';
-import { availability, barLabel, busyKind, holdEnds, holding, holdWords, OWNER_TRIP, takes, VIEWS } from './pure/calendar-label';
+import { BAR, lane, rowHeight, stack, topOf } from '../../../../../../web/src/features/admin/calendar-stack.ts';
+import { availability, barLabel, busyKind, holdEnds, holding, holdWords, takes, VIEWS } from '../../../../../../web/src/features/admin/calendar-label.ts';
+import { OWNER_TRIP } from '../../../../../../web/src/features/request-history/model.ts';
 import { AVAIL_FILTERS, GROUPS, GROUP_H, JOB_H, NO_FILTER, chipWords, filterCount, groupCars, isCleaningJob, jobLabel, jobRows, jobsOf, options, passes, rowsOf, topsOf,
-  type AvailFilter, type FleetFilter, type GroupBy, type JobEntry } from './pure/calendar-fleet';
+  type AvailFilter, type FleetFilter, type GroupBy, type JobEntry } from '../../../../../../web/src/features/admin/calendar-fleet.ts';
 import { agreementWhen as when, instantOfTorontoInput as fromLocalInput, money, torontoInputOf as toLocalInput } from './pure/format';
-import { when as nowWords, type Car } from './pure/now-model';
+import { when as nowWords, type Car } from '../../../../../../web/src/features/bookings-now/model.ts';
 import { CarPick } from '../common/car-pick';
 
 // The fleet calendar (web/src/features/admin/MasterCalendar.tsx and CalendarSidePanel.tsx, CalendarFleetBar.tsx): cars

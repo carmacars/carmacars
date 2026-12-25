@@ -9,7 +9,7 @@ import { CarPhoto, Contact, Go, Head, Other } from './parts';
 import {
   BILL_WORDS, KIND, billed, countdown, day, depositWords, filterOut, fuel, km, money, nextPay, planWords, when,
   type BillFilter, type Board, type Car, type FreeCar, type OutFilter, type Renter, type Rental
-} from './pure/now-model';
+} from '../../../../../../web/src/features/bookings-now/model.ts';
 
 // Bookings > Now (web/src/features/bookings-now/BookingsNow.tsx): the numbers at the top, the cars out, coming back,
 // going out in 72 hours with what is ready, the money due in 7 days and the free cars. Fresh data every 30 seconds while

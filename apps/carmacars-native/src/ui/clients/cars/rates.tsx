@@ -6,19 +6,15 @@ import { WhenField } from '@/ui/inputs';
 import { money } from '@/logic/format';
 import type { ClientComp } from '../types';
 import { Line, Msg, Section, Seg, Select, moneyCents, torontoInstant, useCall, useRun, type Res } from './parts';
+import { RATE_FIELDS, centsInput, type RateValues, ratesEmpty } from '../../../../../../web/src/features/rates/rates.ts';
+export { centsInput, type RateValues, ratesEmpty };
+import { tierRange } from '../../../../../../web/src/features/rates/lead-time.ts';
 
 // Rates (REQ-842): the native counterparts of web/src/features/rates/* and admin/BulkRates.tsx. Rates are money: every
 // value sent is built exactly as the website builds it (the helpers below are copies of rates/rates.ts, lead-time.ts and
 // price-limits.ts, which import nothing).
 
 // ---------------------------------------------------------------- rates/rates.ts (copy)
-type RateKey = 'daily' | 'weekend' | 'weekly' | 'monthly';
-const RATE_FIELDS: Array<{ key: RateKey; label: string; hint: string }> = [
-  { key: 'daily', label: 'Daily rate (per day, Sunday to Thursday)', hint: 'Charged for each day that starts on a Sunday, Monday, Tuesday, Wednesday or Thursday. Needed to post the car.' },
-  { key: 'weekend', label: 'Weekend rate (per day, Friday and Saturday)', hint: 'A price per day, not for the whole weekend: each day that starts on a Friday or Saturday. Friday 10 am to Sunday 10 am is 2 days at this rate. Empty: the daily rate.' },
-  { key: 'weekly', label: 'Weekly rate (price for 7 days)', hint: 'Rentals of 7 to 29 days cost this for each 7 days, counted by the day. A 1 to 6 day rental never costs more. Empty: 6 days at the daily rate.' },
-  { key: 'monthly', label: 'Monthly rate (price for 30 days)', hint: 'A 30-day rental costs this, and a 7 to 29 day rental never costs more. Empty: 22 days at the daily rate.' }
-];
 function toCents(v: string | undefined | null): number | string | undefined {
   const t = (v ?? '').trim();
   if (!t) return undefined;
@@ -31,13 +27,6 @@ function toKm(v: string | undefined | null): number | string | undefined {
   if (!t) return undefined;
   return /^-?\d+$/.test(t) ? Number(t) : t;
 }
-export function centsInput(c: unknown): string {
-  if (c === null || c === undefined || c === '') return '';
-  const n = Number(c);
-  if (!Number.isFinite(n)) return '';
-  return n % 100 === 0 ? String(n / 100) : (n / 100).toFixed(2);
-}
-export type RateValues = Record<string, string>;
 export function ratePayload(v: RateValues, o: { delivery?: boolean } = {}): Record<string, unknown> {
   const p: Record<string, unknown> = {
     daily: toCents(v.daily), weekend: toCents(v.weekend), weekly: toCents(v.weekly), monthly: toCents(v.monthly),
@@ -47,7 +36,6 @@ export function ratePayload(v: RateValues, o: { delivery?: boolean } = {}): Reco
   if (o.delivery) { p.delivery = toCents(v.delivery); p.pickup = toCents(v.pickup); }
   return p;
 }
-export const ratesEmpty = (v: RateValues) => !['daily', 'weekend', 'weekly', 'monthly'].some((k) => (v[k] ?? '').trim());
 export type RateCheck = {
   ok: boolean; errors: Record<string, string>; messages: string[]; warnings: string[]; derived: string[];
   values: Record<string, number | string | boolean | null>; examples: Array<{ code: string; text: string }>; km_text: string | null;
@@ -192,13 +180,6 @@ const DEFAULT_TIERS: Tier[] = [{ from_hours: 0, bps: 1500 }, { from_hours: 12, b
 const MAX_TIERS = 8;
 const MINUS = '−';
 const EXAMPLE_CENTS = 50000;
-function hoursText(h: number): string { if (h >= 72 && h % 24 === 0) return `${h / 24} days`; return h === 1 ? '1 hour' : `${h} hours`; }
-function tierRange(from: number, next: number | null): string {
-  if (next === null) return from === 0 ? 'Any time' : `${hoursText(from)} or more`;
-  if (from === 0) return `Under ${hoursText(next)}`;
-  if (from >= 48 && from % 24 === 0 && next % 24 === 0) { const a = from / 24, b = next / 24 - 1; return a === b ? `${a} days` : `${a} to ${b} days`; }
-  return `${from} to ${next} hours`;
-}
 function pctText(bps: number): string {
   const x = Math.abs(bps) / 100;
   const n = Number.isInteger(x) ? String(x) : String(Math.round(x * 100) / 100);

@@ -8,7 +8,7 @@ import { usePortalAct } from '@/api/portal';
 import { API_URL } from '@/native';
 import { SLICE2_CLIENTS } from '../index';
 import type { ClientCtx } from '../types';
-import { initial, phoneHref, photoPath, type Car, type CarPhoto } from './pure/now-model';
+import { initial, phoneHref, photoPath, type Car, type CarPhoto } from '../../../../../../web/src/features/bookings-now/model.ts';
 import { Tip } from '../common/info-tip';
 
 // The small parts the trips screens share (Bookings > Now, Add a rental, Past trips, the Calendar): the website's select,
