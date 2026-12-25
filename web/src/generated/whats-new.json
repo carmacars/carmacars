@@ -1612,7 +1612,9 @@
      "The email is in Settings > Logs > Emails.",
      "Missing photos, odometer or fuel are chased for you: first the person who did the handover, then Fleet. A reading that never comes is not charged to the customer.",
      "The website now emails staff about their own missing details (bank account, SIN, birthday and so on) until they are in. You do not need to chase anyone.",
-     "Overdue payments: unpaid rent stays on the list when the renter only paid a charge added after the return."
+     "Overdue payments: unpaid rent stays on the list when the renter only paid a charge added after the return.",
+     "Agent desk: the agents pick up new messages and To dos again. The check that finds their work had stopped overnight.",
+     "Agents answer questions about a discount or prize code by themselves. No To do for a person is needed."
     ],
     "staff": [
      "Missed call tasks stay open until you call or text back; unanswered ones of the last two days are back on your list",
