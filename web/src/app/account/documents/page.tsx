@@ -25,7 +25,7 @@ export default async function Documents() {
           <ul className="pt-list">{reports.map((b) => <li key={b.booking_number} className="pt-card__head"><span>Check-in and check-out, booking {b.booking_number}</span><Link prefetch={false} className="link" href={`/account/bookings/${encodeURIComponent(b.booking_number)}/condition-report`}>View</Link></li>)}</ul>
         </section>
       )}
-      {!docs.length ? <div className="pt-empty"><p className="d4">No documents yet.</p><p className="muted">Agreements, receipts and statements appear here once you book.</p></div> : (
+      {!docs.length ? reports.length > 0 ? null : <div className="pt-empty"><p className="d4">No documents yet.</p><p className="muted">Agreements, receipts and statements appear here once you book.</p></div> : (
         <><SortBar list="renter-documents" rows={docs} /><div className="table-scroll pt-card" tabIndex={0} role="region" aria-label="Documents">
           <table className="data adm-table--cards" role="table">
             <thead role="rowgroup"><tr role="row"><th scope="col">Document</th><th scope="col">Booking</th><th scope="col">Date</th><th scope="col"><span className="vh">Open</span></th></tr></thead>

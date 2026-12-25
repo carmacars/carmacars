@@ -210,6 +210,10 @@ update staff_profiles set is_manager = true where user_id = test.id('cr6409_mgr'
 update staff_profiles set manager_id = test.id('cr6409_mgr') where user_id = test.id('cr6409_mem');
 select test.throws('commission request: not a manager', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 12, 'reason', 'x'))$$, test.id('cr6409_other'), test.id('cr6409_mem')), 'Only a manager%');
 select test.throws('commission request: not on their team', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 12, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr6409_other')), 'That person is not on your team');
+-- 7455 (REQ-1307): nobody asks a commission for a member who can earn none, percent or one-off
+select test.mk_user('cr7455_fleet', 'va', 'fleet');
+update staff_profiles set manager_id = test.id('cr6409_mgr') where user_id = test.id('cr7455_fleet');
+select test.throws('commission request: a member who earns none', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'kind', 'one_off', 'amount', 50, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr7455_fleet')), 'That person earns no commission%');
 select test.throws('commission request: not their own rate', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 12, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr6409_mgr')), 'Choose a member%');
 select test.throws('commission request: above the Admin limit', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 60, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr6409_mem')), 'The most you may ask for%');
 select app.commission_request_make(test.id('cr6409_mgr'), jsonb_build_object('member', test.id('cr6409_mem'), 'percent', 12, 'reason', 'Strong month'));

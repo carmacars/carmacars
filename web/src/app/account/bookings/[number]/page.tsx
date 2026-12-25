@@ -47,7 +47,7 @@ import { TripHero, ourAddress, tripPhoto } from '@/features/portal/trip';
 import { CheckinCard } from '@/features/checkins/CheckinCard';
 import { renterCheckin } from '@/server/checkins';
 import { placeText } from '@/features/portal/Blocks';
-import { nextAction, stageSummary, stages, todos } from '@/features/portal/next-action';
+import { nextAction, stages, todos } from '@/features/portal/next-action';
 import { quickLinks } from '@/features/portal/quick-links';
 import { NextActionPanel } from '@/features/portal/NextActionPanel';
 import { StepTracker } from '@/features/portal/StepTracker';
@@ -213,7 +213,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <div className="row"><AddToCalendar number={b.booking_number} car={`${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`} pickup={b.pickup_at} ret={b.return_at} place={placeText(b.pickup_place ?? addr, b.pickup_method, true)} /></div>
       </section>}
       {!['cancelled', 'declined', 'expired', 'closed', 'no_show'].includes(b.status) ? (
-        <PortalCard id="pt-prog" title={stageSummary(track).text} testId="trip-progress">
+        <PortalCard id="pt-prog" title="Your rental, step by step" testId="trip-progress">
           <StepTracker number={b.booking_number} stages={track} todos={todos(b.booking_number, stillNeededOf(b), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, (licMissing?.length ?? 0) > 0))}>
             {detailsMissing.length > 0 && <Disclosure summary={<>Your details for the agreement <span className="pu-pill pu-pill--ready">Needed</span></>} open testId="todo-details">
               <CompleteDetails bare number={b.booking_number} missing={detailsMissing} known={rd.known} /></Disclosure>}

@@ -1564,7 +1564,8 @@
     ],
     "owners": [
      "On a phone and a tablet, Cars, Money and Messages are in one bar at the bottom, and nothing covers your amounts",
-     "Your terms and your statements list your cars in the same order as the Cars page"
+     "Your terms and your statements list your cars in the same order as the Cars page",
+     "Messages uses the full width of your screen."
     ],
     "investors": [
      "On a phone and a tablet, your pages are in one bar at the bottom, and nothing covers your amounts",
@@ -1574,6 +1575,7 @@
      "The guide now opens as the Partner guide"
     ],
     "renters": [
+     "Extending a rental and the incident card are clearer on a phone.",
      "Coming back to the pay page after a first visit always gives a card form that opens."
     ]
    }

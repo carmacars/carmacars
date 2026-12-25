@@ -10,7 +10,7 @@ Every main staff flow was walked on a phone and a small tablet, and the pages of
 
 ## Guides
 
-No button or menu path changed. The field guide chapter still describes standing shifts and claims, which are hidden while the office plans the shifts by hand.
+`field/shifts-sounds-and-quicker-handovers`: no button or menu path changed. The field guide chapter still describes standing shifts and claims, which are hidden while the office plans the shifts by hand.
 
 ## For staff
 

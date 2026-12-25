@@ -65,7 +65,7 @@ export function Messenger({ side, base = '', initialKey = null, initialQ = '', i
   const sel = sorted.find((r) => r.convo === key) ?? null;
 
   return (
-    <div className={`msg${side === 'staff' ? ' msg--info' : ''}${key ? ' msg--open' : ''}${info ? ' msg--infoopen' : ''}`} data-testid="messenger">
+    <div className={`msg${side === 'staff' ? ' msg--info' : side === 'owner' ? ' msg--one' : ''}${key ? ' msg--open' : ''}${info ? ' msg--infoopen' : ''}`} data-testid="messenger">
       {side !== 'owner' && (
         <nav className="msg__list" aria-label="Conversations">
           <div className="msg__top">

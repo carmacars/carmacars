@@ -416,3 +416,5 @@ label.row > select { flex: 0 1 auto; min-width: 0; max-width: 100%; }
   :is(td, th) > .link, .pt-kicker > .link, .pt-card__head > .link, .row > .link, .adm-list > li > .link { padding-block: 0.7rem; margin-block: -0.7rem; }
 }
 @media (pointer: coarse) and (max-width: 47.99rem) { td > .link { padding-block: 0.5rem; margin-block: 0; } }
+/* a row of buttons keeps its space in every portal (admin.css has the rest of it): the incident card's 911 and Support touched */
+:where(.adm-actions) { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; }

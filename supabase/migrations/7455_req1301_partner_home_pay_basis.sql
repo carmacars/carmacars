@@ -71,3 +71,27 @@ AS $function$
      and (p_from is null or b.return_at > p_from) and (p_to is null or b.pickup_at < p_to)
    order by b.pickup_at
 $function$;
+
+--  5. (REQ-1307) A manager could ask a commission for a member who can earn none (Customer service, Fleet, Finance): a percent
+--     was accepted and then failed at the approval, a one-off was even approved. The ask is now refused at once, and the list to
+--     choose from shows only the members who can earn.
+--  6. (REQ-1307) app.meta_publishing_read failed on one draft whose "posted" is no object, and the page with it.
+create or replace function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
+language plpgsql as $$
+declare d text := pg_get_functiondef(p_sig);
+begin
+  if position(p_old in d) = 0 then raise exception '7455: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  execute replace(d, p_old, p_new);
+end $$;
+select pg_temp.patch_fn('app.commission_request_make(uuid,jsonb)'::regprocedure,
+  $o$  if v_kind not in ('percent', 'one_off') then$o$,
+  $n$  if app.credit_blocked(v_member) or not app.user_is_sales_staff(v_member) then
+    raise exception 'That person earns no commission: only Sales staff do' using errcode = '23514';
+  end if;
+  if v_kind not in ('percent', 'one_off') then$n$);
+select pg_temp.patch_fn('app.commission_requests_read(uuid,jsonb)'::regprocedure,
+  $o$from staff_profiles sp where sp.manager_id = p_by)$o$,
+  $n$from staff_profiles sp where sp.manager_id = p_by and app.user_is_sales_staff(sp.user_id) and not app.credit_blocked(sp.user_id))$n$);
+select pg_temp.patch_fn('app.meta_publishing_read(uuid,jsonb)'::regprocedure,
+  $o$jsonb_each(x.posted) e where$o$,
+  $n$jsonb_each(case when jsonb_typeof(x.posted) = 'object' then x.posted else '{}'::jsonb end) e where$n$);

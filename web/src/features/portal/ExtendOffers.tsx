@@ -23,7 +23,8 @@ const late = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` :
 export function ExtendOffers({ data, children }: { data: ExtOffers; children?: ReactNode }) {
   const router = useRouter();
   // a few hours that would cost more than a day are not shown: the day is the better price
-  const shown = data.options.filter((o) => !o.fallback_to);
+  // an option without a price is never sold for $0.00: it is asked for with another date below
+  const shown = data.options.filter((o) => !o.fallback_to && (!o.available || (o.total_cents ?? 0) > 0));
   const cheaperThan = data.options.filter((o) => o.fallback_to).map((o) => o.label);
   const first = shown.find((o) => o.available)?.code ?? '';
   const [pick, setPick] = useState(first);
