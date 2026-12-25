@@ -15,8 +15,10 @@ create table staff_details_asks (
 );
 comment on table staff_details_asks is 'REQ-1383 (7685): how often a staff member was emailed about what is missing on their own record, and which items (keys, never values). The row goes when nothing is missing.';
 alter table staff_details_asks enable row level security;
+create policy admin_all on staff_details_asks for all to authenticated using (app.is_admin()) with check (app.is_admin());
 revoke all on staff_details_asks from public, anon, authenticated;
 grant all on staff_details_asks to service_role;
+create trigger audit_staff_details_asks after insert or update or delete on staff_details_asks for each row execute function app.audit_row();
 
 -- what only this person can give and has not: [{key, title, note, path}], in the order it matters. Names of items only, never a value.
 create function app.staff_details_missing(p_user uuid) returns jsonb
