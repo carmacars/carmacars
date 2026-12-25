@@ -106,6 +106,20 @@ export function carIdentity(make: string | null | undefined, model: string | nul
   return { make: mk, model: mo, trim: carTrimClean(mk, mo, tr), known: fams.length ? false : null };
 }
 
+/** REQ-1377: a model cut in two ("Santa" with the trim "Fe") in one piece; any other car as it is. The same rule as
+ *  app.car_model_whole in the database (7741), which applies it on every save. */
+export function carModelWhole(make: string, model: string, trim: string | null | undefined): { model: string; trim: string | null } {
+  const mk = carMake(make), mo = clean(model), w = clean(trim).split(' '), asIs = { model, trim: trim ?? null };
+  const names = familiesOf(mk).flatMap((f) => [f.family, ...f.aliases]).map(carKey);
+  if (!mo || !w[0] || !names.length || carIdentity(mk, mo, null).known) return asIs;
+  for (let k = w.length; k >= 1; k--) {
+    const head = `${mo} ${w.slice(0, k).join(' ')}`;
+    // as we write it: "F" "150" is F-150
+    if (names.includes(carKey(head))) return { model: familiesOf(mk).find((f) => carKey(f.family) === carKey(head))?.family ?? head, trim: w.slice(k).join(' ') || null };
+  }
+  return asIs;
+}
+
 /** One body name: Sedan, Coupe, Convertible, SUV, Hatchback, Wagon, Minivan, Pickup truck, Van (or the value as typed). */
 export function carBody(body: string | null | undefined): string | null {
   const b = clean(body);
@@ -172,10 +186,9 @@ export function carShown<T extends { make: string; model: string; trim?: string 
   if (carMakeModel(make, model).make !== make) { const id = carIdentity(make, model, trim); make = id.make; model = id.model; trim = id.trim; fixed = true; }
   const names = all(make), known = (m: string) => names.find((n) => carKey(n) === carKey(m));
   if (names.length && !known(model)) {
-    const [head, ...rest] = (trim ?? '').split(' ');
-    const joined = head ? known(`${model} ${head}`) : undefined;
+    const whole = carModelWhole(make, model, trim);
     const near = carKey(model).length >= 6 && !carIdentity(make, model, trim).known ? names.filter((n) => carKey(n).length >= 6 && oneLetterApart(carKey(n), carKey(model))) : [];
-    if (joined) { model = joined; trim = rest.join(' ') || null; fixed = true; }
+    if (whole.model !== model) { model = known(whole.model) ?? whole.model; trim = whole.trim; fixed = true; }
     else if (near.length === 1) { model = near[0]!; fixed = true; }
   }
   const fuel = c.fuel === 'gasoline' && ELECTRIC_ONLY.test(model) ? 'electric' : c.fuel;
