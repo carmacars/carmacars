@@ -1,0 +1,26 @@
+Fri Dec 25 03:46:09 UTC 2026
+ 3:46  up 18 mins, 1 user, load averages: 184.76 293.86 232.40
+Load Avg: 184.76, 293.86, 232.40 
+CPU usage: 52.86% user, 47.13% sys, 0.0% idle 
+SharedLibs: 271M resident, 80M data, 92M linkedit.
+MemRegions: 91060 total, 757M resident, 224M private, 1246M shared.
+PhysMem: 7014M used (1991M wired, 1647M compressor), 143M unused.
+VM: 417T vsize, 57G framework vsize, 3196(0) swapins, 8984(0) swapouts.
+Networks: packets: 611565/782M in, 94204/20M out.
+Disks: 908155/64G read, 245985/9451M written.
+
+PID    COMMAND         %CPU MEM 
+2091   SimRenderServer 0.0  226M
+2094   SimMetalHost    0.0  182M
+2103   SpringBoard     0.0  104M
+1087   Runner.Worker   0.0  99M 
+1076   Runner.Listener 0.0  80M 
+15144  ValidUpdater    0.0  66M 
+173    WindowServer    0.0  64M 
+20029  xcodebuild      0.0  63M 
+444    Siri AI         0.0  54M 
+20485  Gestures-Runner 0.0  51M 
+2353   amsengagementd  0.0  38M 
+15025  MobileCal       0.0  32M 
+123    mds             0.0  32M 
+741    sirittsd        0.0  31M 
