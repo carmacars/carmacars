@@ -33,3 +33,12 @@ admin: signed in
 06:01:17 admin 6/12 /bookings
   FAIL admin /bookings: a pull at the top refreshes
 06:01:36 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
+06:01:51 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+06:02:15 admin 9/12 /fleet
+06:02:28 admin 10/12 /s?path=%2Fadmin%2Fsales-leads
+06:02:37 admin 11/12 /s?path=%2Fadmin%2Fhandovers
+06:02:45 admin 12/12 /s?path=%2Fadmin%2Frequests
+cs: signed in
+06:03:16 cs 1/12 /more
+06:03:50 cs 2/12 /s?path=%2Fstaff
+06:04:31 cs 3/12 /s?path=%2Fstaff%2Fmessages
