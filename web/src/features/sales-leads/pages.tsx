@@ -29,7 +29,7 @@ export function RequestFailuresCard({ d }: { d: RequestFailures | null }) {
       <summary><b>Requests that did not go through: <span className="num" data-testid="request-failures-count">{d.count}</span></b> <span className="small muted">last 14 days, not sent since. Each one is a Sales To-do.</span></summary>
       <ul className="small" style={{ margin: 'var(--s-2) 0' }}>{d.reasons.map((r) => <li key={r.code}><b className="num">{r.n}</b> {r.reason}</li>)}</ul>
       <Table caption="Requests that did not go through" order="the newest try first" rowKey={(r) => r.id} rows={newestFirst(d.rows, 'last_at')} cols={[
-        { key: 'name', label: 'Who', render: (r) => <span><b>{r.name ?? 'No name'}</b><br />{r.email && <a className="link" href={`mailto:${r.email}`}>{r.email}</a>}{r.email && r.phone ? ' ' : ''}{r.phone && <a className="link num" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>{r.phone}</a>}</span> },
+        { key: 'name', label: 'Who', render: (r) => <span><b>{r.name ?? 'No name'}</b><br />{r.email}{r.email && r.phone ? ' ' : ''}{r.phone && <a className="link num" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>{r.phone}</a>}</span> },
         { key: 'car', label: 'Car and dates', className: 'wrap', render: (r) => <span>{r.car || 'No car chosen'}<br /><span className="muted">{when(r.pickup_at)} to {when(r.return_at)}</span></span> },
         { key: 'reason', label: 'Reason shown to them', className: 'wrap', render: (r) => <span>{r.reason}{r.unexpected && r.raw ? <><br /><span className="muted">The system said: {r.raw}</span></> : null}</span> },
         { key: 'tries', label: 'Tries', num: true }, { key: 'last_at', label: 'Last try', render: (r) => when(r.last_at) },
