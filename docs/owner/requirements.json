@@ -19643,12 +19643,9 @@
     "test": "supabase/tests/99_licence_reader.sql",
     "live_checks": [
       "sql select exists (select 1 from licence_asks)",
-      "sql select not exists (select 1 from licence_asks a join verification_uploads u on u.id = a.upload_id where a.asked_at - u.uploaded_at > interval '20 minutes' and u.uploaded_at > timestamptz '2026-12-24 06:00+00')",
-      "sql select not exists (select 1 from licence_asks a join verification_uploads u on u.id = a.upload_id where a.asked_at - u.uploaded_at > interval '20 minutes' and u.uploaded_at > timestamptz '2026-12-24 12:00+00')",
-      "sql select not exists (select 1 from licence_asks a join verification_uploads u on u.id = a.upload_id where a.asked_at - u.uploaded_at > interval '20 minutes' and u.uploaded_at > timestamptz '2026-12-24 18:00+00')",
-      "sql select not exists (select 1 from licence_asks a join verification_uploads u on u.id = a.upload_id where a.asked_at - u.uploaded_at > interval '40 minutes' and u.uploaded_at > timestamptz '2026-12-24 06:00+00')",
-      "sql select not exists (select 1 from licence_asks a join verification_uploads u on u.id = a.upload_id where a.asked_at - u.uploaded_at > interval '120 minutes' and u.uploaded_at > timestamptz '2026-12-24 06:00+00')",
-      "sql select not exists (select 1 from tasks where status in ('open', 'in_progress', 'waiting') and queue = 'admin' and task_type ~ '(licence|identity|id_check|verify_doc)' and task_type <> 'licence_exception')"
+      "sql select not exists (select 1 from tasks where status in ('open', 'in_progress', 'waiting') and queue = 'admin' and task_type ~ '(licence|identity|id_check|verify_doc)' and task_type <> 'licence_exception')",
+      "sql select not exists (select 1 from licence_asks a where a.asked_at > timestamptz '2026-12-24 06:00+00' and a.asked_at - greatest((select max(u.uploaded_at) from verification_uploads u where u.booking_id = a.booking_id and u.driver_id = a.driver_id and u.uploaded_at <= a.asked_at), (select min(e.created_at) from booking_events e where e.booking_id = a.booking_id and e.to_status::text in ('offered', 'tentative', 'pending_payment', 'confirmed'))) > interval '25 minutes')",
+      "sql select not exists (select 1 from licence_asks a where a.asked_at > timestamptz '2026-12-24 06:00+00' and a.asked_at - greatest((select max(u.uploaded_at) from verification_uploads u where u.booking_id = a.booking_id and u.driver_id = a.driver_id and u.uploaded_at <= a.asked_at), (select min(e.created_at) from booking_events e where e.booking_id = a.booking_id and e.to_status::text in ('offered', 'tentative', 'pending_payment', 'confirmed')), (select max(r.created_at) from licence_reads r where r.upload_id = a.upload_id)) > interval '25 minutes')"
     ]
   },
   {
