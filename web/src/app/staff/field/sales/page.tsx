@@ -4,7 +4,7 @@ import { Commissions } from '@/features/sales/Commissions';
 import type { StaffSales } from '@/features/va/SalesBoard';
 import Link from '@/components/Link';
 import { FieldButton } from '@/features/field/FieldButton';
-import type { PathRow } from '@/features/academy/model';
+import { nextSection, type PathRow } from '@/features/academy/model';
 import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +26,7 @@ export default async function FieldSales() {
           <FieldButton action="sales_optin" payload={{ on: true }} label="I want to do sales too" primary testId="sales-on" /></section>
         : !st.ready ? <section className="fp-paystep" data-testid="sales-hub"><h2 className="fd-section-h">First: the Sales path</h2>
           <p className="small">{done} of {total} sections passed. The Sales pages open once it is passed.</p>
-          <Link prefetch={false} className="btn btn--primary fd-wide" href={`/staff/academy/${st.path}`}>Continue the Sales path</Link></section>
+          <Link prefetch={false} className="btn btn--primary fd-wide" href={nextSection(st.progress)}>Continue the Sales path</Link></section>
         : <section className="fp-paystep is-done stack" data-testid="sales-hub"><h2 className="fd-section-h">Your Sales pages</h2>
           <Link prefetch={false} className="btn btn--primary fd-wide" href="/staff/requests">Requests and offers</Link>
           <Link prefetch={false} className="btn btn--ghost fd-wide" href="/staff/visitors">Visitors</Link>

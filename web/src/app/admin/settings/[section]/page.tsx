@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { PhotoPages, type PhotoPagesData } from '@/features/vehicles/PhotoPages';
 import type { Person } from '@/features/va/FieldJobs';
 import { Disclosure } from '@/components/portal-ui';
@@ -188,6 +189,14 @@ function PromoExtra({ s }: { s: S }) {
   </>);
 }
 
+type AcademyRow = { id: string; passed: number; sections: number; done: boolean };
+type AcademyRead = Promise<{ staff: AcademyRow[] } | null> | null;
+/** One person's academy progress. It is the slowest read of the staff list, so the list shows first and this fills in (REQ-1307). */
+async function AcademyCell({ read, id, email }: { read: AcademyRead; id: string; email: string }) {
+  const a = (await read)?.staff.find((x) => x.id === id);
+  return a && a.sections ? <Link prefetch={false} className="link" href={`/admin/academy/staff/${id}`} data-testid={`academy-${email}`}>{a.done ? 'Passed' : `${a.passed} of ${a.sections}`}</Link> : null;
+}
+
 export default async function Section({ params, searchParams }: { params: Promise<{ section: string }>; searchParams?: Promise<Record<string, string | undefined>> }) {
   const { section } = await params;
   const meta = SECTIONS.find(([k]) => k === section);
@@ -195,7 +204,7 @@ export default async function Section({ params, searchParams }: { params: Promis
   const { read, user } = await page(`/admin/settings/${section}`);
   const query = (await searchParams) ?? {};
   // Admin > Staff: each person's academy progress (Release 21b, item 9), asked at the same time as the settings (REQ-806: two reads one after the other)
-  const academyRead = section === 'staff' ? door<{ staff: Array<{ id: string; passed: number; sections: number; done: boolean }> }>(user.id, 'admin_read', 'academy_progress').catch(() => null) : null;
+  const academyRead: AcademyRead = section === 'staff' ? door<{ staff: AcademyRow[] }>(user.id, 'admin_read', 'academy_progress').catch(() => null) : null;
   const s = await read<S>('settings');
   const back = <Link prefetch={false} className="link" href="/admin/settings">Settings</Link>;
   const head = <PageHead kicker={back} title={meta[1]} />;
@@ -206,7 +215,6 @@ export default async function Section({ params, searchParams }: { params: Promis
     return { cur, bar: <Tabs label={meta[1]} current={`/admin/settings/${section}?tab=${cur}`} items={items.map(([k, l]) => [`/admin/settings/${section}?tab=${k}`, l] as [string, string])} /> };
   };
   const classOpts = (s.classes as Array<{ code: string; label: string; is_active?: boolean }>).filter((c) => c.is_active !== false).map((c) => [c.code, c.label] as [string, string]);
-  const academy = academyRead ? new Map(((await academyRead)?.staff ?? []).map((x) => [x.id, x])) : null;
 
   switch (section) {
   // release 28: API access (Claude connector and keys)
@@ -223,7 +231,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     const group = (names: string[]) => SITE_GROUPS.filter(([title]) => names.includes(title)).map(([title, keys]) => <Card key={title} title={title}><SaveForm table="site_settings" rowKey="singleton" testId={`site-${title.split(' ')[0]!.toLowerCase()}`} fields={fieldsFrom(s.site, keys, { featured_mode: [['random', 'Random'], ['manual', 'Chosen by hand']] })} /></Card>);
     return (<>{head}{bar}
       {cur === 'brand' && <>
-      {s.problems.length > 0 && <Card title="Still missing" tone="warn"><ul className="small">{s.problems.map((p) => <li key={p.field}>{p.message}</li>)}</ul></Card>}
+      {s.problems.length > 0 && <Card title="Still missing" tone="warn"><ul className="adm-list small">{s.problems.map((p) => <li key={p.field} className="stack">{p.message}</li>)}</ul></Card>}
       {samples && <Card title="Sample cars" testId="site-sample-cars">
         <p className="small muted">The {samples.catalogue} example cars the site started with, marked &quot;Example car&quot;. Now {samples.public} on the site{samples.open_enquiries ? `, ${samples.open_enquiries} enquiries waiting` : ''}.</p>
         <SampleCarsToggle publicCount={samples.public} />
@@ -614,25 +622,27 @@ export default async function Section({ params, searchParams }: { params: Promis
       <p className="small"><Link prefetch={false} className="link" href="/admin/logs?tab=emails">Email log and blocked addresses</Link></p>
     </>);
   case 'staff': {
-    // 1060: the preferred name, the last use and the inactivity lock
-    const access = await door<Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; end_reason?: string | null; ended_on?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>>(user.id, 'admin_read', 'staff_access_facts', {}).catch(() => ({} as Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; end_reason?: string | null; ended_on?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>));
-    // r43: who waits for approval is the first thing on this page (the alert lands here), with Approve and Reject; the pipeline of hiring and onboarding is under People > Hiring
-    const approvals = await door<ApprovalRow[]>(user.id, 'ops_read', 'staff_onboarding_approvals', {}).catch(() => [] as ApprovalRow[]);
-    const waitingFor = new Map(approvals.map((a) => [a.user_id, a]));
-    // REQ-709 (5501): a staff member's name change request shows here too, beside Change name on their row
-    const staffIds = new Set(s.staff.map((r) => String(r.id)));
-    const nameChanges = (await nameChangesFor(user.id)).filter((n) => staffIds.has(n.user_id));
-    const payChecks = await door<PayCheck[]>(user.id, 'admin_read', 'staff_payout_waiting', {}).catch((): PayCheck[] => []);
-    // REQ-510 (5673): who is outside the Team WhatsApp chat, with the one deadline they were given
-    const outOfChat = await door<Record<string, { deadline: string }>>(user.id, 'admin_read', 'staff_team_chat', {}).catch(() => ({} as Record<string, { deadline: string }>));
-    // r50 (5020): who resigned: Resigning (the last day, the reason, the To do) or Resigned, with the dates
-    const resigned = await door<Record<string, StaffResignation>>(user.id, 'admin_read', 'staff_resignations', {}).catch(() => ({} as Record<string, StaffResignation>));
-    const torontoToday = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-    // R51 (5200, 5201): each person's own phone line (last 4 digits only) and their manager or team
-    const [lines, teams, voicemails] = await Promise.all([
+    // every read of this page at the same time (REQ-1307): one after the other they added up
+    const [access, approvals, allNameChanges, payChecks, outOfChat, resigned, lines, teams, voicemails] = await Promise.all([
+      // 1060: the preferred name, the last use and the inactivity lock
+      door<Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; end_reason?: string | null; ended_on?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>>(user.id, 'admin_read', 'staff_access_facts', {}).catch(() => ({} as Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; end_reason?: string | null; ended_on?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>)),
+      // r43: who waits for approval is the first thing on this page (the alert lands here), with Approve and Reject; the pipeline of hiring and onboarding is under People > Hiring
+      door<ApprovalRow[]>(user.id, 'ops_read', 'staff_onboarding_approvals', {}).catch(() => [] as ApprovalRow[]),
+      // REQ-709 (5501): a staff member's name change request shows here too, beside Change name on their row
+      nameChangesFor(user.id),
+      door<PayCheck[]>(user.id, 'admin_read', 'staff_payout_waiting', {}).catch((): PayCheck[] => []),
+      // REQ-510 (5673): who is outside the Team WhatsApp chat, with the one deadline they were given
+      door<Record<string, { deadline: string }>>(user.id, 'admin_read', 'staff_team_chat', {}).catch(() => ({} as Record<string, { deadline: string }>)),
+      // r50 (5020): who resigned: Resigning (the last day, the reason, the To do) or Resigned, with the dates
+      door<Record<string, StaffResignation>>(user.id, 'admin_read', 'staff_resignations', {}).catch(() => ({} as Record<string, StaffResignation>)),
+      // R51 (5200, 5201): each person's own phone line (last 4 digits only) and their manager or team
       door<Record<string, LineRow>>(user.id, 'admin_read', 'staff_lines', {}).catch(() => ({} as Record<string, LineRow>)),
       door<Teams>(user.id, 'admin_read', 'staff_teams', {}).catch((): Teams => ({ managers: [], people: {} })),
       door<VoicemailData>(user.id, 'admin_read', 'staff_voicemails', {}).catch((): VoicemailData => ({ voicemails: [], leavers: [] }))]);
+    const waitingFor = new Map(approvals.map((a) => [a.user_id, a]));
+    const staffIds = new Set(s.staff.map((r) => String(r.id)));
+    const nameChanges = allNameChanges.filter((n) => staffIds.has(n.user_id));
+    const torontoToday = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     // REQ-611, REQ-708: search, and current staff only unless "previous hires" is ticked
     const tsp = (await searchParams) ?? {};
     const tq = (tsp.q ?? '').trim(); const tall = tsp.all === '1';
@@ -695,7 +705,7 @@ export default async function Section({ params, searchParams }: { params: Promis
                 testId={`team-set-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Saved: both are told."
                 fields={[{ name: 'manager_id', label: 'Manager', type: 'select', value: t?.manager_id ?? '', options: [['', 'No manager'], ...teams.managers.filter((m) => m.id !== String(r.id)).map((m) => [m.id, m.name] as [string, string])] }]} />}
             </span></span>; } },
-        { key: 'academy', label: 'Academy', render: (r) => { const a = academy?.get(String(r.id)); return a && a.sections ? <Link prefetch={false} className="link" href={`/admin/academy/staff/${String(r.id)}`} data-testid={`academy-${String(r.email)}`}>{a.done ? 'Passed' : `${a.passed} of ${a.sections}`}</Link> : ''; } },
+        { key: 'academy', label: 'Academy', render: (r) => <Suspense fallback={null}><AcademyCell read={academyRead} id={String(r.id)} email={String(r.email)} /></Suspense> },
         { key: 'act', label: 'Actions', render: (r) => r.id === user.id ? <span className="muted small">you</span> : <details className="adm-more" open={tq !== '' && staffRows.length === 1} data-testid={`staff-actions-${String(r.email)}`}><summary className="link small">Actions</summary><span className="adm-actions">
           {access[String(r.id)]?.locked_at && <Act action="staff_unlock" payload={{ user_id: r.id }} label="Unlock" variant="primary" testId={`unlock-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Unlocked: they can sign in again." />}
           {waitingFor.has(String(r.id)) && !waitingFor.get(String(r.id))!.self && (waitingFor.get(String(r.id))!.step === 'whatsapp'

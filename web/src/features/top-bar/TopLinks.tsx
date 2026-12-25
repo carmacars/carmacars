@@ -2,7 +2,7 @@
 import Link from '@/components/Link';
 import { usePathname } from 'next/navigation';
 import { MenuGroup } from '@/components/MenuGroup';
-import { topCurrent, type TopIcon, type TopLink } from './links';
+import { phoneKeep, topCurrent, type TopIcon, type TopLink } from './links';
 
 // REQ-143: the most used pages as their own buttons on the top bar, before Alerts and Account (the same .hd-act button:
 // icon above the word on a phone, a cell of the rail's grid on a desktop, admin-ui.css "the menu's top").
@@ -18,18 +18,15 @@ const ICON: Record<TopIcon, React.ReactNode> = {
   money: <><rect x="3" y="6" width="18" height="12.5" rx="2.2" /><path d="M3 10h18M6.5 15h4" /></>,
   owners: <><circle cx="9" cy="8.5" r="3.2" /><path d="M3 19.5a6 6 0 0 1 12 0M15.5 5.5a3.2 3.2 0 0 1 0 6.2M18 14.2a6 6 0 0 1 3 5.3" /></>,
   sales: <><path d="M4 19.5h16" /><path d="M7 16v-4.5M11 16V7.5M15 16v-6M19 16V5" /></>,
+  camera: <><path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.3" r="3.4" /></>,
   shifts: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
   pay: <><circle cx="12" cy="12" r="8.5" /><path d="M14.8 9.2c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2s1.2 1.7 2.8 2.1 2.8.9 2.8 2.1-1.2 2-2.8 2c-1.3 0-2.4-.5-2.9-1.5M12 6v1.8M12 16.2V18" /></>
 };
 
-/** REQ-984 (Dec 12, "There's just too many of them"): on a phone the bar keeps the first two links, Messages, Alerts and Menu;
- *  the other links and Create move into Menu (PhoneMore). */
-export const PHONE_KEEP = 2;
-
 /** The links and Create items a phone finds in Menu instead of the bar. REQ-143: a desktop keeps the same links in Menu (one row
  *  of at most six on the bar); its Create stays on the bar, so the Create group is for phones only (.hd-phone). */
 export function PhoneMore({ links, create = [] }: { links: TopLink[]; create?: { href: string; label: string }[] }) {
-  const rest = links.slice(PHONE_KEEP);
+  const rest = links.slice(phoneKeep(links));
   if (!rest.length && !create.length) return null;
   return (
     <div className="hd-narrow" data-testid="phone-more">
@@ -41,12 +38,12 @@ export function PhoneMore({ links, create = [] }: { links: TopLink[]; create?: {
 
 export function TopLinks({ links, counts = {} }: { links: TopLink[]; counts?: Record<string, number> }) {
   const path = usePathname() ?? '';
-  const here = topCurrent(links, path);
+  const here = topCurrent(links, path), keep = phoneKeep(links);
   return links.map((l, i) => {
     const n = l.count ? counts[l.count] ?? 0 : 0;
     const name = n > 0 ? `${l.label}, ${n}` : l.label;
     return (
-      <Link prefetch={false} key={l.href} href={l.href} className={`btn btn--quiet btn--sm hd-act hd-go${i >= PHONE_KEEP ? ' hd-wide' : ''}`} aria-label={name} title={name} aria-current={here === l ? 'page' : undefined} data-testid={`top-${l.icon}`}>
+      <Link prefetch={false} key={l.href} href={l.href} className={`btn btn--quiet btn--sm hd-act hd-go${i >= keep ? ' hd-wide' : ''}`} aria-label={name} title={name} aria-current={here === l ? 'page' : undefined} data-testid={`top-${l.icon}`}>
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICON[l.icon]}</svg>
         <span className="hd-lbl" aria-hidden="true">{l.label}</span>
         {n > 0 && <span className="al-bell__n" aria-hidden="true">{n > 99 ? '99+' : n}</span>}

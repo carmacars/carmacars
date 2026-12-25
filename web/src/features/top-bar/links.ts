@@ -2,7 +2,7 @@
 // Account. REQ-145: Insurance is one of them for Admin and for the staff functions that may open it
 // (server/portal-access.ts STAFF_ONLY.insurance: finance, cs). Pure: TopLinks and the unit tests read it.
 
-export type TopIcon = 'todo' | 'bookings' | 'insurance' | 'visitors' | 'requests' | 'jobs' | 'map' | 'checks' | 'money' | 'owners' | 'sales' | 'shifts' | 'pay';
+export type TopIcon = 'todo' | 'bookings' | 'insurance' | 'visitors' | 'requests' | 'jobs' | 'map' | 'checks' | 'money' | 'owners' | 'sales' | 'shifts' | 'pay' | 'camera';
 /** A top bar button. `count`: the key of the number shown on it (the frame's counts). */
 export interface TopLink { href: string; label: string; icon: TopIcon; count?: string }
 
@@ -27,8 +27,12 @@ export const STAFF_TOP: Record<'cs' | 'sales' | 'fleet' | 'finance' | 'field', T
   sales: [TODO, REQUESTS, VISITORS, { href: '/staff/my-sales', label: 'My sales', icon: 'sales' }],
   fleet: [TODO, { href: '/staff/fleet', label: 'Jobs', icon: 'jobs' }, { href: '/staff/fleet/map', label: 'Map', icon: 'map' }, { href: '/staff/checks', label: 'Checks', icon: 'checks' }],
   finance: [TODO, { href: '/staff/money', label: 'Money', icon: 'money' }, INSURANCE, { href: '/staff/owner-money?tab=invoices', label: 'Owners', icon: 'owners' }],
-  field: [{ href: '/staff/field', label: 'Today', icon: 'todo' }, { href: '/staff/field/shifts', label: 'Shifts', icon: 'shifts' }, { href: '/staff/field/pay', label: 'My pay', icon: 'pay' }]
+  field: [{ href: '/staff/field', label: 'Today', icon: 'todo' }, { href: '/staff/field/shifts', label: 'Shifts', icon: 'shifts' }, { href: '/staff/field/camera', label: 'Camera', icon: 'camera' }, { href: '/staff/field/pay', label: 'My pay', icon: 'pay' }]
 };
+
+/** REQ-984: on a phone the bar keeps the first two links, Messages, Alerts and Menu. Field work keeps three (REQ-1307): it has no
+ *  Call button, and Camera (REQ-953) and Shifts are both opened all day. */
+export const phoneKeep = (links: readonly TopLink[]): number => links[0]?.href === '/staff/field' ? 3 : 2;
 
 /** At most six buttons for a person who holds two or more staff functions (a desktop bar has room; a phone keeps the first two). */
 export const TOP_MAX_COMBINED = 6;
