@@ -10540,6 +10540,10 @@ export type Database = {
           created_at: string;
           updated_at: string;
           overdue_at: string | null;
+          deposited: boolean;
+          sender_check: string | null;
+          recorded_payment_ids: string[];
+          not_on: string[];
         };
         Insert: {
           id?: string;
@@ -10562,6 +10566,10 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           overdue_at?: string | null;
+          deposited?: boolean;
+          sender_check?: string | null;
+          recorded_payment_ids?: string[];
+          not_on?: string[];
         };
         Update: {
           id?: string;
@@ -10584,6 +10592,10 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           overdue_at?: string | null;
+          deposited?: boolean;
+          sender_check?: string | null;
+          recorded_payment_ids?: string[];
+          not_on?: string[];
         };
         Relationships: [];
       };
@@ -44471,6 +44483,7 @@ export type Database = {
       server_twilio_recording: { Args: { p: Json }; Returns: Json };
       server_twilio_transcribe_due: { Args: { p_limit: number }; Returns: Json };
       server_twilio_transcript: { Args: { p: Json }; Returns: Json };
+      server_two_step_allowed: { Args: { p_user: string }; Returns: boolean };
       server_unsubscribe: { Args: { p_token: string }; Returns: boolean };
       server_unsubscribe_info: { Args: { p_token: string }; Returns: Json };
       server_usage_call: { Args: { p: Json }; Returns: Json };

@@ -13,8 +13,8 @@ import { LAST_PORTAL_COOKIE } from '@/features/access/roles';
 import { afterSignIn, clearSessionCookies, rememberSignIn } from '@/server/after-sign-in';
 import { passwordLinkTarget, rememberEmail, siteBase } from '@/server/auth-links';
 import { captureDone, claimPendingAccount, passwordLinkForCaptured } from '@/server/capture';
-import { SIGN_IN_IP_PAUSED, SIGN_IN_PAUSED, signInPaused } from '@/features/auth/sign-in-pause';
-import { signInIpPaused } from '@/server/sign-in-ip';
+import { SIGN_IN_IP_PAUSED, SIGN_IN_PAUSED, signInPaused, TWO_STEP_PAUSED } from '@/features/auth/sign-in-pause';
+import { signInIpPaused, twoStepPaused } from '@/server/sign-in-ip';
 
 // Sign-in is Supabase Auth (email and password, reset by email). A new account also gets its users
 // row and the renter role (public.register_account, 0027) with the same id as the sign-in account.
@@ -97,6 +97,7 @@ export async function verifyTwoStep(factorId: string | null, code: string, next:
   if (!/^\s*\d{3}\s?\d{3}\s*$/.test(code)) return { ok: false, code: 'invalid', message: 'Enter the 6-digit code from your authenticator app.' };
   const id = factorId ?? (await a.mfaFactors()).find((f) => f.verified)?.id;
   if (!id) return { ok: false, code: 'refused', message: 'Set up two-step sign-in first.' };
+  if (await twoStepPaused(user.id)) return { ok: false, code: 'rate_limited', message: TWO_STEP_PAUSED };
   const r = await a.mfaVerify(id, code);
   if (!r.ok) return { ok: false, code: 'refused', message: r.message };
   redirect(safeNext(next) ?? landingFor(await rolesOf(user.id), (await cookies()).get(LAST_PORTAL_COOKIE)?.value));

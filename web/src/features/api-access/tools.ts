@@ -685,6 +685,13 @@ export const INSURANCE_TOOLS: Tool[] = [
 ];
 TOOLS.push(...INSURANCE_TOOLS);
 
+/** REQ-1071: whether a call asks to confirm. The database reads confirm as text, so "true", "yes" and 1 confirm too: anything
+ *  but a plain no counts, or an agent held to previews could confirm. */
+export function asksConfirm(args: unknown): boolean {
+  const c = (args as { confirm?: unknown } | null | undefined)?.confirm;
+  return !(c === undefined || c === null || c === false || c === 'false');
+}
+
 export function normalizeToolArgs(args: unknown, tool?: string): unknown {
   if (!args || typeof args !== 'object' || Array.isArray(args)) return args;
   let a = args as Record<string, unknown>;
@@ -740,9 +747,10 @@ export const RENTER_TOOLS: Tool[] = [
 TOOLS.push(...RENTER_TOOLS);
 
 // r50 hotfix2 (5350, REQ-038, REQ-127, REQ-037): e-Transfers received (bank emails, Interac texts to the Quo line) and the
-// dispute pack. The database (app.api_call) runs each; writes are previewed, then confirmed. Nothing records money.
+// dispute pack. The database (app.api_call) runs each; writes are previewed, then confirmed. Nothing here records money: an
+// e-Transfer whose booking is certain is recorded by the site itself (7548, REQ-1354).
 export const MONEY_5350_TOOLS: Tool[] = [
-  read('etransfer_receipts', 'e-Transfers received', 'Every e-Transfer the bank email or an Interac text to the Quo line showed (newest first, 100 at most): receipt_number (ER-...), source, sender_name, amount_cents, memo (the e-Transfer message), bank_reference, verified (Google checked the sender), status (matched: a Check e-Transfer waits for Finance; recorded; unmatched: needs etransfer_receipt_match; ignored), booking_number, report_number and match_how. Optional status. Finance or an Admin. Read only.',
+  read('etransfer_receipts', 'e-Transfers received', 'Every e-Transfer the bank email or an Interac text to the Quo line showed (newest first, 100 at most): receipt_number (ER-...), source, sender_name, amount_cents, memo (the e-Transfer message), bank_reference, verified (the email is proven to be from Interac), status (recorded: on its booking, by the site itself when the booking is certain; matched: a Check e-Transfer waits for Finance; unmatched: the site looks again every minute, and after 10 minutes a To do asks for etransfer_receipt_match; ignored), booking_number, report_number and match_how. Optional status. Finance or an Admin. Read only.',
     { status: { type: 'string', enum: ['matched', 'unmatched', 'recorded', 'ignored'] } }),
   write('etransfer_receipt_match', 'Match an e-Transfer received', 'An e-Transfer received with no booking found (etransfer_receipts status unmatched): decision match with booking (it becomes a Check e-Transfer for etransfer_check; covers rental, deposit or both, worked out from what is owed when left out) or decision ignore with reason (not a booking payment). A notice already set aside (status ignored): ignore again corrects its reason, match ties it to a booking, reopen with reason puts it back on the list with a Match To do. Records no payment. Finance or an Admin.',
     ['receipt', 'decision'], { receipt: str('The receipt number (ER-...) or id'), decision: { type: 'string', enum: ['match', 'ignore', 'reopen'] }, ...booking,
@@ -823,13 +831,20 @@ TOOLS.push(...TICKET_TOOLS);
 // REQ-1217 (7293): answer a customer, owner or lead in Messages from the connector, the way they last wrote (the role agents'
 // reply path; the server runner has no browser). message_thread reads one conversation; reply_message answers it, previewed then confirmed.
 export const MESSAGE_TOOLS: Tool[] = [
-  read('message_thread', 'Read a conversation', 'One conversation of Messages, oldest first: a renter (r:<id>), an owner (o:<id>), a lead (l:<id>), an unknown number (p:<id>), a live chat (c:<id>, or its number LC-...) or the WhatsApp, Instagram or Messenger message behind an Answer To do (s:<To do id>); a booking number (CC-...) opens its renter. Every email, portal message, WhatsApp, text, call and chat message with who sent it, plus the context (bookings, status) and reply_by, the way an answer goes.',
-    { convo: str('The conversation key (r:..., o:..., l:..., p:..., c:..., s:...), a chat number (LC-...) or a booking (CC-...)') }, ['convo']),
-  write('reply_message', 'Answer a conversation', 'Answer one conversation of Messages as your own reply. by auto (default) answers the way the person last wrote: a live chat in the chat (and by text, or by email with the chat, when the visitor has left the site), a text or a call by text, an email or portal message in their portal (a renter also gets it by email), a lead with no phone by email, a WhatsApp, Instagram or Messenger message (s:<To do id>) on that channel within 24 hours of their last message (it closes the To do). by chat, sms, portal or email (a lead) chooses. No phone number or email address in the body (REQ-613); at most 1,600 characters. Read the conversation first (message_thread).',
+  read('message_thread', 'Read a conversation', 'One conversation of Messages, oldest first: a renter (r:<id>), an owner (o:<id>), a lead (l:<id>), an unknown number (p:<id>), a live chat (c:<id>, or its number LC-...) the WhatsApp, Instagram or Messenger message behind an Answer To do (s:<To do id>), or an email from someone who is no renter, owner or lead (e:<inbound email id>, from list_unmatched_comms); a booking number (CC-...) opens its renter. Every email, portal message, WhatsApp, text, call and chat message with who sent it, plus the context (bookings, status) and reply_by, the way an answer goes. A lead\'s conversation holds every lead, email, text and call of the same email or phone with our answers; same_person names their renter conversation.',
+    { convo: str('The conversation key (r:..., o:..., l:..., p:..., c:..., s:..., e:...), a chat number (LC-...) or a booking (CC-...)') }, ['convo']),
+  write('reply_message', 'Answer a conversation', 'Answer one conversation of Messages as your own reply. by auto (default) answers the way the person last wrote: a live chat in the chat (and by text, or by email with the chat, when the visitor has left the site), a text or a call by text, an email or portal message in their portal (a renter also gets it by email), a lead with no phone or whose last message was an email by email, an email from an unknown sender (e:<inbound email id>) by email, a WhatsApp, Instagram or Messenger message (s:<To do id>) on that channel within 24 hours of their last message (it closes the To do). by chat, sms, portal or email (a lead) chooses. No phone number or email address in the body (REQ-613); at most 1,600 characters. Read the conversation first (message_thread).',
     ['convo', 'body'], { convo: str('The conversation key, a chat number (LC-...) or a booking (CC-...)'), body: str('The answer, at most 1,600 characters'),
       by: { type: 'string', enum: ['auto', 'chat', 'sms', 'portal', 'email'], description: 'auto by default' }, subject: str('portal only: the subject line'), booking: str('Optional: the booking it is about (CC-...)') })
 ];
 TOOLS.push(...MESSAGE_TOOLS);
+
+// REQ-1330 (7562): the field agent (and any Admin) schedules the detail of a returned car; assign_field_job then gives it to a person on shift
+export const FIELD_TOOLS: Tool[] = [
+  write('schedule_detail', 'Schedule a detail', 'Make the detail job of a car, with nobody on it yet: give it to a person on shift with assign_field_job. Give the booking the car came back from (its To do closes) or the car. Refused when the car already has an open detail job, when it is with a renter at that time, and for a time that has passed or is over 14 days ahead.',
+    ['scheduled_at'], { booking: str('The booking the car came back from (CC-...)'), vehicle_id: id('The car, when there is no booking'), scheduled_at: when('When the detail starts'), instructions: str('What to look after, if anything') })
+];
+TOOLS.push(...FIELD_TOOLS);
 
 // REQ-1284 (7411): the owner's one-time exception to "money out is only prepared": the held November 2026 run, once
 export const PAYOUT_RELEASE_TOOLS: Tool[] = [

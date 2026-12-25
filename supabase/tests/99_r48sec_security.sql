@@ -52,3 +52,13 @@ select test.eq('with no address, every such try shares one count: the limit is n
 select test.eq('no browser role calls it', has_function_privilege('anon', 'public.server_sign_in_ip_allowed(text)', 'execute')
   or has_function_privilege('authenticated', 'public.server_sign_in_ip_allowed(text)', 'execute'), false);
 delete from app.rate_limit_hits where key like 'sign_in:ip:%';
+
+-- ---------------------------------------------------------------- the authenticator app's code (REQ-1359, 7595)
+select test.eq('10 two-step codes in 15 minutes for one person, then no more (another person goes on)',
+  (select count(*) filter (where public.server_two_step_allowed('48000000-0000-4000-8000-000000000001')) from generate_series(1, 11))
+    || '/' || public.server_two_step_allowed('48000000-0000-4000-8000-000000000002'), '10/true');
+select test.eq('no browser role calls it (two-step)', has_function_privilege('anon', 'public.server_two_step_allowed(uuid)', 'execute')
+  or has_function_privilege('authenticated', 'public.server_two_step_allowed(uuid)', 'execute'), false);
+delete from app.rate_limit_hits where key like 'two_step:%';
+select test.eq('a statement file cell never starts a formula; a negative amount stays a number',
+  app.csv_field('=1+1') || '|' || app.csv_field('-cmd') || '|' || app.csv_field('-5.00') || '|' || app.csv_field('a, b') || '|' || app.csv_field(null), '''=1+1|''-cmd|-5.00|"a, b"|');
