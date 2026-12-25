@@ -38,6 +38,19 @@ test('spend guard: past the stop line background work skips the API, a person\'s
   assert.equal(served.at(-1)!.usd, 0.001);
 });
 
+test('REQ-1377: background photo reads stop at their part of the free day; a licence and any text call still go', async () => {
+  const { served, d } = deps();
+  const asked: string[] = [];
+  const v: VisionModel = { name: 'api', read: async (r) => { asked.push(r.purpose); return { ok: true, data: {}, model: 'm', usage: { inputTokens: 1, outputTokens: 1, neurons: 0 }, tried: [] }; } };
+  const used = { ...d, shareUsed: async () => true };
+  const ask = (purpose: 'handover_sort' | 'licence_read') => chainVision({ api: v }, used).read({ purpose, imageDataUrl: 'x', system: 's', prompt: 'p', schema: {}, maxOutputTokens: 10 }, []);
+  const bg = await ask('handover_sort');
+  assert.ok(!bg.ok && bg.reason === 'quota');
+  assert.equal(served.at(-1)!.reason, 'day_share');
+  assert.ok((await ask('licence_read')).ok);
+  assert.deepEqual(asked, ['licence_read']);
+});
+
 test('no API key: unavailable, recorded as none, never another provider', async () => {
   const { served, d } = deps();
   const r = await chainText({}, d).generate(chatReq);

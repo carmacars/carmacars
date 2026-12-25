@@ -57,7 +57,7 @@ export async function readLicence(who: Who, side: string, bytes: Uint8Array, aga
       ms = Date.now() - t0; model = r.model ?? r.tried[r.tried.length - 1] ?? gate.model; neurons = r.usage?.neurons ?? 0;
       if (!r.ok) {
         // the model did not answer: no read recorded beyond the call, and the renter is not asked to take it again
-        await noRead(/refused the key/.test(r.message) ? 'unavailable' : r.reason, { model, neurons, duration_ms: ms });
+        await noRead(/allowance of today is used up/.test(r.message) ? 'allowance' : /refused the key/.test(r.message) ? 'unavailable' : r.reason, { model, neurons, duration_ms: ms });
         return NONE;
       }
       const m = fieldsFromModel(r.data);

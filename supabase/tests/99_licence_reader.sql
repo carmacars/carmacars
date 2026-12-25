@@ -293,6 +293,16 @@ update licence_read_tries set tries = 3 where upload_id = test.id('up:LID7f2');
 update bookings set pickup_at = now() + interval '2 hours', return_at = now() + interval '2 hours' + (return_at - pickup_at) where id = test.id('booking:LID7');
 select test.lic_no_read('LID7', 'licence_front', 'unavailable');
 select test.eq('REQ-1377: 7734: close to the pickup a person takes over', (select tries from licence_read_tries where upload_id = test.id('up:LID7f2')), 3);
+-- 7736 (REQ-1377): the day's AI amount is used up: one To do on the website list, closed by the next read
+select test.lic_no_read('LID7', 'licence_front', 'allowance'), test.lic_no_read('LID7', 'licence_front', 'allowance');
+select test.eq('REQ-1377: 7736: licences that wait for the day''s AI amount are shown once', (select count(*) || '/' || min(queue) from tasks where dedupe_key = 'licences_wait_for_ai' and status = 'open'), '1/tech');
+select app.licence_read_record(jsonb_build_object('booking_id', test.id('booking:LID7'), 'driver_id', test.id('driver:LID7'), 'side', 'licence_front', 'source', 'vision', 'quality', 'unreadable', 'model', 'm'));
+select test.eq('REQ-1377: 7736: and closed when a licence is read again', (select count(*)::integer from tasks where dedupe_key = 'licences_wait_for_ai' and status = 'open'), 0);
+delete from app.ai_served where at >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC';
+insert into app.ai_served (purpose, provider, ok, ms, usd) values ('handover_sort', 'workers_ai', true, 1, 0.043);
+select test.eq('REQ-1377: 7736: background reads keep going below their part of the day', app.ai_spend() ->> 'day_share_used', 'false');
+insert into app.ai_served (purpose, provider, ok, ms, usd) values ('licence_read', 'workers_ai', true, 1, 0.002);
+select test.eq('REQ-1377: 7736: and stop at it', app.ai_spend() ->> 'day_share_used', 'true');
 -- 7734 (REQ-1377): a back read without its barcode is handed out once more, for the barcode only, and holds nothing up
 insert into licence_read_tries (upload_id, tries, tried_at, again) values (test.id('up:LID13b'), 0, now() - interval '11 minutes', true);
 select test.eq('REQ-1377: 7734: the barcode is tried once more, once', (select d ->> 'again' from jsonb_array_elements(public.server_licence_read_due(10)) d where d ->> 'upload' = test.id('up:LID13b')::text)

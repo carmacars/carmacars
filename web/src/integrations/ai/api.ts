@@ -106,6 +106,10 @@ async function apiNow(conf: ApiConf, model: string, c: ChatIn, timeoutMs: number
 const freeStandIn = (conf: ApiConf, model: string, err: string): string | null =>
   conf.provider === 'workers_ai' && model === conf.textModel && model !== conf.visionModel && /not available on the Workers Free plan/i.test(err) ? conf.visionModel : null;
 
+/** Whether the account is on the paid plan, as the text model's answers show it: null until it was asked. In process. */
+let paid: boolean | null = null;
+export const onPaidPlan = (): boolean => paid === true;
+
 type Busy = { ok: false; reason: 'unavailable'; message: string; busy: true };
 
 async function apiOnce(conf: ApiConf, model: string, c: ChatIn, timeoutMs: number, f: Fetch, signal?: AbortSignal): Promise<ChatOut | Busy> {
@@ -139,6 +143,10 @@ async function apiOnce(conf: ApiConf, model: string, c: ChatIn, timeoutMs: numbe
       // the free allowance is used up until midnight UTC: asking again in 5 seconds only keeps the person waiting
       if (r.status === 429 && /daily free allocation/i.test(err)) return { ok: false, reason: 'unavailable', message: `${name}: the free allowance of today is used up` };
       if (r.status === 429 || r.status === 503 || r.status === 529) return { ok: false, reason: 'unavailable', busy: true, message: `${name} answered ${r.status}${err ? `: ${err.slice(0, 160)}` : ''}` };
+      if (conf.provider === 'workers_ai' && model === conf.textModel) {
+        if (r.ok) paid = true;
+        else if (r.status === 403 && /Workers Free plan/i.test(err)) paid = false;
+      }
       const standIn = r.status === 403 && !c.noStandIn && c.priority !== 'background' ? freeStandIn(conf, model, err) : null;
       if (standIn) return { standIn };
       // a refused key is not an outage to wait out: invalid_output passes the call on without opening the lane's breaker

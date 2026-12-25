@@ -1648,6 +1648,7 @@
      "Cars: a car saved with its model as the make is corrected by itself, so the Make filter lists real makes only.",
      "An override to approve leaves your To do by itself when the pickup or return was recorded another way.",
      "The website approves clear Ontario licences, also from an ordinary phone photo. Field staff only compare the face.",
+     "When licences wait because the day's AI amount ran out, Staff tasks, Website (Claude) says so and when they are read.",
      "A prepared deposit release or payout leaves your To do by itself once the money has moved.",
      "To do shows only what needs an Admin. Website faults are under Staff tasks, Website (Claude).",
      "Ask Claude to email a staff member through the CarmaCars connector. You see the address and the words first, then you confirm.",
