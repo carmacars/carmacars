@@ -4,7 +4,7 @@
 -- the seo-snapshots job ran again. On Dec 25 at 14:49 UTC, with photos coming in and the pages rendering fresh after a website
 -- deploy, those builds took 2 to 5 seconds each and two pages reached the 5 second limit.
 -- Now the kept list is used as it is, without the cars that are no longer listed. The job still renews it every 10 minutes.
--- A term without a kept list (new, before the first job run) is still built live.
+-- A term without a kept list (new, before the first job run), or one that is switched off (the job skips it), is built live.
 
 create or replace function app.seo_kept_cars(p_snap jsonb) returns jsonb
 language sql stable set search_path = public, app, pg_temp as $$
@@ -31,7 +31,7 @@ end $$;
 select pg_temp.patch_fn('app.public_place_hub_pre2402(text,text,text)'::regprocedure,
 $o$  if q_t.cars_snapshot is not null and q_t.snapshot_stamp = app.seo_fleet_stamp() then
     v_cars := q_t.cars_snapshot -> 'cars';$o$,
-$n$  if q_t.cars_snapshot is not null then
+$n$  if q_t.is_active and q_t.cars_snapshot is not null then
     v_cars := app.seo_kept_cars(q_t.cars_snapshot) -> 'cars';$n$);
 
 select pg_temp.patch_fn('app.public_seo_pages()'::regprocedure,

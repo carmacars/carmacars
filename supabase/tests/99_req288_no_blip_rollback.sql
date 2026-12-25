@@ -66,15 +66,17 @@ select test.eq('REQ-1059: each car''s listing row is built once',
 begin;
 select app.seo_snapshot_refresh() is not null as ps7743_refreshed \gset
 update place_terms set cars_snapshot = jsonb_set(cars_snapshot, '{cars,0,kept7743}', 'true') where slug = 'car-rental' and vertical = 'rental';
-update seo_pages set cars_snapshot = jsonb_set(cars_snapshot, '{cars,0,kept7743}', 'true') where slug = (select slug from seo_pages where is_active and jsonb_array_length(cars_snapshot -> 'cars') > 0 order by slug limit 1);
+update seo_pages set cars_snapshot = jsonb_set(jsonb_set(cars_snapshot, '{cars,0,kept7743}', 'true'), '{counts,kept7743}', 'true') where slug = (select slug from seo_pages where is_active and copy <> '{}'::jsonb and jsonb_array_length(cars_snapshot -> 'cars') > 0 order by slug limit 1);
 update vehicles set updated_at = now() + interval '1 minute' where id = (select id from vehicles order by id limit 1);
 select app.public_place_hub('rental', 'car-rental', 'gta') #> '{cars,0}' ->> 'kept7743' as ps7743_hub, app.public_place_hub('rental', 'car-rental', 'gta') #>> '{cars,0,slug}' as ps7743_slug,
-  (select count(*) from seo_pages p where app.seo_page_snapshot(p) #> '{cars,0}' ? 'kept7743') as ps7743_page \gset
+  (select count(*) from seo_pages p where app.seo_page_snapshot(p) #> '{cars,0}' ? 'kept7743') as ps7743_page,
+  (select count(*) from jsonb_array_elements(app.public_seo_pages()) e where e ? 'kept7743') as ps7743_list \gset
 update vehicle_listings set status = 'paused' where slug = :'ps7743_slug';
 select (app.public_place_hub('rental', 'car-rental', 'gta') -> 'cars') @> jsonb_build_array(jsonb_build_object('slug', :'ps7743_slug')) as ps7743_gone \gset
 rollback;
 select test.eq('REQ-1059: a place page reads the kept car list after a car changed', :'ps7743_hub', 'true');
 select test.eq('REQ-1059: a landing page reads the kept car list after a car changed', :ps7743_page, 1);
+select test.eq('REQ-1059: the list of landing pages reads the kept counts after a car changed', :ps7743_list, 1);
 select test.eq('REQ-1059: a car that is no longer listed leaves the kept list at once', :'ps7743_gone', 'f');
 -- REQ-1059: partner website cars that match two cars on file are one Admin To do, updated each run, closed when none is left
 select public.server_partner_site_ambiguous('00000000-0000-4000-8000-000000001059', '["BMW M4", "Audi Q7"]'::jsonb);
