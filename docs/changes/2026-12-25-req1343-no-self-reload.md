@@ -32,13 +32,14 @@ slow the server could send its last good copy, made by the build before, so the 
 ## Guides
 No guide change: no button or path named in a guide changed.
 
-The delivery drawing has a dark door and dim windows. No picture or tile starts invisible while you scroll (`fx-wipe` is gone, `sk-rise` and `vz-rise` only move). The deposit and delivery fee lists on /requirements and /delivery show one line for each amount and open the models on a tap (`components/CarsByAmount.tsx`). On /how-it-works, who does the step stands above its title.
+The delivery drawing has a dark door and dim windows. No picture or tile starts invisible while you scroll (`fx-wipe` is gone, `sk-rise` and `vz-rise` only move). The deposit and delivery fee lists on /requirements and /delivery show one line for each amount and open the models on a tap (`components/CarsByAmount.tsx`). On /how-it-works, who does the step stands above its title. The line under a car's calendar follows dates chosen with the nearest free dates button (`Calendar.tsx`).
 
 ## For renters
 - The Cookies button no longer sits on a title or a field name.
 - Deposits and delivery fees are one short list: tap an amount to see its cars.
 - The site opens in older Android browsers again.
 - On an older iPhone, the dates you pick stay with you to the next page.
+- When you take the nearest free dates, the calendar names those dates.
 - The site no longer refreshes itself while you are looking at it.
 - The cars on the home, fleet and delivery pages change without a flash and never cover the words.
 
