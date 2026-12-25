@@ -8,6 +8,8 @@ import { issueInvoice, saveDraft, type LineInput } from '@/server/actions/owner-
 import { dollars, hstOf, toCents } from './shared';
 import { DateInput } from '@/components/DateInput';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { INVOICE_VOICE, VoiceFillAs } from '@/features/dictation/VoiceFill';
+import { putLines } from '@/features/dictation/extract-forms';
 
 // A draft owner invoice, line by line (migration 0067): description, quantity, unit amount to the cent, HST on or off
 // per line, a note per line; the title, due date and notes of the invoice. Saved as a draft, or saved and issued.
@@ -60,6 +62,10 @@ export function OwnerBillingInvoiceEditor({ draft, cars, applicationId, hstBps, 
   const err = (k: string) => a.err(k);
   return (
     <form className="stack ob-editor" noValidate aria-label={draft ? 'Edit the draft invoice' : 'New invoice'} data-testid="invoice-editor" onSubmit={(e) => { e.preventDefault(); save(false); }}>
+      <VoiceFillAs testId="invoice-voice" as={INVOICE_VOICE} onApply={(v) => {
+        if (v.due_on) setDue(v.due_on);
+        setRows((rs) => putLines(rs, v.lines, (l) => ({ ...l, hst: true, note: '' })));
+      }} />
       {!draft && (
         <div className="field-row">
           <div className={`field${err('vehicle_id') ? ' has-error' : ''}`}><CarPicker id={`${uid}-car`} testId="invoice-car" value={vehicle} onChange={setVehicle} describedBy={`${uid}-car-err`} cars={cars.map((c) => ({ id: c.id, label: c.name }))} />

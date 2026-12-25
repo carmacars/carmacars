@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { draftReply, summarizeCall } from './rules.ts';
-import { dress, planReply, topicOf, type MissedCall } from './missed-reply.ts';
+import { dress, planReply, topicOf, withAnswer, type MissedCall } from './missed-reply.ts';
 
 // REQ-835: staff-facing call summaries and reply drafts come from plain rules, never invent a price or promise.
 test('a call summary names the topic and what we promised', () => {
@@ -65,4 +65,33 @@ test('REQ-1358: who needs a person now is never hidden by another word, and noth
   for (const [v, t] of topics) assert.equal(topicOf(v), t, v);
   assert.equal(planReply(missed('Please do not text me, call me')).answer, null);
   assert.deepEqual([planReply(missed(null, { calls: 3 })).urgent, planReply(missed(null, { calls: 2 })).urgent], [true, false]);
+});
+test('REQ-1357: what callers really say on the voicemail: a call asked for is promised, urgent is urgent, dates are not asked twice', () => {
+  const urgent = planReply(missed('Hello, please do call me back whenever you get my message. It is very urgent and necessary.'));
+  assert.deepEqual([urgent.topic, urgent.person, urgent.urgent, urgent.ask], ['other', true, true, false]);
+  const back = planReply(missed('Hi there. I want to rent a car. Can you please call me back whenever you guys are free?'));
+  assert.ok(back.callBack && back.person && !back.urgent && back.ask && /will call you back/.test(back.answer!));
+  const dates = planReply(missed("I'm looking to rent a vehicle for four days, the twenty fourth through to the twenty seventh"));
+  assert.ok(!dates.person && !/your dates and/.test(dates.answer!), 'they gave their dates');
+  assert.match(planReply(missed("Hi. How are you? I'm looking for a car to drive in.")).answer!, /your dates and the kind of car/);
+  const own = planReply(missed('I want to list my car with you, please call me back')); assert.ok(own.topic === 'owner' && own.person && /will call you back/.test(own.answer!));
+  assert.match(planReply(missed('I need a car, it is urgent')).answer!, /will call you back/);
+  assert.equal(planReply(missed('Not call me, ok?')).answer, null);
+  assert.equal(planReply(missed('Please do not call me anymore')).answer, null);
+  for (const v of ["You don't call me back and I need to rent a car", 'Do not call me, text me about renting a car', 'You did not call me back']) assert.ok(planReply(missed(v)).answer, v);
+  assert.equal(planReply(missed('It is not urgent, call me when you can')).urgent, false);
+});
+test('REQ-1357, REQ-1358: no call promised to who wants none, a person stays on who needs one, a silent pick-up is read like a voicemail', () => {
+  const calm = ["No rush, it's not an emergency, I just want to ask about prices", "There's no emergency, just checking availability", 'A question about the emergency brake on a car I want to rent',
+    'No need to call me back, I booked online', 'I will call back later about renting a car', 'Do not call me, text me about renting a car', 'Please don\u2019t call me, text me your prices'];
+  for (const v of calm) { const p = planReply(missed(v)); assert.ok(!p.urgent && !p.callBack && p.answer && !/will call you/.test(p.answer), v); }
+  for (const v of ["If I don't call by five I still want to rent the car", "I can't stop calling, is nobody there? I need my car keys"]) assert.ok(planReply(missed(v)).answer, v);
+  for (const v of ['Please don\u2019t call me', 'I told you do not call me', "Don't call or text me", 'Do not call me or text me again']) assert.equal(planReply(missed(v)).answer, null, v);
+  assert.ok(planReply(missed("No, it's an emergency")).urgent);
+  const third = missed('how much is an SUV for a week', { calls: 3 }), kept = withAnswer(third, planReply(third), 'It depends on the dates.');
+  assert.ok(kept.person && kept.urgent && /3 times/.test(kept.why!), 'an answer never takes the person off');
+  const heard = (h: string) => planReply(missed(null, { heard: h }));
+  for (const h of ['This is Jane from Example Insurance claims', 'Your Google business listing, press one', 'Do not call me']) assert.equal(heard(h).answer, null, h);
+  assert.match(heard('Hello? Hello?').answer!, /Sorry we missed your call\. How can we help/);
+  const h = heard('Hi, can you call me back'); assert.ok(h.person && /They said: "Hi, can you/.test(h.why!) && /missed your call/.test(h.answer!));
 });
