@@ -56,6 +56,8 @@ export interface Step {
   action: 'reply' | 'search_cars' | 'quote' | 'start_request' | 'handoff';
   reply?: string; car?: string; pickup_date?: string; return_date?: string; pickup_time?: string; return_time?: string;
   seats?: number; class?: string; name?: string; email?: string; phone?: string; note?: string; reason?: string; retry?: boolean;
+  /** REQ-1316: the same answer would be said twice: the visitor reads an apology with the hand-over. */
+  repeat?: boolean;
   /** Search every free car, with no seats or class filter (nothing matched, or a model we do not have). */
   wide?: boolean;
 }
@@ -305,7 +307,7 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
       const a = await aiAnswer(deps, input);
       if (a) return { ok: true, neurons, model: 'ai-fallback', reply: withContactAsk(a, input), meta: { ...meta, faq: 'ai_fallback' } };
     }
-    if (s.action === 'handoff') return { ok: true, neurons, model, handoff: { reason: (s.reason || 'the assistant handed over').slice(0, 200), ...(s.retry ? { retry: true } : {}) }, meta };
+    if (s.action === 'handoff') return { ok: true, neurons, model, handoff: { reason: (s.reason || 'the assistant handed over').slice(0, 200), ...(s.repeat ? { escalation: 'repeat' as const } : {}), ...(s.retry ? { retry: true } : {}) }, meta };
     if (s.action === 'quote') {
       const car = carBy(f, s.car ?? input.car ?? undefined);
       const from = s.pickup_date ?? '', to = s.return_date ?? '';

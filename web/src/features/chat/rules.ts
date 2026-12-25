@@ -339,7 +339,8 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
   if (ONLY_NO.test(text)) return { action: 'reply', reply: 'No problem. Ask me anything else, any time: a price on your dates, which cars are free, or how booking works.' };
 
   // book: every detail present starts the request, else ask for what is missing
-  if (wantsBook && !(slots.missing && !slots.car && carsAsked(f.fleet, text).missing)) {
+  // REQ-1316: "the Hyundai Elantra" when we have three of them: the three are shown to choose from, never "which car" (LC-1838)
+  if (wantsBook && !(slots.missing && !slots.car && carsAsked(f.fleet, text).missing) && !(slots.cars && !slots.car && (slots.range || namedNow.cars.length))) {
     const missing: string[] = [];
     if (!slots.car) missing.push('which car');
     if (!slots.range) missing.push(slots.pickup ? 'the return date' : slots.back ? 'the pickup date' : 'the pickup and return dates');
@@ -407,7 +408,7 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
     const none = !pool.length && wantsType(slots);
     const shown = (none ? nearest(f, slots, open.filter((c) => !c.sample)) : pool.sort((a, b) => a.daily_rate_cents - b.daily_rate_cents)).slice(0, 4);
     const sorry = !none ? '' : slots.missing ? `We do not have a ${slots.missing.name} right now. The nearest we have:` : `We have no ${askedWords(slots)} available right now. The closest we have:`;
-    if (shown.length) return { action: 'reply', reply: `${sorry || 'We have:'}${lines(shown.map((c, i) => (weekly && c.weekly_rate_cents ? carLine(c, i, shown).replace(`${money(c.daily_rate_cents)} a day`, `${money(c.weekly_rate_cents)} a week`) : carLine(c, i, shown))))}${DATES_ASK_LIST}` };
+    if (shown.length) return { action: 'reply', reply: `${sorry || 'We have:'}${lines(shown.map((c, i) => (weekly && c.weekly_rate_cents ? carLine(c, i, shown).replace(`${money(c.daily_rate_cents)} a day`, `${money(c.weekly_rate_cents)} a week`) : carLine(c, i, shown))))}${slots.pickup ? `Pickup on ${dayWords(slots.pickup, f.today)}. What day will you bring the car back?` : DATES_ASK_LIST}` };
   }
 
   // "I told you the dates", "I don't have the car yet": what we have so far, and the one thing still open
@@ -426,15 +427,19 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
   return { action: 'handoff', reason: 'no rule matched the question', retry: true, reply: 'A team member will help you with that.' };
 }
 
-/** REQ-1158: never say the same thing twice in a row. A reply that starts like the assistant's last one is replaced by a short
- *  way forward, so a visitor who asked something else is not given the same pitch again. */
+/** REQ-1158: never say the same thing twice in a row. A visitor who would read the assistant's last answer again gets an
+ *  apology and a person at once (REQ-1316, LC-1850). */
 const norm60 = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 60);
 export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step {
   const s = planStepRaw(f, input, st);
-  if (s.action !== 'reply' || !s.reply || st.quote || st.rows || st.quoteFailed) return s;
+  if (s.action !== 'reply' || !s.reply || st.quote || (st.quoteFailed && !st.rows)) return s; // a quote again can be the answer: it also has the kilometres
+  const tool = !!st.rows; // a price list starts like the last one on the same dates: only the very same one counts
   const prev = lastAi(input.history)?.body;
-  if (prev && norm60(prev) === norm60(s.reply)) {
-    return { action: 'reply', reply: 'I may have missed what you asked. I can give you a price on your dates, say which cars are free, or explain how booking works. Or tap Talk to a person and a team member will help.' };
+  if (prev && (tool ? prev === s.reply : norm60(prev) === norm60(s.reply))) {
+    // a greeting or a thank-you said twice needs no person
+    const t = input.text.trim();
+    if (GREET.test(t) || THANKS.test(t) || ONLY_YES.test(t) || ONLY_NO.test(t)) return { action: 'reply', reply: 'I am here. Tell me your dates and the car or number of seats you need and I will price it. Or tap Talk to a person and a team member will help.' };
+    return { action: 'handoff', reason: 'the assistant had only the same answer again', retry: true, repeat: true };
   }
   return s;
 }

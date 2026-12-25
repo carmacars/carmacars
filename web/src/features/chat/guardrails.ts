@@ -3,7 +3,7 @@
 // (guardrails.test.ts). The principle: the assistant may only repeat amounts the database gave it in this
 // conversation (a quote, a search, the rates and fees of the fleet); anything else is refused and replaced.
 
-export type Escalation = 'person' | 'callback' | 'complaint' | 'damage' | 'payment' | 'legal' | 'insurance' | 'pickup' | 'own';
+export type Escalation = 'person' | 'callback' | 'complaint' | 'damage' | 'payment' | 'legal' | 'insurance' | 'pickup' | 'own' | 'repeat';
 
 const ESCALATE: Array<[Escalation, RegExp]> = [
   ['damage', /\b(accident|crash(ed)?|collision|damaged?|dent(ed)?|scratch(ed)?|broke down|breakdown|towed|tow truck|need(s)? a tow|stolen|theft|police|injur(y|ed)|hit (a|another|my))\b/i],
@@ -38,7 +38,7 @@ export const isOwnBooking = (text: string) => OWN_BOOKING.test(text.replace(NEW_
 export const ESCALATION_WORDS: Record<Escalation, string> = {
   person: 'asked for a person', callback: 'asked for a callback', damage: 'damage, an accident or a breakdown', payment: 'a payment, charge or refund',
   complaint: 'a complaint', insurance: 'a question about insurance or protection', legal: 'a legal question',
-  pickup: 'at the pickup now, with no car or nobody there', own: 'their own request or booking'
+  pickup: 'at the pickup now, with no car or nobody there', own: 'their own request or booking', repeat: 'the assistant had only the same answer again'
 };
 
 /** REQ-1145: what the visitor reads at once when the message goes to a person for one of these reasons (it replaces "A person
@@ -48,6 +48,7 @@ export const ESCALATION_HOLD: Partial<Record<Escalation, string>> = {
   insurance: 'You do not need your own plan to send a booking request. You can add the Protection Plan, and its price shows in your offer before you pay anything. A team member will reply here shortly with the details for your dates.',
   pickup: 'Sorry you are waiting. This is with our team as urgent. Stay in this chat and a team member will reply here.',
   own: 'This is about your own request or booking, so a team member will look it up and reply here. You can also see its status in your account.',
+  repeat: 'Sorry, I did not get that right. A team member will read this chat and reply here. Leave your phone number or email so we can also reach you if you close it.',
   damage: 'If anyone is hurt, call 911 first. A team member will reply here shortly.',
   payment: 'We will check the payment on our side. A team member will reply here shortly.'
 };

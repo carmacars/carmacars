@@ -14430,6 +14430,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: code answers first, then the small free model, then a person. The chat never lists fewer seats than asked, says when we lack a model, and a request for a call is an urgent Sales To do at once (3 a day for one number, 10 an hour for one address).
 - Proof: built and tested on Dec 24, waiting for its release and a live check: supabase/migrations/7605_req1316_chat_callback.sql; web/src/features/chat/
 - Test: web/src/features/chat/rules.test.ts (REQ-1316); supabase/tests/99_phone_gate.sql (7605)
+- Added Dec 25 (chats LC-1838 and LC-1850, reported by the customer service agent): a model we have several of is shown to choose from instead of "which car"; an answer that would be said twice becomes an apology and a hand-over to a person.
 - Done when: "call me" in the live chat raises the To do, and 7 seats lists only cars with 7 or more.
 - Live check: sql select not has_function_privilege('anon', 'public.server_chat_callback(text, boolean, text)', 'execute')
 

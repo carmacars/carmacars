@@ -3,6 +3,7 @@ import { escalationFor, isOwnBooking } from './guardrails.ts';
 import assert from 'node:assert/strict';
 import { aiAnswer, knownAnswer, runAgent, type AgentDeps, type ChatFacts, type Turn } from './agent.ts';
 import { policyReply } from './policy.ts';
+import { handoffFor } from './reply-path.ts';
 import { datesIn, nameIn, planStep, rangeIn, readAsk, seatsIn, slotsOf } from './rules.ts';
 
 // REQ-835: the live chat runs on plain code, no model. Price, dates, booking request and hand-over are the critical flow.
@@ -238,7 +239,7 @@ describe('REQ-1158: answer the question asked, never repeat the pitch', () => {
     const h: Turn[] = [{ sender: 'ai', body: 'Hello! I can give you a price, check which cars are free on your dates, or start a booking request. Which car and dates?' }];
     const s = planStep(FACTS, { history: h, text: 'hi' });
     assert.equal(s.action, 'reply');
-    assert.match(s.reply ?? '', /may have missed/);
+    assert.match(s.reply ?? '', /I am here/);
   });
 });
 
@@ -368,6 +369,19 @@ describe('REQ-1316: dates, seats, names, yes and thanks, kilometres, returns', (
   it('keeps a name given on its own line for the booking request', async () => {
     assert.match((await talk('Kia Forte dec 27 to dec 30', 'yes', 'sam lee', 'sam.lee@example.test 647-555-0199')).last, /LC-1|not a booking/);
     assert.match((await talk('Camaro dec 27 to dec 30', 'ok book it')).last, /still need which car/);
+  });
+  it('a model we have several of is shown to choose from, never "which car", and the same answer twice goes to a person with an apology (LC-1838, LC-1850)', async () => {
+    const two = { ...F16, fleet: [...F16.fleet, car('kia-forte-2', '2023 Kia Forte GT', 5, 6500, 'economy')] as ChatFacts['fleet'] };
+    const dates = 'pick up dec 27 to dec 30';
+    const first = planStep(two, { history: [], text: 'A Kia Forte was free for dec 27, I would like to book it' });
+    assert.match(first.reply!, /Pickup on Dec 27.*Kia Forte.*bring the car back/);
+    const list = planStep(two, { history: [{ sender: 'visitor', body: dates }], text: 'Kia Forte, I want to book' });
+    assert.equal(list.action, 'search_cars');
+    const said = planStep(F16, { history: [], text: 'do you have a minivan' }).reply!;
+    const again = await runAgent({ ...deps(), facts: F16, plan: planStep }, { history: [{ sender: 'ai', body: said }], text: 'do you have a minivan' });
+    assert.equal(again.handoff?.escalation, 'repeat');
+    const h = handoffFor(again);
+    assert.match(h.hold!, /^Sorry/); assert.equal(h.holdAlways, true); assert.equal(h.escalate, false);
   });
   it('answers kilometres from the car, and a return from the site rules', async () => {
     assert.match((await talk('how many km do i get with the escalade')).last, /150/);
