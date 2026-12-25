@@ -1,0 +1,52 @@
+Fri Dec 25 11:42:52 UTC 2026
+11:42  up 17 mins, 1 user, load averages: 359.16 432.78 296.85
+Load Avg: 359.16, 432.78, 296.85 
+CPU usage: 33.59% user, 66.40% sys, 0.0% idle 
+SharedLibs: 259M resident, 74M data, 125M linkedit.
+MemRegions: 83976 total, 1097M resident, 312M private, 700M shared.
+PhysMem: 7028M used (2025M wired, 963M compressor), 129M unused.
+VM: 391T vsize, 57G framework vsize, 29341(0) swapins, 61900(0) swapouts.
+Networks: packets: 663149/897M in, 60032/12M out.
+Disks: 788576/64G read, 286039/8228M written.
+
+PID    COMMAND         %CPU MEM 
+1835   SimRenderServer 0.0  303M
+1839   SimMetalHost    0.0  135M
+1847   SpringBoard     0.0  96M 
+1089   Runner.Worker   0.0  95M 
+1078   Runner.Listener 0.0  76M 
+166    WindowServer    0.0  58M 
+1840   SimMetalHost    0.0  56M 
+406    Siri AI         0.0  53M 
+2078   amsengagementd  0.0  46M 
+16827  Preferences     0.0  45M 
+1868   backboardd      0.0  41M 
+10979  MobileCal       0.0  36M 
+545    sirittsd        0.0  31M 
+228    syspolicyd      0.0  31M 
+Fri Dec 25 11:44:09 UTC 2026
+11:44  up 18 mins, 1 user, load averages: 221.13 374.65 286.32
+Load Avg: 221.13, 374.65, 286.32 
+CPU usage: 41.69% user, 58.30% sys, 0.0% idle 
+SharedLibs: 267M resident, 79M data, 93M linkedit.
+MemRegions: 88037 total, 872M resident, 219M private, 733M shared.
+PhysMem: 7069M used (2077M wired, 1260M compressor), 88M unused.
+VM: 408T vsize, 57G framework vsize, 32119(0) swapins, 61900(0) swapouts.
+Networks: packets: 1159242/1579M in, 69711/13M out.
+Disks: 833428/66G read, 292677/8945M written.
+
+PID    COMMAND         %CPU MEM 
+1835   SimRenderServer 0.0  303M
+1839   SimMetalHost    0.0  135M
+1089   Runner.Worker   0.0  97M 
+1847   SpringBoard     0.0  97M 
+1078   Runner.Listener 0.0  79M 
+166    WindowServer    0.0  58M 
+1840   SimMetalHost    0.0  56M 
+406    Siri AI         0.0  53M 
+2078   amsengagementd  0.0  46M 
+16827  Preferences     0.0  45M 
+1868   backboardd      0.0  41M 
+10979  MobileCal       0.0  36M 
+545    sirittsd        0.0  31M 
+123    mds             0.0  31M 
