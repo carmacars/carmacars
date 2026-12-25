@@ -15790,3 +15790,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/field/Checklist.tsx AddPhotos, supabase/migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql
 - Test: web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql
 - Done when: field staff add all photos in one pick or in a row, they are sorted, and a person can compare both sides angle by angle.
+
+### REQ-1400 Design tips from the "UX rules behind fast apps" reel (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 20:18 UTC (Abbas), with only the link https://www.instagram.com/reel/DhUZ49IRRj7/ (nuhushaik)
+- Owner: link only; read as "apply the useful tips", as with earlier reels.
+- Rule: nine tips. Already in place: phone numbers formatted when the field is left (REQ-1003), work shown during a wait (REQ-1003), less used actions closed by default, skeletons, pressed and busy states. Added: a mistyped email says what is wrong under the field; the header search lists the last five pages picked (pages only, never records); a sent message shows at once, marked Sending, and comes back to the box if it fails. Not taken: a "Most popular" badge (no such claim without real figures, REQ-1093) and a preselected paid option. Almash: REQ-131, built in the kit.
+- Proof: web/src/portable/motion/interact.ts, web/src/features/search/SiteSearch.tsx, web/src/features/messenger/Messenger.tsx, apps/carmacars-native/src/ui/renter/messages.tsx
+- Test: web/src/features/home/hero-extras.test.ts
+- Done when: on the live site "name@gmailcom" says "Missing a dot after the @", the search shows Recent pages, and a message shows while it sends.
+- Live check: code web/src/portable/motion/feedback.ts has "Missing a dot after the @"

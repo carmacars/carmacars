@@ -12988,5 +12988,15 @@
   "done_when": "field staff add all photos in one pick or in a row, they are sorted, and a person can compare both sides angle by angle.",
   "reason": "web/src/features/field/Checklist.tsx AddPhotos, migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql",
   "test": "web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql"
+ },
+ {
+  "id": "REQ-1400",
+  "title": "Design tips from the \"UX rules behind fast apps\" reel (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 20:18 UTC (Abbas), with only the link https://www.instagram.com/reel/DhUZ49IRRj7/ (nuhushaik)",
+  "done_when": "on the live site \"name@gmailcom\" says \"Missing a dot after the @\", the search shows Recent pages, and a message shows while it sends.",
+  "reason": "web/src/portable/motion/interact.ts, web/src/features/search/SiteSearch.tsx, web/src/features/messenger/Messenger.tsx, apps/carmacars-native/src/ui/renter/messages.tsx",
+  "test": "web/src/features/home/hero-extras.test.ts"
  }
 ]

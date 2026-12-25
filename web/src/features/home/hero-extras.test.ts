@@ -59,3 +59,22 @@ test('REQ-1317: the chat button moves up to the first place with no control unde
   assert.equal(firstFree((up) => up < 2 * STEP), 2 * STEP);
   assert.equal(firstFree(() => true), null);
 });
+
+// REQ-1400 (reel DhUZ49IRRj7): a mistyped email says what is wrong, and recent picks are pages only, newest first.
+import { emailHint } from '../../portable/motion/feedback.ts';
+import { addRecent, readRecent } from '../search/index-items.ts';
+
+test('REQ-1400: the email hint names the mistake and passes a good address', () => {
+  assert.equal(emailHint('alex@gmailcom'), 'Missing a dot after the @');
+  assert.equal(emailHint('alex.example.test'), 'Missing the @');
+  assert.equal(emailHint('alex@'), 'Missing the part after the @');
+  assert.equal(emailHint('alex@example.test'), null);
+  assert.equal(emailHint(''), null);
+});
+test('REQ-1400: recent picks keep five, newest first, and only same-site paths', () => {
+  let list = readRecent(null);
+  for (const n of [1, 2, 3, 4, 5, 6, 3]) list = addRecent(list, { label: `P${n}`, href: `/p${n}` });
+  assert.deepEqual(list.map((r) => r.href), ['/p3', '/p6', '/p5', '/p4', '/p2']);
+  assert.deepEqual(readRecent('[{"label":"x","href":"//evil.example"},{"label":"y","href":"javascript:1"}]'), []);
+  assert.deepEqual(readRecent('not json'), []);
+});

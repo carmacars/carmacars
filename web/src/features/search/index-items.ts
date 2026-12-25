@@ -82,3 +82,14 @@ export function rankItems(items: Item[], query: string, max = 20): Item[] {
   });
   return scored.sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, max).map((x) => x[2]);
 }
+
+/** Recognition over recall (reel DhUZ49IRRj7): the last five pages picked, shown when the box is empty. Pages only,
+ *  never a person's records. */
+export interface Recent { label: string; sub?: string; href: string }
+export const addRecent = (list: Recent[], r: Recent): Recent[] => [r, ...list.filter((x) => x.href !== r.href)].slice(0, 5);
+export function readRecent(raw: string | null): Recent[] {
+  try {
+    const v: unknown = JSON.parse(raw ?? '[]');
+    return Array.isArray(v) ? (v as Recent[]).filter((x) => typeof x?.label === 'string' && typeof x.href === 'string' && /^\/(?![\/\\])/.test(x.href)).slice(0, 5) : [];
+  } catch { return []; }
+}
