@@ -28,6 +28,10 @@ step "security definer search_path ends with pg_temp (REQ-1075)" node scripts/ch
 step "scheduled workflows run on our own server (REQ-1099)" node scripts/check-scheduled-runner.mjs
 step "web lint (eslint, design and density rules)" bash -c 'cd web && npm run lint'
 step "web unit tests (emails build, then every *.test.ts)" bash -c 'cd web && npm run test:unit'
+# Dec 25: a website part was removed while the app still named it; only CI ran the app's tests, after the push
+step "browser test types" bash -c 'cd web && npx tsc --noEmit && npx tsc --noEmit -p tests/tsconfig.json'
+step "phone app tests (needs its packages)" bash -c 'cd apps/carmacars-native && node --test --experimental-strip-types --no-warnings "src/**/*.test.ts"'
+step "phone app words, types and style" bash -c 'cd apps/carmacars-native && node scripts/check-words.mjs && npx tsc --noEmit -p tsconfig.check.json && node scripts/style-rules.mjs'
 before=$(git diff | sha1sum)
 step "requirements export" node scripts/check-requirements.mjs --export
 step "requirements board" node web/scripts/requirements-board.mjs
