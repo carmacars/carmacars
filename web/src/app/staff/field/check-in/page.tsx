@@ -8,7 +8,7 @@ import { checkRows, type CheckRow } from '@/features/field/check-list';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Check-in', path: '/staff/field/check-in', noindex: true, description: 'Your check-ins and check-outs to do, late ones first.' });
 
-// REQ-1387: every check-in and check-out still to do, one tap from the screen that does it.
+// REQ-1390: every check-in and check-out still to do, one tap from the screen that does it.
 export default async function FieldCheckIn({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user }, sp] = await Promise.all([requireStaff('field', '/staff/field/check-in'), searchParams]);
   const all = await door<CheckRow[]>(user.id, 'field_read', 'check_list', {}, await sessionAal()).catch(() => null);
@@ -25,7 +25,7 @@ export default async function FieldCheckIn({ searchParams }: { searchParams: Pro
       </GetForm>}
       {all === null ? <p className="error" role="alert">The list did not load. <Link prefetch={false} className="link" href="/staff/field/check-in">Try again</Link>.</p>
         : rows.length === 0 ? <p className="small" data-testid="check-none">{q ? 'No check-in or check-out of yours matches that.' : 'Nothing to check in or out.'}</p>
-        : <ul className="fp-results" data-testid="check-list">{/* order: late ones first, then by time */ /* cars: only this person's own jobs, with a search by plate */ rows.map((r) => (
+        : <ul className="fp-results" data-testid="check-list">{/* order: late ones first, then by time */ /* cars: a field person's own jobs, searched by name, plate or number */ rows.map((r) => (
           <li key={r.id}><Link prefetch={false} href={`/staff/field/jobs/${r.id}`} data-testid={`check-${r.booking_number}`}>
             <b>{r.kind === 'pickup' ? 'Check-in' : 'Check-out'}{r.late ? ', late' : ''}: {r.renter ?? 'Renter'}</b>
             <span className="small">{when(r.at)} · {r.car}{r.plate ? `, ${r.plate}` : ''}. {r.booking_number}</span>

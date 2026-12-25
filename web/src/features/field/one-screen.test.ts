@@ -57,20 +57,6 @@ test('the deposit at the check-in is a hold, whatever the length of the rental',
   assert.doesNotMatch(src, /'setup'/);
 });
 
-test('REQ-1300: a reading that cannot be right is confirmed first', () => {
-  const back = (km: number | undefined, days = 3) => odometerDoubt({ kind: 'return', km, last: 41000, days })?.kind ?? null;
-  assert.equal(back(41800), null);
-  assert.equal(back(45500), null, '1,500 km a day is still believed');
-  assert.equal(back(410000), 'far');
-  assert.equal(back(40000), 'below');
-  assert.equal(back(undefined), null);
-  assert.equal(back(42600, 0.2), 'far', 'part of a day counts as one');
-  assert.match(odometerDoubt({ kind: 'return', km: 410000, last: 41000, days: 3 })!.text, /^369,000 km more than at check-in \(41,000 km\), in 3 days\.$/);
-  const out = (km: number) => odometerDoubt({ kind: 'pickup', km, last: 41000, days: 0 })?.kind ?? null;
-  assert.deepEqual([out(41000), out(45000), out(47000), out(4100)], [null, null, 'far', 'below']);
-  assert.equal(odometerDoubt({ kind: 'pickup', km: 12, last: null, days: 0 }), null, 'nothing to compare it with');
-});
-
 const all = { signed: true, drivers_accepted: true, coverage: true, calendar: true, identity: true, deposit: 'taken' };
 const door = { match: true, stopped: false, unattended: false };
 const keys = (r: Partial<typeof all>, d: Partial<typeof door> = {}) => missingAtDoor({ ...all, ...r }, { ...door, ...d }).map((m) => m.key);
@@ -101,8 +87,22 @@ test('REQ-1367: unpaid money is listed with its amount; reported, pay later and 
 test('REQ-1367: a silent tracker is not good to go', () => {
   assert.deepEqual(missingAtDoor(all, { ...door, tracker: false }).map((x) => x.key), ['tracker']);
 });
-test('REQ-1387: the Check-in search finds by name, plate or booking number', () => {
+test('REQ-1390: the Check-in search finds by name, plate or booking number', () => {
   const row = { id: '1', renter: 'Ana Li', plate: 'ABCD 123', booking_number: 'CC-1' } as CheckRow;
   for (const q of ['', 'ana', 'abcd123', 'cc1']) assert.equal(checkRows([row], q).length, 1);
   assert.equal(checkRows([row], 'bo').length, 0);
+});
+
+test('REQ-1300: a reading that cannot be right is confirmed first', () => {
+  const back = (km: number | undefined, days = 3) => odometerDoubt({ kind: 'return', km, last: 41000, days })?.kind ?? null;
+  assert.equal(back(41800), null);
+  assert.equal(back(45500), null, '1,500 km a day is still believed');
+  assert.equal(back(410000), 'far');
+  assert.equal(back(40000), 'below');
+  assert.equal(back(undefined), null);
+  assert.equal(back(42600, 0.2), 'far', 'part of a day counts as one');
+  assert.match(odometerDoubt({ kind: 'return', km: 410000, last: 41000, days: 3 })!.text, /^369,000 km more than at check-in \(41,000 km\), in 3 days\.$/);
+  const out = (km: number) => odometerDoubt({ kind: 'pickup', km, last: 41000, days: 0 })?.kind ?? null;
+  assert.deepEqual([out(41000), out(45000), out(47000), out(4100)], [null, null, 'far', 'below']);
+  assert.equal(odometerDoubt({ kind: 'pickup', km: 12, last: null, days: 0 }), null, 'nothing to compare it with');
 });

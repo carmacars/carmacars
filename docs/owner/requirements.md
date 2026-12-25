@@ -15501,7 +15501,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site the daily job has run and every active staff member with something missing has a sent email for it.
 - Live check: sql select to_regprocedure('app.job_staff_details(timestamptz)') is not null and exists (select 1 from cron.job where jobname = 'carmacars-staff-details')
 
-## REQ-1387: field staff reach a check-in from the top bar
+## REQ-1390: field staff reach a check-in from the top bar
 - Asked: Dec 24 2026, Abbas: "Do this" (with a field staff member's message asking for "a check-in there like on the top" beside To do, Requests, Messages, Alerts and Menu, so they do not have to look for the booking).
 - Status: in progress
 - Done when: everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.

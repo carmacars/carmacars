@@ -7,7 +7,8 @@
 --      go by staff, or a booking whose selfie a person has already decided waits for a person as before.
 --   3. The booking or the driver changes later and the licence no longer fits (a longer rental, another name): the approval is
 --      taken back, and the renter is asked or staff look, as for any other licence.
---   4. A website approval stays on its booking: another booking of the driver has its own dates, so it gets its own check.
+--   4. A website approval stays on its booking until a person has verified the driver there. A returning driver whose face a person
+--      compared before is not asked for it again by the website; staff still look at the licence at the handover.
 --   5. A licence that may not drive is not an Admin's question any more: customer service calls the renter. Only a face that does
 --      not match stays with an Admin (7627).
 -- The switch is the setting that was there since 0602 (Settings, Program settings): it is turned on here.
@@ -219,8 +220,8 @@ select pg_temp.patch_fn(f, $o$'status', u.status, 'uploaded_at', u.uploaded_at,$
 
 -- 5. customer service calls the renter, also when the person at the handover may not approve it (7627 made that an Admin's)
 select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedure,
-  $o$'. The renter is at the handover. Decide it: open the booking, Documents.',$o$,
-  $n$'. The renter is at the handover. Call them now: they send a licence that can be used, or add a main driver who has one. The car is not released with this licence.',$n$);
+  $o$(v_refused -> 0 ->> 'message') || '. The renter is at the handover. Decide it: open the booking, Documents.',$o$,
+  $n$replace(v_refused -> 0 ->> 'message', '. Only an Admin can allow it: call the office', '') || '. The renter is at the handover. Call them now: they send a licence that can be used, or add a main driver who has one. The car is not released with this licence.',$n$);
 select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedure,
   $o$p_queue => 'admin', p_dedupe => 'licence_exception:' || b.id || ':refused'$o$,
   $n$p_queue => 'cs', p_dedupe => 'licence_exception:' || b.id || ':refused'$n$);

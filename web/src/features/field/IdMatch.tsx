@@ -15,11 +15,12 @@ import type { LicenceReviewData } from './types';
 const SIDES = [['licence_front', 'Licence'], ['selfie', 'Their photo'], ['licence_back', 'Licence, back']] as const;
 const newest = (ups: DocUpload[], driver: string, kind: string) => ups.filter((u) => u.driver_id === driver && u.kind === kind && u.status !== 'rejected').at(-1);
 
-export function IdMatch({ job, booking }: { job: string; booking: string }) {
+export function IdMatch({ job, booking, started }: { job: string; booking: string; started: boolean }) {
   const router = useRouter();
   const [d, setD] = useState<LicenceReviewData | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [sure, setSure] = useState(false);
+  const [doubt, setDoubt] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const load = async () => { const r = await fieldLicenceLoad(job).catch(() => null); if (r?.ok) setD(r.data); else setMsg({ ok: false, text: r ? r.message : 'No connection.' }); };
   useEffect(() => {
@@ -42,10 +43,11 @@ export function IdMatch({ job, booking }: { job: string; booking: string }) {
       if (x.data?.check) void staffLicenceCheck(x.data.check).then((c) => { if (c.ok && c.data?.retake) setMsg({ ok: false, text: c.data.retake }); }).catch(() => undefined);
     });
   };
-  const answer = (face: 'match' | 'unsure') => start(async () => {
+  const answer = (face: 'match' | 'unsure', checked?: boolean) => start(async () => {
     setMsg(null);
-    const r = await fieldAct<{ approved: number; refused: Array<{ item: string; message: string }> }>('licence_approve_all', { job, face }).catch(() => null);
+    const r = await fieldAct<{ approved: number; refused: Array<{ item: string; message: string }>; confirm?: string }>('licence_approve_all', { job, face, ...(checked ? { checked } : {}) }).catch(() => null);
     if (!r?.ok) { setMsg({ ok: false, text: r ? r.message : 'No connection. Nothing was saved: try again.' }); return; }
+    setDoubt(r.data.confirm ?? null);
     const refused = face === 'match' ? r.data.refused : [];
     if (refused.length) setMsg({ ok: false, text: refused[0]!.message.replace(/^.*?ERROR:\s*/, '') });
     await load();
@@ -75,7 +77,13 @@ export function IdMatch({ job, booking }: { job: string; booking: string }) {
               </figure>);
           })}</div>
         </div>))}
-      <button type="button" className="btn btn--primary fd-wide fd-id__yes" disabled={pending || !complete} onClick={() => answer('match')} data-testid="id-match-yes">{pending ? 'Working' : 'It’s a match'}</button>
+      {doubt ? <>
+        <p className="alert alert--error small" role="alert" data-testid="id-match-doubt">{doubt}. Check it on the original licence.</p>
+        <button type="button" className="btn btn--primary fd-wide fd-id__yes" disabled={pending} onClick={() => answer('match', true)} data-testid="id-match-checked">I checked it: it’s a match</button>
+      </> : <>
+        <p className="small">{started ? 'Compare the person in front of you with the licence and their photo.' : 'With the renter? Press Start, then check their ID.'}</p>
+        <button type="button" className="btn btn--primary fd-wide fd-id__yes" disabled={pending || !complete || !started} onClick={() => answer('match')} data-testid="id-match-yes">{pending ? 'Working' : 'It’s a match'}</button>
+      </>}
       {!complete && <p className="small muted">Take the missing photos first.</p>}
       {!sure
         ? <button type="button" className="btn btn--ghost fd-wide" disabled={pending} onClick={() => setSure(true)} data-testid="id-match-no">Not a match</button>

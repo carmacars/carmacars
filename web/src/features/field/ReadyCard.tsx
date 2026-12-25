@@ -18,7 +18,7 @@ export function ReadyCard({ j, id }: { j: FieldJob; id: string }) {
       {!go && <ul className="fd-go-card__list">{missing.map((m) => (
         <li key={m.key} data-testid={`ready-missing-${m.key}`}>
           <p>{m.text}</p>
-          {m.key === 'id' && <IdMatch job={id} booking={b.id} />}
+          {m.key === 'id' && <IdMatch job={id} booking={b.id} started={j.job.status === 'in_progress'} />}
           {m.button && m.to && <Link prefetch={false} className="btn btn--primary fd-wide" href={href[m.to]} data-testid={`ready-fix-${m.key}`}>{m.button}</Link>}
         </li>))}
       </ul>}

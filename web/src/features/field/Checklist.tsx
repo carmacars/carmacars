@@ -108,7 +108,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
   const ready = j.ready;
   // REQ-1367: the match at the top of the job answers the two questions about the person here
   const [matchSeen, setMatchSeen] = useState(false);
-  if (j.id_check?.match && !matchSeen) { setMatchSeen(true); setR((s) => ({ ...s, renter_present: s.renter_present ?? true, licence_seen: true })); }
+  if (j.id_check?.match && !matchSeen) { setMatchSeen(true); setR((s) => ({ ...s, renter_present: s.renter_present ?? true })); }
   const res = j.resolve ?? null;
   const at = here ?? { signNow: `/staff/field/jobs/${jobId}/sign-now`, self: `/staff/field/jobs/${jobId}` };
 

@@ -152,7 +152,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
   const ready = j.ready;
   // REQ-1367: the match at the top of the job answers the two questions about the person here
   const [matchSeen, setMatchSeen] = useState(false);
-  if (j.id_check?.match && !matchSeen) { setMatchSeen(true); setR((s) => ({ ...s, renter_present: s.renter_present ?? true, licence_seen: true })); }
+  if (j.id_check?.match && !matchSeen) { setMatchSeen(true); setR((s) => ({ ...s, renter_present: s.renter_present ?? true })); }
   const res = j.resolve ?? null;
   const fieldAct = <T,>(action: string, x: Record<string, unknown>) => fn<T>('booking.fieldAct', { action, p: x });
   const save = (extra: Record<string, unknown> = {}) => fieldAct('save_report', { job: jobId, report: { ...strip(r), ...extra } });
