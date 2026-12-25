@@ -73,6 +73,20 @@ language sql stable security definer set search_path = public, app, pg_temp as $
    where e.booking_id = p_booking and e.status = 'confirmed' group by e.id $$;
 select pg_temp.patch_fn('app.booking_all_in_pre2370(uuid)'::regprocedure, 'coalesce((select sum(e.new_days - e.previous_days) from booking_extensions e',
   'coalesce((select sum(coalesce(e.kept_days, e.new_days) - e.previous_days) from booking_extensions e');
+-- sales commissions, referral credits, the owner's list and reports count an extension whole, as they did: the booking's rental charge now leaves this part out
+create function app.extensions_other(p_booking uuid) returns bigint
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select coalesce(sum(greatest(x.amt - e.rental_part_cents, 0)), 0)::bigint
+    from (select li.extension_id, sum(li.amount_cents) as amt from booking_line_items li
+           where li.booking_id = p_booking and li.stage = 'extension' and li.charge_type = 'rental_charge' and li.voided_at is null group by 1) x
+    join booking_extensions e on e.id = x.extension_id and e.rental_part_cents is not null $$;
+select pg_temp.patch_fn('app.sales_revenue_cents(uuid)'::regprocedure, 'greatest(b.rental_charge_cents - b.discount_cents', 'greatest(b.rental_charge_cents + app.extensions_other(b.id) - b.discount_cents');
+select pg_temp.patch_fn('app.commission_base_cents_pre1109(uuid)'::regprocedure, 'greatest(b.rental_charge_cents - b.discount_cents', 'greatest(b.rental_charge_cents + app.extensions_other(b.id) - b.discount_cents');
+select pg_temp.patch_fn('app.booking_revenue_cents(bookings)'::regprocedure, 'b.rental_charge_cents - b.discount_cents', 'b.rental_charge_cents + app.extensions_other(b.id) - b.discount_cents');
+select pg_temp.patch_fn('app.owner_pipeline_advance()'::regprocedure, $o$rental_charge_cents = b.rental_charge_cents - b.discount_cents$o$, $n$rental_charge_cents = b.rental_charge_cents + app.extensions_other(b.id) - b.discount_cents$n$);
+select pg_temp.patch_fn('app.owner_pipeline_advance()'::regprocedure, $o$calc_bps(b.rental_charge_cents - b.discount_cents$o$, $n$calc_bps(b.rental_charge_cents + app.extensions_other(b.id) - b.discount_cents$n$);
+select pg_temp.patch_fn('app.owner_portal_bookings(uuid,timestamp with time zone,timestamp with time zone)'::regprocedure, $o$then b.rental_charge_cents - b.discount_cents$o$, $n$then b.rental_charge_cents + app.extensions_other(b.id) - b.discount_cents$n$);
+select pg_temp.patch_fn('app.staff_sales(uuid,uuid,jsonb)'::regprocedure, $o$'rental_cents', greatest(b.rental_charge_cents - b.discount_cents$o$, $n$'rental_cents', greatest(b.rental_charge_cents + app.extensions_other(b.id) - b.discount_cents$n$);
 -- a charge given back is no longer in the extension's price: put on again, it covers those days itself
 select pg_temp.patch_fn('app.extension_holds(uuid, uuid, timestamptz, boolean, text, uuid, uuid)'::regprocedure, E'  select exists (',
   E'  select not exists (select 1 from booking_extensions g where g.id = p_extension and concat_ws(\'|\', p_code, coalesce(p_driver::text, \'\'), coalesce(p_addon::text, \'\')) = any (g.given_back))\n    and exists (');
@@ -258,6 +272,6 @@ select pg_temp.patch_fn('app.preview_cancellation_pre0066(uuid, timestamptz, tex
   E'  v_paid := greatest(app.booking_paid_cents(p_booking) - coalesce((select sum(rf.amount_cents) from refunds rf where rf.booking_id = p_booking\n    and rf.refund_of = \'booking_change\' and rf.status in (\'pending_approval\', \'approved\', \'processing\', \'failed\')), 0), 0);   -- 7703');
 
 revoke all on function app.extension_rental_part(uuid, jsonb), app.extensions_rental(uuid), app.extension_credit(uuid, uuid, bigint, text), app.extensions_shrink(uuid, timestamptz),
-  app.extensions_give_back(uuid), app.trip_fee_ratio(uuid, text, integer) from public, anon, authenticated;
+  app.extensions_give_back(uuid), app.trip_fee_ratio(uuid, text, integer), app.extensions_other(uuid) from public, anon, authenticated;
 grant execute on function app.extension_rental_part(uuid, jsonb), app.extensions_rental(uuid), app.extension_credit(uuid, uuid, bigint, text), app.extensions_shrink(uuid, timestamptz),
-  app.extensions_give_back(uuid), app.trip_fee_ratio(uuid, text, integer) to service_role;
+  app.extensions_give_back(uuid), app.trip_fee_ratio(uuid, text, integer), app.extensions_other(uuid) to service_role;

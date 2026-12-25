@@ -66,8 +66,11 @@ select test.eq('paid: confirmed',
 select test.eq('one extension line, its amount and HST adding up to what was paid',
   (select count(*) || '/' || (sum(amount_cents + hst_cents) = (select total_cents from booking_extensions where booking_id = test.id('booking:CC-HZ1') and status = 'confirmed'))
      from booking_line_items where booking_id = test.id('booking:CC-HZ1') and stage = 'extension' and voided_at is null), '1/true');
-select test.eq('the booking''s rental charge grows by the line''s amount before tax',
-  (select rental_charge_cents - (select r from hz_before) from bookings where id = test.id('booking:CC-HZ1')),
+-- 7703: the rental charge gains the rental alone; what a commission counts still gains the whole line
+select test.ok('the booking''s rental charge gains only the rental in the line',
+  (select rental_charge_cents - (select r from hz_before) = (select rental_part_cents from booking_extensions where booking_id = test.id('booking:CC-HZ1') and status = 'confirmed') from bookings where id = test.id('booking:CC-HZ1')));
+select test.eq('the revenue a commission is worked out on grows by the line''s amount before tax',
+  (select rental_charge_cents + app.extensions_other(id) - (select r from hz_before) from bookings where id = test.id('booking:CC-HZ1')),
   (select amount_cents from booking_line_items where booking_id = test.id('booking:CC-HZ1') and stage = 'extension' and voided_at is null));
 select test.eq('a second extension keeps the booked period''s price a day (the extension is not counted twice)',
   (test.hz_prev('CC-HZ1', interval '1 day') ->> 'per_day_cents')::bigint, (select round(total / 4.0)::bigint from hz));
