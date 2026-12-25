@@ -531,6 +531,10 @@ describe('everyday questions (REQ-1403)', () => {
     const same = stub({ action: 'tool', tool: 'car', args: { car: 'tesla' } });
     await ask(live(same).d, { text: 'tell me about the tesla' });
     assert.equal(same.calls, 2);
+    // a part the look-up does not have: the model corrects it, and staff never read "remove colour"
+    let k = 0;
+    const slip = stub(() => (k++ ? { action: 'tool', tool: 'car', args: { car: 'tesla' } } : { action: 'tool', tool: 'car', args: { car: 'tesla', colour: 'red' } }));
+    assert.doesNotMatch(JSON.stringify((await ask(live(slip).d, { text: 'tell me about the tesla' })).out), /remove/);
   });
   it('the model reads no phone and no email, and a server that failed is not "nothing found"', async () => {
     let read = '';

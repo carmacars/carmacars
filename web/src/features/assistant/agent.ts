@@ -595,6 +595,7 @@ export async function ask(d: Deps, input: { text: string; history?: Turn[] }): P
   const system = systemPrompt(d.who, d.today, tools);
   const now = d.now ?? (() => Date.now());
   const seen = new Set<string>();
+  let corrected = false;
   while (steps < MAX_STEPS) {
     const t0 = now();
     const r = await d.model.step(system, turns, tools);
@@ -624,6 +625,12 @@ export async function ask(d: Deps, input: { text: string; history?: Turn[] }): P
     const num = tool === 'find' || tool === 'car' || tool === 'who_has_car' ? bookingIn(String(raw.q ?? raw.car ?? '')) : null;
     if (num && d.look && tools.includes('booking')) { tool = 'booking'; raw = { booking: num }; }
     const c = checkArgs(tool, raw);
+    // a part the action does not have is the model's own slip: it corrects it once, or says what cannot be done
+    if (!c.ok && !corrected && /(?:^|; )remove /.test(c.problem)) {
+      corrected = true;
+      turns.push({ role: 'assistant', text: JSON.stringify(s) }, { role: 'user', text: `That ${tool} call was refused: ${c.problem}. Send it again with only its own arguments. If my request needs the part you remove, tell me you cannot do that part.` });
+      continue;
+    }
     if (!c.ok) return end([{ type: 'question', text: `To ${TOOLS[tool].about.charAt(0).toLowerCase()}${TOOLS[tool].about.slice(1)}, I need: ${c.problem}.`, options: [] }]);
     const key = `${tool} ${JSON.stringify(c.args)}`;
     if (seen.has(key)) return without({ type: 'text', text: SORRY });
