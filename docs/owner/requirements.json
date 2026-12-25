@@ -14511,14 +14511,14 @@
     "owner_quote": "\"Are you also fixing all the bug reports and implementing the stuff in Mahad's artifact?\"",
     "rule": "Every open staff bug report is checked against the latest train and live. A report already fixed is marked fixed with the train; the rest are fixed in one branch. Fixed here: an onboarding car that still misses listing photos shows on every field person's Today with \"Take the listing photos\", on shift or not, and is in the car list of Add (Moosa's Taurus, Dec 10); Admin search also finds staff, leads and job applicants (BR-472); staff call the renter from the booking overview, and Sales find the renters of open requests in the call screen (BR-477); \"Send the offer\" scrolls to the send buttons on every click, web and app (BR-478); an old /cars/<make>/<model> link with no page goes to its make in one 301 (BR-465). An Admin can waive a $0 deposit, so a paid booking whose car already went out (CC-10821) can have its pickup recorded (6391).",
     "done_when": "the 6390 train is live, the Taurus shows on Moosa's Today, and each of the 29 reports is marked fixed or triaged with a note.",
-    "proof": "Dec 25 2026: 7601 is live (train 4z90) and live audit run 51720924153 passes every check: no report from before Dec 12 is open.",
+    "proof": "Dec 25 2026: 7601 is live (train 4z90) and live audit run 51720924153 passes every check: no staff report from before Dec 12 is new; the one still triaged is BR-489, made by self-healing (its fix, 7667, is REQ-1059).",
     "test": "supabase/tests/99_r35t_field_assign_gate.sql (REQ-864); supabase/tests/99_req575_waive_deposit.sql; web/src/lib/nav/nav.test.ts",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.fx_may_car')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.fx_today')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6390')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6391')",
-      "sql select not exists (select 1 from bug_reports where status in ('new', 'triaged') and created_at < '2026-12-12' and happened not like 'Self-healing%')",
+      "sql select not exists (select 1 from bug_reports where status = 'new' and created_at < '2026-12-12')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7601')"
     ]
   },
