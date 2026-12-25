@@ -2,6 +2,10 @@ CarmaCars is a car rental company in Ontario, Canada. The app is fully native (R
 
 Phone features: the camera for the licence, selfie and car condition photos; Face ID app lock (Account); Home Screen widget and a Live Activity for an active trip; quick actions on the app icon; trip dates added to the phone's calendar; the Rewards tab. Location: with permission, it is recorded when a renter signs the agreement or takes the pickup and return photos. In the background it is used only for staff on shift or on a job, never for renters. The microphone is used only for calls, meetings and dictation.
 
+Calls: staff who answer our customer line receive those calls in the app, shown by the phone's own call screen (CallKit, with VoIP pushes used only for a real incoming call). Renters and car owners never get such calls.
+
+The layout is made for iPhone, iPad and iPhone Duo, folded and open.
+
 Demo account: a renter. Car search, car pages, the request form, Trips, Rewards and Account all work with it.
 
 Account deletion: Account, Delete my account (it opens a request our team completes within 30 days, as the screen says).
