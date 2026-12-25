@@ -28,3 +28,18 @@ admin: signed in
 17:30:44 admin 3/12 /s?path=%2Fadmin%2Fmessages
 17:31:14 admin 4/12 /s?path=%2Fadmin%2Fsettings
 17:31:53 admin 5/12 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+17:32:08 admin 6/12 /bookings
+17:32:23 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
+17:32:39 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+17:33:13 admin 9/12 /fleet
+17:33:30 admin 10/12 /s?path=%2Fadmin%2Fsales-leads
+17:33:43 admin 11/12 /s?path=%2Fadmin%2Fhandovers
+17:33:55 admin 12/12 /s?path=%2Fadmin%2Frequests
+cs: signed in
+17:34:29 cs 1/12 /more
+17:35:06 cs 2/12 /s?path=%2Fstaff
+17:35:46 cs 3/12 /s?path=%2Fstaff%2Fmessages
+17:36:18 cs 4/12 /s?path=%2Fstaff%2Fbookings
+17:36:33 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
+17:36:53 cs 6/12 /s?path=%2Fstaff%2Frequests
+17:37:11 cs 7/12 /s?path=%2Fstaff%2Fcalendar
