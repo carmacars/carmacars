@@ -143,6 +143,17 @@ select test.eq('given to another salesperson: the commission on the extension is
     where c.booking_id = test.id('booking:MR-4') and c.kind = 'commission' and c.status not in ('void', 'reversed')),
   (select string_agg(x, ' ' order by x) from (values ('Mr S1:50000:' || (select status from staff_commissions where booking_id = test.id('booking:MR-4') and staff_id = test.id('mr_s1') and kind = 'commission')),
                                                     ('Mr S2:20000:' || (select status from staff_commissions where booking_id = test.id('booking:MR-4') and staff_id = test.id('mr_s2') and kind = 'commission'))) v(x)));
+-- 7728: the extension was cut to 1 of its 2 days
+update booking_extensions set kept_days = 6 where id = test.id('ext:mr4');
+update bookings set rental_charge_cents = 60000 where id = test.id('booking:MR-4');
+select app.commission_sync(test.id('booking:MR-4'));
+select test.eq('a cut extension: the commission is on the day that stayed, and the booking''s salesperson keeps their part',
+  (select string_agg(base_cents || ':' || coalesce(rental_days::text, '-'), ' ' order by staff_id = test.id('mr_s2')) from staff_commissions where booking_id = test.id('booking:MR-4') and kind = 'commission'
+      and staff_id in (test.id('mr_s1'), test.id('mr_s2'))),
+  '50000:' || (select rental_days from staff_commissions where booking_id = test.id('booking:MR-4') and kind = 'commission' and staff_id = test.id('mr_s1')) || ' 10000:1');
+update booking_extensions set kept_days = null where id = test.id('ext:mr4');
+update bookings set rental_charge_cents = 70000 where id = test.id('booking:MR-4');
+select app.commission_sync(test.id('booking:MR-4'));
 select app.extension_assign(test.id('mr_admin'), jsonb_build_object('extension', test.id('ext:mr4'), 'to', 'admin', 'reason', 'Admin finished it'));
 select test.eq('given to Admin: nobody earns on the extension', (select count(*) from staff_commissions where booking_id = test.id('booking:MR-4') and staff_id = test.id('mr_s2')
   and kind = 'commission' and status not in ('void', 'reversed')), 0::bigint);

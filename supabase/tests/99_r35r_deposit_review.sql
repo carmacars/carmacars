@@ -289,6 +289,17 @@ select test.eq('messages: Fleet clears it with the reason', (select r ->> 'check
   (select count(*) from booking_events where booking_id = test.dgb('RR-7') and note like 'Messages that mention damage checked%Their own car, not ours'), '1:-:1');
 select test.rr_msg('RR-7', 'Paint is scratched at the back', now() - interval '1 hour', 'outbound', test.id('rr_cs'));
 select test.ok('messages: a later one, from our own staff, holds it again', test.rr_held('RR-7') like '%Paint is scratched%our side%');
+-- 7728: an e-Transfer reported for the deposit holds it until an Admin confirms or declines it; one for the rental does not
+create function test.rr_et(p text) returns text language sql stable as $$
+  select coalesce(string_agg(x ->> 'label', ' | '), '-') from jsonb_array_elements(app.deposit_blockers(test.dgb(p))) x where x ->> 'kind' = 'etransfer' $$;
+insert into etransfer_reports (report_number, booking_id, amount_cents, covers, reported_by, proof_document_id)
+values ('ET-RR7', test.dgb('RR-7'), 100000, 'rental', test.id('rr_dr'), (select min(id::text)::uuid from documents));
+select test.eq('e-Transfer: one for the rental does not hold the deposit', test.rr_et('RR-7'), '-');
+update etransfer_reports set covers = 'deposit' where report_number = 'ET-RR7';
+select test.eq('e-Transfer: one for the deposit, not confirmed, holds it', test.rr_et('RR-7'), 'The e-Transfer ET-RR7 of $1,000.00 that replaces the card hold is not confirmed yet: once the money is in the bank, an Admin releases the hold with that reason and then confirms it');
+select test.throws('e-Transfer: a release is not prepared before it', $$select app.deposit_release_ask_check(test.dgb('RR-7'), 100)$$, 'ET-RR7');
+update etransfer_reports set status = 'declined', decided_at = now(), decided_by = test.id('rr_fin'), decline_reason = 'Test: not received' where report_number = 'ET-RR7';
+select test.eq('e-Transfer: decided, it no longer holds the deposit', test.rr_et('RR-7'), '-');
 -- a repeat renter: a text the site tied to their next booking, before that one starts, is still about this return
 select test.mk_booking('RR-9', 'RRE', 'rr_dr', test.dgl(20), test.dgl(22), 'confirmed');
 select test.rr_msg('RR-7', 'sorry, I dented the door', now() - interval '30 minutes');
