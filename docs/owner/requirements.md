@@ -14815,3 +14815,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)
 - Done when: on the live site get_owner for an owner with a waiting application returns that application's id.
 - Live check: sql select pg_get_functiondef('app.api_owner_row(uuid)'::regprocedure) like '%waiting_on_owner%'
+
+### REQ-1383 The website asks staff for their missing details by itself, until everything is in (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 25 2026 03:09 UTC, 03:13 UTC and 03:23 UTC (Abbas)
+- Owner: "Email staff that you need stuff from." ... "I don't want to be doing this stuff manually anymore. Please make sure that you implement permanent processes that all this stuff can be done automatically from now on." ... "Automate all of these things so I never have to do them again"
+- Found: a missing SIN, legal name, void cheque or birthday was only a To do or a line in the staff portal, never an email, and the bank account email went once a pay run. Someone who did not open the portal was never asked.
+- Rule: one email a person with everything missing on their own record (bank account, legal name, SIN, void cheque, birthday, home address, phone, signed agreement), each item a link to the page that takes it. It repeats every 3 days four times, then every 7 days, until nothing is missing. It never asks for a number by email, never goes to someone whose access ended or is locked, and puts nothing on an Admin.
+- Proof: supabase/migrations/7685_req1383_staff_details_reminder.sql (app.staff_details_missing, app.job_staff_details, cron carmacars-staff-details), emails/src/emails/staff_details_needed.mjs
+- Test: supabase/tests/99_r35c_payroll.sql (REQ-1383 block)
+- Done when: on the live site the daily job has run and every active staff member with something missing has a sent email for it.
+- Live check: sql select to_regprocedure('app.job_staff_details(timestamptz)') is not null and exists (select 1 from cron.job where jobname = 'carmacars-staff-details')
