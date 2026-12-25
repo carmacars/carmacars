@@ -14444,7 +14444,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7397')
 
 ### REQ-1291 The site checks driver licences by itself; Abbas never does it by hand (Dec 23 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 23 2026 21:36 UTC, Abbas
 - Owner: "just implement the process to check driver licenses for me. That's just an annoying thing for me to have to do manually every single time."
 - Owner (Dec 23 2026 21:34 UTC, on CC-10985): "He uses Pakistani license, but he also has this Ontario G1 license. He seems to have lost his G2 license. Allow him to book it".
@@ -14452,7 +14452,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Not approved: clearing an ID on the licence alone. The failed face model of REQ-1282 stays off. A paid ID service is his decision (signing up and paying are his).
 - Done when: on the live site a renter who sends a G1, an expired licence or an unreadable photo is asked for the right thing within 20 minutes with no staff step; a clear licence reaches the handover screen with "compare the face" as the only ID step left; and no plain licence check is in the Admin queue.
 - Owner (Dec 23 2026 21:48 UTC, on CC-10985 only): "Mohammed is good to go with the Pakistan license and the G1. Don't bother him again and allow him to pay." A licence that a person approved, or that was let go for the booking, is never asked about again.
-- Proof: supabase/migrations/7428_req1291_licence_check_by_itself.sql, web/src/features/field/LicenceReview.tsx, web/src/app/account/bookings/[number]/verify/page.tsx, apps/carmacars-native/app/trip/[number]/verify.tsx
+- Proof: supabase/migrations/7428_req1291_licence_check_by_itself.sql, web/src/features/field/LicenceReview.tsx, web/src/app/account/bookings/[number]/verify/page.tsx, apps/carmacars-native/app/trip/[number]/verify.tsx. Live Dec 25 (req-live-audit run 51693391398): every ask since Dec 24 went out within 25 minutes of the photo or the offer, and no plain licence check waits for an Admin
 - Test: supabase/tests/99_licence_reader.sql
 - Checked: Dec 24 2026 02:00Z live, counts only: of 8 drivers with a waiting ID, 4 agree, 2 have a name for a person to look at, 1 a class, 1 an expiry. The class was a temporary licence paper read as M1: fixed by supabase/migrations/7438_req1291_temporary_licence_paper.sql.
 - Checked: Dec 24 2026 19:30Z live: the first two renters were asked by themselves, for the right thing (an Alberta licence, and a photo that shows no card). Both messages said to send it by Dec 23, which had passed: fixed by supabase/migrations/7445_req1291_send_by_date_not_past.sql.

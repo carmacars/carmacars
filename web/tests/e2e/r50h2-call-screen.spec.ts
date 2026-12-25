@@ -204,7 +204,7 @@ async function popupsDuringCall(page: Page, sql: ReturnType<typeof db>, me: { id
     await expect(page.getByTestId('voice-launch')).toBeVisible();
 
     // the row of that same alert
-    await expect(page.getByTestId('alerts-bell-count')).toHaveText('1');
+    await expect(page.getByTestId('alerts-bell-count')).toHaveText(/^[1-9]/); // an Admin also gets the alerts of what other tests do meanwhile
     await page.goto(`${me.base}/alerts`, { waitUntil: 'networkidle' });
     await expect(page.getByTestId('alerts-feed').getByText(title)).toBeVisible();
   } finally {
