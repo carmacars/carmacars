@@ -46,7 +46,7 @@ when the train merges, which is the point: the release thread resolves it before
 - connector lock and job minutes (REQ-1059, 561, 1071): migration 7626 (not 7594)
 - field check-in simplification: REQ-1367, migrations 7627..7629
 - zvypsa (REQ-1219 late readings): migration 7630
-- live through 4z87 (00:47Z Dec 25, schema 7580)
+- live through 4z89 (01:58Z Dec 25, schema 7626)
 
 opt8ry: REQ-1368, REQ-1369, migrations 7631 to 7633 (7470 is free again). Multi-photo upload thread (session_01A4pzL9TKzrf5AyXC9vcUMb): REQ-1370 (all upload places, several at once, in the background), REQ-1371 (check-in and check-out photos sorted into angles, side by side), migrations 7634 and 7635. Alert and message counts thread (session_01A4pzL7mfFccRvCoYFjmHL4): REQ-1372, migrations 7636 to 7640. Self-heal closing bug reports (session_01A4pzL9KHZW4eTi2Epdmbqs): REQ-1373, migration 7641. Changed: 7636 is the security thread's (REQ-1306, session_01A4pzLAK5RxHDPXjBNKgcc4); alert and message counts (REQ-1372) moves to 7643 to 7647. 7642: car filter on lead lists (REQ-1356 follow-up). Owner onboarding without salespeople (session_01A4pzL8agUuTezkvGWGrnzw): REQ-1374, migrations 7648 to 7653. Clean up every To do list (session_01A4pzLBCqfko9c8fsfHxb42): REQ-1375, migrations 7654 to 7659. Next free migration: 7660. Next free REQ: 1376.
 
