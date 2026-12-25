@@ -21324,7 +21324,7 @@
     "owner_quote": "\"Rather than using Gemini, since we have all this usage right now, can you do all of the listing photos right now for all of the cars through Claude? Give it a shot and see if it's comparable to Gemini.\"",
     "rule": "edit real photos with code (free background removal, plate removal, the site's own showroom). Never invent an angle, part or colour, never hide damage, keep every original, never replace a better live photo. Results are drafts until approved.",
     "done_when": "he has seen the side by side picture, and every car has a draft set with a count of done, needs a better photo, and missing angles.",
-    "proof": "supabase/migrations/7760_req1388_photo_hide_move.sql; web/src/features/listing/PhotoViews.tsx (hide, move and links). The draft sets: GAP",
+    "proof": "supabase/migrations/7760_req1388_photo_hide_move.sql; web/src/features/listing/PhotoViews.tsx (hide, move and links). Hide checked live Dec 25 2026 21:40 UTC (5z18): photos of a wrong car hidden on the Listing tab are gone from the public car pages; the move is not checked live yet. The draft sets: GAP",
     "test": "supabase/tests/99_r48_plates_present.sql (REQ-1388, hide, move and links). The draft sets: GAP",
     "live_checks": []
   },
@@ -21345,14 +21345,17 @@
     "id": "REQ-1402",
     "title": "A car the owner asks to see higher leads the lists (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 25 2026 21:04 UTC (the owner), about the 2019 AMG GT C",
     "owner_quote": "\"Drop the price of the amg GTC to 650 on the website and make it show up higher in lists\"",
     "rule": "a car an Admin pins (Admin > the car > Pin to the top) leads /cars, search and the app, the home page's row, its make's and model's page, and a landing page whose list holds it. A sort the visitor picks (price, seats, name) stays as picked.",
     "done_when": "live, the car is first on /cars, in the home page's row and on /cars/mercedes-benz.",
-    "proof": "the price and the pin were set in Admin on Dec 25; web/src/features/fleet/pinned.ts, web/src/features/home/rail-pool.ts",
+    "proof": "the price and the pin were set in Admin on Dec 25; web/src/features/fleet/pinned.ts, web/src/features/home/rail-pool.ts. Live Dec 25 2026 (5z19), at 375 and 1440 px: the pinned car is first in the home page row, on /cars/mercedes-benz and on /cars, with no sideways overflow",
     "test": "web/src/features/home/hero-extras.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "page /cars/mercedes-benz status 200",
+      "code web/src/features/vehicles/data.ts has \"pinnedFirst(p.inventory.exact\""
+    ]
   },
   {
     "id": "REQ-1401",
@@ -21393,6 +21396,19 @@
     "done_when": "on the live site the agents themselves have asked a real renter, recorded the answer and, for a confirmed return, offered the car.",
     "proof": "supabase/migrations/7761_req1399_next_rental.sql, office-agent/briefs/cs.md \"EXTEND OR RETURNING\", sales.md \"NEXT RENTAL\"",
     "test": "supabase/tests/99_overdue_returns.sql (REQ-1399 part)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1404",
+    "title": "Everyone who owes rent or car damage gets a breakdown and is followed up until paid (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 21:48 UTC (the owner)",
+    "owner_quote": "\"There are a bunch of customers that owe money for rent as well as for paying for damages for cars. Please make sure to get that sorted ASAP. For example, where is the Cadillac CTS?\"",
+    "rule": "current and past renters. Each one gets what is owed, what it is made of and a way to pay, and is followed up until it is paid or an Admin decides.",
+    "done_when": "everyone who owes rent or damage (current and past) has had a breakdown and a way to pay, is followed up until paid or decided, and it is known where the Cadillac CTS is.",
+    "proof": "GAP",
+    "test": "GAP",
     "live_checks": []
   }
 ]

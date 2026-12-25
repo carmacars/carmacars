@@ -51,15 +51,15 @@ $n$);
 select pg_temp.patch_fn('app.manual_rental_went_out(uuid, uuid)'::regprocedure,
 $o$  if b.booking_type <> 'owner' and (b.coverage_confirmed_at is null$o$,
 $n$  if b.booking_type <> 'owner' and coalesce(b.coverage_option, 0) not in (3, 4) and (b.coverage_confirmed_at is null$n$);
+-- added at the end: 7565 and 7654 wrapped this function in another order on the live site
 select pg_temp.patch_fn('app.dh_resolved_tasks()'::regprocedure,
-$o$  select * from app.dh_resolved_tasks_pre7654()
-$o$,
-$n$  select * from app.dh_resolved_tasks_pre7654()
+E'\n$function$\n', $n$
   union all
   select t.id, 'No proof to send: ' || app.coverage_option_label(b.coverage_option)
     from tasks t join bookings b on b.id = t.booking_id
    where t.status in ('open', 'in_progress', 'waiting') and t.task_type = 'live_rental_coverage' and b.coverage_option in (3, 4)
      and b.status = 'on_rent'
+$function$
 $n$);
 
 -- 3. a page closed while it loaded
