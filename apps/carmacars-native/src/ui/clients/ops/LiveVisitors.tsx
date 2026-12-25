@@ -80,7 +80,7 @@ export const LiveVisitors: ClientComp<{ initial: LiveData; portal: 'admin' | 'va
   const visitorsToday = data.today.visitors ?? data.today.sessions;
   const untracked = data.today.untracked ?? 0;
   const tile = (k: string, v: string | number, s?: string, id?: string) => (
-    <View key={k} style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: color.field, borderRadius: 12, padding: space.md }}>
+    <View key={k} style={{ flexGrow: 1, width: '45%', backgroundColor: color.field, borderRadius: 12, padding: space.md }}>
       <Text style={type.small}>{k}</Text><Text testID={id} style={[type.h2, { marginTop: 0, marginBottom: 0 }]}>{v}</Text>{s ? <Text style={type.small}>{s}</Text> : null}
     </View>);
   return (
@@ -197,7 +197,7 @@ function NameForm({ v, onDone, contact = true }: { v: Visitor; onDone: (msg: str
 
 function SignalBadge({ s }: { s: Signal }) {
   const st = s.strength ?? 0;
-  return <View testID="signal-badge" accessibilityLabel={st > 0 ? `${s.label}, ${STRENGTH_WORDS[st]} signal` : s.label}><Tag tone={st >= 3 ? 'red' : st === 2 ? 'amber' : 'light'} label={`${st > 0 ? `${'●'.repeat(st)}${'○'.repeat(3 - st)} ` : ''}${s.label}`} /></View>;
+  return <View testID="signal-badge" style={{ maxWidth: '100%' }} accessibilityLabel={st > 0 ? `${s.label}, ${STRENGTH_WORDS[st]} signal` : s.label}><Tag tone={st >= 3 ? 'red' : st === 2 ? 'amber' : 'light'} label={`${st > 0 ? `${'●'.repeat(st)}${'○'.repeat(3 - st)} ` : ''}${s.label}`} /></View>;
 }
 
 function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false, contact = true, openHref, write = false }: { v: Visitor; cfg: LiveCfg; portal: 'admin' | 'va'; open: boolean; onToggle: () => void; onChat: () => void;
@@ -295,7 +295,7 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
           <View style={{ gap: space.xs }}>
             <Small>{detail.visits} visit{detail.visits === 1 ? '' : 's'} in all, {detail.visits_7d} this week{detail.email ? ` · ${detail.email}` : ''}</Small>
             {v.signals.map((s, i) => <Text key={i} style={type.small}><Bold>{s.label}</Bold> {GROUP_WORDS[s.grp ?? ''] ?? ''}{typeof s.weight === 'number' ? `, ${s.weight} points` : ''}{s.why && s.why !== s.label ? `: ${s.why}` : ''}</Text>)}
-            {detail.events.filter((e) => e.kind !== 'page_leave').map((e, i) => (
+            {newestFirst(detail.events.filter((e) => e.kind !== 'page_leave'), 'at').map((e, i) => (
               <Text key={i} style={type.small}>{`${clock(e.at)} ${EVENT_WORDS[e.kind] ?? e.kind}${e.kind === 'page_view' ? ` ${e.page ?? e.path}` : ''}${e.car ? `: ${e.car}` : ''}${e.booking_number ? ` (${e.booking_number})` : ''}${e.pickup ? ` ${e.pickup} to ${e.return}` : ''}${e.detail ? `: ${e.detail}` : ''}`}</Text>))}
           </View>)) : null}
     </View></Appear>

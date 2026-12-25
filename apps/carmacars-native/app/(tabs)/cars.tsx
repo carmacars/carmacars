@@ -106,7 +106,7 @@ export default function Cars() {
 
   const head = (
     <View>
-      <BigTitle sub={W.h1(d.city)} />
+      <BigTitle sub={W.h1(d.city)} gutter={space.lg} />
       {/* Dec 12 ("This looks rough"): the cars come first. The trip's dates and times fold into one row that opens a
           sheet; sort and filters are two pills under it (six boxes used to take most of the screen before any car). */}
       <View style={s.bar}>
@@ -153,7 +153,7 @@ export default function Cars() {
     <View style={{ flex: 1, backgroundColor: color.grouped }} testID="explore">
       <CarsBar open={setSheet} on={chips.length} dated={hasDates} />
       <PullActions grouped glide onRefresh={fleet.reload} refreshing={fleet.refreshing} testID="explore-pull" padded={false} list={(pl) => (
-      <FlatList {...pl} key={`cols-${lay.cols}`} numColumns={lay.cols} columnWrapperStyle={lay.cols > 1 ? { gap: lay.split ? Math.max(space.lg, lay.split.gap) : space.lg, paddingHorizontal: lay.gutter } : undefined}
+      <FlatList {...pl} key={`cols-${lay.cols}`} numColumns={lay.cols} columnWrapperStyle={lay.cols > 1 ? { gap: lay.split ? Math.max(space.lg, lay.split.gap) : space.lg, paddingHorizontal: space.lg } : undefined}
         data={shown} keyExtractor={(r) => r.c.slug} ListHeaderComponent={head} ListFooterComponent={kiosk ? undefined : foot}
         contentContainerStyle={{ paddingBottom: space.xxl }}
         ListEmptyComponent={loading ? undefined : (

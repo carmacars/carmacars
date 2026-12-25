@@ -85,8 +85,8 @@ function Match({ job, booking, started, ctx }: { job: string; booking: string; s
 
 const s = StyleSheet.create({
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  half: { flexGrow: 1, flexBasis: '45%', minWidth: 0, gap: space.xs },
-  wide: { flexBasis: '100%', gap: space.xs },
+  half: { flexGrow: 1, width: '45%', minWidth: 0, gap: space.xs },
+  wide: { width: '100%', gap: space.xs },
   img: { width: '100%', aspectRatio: 0.75, borderRadius: radius.sm, backgroundColor: color.field },
   back: { width: '100%', aspectRatio: 1.6, borderRadius: radius.sm, backgroundColor: color.field },
   none: { alignItems: 'center', justifyContent: 'center' }

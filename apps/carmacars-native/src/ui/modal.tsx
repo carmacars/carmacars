@@ -27,6 +27,7 @@ export function usePullHold(on: boolean) {
   }, [on, hold]);
 }
 
+const TURNS: ComponentProps<typeof NativeModal>['supportedOrientations'] = ['portrait', 'portrait-upside-down', 'landscape'];
 /** Every sheet and dialog of the app: React Native's Modal, with the page behind it held still (check-app.mjs asks for it). */
 export function Modal(p: ComponentProps<typeof NativeModal>) {
   // a dialog lies over the whole phone: an alert that opened another page showed nothing, and the lock stood under it. It
@@ -37,7 +38,9 @@ export function Modal(p: ComponentProps<typeof NativeModal>) {
   usePullHold(visible);
   // the phone places a page sheet beside the iPhone Duo's side strip by itself
   const whole = Platform.OS === 'web' || p.presentationStyle !== 'pageSheet';
-  return <NativeModal {...p} visible={visible}><PullHold.Provider value={null}><InPage.Provider value={true}><HeadOff.Provider value={true}><BigTitleCtx.Provider value={null}>{whole ? <Beside clear={!!p.transparent}>{p.children}</Beside> : <View style={{ flex: 1 }} pointerEvents="box-none">{p.children}</View>}</BigTitleCtx.Provider></HeadOff.Provider></InPage.Provider></PullHold.Provider></NativeModal>;
+  // React Native's own word for an iPhone dialog is upright only: opened with the phone sideways it turned the app back, and
+  // one that opened as the phone turned left the screen half drawn and deaf to touches
+  return <NativeModal supportedOrientations={TURNS} {...p} visible={visible}><PullHold.Provider value={null}><InPage.Provider value={true}><HeadOff.Provider value={true}><BigTitleCtx.Provider value={null}>{whole ? <Beside clear={!!p.transparent}>{p.children}</Beside> : <View style={{ flex: 1 }} pointerEvents="box-none">{p.children}</View>}</BigTitleCtx.Provider></HeadOff.Provider></InPage.Provider></PullHold.Provider></NativeModal>;
 }
 /** The iPhone Duo's side strip stays free over the whole screen too. The edges are asked for in the dialog itself: the page
  *  under it is off the screen, so it does not hear that the phone was folded or opened (Dec 25: a conversation open while

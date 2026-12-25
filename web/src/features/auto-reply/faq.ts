@@ -60,7 +60,7 @@ export function robotEmail(h: Record<string, string>, from: string, ownDomains: 
   if (/^(bulk|list|junk|auto_reply)$/i.test((h.precedence ?? '').trim())) return true;
   if (h['list-id'] || h['list-unsubscribe'] || h['x-autoreply'] || h['x-autorespond'] || h['x-auto-response-suppress']) return true;
   const a = from.toLowerCase();
-  if (/(^|[<\s._+-])(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounces?|notifications?)(\+[^@\s]*)?@/.test(a)) return true;
+  if (/(^|[<\s._+-])((no[-_.]?reply|do[-_.]?not[-_.]?reply)([._-][a-z0-9._-]*)?|mailer-daemon|postmaster|bounces?|notifications?)(\+[^@\s]*)?@/.test(a)) return true;
   // system senders by domain: Google (Workspace alerts come from *.bounces.google.com)
   if (/@([a-z0-9-]+\.)*(google\.com|googlemail\.com)>?\s*$/.test(a.trim())) return true;
   return ownDomains.some((d) => new RegExp(`@([a-z0-9-]+\\.)*${d.replace(/\./g, '\\.')}>?$`).test(a.trim()));

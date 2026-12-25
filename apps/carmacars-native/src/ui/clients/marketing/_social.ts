@@ -16,7 +16,7 @@ const gradient = (y0: number, y1: number, c0: string, c1: string) => {
   return p;
 };
 const face = Platform.select({ ios: 'Helvetica Neue', default: 'sans-serif' });
-const font = (weight: '600' | '700' | '800', size: number) => matchFont({ fontFamily: face, fontSize: size, fontWeight: weight });
+export const font = (weight: '600' | '700' | '800', size: number) => matchFont({ fontFamily: face, fontSize: size, fontWeight: weight });
 const centred = (f: SkFont, w: number, s: string) => w / 2 - f.getTextWidth(s) / 2;
 
 /** The words and bands over the photo of one frame: the website's drawFrame, after its photos. */

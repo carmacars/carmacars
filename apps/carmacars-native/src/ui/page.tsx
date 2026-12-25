@@ -361,7 +361,7 @@ function Facts({ rows, dark, title, plain }: { rows: Array<[string, Rich]>; dark
     return (
       <View style={s.tiles}>
         {rows.map(([k, v], i) => { const ic = rows.every(([x]) => factIcon(x)) ? factIcon(k) : null; return (
-          <View key={i} style={[s.tile, big && { flexBasis: '100%' }]}>
+          <View key={i} style={[s.tile, big && { width: '100%' }]}>
             {ic ? <IconTile icon={ic} size={32} /> : null}
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[type.label, { color: color.muted, fontFamily: font.text }]}>{k}</Text>
@@ -643,7 +643,7 @@ const s = StyleSheet.create({
   faqQ: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingVertical: space.md },
   facts: { ...RAISED, marginHorizontal: EDGE, marginVertical: GAP, paddingHorizontal: 14, paddingVertical: 6 },
   tiles: { ...RAISED, marginHorizontal: EDGE, marginVertical: GAP, padding: 6, flexDirection: 'row', flexWrap: 'wrap' },
-  tile: { minWidth: '50%', flexGrow: 1, flexBasis: '50%', flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8 },
+  tile: { minWidth: '50%', flexGrow: 1, width: '50%', flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8 },
   factRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   tRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, paddingVertical: space.md },
   tHead: { borderBottomWidth: 2, borderBottomColor: color.ink, paddingVertical: space.sm },

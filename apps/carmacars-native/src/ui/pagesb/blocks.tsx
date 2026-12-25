@@ -165,7 +165,7 @@ function Bars({ c }: { c: NonNullable<Sec['chart']> }) {
 
 const s = StyleSheet.create({
   trust: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: color.field, maxWidth: '100%' },
-  stat: { flexBasis: '46%', flexGrow: 1, padding: space.md, borderRadius: radius.md, backgroundColor: color.field, gap: 2 },
+  stat: { width: '46%', flexGrow: 1, padding: space.md, borderRadius: radius.md, backgroundColor: color.field, gap: 2 },
   box: { padding: space.lg, borderRadius: radius.lg, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white, ...shadow },
   photo: { width: '100%', aspectRatio: 16 / 10, borderRadius: radius.md, backgroundColor: color.field },
   promo: { width: 260, minHeight: 200, marginBottom: 0 },

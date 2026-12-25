@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { FullWindowOverlay } from 'react-native-screens';
 import { Modal } from '@/ui/modal';
+import { useApp } from '@/app-state';
 import * as Haptics from 'expo-haptics';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { getFlag, setFlag } from '@/native';
@@ -32,8 +34,15 @@ const Dial = () => (
 /** The site's confetti: deterministic pieces (features/motion/moment.ts confettiPieces). */
 const BITS = Array.from({ length: 24 }, (_, i) => ({ x: ((i * 37) % 100), delay: (i % 7) * 40, rot: (i * 53) % 360, hue: [color.red, color.white, color.line][i % 3]!, drift: ((i * 29) % 40) - 20 }));
 
+// Nothing in it is touched, so on an iPhone it lies over the window and is no dialog: a dialog that opened while its page was
+// still coming in, or as the phone was turned, left the app deaf to every touch (Simulator, Dec 25)
+const Over = ({ onClose, children }: { onClose: () => void; children: ReactNode }) => (
+  Platform.OS === 'ios' ? <FullWindowOverlay>{children}</FullWindowOverlay> : <Modal transparent visible animationType="none" onRequestClose={onClose}>{children}</Modal>
+);
+
 export function TripMoment({ kind, play }: { kind: TripMomentKind; play: boolean }) {
   const reduce = useReducedMotion();
+  const { locked } = useApp();
   const [open, setOpen] = useState(false);
   const fade = useRef(new Animated.Value(0)).current;
   const t = useRef(new Animated.Value(0)).current;
@@ -51,12 +60,12 @@ export function TripMoment({ kind, play }: { kind: TripMomentKind; play: boolean
     a.start(() => setOpen(false));
     return () => a.stop();
   }, [play, reduce, kind, fade, t]);
-  if (!open) return null;
+  if (!open || locked) return null;
   const pop = { transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] };
   const rise = { transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }] };
   const spin = { transform: [{ rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '270deg'] }) }] };
   return (
-    <Modal transparent visible animationType="none" onRequestClose={() => setOpen(false)}>
+    <Over onClose={() => setOpen(false)}>
       <Animated.View style={[StyleSheet.absoluteFill, s.scrim, { opacity: fade }]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <View style={[StyleSheet.absoluteFill, { backgroundColor: color.black, opacity: 0.6 }]} />
         {kind === 'confirmed' ? BITS.map((b, i) => (
@@ -68,7 +77,7 @@ export function TripMoment({ kind, play }: { kind: TripMomentKind; play: boolean
         {kind !== 'route' ? <Animated.View style={[pop, { marginTop: space.md }]}><Check /></Animated.View> : null}
         {kind === 'confirmed' ? <Animated.View style={[rise, { marginTop: space.sm }]}><Keys /></Animated.View> : null}
       </Animated.View>
-    </Modal>
+    </Over>
   );
 }
 

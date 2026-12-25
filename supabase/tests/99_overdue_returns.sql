@@ -205,6 +205,7 @@ select test.eq('a notice prints our address for a leg at our location, never "To
 select test.mk_vehicle('ORY', 'or_o');
 select test.mk_renter('or_w');
 select test.mk_booking('OR-10', 'ORY', 'or_w', test.or_t(- interval '30 minutes'), test.or_t(interval '6 hours'), 'confirmed');
+delete from field_jobs where booking_id = test.id('booking:OR-10');   -- a job the booking made by itself (an earlier file may have turned that on) has nobody on it
 insert into field_jobs (id, kind, booking_id, vehicle_id, assigned_to, scheduled_at, place, status)
 values (test.id('or10:job'), 'handover', test.id('booking:OR-10'), test.id('vehicle:ORY'), test.id('or_fleet'), now() - interval '30 minutes', 'Our lot', 'scheduled');
 insert into phone_threads (id, number, renter_id) values (test.id('or10:thread'), '+14165551010', test.id('renter:or_w'));
