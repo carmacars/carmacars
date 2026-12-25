@@ -899,14 +899,14 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
   :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text) .table-scroll:not(#\#) td { overflow-wrap: anywhere; } /* a value cell may hold a web address or a code (live: the photo note) */
   :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .p-legal, .sk, .vz, .kit-text) .table-scroll:not(#\#) table { width: 100%; min-width: 0; font-size: var(--fs-sm); }
   /* a table of three or more columns whose cells carry their column name (data-label) stacks: one small card per row, its
-     first cell the title, every other cell "Column: value" */
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) { overflow: visible; }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) :is(table, caption:not(.vh), tbody, tr) { display: block; width: 100%; min-width: 0; border: 0; border-radius: 0; }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) tr { padding: var(--s-3) 0; border-bottom: var(--bw) solid var(--grey-200); }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) :is(th, td) { display: block; min-width: 0; padding: 0.15rem 0; border: 0; background: none; text-align: start; }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) td::before { content: attr(data-label) ": "; font-weight: 600; color: var(--text); }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) td:is([data-label=""], :not([data-label]))::before { content: none; }
+     first cell the title, every other cell "Column: value". The portals' lists (.adm-table--cards) have their own cards */
+  .table-scroll:not(:has(.adm-table--cards)):has(td[data-label]):has(th:nth-child(3)):not(#\#) { overflow: visible; }
+  .table-scroll:not(:has(.adm-table--cards)):has(td[data-label]):has(th:nth-child(3)):not(#\#) :is(table, caption:not(.vh), tbody, tr) { display: block; width: 100%; min-width: 0; border: 0; border-radius: 0; }
+  .table-scroll:not(:has(.adm-table--cards)):has(td[data-label]):has(th:nth-child(3)):not(#\#) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table-scroll:not(:has(.adm-table--cards)):has(td[data-label]):has(th:nth-child(3)):not(#\#) tr { padding: var(--s-3) 0; border-bottom: var(--bw) solid var(--grey-200); }
+  .table-scroll:not(:has(.adm-table--cards)):has(td[data-label]):has(th:nth-child(3)):not(#\#) :is(th, td) { display: block; min-width: 0; padding: 0.15rem 0; border: 0; background: none; text-align: start; }
+  .table-scroll:not(:has(.adm-table--cards)):has(td[data-label]):has(th:nth-child(3)):not(#\#) td::before { content: attr(data-label) ": "; font-weight: 600; color: var(--text); }
+  .table-scroll:not(:has(.adm-table--cards)):has(td[data-label]):has(th:nth-child(3)):not(#\#) td:is([data-label=""], :not([data-label]))::before { content: none; }
 }
 h1, h2, h3, h4, .lead { text-wrap: balance; }
 p, li, dd, figcaption, .muted { text-wrap: pretty; }

@@ -439,7 +439,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
             {offlineReturns.map((p) => (
               <form key={p.id} className="row" onSubmit={(e) => { e.preventDefault(); run(async () => { const r = await offersDo('deposit_return_offline', { payment: p.id, reference: ret[p.id] ?? '' }); done('deposit', r.ok, r.ok ? 'Recorded as given back.' : r.message); }); }}>
                 <span className="small"><b>Give back {fmt(p.amount_cents)} by {(METHOD[p.method] ?? '').toLowerCase()}</b></span>
-                <label className="sr-only" htmlFor={`bm-ret-${p.id}`}>Reference</label>
+                <label className="vh" htmlFor={`bm-ret-${p.id}`}>Reference</label>
                 <input className="input" id={`bm-ret-${p.id}`} placeholder={p.method === 'e_transfer' ? 'e-Transfer reference' : 'Receipt number (optional)'} value={ret[p.id] ?? ''} onChange={(e) => setRet({ ...ret, [p.id]: e.target.value })} />
                 <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="bm-returned">Returned</button>
               </form>))}

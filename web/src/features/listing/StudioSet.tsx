@@ -68,8 +68,8 @@ export function StudioSet({ vehicle }: { vehicle: string }) {
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       <div className="adm-table-wrap" tabIndex={0} role="region" aria-label="The studio views of this car (scrolls sideways)">
         <table className="adm-table" data-testid="studio-angles">
-          <caption className="sr-only">Each standard view: the one Gemini made and the car&apos;s own photos</caption>
-          <thead><tr><th scope="col">View</th><th scope="col">Made by Gemini (AI)</th><th scope="col">The car&apos;s own photos</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+          <caption className="vh">Each standard view: the one Gemini made and the car&apos;s own photos</caption>
+          <thead><tr><th scope="col">View</th><th scope="col">Made by Gemini (AI)</th><th scope="col">The car&apos;s own photos</th><th scope="col"><span className="vh">Actions</span></th></tr></thead>
           <tbody>
             {d.angles.map((a) => { const g = a.generated; return (
               <tr key={a.shot} data-testid={`studio-angle-${a.shot}`}>

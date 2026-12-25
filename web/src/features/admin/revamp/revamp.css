@@ -48,7 +48,7 @@
 .rv .adm-table .btn--primary { background: var(--red-600); border-color: var(--red-600); color: var(--white); }
 .rv .adm-table .btn--primary:hover { background: var(--red-700); border-color: var(--red-700); }
 .rv .adm-table .btn--ghost { background: var(--white); border-color: var(--grey-300); }
-.rv .adm-table .btn--ghost:hover { border-color: var(--black); }
+.rv .adm-table .btn--ghost:hover { border-color: var(--black); color: var(--black); }
 /* on a phone: each row is a card (the table keeps its roles) */
 @media (max-width: 47.99rem) {
   .rv .adm-scroll:has(> .adm-table--cards) { background: none; border: 0; border-radius: 0; }

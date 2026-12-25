@@ -136,7 +136,7 @@ function AddonsAdminPhoto({ a }: { a: AddonRow }) {
   return (
     <form className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap' }} onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); fd.set('id', a.id);
       start(async () => { const r = await uploadAddonPhoto(fd); setMsg(r.ok ? 'Photo saved.' : r.message); if (r.ok) router.refresh(); }); }}>
-      <label className="sr-only" htmlFor={`ph-${a.code}`}>Photo for {a.name}</label>
+      <label className="vh" htmlFor={`ph-${a.code}`}>Photo for {a.name}</label>
       <input className="input" id={`ph-${a.code}`} name="file" type="file" accept="image/jpeg,image/webp" style={{ maxWidth: '100%' }} />
       <button className="btn btn--ghost btn--sm" type="submit" disabled={pending}>{a.photo_path ? 'Replace photo' : 'Add a photo'}</button>
       {a.photo_path && <button className="btn btn--quiet btn--sm" type="button" disabled={pending} onClick={() => start(async () => { await saveAddon({ id: a.id, photo_path: null }); router.refresh(); })}>Remove photo</button>}
@@ -150,8 +150,8 @@ export function AddonsAdmin({ data }: { data: AddonsData }) {
   return (
     <div className="stack" data-testid="addons-admin">
       <p className="small muted">Add-ons are offered until {data.cutoff_hours} hours before pickup. Their revenue is CarmaCars&apos; own: never Owner Revenue.</p>
-      <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Add-ons"><table className="adm-table adm-table--dense adm-table--cards" role="table" data-testid="addons-table"><caption className="sr-only">Add-ons</caption>
-        <thead><tr><th scope="col">Add-on</th><th scope="col">Price</th><th scope="col">On</th><th scope="col">Notice</th><th scope="col">Stock</th><th scope="col">Booked, next 30 days</th>{data.may_edit && <th scope="col"><span className="sr-only">Edit</span></th>}</tr></thead>
+      <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Add-ons"><table className="adm-table adm-table--dense adm-table--cards" role="table" data-testid="addons-table"><caption className="vh">Add-ons</caption>
+        <thead><tr><th scope="col">Add-on</th><th scope="col">Price</th><th scope="col">On</th><th scope="col">Notice</th><th scope="col">Stock</th><th scope="col">Booked, next 30 days</th>{data.may_edit && <th scope="col"><span className="vh">Edit</span></th>}</tr></thead>
         <tbody>{data.addons.map((a) => (
           <tr key={a.id} data-addon={a.code}>
             <td role="cell" data-label="Add-on"><span>{a.photo_path && (

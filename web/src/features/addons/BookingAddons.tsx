@@ -38,7 +38,7 @@ export function BookingAddons({ items, status, refresh, canRemove = true }: { it
           {removing === a.id && (
             <form className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap' }} onSubmit={(e) => { e.preventDefault(); run(async () => { const r = await staffAddonRemove(a.id, reason, refresh);
               return r.ok ? { ok: true } : r; }, a.paid ? 'Removed. A refund for it awaits approval.' : 'Removed.'); }}>
-              <label className="sr-only" htmlFor={`rm-${a.id}`}>Reason</label>
+              <label className="vh" htmlFor={`rm-${a.id}`}>Reason</label>
               <input className="input" id={`rm-${a.id}`} placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} required />
               <><button className="btn btn--danger btn--sm" type="submit" disabled={pending || !reason.trim()} aria-describedby="why-bookingaddons-42">Remove{a.paid ? ' and refund' : ''}</button><WhyDisabled id="why-bookingaddons-42" why={((!reason.trim())) ? 'Write the reason first' : null} /></>
               <button className="btn btn--quiet btn--sm" type="button" onClick={() => setRemoving(null)}>Cancel</button>
