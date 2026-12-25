@@ -17524,7 +17524,7 @@
     "id": "REQ-1083",
     "title": "A callback To do closes when the customer is called or texted back",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 13:57 UTC",
     "owner_quote": "\"A task relating to a callback or a message back of some sort should automatically be marked as handled if the customer is called back or messaged.\"",
     "rule": "a missed call, renter message or chat contact closes once staff called or texted that customer afterwards (not the automatic missed-call text, ours or Quo's own fixed texts) or replied in the chat.",
@@ -17533,7 +17533,7 @@
     "test": "supabase/tests/99_offer_claims.sql (7307/7308 and 7524 blocks)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'dh_resolved_tasks_pre6662')",
-      "sql select position('quo_fixed_text' in pg_get_functiondef('app.dh_resolved_tasks()'::regprocedure)) > 0"
+      "sql select exists (select 1 from pg_proc where proname like 'dh_resolved_tasks%' and prosrc like '%not app.quo_fixed_text(x.body)%')"
     ]
   },
   {
