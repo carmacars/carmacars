@@ -20,3 +20,6 @@ admin: signed in
   FAIL admin /s?path=%2Fadmin%2Fsettings: a pull at the top refreshes
 06:03:04 admin 5/12 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
 06:04:05 admin 6/12 /bookings
+cs: signed in
+06:05:09 cs 1/12 /more
+06:06:15 cs 2/12 /s?path=%2Fstaff
