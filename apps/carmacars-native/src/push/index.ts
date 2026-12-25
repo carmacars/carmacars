@@ -83,6 +83,31 @@ const SAME_TAP_MS = 3000;
 
 export const pushIsOn = async () => (await getFlag(FLAG)) !== null;
 
+/** Alerts are on here: the site gets this phone's address of today. `auto`: a phone its person turned off elsewhere stays off,
+ *  and the switch then says so. The site knows it by the address it had, so a replaced one asks about the old one first. */
+async function keepToken(api: Client, token: string, portal: Portal): Promise<void> {
+  const had = await getFlag(FLAG);
+  if (!had) return;
+  for (const t of new Set([had, token])) {
+    const r = await tellSite(api, t, portal, true);
+    if (!r.ok) return;
+    if ((r.data as { auto_refused?: boolean }).auto_refused) { await setFlag(FLAG, null); return; }
+  }
+  await setFlag(FLAG, token);
+}
+
+/** At each start, once the account is known (its portal goes with the phone). Signed in again after a sign-out with alerts on:
+ *  back on, while the phone still allows them, never a new question. Alerts on: the site is told again, because it drops a
+ *  phone Apple or Firebase refused, and the app went on saying "on" with nothing arriving (REQ-1364). */
+export async function keepPushOn(api: Client, portal: Portal): Promise<void> {
+  const m = messaging();
+  if (!m || (await pushPermission()) !== 'granted') return;
+  if (await getFlag(FLAG)) return keepToken(api, await getToken(m), portal);
+  if ((await getFlag(WAS_ON)) !== '1') return;
+  const r = await enablePush(api, portal);
+  if (r.ok) await setFlag(WAS_ON, null);
+}
+
 /**
  * Listens for the app's whole life: a replaced token is sent to the site; an alert that arrives while the app is open is
  * shown as a banner; a tapped alert opens its page (data.url, a path of the site). Returns the function that stops it.
@@ -125,28 +150,8 @@ export function watchPush(api: Client, portal: () => Portal, open: (url: string)
   });
   stops.push(() => taps.remove());
   const m = messaging();
-  // signed in again after a sign-out with alerts on: back on, once the phone still allows them (never a new question)
-  void (async () => {
-    if ((await getFlag(WAS_ON)) !== '1' || (await getFlag(FLAG)) !== null || (await pushPermission()) !== 'granted') return;
-    const r = await enablePush(api, portal());
-    if (r.ok) await setFlag(WAS_ON, null);
-  })().catch(() => undefined);
-  // alerts are on here: tell the site again at each start. It drops a phone Apple or Firebase refused, and the app went on saying
-  // "on" with nothing arriving. `auto`: a phone its person turned off elsewhere stays off, and the switch then says so.
-  void (async () => {
-    const had = await getFlag(FLAG);
-    if (!m || !had || (await pushPermission()) !== 'granted') return;
-    const token = await getToken(m);
-    const r = await tellSite(api, token, portal(), true);
-    if (r.ok) await setFlag(FLAG, (r.data as { auto_refused?: boolean }).auto_refused ? null : token);
-  })().catch(() => undefined);
   if (m) {
-    stops.push(onTokenRefresh(m, (token) => { void (async () => {
-      const had = await getFlag(FLAG);
-      if (!had || had === token) return;
-      const r = await tellSite(api, token, portal());
-      if (r.ok) await setFlag(FLAG, token);
-    })(); }));
+    stops.push(onTokenRefresh(m, (token) => { void keepToken(api, token, portal()).catch(() => undefined); }));
     stops.push(onNotificationOpenedApp(m, (msg) => go(msg.data?.url, msg.messageId)));
     void getInitialNotification(m).then((msg) => { if (msg) go(msg.data?.url, msg.messageId); }).catch(() => undefined);
     // Android shows nothing by itself while the app is open: show the same alert through the alerts channel

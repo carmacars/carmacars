@@ -12,7 +12,7 @@ import { LOCK_FLAG, onBackground, onForeground, onUnlocked, type LockState } fro
 import { ownMessages, targetFor } from '@/logic/links';
 import { homeTab } from '@/logic/roles';
 import { packSnapshot, readSnapshot } from '@/logic/snapshot';
-import { forgetPushOnSignOut, watchPush } from '@/push';
+import { forgetPushOnSignOut, keepPushOn, watchPush } from '@/push';
 import { setQuiet } from '@/push/quiet';
 import { saved } from '@/saved';
 import { photosAs, sendWaitingPhotos } from '@/photo-queue';
@@ -177,6 +177,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => (session ? watchPush(api, () => portalRef.current, (u) => openRef.current(u)) : undefined), [api, !!session]); // eslint-disable-line react-hooks/exhaustive-deps
   // Location on the live map (src/location): asked again when the account loads, when the app comes back, and every 5 minutes
   const meId = preview ? null : me?.user.id ?? null;
+  useEffect(() => { if (meId) void keepPushOn(api, portalRef.current).catch(() => undefined); }, [api, meId]);
   useEffect(() => {
     if (!meId) return;
     setLocationClient(api);

@@ -31,24 +31,32 @@ insert into uptime_checks (key, label, kind, path, sort, advice) values
    'Alerts to the phones with the CarmaCars app are refused. For iPhones this is the Apple push key in Firebase: open Firebase > Project settings > Cloud Messaging, the Apple app, and upload the APNs key with its Key ID and our Team ID. "sign-in refused" is the Firebase service account in the vault. Alerts in the site, emails and texts still go.')
 on conflict (key) do nothing;
 
--- what is refused now, in words with no token, name or page; null: nothing. Refused: the last answer was about our key or account,
--- or an alert was given up after its five tries, and no alert went to that kind of phone since.
+-- a refused alert that is then read in the portal keeps its answer, or reading it would look like Apple took alerts again
+do $$ declare f regprocedure; begin
+  foreach f in array array['app.server_push_due(integer,text[])', 'app.server_push_due_pre0970(integer,text[])']::regprocedure[] loop
+    perform pg_temp.patch_fn(f, $o$last_error = 'read before it was sent'$o$, $n$last_error = coalesce(o.last_error, 'read before it was sent')$n$);
+  end loop;
+end $$;
+
+-- what is refused now, in words with no token, name or page; null: nothing. Refused: the answer was about our key or account
+-- (not an outage, a quota or one phone's address) and no alert went to that kind of phone since. push_outbox keeps 30 days.
 create function app.app_alerts_refused(p_now timestamptz default now()) returns text
 language sql stable security definer set search_path = public, app, pg_temp as $$
   with x as (
-    select case s.platform when 'ios' then 'iPhones' else 'Android phones' end as phones,
-           max(o.sent_at) as sent,
+    select case s.platform when 'ios' then 'iPhones' else 'Android phones' end as phones, o.sent_at, o.created_at,
+           case when o.status <> 'sent' and o.last_error ~ '^(40[13] |Firebase sign-in refused \(40[013])' then o.last_error end as error,
            -- a retry waits five minutes after the answer (0300 server_push_result)
-           max(greatest(o.created_at, o.send_after - interval '5 minutes')) filter (where o.status in ('queued', 'sending', 'failed') and o.last_error is not null
-             and (o.last_error ~ '^40[13] ' or o.last_error like 'Firebase sign-in refused%' or (o.status = 'failed' and o.attempts >= 5))) as refused,
-           (array_agg(coalesce(substring(o.last_error from '^[0-9]{3} [A-Z_]+'), substring(o.last_error from '^Firebase sign-in refused \([0-9]{3}'), 'no answer') order by o.created_at desc)
-             filter (where o.last_error is not null and o.status in ('queued', 'sending', 'failed')))[1] as answer
+           greatest(o.created_at, o.send_after - interval '5 minutes') as answered
       from push_outbox o join push_subscriptions s on s.id = o.subscription_id
-     where s.kind = 'fcm' and o.created_at > p_now - interval '1 day'
-     group by 1)
+     where s.kind = 'fcm' and o.created_at > p_now - interval '30 days'),
+  y as (
+    select phones, max(sent_at) as sent, max(answered) filter (where error is not null) as refused,
+           (array_agg(coalesce(substring(error from '^[0-9]{3} [A-Z_]+'), substring(error from '^Firebase sign-in refused \([0-9]{3}') || ')') order by created_at desc)
+             filter (where error is not null))[1] as answer
+      from x group by 1)
   select string_agg(format('Alerts to %s are refused since the last one that went (%s): %s', phones,
-           coalesce(to_char(sent at time zone 'America/Toronto', 'Mon DD HH24:MI'), 'none in a day'), answer), '. ' order by phones)
-    from x where refused > coalesce(sent, '-infinity')
+           coalesce(to_char(sent at time zone 'America/Toronto', 'Mon DD HH24:MI'), 'none in 30 days'), answer), '. ' order by phones)
+    from y where refused > coalesce(sent, '-infinity')
 $$;
 revoke all on function app.app_alerts_refused(timestamptz) from public, anon, authenticated;
 grant execute on function app.app_alerts_refused(timestamptz) to service_role;

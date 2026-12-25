@@ -229,6 +229,12 @@ select app.uptime_internal();
 select test.ok('refused app alerts: the check fails with the answer', (select status = 'failing' and last_detail like '%401 THIRD_PARTY_AUTH_ERROR' from uptime_checks where key = 'app_alerts'));
 select test.ok('refused app alerts: an open alarm, and no restart by the self-heal engine', exists (select 1 from site_alerts where check_key = 'app_alerts' and resolved_at is null)
   and not exists (select 1 from app.heal_signals() x where x.key = 'app_alerts'));
+update push_outbox set status = 'skipped';
+select test.ok('a refused alert that was read since does not close it', app.app_alerts_refused() is not null);
+update push_outbox set status = 'failed', last_error = '503 UNAVAILABLE: later';
+select test.ok('an outage at Firebase is not a refusal', app.app_alerts_refused() is null);
+update push_outbox set last_error = 'Firebase sign-in refused (400 invalid_grant)';
+select test.ok('a refused service account is', app.app_alerts_refused() like '%Firebase sign-in refused (400)');
 insert into push_outbox (subscription_id, user_id, code, title, status, attempts, sent_at) select id, user_id, 'test', 'Test', 'sent', 1, now() from push_subscriptions where endpoint = 'fcm:zrh2-appy-token-0123456789';
 select app.uptime_internal();
 select test.eq('an alert that went closes it', (select status from uptime_checks where key = 'app_alerts'), 'ok');
