@@ -181,7 +181,7 @@ ai_state() {
 # as files the server loads (rembg-image.tgz, ocr-image.tgz). Never fails the deploy: without them those two stay off.
 side_images() {
   local stage="$1" rt ov have arch
-  rt=$(cat "$ROOT/infra/vps/web/rembg/Dockerfile" "$ROOT/infra/vps/web/rembg/server.py" | sha256sum | cut -c1-12)
+  rt=$(cat "$ROOT/infra/vps/web/rembg/Dockerfile" "$ROOT/infra/vps/web/rembg/server.py" "$ROOT/infra/vps/web/rembg/plates.py" | sha256sum | cut -c1-12)
   have=$(vps_ssh "uname -m; sudo docker image inspect carmacars-rembg:$rt > /dev/null 2>&1 && echo rembg; true" 2>/dev/null || true)
   arch=$(head -1 <<<"$have")
   [ "$arch" = x86_64 ] || { warn_ "the server's machine type is '${arch:-unknown}': the side images are not built here"; return 0; }

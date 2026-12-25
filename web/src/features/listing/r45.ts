@@ -13,7 +13,7 @@
 //     made again (two more tries), then kept off the site and flagged, never published.
 // Pure: no I/O, so the unit tests cover the words, the plan of the angles, the check's verdict, the plate blur and the order.
 import type { Rgba } from './subject-frame.ts';
-import { plateMask, type NBox } from './plate-cover.ts';
+import { COVER_GRID, plateMask, type NBox } from './plate-cover.ts';
 export { plateMask };
 
 /** The photo standard (app.photo_spec() returns the same; keep the two equal). */
@@ -273,8 +273,8 @@ export function blurPlates(img: Rgba, boxes: readonly NBox[], o: { pad?: number;
     // the blur made on a copy of the area and its soft edge
     const buf = new Float32Array(w * h * 3);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((y0 + y) * W + x0 + x) * 4, t = (y * w + x) * 3; buf[t] = d[i]!; buf[t + 1] = d[i + 1]!; buf[t + 2] = d[i + 2]!; }
-    // a mosaic of blocks about a third of the plate's height: a character is never one block
-    const blk = Math.max(3, Math.round(r.h / 3));
+    // a mosaic at most COVER_GRID blocks across and down, whatever the plate's size: a character is never one block
+    const blk = Math.max(3, Math.ceil(Math.max(r.w / COVER_GRID.cols, r.h / COVER_GRID.rows)));
     for (let by = 0; by < h; by += blk) for (let bx = 0; bx < w; bx += blk) {
       let s0 = 0, s1 = 0, s2 = 0, n = 0;
       for (let y = by; y < Math.min(h, by + blk); y++) for (let x = bx; x < Math.min(w, bx + blk); x++) { const t = (y * w + x) * 3; s0 += buf[t]!; s1 += buf[t + 1]!; s2 += buf[t + 2]!; n++; }
