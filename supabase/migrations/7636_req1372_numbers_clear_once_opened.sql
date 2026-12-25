@@ -109,7 +109,7 @@ select pg_temp.patch_fn('app.msg_list_rows(uuid, text)', 'app.msg_summary(y.k, y
 select pg_temp.patch_fn('public.server_msg(uuid, text, jsonb)',
   E'elsif p_call = ''thread'' then\n    insert into msg_state (user_id, convo, read_at) values (p_user, v_convo, now())\n',
   E'elsif p_call = ''thread'' then\n    if not coalesce((p ->> ''peek'')::boolean, false) then perform app.msg_opened(p_user, v_convo); end if;\n    insert into msg_state (user_id, convo, read_at) select p_user, v_convo, now() where not coalesce((p ->> ''peek'')::boolean, false)\n');
-select pg_temp.patch_fn('app.api_msg_thread(uuid, jsonb)', '''key'', v_key, ''n'', 80)', '''key'', v_key, ''n'', 80, ''peek'', true)');
+select pg_temp.patch_fn('app.api_msg_thread_pre7339(uuid, jsonb)', '''key'', v_key, ''n'', 80)', '''key'', v_key, ''n'', 80, ''peek'', true)');
 select pg_temp.patch_fn('public.server_msg(uuid, text, jsonb)',
   E'elsif p_call = ''read'' then\n', E'elsif p_call = ''read'' then\n    perform app.msg_opened(p_user, v_convo);\n');
 
