@@ -44,3 +44,8 @@ cs: signed in
   FAIL cs: the tab "Insurance" opens /w3 (/more)
   FAIL cs: the tab "Visitors" opens /w4 (/more)
 09:53:44 cs 2/12 /s?path=%2Fstaff
+09:54:49 cs 3/12 /s?path=%2Fstaff%2Fmessages
+09:55:37 cs 4/12 /s?path=%2Fstaff%2Fbookings
+09:56:12 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
+09:57:14 cs 6/12 /s?path=%2Fstaff%2Frequests
+09:57:54 cs 7/12 /s?path=%2Fstaff%2Fcalendar
