@@ -5,9 +5,9 @@ import { receiveEtransferEmail } from '@/server/etransfer-email';
 
 // 5350 (REQ-038, REQ-127): the bank's e-Transfer emails ("NAME sent you $X", deposited), posted as raw MIME by the Apps
 // Script in the mailbox (scripts/turo-gmail.gs, its token) or by the Worker (the jobs' token). Only the amount, the
-// sender, the message, the reference and whether Google checked the sender go to the database (app.etransfer_receive),
-// which matches the booking and makes the Check e-Transfer for Finance. Nothing is recorded without Finance's tap. The
-// message itself is never stored.
+// sender, the message, the reference and whether Interac signed the email go to the database (app.etransfer_receive),
+// which matches the booking: a deposited, signed e-Transfer is recorded at once (REQ-1354), any other makes the Check
+// e-Transfer for Finance. The message itself is never stored.
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {

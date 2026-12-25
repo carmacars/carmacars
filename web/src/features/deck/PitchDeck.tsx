@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { DeckFrame } from './DeckFrame';
-import { ABOUT, BUSINESS_LINES, COMPETITORS, COVER, DEMAND, DIFFERENCE, FOOTNOTES, MODEL, PER_CAR, PLATFORM, RAISE, SLIDES, dollars, monthlyInterest, perCarRevenue, type PitchSlide } from './pitch';
+import { ABOUT, BUSINESS_LINES, COMPETITORS, COVER, DEMAND, DIFFERENCE, FOOTNOTES, MODEL, PER_CAR, PLATFORM, PLATFORM_TODAY, RAISE, SLIDES, dollars, monthlyInterest, perCarRevenue, type PitchSlide } from './pitch';
 import { DECK_PAGE } from '@/features/app-words/investor';
 
 // The investor pitch deck, 2026 (release 35): the owner's ten slides as responsive HTML (no images of slides), in the
@@ -43,7 +43,7 @@ function PitchDeckHead({ s, lead }: { s: PitchSlide; lead?: ReactNode }) {
 }
 
 export function PitchDeck({ multiplier = PER_CAR.multiplier }: { multiplier?: number }) {
-  const [cover, model, lines, competitors, difference, platform, demand, perCar, ask, about] = SLIDES as [PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide];
+  const [cover, model, lines, competitors, difference, platform, today, demand, perCar, ask, about] = SLIDES as [PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide];
   const mult = `${+multiplier.toFixed(2)}x`;
   return (
     <DeckFrame titles={SLIDES.map((s) => s.title)}>
@@ -97,14 +97,22 @@ export function PitchDeck({ multiplier = PER_CAR.multiplier }: { multiplier?: nu
         </div>
       </PitchDeckSlide>
 
-      <PitchDeckSlide s={demand} n={7}>
+      <PitchDeckSlide s={today} n={7}>
+        <PitchDeckHead s={today} />
+        <div className="dk-body"><div className="dk-cols" style={{ ['--dk-cols' as string]: 2 }}>
+          <div className="dk-card dk-card--accent" data-testid="deck-live"><h3>{DECK_PAGE.live}</h3><ul className="dk-list">{PLATFORM_TODAY.live.map((x) => <li key={x}>{x}</li>)}</ul></div>
+          <div className="dk-card" data-testid="deck-building"><h3>{DECK_PAGE.building}</h3><ul className="dk-list">{PLATFORM_TODAY.next.map((x) => <li key={x}>{x}</li>)}</ul></div>
+        </div><p className="dk-note">{DECK_PAGE.buildingNote}</p></div>
+      </PitchDeckSlide>
+
+      <PitchDeckSlide s={demand} n={8}>
         <PitchDeckHead s={demand} />
         <div className="dk-body"><div className="dk-grid" data-testid="deck-demand">
           {DEMAND.map((x) => <div key={x.text} className="dk-card"><p className="dk-stat__big">{x.big}</p><p>{x.text}</p></div>)}
         </div></div>
       </PitchDeckSlide>
 
-      <PitchDeckSlide s={perCar} n={8}>
+      <PitchDeckSlide s={perCar} n={9}>
         <PitchDeckHead s={perCar} />
         <div className="dk-body">
           <div className="dk-cols" style={{ ['--dk-cols' as string]: 3 }}>
@@ -116,7 +124,7 @@ export function PitchDeck({ multiplier = PER_CAR.multiplier }: { multiplier?: nu
         </div>
       </PitchDeckSlide>
 
-      <PitchDeckSlide s={ask} n={9}>
+      <PitchDeckSlide s={ask} n={10}>
         <PitchDeckHead s={ask} />
         <div className="dk-body"><div className="dk-cols" style={{ ['--dk-cols' as string]: 3 }}>
           <div className="dk-card" data-testid="deck-funds"><h3>{DECK_PAGE.funds}</h3><ul className="dk-list">{RAISE.funds.map((f) => <li key={f.label}><b>{dollars(f.amount)}</b> {f.label.toLowerCase()}</li>)}</ul></div>
@@ -127,7 +135,7 @@ export function PitchDeck({ multiplier = PER_CAR.multiplier }: { multiplier?: nu
         </div><p className="dk-note">{FOOTNOTES.offer}.</p></div>
       </PitchDeckSlide>
 
-      <PitchDeckSlide s={about} n={10}>
+      <PitchDeckSlide s={about} n={11}>
         <PitchDeckHead s={about} lead={ABOUT.text} />
         <div className="dk-body"><div className="dk-cols" style={{ ['--dk-cols' as string]: 2 }}>
           {ABOUT.people.map((p, i) => <div key={i} className="dk-card"><h3>{p.name}</h3><p>{p.role}</p></div>)}

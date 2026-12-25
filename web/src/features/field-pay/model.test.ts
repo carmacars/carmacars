@@ -30,6 +30,7 @@ test('a CSV cell is quoted when it needs to be and never starts a formula', () =
   assert.equal(csvCell('=SUM(A1)'), "'=SUM(A1)");
   assert.equal(csvCell('+1 416'), "'+1 416");
   assert.equal(csvCell('@x'), "'@x");
+  assert.equal(csvCell('\t=1'), "'\t=1");
   assert.equal(csvCell('-5.00'), '-5.00');
   assert.equal(csvCell('-cmd'), "'-cmd");
   assert.equal(csvCell(null), '');
