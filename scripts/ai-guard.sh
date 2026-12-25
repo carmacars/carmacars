@@ -15,7 +15,7 @@ refuse() { echo "ai-guard: $*"; bad=1; }
 changed="$(git diff --no-renames --name-status "$base" "$head")"
 paths="$(printf '%s\n' "$changed" | awk 'NF{print $2}')"
 
-prot="$(printf '%s\n' "$paths" | grep -E '^(\.github/|scripts/|infra/|apps/[^/]+/(package|scripts/)|web/scripts/|web/package(-lock)?\.json$|web/playwright\.config\.|web/tsconfig|web/eslint\.config\.|web/next\.config\.|web/wrangler\.|web/open-next\.config\.|supabase/tests/(helpers|summary)\.sql$|supabase/tests/timings\.json$|supabase/tests/shim/|CLAUDE\.md$|web/CLAUDE\.md$|web/AGENTS\.md$|docs/engineering-rules\.md$|docs/testing\.md$|docs/owner/)' | grep -vxF scripts/notification-map.json || true)"
+prot="$(printf '%s\n' "$paths" | grep -E '^(\.github/|scripts/|infra/|apps/[^/]+/(package|scripts/)|web/scripts/|web/package(-lock)?\.json$|web/playwright\.config\.|web/tsconfig|web/eslint\.config\.|web/next\.config\.|web/wrangler\.|web/open-next\.config\.|supabase/tests/(helpers|summary)\.sql$|supabase/tests/shim/|CLAUDE\.md$|web/CLAUDE\.md$|web/AGENTS\.md$|docs/engineering-rules\.md$|docs/testing\.md$|docs/owner/)' | grep -vxF scripts/notification-map.json || true)"
 [ -z "$prot" ] || refuse "not the AI's to change: $(echo $prot)"
 
 del="$(printf '%s\n' "$changed" | awk '$1=="D"{print $2}' | grep -E '(^supabase/tests/|^web/tests/|\.test\.ts$)' || true)"

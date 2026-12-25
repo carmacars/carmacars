@@ -143,15 +143,28 @@ echo "== tests (a failed assertion prints a WARNING line here and is listed in t
 # leftovers would delay or add to its own notices (REQ-117)
 NO_EVENTS="update app_events set processed_at = now(), process_note = 'left by an earlier test file' where processed_at is null"
 seconds() { awk -v b="$1" -v t0="$2" -v t1="$(date +%s.%N)" 'BEGIN { printf "%s\t%.1f\n", b, t1 - t0 }'; }
+# REQ-1059 (Dec 12): every pg_cron job of the migrations runs once on this database (each in its own subtransaction, all
+# rolled back), so a job that fails on every run fails here and never reaches production.
+jobs_once() {
+  local url="$1" out failed
+  out="$(node "$ROOT/scripts/cron-jobs.mjs" --sql | "$PSQL" -X -q "$url" 2>&1)" || { echo "$out"; return 1; }
+  # no failed job: grep finds nothing and exits 1, which pipefail and set -e would turn into a failed run (4z, Dec 12)
+  failed="$(echo "$out" | { grep -o 'CRON-JOB-FAILED.*' || true; } | sed 's/CRON-JOB-FAILED //' | tr '\n' ';' | tr -d "'")"
+  "$PSQL" -X -q -v ON_ERROR_STOP=1 "$url" \
+    -c "select test.ok('every scheduled job runs once without an error (REQ-1059)', '${failed}' = '', nullif('${failed}', ''))" >/dev/null
+  echo "$out" | grep -o 'CRON-JOB.*' | sed 's/^/   /'
+}
 # one release file on its own copy; its assertions go to $OWN/<file>.tsv, and a file that stops is a failed assertion
 own_copy() {
   local b="$1" d="${DB}_$2" t0 url err; url="${DB_URL/\/$DB/\/$d}"; t0="$(date +%s.%N)"
   run "$ADMIN_URL" -c "create database $d template $DB strategy file_copy"
   run "$url" -c "$NO_EVENTS" >/dev/null
   if ! run "$url" -f "$TESTS/$b" >/dev/null 2>"$OWN/$b.err"; then
-    err="$(grep -m1 'ERROR:' "$OWN/$b.err" | cut -c1-400)"
-    "$PSQL" -X -q -v b="$b" -v err="${err:-the file stopped}" "$url" <<< "insert into test.results (suite, name, passed, detail) values ('files that stopped', :'b', false, :'err')"
+    err="$(grep -m1 'ERROR:' "$OWN/$b.err" || true)"
+    "$PSQL" -X -q -v ON_ERROR_STOP=1 -v b="$b" -v err="${err:-the file stopped}" "$url" <<< "insert into test.results (suite, name, passed, detail) values ('files that stopped', :'b', false, left(:'err', 400))"
   fi
+  # the scheduled jobs also run on the rows the files after the base files leave
+  [ "$PHASE" != base ] || jobs_once "$url" >/dev/null
   "$PSQL" -X -q -v ON_ERROR_STOP=1 "$url" -c "copy (select suite, name, passed, detail from test.results where id > $FROM_ID order by id) to stdout" > "$OWN/$b.tsv"
   run "$ADMIN_URL" -c "drop database $d with (force)"
   seconds "$b" "$t0" > "$OWN/$b.sec"
@@ -168,16 +181,9 @@ for b in ${ORDERED[@]+"${ORDERED[@]}"}; do
   run "$DB_URL" -f "$TESTS/$b" >/dev/null
   if [ -n "$RESULTS" ]; then seconds "$b" "$t0" >> "$RESULTS/timings.tsv"; echo "$b" >> "$RESULTS/files.txt"; fi
 done
-# REQ-1059 (Dec 12): every pg_cron job of the migrations runs once on this database (each in its own subtransaction, all
-# rolled back), so a job that fails on every run fails here and never reaches production.
 if [ "$PHASE" = all ] || [ "$PHASE" = base ]; then
   echo "== every scheduled job once (scripts/cron-jobs.mjs)"
-  CRON_OUT="$(node "$ROOT/scripts/cron-jobs.mjs" --sql | "$PSQL" -X -q "$DB_URL" 2>&1)" || { echo "$CRON_OUT"; exit 1; }
-  echo "$CRON_OUT" | grep -o 'CRON-JOB.*' | sed 's/^/   /'
-  # no failed job: grep finds nothing and exits 1, which pipefail and set -e would turn into a failed run (4z, Dec 12)
-  CRON_FAILED="$(echo "$CRON_OUT" | { grep -o 'CRON-JOB-FAILED.*' || true; } | sed 's/CRON-JOB-FAILED //' | tr '\n' ';' | tr -d "'")"
-  "$PSQL" -X -q -v ON_ERROR_STOP=1 "$DB_URL" \
-    -c "select test.ok('every scheduled job runs once without an error (REQ-1059)', '${CRON_FAILED}' = '', nullif('${CRON_FAILED}', ''))" >/dev/null
+  jobs_once "$DB_URL"
 fi
 if [ "${#OWN_FILES[@]}" -gt 0 ]; then
   OWN="$(mktemp -d)"; n=0; KEPT="$FROM_ID"
