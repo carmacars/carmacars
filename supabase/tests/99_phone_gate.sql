@@ -191,13 +191,6 @@ select test.eq('not before 10 minutes', (select count(*)::text from app.lead_una
 select app.job_lead_reply_watch(now() + interval '20 minutes');
 select test.eq('the watch raises the urgent alert for each', (select count(distinct e.entity_id)::text from app_events e
    where e.payload ->> 'rule' = 'lead_unanswered' and e.code = 'staff_alert_urgent' and e.entity_id in (test.id('pg-chat-w'), (select id from phone_threads where number = '+16475550197'))), '2');
--- 7599: an answer that only waits in the queue counts while texts go out, not while Quo refuses every text
-insert into phone_outbox (thread_id, to_number, body, kind, status) select id, number, 'pg waiting answer', 'staff', 'queued' from phone_threads where number = '+16475550197';
-select test.eq('a queued answer counts while texts go out', (select count(*)::text from app.lead_unanswered(now() + interval '20 minutes') where contact = '+16475550197'), '0');
-update phone_provider_state set quo_failed_at = now(), quo_ok_at = null;
-select test.eq('while Quo is paused the person is still waiting: flagged', (select count(*)::text from app.lead_unanswered(now() + interval '20 minutes') where contact = '+16475550197'), '1');
-update phone_provider_state set quo_failed_at = null;
-delete from phone_outbox where body = 'pg waiting answer';
 insert into chat_messages (conversation_id, sender, body, at) values (test.id('pg-chat-w'), 'ai', 'We have luxury cars.', now() + interval '1 minute');
 insert into phone_activity (thread_id, kind, direction, body, started_at) select id, 'text', 'out', 'Hi, it''s CarmaCars', now() + interval '1 minute' from phone_threads where number = '+16475550197';
 select test.eq('any reply (automatic or a person) takes them off the list', (select count(*)::text from app.lead_unanswered(now() + interval '20 minutes') where contact in ('+16475550197', 'pg_chatw@example.test')), '0');

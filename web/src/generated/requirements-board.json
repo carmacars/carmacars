@@ -1336,8 +1336,8 @@
   "status": "in progress",
   "asked": "Nov 26 06:58, Nov 20",
   "done_when": "widgets and app ship to the stores.",
-  "reason": "apps/carmacars-native (Expo app), app.config.ts expo-widgets Glance (home and lock screen, one card per role, src/widgets/glance.*.tsx), trip Live Activity (trip.ios.tsx), fastlane; Control Centre control not built (expo-widgets 58 offers no control hook to check here)",
-  "test": "apps/carmacars-native/src/logic/staff.test.ts"
+  "reason": "apps/carmacars-native (Expo app), app.config.ts expo-widgets Glance (home and lock screen, one card per role, src/widgets/glance.*.tsx), trip Live Activity (trip.ios.tsx), fastlane; Control Center button (plugins/ControlCenter.swift, iOS 18) and Android Quick Settings tile (pl...",
+  "test": "apps/carmacars-native/src/logic/staff.test.ts; apps/carmacars-native/src/logic/app.test.ts (REQ-084)"
  },
  {
   "id": "REQ-085",
@@ -10987,7 +10987,7 @@
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Each of the five adds on an iPhone and updates after a change.",
   "reason": "web/src/server/wallet-kinds.ts, web/src/features/wallet/pkpass.ts, web/src/server/wallet.ts (walletReady), web/src/app/api/wallet/pass/[token]/route.ts",
-  "test": "web/src/features/wallet/pkpass.test.ts"
+  "test": "web/src/features/wallet/pkpass.test.ts, web/src/lib/deploy-scripts.test.ts (a key of several lines reaches the server)"
  },
  {
   "id": "REQ-1180",
@@ -10997,7 +10997,7 @@
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "A tracker-only test user signs up, sees the device, earns points, gets a pass.",
   "reason": "migrations/7232_req1180_tracker_customers.sql and 7233 (tracker customers, trips, alerts, referral points, Admin list), web/src/app/account/trackers/page.tsx, apps/carmacars-native/app/trackers.tsx, Wallet kind tracker (web/src/server/wallet-kinds.ts); Dec 20: web/src...",
-  "test": "web/src/features/mobile-api/contract.test.ts"
+  "test": "supabase/tests/99_req351_wallet.sql (tracker customers), web/src/features/mobile-api/contract.test.ts"
  },
  {
   "id": "REQ-1181",
@@ -11810,6 +11810,16 @@
   "test": "apps/carmacars-native/src/logic/report-error.test.ts, scripts/check-words.mjs (ci.yml fast, npm run check: words outside a Text, in every screen), scripts/crash-test.mjs, scripts/sim-tour.mjs (apps-native.yml sim-tour: the real app on the iPhone Simulator); GAP: a run on a phone with the store build"
  },
  {
+  "id": "REQ-1366",
+  "title": "A car posted on a partner site reaches CarmaCars as an owner's car waiting for approval (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 21:47 UTC (Abbas)",
+  "done_when": "on the live site a car posted on a partner site appears as an owner lead that names the site, a second send makes no second lead, and the site shows the owner where the car stands.",
+  "reason": "migrations/7623_req1366_cars_posted_elsewhere.sql; web/src/app/api/channel/v1/[...path]/route.ts; docs/channel-api.md",
+  "test": "supabase/tests/99_req624_listing_key_read_only.sql (section 3)"
+ },
+ {
   "id": "REQ-1278",
   "title": "01 Motors and Sauga City Rentals each get their own read-only API: availability and leads for their cars (Dec 22 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -12000,6 +12010,16 @@
   "test": "supabase/tests/99_r35t_field_assign_gate.sql (section 9, REQ-1360)"
  },
  {
+  "id": "REQ-1364",
+  "title": "Dynamic Island cards for everyone, and every app alert mapped to its page (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 21:43 UTC (Abbas)",
+  "done_when": "on the live site the job that updates the cards reports a card sent through Firebase, and a tap on every alert opens a page in the app for the renter, owner, staff, field and Admin.",
+  "reason": "web/src/features/glance/model.ts (workOf); web/src/server/live-activity-push.ts; web/src/lib/push/fcm.ts (sendFcmLive); web/src/lib/moved-paths.ts; migrations/7583_req1364_live_cards_and_alert_pages.sql; scripts/check-notification-map.mjs",
+  "test": "web/src/features/glance/model.test.ts; web/src/lib/push/fcm.test.ts; web/src/lib/redirects.test.ts; supabase/tests/99_req351_wallet.sql (REQ-1364); supabase/tests/99_req707_quo_webhook_alert.sql (REQ-1364)"
+ },
+ {
   "id": "REQ-1324",
   "title": "The phone lists every insurance company to call and opens its active claims (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -12056,7 +12076,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:47 UTC (Abbas)",
   "done_when": "a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.",
-  "reason": "migrations/7573_req1357_missed_call_replies.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
+  "reason": "migrations/7573_req1357_missed_call_replies.sql; migrations/7574_req1357_silent_calls.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts"
  },
  {
@@ -12073,50 +12093,50 @@
   "id": "REQ-974",
   "title": "Earnings by car and month for Admin, Finance and owners (Mahad doc 2, edit 18, Dec 7 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 (Mahad, doc 2 edit 18); built Dec 12 and never merged; Dec 24 2026 20:17 UTC (Abbas) asked for everything unbuilt to go out",
   "done_when": "on the live site Money > Car earnings lists every car for a month with CSV and PDF, and an owner opens Earnings by car and sees only their own cars.",
-  "reason": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. migrations/7530_req974_car_earnings.sql; web/src/features/car-earnings/CarEarnings.tsx; web/src/app/owner/earnings/page.tsx",
+  "reason": "",
   "test": "supabase/tests/99_r48rw_owner_money.sql (section K)"
  },
  {
   "id": "REQ-1084",
   "title": "Tolls and tickets come off a deposit before it goes back (Dec 12 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 (Abbas)",
   "done_when": "on the live site a deposit release asked for on a booking with an open toll or ticket is refused with the reason.",
-  "reason": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. migrations/7533_req1084_deposit_release_ask_checked.sql; REQ-1219 for the charging and the release check on the booking",
+  "reason": "",
   "test": "supabase/tests/97_deposit_guard.sql (7533); supabase/tests/99_r50h2_hotfix.sql (REQ-1084)"
  },
  {
   "id": "REQ-1088",
   "title": "An alert opens the page it is about, and a matched payment closes its To do (Dec 12 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 (Abbas)",
   "done_when": "on the live site the monthly sync To do opens the Finance page, and no open To do is about a payment already tied to a booking.",
-  "reason": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. migrations/7534_req1088_alert_pages_untied_close.sql; web/src/features/admin/todo/registry.tsx; web/scripts/alert-routes.mjs",
+  "reason": "",
   "test": "web/src/features/alerts/types.test.ts; supabase/tests/99_req741_airwallex.sql"
  },
  {
   "id": "REQ-1101",
   "title": "Alerts stay on after the browser drops them (Dec 12 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 (Abbas)",
   "done_when": "live, a browser whose subscription was dropped shows alerts on again without a click.",
-  "reason": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. web/src/features/push/usePushDevice.ts; web/src/features/push/topics.ts",
+  "reason": "",
   "test": "web/src/features/push/topics.test.ts"
  },
  {
   "id": "REQ-1105",
   "title": "The marketing audience takes everyone who asked us in the last 6 months, with every opt-out kept (Dec 12 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 16:54 UTC (Abbas, relayed by the coordinator)",
   "done_when": "on the live site Email campaigns shows \"Asked us in the last 6 months\" among the sources and the audience has grown, with no unsubscribed address in it.",
-  "reason": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. migrations/7532_req1105_audience_inquiries.sql",
+  "reason": "",
   "test": "supabase/tests/99_r37_no_credit_for_support.sql"
  },
  {
@@ -12126,7 +12146,7 @@
   "status": "in progress",
   "asked": "Dec 12 2026 16:48 UTC (Abbas)",
   "done_when": "on the live site a renter with an open request completes the last detail and gets the offer, and the Profile page lists exactly what is missing.",
-  "reason": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/...",
+  "reason": "Live since Dec 25 2026 (4z87) and its live checks passed at 00:51 UTC (run 51697022217); stays in progress until a real request has turned into an instant booking. migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carma...",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1106); web/src/features/booking/book-choice.test.ts"
  },
  {
@@ -12153,10 +12173,10 @@
   "id": "REQ-1332",
   "title": "Borrowed authority posts for renter search questions (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "the 20 pieces are written and posted, or ready to post with the account named.",
-  "reason": "migrations/7546_req1332_renter_posts.sql (20 searches, each with a LinkedIn article, a Gamma deck and a Reddit answer that says it is from CarmaCars); Marketing > Web presence > Posts (text to copy, the account needed, search engine position, ChatGPT and search engine AI answers). ...",
+  "reason": "",
   "test": "supabase/tests/99_req785_crawler_errors.sql (section 14)"
  },
  {
@@ -12203,10 +12223,10 @@
   "id": "REQ-1335",
   "title": "A changed charge on a booking updates the offer (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
-  "reason": "migrations/7525_req1335_1347_price_changes_and_offer_message.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx",
+  "reason": "",
   "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7 and 8)"
  },
  {
@@ -12293,10 +12313,10 @@
   "id": "REQ-1344",
   "title": "Tell a renter whether their card covers them and for how much (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 4 2026 20:27 UTC (Abbas)",
   "done_when": "after a card is submitted the renter sees whether it includes rental cover and the amount.",
-  "reason": "migrations/7527_req1344_card_cover_amount.sql; web/src/features/coverage/cards.ts (coverAmountLines); web/src/features/booking/RequestWizard.tsx; apps/carmacars-native/src/ui/book/Wizard.tsx; the booking page already did (REQ-761)",
+  "reason": "",
   "test": "web/src/features/coverage/cards.test.ts"
  },
  {
@@ -12313,20 +12333,20 @@
   "id": "REQ-1346",
   "title": "Renters can pay what they owe, including separate invoices (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.",
-  "reason": "migrations/7526_req1346_pay_the_balance_and_invoices.sql; web/src/features/portal/owed.ts; web/src/features/portal/OwedList.tsx; web/src/server/actions/balance.ts; web/src/features/booking-page/BookingPage.tsx (Charge with an invoice); web/src/features/api-access/tool...",
+  "reason": "",
   "test": "supabase/tests/99_req467_portal_balance.sql (REQ-1346); web/src/features/portal/trip-model.test.ts"
  },
  {
   "id": "REQ-1347",
   "title": "The message typed on an offer reaches the offer email (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "an offer sent with a message shows that message in the email.",
-  "reason": "migrations/7525_req1335_1347_price_changes_and_offer_message.sql (has_note); emails/src/emails/renter_offer_ready.mjs",
+  "reason": "",
   "test": "supabase/tests/99_req570_offer_edit_fees.sql (section 6)"
  },
  {
@@ -12368,5 +12388,25 @@
   "done_when": "on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.",
   "reason": "migrations/7548_req1354_etransfer_pairs_itself.sql; web/src/features/money/interac-dkim.ts",
   "test": "supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts"
+ },
+ {
+  "id": "REQ-1373",
+  "title": "A bug report is not closed while its problem is still there",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 00:47 UTC (Abbas)",
+  "done_when": "7641 is live and BR-357, BR-480 and BR-489 show as open.",
+  "reason": "migrations/7641_req1373_heal_reports_stay_open.sql (app.heal_close_reports)",
+  "test": "supabase/tests/99_r50_heal.sql (REQ-1373 lines)"
+ },
+ {
+  "id": "REQ-1375",
+  "title": "The To do lists stay clean for every role: no repeats (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 00:40 UTC (Abbas)",
+  "done_when": "on the live site no person has two new, unassigned follow-ups or \"Answer Email\" To dos outside a booking, and no past \"not acknowledged\" job alarm sits beside its booking's pickup or return To do.",
+  "reason": "migrations/7654_req1375_todo_repeats.sql (built, not live yet: it ships with the next release)",
+  "test": "supabase/tests/99_offer_claims.sql (7654 block)"
  }
 ]

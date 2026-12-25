@@ -1270,6 +1270,7 @@
     "owners": [
      "Booking your own car: sign the agreement and it is confirmed. No card is asked for.",
      "The phone widget now shows what you earned this month, how many cars are out and what is booked next.",
+     "On the last day of a rental, your iPhone's Lock Screen counts down to your car's return.",
      "A late payout shows its date and \"due and being sent\".",
      "Earnings by car: every booking of the month for each of your cars, with CSV and PDF"
     ],
@@ -1287,6 +1288,7 @@
      "The phone widget now shows today's check-ins and check-outs with times, or your leads if you work in Sales.",
      "Calls on the website connect right after you sign in: no need to reload the page first.",
      "Guide me: drag the card by its top line when it is in the way; it also keeps clear of the call panel",
+     "Fill by voice is now on added rentals, invoices and expenses too: say it, check what was heard, press Fill the form.",
      "Finance: a toll that could not be billed opens a To do with the reason.",
      "If you leave, you can still open your pay statements on My pay for a year after your last payment.",
      "A temporary licence paper can be approved at the handover. Ask for the photo card with it.",
@@ -1308,6 +1310,8 @@
      "Missed callers get an automatic reply; the Missed call task shows the voicemail and what we answered",
      "An alert that a caller needs a person now means: call back first",
      "New and moved field jobs go to the person an Admin chose. Give a job to somebody else with Reassign.",
+     "Your iPhone's Lock Screen counts down to a lead you claimed, your next check-in or check-out, and the end of your shift.",
+     "Your next job counts down on your iPhone's Lock Screen. Tap it to open the job.",
      "Fleet and customer service: on a car's Listing tab, choose what each photo shows, and the page puts the outside views first.",
      "Fleet and Finance: list the parts a claimed car needs, add the prices you find and choose the best. Open Our claims, then Parts to find.",
      "Book a meeting has proper fields, and a late To do area shows its name on a phone.",
@@ -1337,6 +1341,7 @@
      "Reply channels: Text shows Not connected, with the reason, while the phone provider refuses texts.",
      "Promo calendar: one To do names the events in the next four months that still need their dates.",
      "Guide me: drag the card by its top line when it is in the way; it also keeps clear of the call panel",
+     "Fill by voice is now on added rentals, tolls and tickets, all invoices and expenses: say it, check what was heard, press Fill the form.",
      "Gemini studio: the three-quarter views now come with their own angle drawing.",
      "Gemini studio: interior views now ask for the background behind the windows to be removed (REQ-447).",
      "Every charged toll is billed to the renter: from the deposit, or by a pay link when there is none.",
@@ -1362,6 +1367,7 @@
      "Missed callers get a reply that fits their voicemail and their booking; the voicemail and the reply are on the Missed call task",
      "A pickup or return today, an accident, a stuck payment or a third call sends an alert at once",
      "Choose one person who gets every field job: Settings, Program, Fleet and staff, Who gets field jobs.",
+     "Every alert opens the page it is about.",
      "The investor deck now covers the December features and marks what is not switched on yet.",
      "Open a car, then Listing: \"What each photo shows\" lets you choose the view of each photo. The side and front views lead the page, never an inside photo.",
      "Every claim now has a parts list: search for each part, compare quotes, choose one. Open Our claims, then Parts to find.",
@@ -1397,6 +1403,7 @@
      "Still to pay: charges after your trip and invoices show on Your trips with a Pay button.",
      "Pick your credit card in a request and see up to what car value it covers you.",
      "When the price of your booking changes, you get an email with the new total and what is left to pay or your credit.",
+     "An offer or a payment due within a day counts down on your iPhone's Lock Screen.",
      "Car pages start with a photo of the outside of the car.",
      "Review help suggests different words for each trip.",
      "In the app, the car photo buttons go round from the last photo to the first.",
@@ -1404,6 +1411,19 @@
      "Car photos move by themselves under a resting mouse, and the chat no longer repeats the same price answer.",
      "The step-by-step photo guide shows an outline of each angle over the camera.",
      "Your profile page lists what is missing, and a complete profile turns your open request into an instant booking when the car is still free"
+    ]
+   }
+  },
+  "u20261225": {
+   "date": "2026-12-25",
+   "seq": 0,
+   "summary": "What went live on December 25, 2026.",
+   "sections": {
+    "admins": [
+     "In Settings > Channel partners a key has a new box: Send cars their visitors want to list with us. It is off until you tick it."
+    ],
+    "staff": [
+     "Owner leads can now come from a partner site. The lead's message names the site and the car."
     ]
    }
   }

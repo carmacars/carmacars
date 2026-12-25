@@ -56,3 +56,4 @@ export { liveProps } from '../../../web/src/features/glance/model.ts';
 export type { GlanceBoard, GlanceCard, GlanceNext, GlanceStat, GlanceTrip, GlanceView, GlanceWork, LiveKind } from '../../../web/src/features/glance/model.ts';
 // REQ-1190: what a spoken quote holds   web/src/features/dictation/extract.ts
 export { extractSpoken, spokenFinds, type Spoken } from '../../../web/src/features/dictation/extract.ts';
+export { expenseFinds, invoiceFinds, noticeFinds, putLines, spokenExpense, spokenInvoice, spokenNotice, type SpokenInvoice, type SpokenNotice } from '../../../web/src/features/dictation/extract-forms.ts';

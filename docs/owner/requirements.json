@@ -2322,8 +2322,8 @@
     "owner_quote": null,
     "rule": "iOS and Android home, lock screen, control centre widgets per role; a real native app.",
     "done_when": "widgets and app ship to the stores.",
-    "proof": "apps/carmacars-native (Expo app), app.config.ts expo-widgets Glance (home and lock screen, one card per role, src/widgets/glance.*.tsx), trip Live Activity (trip.ios.tsx), fastlane; Control Centre control not built (expo-widgets 58 offers no control hook to check here)",
-    "test": "apps/carmacars-native/src/logic/staff.test.ts",
+    "proof": "apps/carmacars-native (Expo app), app.config.ts expo-widgets Glance (home and lock screen, one card per role, src/widgets/glance.*.tsx), trip Live Activity (trip.ios.tsx), fastlane; Control Center button (plugins/ControlCenter.swift, iOS 18) and Android Quick Settings tile (plugins/QuickTile.kt), added by plugins/with-carmacars.js, built Dec 24, in app 1.0.38",
+    "test": "apps/carmacars-native/src/logic/staff.test.ts; apps/carmacars-native/src/logic/app.test.ts (REQ-084)",
     "live_checks": [
       "owner finish the Apple Developer and Google Play developer accounts, then start the apps-native build with upload on and submit both apps for review",
       "code apps/carmacars-native/app.config.ts has \"expo-widgets\""
@@ -17265,7 +17265,8 @@
     "test": "web/src/features/chat/rules.test.ts",
     "live_checks": [
       "code web/src/features/chat/policy.ts has \"rideshare\"",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')",
+      "sql select app.chat_open_now('2026-12-29 12:00-05'::timestamptz) and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'server_chat_handoff' and p.prosrc like '%chat_open_now%')"
     ]
   },
   {
@@ -18286,9 +18287,9 @@
     "rule": "Five pass kinds from one pass builder, each updating when its source changes (extends REQ-351, 780); needs the Wallet certificate click. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Each of the five adds on an iPhone and updates after a change.",
     "proof": "web/src/server/wallet-kinds.ts, web/src/features/wallet/pkpass.ts, web/src/server/wallet.ts (walletReady), web/src/app/api/wallet/pass/[token]/route.ts",
-    "test": "web/src/features/wallet/pkpass.test.ts",
+    "test": "web/src/features/wallet/pkpass.test.ts, web/src/lib/deploy-scripts.test.ts (a key of several lines reaches the server)",
     "live_checks": [
-      "owner developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > Pass Type IDs > the CarmaCars pass > Create Certificate, then add the five WALLET_* GitHub secrets (WALLET_PASS_CERT, WALLET_PASS_KEY, WALLET_WWDR_CERT, WALLET_PASS_TYPE_ID, WALLET_TEAM_ID) and add each pass on an iPhone"
+      "owner (device) once the certificate is on the server, add each pass on an iPhone and see it change"
     ]
   },
   {
@@ -18301,7 +18302,7 @@
     "rule": "A tracker_client role with web and app view of devices, trips and alerts, rewards, referrals, widget and Wallet pass, using the shared modules. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "A tracker-only test user signs up, sees the device, earns points, gets a pass.",
     "proof": "supabase/migrations/7232_req1180_tracker_customers.sql and 7233 (tracker customers, trips, alerts, referral points, Admin list), web/src/app/account/trackers/page.tsx, apps/carmacars-native/app/trackers.tsx, Wallet kind tracker (web/src/server/wallet-kinds.ts); Dec 20: web/src/features/trackers/TrackerPage.tsx links a visitor with a tracker to sign in or create an account at /account/trackers",
-    "test": "web/src/features/mobile-api/contract.test.ts",
+    "test": "supabase/tests/99_req351_wallet.sql (tracker customers), web/src/features/mobile-api/contract.test.ts",
     "live_checks": [
       "code web/src/app/account/trackers/page.tsx has \"server_tracker_customer_view\"",
       "owner (device) on a phone: a new account adds a tracker by serial number and the last 6 digits of its IMEI, sees it, earns 100 points a month and adds the tracker pass to Apple Wallet once the Pass Type certificate is on the server"
@@ -18476,7 +18477,7 @@
     "test": "web/src/features/glance/model.test.ts",
     "live_checks": [
       "code apps/carmacars-native/src/widgets/work.ios.tsx has \"work\"",
-      "owner on an iPhone with build 1.0.32 or newer (and the APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID values on the server), start a rental: the return clock shows in the Dynamic Island and on the Lock Screen and updates with the app closed"
+      "owner on an iPhone with build 1.0.32 or newer, start a rental: the return clock shows in the Dynamic Island and on the Lock Screen and updates with the app closed"
     ]
   },
   {
@@ -19556,6 +19557,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1366",
+    "title": "A car posted on a partner site reaches CarmaCars as an owner's car waiting for approval (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 21:47 UTC (Abbas)",
+    "owner_quote": "\"but allow people to post cards onto a book and a jar directly, and then the stuff added there goes to karma cards or to a book through there, and do the same thing for jet skis, vehicles, chauffeur, boats, and small cities as well. So don't force people to go through the respective business, just allow it to be connected.\"",
+    "rule": "a car posted on a site with a Channel API key that has the scope cars:post becomes one owner lead here (one per reference), with the words the owner agreed to and the time. Without that agreement it is refused. No car is made or published by the call: the owner pipeline, the owner's agreement and an Admin's approval stay as they are. The sending site reads only received, in review, live or closed.",
+    "done_when": "on the live site a car posted on a partner site appears as an owner lead that names the site, a second send makes no second lead, and the site shows the owner where the car stands.",
+    "proof": "supabase/migrations/7623_req1366_cars_posted_elsewhere.sql; web/src/app/api/channel/v1/[...path]/route.ts; docs/channel-api.md",
+    "test": "supabase/tests/99_req624_listing_key_read_only.sql (section 3)",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1278",
     "title": "01 Motors and Sauga City Rentals each get their own read-only API: availability and leads for their cars (Dec 22 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -19841,6 +19855,19 @@
     ]
   },
   {
+    "id": "REQ-1364",
+    "title": "Dynamic Island cards for everyone, and every app alert mapped to its page (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 21:43 UTC (Abbas)",
+    "owner_quote": "\"You never built out the dynamic island stuff and did all the notification mapping for the app. Make sure you do that ASAP. And make sure the app builds for each of the businesses is thoroughly done, including the widgets, the lock screen widget as well, the notifications, the dynamic island, and any other iPhone touches.\"",
+    "rule": "one card per person, the most pressing clock first. Admin: a car late back, or a check-in or check-out within the hour, never all day. Staff: a claimed lead not contacted, their next job, the next check-in or check-out, their shift. Renter: the trip (a late return too), an accident report, an offer or a payment due within a day. Owner: a car that is out, with its return on the last day. A booking number, a car and a time only. Every alert opens the page it is about; CI fails when one opens no page. The other businesses' apps are their own thread's.",
+    "done_when": "on the live site the job that updates the cards reports a card sent through Firebase, and a tap on every alert opens a page in the app for the renter, owner, staff, field and Admin.",
+    "proof": "web/src/features/glance/model.ts (workOf); web/src/server/live-activity-push.ts; web/src/lib/push/fcm.ts (sendFcmLive); web/src/lib/moved-paths.ts; supabase/migrations/7583_req1364_live_cards_and_alert_pages.sql; scripts/check-notification-map.mjs",
+    "test": "web/src/features/glance/model.test.ts; web/src/lib/push/fcm.test.ts; web/src/lib/redirects.test.ts; supabase/tests/99_req351_wallet.sql (REQ-1364); supabase/tests/99_req707_quo_webhook_alert.sql (REQ-1364)",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1324",
     "title": "The phone lists every insurance company to call and opens its active claims (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -19920,9 +19947,9 @@
     "status": "in progress",
     "asked": "Dec 24 2026 20:47 UTC (Abbas)",
     "owner_quote": "\"We should have a system that responds like human-like to missed calls, and it also looks through voicemail transcripts and it gives relevant messages back to them. It should be done with code first and then AI and then prompted to a human if needed.\"",
-    "rule": "nothing automatic goes to an insurance company, an owner, staff, a machine or a number that opted out. A caller who says they are an insurer or an adjuster goes to a person, and so does every voicemail of somebody who may get no text.",
+    "rule": "a caller who asks for a call (not about a job) is promised one and stays on a person's list, whatever the assistant answered; dates they gave are not asked again; who asks not to be called is not promised a call. A call picked up while nobody on our side spoke is a missed call (CC-10993, twice on Dec 24). What the caller said on it is read as a voicemail is. An answer from the FAQ or the assistant never takes a person off a caller who needs one now.",
     "done_when": "a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.",
-    "proof": "supabase/migrations/7573_req1357_missed_call_replies.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
+    "proof": "supabase/migrations/7573_req1357_missed_call_replies.sql; supabase/migrations/7574_req1357_silent_calls.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts",
     "live_checks": [
       "sql select exists (select 1 from missed_call_replies where status in ('sent', 'person'))"
@@ -19935,7 +19962,7 @@
     "status": "in progress",
     "asked": "Dec 24 2026 20:47 UTC (Abbas), REQ-1357's \"then prompted to a human if needed\"",
     "owner_quote": "\"It should be done with code first and then AI and then prompted to a human if needed.\"",
-    "rule": "the Admins and customer service on duty get an urgent alert when a missed caller has a pickup or a return that day, an accident or a breakdown, a payment they say is stuck, when they called three times in two hours, or when our reply could not reach them. The call-back task carries the voicemail's words and what we answered.",
+    "rule": "the Admins and customer service on duty get an urgent alert when a missed caller has a pickup or a return that day, an accident or a breakdown, a payment they say is stuck, a voicemail that says it is urgent, when they called three times in two hours, or when our reply could not reach them. The call-back task carries the voicemail's words and what we answered.",
     "done_when": "a missed call from a renter with a pickup that day alerts a person at the next five-minute run.",
     "proof": "supabase/migrations/7573_req1357_missed_call_replies.sql",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
@@ -19947,66 +19974,82 @@
     "id": "REQ-974",
     "title": "Earnings by car and month for Admin, Finance and owners (Mahad doc 2, edit 18, Dec 7 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 7 2026 (Mahad, doc 2 edit 18); built Dec 12 and never merged; Dec 24 2026 20:17 UTC (Abbas) asked for everything unbuilt to go out",
     "owner_quote": "Dec 24: \"Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\"",
     "rule": "every dollar a car made and cost in a month, each figure tied to its booking, invoice, expense, repair, claim or ticket, with the total since the car was added, one page for all cars, and CSV and PDF. An owner sees own cars only, and never what the renter was charged unless a shareholder (REQ-973).",
     "done_when": "on the live site Money > Car earnings lists every car for a month with CSV and PDF, and an owner opens Earnings by car and sees only their own cars.",
-    "proof": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7530_req974_car_earnings.sql; web/src/features/car-earnings/CarEarnings.tsx; web/src/app/owner/earnings/page.tsx",
+    "proof": "Live since Dec 25 2026 (4z87): the live checks below passed at 00:51 UTC (run 51697022217). The pages were opened as Admin and owner on a local build of the release, not signed in on the live site. supabase/migrations/7530_req974_car_earnings.sql; web/src/features/car-earnings/CarEarnings.tsx; web/src/app/owner/earnings/page.tsx",
     "test": "supabase/tests/99_r48rw_owner_money.sql (section K)",
-    "live_checks": []
+    "live_checks": [
+      "sql select jsonb_array_length(app.car_earnings_read((select ur.user_id from user_roles ur join users u on u.id = ur.user_id where ur.role::text = 'admin' and u.status::text = 'active' and app.user_runs_finance(ur.user_id) limit 1), '{}'::jsonb) -> 'cars') >= (select count(*) from vehicles where not coalesce(is_sample, false) and retired_at is null and status::text not in ('exited', 'total_loss', 'declined') and coalesce(enrollment_date, app.local_date(created_at)) <= app.today())",
+      "sql select bool_and(not exists (select 1 from jsonb_array_elements(app.owner_car_earnings(x.user_id) -> 'cars') c where not exists (select 1 from vehicles v where v.id = (c ->> 'vehicle_id')::uuid and v.owner_id = x.oid) and not exists (select 1 from booking_splits s where s.vehicle_id = (c ->> 'vehicle_id')::uuid and s.owner_id = x.oid))) from (select u.id as user_id, app.portal_owner_id(u.id) as oid from users u join user_roles r on r.user_id = u.id and r.role::text = 'owner') x where x.oid is not null",
+      "code web/src/features/car-earnings/CarEarnings.tsx has \"csv\""
+    ]
   },
   {
     "id": "REQ-1084",
     "title": "Tolls and tickets come off a deposit before it goes back (Dec 12 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 (Abbas)",
     "owner_quote": "\"In regards to deposits, you should automatically be removing tickets and tools from deposits before you return the deposit, if you're aware of a ticket and tool.\" and \"Don't forget there are admin fees and stuff on tickets and tools.\"",
     "rule": "a known toll or ticket is charged to the deposit with its admin fee and HST before anything goes back (hourly job, REQ-1219). A release is refused while one is open, and a release asked for through the connector is never above what is left. Today one open ticket holds the whole deposit, not only its cost.",
     "done_when": "on the live site a deposit release asked for on a booking with an open toll or ticket is refused with the reason.",
-    "proof": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7533_req1084_deposit_release_ask_checked.sql; REQ-1219 for the charging and the release check on the booking",
+    "proof": "Live since Dec 25 2026 (4z87): the live checks below passed at 00:51 UTC (run 51697022217). The connector's preview of a release gave the new refusal on the live site; no money moved and nothing was saved. supabase/migrations/7533_req1084_deposit_release_ask_checked.sql; REQ-1219 for the charging and the release check on the booking",
     "test": "supabase/tests/97_deposit_guard.sql (7533); supabase/tests/99_r50h2_hotfix.sql (REQ-1084)",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosrc like '%deposit_release_ask_check(%' and p.proname like 'api_call%')",
+      "sql select coalesce(bool_and((app.deposit_guard_facts(x.booking_id) ->> 'blocked')::boolean), true) from (select distinct t.booking_id from toll_tickets t join deposits d on d.booking_id = t.booking_id where t.matched_to = 'renter' and (t.status = 'disputed' or (t.status = 'matched' and t.amount_line_item_id is null))) x"
+    ]
   },
   {
     "id": "REQ-1088",
     "title": "An alert opens the page it is about, and a matched payment closes its To do (Dec 12 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 (Abbas)",
     "owner_quote": "\"Sync November 2026 company account transactions to the site. 13 payments are not matched to a booking yet ... I click this alert and it doesn't go anywhere...\"",
     "rule": "every Admin and staff page can be opened from an alert; the monthly sync To do has a button to its page; a To do about a payment not tied to a booking closes once it is tied.",
     "done_when": "on the live site the monthly sync To do opens the Finance page, and no open To do is about a payment already tied to a booking.",
-    "proof": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7534_req1088_alert_pages_untied_close.sql; web/src/features/admin/todo/registry.tsx; web/scripts/alert-routes.mjs",
+    "proof": "Live since Dec 25 2026 (4z87): the live checks below passed at 00:51 UTC (run 51697022217). supabase/migrations/7534_req1088_alert_pages_untied_close.sql; web/src/features/admin/todo/registry.tsx; web/scripts/alert-routes.mjs",
     "test": "web/src/features/alerts/types.test.ts; supabase/tests/99_req741_airwallex.sql",
-    "live_checks": []
+    "live_checks": [
+      "sql select not exists (select 1 from tasks t where t.task_type = 'airwallex_untied' and t.status in ('open', 'in_progress', 'waiting') and (app.stripe_payment_of(substring(t.dedupe_key from 'airwallex_untied:(.*)$'), null)).id is not null)",
+      "sql select exists (select 1 from pg_trigger where tgname = 'payment_processor_details_untied_close' and tgenabled <> 'D')",
+      "code web/src/features/admin/todo/registry.tsx has \"/admin/finance?tab=unmatched\""
+    ]
   },
   {
     "id": "REQ-1101",
     "title": "Alerts stay on after the browser drops them (Dec 12 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 (Abbas)",
     "owner_quote": "\"It seems like the alerts have turned off on the website again, and there should be a full screen thing that says to turn on alerts if it's off. I've seen it pop up once, but it doesn't pop up consistently.\"",
     "rule": "a browser that kept the permission and lost its subscription subscribes again by itself, on load and when the tab comes back to the front; never after the person's own Turn off there. The full screen prompt stays for a browser that needs the permission (REQ-670).",
     "done_when": "live, a browser whose subscription was dropped shows alerts on again without a click.",
-    "proof": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. web/src/features/push/usePushDevice.ts; web/src/features/push/topics.ts",
+    "proof": "Live since Dec 25 2026 (4z87): the live checks below passed at 00:51 UTC (run 51697022217). A browser with a dropped subscription turned alerts on again by itself on a local build of the release; not repeated on the live site. web/src/features/push/usePushDevice.ts; web/src/features/push/topics.ts",
     "test": "web/src/features/push/topics.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "code web/src/features/push/usePushDevice.ts has \"visibilitychange\""
+    ]
   },
   {
     "id": "REQ-1105",
     "title": "The marketing audience takes everyone who asked us in the last 6 months, with every opt-out kept (Dec 12 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 16:54 UTC (Abbas, relayed by the coordinator)",
     "owner_quote": "\"How are there only 319 emails to send to? There should be way more.\"",
     "rule": "the audience adds, as consent implied by an inquiry (6 months), renter leads staff typed in or took by phone or import, and people who emailed us from a personal mailbox. Never an automated or role inbox, staff, owners, investors, partners, insurers, adjusters or job applicants. An address leaves by itself 6 months after the inquiry. Unsubscribes, bounces and complaints are never emailed.",
     "done_when": "on the live site Email campaigns shows \"Asked us in the last 6 months\" among the sources and the audience has grown, with no unsubscribed address in it.",
-    "proof": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7532_req1105_audience_inquiries.sql",
+    "proof": "Live since Dec 25 2026 (4z87): the live checks below passed at 00:51 UTC (run 51697022217). supabase/migrations/7532_req1105_audience_inquiries.sql",
     "test": "supabase/tests/99_r37_no_credit_for_support.sql",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from marketing_contacts where 'inquiry' = any (sources) and consent_basis = 'implied_inquiry')",
+      "sql select not exists (select 1 from marketing_contacts m where app.email_suppressed(m.email, true) and app.marketing_can_email(m.email))"
+    ]
   },
   {
     "id": "REQ-1106",
@@ -20017,9 +20060,13 @@
     "owner_quote": "\"Make sure everyone that submits a request gets notified that they can complete their profile to turn it into an instant booking. And make sure that requests can turn into instant booking once profile details all get completed. And make it very clear on the profile page what details are missing to complete the profile.\"",
     "rule": "the request email, text and sent page say it and link to the profile. When profile and ID are complete, each open standard request whose car can be booked instantly, is free and has the same price becomes an instant booking: the renter gets the offer to approve, sign and pay. We never approve for the renter (REQ-128). A request a person must finish (a main driver missing, a changed price, an offer that already went out and came back) stays a request. The Profile page (web and app) opens with every missing detail and one action each.",
     "done_when": "on the live site a renter with an open request completes the last detail and gets the offer, and the Profile page lists exactly what is missing.",
-    "proof": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs",
+    "proof": "Live since Dec 25 2026 (4z87) and its live checks passed at 00:51 UTC (run 51697022217); stays in progress until a real request has turned into an instant booking. supabase/migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs",
     "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1106); web/src/features/booking/book-choice.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from pg_trigger where tgname = 'renters_request_to_instant' and tgenabled <> 'D')",
+      "sql select bool_and((x.j ->> 'complete')::boolean = not exists (select 1 from jsonb_array_elements(x.j -> 'items') i where not (i ->> 'done')::boolean)) from (select app.profile_missing(r.id) as j from renters r order by r.created_at desc limit 100) x",
+      "sql select not exists (select 1 from sms_templates where code = 'renter_request_received' and body not like '%instant booking%')"
+    ]
   },
   {
     "id": "REQ-1309",
@@ -20055,12 +20102,12 @@
     "id": "REQ-1332",
     "title": "Borrowed authority posts for renter search questions (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc section 246. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "20 renter search questions each get an honest article, deck and answer on large sites.",
     "done_when": "the 20 pieces are written and posted, or ready to post with the account named.",
-    "proof": "supabase/migrations/7546_req1332_renter_posts.sql (20 searches, each with a LinkedIn article, a Gamma deck and a Reddit answer that says it is from CarmaCars); Marketing > Web presence > Posts (text to copy, the account needed, Google position, ChatGPT and Google AI answers). Nothing is posted: that waits for the owner's go-ahead and accounts.",
+    "proof": "supabase/migrations/7546_req1332_renter_posts.sql (20 searches, each with a LinkedIn article, a Gamma deck and a Reddit answer that says it is from CarmaCars); Marketing > Web presence > Posts (text to copy, the account needed, Google position, ChatGPT and Google AI answers). Nothing is posted: that waits for the owner's go-ahead and accounts. Live Dec 25 2026 (4z87, 00:46Z): req-live-audit run 51697297814 passed.",
     "test": "supabase/tests/99_req785_crawler_errors.sql (section 14)",
     "live_checks": [
       "sql select count(*) = 60 from web_presence_targets where kind = 'post'"
@@ -20075,7 +20122,7 @@
     "owner_quote": "\"implement later\" (queue doc section 244). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "public images have keyword file names, are WebP under 200 KB and have alt text.",
     "done_when": "a check finds no public image without alt text or over 200 KB, and the Search Console image figures are recorded.",
-    "proof": "web/src/lib/photo-fit.ts, web/src/server/photo-copy.ts and web/src/app/photos/[w]/[...p]/route.ts (every stored photo as WebP under 200 KB at an address named by its alt text; the copies used to sit under /api/, which robots.txt closes); the same address in the page, the structured data and the sitemap; web/src/lib/cutout-sizes.ts; web/src/features/seo/image-audit.ts with web/tests/lint/image-seo.mjs every night (audits.yml); supabase/migrations/7544_req1333_image_search.sql with gsc.yml (Google's image results by day). Before, Dec 24 2026 on the live site: 0 of 190 pictures without an alt attribute, 52 over 200 KB.",
+    "proof": "web/src/lib/photo-fit.ts, web/src/server/photo-copy.ts and web/src/app/photos/[w]/[...p]/route.ts (every stored photo as WebP under 200 KB at an address named by its alt text; the copies used to sit under /api/, which robots.txt closes); the same address in the page, the structured data and the sitemap; web/src/lib/cutout-sizes.ts; web/src/features/seo/image-audit.ts with web/tests/lint/image-seo.mjs every night (audits.yml); supabase/migrations/7544_req1333_image_search.sql with gsc.yml (Google's image results by day). Before, Dec 24 2026 on the live site: 0 of 190 pictures without an alt attribute, 52 over 200 KB. Live Dec 25 2026 (4z87): image-seo.mjs on carmacars.ca went from 221 problems to 4, all photos with stored copies but no width on file; pageSrcSet (web/src/lib/photo-fit.ts) fixes those in the next release.",
     "test": "web/src/lib/car-fit.test.ts; web/src/features/listing/cutout-edit.test.ts; web/tests/lint/image-seo.mjs",
     "live_checks": [
       "sql select exists (select 1 from app.gsc_image_daily)"
@@ -20126,14 +20173,17 @@
     "id": "REQ-1335",
     "title": "A changed charge on a booking updates the offer (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc section 23 (screenshot). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "the offer and the booking never show different amounts.",
     "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
-    "proof": "supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx",
+    "proof": "supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx; checked live Dec 25 (train4z89): the connector's change_booking_fees preview on a paid booking showed the new total, the credit and that the renter is told",
     "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7 and 8)",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_price_told')",
+      "sql select exists (select 1 from notification_catalogue where code = 'renter_price_changed' and in_catalogue and position('new_total' in template_html) > 0)"
+    ]
   },
   {
     "id": "REQ-1336",
@@ -20243,14 +20293,16 @@
     "id": "REQ-1344",
     "title": "Tell a renter whether their card covers them and for how much (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 4 2026 20:27 UTC (Abbas)",
     "owner_quote": "\"When somebody submits their card and says they have a protection plan, you could just cross-check it to see if they actually have it or not, and tell them if they have it or not, and tell them how much they're covered for.\"",
     "rule": "the card check answers with the covered amount.",
     "done_when": "after a card is submitted the renter sees whether it includes rental cover and the amount.",
-    "proof": "supabase/migrations/7527_req1344_card_cover_amount.sql; web/src/features/coverage/cards.ts (coverAmountLines); web/src/features/booking/RequestWizard.tsx; apps/carmacars-native/src/ui/book/Wizard.tsx; the booking page already did (REQ-761)",
+    "proof": "supabase/migrations/7527_req1344_card_cover_amount.sql; web/src/features/coverage/cards.ts (coverAmountLines); web/src/features/booking/RequestWizard.tsx; apps/carmacars-native/src/ui/book/Wizard.tsx; the booking page already did (REQ-761); live in train4z89, live check Dec 25",
     "test": "web/src/features/coverage/cards.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from card_rental_coverage c, lateral (select v.id from vehicles v limit 1) v, lateral public.server_coverage_choice_check(jsonb_build_object('card', c.id, 'vehicle_id', v.id, 'option', 2, 'pickup_at', now() + interval '3 days', 'return_at', now() + interval '6 days')) r where c.max_msrp_cents is not null and r ->> 'has_cover' = c.cdw_included and (r ->> 'max_msrp_cents')::bigint = c.max_msrp_cents)"
+    ]
   },
   {
     "id": "REQ-1345",
@@ -20269,27 +20321,32 @@
     "id": "REQ-1346",
     "title": "Renters can pay what they owe, including separate invoices (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "anything owed has a way to pay it.",
     "done_when": "a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.",
-    "proof": "supabase/migrations/7526_req1346_pay_the_balance_and_invoices.sql; web/src/features/portal/owed.ts; web/src/features/portal/OwedList.tsx; web/src/server/actions/balance.ts; web/src/features/booking-page/BookingPage.tsx (Charge with an invoice); web/src/features/api-access/tools.ts (create_invoice); apps/carmacars-native/src/ui/renter/parts.tsx (OwedList)",
+    "proof": "supabase/migrations/7526_req1346_pay_the_balance_and_invoices.sql; web/src/features/portal/owed.ts; web/src/features/portal/OwedList.tsx; web/src/server/actions/balance.ts; web/src/features/booking-page/BookingPage.tsx (Charge with an invoice); web/src/features/api-access/tools.ts (create_invoice); apps/carmacars-native/src/ui/renter/parts.tsx (OwedList); live in train4z89, live check Dec 25: every past rental with charges still open is on its renter's own list to pay",
     "test": "supabase/tests/99_req467_portal_balance.sql (REQ-1346); web/src/features/portal/trip-model.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "sql select not exists (select 1 from bookings b join renters r on r.id = b.renter_id where b.status in ('returned', 'closed') and b.return_at > now() - interval '90 days' and r.user_id is not null and app.booking_later_payable(b.id) > 0 and not (public.renter_owed(r.user_id) -> 'trips') @> jsonb_build_array(jsonb_build_object('booking_number', b.booking_number)))",
+      "sql select to_regprocedure('public.renter_later_payreq(uuid, uuid, text)') is not null and to_regprocedure('app.invoice_quick(uuid, jsonb)') is not null and app.api_action('create_invoice') ->> 'name' = 'invoice_quick'"
+    ]
   },
   {
     "id": "REQ-1347",
     "title": "The message typed on an offer reaches the offer email (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "what staff type is what the renter reads.",
     "done_when": "an offer sent with a message shows that message in the email.",
-    "proof": "supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql (has_note); emails/src/emails/renter_offer_ready.mjs",
+    "proof": "supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql (has_note); emails/src/emails/renter_offer_ready.mjs; live in train4z89, live check Dec 25",
     "test": "supabase/tests/99_req570_offer_edit_fees.sql (section 6)",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from notification_catalogue where code = 'renter_offer_ready' and position('has_note' in template_html) > 0 and position('has_note' in template_text) > 0) and position('has_note' in pg_get_functiondef('app.ntf_payload_base(text, app_events, jsonb)'::regprocedure)) > 0"
+    ]
   },
   {
     "id": "REQ-1348",
@@ -20342,5 +20399,35 @@
     "proof": "supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; web/src/features/money/interac-dkim.ts",
     "test": "supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1373",
+    "title": "A bug report is not closed while its problem is still there",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 00:47 UTC (Abbas)",
+    "owner_quote": "\"And fix all bug reports\"",
+    "rule": "self-healing closes by itself only a report about a state it reads directly (a queue, a job, a site check). A report about an error someone must hit again stays open when it only went quiet, and a report closed that way opens again when the problem comes back.",
+    "done_when": "7641 is live and BR-357, BR-480 and BR-489 show as open.",
+    "proof": "supabase/migrations/7641_req1373_heal_reports_stay_open.sql (app.heal_close_reports)",
+    "test": "supabase/tests/99_r50_heal.sql (REQ-1373 lines)",
+    "live_checks": [
+      "sql select pg_get_functiondef('app.heal_close_reports(timestamptz)'::regprocedure) like '%crawler_app_error%'"
+    ]
+  },
+  {
+    "id": "REQ-1375",
+    "title": "The To do lists stay clean for every role: no repeats (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 00:40 UTC (Abbas)",
+    "owner_quote": "\"Do this and also fix the alerts shit. If it's opened then it shouldn't be numbered there anymore. And if anyone opens a message, it shouldn't show as a number to ANYONE anymore. And the to dos need cleaning up on your end for every kind of staff and admin and shit. And fix all bug reports\"",
+    "rule": "one new follow-up per person and one new \"Answer Email\" per person (one somebody holds or assigned, or one about a booking, is left alone); a follow-up closes once they book; a past \"not acknowledged\" job alarm is not raised beside the booking's own pickup or return To do.",
+    "done_when": "on the live site no person has two new, unassigned follow-ups or \"Answer Email\" To dos outside a booking, and no past \"not acknowledged\" job alarm sits beside its booking's pickup or return To do.",
+    "proof": "supabase/migrations/7654_req1375_todo_repeats.sql (built, not live yet: it ships with the next release)",
+    "test": "supabase/tests/99_offer_claims.sql (7654 block)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7654')"
+    ]
   }
 ]

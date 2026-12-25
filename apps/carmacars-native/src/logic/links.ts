@@ -84,6 +84,8 @@ export function targetFor(raw: string | null | undefined, hosts?: readonly strin
     if (sub === 'checkout' && hash === 'pay') return { kind: 'screen', href: `/trip/${n}/pay` };
     return TRIP_PAGES[sub] ? { kind: 'screen', href: `/trip/${n}/${TRIP_PAGES[sub]}` } : { kind: 'screen', href: screenHref(full) };
   }
+  // REQ-1180: the tracker alerts and the site's sign-up link open the app's own My trackers
+  if (path === '/account/trackers') return { kind: 'screen', href: '/trackers' };
   // the alerts settings are in the app's Profile; the profile's own details (address, licence) are edited on the site
   if (path === '/account/notifications') return { kind: 'screen', href: '/profile' };
   // REQ-844 slice 3: staff pages are the website's own pages (the PORTAL line below), not the earlier app-only screens.

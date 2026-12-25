@@ -109,7 +109,19 @@ test('owner setup guide: every GitHub secret it asks for is read by a workflow, 
   assert.ok(asked.length > 20);
   assert.deepEqual(asked.filter((n) => !new RegExp(`(secrets|vars)\\.${n}\\b`).test(yml)), []);
   const sh = readFileSync(join(ROOT, 'scripts/deploy/supabase.sh'), 'utf8');
-  assert.match(sh, /google_reviews_client_id:GOOGLE_REVIEWS_CLIENT_ID google_reviews_client_secret:GOOGLE_REVIEWS_CLIENT_SECRET; do/);
+  assert.match(sh, /for gw in google_reviews_client_id:GOOGLE_REVIEWS_CLIENT_ID google_reviews_client_secret:GOOGLE_REVIEWS_CLIENT_SECRET; do/);
+  // a pair already in the vault is never replaced: it is the one the live Google connection was made with
+  assert.match(sh, /if \[ -n "\$gwi\$gws" \]; then\n\s+notice "Google OAuth client: kept/);
+});
+
+test('REQ-1179, REQ-1191: a certificate or key of several lines reaches the server on one line, never left out', async () => {
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const f = join(mkdtempSync(join(tmpdir(), 'env-')), 'web.env');
+  const pem = '-----BEGIN PRIVATE KEY-----\nab\ncd\n-----END PRIVATE KEY-----\n';
+  const out = execFileSync('bash', [join(ROOT, 'scripts/deploy/web-vps.sh'), 'envfile', f], { encoding: 'utf8', env: { ...process.env, CALLS_PROVIDER: 'off', QUO_API_KEY: '', WALLET_PASS_KEY: pem } });
+  assert.doesNotMatch(out, /left out/);
+  for (const n of ['WALLET_PASS_KEY']) assert.ok(readFileSync(f, 'utf8').includes(`${n}='${pem.trim().replace(/\n/g, '\\n')}'\n`), n);
 });
 
 test('REQ-661, REQ-732: no deploy gives the website the Gemini key, so the site cannot spend on Google AI', () => {

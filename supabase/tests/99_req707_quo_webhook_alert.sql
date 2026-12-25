@@ -73,6 +73,13 @@ select test.eq('REQ-653: no alert about a record opens a home page',
   (select string_agg(code || ' ' || p, ', ') from req653
     where p in ('/admin', '/staff', '/staff/field') and app.alert_entity_kind(entity) in ('booking', 'record')
       and pg_temp.rec_exists(entity, entity_id) and not (entity in ('user', 'users', 'staff') and entity_id = user_id)), null);
+-- REQ-1364 (7583): alerts written with no link open what they are about, not the portal's home page
+select test.eq('REQ-1364: money, signing and profile alerts open their own page', concat_ws('|', app.alert_default_path('owner_payout_bank_needed', null, null), app.alert_default_path('owner_sign_reminder', null, null),
+  app.alert_default_path('renter_data_check', null, null), app.alert_default_path('staff_payout_bank_needed', null, null)), '/owner/banking|/owner/sign|/account/profile|/staff/my-pay');
+select test.eq('REQ-1364: a customer''s notice about a booking opens that booking', app.alert_default_path('renter_damage_found', 'booking', (select id from bookings where booking_number is not null order by booking_number limit 1)),
+  '/account/bookings/' || (select booking_number from bookings where booking_number is not null order by booking_number limit 1));
+select test.eq('REQ-1364: every phone alert has a page', (select string_agg(code, ', ' order by code) from notification_catalogue
+  where push_topic is not null and link_path is null and audience <> 'partner' and app.alert_default_path(code, null, null) is null), null);
 -- the pages added after release 48 are pages (they opened the home page before 7070)
 select test.ok('REQ-653: the Admin weekly call and staff rewards are pages', app.alert_route_ok('/admin/admin-call') and app.alert_route_ok('/staff/rewards'));
 -- a field expense has no Admin page of its own: the Admin opens Field pay's spending tab, Finance opens Field spending

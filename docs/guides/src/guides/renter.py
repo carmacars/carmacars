@@ -1,3 +1,4 @@
+from guides import train3
 from lib import Guide, S, B, P, U
 
 
@@ -386,6 +387,7 @@ def build():
     ])
     g.tip('You can also choose in the booking request (How should we reach you?) and when you sign up with your phone number, where Text is chosen for you.')
 
+    train3.phone_extras(g, 'renter')
     g.reference(
         nav_rows=[('Search cars', 'Every car, its price and its calendar'),
                   ('My bookings', 'Your next trip with its photo and next step (sign, pay, upload, check in), then upcoming and past trips'),
