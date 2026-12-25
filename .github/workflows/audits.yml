@@ -51,6 +51,12 @@ jobs:
         env:
           BASE_URL: https://carmacars.ca
         run: node --experimental-strip-types --no-warnings tests/lint/response-budget.mjs
+      # REQ-1333: every public picture has alt text, a real name and is WebP under 200 KB
+      - name: Pictures on the live site
+        if: ${{ !cancelled() }}
+        env:
+          BASE_URL: https://carmacars.ca
+        run: node --experimental-strip-types --no-warnings tests/lint/image-seo.mjs
 
   audit:
     name: ${{ matrix.label }}

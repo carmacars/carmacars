@@ -29,13 +29,30 @@ server.close();
 spawnSync('xcrun', ['simctl', 'io', udid, 'screenshot', '--type=png', `${out}/${name}-0-app.png`], { stdio: 'ignore' });
 const project = ['-project', 'WidgetCheck.xcodeproj', '-scheme', 'WidgetCheck', '-destination', `id=${udid}`, '-derivedDataPath', '../../build/widget-check'];
 let text = ''; let failed = false;
-const check = (tests, who = '') => {
+const check = (tests, who = '', step = '', want = '') => {
   const t = spawnSync('xcodebuild', [who ? 'test-without-building' : 'test', ...project, ...tests.map((x) => `-only-testing:WidgetCheck/WidgetCheck/${x}`), 'CODE_SIGN_IDENTITY=-'],
-    { cwd: path.join(import.meta.dirname, 'widget-check'), encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, TEST_RUNNER_OUT: out, TEST_RUNNER_NAME: name, ...(who ? { TEST_RUNNER_WHO: who } : {}) } });
+    { cwd: path.join(import.meta.dirname, 'widget-check'), encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, TEST_RUNNER_OUT: out, TEST_RUNNER_NAME: name, ...(who ? { TEST_RUNNER_WHO: who } : {}), TEST_RUNNER_STEP: step, TEST_RUNNER_WANT: want } });
   text += `${t.stdout}\n${t.stderr}`; if (t.status !== 0) failed = true;
 };
-if (lockOnly) check(['test2LockScreen']);
-else {
+// the app started again for this person, with its test switches, then closed
+const start = async (who, ...flags) => {
+  show(who);
+  spawnSync('xcrun', ['simctl', 'launch', '--terminate-running-process', udid, APP, ...flags], { stdio: 'ignore' });
+  await sleep(25000);
+  spawnSync('xcrun', ['simctl', 'terminate', udid, APP], { stdio: 'ignore' });
+  await sleep(4000);
+};
+if (lockOnly) {
+  check(['test2LockScreen']);
+  // Abbas, Dec 24: he opened the app and the box stayed. An activity that iOS ended is left on the Lock Screen; the app before
+  // 1.0.36 does not take it away (box), this one does (none)
+  await start('admin'); await start('staff', '-endsAtOnce', '1');
+  check(['test5Leftover'], 'staff', '8-left-behind', 'box');
+  await start('admin', '-keepLeftover', '1');
+  check(['test5Leftover'], 'admin', '8-opened-before-1.0.36', 'box');
+  await start('admin');
+  check(['test5Leftover'], 'admin', '8-opened-now', 'none');
+} else {
   check(['test1HomeScreen']);
   // the same widgets for everyone else: the app reads the new answer, closes, and the Home Screen is in front
   for (const who of ['staff', 'sales', 'owner', 'renter']) {

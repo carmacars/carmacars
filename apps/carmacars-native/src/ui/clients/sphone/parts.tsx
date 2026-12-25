@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { color } from '@/theme';
+import { color, font } from '@/theme';
+import { Icon, type IconName } from '@/ui/icons';
+import { IconTile } from '@/ui/look';
 
 // Parts the staff phone and the caller pop-up share. Every portal page carries both; a page under another one in the
 // stack stays mounted, so only the page on top draws them (one phone screen, one caller card).
@@ -20,3 +22,19 @@ export function useAnnounce(text: string): void {
   const [said, setSaid] = useState('');
   useEffect(() => { if (text && text !== said) { AccessibilityInfo.announceForAccessibility(text); setSaid(text); } }, [text, said]);
 }
+
+/** A link in a caller card. */
+export const link = { color: color.ink, textDecorationLine: 'underline', fontFamily: font.semi } as const;
+/** One thing to know about the caller: its picture, the answer, and under it what it is. */
+export function Kv({ k, icon, children, testID, onPress, urgent }: { k: string; icon: IconName; children: ReactNode; testID: string; onPress?: () => void; urgent?: boolean }) {
+  return (
+    <Pressable disabled={!onPress} accessibilityRole={onPress ? 'link' : undefined} onPress={onPress} style={({ pressed }) => [s.kv, pressed && { opacity: 0.6 }]}>
+      <IconTile icon={icon} size={36} tone={urgent ? 'red' : 'light'} />
+      <View style={{ flex: 1, minWidth: 0 }}><View testID={testID}>{children}</View><Text style={s.k}>{k}</Text></View>
+      {onPress ? <Icon name="next" size={16} tint="#C4C4C7" /> : null}
+    </Pressable>);
+}
+const s = StyleSheet.create({
+  kv: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#E3E3E8' },
+  k: { fontFamily: font.text, fontSize: 13, lineHeight: 17, color: '#6E6E73' }
+});

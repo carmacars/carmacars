@@ -275,9 +275,10 @@ function facesOf(g: GlanceInput, today: Row[]): GlanceFace[] {
 }
 
 /** REQ-1123 (Abbas, Dec 24: "There's still that black weird notification thing"): app builds before 1.0.32 cannot draw a Live
- *  Activity and leave an empty black box on the Lock Screen. They get none, and the one they left is ended the next time the
+ *  Activity and leave an empty black box on the Lock Screen, and builds before 1.0.36 cannot take away one that iOS ended (it
+ *  stays up to 4 hours more). They get none, and the one they left is ended the next time the
  *  app reads its glance. `app` is the app's header ("1.0.31 ios"). */
-const DRAWS_ACTIVITIES = [1, 0, 32];
+const DRAWS_ACTIVITIES = [1, 0, 36];
 export function glanceForApp(v: GlanceView, app: string | null): GlanceView {
   const n = (app ?? '').split(' ')[0]!.split('.').map(Number);
   const d = DRAWS_ACTIVITIES.map((x, i) => (n[i] ?? 0) - x).find((x) => x !== 0) ?? 0;

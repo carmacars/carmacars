@@ -1,21 +1,25 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
+import { Alert, AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRoute } from 'expo-router';
 import { Modal } from '@/ui/modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePortalAct } from '@/api/portal';
+import { useApp } from '@/app-state';
 import { color, font, radius, shadow, space, TOUCH, type } from '@/theme';
 import { Appear, Button, useReducedMotion } from '@/ui/kit';
 import type { ClientComp, ClientCtx } from '../types';
 import { RenterNotes } from '../leads/RenterNotes';
 import { clockTo } from '../../../../../../web/src/lib/clock.ts';
 import {
-  CALLER_POLL_MS, KIND_WORDS, balanceWords, bookingHref, bookingWords, callState, callTimer, callTimerWords, callerTitle, depositWords, pruneDismissed, renterHref,
+  CALLER_POLL_MS, KIND_WORDS, balanceWords, bookingHref, bookingWords, callState, callTimer, callTimerWords, callerTitle, depositWords, renterHref,
   splitCalls, visibleCalls, type CallHelp, type CallerLive, type LiveCall, type Portal
 } from '../../../../../../web/src/features/caller/model.ts';
-import { Icon, type IconName } from '@/ui/icons';
+import { cardFromParam, isHand } from '../../../../../../web/src/features/caller/desk.ts';
 import { Avatar, IconTile, Pill } from '@/ui/look';
 import { HelperGreeting, HelperTools } from './CallHelper';
-import { CROSS, Ic, MINIMIZE, useAnnounce, useOnTop } from './parts';
+import { openInsurerCard, popupState, setPopup, subscribePopup } from './desk';
+import { InsuranceCaller, InsurerBody } from './InsurerCall';
+import { CROSS, Ic, Kv, link, MINIMIZE, useAnnounce, useOnTop } from './parts';
 import { onCallStarted, phoneDo, phoneRead, setVoiceAct, subscribeVoice, voiceState } from './voice';
 
 // web/src/features/caller/CallerPopup.tsx: who is calling (0800), on every page of the Admin portal and of customer
@@ -25,8 +29,18 @@ import { onCallStarted, phoneDo, phoneRead, setVoiceAct, subscribeVoice, voiceSt
 // closes the call (hidden in this app). A new call opens by itself. The Call helper is inside each call.
 // In the app the read runs every 10 seconds while the app is open and on screen (the website's live topic is a
 // browser socket; the app has none here), and at once when a call is placed from the app's phone (REQ-563).
-// The closed and minimized calls and the helper's Hide are kept for this run of the app (the website: this browser).
-const store = { dismissed: {} as Record<string, number>, minimized: {} as Record<string, number>, helpHidden: false };
+// An insurance company: its active claims with a note box on each (InsurerCall.tsx, REQ-1325). The same card opens by hand,
+// with no call behind it, from the phone's Insurance tab and from the "On the phone with" alert (?insurer_call= on the page
+// the alert opens, REQ-1328); a call with that company takes its place. A link in a card minimizes it, so the page shows.
+// The closed and minimized calls and the helper's Hide are kept for this run of the app (./desk.ts).
+
+/** The alert links already opened (the screen and the link): coming back to that screen does not open the card again. */
+const linked = new Set<string>();
+/** The time iOS needs to put one full-screen sheet away before it shows another. */
+const SHEET_MS = 400;
+/** The heading and the state of a card: a card opened by hand is not a call. */
+const stateWords = (c: LiveCall) => (isHand(c) ? 'Claims' : callState(c));
+const callWords = (c: LiveCall) => (isHand(c) ? `the claims of ${callerTitle(c)}` : `the call from ${callerTitle(c)}`);
 
 export const CallerPopup: ClientComp<{ portal: Portal; quiet?: boolean; topic?: string | null }> = ({ p: { portal, quiet = false }, ctx }) => {
   const act = usePortalAct();
@@ -36,10 +50,11 @@ export const CallerPopup: ClientComp<{ portal: Portal; quiet?: boolean; topic?: 
   const reduce = useReducedMotion();
   const voice = useSyncExternalStore(subscribeVoice, voiceState);
   const [calls, setCalls] = useState<LiveCall[]>([]);
-  const [dismissed, setDismissed] = useState(() => (store.dismissed = pruneDismissed(store.dismissed, Date.now())));
-  const [minimized, setMinimizedCalls] = useState(() => (store.minimized = pruneDismissed(store.minimized, Date.now())));
+  const { dismissed, minimized, helpHidden, hand } = useSyncExternalStore(subscribePopup, popupState);
+  const { me, locked } = useApp();
+  const user = me?.user.id ?? '';
+  const route = useRoute();
   const [help, setHelp] = useState<CallHelp | null>(null);
-  const [helpHidden, setHelpHidden] = useState(store.helpHidden);
   const [now, setNow] = useState(0);
   const stopped = useRef(false);
   const askedHelp = useRef(false);
@@ -57,9 +72,31 @@ export const CallerPopup: ClientComp<{ portal: Portal; quiet?: boolean; topic?: 
     return () => { clearInterval(t); sub.remove(); };
   }, [load, quiet, top]);
 
-  const shown = visibleCalls(calls, dismissed);
+  // REQ-1328: the alert's page opens the claims card, once for each time the alert is opened
+  const param = new URLSearchParams(ctx.path.split('?')[1] ?? '').get('insurer_call');
+  useEffect(() => {
+    const ref = quiet || !top || !user ? null : cardFromParam(param);
+    const key = `${route.key} ${param}`;
+    if (!ref || linked.has(key)) return;
+    linked.add(key);
+    openInsurerCard(ref, user).catch((e: unknown) => { linked.delete(key); Alert.alert('The claims did not open', e instanceof Error ? e.message : 'Try again in a moment.'); });
+  }, [param, quiet, top, user, route.key]);
+
+  const visible = visibleCalls(calls, dismissed);
+  const byHand = hand && hand.by === user ? hand.call : null;
+  // a call with the same company takes the place of the card opened by hand (an ended one, only with the same adjuster)
+  const same = byHand ? visible.find((c) => c.insurer?.insurer.id === byHand.insurer?.insurer.id
+    && (c.live || !byHand.insurer?.adjuster || c.insurer?.adjuster?.id === byHand.insurer.adjuster.id)) : undefined;
+  useEffect(() => {
+    if (!byHand || !same) return;
+    const m = { ...popupState().minimized };
+    if (byHand.id in m) m[same.id] = Date.now(); else delete m[same.id];
+    delete m[byHand.id];
+    setPopup({ hand: null, minimized: m });
+  }, [byHand, same]);
+  const shown = byHand && !same ? [byHand, ...visible] : visible;
   const { open, chips } = splitCalls(shown, minimized);
-  const any = shown.length > 0;
+  const any = visible.length > 0;
   // the helper's words are read once, with the first call; without them the pop-up is as before
   useEffect(() => {
     if (!any || askedHelp.current) return;
@@ -74,90 +111,105 @@ export const CallerPopup: ClientComp<{ portal: Portal; quiet?: boolean; topic?: 
     return () => clearInterval(t);
   }, [any]);
   const newest = shown[0];
-  useAnnounce(top && !quiet && newest ? `${callState(newest)}: ${callerTitle(newest)}` : '');
+  useAnnounce(top && !quiet && !locked && newest ? `${stateWords(newest)}: ${callerTitle(newest)}` : '');
 
-  const close = (id: string) => setDismissed((d) => (store.dismissed = { ...d, [id]: Date.now() }));
-  const minimize = (ids: string[]) => {
-    if (!ids.length) return;
-    setMinimizedCalls((m) => { const n = { ...m }; for (const id of ids) n[id] = Date.now(); return (store.minimized = n); });
+  const close = (c: LiveCall) => setPopup(isHand(c) ? { hand: null } : { dismissed: { ...dismissed, [c.id]: Date.now() } });
+  const minimize = (ids: string[]) => { if (ids.length) setPopup({ minimized: { ...minimized, ...Object.fromEntries(ids.map((id) => [id, Date.now()])) } }); };
+  const reopen = (id: string) => { const m = { ...minimized }; delete m[id]; setPopup({ minimized: m }); };
+  const toggleHelp = () => setPopup({ helpHidden: !helpHidden });
+
+  // the phone's own screens cover the page (the website's sits above the pop-up): the keypad, a ringing call, a problem, a call
+  // not made small; the card waits until that sheet is away
+  const covered = locked || (voice.phase !== 'idle' && !(voice.min && ['starting', 'calling', 'in_call'].includes(voice.phase)));
+  const [clear, setClear] = useState(!covered);
+  useEffect(() => {
+    const t = setTimeout(() => setClear(!covered), covered ? 0 : SHEET_MS);
+    return () => clearTimeout(t);
+  }, [covered]);
+
+  // the text box being written in stays above the keyboard: the card is scrolled to it, and on Android, where a sheet is not told
+  // about the keyboard, the card moves to the top half of the screen meanwhile
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const inner = useRef<ComponentRef<typeof View>>(null);
+  const [typing, setTyping] = useState(false);
+  const onFocus = () => {
+    setTyping(true);
+    setTimeout(() => {
+      const box = TextInput.State.currentlyFocusedInput();
+      if (box && inner.current) box.measureLayout(inner.current, (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - TOUCH), animated: !reduce }), () => undefined);
+    }, SHEET_MS);
   };
-  const reopen = (id: string) => setMinimizedCalls((m) => { const n = { ...m }; delete n[id]; return (store.minimized = n); });
-  const toggleHelp = () => setHelpHidden((h) => (store.helpHidden = !h));
-
-  // the phone's call screen covers the page (the website's sits above the pop-up)
-  const covered = voice.phase !== 'idle' && !voice.min;
-  if (quiet || !top || !any || covered) return null;
+  const raised = Platform.OS === 'android' && typing;
+  if (quiet || !top || !shown.length || covered || !clear) return null;
+  const cardCtx: ClientCtx = { ...ctx, open: (href) => { minimize(open.map((c) => c.id)); ctx.open(href); } };
   return (
     <>
       {chips.length > 0 ? (
         <View style={[s.chips, { bottom: insets.bottom + space.lg }]} accessibilityLabel="Calls minimized" testID="caller-chips">{chips.map((c) => {
-          const timer = now ? callTimer(c, now) : '';
+          const timer = now && !isHand(c) ? callTimer(c, now) : '';
           return (
             <Pressable key={c.id} accessibilityRole="button" onPress={() => reopen(c.id)} testID="caller-chip"
-              accessibilityLabel={`Open the call from ${callerTitle(c)}: ${callState(c)}${timer ? `, ${callTimerWords(timer)}` : ''}`}
+              accessibilityLabel={`Open ${callWords(c)}${isHand(c) ? '' : `: ${callState(c)}`}${timer ? `, ${callTimerWords(timer)}` : ''}`}
               style={({ pressed }) => [s.chip, c.live && { borderColor: color.red }, pressed && { backgroundColor: color.field }]}>
               <View style={[s.dot, c.live && { backgroundColor: color.red }]} />
               <Text style={s.chipName} numberOfLines={1} testID="caller-chip-name">{callerTitle(c)}</Text>
-              <Text style={s.timer} testID="caller-chip-timer">{timer}</Text>
+              <Text style={s.timer} testID="caller-chip-timer">{isHand(c) ? 'Claims' : timer}</Text>
             </Pressable>);
         })}</View>) : null}
       <Modal visible={open.length > 0} transparent animationType={reduce ? 'none' : 'slide'} onRequestClose={() => minimize(open.map((c) => c.id))} statusBarTranslucent>
-        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.35)' }}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: raised ? 'flex-start' : 'flex-end', paddingTop: raised ? insets.top : 0 }}>
           {/* a tap outside the card minimizes it (never closes it) */}
           <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Minimize" onPress={() => minimize(open.map((c) => c.id))} />
-          <View style={[s.panel, { paddingBottom: insets.bottom + space.md, maxHeight: '88%' }]} accessibilityLabel="Who is calling" testID="caller-popup">
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.md }}>
-              {open.map((c) => <CallCard key={c.id} c={c} portal={portal} now={now} help={help} helpHidden={helpHidden} onToggleHelp={toggleHelp} ctx={ctx}
-                onClose={() => close(c.id)} onMinimize={() => minimize([c.id])} />)}
-            </ScrollView>
+          <View style={[s.panel, { paddingBottom: insets.bottom + space.md, maxHeight: raised ? '50%' : '88%' }]} accessibilityLabel="Who is calling" testID="caller-popup"
+            onFocus={onFocus} onBlur={() => setTyping(false)}>
+            <ScrollView ref={scroll} keyboardShouldPersistTaps="handled"><View ref={inner} collapsable={false} style={{ gap: space.md }}>
+              {/* one card for a company while its call takes the place of the card opened by hand: a note being written goes on */}
+              {open.map((c, i) => <CallCard key={c.insurer && open.findIndex((x) => x.insurer?.insurer.id === c.insurer?.insurer.id) === i ? c.insurer.insurer.id : c.id}
+                c={c} portal={portal} now={now} help={help} helpHidden={helpHidden} onToggleHelp={toggleHelp} ctx={cardCtx}
+                onClose={() => close(c)} onMinimize={() => minimize([c.id])} onChanged={() => void load()} />)}
+            </View></ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </>
   );
 };
 
-function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onMinimize, ctx }: {
-  c: LiveCall; portal: Portal; now: number; help: CallHelp | null; helpHidden: boolean; onToggleHelp: () => void; onClose: () => void; onMinimize: () => void; ctx: ClientCtx;
+function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onMinimize, onChanged, ctx }: {
+  c: LiveCall; portal: Portal; now: number; help: CallHelp | null; helpHidden: boolean; onToggleHelp: () => void; onClose: () => void; onMinimize: () => void; onChanged: () => void; ctx: ClientCtx;
 }) {
   const r = c.renter;
   const who = callerTitle(c);
-  const tools = help && !helpHidden ? <HelperTools help={help} portal={portal} ctx={ctx} /> : null;
+  const hand = isHand(c);
+  // an insurer's card is its claims, on a call or opened by hand: the greeting and the topics are for renters
+  const helped = !hand && c.kind !== 'insurer';
+  const tools = help && helped && !helpHidden ? <HelperTools help={help} portal={portal} ctx={ctx} /> : null;
   return (
     <Appear><View style={s.card} testID="caller-card">
       <View style={s.head}>
         {/[A-Za-z]/.test(who) ? <Avatar name={who} size={52} /> : <IconTile icon="phone" size={52} />}
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <Pill label={callState(c)} tone={c.live ? 'red' : 'grey'} />
-            {now > 0 ? <Text style={s.timer} testID="caller-timer">{callTimer(c, now)}</Text> : null}
+            <Pill label={stateWords(c)} tone={c.live ? 'red' : 'grey'} />
+            {now > 0 && !hand ? <Text style={s.timer} testID="caller-timer">{callTimer(c, now)}</Text> : null}
           </View>
           <Text accessibilityRole="header" style={[type.h3, { fontSize: 22, lineHeight: 27 }]} testID="caller-name">{who}</Text>
           {r?.is_blocked ? <Pill label="Blocked" tone="red" /> : null}
         </View>
         <View style={{ flexDirection: 'row' }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Minimize the call from ${who}`} onPress={onMinimize} style={s.tool} testID="caller-minimize"><Ic d={MINIMIZE} box={16} size={16} w={2} /></Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Close the call from ${who}`} onPress={onClose} style={s.tool} testID="caller-close"><Ic d={CROSS} box={16} size={16} w={2} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Minimize ${callWords(c)}`} onPress={onMinimize} style={s.tool} testID="caller-minimize"><Ic d={MINIMIZE} box={16} size={16} w={2} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Close ${callWords(c)}`} onPress={onClose} style={s.tool} testID="caller-close"><Ic d={CROSS} box={16} size={16} w={2} /></Pressable>
         </View>
       </View>
       <Text style={[type.small, { marginTop: -4 }]}>
         <Text style={{ fontFamily: font.semi, color: color.ink }} testID="caller-kind">{c.kind === 'renter' ? (r?.booking ? 'Renter with a booking' : 'Renter') : KIND_WORDS[c.kind]}</Text>
-        {` · ${c.display} · ${clockTo(c.at)}`}{c.lane === 'fleet' ? '\nFleet: pickup, return or car on rent' : ''}
+        {hand ? ` · ${c.display}` : ` · ${c.display} · ${clockTo(c.at)}`}{c.lane === 'fleet' ? '\nFleet: pickup, return or car on rent' : ''}
       </Text>
-      {help ? <HelperGreeting c={c} help={help} hidden={helpHidden} onToggle={onToggleHelp} portal={portal} ctx={ctx} /> : null}
-      {r ? <RenterBody c={c} portal={portal} tools={tools} ctx={ctx} /> : c.kind === 'unknown' ? <Unknown c={c} portal={portal} tools={tools} ctx={ctx} /> : tools}
+      {help && helped ? <HelperGreeting c={c} help={help} hidden={helpHidden} onToggle={onToggleHelp} portal={portal} ctx={ctx} /> : null}
+      {r ? <RenterBody c={c} portal={portal} tools={tools} ctx={ctx} /> : c.kind === 'insurer' && c.insurer ? <InsurerBody c={c} portal={portal} ctx={ctx} />
+        : c.kind === 'unknown' ? <Unknown c={c} portal={portal} tools={tools} onChanged={onChanged} ctx={ctx} /> : tools}
     </View></Appear>
   );
-}
-
-/** One thing to know about the caller: its picture, the answer, and under it what it is. */
-function Kv({ k, icon, children, testID, onPress, urgent }: { k: string; icon: IconName; children: ReactNode; testID: string; onPress?: () => void; urgent?: boolean }) {
-  return (
-    <Pressable disabled={!onPress} accessibilityRole={onPress ? 'link' : undefined} onPress={onPress} style={({ pressed }) => [s.kv, pressed && { opacity: 0.6 }]}>
-      <IconTile icon={icon} size={36} tone={urgent ? 'red' : 'light'} />
-      <View style={{ flex: 1, minWidth: 0 }}><View testID={testID}>{children}</View><Text style={s.k}>{k}</Text></View>
-      {onPress ? <Icon name="next" size={16} tint="#C4C4C7" /> : null}
-    </Pressable>);
 }
 
 function RenterBody({ c, portal, tools, ctx }: { c: LiveCall; portal: Portal; tools: ReactNode; ctx: ClientCtx }) {
@@ -187,7 +239,7 @@ function RenterBody({ c, portal, tools, ctx }: { c: LiveCall; portal: Portal; to
   );
 }
 
-function Unknown({ c, portal, tools, ctx }: { c: LiveCall; portal: Portal; tools: ReactNode; ctx: ClientCtx }) {
+function Unknown({ c, portal, tools, onChanged, ctx }: { c: LiveCall; portal: Portal; tools: ReactNode; onChanged: () => void; ctx: ClientCtx }) {
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
   const [err, setErr] = useState('');
   const create = async () => {
@@ -199,10 +251,11 @@ function Unknown({ c, portal, tools, ctx }: { c: LiveCall; portal: Portal; tools
     <View style={{ gap: space.md }}>
       <Text style={type.small}>This number is not matched to a renter, owner or lead.</Text>
       {state === 'done'
-        ? <Text accessibilityLiveRegion="polite" style={type.small}>Lead created. <Text accessibilityRole="link" style={s.link}
+        ? <Text accessibilityLiveRegion="polite" style={type.small}>Lead created. <Text accessibilityRole="link" style={link}
             onPress={() => ctx.open(portal === 'admin' ? '/admin/visitors?view=chat&inbox=phone' : '/staff/visitors?view=chat&inbox=phone')}>Open the conversation</Text></Text>
         : <Button label={state === 'busy' ? 'Creating' : 'Create lead'} busy={state === 'busy'} onPress={() => void create()} testID="caller-create-lead" />}
       {err ? <Text accessibilityRole="alert" style={[type.small, { color: color.red }]}>{err}</Text> : null}
+      {c.thread_id && state === 'idle' ? <InsuranceCaller threadId={c.thread_id} onSaved={onChanged} /> : null}
       {tools}
     </View>
   );
@@ -219,8 +272,5 @@ const s = StyleSheet.create({
   card: { padding: 16, gap: 14 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   tool: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: TOUCH / 2 },
-  kv: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#E3E3E8' },
-  k: { fontFamily: font.text, fontSize: 13, lineHeight: 17, color: '#6E6E73' },
-  v: { fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink },
-  link: { color: color.ink, textDecorationLine: 'underline', fontFamily: font.semi }
+  v: { fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink }
 });

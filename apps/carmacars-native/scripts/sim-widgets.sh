@@ -14,9 +14,10 @@ if [ "$1" = build ]; then
   build || exit 1
   mkdir -p build/after; cp -R "$(app)" build/after/
   # "nocode": the phone does not hand the activity's drawing code to the widget, as on every build before 1.0.32 (the owner's
-  # empty black box, Dec 23 and 24). The activity must then still say its title and line.
-  local_store=node_modules/expo-widgets/ios/WidgetsStorage.swift
-  node -e 'const fs=require("fs"),f=process.argv[1],a="forKey key: String) {\n    guard PropertyList",s=fs.readFileSync(f,"utf8");if(!s.includes(a))process.exit(1);fs.writeFileSync(f,s.replace(a,"forKey key: String) {\n    if key.contains(\"live_activity\") { return }\n    guard PropertyList"))' "$local_store" || exit 1
+  # empty black box, Dec 23 and 24). The activity must then still say its title and line. The same app, started with
+  # -endsAtOnce 1, has its activity ended at once and left on the Lock Screen, as iOS does after 8 hours; with -keepLeftover 1 it
+  # leaves it there, as every build before 1.0.36 did (sim-widgets.mjs, --only lock).
+  node scripts/sim-nocode.mjs || exit 1
   build || exit 1
   mkdir -p build/nocode; cp -R "$(app)" build/nocode/
   tar -czf build/apps.tgz -C build after nocode; exit

@@ -163,6 +163,8 @@ update program_settings set rentalcover_unknown_value_allowed = true;
 
 -- ================================================================ 7414 (REQ-1286): no AI estimate for an exotic car
 update program_settings set rentalcover_unknown_value_allowed = true;
+select test.ok('REQ-1286 (7569): the line says an exotic car with no value is not offered the plan',
+  (select c ->> 'line' from jsonb_array_elements(app.data_health() -> 'checks') c where c ->> 'key' = 'car_value_missing') like '%an exotic car is not offered the Protection Plan%');
 update vehicles set class = 'exotic' where id = test.s1202v('est');
 select test.eq('REQ-1286: an exotic car''s AI estimate is not its value, on the plan or the card check',
   (app.vehicle_cover_value(test.s1202v('est')) ->> 'source') || '/' || coalesce(app.vehicle_value(test.s1202v('est')) ->> 'cents', 'none'), 'unknown/none');

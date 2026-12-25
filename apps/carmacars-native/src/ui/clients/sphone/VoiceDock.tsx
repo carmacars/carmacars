@@ -5,10 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useInTabs, useWindow } from '@/ui/layout';
 import * as Haptics from 'expo-haptics';
 import { usePortalAct } from '@/api/portal';
+import { useApp } from '@/app-state';
 import { color, font, radius, shadow, space, TOUCH, type } from '@/theme';
 import { Button, Notice, useReducedMotion } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { e164, prettyNumber } from '../../../../../../web/src/features/phone/quo-links.ts';
+import { searchDesk, type CardRef, type DeskAdjuster, type DeskInsurer } from '../../../../../../web/src/features/caller/desk.ts';
+import { openInsurerCard, useDesk, type Desk } from './desk';
 import { Icon } from '@/ui/icons';
 import { Avatar, IconTile, Nothing } from '@/ui/look';
 import { Ic, MINIMIZE, useAnnounce, useOnTop } from './parts';
@@ -48,7 +51,9 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
   const [padFor, setPadFor] = useState<number | null>(null);
   const [audioFor, setAudioFor] = useState<{ at: number; a: AudioDevices } | null>(null);
   const [typed, setTyped] = useState('');
-  const [tab, setTab] = useState<'keypad' | 'contacts'>('keypad');
+  // REQ-1324: the insurance companies, for the people who work insurance replacements
+  const desk = useDesk(top && !quiet && st.phase === 'dialing');
+  const tab = st.tab === 'insurance' && desk.at === 'refused' ? 'keypad' : st.tab ?? 'keypad';
   // the renter holds the device on a sign-now page: no Phone button over the initials and signature pads
   const signing = ctx.path.split('?')[0]!.endsWith('/sign-now');
   useEffect(() => { if (!quiet) startVoice(); }, [quiet]);
@@ -70,7 +75,7 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
       // REQ-1039 (Dec 12): the phone is a slim bar pinned above the tab bar (like a call in progress, REQ-638), never a
       // round button floating over the page's rows; the page leaves room for it (overlay.tsx FloatRoom)
       <View style={[s.launchBar, { paddingBottom: inTabs ? 0 : insets.bottom }]} testID="bottom-bar">
-        <Pressable accessibilityRole="button" accessibilityLabel="Phone: call a number" onPress={() => { tap(); setTyped(''); setTab('keypad'); openDialer(); }} testID="voice-launch"
+        <Pressable accessibilityRole="button" accessibilityLabel="Phone: call a number" onPress={() => { tap(); setTyped(''); openDialer(); }} testID="voice-launch"
           style={({ pressed }) => [s.launchRow, pressed && { opacity: 0.85 }]}>
           <View style={s.launchDot}><Ic d={PHONE} c={color.white} size={18} /></View>
           <Text style={s.launchText}>Call a number</Text>
@@ -120,13 +125,13 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
       {st.phase === 'dialing' ? <>
         <View style={s.head}>
           <View style={s.tabs} accessibilityRole="tablist" accessibilityLabel="Call by">
-            {(['keypad', 'contacts'] as const).map((t) => (
-              <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => setTab(t)} hitSlop={{ top: 4, bottom: 4 }} style={[s.tab, tab === t && s.tabOn]} testID={`voice-tab-${t}`}>
-                <Text style={[s.tabT, tab === t && { color: color.ink }]}>{t === 'keypad' ? 'Keypad' : 'Contacts'}</Text></Pressable>))}
+            {(['keypad', 'contacts', ...(desk.at === 'ready' || desk.at === 'failed' || tab === 'insurance' ? ['insurance' as const] : [])] as const).map((t) => (
+              <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => openDialer(t)} hitSlop={{ top: 4, bottom: 4 }} style={[s.tab, tab === t && s.tabOn]} testID={`voice-tab-${t}`}>
+                <Text style={[s.tabT, tab === t && { color: color.ink }]}>{t === 'keypad' ? 'Keypad' : t === 'contacts' ? 'Contacts' : 'Insurance'}</Text></Pressable>))}
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Close the keypad" onPress={dismiss} style={s.x}><View style={s.xIn}><Icon name="close" size={18} stroke={2.2} /></View></Pressable>
         </View>
-        {tab === 'contacts' ? <View style={{ flex: 1 }}><Contacts /></View> : <View style={{ flex: 1, justifyContent: 'flex-end', gap: low ? 14 : 28 }}>
+        {tab === 'contacts' ? <View style={{ flex: 1 }}><Contacts /></View> : tab === 'insurance' ? <View style={{ flex: 1 }}><Insurance desk={desk} /></View> : <View style={{ flex: 1, justifyContent: 'flex-end', gap: low ? 14 : 28 }}>
           <View style={{ flexGrow: 1, justifyContent: 'center', gap: 6, minHeight: 90 }}>
             <TextInput accessibilityLabel="Number to call" accessibilityHint={typed && !e164(typed) ? 'A Canadian or US number, or + and the country code.' : 'They see the CarmaCars number.'}
               style={[s.num, !typed && { fontSize: 24 }]} keyboardType="phone-pad" autoComplete="off" value={typed} placeholder="Enter a number" placeholderTextColor="#8E8E93" returnKeyType="go" onSubmitEditing={dial}
@@ -226,6 +231,56 @@ function Contacts() {
   );
 }
 
+/** The Insurance tab (REQ-1324): companies with open claims first, then the rest. An adjuster shows under a company with open
+ *  claims, or when the search finds them. Call opens the claims card with the call; Claims opens it with no call, for a call on any other phone. */
+function Insurance({ desk }: { desk: Desk }) {
+  const { me } = useApp();
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const by = me?.user.id ?? '';
+  const found = searchDesk(desk.list, q);
+  const claims = async (ref: CardRef) => {
+    setBusy(ref.adjuster_id ?? ref.insurer_id); setErr(null);
+    try { await openInsurerCard(ref, by); dismiss(); } catch (e) { setErr(e instanceof Error ? e.message : 'The claims did not open. Try again.'); }
+    setBusy(null);
+  };
+  const row = (i: DeskInsurer, a?: DeskAdjuster) => {
+    const x = a ?? i;
+    const ref: CardRef = { insurer_id: i.id, adjuster_id: a?.id ?? null };
+    const name = a ? `${a.name} (${i.name})` : i.name;
+    const open = x.open_claims ? `${x.open_claims} open claim${x.open_claims === 1 ? '' : 's'}` : '';
+    return (
+      <View key={x.id} style={[s.contact, !!a && { paddingLeft: space.xl }]} testID={a ? 'voice-adjuster' : 'voice-insurer'}>
+        <IconTile icon={a ? 'user' : 'shield'} size={44} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink }} numberOfLines={2}>{x.name}</Text>
+          <Text style={type.small}>{[open, x.shown ?? 'No number saved'].filter(Boolean).join(' · ')}</Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Claims of ${name}`} accessibilityState={{ busy: busy === x.id, disabled: !!busy }} disabled={!!busy} onPress={() => void claims(ref)} style={s.claims} testID="voice-claims">
+          <Text style={[type.small, { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline' }]}>{busy === x.id ? 'Opening' : 'Claims'}</Text></Pressable>
+        {x.phone ? <Pressable accessibilityRole="button" accessibilityLabel={`Call ${name}`} hitSlop={6} style={s.go} testID="voice-insurer-call"
+          onPress={() => { void placeCall({ number: x.phone!, name }); void openInsurerCard(ref, by).catch(() => undefined); }}><Ic d={PHONE} c={color.okStrong} size={20} /></Pressable> : <View style={{ width: 40 }} />}
+      </View>
+    );
+  };
+  return (
+    <View style={{ gap: space.sm }} testID="voice-insurance">
+      <View style={s.findBox}><Icon name="search" size={19} tint="#8E8E93" /><TextInput accessibilityLabel="Find an insurance company or adjuster" style={s.find} autoComplete="off" autoCorrect={false} value={q} placeholder="Company, adjuster or number" placeholderTextColor="#8E8E93"
+        onChangeText={(v) => setQ(v.slice(0, 60))} returnKeyType="search" testID="voice-insurance-find" /></View>
+      {err ? <Notice tone="warn">{err}</Notice> : null}
+      {desk.at === 'loading' ? <Text style={type.small} accessibilityLiveRegion="polite">Loading...</Text> : desk.at === 'failed' ? <><Notice tone="warn">The companies did not load.</Notice><Button label="Try again" variant="outline" onPress={desk.reload} /></>
+        : !found.length ? <View accessibilityLiveRegion="polite"><Nothing icon="search" title="No company found." /></View>
+        : [{ title: 'Open claims', list: found.filter((i) => i.open_claims) }, { title: 'Other companies', list: found.filter((i) => !i.open_claims) }].map((g) => (g.list.length ? <View key={g.title}>
+            <Text accessibilityRole="header" style={s.listHead}>{g.title}</Text>
+            {g.list.flatMap((i) => [row(i), ...(i.open_claims || q.trim() ? i.adjusters.map((a) => row(i, a)) : [])])}</View> : null))}
+    </View>
+  );
+}
+
+/** Insurance replacements, page head: the phone on its Insurance tab. */
+export const CallInsurerButton: ClientComp = () => <Button label="Call an insurer" variant="outline" size="sm" onPress={() => openDialer('insurance')} testID="call-insurer" />;
+
 function Ctl({ label, d, onPress, on, disabled, why, testId }: { label: string; d: string; onPress: () => void; on?: boolean; disabled?: boolean; why?: string; testId: string }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!on, disabled: !!disabled }} accessibilityHint={disabled ? why : undefined}
@@ -311,6 +366,7 @@ const s = StyleSheet.create({
   link: { flex: 1, minHeight: TOUCH, justifyContent: 'center', alignItems: 'center' },
   contact: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66 },
   go: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.okSoft, alignItems: 'center', justifyContent: 'center' },
+  claims: { minHeight: TOUCH, justifyContent: 'center', paddingHorizontal: space.xs },
   chip: { minHeight: TOUCH, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, justifyContent: 'center', maxWidth: '100%' },
   acts: { flexDirection: 'row', gap: space.sm, justifyContent: 'flex-end', flexWrap: 'wrap' },
   problemBack: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },

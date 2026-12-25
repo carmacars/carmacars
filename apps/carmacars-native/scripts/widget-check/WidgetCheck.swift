@@ -72,6 +72,16 @@ import XCTest
     XCTAssertTrue(w.localizedCaseInsensitiveContains("Check-in"), "the Live Activity shows nothing")
   }
 
+  /// a Live Activity that iOS ended and left on the Lock Screen: there (WANT box) or taken away (WANT none)
+  func test5Leftover() throws {
+    let env = ProcessInfo.processInfo.environment
+    guard let step = env["STEP"], let want = env["WANT"], !want.isEmpty else { throw XCTSkip("only for a named step") }
+    lockButton(); lockButton(); wait(3)
+    shot(step, tree: true)
+    let w = words(); print("SEEN \(step): \(w)")
+    XCTAssertEqual(w.localizedCaseInsensitiveContains("Check-in"), want == "box", "the Lock Screen should show \(want)")
+  }
+
   func test3LockScreenWidget() {
     lockButton(); lockButton(); wait(2)
     at(0.5, 0.45).press(forDuration: 2.5); wait(2)

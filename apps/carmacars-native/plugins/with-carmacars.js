@@ -6,7 +6,9 @@
 // checkReleaseDuplicateClasses. The app keeps the fork, which keeps the original API the Voice SDK calls.
 const fs = require('node:fs');
 const path = require('node:path');
-const { withAndroidManifest, withAppBuildGradle, withDangerousMod, withEntitlementsPlist, withGradleProperties } = require('expo/config-plugins');
+// loaded when a plugin runs, not when the file is read: the tests read neverEmpty without an installed app (the CI fast job)
+const lazy = (name) => (...args) => require('expo/config-plugins')[name](...args);
+const [withAndroidManifest, withAppBuildGradle, withDangerousMod, withEntitlementsPlist, withGradleProperties] = ['withAndroidManifest', 'withAppBuildGradle', 'withDangerousMod', 'withEntitlementsPlist', 'withGradleProperties'].map(lazy);
 
 // REQ-1123: the app hands the widget and the Live Activities their data through a keychain group of the team, not an App
 // Group (WidgetsStorage.swift says why). The app's own group stays first: that is where the sign-in is kept, out of the
@@ -40,6 +42,24 @@ private struct LiveActivityBannerView`],
     } else {
       ActivityFallback(props: context.state.props)
     }`],
+  // iOS ends an activity after 8 hours and can leave it on the Lock Screen for 4 more; expo-widgets never lists those, so opening
+  // the app could not take one away (Abbas, Dec 24). They are cleared when the app starts and each time it looks at its activities.
+  ['LiveActivityFactory.swift', `    WidgetsStorage.set(layout, forKey: "__expo_widgets_live_activity_\\(name)_layout")
+  }
+`, `    WidgetsStorage.set(layout, forKey: "__expo_widgets_live_activity_\\(name)_layout")
+    Self.clearEnded()
+  }
+
+  static func clearEnded() {
+    for activity in Activity<LiveActivityAttributes>.activities where activity.activityState == .ended {
+      Task { await activity.end(nil, dismissalPolicy: .immediate) }
+    }
+  }
+`],
+  ['LiveActivityFactory.swift', `  func getInstances() throws -> [LiveActivity] {
+`, `  func getInstances() throws -> [LiveActivity] {
+    Self.clearEnded()
+`],
   ['Widgets/LiveActivityBanner.swift', '      EmptyView()\n', '      ActivityFallback(props: context.state.props)\n'],
   ['Widgets/Utils.swift', '    return ["banner": createRedBox(message: error.message)]\n', '    return [:]\n']
 ];
@@ -47,7 +67,7 @@ function neverEmpty(lib) {
   fs.copyFileSync(path.join(__dirname, 'ActivityFallback.swift'), path.join(lib, 'Widgets/ActivityFallback.swift'));
   for (const [f, from, to] of PATCHES) {
     const p = path.join(lib, f); const s = fs.readFileSync(p, 'utf8');
-    if (s.includes(to) && !s.includes(from)) continue; // done by an earlier prebuild
+    if (s.includes(to)) continue; // done by an earlier prebuild
     // a new expo-widgets with other code stops the build here instead of shipping a box that can be empty
     if (s.split(from).length !== 2) throw new Error(`expo-widgets' ${f} changed: update PATCHES in plugins/with-carmacars.js`);
     fs.writeFileSync(p, s.replace(from, () => to));
@@ -110,3 +130,4 @@ module.exports = function withCarmaCars(config) {
     return c;
   });
 };
+module.exports.neverEmpty = neverEmpty;

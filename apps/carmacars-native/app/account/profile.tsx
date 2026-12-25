@@ -9,6 +9,7 @@ import { Busy, Button, Failed, Field, Screen, Small } from '@/ui/kit';
 import { AccountTabs, breakable, Dl, Say, Section } from '@/ui/account/parts';
 import { AddressFields, type AddressValue } from '@/ui/account/address';
 import { BirthdayForm } from '@/ui/account/birthday';
+import { ProfileChecklistCard } from '@/ui/account/profile-checklist';
 import { ChannelCard, SelfProfileCard, SignInCard } from '@/ui/account/profile-cards';
 
 // Account > Profile (/account/profile, web app/account/profile/ProfileTab.tsx): who you are, your contact details with the
@@ -27,6 +28,7 @@ export default function Profile() {
       <Stack.Screen options={{ title: 'Account' }} />
       <AccountTabs on="profile" />
       {r.loading ? <Busy label="Loading your account" shape="form" /> : !p ? <Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /> : (<>
+        {p.missing ? <ProfileChecklistCard m={p.missing} /> : null}
         <Section>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.md }}>
             <Avatar name={rn?.legal_name ?? p.user?.full_name ?? ''} size={56} tone="ink" />
@@ -37,7 +39,7 @@ export default function Profile() {
             </View>
           </View>
           {/* REQ-852: a complete profile with a verified ID is Rewards Gold and books instantly */}
-          {rn?.identity_status !== 'verified' ? <Small style={{ marginBottom: 6 }}>Complete your profile (legal name, date of birth, home address, mobile) and get your ID verified: you become Rewards Gold and can book any car instantly, without sending a request.</Small> : null}
+          {rn?.identity_status !== 'verified' ? <Small style={{ marginBottom: 6 }}>With a complete profile and a verified ID you are Rewards Gold, you can book instantly, and an open request turns into an instant booking when the car is still free at the same price.</Small> : null}
           <Small>Your legal name is locked once you are verified: ask for a change under Your name and password. You change your email under Sign-in below.</Small>
         </Section>
         <Section title="Contact details" icon="home" fold={!!(rn?.mobile && rn.address_line1)} delay={40}>

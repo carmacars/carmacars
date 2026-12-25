@@ -35,3 +35,18 @@ test('the Call button takes a phone number only', () => {
   assert.equal(callNumber('123'), null);
   assert.equal(callNumber(undefined), null);
 });
+
+// REQ-1088 (7534): an alert to a page missing from app.alert_routes falls back to the home page (Dec 12: the November money
+// sync alert went nowhere because /admin/finance was added after the list was written). Every Admin and staff page is in it.
+test('every Admin and staff page is a page an alert may open (app.alert_routes)', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  // @ts-expect-error a plain .mjs script
+  const { pageRoutes } = await import('../../../scripts/alert-routes.mjs');
+  const root = join(process.cwd(), process.cwd().endsWith('web') ? '..' : '.');
+  const dir = join(root, 'supabase/migrations');
+  const sql = readdirSync(dir).filter((f: string) => f.endsWith('.sql')).map((f: string) => readFileSync(join(dir, f), 'utf8')).filter((s: string) => s.includes('app.alert_routes()'));
+  const listed = new Set(sql.flatMap((s: string) => [...s.matchAll(/'(\^\/[^']*)'/g)].map((m) => m[1])));
+  const missing = (pageRoutes(join(root, 'web/src/app')) as string[]).filter((r) => !listed.has(r));
+  assert.deepEqual(missing, [], 'add these pages to app.alert_routes in a new migration (see 7534)');
+});

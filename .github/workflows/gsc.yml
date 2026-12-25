@@ -96,6 +96,14 @@ jobs:
             printf 'select app.gsc_search_store($%s$%s$%s$::jsonb) n' "$tag" "$(cat "$SRCH")" "$tag" > "$RUNNER_TEMP/srch.sql"
             "$sb" sql-file "$RUNNER_TEMP/srch.sql" >/dev/null && echo "::notice title=gsc search::stored (app.gsc_search_daily)" || echo "::warning title=gsc search::not stored (migration 1507 not applied yet?)"
           fi
+          # REQ-1333 (7544): the same by day for Google's image results
+          IMG="$RUNNER_TEMP/gsc-image.json"
+          AT="$AT" SITE="$SITE" OUT="$IMG" SEARCH_TYPE=image node web/scripts/gsc-search.mjs || echo "::warning title=gsc images::the image figures were not read"
+          if [ -s "$IMG" ]; then
+            tag="j$(openssl rand -hex 6)"
+            printf 'select app.gsc_image_store($%s$%s$%s$::jsonb) n' "$tag" "$(cat "$IMG")" "$tag" > "$RUNNER_TEMP/img.sql"
+            "$sb" sql-file "$RUNNER_TEMP/img.sql" >/dev/null && echo "::notice title=gsc images::stored (app.gsc_image_daily)" || echo "::warning title=gsc images::not stored (migration 7544 not applied yet?)"
+          fi
           # release 35 gaps (1860): Search Analytics by query and by page (the SEO page); r50 hotfix 2: read before the coverage
           # sample, which checks the pages Google shows on the live site (PAGES)
           PGS="$RUNNER_TEMP/gsc-pages.json"
@@ -128,6 +136,20 @@ jobs:
             printf 'select app.gsc_live_store($%s$%s$%s$::jsonb) n' "$tag" "$(jq -c '.live_ok' "$COV")" "$tag" > "$RUNNER_TEMP/live.sql"
             "$sb" sql-file "$RUNNER_TEMP/live.sql" >/dev/null && echo "::notice title=coverage::pages that answer again cleared" || echo "::warning title=coverage::pages that answer again not stored (migration 7404 not applied yet?)"
           fi
+
+      # REQ-1331, REQ-1334 (7545): each live listing and link is read once a week; its log holds counts only
+      - name: Business listings and links, the weekly read
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          sb="$GITHUB_WORKSPACE/scripts/deploy/sb.sh"
+          "$sb" sql "select app.presence_check_due() v" 2>/dev/null | jq '.[0].v' > "$RUNNER_TEMP/due.json" || { echo "::warning title=listing check::not read (migration 7545 not applied yet?)"; exit 0; }
+          [ "$(jq '.pages | length' "$RUNNER_TEMP/due.json")" -gt 0 ] || exit 0
+          IN="$RUNNER_TEMP/due.json" OUT="$RUNNER_TEMP/found.json" node --experimental-strip-types --no-warnings web/scripts/presence-check.mjs
+          tag="j$(openssl rand -hex 6)"
+          printf 'select app.presence_check_store($%s$%s$%s$::jsonb) n' "$tag" "$(cat "$RUNNER_TEMP/found.json")" "$tag" > "$RUNNER_TEMP/found.sql"
+          "$sb" sql-file "$RUNNER_TEMP/found.sql" >/dev/null
 
       - name: IndexNow (on, key file, sweep; then batches from here)
         continue-on-error: true

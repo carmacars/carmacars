@@ -3,7 +3,7 @@
 The app no longer opens on a lock screen. The lock is a choice under Account; Face ID is asked when money leaves or bank details change. What was opened before opens with no signal, and check-in photos wait and send by themselves. A renter can scan the back of their licence, get directions and save where they parked. About 150 causes of overlapping, cut off or missing parts were fixed from pictures of every role's screens. Booking files work in the app.
 
 ## Guides
-Release and request numbers are gone from 53 chapters (migration 7470). No button or page changes its name.
+Release and request numbers are gone from 53 chapters (migration 7633). No button or page changes its name.
 
 ## For staff
 - The app opens straight in. Turn on App lock under Account if you want Face ID each time.
