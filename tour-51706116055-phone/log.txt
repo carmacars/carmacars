@@ -281,3 +281,72 @@ Binary Images:
        0x107ef0000 -        0x107ef640b +-pkg.SDWebImageAVIFCoder (1.0 - 1) <8CAF7A23-83C1-37D0-BAEA-4202F5659EF7> /Users/*/Library/Developer/CoreSimulator/Devices/F852F897-E237-4900-A00E-504F5C61EED1/data/Containers/Bundle/Application/4EAE4864-2095-4870-9DF4-2C1A293A660F/CarmaCars.app/Frameworks/SDWebImageAVIFCoder.framework/SDWebImageAVIFCoder
        0x107f08000 -        0x107f0b907 +expocamerabarcodescanning.ExpoCameraBarcodeScanning (1.0 - 1) <F6DCC5FF-A138-3EAA-8425-BDA1756E871A> /Users/*/Library/Developer/CoreSimulator/Devices/F852F897-E237-4900-A00E-504F5C61EED1/data/Containers/Bundle/Application/4EAE4864-2095-4870-9D
 CRASH {"who":"renter","path":"/more","kind":"stuck for 90 s"}
+STUCK, its threads:
+Call graph:
+    983 Thread_178865   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 983 start  (in dyld) + 6688  [0x103b79e80]
+    +   983 start_sim  (in dyld_sim) + 20  [0x1039103d4]
+    +     983 main  (in CarmaCars) + 116  [0x1008d4cf8]
+    +       983 ???  (in UIKitCore)  load address 0x1c3af7000 + 0x17f1320  [0x1c52e8320]
+    +         983 UIApplicationMain  (in UIKitCore) + 124  [0x1c543f4d4]
+    +           983 GSEventRunModal  (in GraphicsServices) + 116  [0x21d3c19ac]
+    +             983 _CFRunLoopRunSpecificWithOptions  (in CoreFoundation) + 496  [0x1c01df4d4]
+    +               983 __CFRunLoopRun  (in CoreFoundation) + 1100  [0x1c01e4674]
+    +                 983 __CFRunLoopServiceMachPort  (in CoreFoundation) + 156  [0x1c01e54a4]
+    +                   983 mach_msg  (in libsystem_kernel.dylib) + 20  [0x104cfcedc]
+    +                     983 mach_msg_overwrite  (in libsystem_kernel.dylib) + 484  [0x104d04c58]
+    +                       983 mach_msg2_internal  (in libsystem_kernel.dylib) + 72  [0x104d0e0e4]
+    +                         983 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x104cfcb5c]
+    983 Thread_179831
+    + 983 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x104261a7c]
+    +   983 _pthread_wqthread  (in libsystem_pthread.dylib) + 364  [0x104262cc8]
+    +     983 __workq_kernreturn  (in libsystem_kernel.dylib) + 8  [0x104cfe68c]
+    983 Thread_179887: com.facebook.react.runtime.JavaScript
+    + 983 thread_start  (in libsystem_pthread.dylib) + 8  [0x104261a88]
+    +   983 _pthread_start  (in libsystem_pthread.dylib) + 104  [0x104266680]
+    +     983 __NSThread__start__  (in Foundation) + 716  [0x1c05e7574]
+    +       983 +[RCTJSThreadManager runRunLoop]  (in React) + 252  [0x106619674]
+    +         983 _CFRunLoopRunSpecificWithOptions  (in CoreFoundation) + 496  [0x1c01df4d4]
+    +           983 __CFRunLoopRun  (in CoreFoundation) + 1100  [0x1c01e4674]
+    +             983 __CFRunLoopServiceMachPort  (in CoreFoundation) + 156  [0x1c01e54a4]
+    +               983 mach_msg  (in libsystem_kernel.dylib) + 20  [0x104cfcedc]
+    +                 983 mach_msg_overwrite  (in libsystem_kernel.dylib) + 484  [0x104d04c58]
+    +                   983 mach_msg2_internal  (in libsystem_kernel.dylib) + 72  [0x104d0e0e4]
+    +                     983 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x104cfcb5c]
+    983 Thread_179888: hades
+    + 983 thread_start  (in libsystem_pthread.dylib) + 8  [0x104261a88]
+    +   983 _pthread_start  (in libsystem_pthread.dylib) + 104  [0x104266680]
+    +     983 std::__thread_proxy[abi:nn190102]<std::tuple<std::unique_ptr<std::__thread_struct>, hermes::vm::HadesGC::Executor::Executor()::'lambda'()>>(void*)  (in hermesvm) + 44  [0x107ff5f54]
+    +       983 hermes::vm::HadesGC::Executor::worker()  (in hermesvm) + 104  [0x107ff5fe0]
+    +         983 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 28  [0x1d4223a1c]
+    +           983 _pthread_cond_wait  (in libsystem_pthread.dylib) + 972  [0x104266b44]
+    +             983 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x104d00024]
+    983 Thread_179889: hades
+    + 983 thread_start  (in libsystem_pthread.dylib) + 8  [0x104261a88]
+    +   983 _pthread_start  (in libsystem_pthread.dylib) + 104  [0x104266680]
+    +     983 std::__thread_proxy[abi:nn190102]<std::tuple<std::unique_ptr<std::__thread_struct>, hermes::vm::HadesGC::Executor::Executor()::'lambda'()>>(void*)  (in hermesvm) + 44  [0x107ff5f54]
+    +       983 hermes::vm::HadesGC::Executor::worker()  (in hermesvm) + 104  [0x107ff5fe0]
+    +         983 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 28  [0x1d4223a1c]
+    +           983 _pthread_cond_wait  (in libsystem_pthread.dylib) + 972  [0x104266b44]
+    +             983 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x104d00024]
+    983 Thread_179972
+      983 thread_start  (in libsystem_pthread.dylib) + 8  [0x104261a88]
+        983 _pthread_start  (in libsystem_pthread.dylib) + 104  [0x104266680]
+          983 hermes::SerialExecutor::threadMain(void*)  (in hermesvm) + 112  [0x107f5bc80]
+            983 hermes::SerialExecutor::run()  (in hermesvm) + 384  [0x107f5bed8]
+              983 std::condition_variable::__do_timed_wait(std::unique_lock<std::mutex>&, std::chrono::time_point<std::chrono::system_clock, std::chrono::duration<long long, std::ratio<1l, 1000000000l>>>)  (in libc++.1.dylib) + 100  [0x1d4223ab0]
+                983 _pthread_cond_wait  (in libsystem_pthread.dylib) + 972  [0x104266b44]
+                  983 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x104d00024]
+
+Total number in stack (recursive counted multiple, when >=5):
+
+Sort by top of stack, same collapsed (when >= 5):
+        __psynch_cvwait  (in libsystem_kernel.dylib)        2949
+        mach_msg2_trap  (in libsystem_kernel.dylib)        1966
+        __workq_kernreturn  (in libsystem_kernel.dylib)        983
+
+Binary Images:
+       0x1008d0000 -        0x101c17c6b +ca.carmacars.app (1.0.37 - 16300) <82790C38-6C58-3E4A-B6F3-99BF7C770AA4> /Users/*/Library/Developer/CoreSimulator/Devices/F852F897-E237-4900-A00E-504F5C61EED1/data/Containers/Bundle/Application/4EAE4864-2095-4870-9DF4-2C1A293A660F/CarmaCars.app/CarmaCars
+       0x103858000 -        0x10385e40b +-pkg.SDWebImageAVIFCoder (1.0 - 1) <8CAF7A23-83C1-37D0-BAEA-4202F5659EF7> /Users/*/Library/Developer/CoreSimulator/Devices/F852F897-E237-4900-A00E-504F5C61EED1/data/Containers/Bundle/Application/4EAE4864-2095-4870-9DF4-2C1A293A660F/CarmaCars.app/Frameworks/SDWebImageAVIFCoder.framework/SDWebImageAVIFCoder
+       0x103870000 -        0x103873907 +expocamerabarcodescanning.ExpoCameraBarcodeScanning (1.0 - 1) <F6DCC5FF-A138-3EAA-8425-BDA1756E871A> /Users/*/Library/Developer/CoreSimulator/Devices/F852F897-E237-4900-A00E-504F5C61EED1/data/Containers/Bundle/Application/4EAE4864-2095-4870-9DF4-2C1A293A660F/CarmaCars.app/Frameworks/ExpoCameraBarc
+CRASH {"who":"renter","path":"/trips","kind":"stuck for 90 s"}
