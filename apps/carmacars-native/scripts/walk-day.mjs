@@ -11,7 +11,10 @@ const DAY = [['on_rent', -1], ['on_rent', 'back today'], ['on_rent', 'late'], ['
   ['requested', 2], ['requested', 5], ['offered', 4], ['offered', 2], ['closed', -12], ['closed', -9], ['returned', -5], ['closed', -15], ['confirmed', 1], ['confirmed', 2]];
 await sql.begin(async (tx) => {
   if ((await tx`select 1 from leads where source_url = '/walk-day'`).length) return;
+  // the migrations carry owners of the real fleet: in a film they are made-up people too
   await tx`set local session_replication_role = replica`; // the states are written as they are: no email, no task, no charge
+  await tx`update owners o set legal_name = 'Partner owner ' || x.n, email = 'partner' || x.n || '@example.test', phone = '+1416555' || lpad((200 + x.n)::text, 4, '0')
+    from (select id, row_number() over (order by created_at, id) as n from owners where email is distinct from 'sample.owner@example.test') x where x.id = o.id`;
   const renters = [];
   for (const [i, name] of PEOPLE.entries()) {
     const [r] = await tx`insert into renters (legal_name, date_of_birth, mobile, email, identity_status, city, province)

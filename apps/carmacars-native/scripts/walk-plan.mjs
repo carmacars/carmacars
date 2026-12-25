@@ -4,10 +4,12 @@
 // answered (answers.mjs) with the presses that worked. sim-video.mjs then does the same on the Simulator, where neither the site
 // nor its database has to run. A press that does nothing or breaks the page goes to the list of problems.
 //   DATABASE_URL=... node scripts/walk-plan.mjs --up http://localhost:3000 --web build/web --port 4610 --dir build/answers
-//   --who renter,admin   --max 200 screens each   --minutes 40   --shots <folder>: a picture of every screen
+//   --who renter,admin   --max 200 screens each   --minutes 40   --per 0: only open the screens   --shots <folder>: a picture of every screen
 import { createRequire } from 'node:module';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { record } from './answers.mjs';
+// the Admin menu: its rows open a page without an address on them, so the plan takes the pages from the same list
+import { ADMIN_HUBS, ADMIN_SECTIONS, hubsFor, sectionItems, STAFF_HUBS } from '../../../web/src/features/admin/hubs.ts';
 import { account, ownScreens, pattern, PEOPLE, PW, sql } from './local-people.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
@@ -17,7 +19,7 @@ rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true 
 const server = await record({ dir, up: arg('up', 'http://localhost:3000'), port, web: arg('web', 'build/web') });
 const NEVER = /\b(sign out|log out|delete|remove|cancel booking|back to admin|call|text|email|directions|share|print|download|open pdf|lock|view as|preview as|start shift|clock in|clock out)\b/i;
 const CLOSE = /^(close( .*)?|(end|exit) (the )?(guide|tour)|cancel|done|dismiss|not now|hide|got it|back)$/i;
-const PER = 8; // presses on one screen; a button that stands on every screen is pressed twice in all
+const PER = Number(arg('per', '8')); // presses on one screen; a button that stands on every screen is pressed twice in all
 const problems = [];
 
 /** the buttons of the screen in front, in page order; links are opened by their address instead */
@@ -39,10 +41,13 @@ async function walk(browser, who) {
   await page.addInitScript(() => { window.__out = 0; window.open = () => { window.__out++; return null; }; navigator.share = () => { window.__out++; return Promise.resolve(); }; });
   let errors = []; let refused = []; let calls = 0;
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 200))); page.on('dialog', (d) => void d.dismiss());
+  // a part that failed shows its own card and reports itself: the page goes on, but it is a crash
+  page.on('request', (r) => { if (r.url().includes('/api/client-error')) { let b = {}; try { b = r.postDataJSON(); } catch { /* no body */ } errors.push(`${String(b.message ?? '').slice(0, 160)} (${String(b.stack ?? '').split('\n')[0].slice(0, 120)})`); } });
   page.on('response', (r) => { if (/\/api\//.test(r.url())) { calls++; if (r.status() >= 500) refused.push(`${r.status()} ${new URL(r.url()).pathname}`); } });
   // still: nothing asked of the site is on its way for half a second (live updates excepted), 25 s at most
-  const open = new Set(); page.on('request', (r) => { if (/\/api\//.test(r.url()) && !/live|poll|socket|activity|beat/.test(r.url())) open.add(r); }); for (const e of ['requestfinished', 'requestfailed']) page.on(e, (r) => open.delete(r));
-  const quiet = async (ms = 400) => { await page.waitForTimeout(ms); for (let still = 0, i = 0; still < 4 && i < 200; i++) { await page.waitForTimeout(125); still = open.size ? 0 : still + 1; } };
+  const open = new Set(); page.on('request', (r) => { if (/\/api\//.test(r.url()) && !/live|poll|socket|activity|beat|client-error/.test(r.url())) open.add(r); }); for (const e of ['requestfinished', 'requestfailed']) page.on(e, (r) => open.delete(r));
+  const quiet = async (ms = 400) => { await page.waitForTimeout(ms); for (let still = 0, i = 0; still < 4 && i < 200; i++) { if (i === 199) open.clear(); // one that never ends is waited for once
+     await page.waitForTimeout(125); still = open.size ? 0 : still + 1; } };
   if (email) {
     await page.goto(`${APP}/sign-in`); await page.locator('input[type=email]').first().fill(email, { timeout: 60000 }); await page.locator('input[type=password]').first().fill(PW); await page.getByTestId('submit').click();
     await page.waitForFunction(() => !location.pathname.includes('sign-in'), null, { timeout: 60000 }).catch(async (e) => { if (shots) await page.screenshot({ path: `${shots}/${who}-sign-in.jpg` }); throw e; });
@@ -51,14 +56,16 @@ async function walk(browser, who) {
   const go = async (to) => { await page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, to); await quiet(900); };
   const tabs = () => page.evaluate(() => [...document.querySelectorAll('[role=tablist] a[href], a[role=tab][href]')].map((a) => a.getAttribute('href')).filter((h) => h !== '/'));
   const pressed = new Map(); const seen = new Set(); const screens = [];
+  const hubs = who === 'admin' ? ADMIN_HUBS : ['cs', 'sales', 'finance', 'fleet'].includes(who) ? hubsFor(STAFF_HUBS, [who]) : [];
+  const menu = [...(who === 'admin' ? ADMIN_SECTIONS.flatMap((x) => sectionItems(x, hubs)).map((x) => x.href) : []), ...hubs.flatMap((h) => [...h.tabs, ...(h.actions ?? [])].map((t) => t.href))].map((h) => `/s?path=${encodeURIComponent(h)}`);
   const own = (await ownScreens(who)).map((p) => p.replace(/^app:/, '')).filter((p) => who === 'renter' || who === 'public' || !p.startsWith('/account')); const last = (p) => /^\/(settings|account)/.test(p);
-  const queue = [...(who === 'public' ? ['/', '/more', '/cars', '/saved'] : ['/more']), ...(await tabs()), ...own.filter((p) => !last(p))];
+  const queue = [...(who === 'public' ? ['/', '/more', '/cars', '/saved'] : ['/more']), ...(await tabs()), ...menu, ...own.filter((p) => !last(p))];
   const after = [...own.filter(last), '/chat']; // the portal's work first, its settings at the end
   // the same page with another id or filter is one kind of page; the portal's own pages, not the public site again
   const mine = (h) => (who === 'public' ? !/^\/(s\?path=%2F(admin|staff|owner|investor|account)|owner|investor|account|trip|field|sales|settings)/.test(h) : !/^\/(info|p|deal|car|book)\//.test(h)) && !/sign-?in|sign-?out|logout|auth\//.test(h);
   // a website page inside the app is its own page, and so is each tab of a page
   const inner = (h) => { const u = new URL(h, APP); return u.pathname === '/s' && u.searchParams.get('path') ? u.searchParams.get('path') : h; };
-  const kind = (h) => (pattern(decodeURIComponent(inner(h))) + (/[?&](?:tab|view)=[^&]*/.exec(inner(h))?.[0] ?? '')).replace(/^\/(car|info|deal|p)\/.*/, (m, k) => (k === 'info' ? m : `/${k}/:x`));
+  const kind = (h) => (pattern(decodeURIComponent(inner(h))).replace(/\/S-\d+/, '/:n').replace(/\?.*/, '') + (/[?&](?:tab|view)=[^&]*/.exec(inner(h))?.[0].slice(1) ?? '')).replace(/^\/(car|info|deal|p)\/.*/, (m, k) => (k === 'info' ? m : `/${k}/:x`));
   const add = (h) => { if (h && h.startsWith('/') && mine(h)) (last(h) || h === '/chat' ? after : queue).push(h); };
   while ((queue.length || (queue.push(...after.splice(0)), queue.length)) && screens.length < MAX && Date.now() < until) {
     const path = queue.shift(); if (seen.has(kind(path))) continue; seen.add(kind(path));
