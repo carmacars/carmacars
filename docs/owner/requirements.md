@@ -14630,8 +14630,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working"
 - Rule: the server's settings follow the repository on every deploy, and a change that stops the site's own sign-in goes back by itself.
 - Rule: a signed-in session writes only through functions, and the authenticator code is asked at most 10 times in 15 minutes.
-- Proof: scripts/deploy/web-vps-remote.sh caddyfile_sync; supabase/migrations/7595_req1359_database_permissions.sql, web/src/server/sign-in-ip.ts twoStepPaused, web/src/features/handover/angles.ts reportPhotoKey; waiting for its deploy
-- Test: scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts
+- Rule: settings read by a program say set or not set for a key or an account number.
+- Proof: scripts/deploy/web-vps-remote.sh caddyfile_sync; supabase/migrations/7595_req1359_database_permissions.sql, web/src/server/sign-in-ip.ts twoStepPaused, web/src/features/handover/angles.ts reportPhotoKey (live in 4z89); supabase/migrations/7660_req1359_settings_reads.sql, waiting for its deploy
+- Test: scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; supabase/tests/99_hotfix_card_off.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts
 - Done when: a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.
 
 ### REQ-1354 Every incoming e-Transfer is paired to its booking by itself, and never counted twice (Dec 24 2026)
