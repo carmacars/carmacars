@@ -2,9 +2,10 @@ import { Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { FLEET as W, pick, type CardCar } from '@/logic/book/web';
-import { color, font, space, type } from '@/theme';
+import { space, type } from '@/theme';
 import { Busy, Button, Failed, Screen } from '@/ui/kit';
 import { CarCard } from '@/ui/book/CarCard';
+import { Nothing, SectionHead } from '@/ui/look';
 import { useCarList } from '@/ui/book/lists';
 
 // Saved cars (/saved, REQ-658): the cars saved and the cars opened, kept on this phone only, drawn from the fleet with
@@ -21,18 +22,19 @@ export default function Saved() {
   const s = pick(cars, saved.list);
   const r = pick(cars, recent.list).filter((c) => !saved.list.includes(c.slug));
   const openCar = (slug: string) => router.push({ pathname: '/car/[slug]', params: { slug } } as never);
-  const empty = (text: string) => (
-    <Text style={[type.body, { color: color.muted, paddingVertical: space.sm }]} testID="list-empty">{text} <Text style={{ color: color.red, fontFamily: font.semi }} accessibilityRole="link" onPress={() => router.push('/cars' as never)}>{W.seeFleet}</Text></Text>
+  const empty = (text: string, icon: 'heart' | 'clock', action = false) => (
+    <View testID="list-empty" style={{ marginBottom: space.md }}><Nothing icon={icon} title={icon === 'heart' ? 'No saved cars yet' : text} body={icon === 'heart' ? text : undefined}
+      action={action ? <Button label={W.seeFleet} onPress={() => router.push('/cars' as never)} style={{ marginTop: 6, minWidth: 200 }} /> : undefined} /></View>
   );
   const grid = (list: CardCar[], id: string) => list.map((c, i) => <CarCard key={c.slug} c={c} index={i} onOpen={() => openCar(c.slug)} testID={`${id}-${c.slug}`} />);
   return (
-    <Screen onRefresh={fleet.reload} refreshing={fleet.loading} testID="saved-cars">
+    <Screen onRefresh={fleet.reload} refreshing={fleet.loading} grouped testID="saved-cars">
       <Stack.Screen options={{ title: W.savedH1 }} />
-      <Text style={[type.lead, { marginBottom: space.lg }]}>{W.savedLead}</Text>
-      {s.length ? grid(s, 'saved') : empty(W.savedEmpty)}
+      {s.length ? grid(s, 'saved') : empty(W.savedEmpty, 'heart', true)}
       {s.length ? <Button label={W.clearSaved} variant="ghost" onPress={() => void saved.clear()} testID="saved-clear" /> : null}
-      <Text accessibilityRole="header" style={[type.h2, { marginTop: space.xl, marginBottom: space.sm, color: color.ink }]}>{W.recent}</Text>
-      {r.length ? grid(r, 'recent') : empty(W.recentEmpty)}
+      <SectionHead title={W.recent} count={r.length || null} />
+      {r.length ? grid(r, 'recent') : empty(W.recentEmpty, 'clock')}
+      <Text style={[type.small, { textAlign: 'center', marginTop: space.md }]}>{W.savedLead}</Text>
     </Screen>
   );
 }

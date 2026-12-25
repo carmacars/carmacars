@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
-import { space, type } from '@/theme';
+import { color, space, type } from '@/theme';
+import { Icon } from '@/ui/icons';
+import { ItemRow } from '@/ui/look';
 import { Busy, Button, Card, Chip, Empty, Failed, H2, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
 import { as, CarCardView, CARS, LimitsForm, LinkText, useGo, type OwnerCarsPage } from '@/ui/owner-cars';
 
@@ -14,24 +16,19 @@ export default function OwnerCars() {
   const go = useGo();
   const q = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState(q.tab === 'referred' ? 'referred' : 'cars');
+  const [terms, setTerms] = useState<string | null>(null);
   const p = useLoad<OwnerCarsPage>('owner.carsPage', () => as<OwnerCarsPage>(api.call('owner.carsPage')));
-  if (p.loading) return <><Stack.Screen options={{ title: CARS.title }} /><Busy label="Loading your cars" shape="cards" /></>;
+  if (p.loading) return <><Stack.Screen options={{ title: CARS.title }} /><Screen grouped><Busy label="Loading your cars" shape="cards" /></Screen></>;
   if (!p.data) return <><Stack.Screen options={{ title: CARS.title }} /><Failed message={p.error ?? 'Your cars could not be loaded.'} onRetry={p.reload} /></>;
   const d = p.data;
   const shown = tab === 'referred' && d.referred.length ? 'referred' : 'cars';
   return (
-    <Screen onRefresh={p.reload} refreshing={p.refreshing} testID="owner-cars">
-      <Stack.Screen options={{ title: CARS.title }} />
+    <Screen grouped onRefresh={p.reload} refreshing={p.refreshing} testID="owner-cars">
+      <Stack.Screen options={{ title: CARS.title, headerRight: d.partner ? undefined : () => <Pressable accessibilityRole="button" accessibilityLabel={CARS.addVehicle} onPress={() => router.push('/list-your-car/apply' as never)} hitSlop={10} style={{ paddingHorizontal: space.md }}><Icon name="plus" size={24} tint={color.white} /></Pressable> }} />
       <Wrap style={{ marginBottom: space.md }}>
         {d.tabs.map((t) => <Chip key={t.key} label={t.label} on={t.key === shown} onPress={() => (t.key === 'bookings' ? router.push('/owner/bookings' as never) : setTab(t.key))} testID={`owner-cars-tab-${t.key}`} />)}
       </Wrap>
-      <Small style={{ marginBottom: space.md }}>{shown === 'referred' ? CARS.purposeReferred : CARS.purposeCars}</Small>
-      {shown === 'cars' && !d.partner ? (
-        <View style={{ marginBottom: space.md }}>
-          <Button label={CARS.addVehicle} onPress={() => router.push('/list-your-car/apply' as never)} testID="owner-add-vehicle" />
-          <Button label={CARS.addFromVins} variant="outline" onPress={() => router.push('/owner/vehicles/add' as never)} testID="owner-add-cars" />
-        </View>
-      ) : null}
+      {shown === 'referred' ? <Small style={{ marginBottom: space.md }}>{CARS.purposeReferred}</Small> : null}
       {d.toSign.length ? (
         <Card testID="referral-agreement-to-sign">
           <Text style={type.h3}>{CARS.referralSign}</Text>
@@ -49,15 +46,19 @@ export default function OwnerCars() {
         <>
           {d.cars.length ? d.cars.map((c, i) => <CarCardView key={c.vehicle_id} car={c} index={i} />)
             : <Empty title={CARS.noVehicles} body={d.partner ? CARS.partnerNoCars : undefined} action={d.partner ? undefined : <Button label={CARS.addFirst} onPress={() => router.push('/list-your-car/apply' as never)} />} />}
+          {!d.partner ? (
+            <View style={{ marginBottom: space.md }}>
+              {d.cars.length ? <Button label={CARS.addVehicle} onPress={() => router.push('/list-your-car/apply' as never)} testID="owner-add-vehicle" /> : null}
+              <LinkText label={CARS.addFromVins} onPress={() => router.push('/owner/vehicles/add' as never)} testID="owner-add-cars" />
+            </View>
+          ) : null}
           {d.terms ? (
             <>
               <H2>{CARS.termsTitle}</H2>
               {d.terms.rows.map((t) => (
-                <Card key={t.vehicle_id} testID="owner-terms-row">
-                  <Text style={type.h3}>{t.name}</Text>
-                  <Small>{t.state}</Small><Pair k="Insurance fee a month" v={t.insurance} /><Pair k="Tracker fee a month" v={t.tracker} /><Pair k="Revenue Share" v={t.share} /><Pair k="Since" v={t.since} />
-                  {typeof t.coming === 'string' ? <Pair k="Coming" v={t.coming} /> : <LinkText label={t.coming.label} onPress={() => go((t.coming as { href: string }).href)} />}
-                </Card>
+                <ItemRow key={t.vehicle_id} testID="owner-terms-row" title={t.name} sub={t.state} right={t.share} rightSub="Revenue Share" onPress={() => setTerms(terms === t.vehicle_id ? null : t.vehicle_id)}
+                  foot={terms === t.vehicle_id ? <View><Pair k="Insurance fee a month" v={t.insurance} /><Pair k="Tracker fee a month" v={t.tracker} /><Pair k="Since" v={t.since} />
+                    {typeof t.coming === 'string' ? <Pair k="Coming" v={t.coming} /> : <LinkText label={t.coming.label} onPress={() => go((t.coming as { href: string }).href)} />}</View> : undefined} />
               ))}
               <Small>{d.terms.note}</Small>
             </>

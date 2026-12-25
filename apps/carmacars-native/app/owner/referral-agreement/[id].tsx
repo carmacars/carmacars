@@ -16,7 +16,7 @@ export default function ReferralAgreement() {
   if (!q.data) return <LoadFailed error={q.error} code={q.code} onRetry={q.reload} />;
   const d = q.data;
   return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="owner-referral-agreement">
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID="owner-referral-agreement">
       <Stack.Screen options={{ title: d.title }} />
       {doc.error ? <Notice tone="bad">{doc.error}</Notice> : null}
       {d.signed ? (<>

@@ -2,6 +2,7 @@ import Link from '@/components/Link';
 import { door } from '@/server/door';
 import { Act } from '@/features/admin/Act';
 import { CopyLink } from '@/features/portal/CopyLink';
+import { PhoneWork } from '@/features/phone/Work';
 import { codeDayOptions, days, endingSoon, fill, fmtDay, headline, pct, progressLine, tierFill, tierLine, type Progress, type StaffRewards } from './model';
 
 // My rewards (release 48, migration 3261; the owner, Nov 20: "Staff get perks for renting cars out: free rentals they earn
@@ -32,6 +33,7 @@ export async function MyRewardsCard({ userId, aal, href }: { userId: string; aal
   if (!r?.member) return null;
   const p = r.progress?.sales ?? r.progress?.field;
   return (
+    <PhoneWork grouped testId="my-rewards-card" rows={[{ id: 'rewards', icon: 'gift', title: headline(r), href, sub: r.eligible ? (r.sales && r.month ? tierLine(r) : p ? progressLine(p) : 'My rewards') : r.why_not ?? 'My rewards' }]}>
     <section className="pt-card adm-card stack rw-card" data-testid="my-rewards-card" aria-labelledby="mrc-t" data-eligible={r.eligible}>
       <div className="rw-card__head"><div><p className="pu-eyebrow">My rewards</p><h2 className="d4" id="mrc-t">{headline(r)}</h2></div>
         <Link prefetch={false} className="btn btn--ghost btn--sm" href={href} data-testid="my-rewards-open">Open My rewards</Link></div>
@@ -39,7 +41,7 @@ export async function MyRewardsCard({ userId, aal, href }: { userId: string; aal
         {r.sales && r.month && <MyRewardsBar p={tierFill(r)} label="This month's tier" text={tierLine(r)} testId="my-rewards-card-tier" complete={!r.month.next} />}
         {p && <EarnBar p={p} k="card" />}
       </>}
-    </section>
+    </section></PhoneWork>
   );
 }
 

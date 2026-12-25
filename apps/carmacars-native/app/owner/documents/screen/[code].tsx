@@ -19,7 +19,7 @@ export default function ScreenForm() {
   if (!q.data) return <LoadFailed error={q.error} code={q.code} onRetry={q.reload} />;
   const d = q.data;
   return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="owner-screen-form">
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID="owner-screen-form">
       <Stack.Screen options={{ title: SCREEN_FORM.pageTitle }} />
       {doc.error ? <Notice tone="bad">{doc.error}</Notice> : null}
       {d.signed ? (<>

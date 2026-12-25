@@ -1,7 +1,8 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Animated, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { color, font, motion, radius, space, TOUCH, type } from '@/theme';
-import { Appear, Button, Small, useReducedMotion } from '@/ui/kit';
+import { Appear, Button, useReducedMotion } from '@/ui/kit';
+import { ListGroup, ListRow } from '@/ui/list';
 import { getFlag, setFlag } from '@/native';
 import type { ClientComp } from '../types';
 import { guideListeners, guideListenersChanged } from '../common/misc';
@@ -127,12 +128,7 @@ export const GuideMe: ClientComp<{ portal: GuidePortal; admin?: boolean; functio
 
   const offer = store.on && !view ? mine.find((x) => !store.offered.has(x.id) && routeMatches(startFor(x, portal, base), path, '', base)) ?? null : null;
   const groups = menu ? pageFirst(mine, portal, path, search) : { here: [], rest: [] };
-  const item = (f: Flow) => (
-    <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`${f.title}. ${f.summary}`} onPress={() => start(f.id)} testID={`guide-me-start-${f.id}`} style={({ pressed }) => [s.flow, pressed && { backgroundColor: color.field }]}>
-      <Text style={[type.body, { fontFamily: font.semi }]}>{f.title}</Text>
-      <Small>{f.summary}</Small>
-    </Pressable>
-  );
+  const item = (f: Flow) => <ListRow key={f.id} icon="compass" label={f.title} hint={f.summary} onPress={() => start(f.id)} testID={`guide-me-start-${f.id}`} />;
   // a row of More opens the menu; the coach, the offer and the done note show on the page (the 'quiet' copy there)
   const onPageToo = mode !== 'row';
   return (
@@ -149,17 +145,15 @@ export const GuideMe: ClientComp<{ portal: GuidePortal; admin?: boolean; functio
         </View></Appear>
       ) : null}
       {onPageToo && store.done ? <View style={s.card} accessibilityRole="alert" testID="guide-me-done"><Text style={[type.body, { color: color.white }]}>✓ {store.done}: all done.</Text></View> : null}
-      <Sheet open={menu} title="Guide me" onClose={() => setMenu(false)} testID="guide-me-menu">
-        {guideHref ? <Button label="Read the guide" variant="outline" onPress={() => { setMenu(false); ctx.open(guideHref); }} testID="guide-link" /> : null}
-        <View style={s.keep}>
-          <View style={{ flex: 1, flexShrink: 1 }}>
-            <Text style={[type.body, { fontFamily: font.semi }]}>Keep Guide me on</Text>
-            <Small>On the first page of a workflow, it offers to walk you through it.</Small>
-          </View>
-          <Switch value={store.on} onValueChange={keepOn} accessibilityLabel="Keep Guide me on" trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} testID="guide-me-keep" />
+      <Sheet open={menu} title="Guide me" onClose={() => setMenu(false)} testID="guide-me-menu" grouped>
+        <View>
+          <ListGroup foot="On the first page of a workflow, it offers to walk you through it.">
+            {guideHref ? <ListRow icon="book" role="link" label="Read the guide" onPress={() => { setMenu(false); ctx.open(guideHref); }} testID="guide-link" /> : null}
+            <ListRow icon="bell" label="Keep Guide me on" on={store.on} onToggle={keepOn} testID="guide-me-keep" />
+          </ListGroup>
+          {groups.here.length ? <ListGroup title="On this page" testID="guide-me-here">{groups.here.map(item)}</ListGroup> : null}
+          {groups.rest.length ? <ListGroup title={groups.here.length ? 'Everything else' : 'Walk me through'} testID="guide-me-all">{groups.rest.map(item)}</ListGroup> : null}
         </View>
-        {groups.here.length ? <><Text style={s.h}>On this page</Text><View testID="guide-me-here">{groups.here.map(item)}</View></> : null}
-        {groups.rest.length ? <><Text style={s.h}>{groups.here.length ? 'Everything else' : 'Walk me through'}</Text><View testID="guide-me-all">{groups.rest.map(item)}</View></> : null}
         {view ? <Button label="Stop the guide" variant="outline" onPress={() => { setMenu(false); finish('exited'); }} testID="guide-me-stop" /> : null}
       </Sheet>
     </View>
@@ -198,15 +192,12 @@ function Coach({ view, step, base, path, onAct, onExit, onOpen, portal }: { view
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: color.black, borderLeftWidth: 5, borderLeftColor: color.red, borderRadius: radius.md, padding: space.md, gap: space.sm, marginVertical: space.sm },
+  card: { backgroundColor: '#1C1C1E', borderRadius: 18, padding: space.lg, gap: 10, marginVertical: space.sm },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   x: { minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center', marginRight: -space.sm },
   bar: { height: 4, borderRadius: 2, backgroundColor: color.ink, overflow: 'hidden' },
   fill: { height: 4, backgroundColor: color.red },
   acts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   btn: { flexGrow: 1, marginBottom: 0 },
-  link: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: TOUCH },
-  keep: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: TOUCH, paddingVertical: space.sm },
-  h: { ...type.label, marginTop: space.md, marginBottom: space.xs },
-  flow: { minHeight: TOUCH, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, gap: 2 }
+  link: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: TOUCH }
 });

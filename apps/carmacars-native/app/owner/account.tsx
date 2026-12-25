@@ -32,12 +32,12 @@ export function OwnerAccountScreen({ initial }: { initial?: Tab }) {
   const notes = useLoad<SiteNotice[]>(tab === 'notifications' ? 'notices' : null, () => api.call('notices') as Load<SiteNotice[]>);
   const reload = () => { acc.reload(); if (tab === 'notifications') { notes.reload(); setVersion((v) => v + 1); } };
   const title = <Stack.Screen options={{ title: ACCOUNT.title }} />;
-  if (acc.loading) return <>{title}<Busy label={ACCOUNT.title} /></>;
+  if (acc.loading) return <>{title}<Screen grouped><Busy label={ACCOUNT.title} /></Screen></>;
   if (!acc.data) return <>{title}<Failed message={acc.error ?? 'Your account could not be loaded.'} onRetry={acc.reload} /></>;
   const d = acc.data;
   const counts: Record<string, number> = { notifications: d.unread, banking: d.banking };
   return (
-    <Screen onRefresh={reload} refreshing={acc.refreshing} testID="owner-account">
+    <Screen grouped onRefresh={reload} refreshing={acc.refreshing} testID="owner-account">
       {title}
       {tab !== 'notifications' ? <Text style={[type.lead, { marginBottom: space.md }]}>{tab === 'banking' ? ACCOUNT.purposeBanking : ACCOUNT.purposeProfile}</Text> : null}
       <AccountTabs current={tab} counts={counts} onPick={(k) => { if (k === 'banking') open('/owner/banking'); else setTab(k as Tab); }} />

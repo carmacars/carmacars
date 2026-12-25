@@ -32,7 +32,7 @@ export function SelfPickup({ number }: { number: string }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  if (trip.loading) return <Busy />;
+  if (trip.loading) return <Screen grouped><Busy /></Screen>;
   if (!trip.data) return <Failed message={trip.error ?? 'Not loaded.'} onRetry={trip.reload} />;
   const b = trip.data.booking;
   const agreement = (b as unknown as { agreement?: { status?: string } | null }).agreement;
@@ -72,7 +72,7 @@ export function SelfPickup({ number }: { number: string }) {
   const path = (sub: string) => `/account/bookings/${b.booking_number}/${sub}`;
 
   return (
-    <Screen testID="self-pickup">
+    <Screen grouped testID="self-pickup">
       <Stack.Screen options={{ title: `Booking ${b.booking_number}` }} />
       <RenterTop />
       <H1>Check in your car</H1>

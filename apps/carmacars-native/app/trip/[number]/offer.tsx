@@ -30,12 +30,12 @@ export default function Offer() {
   const [changed, setChanged] = useState(false);
   const [reopened, setReopened] = useState(false);
   const [day, setDay] = useState(''); const [time, setTime] = useState('');
-  if (v.loading) return <Busy label="Loading your offer" />;
+  if (v.loading) return <Screen grouped><Busy label="Loading your offer" /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'The offer could not be loaded.'} onRetry={v.reload} />;
   const o = v.data;
   const back = <Button label="Back to the booking" onPress={() => router.replace(`/trip/${number}` as never)} />;
   if (!o.open && o.closed) return (
-    <Screen testID="offer-closed">
+    <Screen grouped testID="offer-closed">
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <Text accessibilityRole="header" style={TITLE}>{o.closed.title}</Text>
       <Section next>
@@ -55,7 +55,7 @@ export default function Offer() {
   );
   const done = () => { forgetTrip(); v.reload(); };
   return (
-    <Screen testID="offer" onRefresh={v.reload} refreshing={v.refreshing}>
+    <Screen grouped testID="offer" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <RenterTop />
       {o.expires_at ? <Timer until={o.expires_at} label={`Offer open until ${whenTo(o.expires_at)}`} /> : null}

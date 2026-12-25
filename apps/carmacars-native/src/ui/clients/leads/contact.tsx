@@ -3,6 +3,7 @@ import { Linking } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { Button, Field, Notice, Small } from '@/ui/kit';
 import { callView, checkMyNumber, phoneMasked, type CallAnswer, type CallView } from './model';
+import { RowButton } from '../common/parts';
 import { Sheet, useLeads } from './parts';
 
 // The Call and Text buttons of a lead (web/src/features/phone/QuoButtons.tsx ContactButtons, the lead's own use). A masked
@@ -26,7 +27,7 @@ export function ContactButtons({ phone, name, lead, only, onUsed }: { phone: str
     setSheet('call'); void start();
   };
   if (only === 'call') return (<>
-    <Button label="Call" variant="outline" onPress={onCall} hint={`Call ${who}`} testID="lead-call" />
+    <RowButton label="Call" variant="outline" onPress={onCall} hint={`Call ${who}`} testID="lead-call" />
     <Sheet title={`Call ${who}`} open={sheet === 'call'} onClose={() => setSheet(null)} testID="lead-call-sheet">
       {call.busy || !call.view ? <Small>Starting the call...</Small>
         : call.view.kind === 'ringing' ? <Notice tone="ok">{`Your phone${call.view.calling ? ` (${call.view.calling})` : ''} rings now. Answer it and we connect ${who}. They see the CarmaCars number. The call is noted on their history.`}</Notice>
@@ -37,7 +38,7 @@ export function ContactButtons({ phone, name, lead, only, onUsed }: { phone: str
     </Sheet>
   </>);
   return (<>
-    <Button label="Text" variant="outline" onPress={() => { onUsed?.(); setSheet('text'); }} hint={`Text ${who}`} testID="lead-text" />
+    <RowButton label="Text" variant="outline" onPress={() => { onUsed?.(); setSheet('text'); }} hint={`Text ${who}`} testID="lead-text" />
     <Sheet title={`Text ${who}`} open={sheet === 'text'} onClose={() => setSheet(null)} testID="lead-composer">
       <Composer n={phone} who={who} lead={lead} name={name} onClose={() => setSheet(null)} />
     </Sheet>

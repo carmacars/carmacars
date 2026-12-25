@@ -21,7 +21,7 @@ export default function OwnerSign() {
   if (q.loading) return <Loading label="Getting your documents ready" />;
   if (!q.data) {
     if (q.code === 'trouble') return (
-      <Screen testID="sign-trouble">
+      <Screen grouped testID="sign-trouble">
         <Stack.Screen options={{ title: SIGN.pageTitle }} />
         <Text accessibilityRole="header" style={TITLE}>{SIGN.troubleTitle}</Text>
         <P>{SIGN.troubleBody}</P>
@@ -33,7 +33,7 @@ export default function OwnerSign() {
   }
   const d = q.data;
   if (d.mode === 'preview') return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="owner-sign-preview">
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID="owner-sign-preview">
       <Stack.Screen options={{ title: SIGN.pageTitle }} />
       <Kicker>{SIGN.previewKicker}</Kicker>
       <Text accessibilityRole="header" style={TITLE}>{SIGN.previewTitle}</Text>
@@ -55,7 +55,7 @@ export default function OwnerSign() {
   );
   const n = d.docs.length;
   return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="owner-sign">
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID="owner-sign">
       <Stack.Screen options={{ title: n ? SIGN.titleSome : SIGN.titleNone }} />
       <Kicker>{n ? SIGN.kickerSome(n) : SIGN.kickerNone}</Kicker>
       {n ? <P>{SIGN.lead}</P> : null}

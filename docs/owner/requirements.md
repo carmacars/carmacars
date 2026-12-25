@@ -14233,12 +14233,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts
 - Done when: a fresh install and an update both open with no lock screen, approving a payout asks for Face ID, and the picture round of every role shows no words over words, cut words or blank parts.
 
-### REQ-1365 "Rented now" is one count, the same everywhere (Dec 24 2026)
+### REQ-1368 "Rented now" is one count, the same everywhere (Dec 24 2026)
 - Status: in progress
 - Asked: Dec 24 2026 22:00 UTC (Abbas)
 - Owner: "The widget doesn't show accurate information. It says there's 13 cars rented right now, but there's obviously way more than 13 rented."
 - Found: the widget counted cars by the car's own status, so it missed insurance replacements and a car outside the fleet. The live map counted bookings and added confirmed ones past their pickup. The Overview showed no count.
 - Rule: rented now is the number of bookings on rent: insurance replacements, cars outside the fleet and cars past their return count; test bookings, placeholders and an owner's own trips do not. One database function (app.rented_now) gives it to the widget, the Overview and the live map. Bookings past pickup with no check-in recorded are a second figure in their own words, never added in.
-- Proof: supabase/migrations/7587_req1365_rented_now_one_count.sql; web/src/features/glance/model.ts; web/src/app/admin/overview/page.tsx; web/src/features/live-map/LiveMap.tsx
-- Test: supabase/tests/99_r35k_rates_location.sql (REQ-1365); web/src/features/glance/model.test.ts (REQ-1365)
+- Proof: supabase/migrations/7631_req1368_rented_now_one_count.sql; web/src/features/glance/model.ts; web/src/app/admin/overview/page.tsx; web/src/features/live-map/LiveMap.tsx
+- Test: supabase/tests/99_r35k_rates_location.sql (REQ-1368); web/src/features/glance/model.test.ts (REQ-1368)
 - Done when: on the live site the widget, Overview and the live map show the same number, and it equals the bookings list filtered to On rent.
+
+### REQ-1369 The widgets are 3D, with the real cars, and each person picks what they show (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 22:00 and 22:01 UTC (Abbas)
+- Owner: "It's just not showing the best type of data, and there's no way for me to adjust the type of data that's on the widget." "So the widgets should look way better. It shouldn't just be like text with like graphs and stuff. It should be 3D with the same design kit as our website, along with the actual images when relevant. Maybe the cutouts or something, I don't know, just be creative and use our design kit for reference. Make it look very appealing. And do some research as to what a good widget looks like and what it does."
+- Rule: one large figure, the real car on a round stage in front of it and one raised chip for what needs attention; the large size adds three figures and the next cars; no charts. A car with no cutout gets a raised icon, never another car's picture. The person picks what a widget shows: hold it, Edit Widget, Show (iPhone), or Settings > Widget in the app (both phones). The list is their own and is cleared at sign-out. The Lock Screen and StandBy show no money and no car. The website words every choice and is released before the app build that reads it. REQ-1123 stays.
+- Proof: web/src/features/glance/model.ts (facesOf); web/src/server/mobile/glance.ts; supabase/migrations/7632_req1369_widget_cars.sql; apps/carmacars-native/src/widgets/glance.ios.tsx; apps/carmacars-native/src/widgets/glance.android.tsx; apps/carmacars-native/src/widgets/pictures.ts; apps/carmacars-native/app/settings/widget.tsx
+- Test: web/src/features/mobile-api/contract.test.ts (REQ-1369); supabase/tests/99_r48_plates_present.sql (7632); apps/carmacars-native/src/logic/app.test.ts (REQ-1369)
+- Done when: every size and kind of person is seen by eye on the iPhone Simulator (light, dark, tinted, StandBy, Lock Screen) and the Android emulator with right figures, both ways to choose work, and the build that has them is out.

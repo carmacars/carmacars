@@ -38,7 +38,7 @@ export function SiteHeader({ back = false }: { back?: boolean }) {
         </Pressable>
         {/* chat sits in the bar, never as a floating bubble over the page (Dec 12: loose floating icons covered cards) */}
         <Pressable accessibilityRole="button" accessibilityLabel="Chat with us" onPress={() => router.push('/chat')} hitSlop={8} style={s.icon} testID="chat-button">
-          <Icon name="mail" tint={color.white} />
+          <Icon name="chat" tint={color.white} />
         </Pressable>
         {me ? null : (
           <Pressable accessibilityRole="link" accessibilityLabel="Sign in" onPress={() => router.push('/sign-in' as never)} hitSlop={8} style={s.icon} testID="site-account">

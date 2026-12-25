@@ -21,25 +21,25 @@ export default function Cancel() {
   const a = useAct();
   const [typed, setTyped] = useState('');
   const [done, setDone] = useState(false);
-  if (v.loading) return <Busy label="Loading" />;
+  if (v.loading) return <Screen grouped><Busy label="Loading" /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
   const c = v.data;
   const toTrip = () => router.replace(`/trip/${number}` as never);
   if (c.mode === 'withdraw') return (
-    <Screen testID="cancel-withdraw"><Stack.Screen options={{ title: `Booking ${number}` }} />
+    <Screen grouped testID="cancel-withdraw"><Stack.Screen options={{ title: `Booking ${number}` }} />
       <Text accessibilityRole="header" style={TITLE}>Withdraw your request</Text>
       <Section><P>This booking is not confirmed yet and no money has moved.</P><Withdraw number={number} onDone={toTrip} /></Section>
     </Screen>
   );
   if (c.mode === 'cancelled' || done) return (
-    <Screen testID="cancelled"><Stack.Screen options={{ title: `Booking ${number}` }} />
+    <Screen grouped testID="cancelled"><Stack.Screen options={{ title: `Booking ${number}` }} />
       <Notice tone="ok" title="Booking cancelled">{done ? 'We have your cancellation. Any refund is sent to your card within 10 business days.' : c.cancelled_text ?? ''}</Notice>
       {done ? <Button label="Back to the booking" onPress={toTrip} /> : <Button label="Your trips" onPress={() => router.replace('/trips' as never)} />}
     </Screen>
   );
-  if (c.mode === 'none') return <Screen><Stack.Screen options={{ title: `Booking ${number}` }} /><Button label="Back to the booking" onPress={toTrip} /></Screen>;
+  if (c.mode === 'none') return <Screen grouped><Stack.Screen options={{ title: `Booking ${number}` }} /><Button label="Back to the booking" onPress={toTrip} /></Screen>;
   return (
-    <Screen testID="cancel" onRefresh={v.reload} refreshing={v.refreshing}>
+    <Screen grouped testID="cancel" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <RenterTop />
       <Text accessibilityRole="header" style={TITLE}>Cancel booking</Text>

@@ -81,7 +81,7 @@ export function htmlNodes(html: string): SNode[] {
 }
 /** HTML attributes the app reads; the rest (event handlers, aria noise) stays on the web. A style
  *  goes as the few plain values the app draws (screenStyle). */
-const KEEP = ['className', 'href', 'src', 'alt', 'id', 'title', 'open', 'type', 'name', 'value', 'placeholder', 'colSpan', 'role', 'aria-label', 'data-label', 'aria-current', 'aria-pressed', 'aria-selected', 'aria-expanded', 'data-testid', 'data-count', 'data-tone', 'data-state', 'dateTime', 'method', 'action', 'disabled', 'checked', 'width', 'height', 'max'] as const;
+const KEEP = ['className', 'href', 'src', 'alt', 'id', 'title', 'open', 'type', 'name', 'value', 'placeholder', 'colSpan', 'role', 'aria-label', 'data-label', 'aria-current', 'aria-pressed', 'aria-selected', 'aria-expanded', 'data-testid', 'data-count', 'data-tone', 'data-state', 'dateTime', 'method', 'action', 'form', 'disabled', 'checked', 'width', 'height', 'max'] as const;
 /** An icon's drawing (REQ-844: the app draws the site's inline SVG icons with react-native-svg). */
 const SVG_TAGS = new Set(['svg', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'g', 'ellipse', 'text', 'tspan']);
 const SVG_KEEP = ['viewBox', 'd', 'fill', 'stroke', 'strokeWidth', 'strokeLinecap', 'strokeLinejoin', 'fillRule', 'clipRule', 'points', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'transform', 'opacity', 'textAnchor', 'fontSize', 'dx', 'dy', 'strokeDasharray', 'preserveAspectRatio'] as const;
@@ -180,7 +180,8 @@ export async function walk(node: ReactNode | Promise<ReactNode>, st: { n: number
   if (cid) {
     const { children, ...rest } = props;
     const p = (await plain(rest, st)) as Record<string, unknown>;
-    const kids = children === undefined ? undefined : await walk(children, st);
+    // (a part of features/phone/Work.tsx says the same in its props: its website children are not run or sent)
+    const kids = children === undefined || /^features\/phone\/Work\.tsx#Phone(Top|Work|Line)$/.test(cid) ? undefined : await walk(children, st);
     return [{ t: 'c', c: cid, p, ...(kids && kids.length ? { kids } : {}) }];
   }
   if (typeof type === 'object' && type) {

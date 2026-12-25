@@ -5,10 +5,11 @@ import { useApp } from '@/app-state';
 import { CHOOSE_PORTAL as W, orderCards, PORTAL_ICON, portalCard, portalsFor } from '@/logic/auth/shared-auth';
 import { homeTab, onlyPortal } from '@/logic/roles';
 import { color, font, radius, space, type } from '@/theme';
-import { Appear, Badge, Button, Card, Empty, Notice, Screen } from '@/ui/kit';
+import { Appear, Button, Card, Empty, Notice, Screen } from '@/ui/kit';
 import { choosePortal, useChosenPortal } from '@/ui/auth/portal-choice';
 import { InlineLink } from '@/ui/auth/parts';
 import { Icon } from '@/ui/icons';
+import { Pill, RAISED } from '@/ui/look';
 
 // /choose-portal, as the website (REQ-844): one large card per portal the account holds, the one used last first, each
 // with its icon, what is there and the person's role. Choosing one shows that portal's tabs in the app (src/logic/roles.ts
@@ -29,7 +30,7 @@ export default function ChoosePortal() {
     router.replace((tab === 'home' ? '/' : `/${tab === 'explore' ? 'cars' : tab}`) as never);
   };
   return (
-    <Screen testID="choose-portal-page">
+    <Screen testID="choose-portal-page" grouped>
       <Stack.Screen options={{ title: W.title }} />
       <Appear>
         <View style={s.brand}><Image source={require('../../assets/icon.png')} style={s.mark} accessibilityIgnoresInvertColors /><Text style={[type.h2, { marginTop: 0 }]}>CarmaCars</Text></View>
@@ -39,14 +40,14 @@ export default function ChoosePortal() {
       <View testID="choose-portal">
         {cards.map((c, i) => (
           <Appear key={c.key} delay={40 * (i + 1)}>
-            <Card onPress={() => void pick(c.key, c.href)} label={`${c.label}. ${c.what}`} style={[s.card, c.key === known && { borderColor: color.ink }]}>
-              <View style={s.icon}><Svg viewBox="0 0 24 24" width={24} height={24} fill="none" stroke={color.ink} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"><Path d={PORTAL_ICON[c.icon]} /></Svg></View>
+            <Card onPress={() => void pick(c.key, c.href)} label={`${c.label}. ${c.what}`} style={s.card}>
+              <View style={[s.icon, c.key === known && { backgroundColor: color.black }]}><Svg viewBox="0 0 24 24" width={26} height={26} fill="none" stroke={c.key === known ? color.white : color.ink} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"><Path d={PORTAL_ICON[c.icon]} /></Svg></View>
               <View style={{ flex: 1, gap: 2 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
-                  <Text style={type.h3}>{c.label}</Text>{c.key === known ? <Badge label={W.lastUsed} tone="red" /> : null}
+                  <Text style={type.h3}>{c.label}</Text>{c.key === known ? <Pill label={W.lastUsed} /> : null}
                 </View>
-                <Text style={type.body}>{c.what}</Text>
-                <Text style={type.small}>{c.role}</Text>
+                <Text style={[type.small, { fontSize: 15, lineHeight: 20 }]}>{c.what}</Text>
+                <Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{c.role}</Text>
               </View>
               <Icon name="next" size={18} tint={color.muted} />
             </Card>
@@ -65,6 +66,6 @@ export default function ChoosePortal() {
 const s = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.lg },
   mark: { width: 44, height: 44, borderRadius: radius.md },
-  card: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  icon: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' }
+  card: { ...RAISED, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  icon: { width: 52, height: 52, borderRadius: 15, backgroundColor: '#F0F0F4', alignItems: 'center', justifyContent: 'center' }
 });

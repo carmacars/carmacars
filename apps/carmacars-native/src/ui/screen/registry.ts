@@ -37,7 +37,7 @@ export function nodesOf(v: unknown): SNode[] {
 const BLOCKS = new Set(['p', 'li', 'div', 'summary', 'details', 'dt', 'dd', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', 'td', 'th', 'section', 'ul', 'ol']);
 /** The words of some nodes, as one line. */
 export function textOf(ns: SNode[] | undefined): string {
-  const raw = (list: SNode[] | undefined): string => (list ?? []).map((n) => (n.t === 'text' ? n.v : n.t === 'el' && n.tag === 'br' ? ' ' : n.t === 'el' && BLOCKS.has(n.tag) ? ` ${raw(n.kids)} ` : raw(n.kids))).join('');
+  const raw = (list: SNode[] | undefined): string => (list ?? []).map((n) => (n.t === 'text' ? n.v : n.t === 'el' && n.tag === 'br' ? ' ' : n.t === 'el' && (BLOCKS.has(n.tag) || /\bpt__count\b/.test(String(n.a?.className ?? ''))) ? ` ${raw(n.kids)} ` : raw(n.kids))).join('');
   return raw(ns).replace(/\s+/g, ' ').trim();
 }
 /** The classes of an element. */

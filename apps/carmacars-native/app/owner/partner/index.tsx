@@ -39,7 +39,7 @@ export default function PartnerDesk() {
   const approved = d.cars.filter((c) => c.review === 'approved').map((c) => ({ id: c.id, name: c.name }));
   const ro = d.viewing;
   return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="partner-desk">
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID="partner-desk">
       <Stack.Screen options={{ title: P.title }} />
       <Kicker>{`Partner portal · ${d.partner.partner_number}`}</Kicker>
       <Small style={{ marginBottom: 12 }}>{P.lead}</Small>

@@ -1,5 +1,6 @@
 import './bookings-now.css';
 import Link from '@/components/Link';
+import { PhoneTop, type WorkLink } from '@/features/phone/Work';
 
 // Bookings' two tabs (the owner, Release 26: "There's way too many tabs at the moment and information is spread out too
 // much", "We need less pages not more"): Now (what is out, coming back, going out, owed and free) and All bookings (the
@@ -18,10 +19,12 @@ export function BookingsTabs({ current, counts = {} }: { current: BookingsTab; c
   );
 }
 
-/** The head of Now and All bookings: the title, what it is, the two ways to add one, then the tabs. */
-export function BookingsHead({ current, lead, counts, children }: { current: BookingsTab; lead: string; counts?: Partial<Record<BookingsTab, number>>; children?: React.ReactNode }) {
+/** The head of Now and All bookings: the title, what it is, the two ways to add one, then the tabs. `phone`: the app's one
+ *  line in its place, with more places behind its "more" button. */
+export function BookingsHead({ current, lead, counts, phone, children }: { current: BookingsTab; lead: string; phone: { lead: string; menu?: WorkLink[] }; counts?: Partial<Record<BookingsTab, number>>; children?: React.ReactNode }) {
   return (
     <header className="bk-head">
+      <PhoneTop lead={phone.lead} menu={[{ label: 'Add a rental', href: '/admin/bookings/new', icon: 'plus', testId: 'add-rental-link' }, { label: 'Send an offer', href: '/admin/offers/new', icon: 'mail', testId: 'send-offer-link' }, ...(phone.menu ?? [])]}>
       <div className="bk-head__top">
         <div><h1 className="bk-head__title">Bookings</h1><p className="bk-head__lead">{lead}</p></div>
         <div className="bk-head__acts">
@@ -30,6 +33,7 @@ export function BookingsHead({ current, lead, counts, children }: { current: Boo
           <Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/bookings/new" data-testid="add-rental-link">Add a rental</Link>
         </div>
       </div>
+      </PhoneTop>
       <BookingsTabs current={current} counts={counts} />
     </header>
   );

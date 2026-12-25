@@ -39,7 +39,7 @@ const haptic = (k: 'tick' | 'go' | 'tray') => {
   else void Haptics.impactAsync(k === 'go' ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
 };
 
-export function PullActions({ children, onRefresh, refreshing: loading = false, search, actions = [], footer, header, padded = true, testID, jump, grouped = false, contentStyle, rawFooter = false, still = false, scrollApi, onScrollTick, list }: {
+export function PullActions({ children, onRefresh, refreshing: loading = false, search, actions = [], footer, header, padded = true, testID, jump, grouped = false, contentStyle, rawFooter = false, flush = false, still = false, scrollApi, onScrollTick, list }: {
   children: ReactNode; onRefresh?: () => void; refreshing?: boolean; search?: PullSearch; actions?: PullAction[]; footer?: ReactNode;
   /** the grouped screen look of Screen's grouped (the renter's trips), kept when the list takes the pull-down (REQ-845) */ grouped?: boolean;
   /** stays above the list and does not move with the pull (a page head with its tabs) */ header?: ReactNode; padded?: boolean; testID?: string;
@@ -49,7 +49,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   /** REQ-1251 (Screen of the kit rides on this): the content's own padding, a footer that brings its own box, the scroll
    *  position for useScrollTo, and a tick on every scroll (the scroll reveal) */
   /** a list or scroll view of the screen's own (a FlatList, a ScrollView with a ref): it gets the scroll props and sits where the page's scroll view would */ list?: (p: ListProps) => ReactNode;
-  contentStyle?: StyleProp<ViewStyle>; rawFooter?: boolean; scrollApi?: MutableRefObject<((y: number) => void) | null>; onScrollTick?: () => void;
+  contentStyle?: StyleProp<ViewStyle>; rawFooter?: boolean; /** the bar under the list pads the home bar itself (a conversation), so the bar's white runs to the edge */ flush?: boolean; scrollApi?: MutableRefObject<((y: number) => void) | null>; onScrollTick?: () => void;
 }) {
   const reduce = useReducedMotion();
   // only a refresh the person pulled for shows the car or the mark (Dec 12: a page reloading after an action or a live
@@ -193,7 +193,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
 
   return (
     <GroupedProvider value={grouped}>
-    <SafeAreaView style={[s.screen, grouped && { backgroundColor: GROUPED_BG }]} edges={inTabs ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
+    <SafeAreaView style={[s.screen, grouped && { backgroundColor: GROUPED_BG }]} edges={inTabs || flush ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
       {header}
       <PullHold.Provider value={hold}><View style={{ flex: 1, overflow: 'hidden' }} {...pan.panHandlers} onTouchStartCapture={() => { from.current = top.current; hold.current.touch = false; }}
         accessibilityActions={a11y}

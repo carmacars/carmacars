@@ -11,7 +11,8 @@ import { money } from '@/logic/format';
 import { FLEET } from '@/logic/book/web';
 import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, useReducedMotion } from '@/ui/kit';
-import { Icon } from '@/ui/icons';
+import { Icon, type IconName } from '@/ui/icons';
+import { RAISED } from '@/ui/look';
 import { CarPhoto } from '@/ui/car-photo';
 import { PhotoMark } from '@/ui/PhotoMark';
 import { useCarList } from './lists';
@@ -102,6 +103,12 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   const w = width || 400;
   const tx = drive.interpolate({ inputRange: [0, D.at, 1], outputRange: [0, -dir * D.back * w, dir * D.out * w] });
 
+  const line = <Text style={[type.small, { marginTop: 2 }]}>{[[c.year, c.trim].filter(Boolean).join(' '), c.car_code ? W.code(c.car_code).replace(/^ · /, '') : ''].filter(Boolean).join(' · ')}</Text>;
+  const cost = (
+    <View style={row ? { flexDirection: 'row', alignItems: 'baseline', gap: space.xs, marginTop: space.sm, flexWrap: 'wrap' } : { alignItems: 'flex-end' }}>
+      <Text style={[type.h2, { fontVariant: ['tabular-nums'] }, row ? { fontSize: 20, lineHeight: 24 } : { fontSize: 22, lineHeight: 26 }]}>{price ?? money(c.daily_rate_cents)}</Text>
+      <Text style={type.small}>{unit ?? W.aDay}</Text>
+    </View>);
   return (
     <Appear delay={Math.min(index, 6) * 40}>
       <Animated.View style={[row ? s.row : s.card, booked && { opacity: 0.6 }, { transform: [{ scale }] }]} testID={testID ?? `car-${c.slug}`}>
@@ -136,15 +143,16 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
           {booked ? <Text style={[s.flag, { left: space.sm, backgroundColor: color.ink }]}>{W.booked}</Text> : c.hot && !c.is_sample ? <Text style={[s.flag, { left: space.sm, backgroundColor: color.red }]}>{W.hot}</Text> : null}
         </View>
         <View style={row ? { flex: 1 } : undefined}>
-        <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={name} style={row ? { gap: 3 } : { padding: space.lg, paddingBottom: space.sm }}>
-          <Text style={[type.h3, row && { fontSize: 19, lineHeight: 22 }]} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text>
-          <Text style={[type.small, { marginTop: 2 }]}>{[[c.year, c.trim].filter(Boolean).join(' '), c.car_code ? W.code(c.car_code).replace(/^ · /, '') : ''].filter(Boolean).join(' · ')}</Text>
+        <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={name} style={row ? { gap: 3 } : { padding: 14, paddingBottom: 6 }}>
+          {row ? <Text style={[type.h3, { fontSize: 19, lineHeight: 22 }]} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text> : (
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
+              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 170, minWidth: 0 }}><Text style={[type.h3, { fontSize: 19, lineHeight: 24 }]} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text>{line}</View>
+              {cost}
+            </View>)}
+          {row ? line : null}
           {c.insurance_included ? <Text style={[type.small, { color: color.ok, fontFamily: font.semi, marginTop: space.xs }]}>{W.perk(c.no_credit_card)}</Text> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.xs, marginTop: space.sm, flexWrap: 'wrap' }}>
-            <Text style={[type.h2, { fontVariant: ['tabular-nums'] }, row && { fontSize: 20, lineHeight: 24 }]}>{price ?? money(c.daily_rate_cents)}</Text>
-            <Text style={type.small}>{unit ?? W.aDay}</Text>
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, marginTop: space.xs }}>{specs.map((x) => <Text key={x} style={type.small}>{x}</Text>)}</View>
+          {row ? cost : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4, marginTop: row ? space.xs : 10 }}>{specs.map((x) => row ? <Text key={x} style={type.small}>{x}</Text> : <View key={x} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Icon name={specIcon(x)} size={16} tint="#6E6E73" /><Text style={type.small}>{x}</Text></View>)}</View>
         </Pressable>
         {row ? null : <View style={{ height: space.sm }} />}
         </View>
@@ -213,8 +221,11 @@ function StudioTurn({ photos, width, ratio, reduce }: { photos: Studio[]; width:
   );
 }
 
+/** The icon of a car's short fact, read from its words. */
+export const specIcon = (x: string): IconName => (/seat/i.test(x) ? 'seat' : /auto|manual|speed|gear/i.test(x) ? 'gearbox' : /electric|hybrid/i.test(x) ? 'bolt' : /gas|diesel|fuel|premium/i.test(x) && !/,/.test(x) && !/sedan|suv/i.test(x) ? 'fuel' : /km/i.test(x) ? 'speed' : 'car');
+
 const s = StyleSheet.create({
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, marginBottom: space.md, overflow: 'hidden', ...shadow },
+  card: { ...RAISED, marginBottom: 14, overflow: 'hidden' },
   media: { backgroundColor: color.field, overflow: 'hidden', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
   row: { flexDirection: 'row', gap: space.lg, alignItems: 'flex-start', paddingVertical: space.lg, borderBottomWidth: 1, borderBottomColor: color.line, backgroundColor: color.white },
   rowMedia: { width: '42%', backgroundColor: color.field, overflow: 'hidden', borderRadius: radius.sm },
@@ -224,5 +235,5 @@ const s = StyleSheet.create({
   // a small tag in the corner, as the site's (Dec 12: at body size it covered half the photo)
   caption: { position: 'absolute', bottom: space.xs, left: space.xs, maxWidth: '90%', fontFamily: font.semi, fontSize: 11, lineHeight: 14, color: color.white, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.badge, overflow: 'hidden' },
   flag: { position: 'absolute', top: space.sm, ...type.label, color: color.white, backgroundColor: color.black, paddingHorizontal: space.sm, paddingVertical: 3, borderRadius: radius.pill, overflow: 'hidden' },
-  save: { position: 'absolute', top: space.sm, right: space.sm, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.94)', ...shadow }
+  save: { position: 'absolute', top: space.sm, right: space.sm, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.94)', ...shadow }
 });

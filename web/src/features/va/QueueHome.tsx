@@ -4,6 +4,9 @@ import type { ReactNode } from 'react';
 import { PuIcon } from '@/components/portal-ui/icons';
 import { WaitTimer } from '@/components/portal-ui/WaitTimer';
 import { Act } from '@/features/admin/Act';
+import { PhoneWork, type WorkRow } from '@/features/phone/Work';
+import type { CarPic } from '@/features/phone/Phone';
+import { waitWords } from '@/lib/wait-words';
 import { taskHref, type Task } from './tasks';
 import type { Lane } from './lanes';
 
@@ -11,10 +14,15 @@ import type { Lane } from './lanes';
 // their counts and live timers, and the replies waiting against the first reply target. Styles in styles/va.css and
 // components/portal-ui/queue.css.
 
+/** The app's icon of a lane. */
+const LANE_ICON: Record<string, string> = { requests: 'calendar', messages: 'mail', phone: 'phone', chat: 'chat', offers: 'tag', signing: 'pencil', follow: 'chart', payments: 'money', deposits: 'lock', refunds: 'swap', statements: 'file', tolls: 'car', handovers: 'key', incidents: 'alert', checks: 'camera', cars: 'wrench' };
+const waited = (since: string, now: number) => waitWords(Math.max(0, Math.round((now - Date.parse(since)) / 60_000)));
+
 /** The single most urgent task, as a dark card: what it is, how long it has waited, and the action in one click. */
-export function NextUp({ task, lane, now, target, userId }: { task: Task | null; lane: Lane | null; now: number; target: number; userId: string }) {
+export function NextUp({ task, lane, now, target, userId, pic }: { task: Task | null; lane: Lane | null; now: number; target: number; userId: string; /** the task's car, for the app */ pic?: CarPic | null }) {
   if (!task || !lane) {
     return (
+      <PhoneWork title="Next up" testId="va-next" rows={[]} empty={{ icon: 'tick', title: 'Nothing is waiting for you' }}>
       <section className="va-next va-next--clear" aria-labelledby="va-next-h" data-testid="va-next">
         <span className="va-next__icon" aria-hidden="true"><PuIcon name="check" /></span>
         <div className="va-next__body">
@@ -22,12 +30,18 @@ export function NextUp({ task, lane, now, target, userId }: { task: Task | null;
           <p className="va-next__title">Nothing is waiting for you</p>
           <p className="va-next__meta">New work appears here by itself. This page checks every 30 seconds.</p>
         </div>
-      </section>
+      </section></PhoneWork>
     );
   }
   const href = taskHref(task);
   const record = task.booking_number ?? task.plate ?? task.vehicle_name ?? null;
+  const acts = (<>
+        <Link prefetch={false} className="btn btn--primary" href={href} data-testid="va-next-open">{lane.verb}</Link>
+        {task.assigned_to !== userId && <Act action="task_take" payload={{ id: task.id }} label="Take it" refresh={['/staff']} testId="va-next-take" done="It is yours." />}
+      </>);
   return (
+    <PhoneWork title="Next up" testId="va-next" rows={[{ id: task.id, lead: true, title: plain(task.title), sub: [lane.label, record, task.renter_first_name].filter(Boolean).join(' · '), pic: task.booking_number || task.vehicle_id ? pic ?? null : undefined, icon: LANE_ICON[lane.key] ?? 'check', href, act: acts,
+      pills: [{ label: `Waiting ${waited(task.created_at, now)}`, tone: lane.heat >= 2 ? 'red' : 'grey' }, ...(task.escalated ? [{ label: 'Escalated', tone: 'red' as const }] : task.priority === 'urgent' ? [{ label: 'Urgent', tone: 'red' as const }] : [])] }]}>
     <section className="va-next" aria-labelledby="va-next-h" data-testid="va-next">
       <span className="va-next__icon" aria-hidden="true"><PuIcon name={lane.icon} /></span>
       <div className="va-next__body">
@@ -41,11 +55,8 @@ export function NextUp({ task, lane, now, target, userId }: { task: Task | null;
         </p>
       </div>
       <div className="va-next__timer"><WaitTimer since={task.created_at} targetMin={lane.reply ? target : undefined} now={now} bar={!!lane.reply} testId="va-next-timer" /></div>
-      <div className="va-next__actions">
-        <Link prefetch={false} className="btn btn--primary" href={href} data-testid="va-next-open">{lane.verb}</Link>
-        {task.assigned_to !== userId && <Act action="task_take" payload={{ id: task.id }} label="Take it" refresh={['/staff']} testId="va-next-take" done="It is yours." />}
-      </div>
-    </section>
+      <div className="va-next__actions">{acts}</div>
+    </section></PhoneWork>
   );
 }
 
@@ -74,20 +85,25 @@ function LaneTile({ lane, now, target }: { lane: Lane; now: number; target: numb
 
 export function LaneBoard({ lanes, now, target, title = 'Your lanes, most urgent first' }: { lanes: Lane[]; now: number; target: number; title?: string }) {
   return (
+    <PhoneWork grouped title="Your lanes" testId="va-lanes" rows={lanes.map((l): WorkRow => ({ id: l.key, icon: LANE_ICON[l.key] ?? 'check', title: l.label, href: l.href, right: String(l.count), urgent: l.heat >= 2, testId: `va-lane-${l.key}`,
+      sub: l.count ? l.verb : null, rightSub: l.count && l.since ? waited(l.since, now) : null }))}>
     <section className="va-section" aria-labelledby="va-lanes-h" data-testid="va-lanes">
       <div className="va-section__head"><h2 className="va-section__title" id="va-lanes-h">{title}</h2>
         <p className="va-section__note">Replies are timed against the {target}-minute first reply target.</p></div>
       <ul className="va-lanes">{lanes.map((l) => <LaneTile key={l.key} lane={l} now={now} target={target} />)}</ul>
-    </section>
+    </section></PhoneWork>
   );
 }
 
-export interface WaitingItem { key: string; what: string; who: ReactNode; detail?: ReactNode; since: string; href: string; cta: string; testId?: string }
+export interface WaitingItem { /** the app's row: who as plain words, and the car */ name?: string; pic?: CarPic | null; key: string; what: string; who: ReactNode; detail?: ReactNode; since: string; href: string; cta: string; testId?: string }
 
 /** Everything waiting for a first reply, the longest wait first, each with its timer and the reply in one click. */
-export function ReplyBoard({ items, now, target, more }: { items: WaitingItem[]; now: number; target: number; more?: ReactNode }) {
+export function ReplyBoard({ items, now, target, more, moreHref }: { items: WaitingItem[]; now: number; target: number; more?: ReactNode; moreHref?: string }) {
   const late = items.filter((i) => now - Date.parse(i.since) > target * 60_000).length;
   return (
+    <PhoneWork title="Waiting for a reply" count={items.length} testId="va-replies" action={more && moreHref ? { label: 'See all', href: moreHref } : null} empty={{ icon: 'chat', title: 'Every renter has a reply' }}
+      rows={items.map((i): WorkRow => ({ id: i.key, href: i.href, title: i.name ?? i.what, sub: [i.what, typeof i.detail === 'string' ? i.detail : null].filter(Boolean).join(' · '), pic: i.pic, name: i.name, right: waited(i.since, now), urgent: now - Date.parse(i.since) > target * 60_000, testId: i.testId,
+        act: <Link prefetch={false} className="btn btn--sm btn--ghost" href={i.href}>{i.cta}</Link> }))}>
     <section className="va-section pu-panel" aria-labelledby="va-replies-h" data-testid="va-replies">
       <div className="va-section__head">
         <h2 className="va-section__title" id="va-replies-h">Waiting for a reply</h2>
@@ -103,7 +119,7 @@ export function ReplyBoard({ items, now, target, more }: { items: WaitingItem[];
         </ul>
       ) : <p className="va-empty-line"><PuIcon name="check" /> Inbox clear.</p>}
       {more}
-    </section>
+    </section></PhoneWork>
   );
 }
 

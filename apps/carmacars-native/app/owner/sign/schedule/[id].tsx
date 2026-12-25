@@ -30,7 +30,7 @@ export default function ScheduleChange() {
     if (r.ok) { setNumber(r.data.schedule_number); forgetSigned(); } else if (r.fieldErrors?.signature) setSigErr(r.fieldErrors.signature); else setError(r.message);
   };
   return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="schedule-change">
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID="schedule-change">
       <Stack.Screen options={{ title: SCHEDULE.pageTitle }} />
       <Kicker>{SCHEDULE.kicker}</Kicker>
       <Text accessibilityRole="header" style={TITLE}>{c.vehicle_name}</Text>

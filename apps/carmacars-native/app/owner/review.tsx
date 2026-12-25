@@ -33,7 +33,7 @@ export default function OwnerReview() {
     setCars(Object.fromEntries(d.cars.map((c) => [c.vehicle_id, { plate: c.plate ?? '', colour: c.colour ?? '', odometer_km: c.odometer_km ? String(c.odometer_km) : '', current_insurer: c.current_insurer ?? '', finance_party_name: c.finance_party_name ?? '' }])));
   }, [r.data]);
   const title = <Stack.Screen options={{ title: W.title }} />;
-  if (r.loading) return <>{title}<Busy label={W.title} /></>;
+  if (r.loading) return <>{title}<Screen grouped><Busy label={W.title} /></Screen></>;
   if (!r.data) return <>{title}<Failed message={r.error ?? 'Your details could not be loaded.'} onRetry={r.reload} /></>;
   const { data, trackers } = r.data;
   const nothing = !data.editable && !data.cars.some((c) => c.editable);
@@ -48,7 +48,7 @@ export default function OwnerReview() {
     <Field label={label} value={value ?? ''} onChangeText={set} editable={editable} keyboardType={mode} testID={`review-${testID}`} style={!editable ? { color: color.muted } : undefined} />);
 
   return (
-    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="owner-review"
+    <Screen grouped onRefresh={r.reload} refreshing={r.refreshing} testID="owner-review"
       footer={<View>
         <Button label={busy ? W.saving : W.save} variant="outline" onPress={() => void save()} busy={busy} disabled={nothing} hint={nothing ? W.nothing : undefined} testID="review-save" />
         <Button label={W.sign} onPress={() => open('/owner/sign')} testID="review-sign" />

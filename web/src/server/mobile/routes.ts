@@ -456,12 +456,16 @@ export const HANDLERS: Handlers = {
   'trip.cancel': async ({ params, body }) => (await import('@/server/actions/portal')).cancelBooking(params.number!, body.typed),
 
   // ---------------------------------------------------------------- field staff (src/server/actions/field.ts)
-  'field.today': async (c) => { const s = await staff(c, 'field'); const day = c.query.get('day'); return ok(await door(s.u.id, 'field_read', 'today', day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? { day } : {}, s.u.aal)); },
+  'field.today': async (c) => { const s = await staff(c, 'field'); const day = c.query.get('day'); const t = await door<{ cards?: Array<{ vehicle?: { id?: string } }>; mates?: Array<{ booking?: string | null }> }>(s.u.id, 'field_read', 'today', day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? { day } : {}, s.u.aal);
+    // REQ-1323: each job's car, for its row
+    const { bookingPics, carPics } = await import('@/server/car-pics');
+    const [own, mates] = await Promise.all([carPics((t?.cards ?? []).map((x) => ({ vehicle_id: x.vehicle?.id }))), bookingPics((t?.mates ?? []).map((x) => x.booking))]); return ok({ ...t, pics: { ...own, ...mates } }); },
   'field.jobs': async (c) => { const s = await staff(c, 'field'); return ok(await door(s.u.id, 'field_read', 'jobs', {}, s.u.aal)); },
   'field.job': async (c) => {
     const s = await staff(c, 'field');
-    const j = await door(s.u.id, 'field_read', 'job', { id: c.params.id }, s.u.aal).catch(() => null);
-    return j ? ok(j) : fail('not_found', 'That job is not one of yours.', 404);
+    const j = await door<{ booking?: { booking_number?: string } | null } | null>(s.u.id, 'field_read', 'job', { id: c.params.id }, s.u.aal).catch(() => null);
+    const n = j?.booking?.booking_number;
+    return j ? ok({ ...j, pic: n ? (await (await import('@/server/car-pics')).bookingPics([n]))[n] ?? null : null }) : fail('not_found', 'That job is not one of yours.', 404);
   },
   'field.shifts': async (c) => { const s = await staff(c, 'field'); return ok(await door(s.u.id, 'field_read', 'my_shifts', {}, s.u.aal)); },
   'field.act': async ({ body }) => (await import('@/server/actions/field')).fieldAct(body.action, body.p),

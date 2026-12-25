@@ -59,7 +59,7 @@ function Walkthrough({ initial, facts, number }: { initial: Walk; facts: Paramet
       </View>
       <Appear>
         {v.now ? (
-          <View testID="walk-now" style={{ borderWidth: 2, borderColor: color.red, borderRadius: radius.lg, padding: space.md, marginBottom: space.lg }}>
+          <View testID="walk-now" style={{ backgroundColor: color.white, borderRadius: 16, padding: space.lg, marginBottom: space.lg }}>
             <Text style={[type.eyebrow, { color: color.red }]}>{STAGES.find((s) => s.key === v.now!.stage)?.title} · Next</Text>
             <Text accessibilityRole="header" style={[type.h2, { marginVertical: space.xs }]}>{v.now.title}</Text>
             <Body s={v.now} />
@@ -104,10 +104,10 @@ function Walkthrough({ initial, facts, number }: { initial: Walk; facts: Paramet
 export default function RentalWalkthrough() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.walkthrough', number);
-  if (v.loading) return <Busy />;
+  if (v.loading) return <Screen grouped><Busy /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
   return (
-    <Screen testID="renter-walkthrough" onRefresh={v.reload} refreshing={v.refreshing}>
+    <Screen grouped testID="renter-walkthrough" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <StepHead kicker="Rental walkthrough" title="Your rental, step by step" meta={`${v.data.car} · ${v.data.dates}`} />
       <Walkthrough key={JSON.stringify(v.data.walk)} initial={v.data.walk} facts={v.data.facts} number={number} />

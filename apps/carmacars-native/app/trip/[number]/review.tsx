@@ -116,11 +116,11 @@ function ReviewForm({ number, google }: { number: string; google: string | null 
 export default function Review() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.review', number);
-  if (v.loading) return <Busy />;
+  if (v.loading) return <Screen grouped><Busy /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
   const r = v.data;
   return (
-    <Screen testID="review" onRefresh={v.reload} refreshing={v.refreshing}>
+    <Screen grouped testID="review" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <RenterTop />
       <Text accessibilityRole="header" style={TITLE}>Review your rental</Text>

@@ -81,7 +81,7 @@ function Shell() {
       <StatusBar style="light" />
       <RailFrame tabs={ready && !(locked && !(preview?.kind === 'public' && preview.locked))}>
       <Stack screenOptions={({ route }) => ({ title: routeTitle(route.name), headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.displayHeavy }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal',
-        contentStyle: { backgroundColor: color.white }, animation: 'default' })}>
+        contentStyle: { backgroundColor: color.white }, animation: 'default', statusBarStyle: 'light' })}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
         <Stack.Screen name="two-step" options={{ title: 'Two-step sign-in', presentation: 'modal' }} />

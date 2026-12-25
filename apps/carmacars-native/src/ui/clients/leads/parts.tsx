@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Modal } from '@/ui/modal';
 import { usePortalAct, type ActResult } from '@/api/portal';
+import { RowPlace } from '@/ui/screen/place';
 import { color, radius, space, type } from '@/theme';
 import { Appear, Button, Chip, Field, Notice, Small, Wrap } from '@/ui/kit';
 
@@ -49,7 +50,7 @@ export function Sheet({ title, open, onClose, children, testID }: { title: strin
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={s.sheet} testID={testID}>
           <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.md }]}>{title}</Text>
-          <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 520 }}>{children}</ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 520 }}><RowPlace.Provider value={null}>{children}</RowPlace.Provider></ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>

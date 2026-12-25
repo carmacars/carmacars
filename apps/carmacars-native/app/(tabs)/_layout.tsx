@@ -1,6 +1,8 @@
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Tab } from '@/logic/roles';
+import { useApp } from '@/app-state';
+import { onlyPortal, type Tab } from '@/logic/roles';
+import { useChosenPortal } from '@/ui/auth/portal-choice';
 import { color, font } from '@/theme';
 import { SiteHeader } from '@/ui/site';
 import { Icon } from '@/ui/icons';
@@ -24,14 +26,19 @@ export default function TabsLayout() {
   const items = useTabItems();
   // the iPhone Duo has the tabs in its side bar (ui/rail.tsx)
   const rail = useRail();
+  // an Admin's or staff member's More is their work menu: the app's titled bar, not the public site's header
+  const { me } = useApp();
+  const picked = useChosenPortal(me?.user.id);
+  const roles = me ? (picked ? onlyPortal(me.roles, picked) : me.roles) : null;
+  const work = !!(roles?.admin || roles?.va || roles?.field);
   return (
     <InTabs.Provider value={!rail}>
     <Tabs screenOptions={{ tabBarAllowFontScaling: false, headerTitleAllowFontScaling: false, headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.display },
       tabBarActiveTintColor: color.red, tabBarInactiveTintColor: color.muted, tabBarStyle: rail ? { display: 'none' } : { backgroundColor: color.white, borderTopColor: color.line, height: 66 + bottom, paddingTop: 6, paddingBottom: Math.max(bottom, 6) }, // the whole width of its tab: at the width of its own words a 402 pt iPhone cut More to "M..." (Simulator, Dec 23)
       tabBarLabelStyle: { fontSize: 11, lineHeight: 14, fontFamily: font.semi, alignSelf: 'stretch', textAlign: 'center' } }}>
       {items.map(({ tab: t, file, label, icon, mine }) => (
-        <Tabs.Screen key={t} name={file} options={{ title: t === 'home' ? 'CarmaCars' : label, tabBarLabel: label, ...(mine ? null : NO_BUTTON), ...(PUBLIC.includes(t) ? { header: () => <SiteHeader /> } : WORK_HEAD),
-          tabBarAccessibilityLabel: label, tabBarIcon: ({ color: c }) => <Icon name={icon} tint={String(c)} size={24} /> }} />
+        <Tabs.Screen key={t} name={file} options={{ title: t === 'home' ? 'CarmaCars' : label, tabBarLabel: label, ...(mine ? null : NO_BUTTON), ...(PUBLIC.includes(t) && !(t === 'more' && work) ? { header: () => <SiteHeader /> } : WORK_HEAD),
+          tabBarAccessibilityLabel: label, tabBarIcon: ({ color: c, focused }) => <Icon name={icon} tint={String(c)} size={24} stroke={focused ? 2.2 : 1.7} /> }} />
       ))}
     </Tabs>
     </InTabs.Provider>

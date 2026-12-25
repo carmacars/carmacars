@@ -8,6 +8,7 @@ import { clock, longDate, torontoParts } from '@/lib/dates';
 import { isBusy, keptReader } from './busy';
 import { RefreshIn } from '@/features/live/realtime/LiveRefresh';
 import { LeadList } from './LeadList';
+import { PhoneOrder, PhoneSlot, PhoneWork } from '@/features/phone/Work';
 import { LeadPage } from './LeadPage';
 import { SalesDashboard, SalesTeam } from './SalesDashboard';
 import { listQuery, type CallTeam, type Dashboard, type LeadContext, type LeadDetail, type LeadList as Data, type LeadType } from './model';
@@ -23,6 +24,9 @@ const when = (iso: string | null) => { if (!iso) return 'not set'; const t = tor
 export function RequestFailuresCard({ d }: { d: RequestFailures | null }) {
   if (!d || !d.count) return null;
   return (
+    <PhoneWork fold title="Requests that did not go through" icon="alert" count={d.count} hint="Last 14 days" testId="request-failures" rows={d.rows.map((r) => ({ id: r.id, name: r.name ?? '?', title: r.name ?? 'No name', sub: `${r.car || 'No car chosen'} · ${when(r.pickup_at)} to ${when(r.return_at)}`,
+      note: [r.phone, r.email].filter(Boolean).join(' · ') || null, quote: r.reason, pills: [{ label: `${r.tries} ${r.tries === 1 ? 'try' : 'tries'}` }, { label: `Last ${when(r.last_at)}` }],
+      act: <>{r.phone && <a className="btn btn--sm btn--ghost" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>Call</a>}{r.email && <a className="btn btn--sm btn--ghost" href={`mailto:${r.email}`}>Email</a>}</> }))}>
     <details className="panel" data-testid="request-failures">
       <summary><b>Requests that did not go through: <span className="num" data-testid="request-failures-count">{d.count}</span></b> <span className="small muted">last 14 days, not sent since. Each one is a Sales To-do.</span></summary>
       <ul className="small" style={{ margin: 'var(--s-2) 0' }}>{d.reasons.map((r) => <li key={r.code}><b className="num">{r.n}</b> {r.reason}</li>)}</ul>
@@ -32,7 +36,7 @@ export function RequestFailuresCard({ d }: { d: RequestFailures | null }) {
             <td>{r.car || 'No car chosen'}<br /><span className="muted">{when(r.pickup_at)} to {when(r.return_at)}</span></td>
             <td>{r.reason}{r.unexpected && r.raw ? <><br /><span className="muted">The system said: {r.raw}</span></> : null}</td><td className="num">{r.tries}</td><td>{when(r.last_at)}</td></tr>))}
       </tbody></table></div>
-    </details>
+    </details></PhoneWork>
   );
 }
 
@@ -58,10 +62,10 @@ export async function SalesLeadsPage({ ctx, sp, base, listBase, type, title, pur
     <>
       <PageHead title={title} purpose={purpose} />
       <div className="stack">
-        {dash && <SalesDashboard d={dash} base={base} />}
-        {keptAt !== null && <p className="panel small" role="status" data-testid="leads-kept">The list is from {timeOf(keptAt)}. The system was busy, so this page tries again in {KEPT_RETRY_MS / 1000} seconds.<RefreshIn ms={KEPT_RETRY_MS} /></p>}
-        <RequestFailuresCard d={failures} />
-        <LeadList d={d} base={base} listBase={listBase ?? base} sp={sp} type={type} renterLink={canOpenRenter(ctx)} />
+        <PhoneOrder><PhoneSlot at={5}>{dash && <SalesDashboard d={dash} base={base} />}</PhoneSlot>
+        <PhoneSlot at={0}>{keptAt !== null && <p className="panel small" role="status" data-testid="leads-kept">The list is from {timeOf(keptAt)}. The system was busy, so this page tries again in {KEPT_RETRY_MS / 1000} seconds.<RefreshIn ms={KEPT_RETRY_MS} /></p>}</PhoneSlot>
+        <PhoneSlot at={4}><RequestFailuresCard d={failures} /></PhoneSlot>
+        <LeadList d={d} base={base} listBase={listBase ?? base} sp={sp} type={type} renterLink={canOpenRenter(ctx)} /></PhoneOrder>
       </div>
     </>
   );

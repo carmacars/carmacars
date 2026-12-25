@@ -24,11 +24,11 @@ function Photo({ p, wide }: { p: ReportPhoto; wide?: boolean }) {
 export default function ConditionReport() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.report', number);
-  if (v.loading) return <Busy />;
+  if (v.loading) return <Screen grouped><Busy /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
   const r = v.data;
   return (
-    <Screen testID="renter-report" onRefresh={v.reload} refreshing={v.refreshing}>
+    <Screen grouped testID="renter-report" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <StepHead kicker="Check-in and check-out" title="Photo report" meta={`${r.car} · ${r.dates}`} />
       <Section title={r.title} testID="report-facts">

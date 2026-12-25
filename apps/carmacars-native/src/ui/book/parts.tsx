@@ -9,6 +9,7 @@ import { pickDay, type DayInfo } from '@/logic/book/pick';
 import { COLOR } from '@/shared';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Icon } from '@/ui/icons';
+import { FoldCard, RAISED } from '@/ui/look';
 import { Button, Notice, useReducedMotion } from '@/ui/kit';
 
 // The parts the car page and the request form share: the calendar of free days, the time list, the estimate with its
@@ -271,10 +272,9 @@ function Row({ k, v, note }: { k: string; v: string; note?: string }) {
 export function RequestNotice({ line = false }: { line?: boolean }) {
   if (line) return <Text style={[type.small, { color: color.ink, marginVertical: space.sm }]}><Text style={{ fontFamily: font.semi }}>Estimate, not final.</Text> {REQUEST_ONE_LINE}</Text>;
   return (
-    <View style={s.rqn} accessibilityRole="summary">
-      <Text style={[type.body, { fontFamily: font.semi, color: color.ink, marginBottom: space.sm }]}>{REQUEST_TITLE}</Text>
-      <Bullets items={REQUEST_POINTS} textStyle={{ fontSize: 14, lineHeight: 21, color: color.ink }} style={{ gap: space.sm }} />
-    </View>
+    <FoldCard icon="info" title={REQUEST_TITLE} sub={REQUEST_POINTS[0]} style={{ marginBottom: 12, marginTop: 2 }}>
+      <Bullets items={REQUEST_POINTS.slice(1)} textStyle={{ fontSize: 15, lineHeight: 21, color: color.ink }} style={{ gap: space.sm }} />
+    </FoldCard>
   );
 }
 
@@ -332,7 +332,7 @@ export function AddonList({ options, value, onChange }: { options: AddonRow[]; v
         const n = c?.quantity ?? 0;
         const top = n >= o.max || (o.available !== null && n >= o.available);
         const hours = Array.from({ length: 13 }, (_, i) => i + Math.max(1, Math.ceil(o.min_hours ?? 1))).filter((h) => h <= 14);
-        const title = <Text style={[type.body, { color: color.ink }]}><Text style={{ fontFamily: font.semi }}>{o.name}</Text> <Text style={type.small}>{o.price}</Text></Text>;
+        const title = <Text style={[type.body, { color: color.ink }]}><Text style={{ fontFamily: font.semi }}>{o.name}</Text>{'\n'}<Text style={[type.small, { color: color.ink }]}>{o.price}</Text></Text>;
         return (
           <View key={o.code} style={[s.addon, !!c && { borderColor: color.black }, !can && { opacity: 0.5 }]}>
             {o.max > 1 ? (
@@ -415,9 +415,8 @@ const s = StyleSheet.create({
   dot: { width: 5, height: 5, borderRadius: 3, marginTop: 9 },
   tick: { width: 6, height: 11, borderRightWidth: 2, borderBottomWidth: 2, transform: [{ rotate: '45deg' }], marginTop: 3, marginLeft: 3, marginRight: 2 },
   nudge: { backgroundColor: color.track, borderRadius: radius.md, padding: space.md, marginVertical: space.sm, gap: space.sm },
-  rqn: { backgroundColor: color.track, borderRadius: radius.md, paddingVertical: space.md, paddingHorizontal: space.md, marginVertical: space.md },
   link: { color: color.red, marginTop: -space.xs, marginBottom: space.sm },
-  addon: { borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, padding: space.md, marginBottom: space.sm },
+  addon: { ...RAISED, borderWidth: 1.5, borderColor: color.white, padding: space.md, marginBottom: 10 },
   box: { width: 22, height: 22, borderRadius: 4, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   moment: { backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', zIndex: 10 }
 });

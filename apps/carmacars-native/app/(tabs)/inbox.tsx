@@ -18,7 +18,7 @@ export default function MessagesTab() {
   const [q, setQ] = useState('');
   const again = (next: { q?: string; isNew?: boolean }) => setRun((x) => ({ n: x.n + 1, q: next.q ?? x.q, isNew: !!next.isNew }));
   return (
-    <PullActions testID="messages" onRefresh={() => again({})}
+    <PullActions testID="messages" grouped onRefresh={() => again({})}
       search={pull?.search ? { value: q, onChange: setQ, placeholder: pull.search.placeholder, onSubmit: () => again({ q: q.trim() }) } : undefined}
       actions={(pull?.actions ?? []).filter((a) => a.key === 'new').map((a) => ({ key: a.key, label: a.label, glyph: a.glyph, onPress: () => again({ isNew: true }) }))}>
       <Messenger key={run.n} p={{ side, base, field: !!r && !r.admin && !r.va && !!r.field, initialQ: run.q, initialNew: run.isNew }}

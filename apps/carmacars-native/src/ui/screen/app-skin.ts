@@ -7,9 +7,11 @@ import type { CssRule } from './css.gen';
 // grey section counts. Words and flows stay the site's; only the look changes.
 const BG = '#F2F2F7', INK = '#000000', GREY = '#6E6E73', QUIET = '#8E8E93', RED = '#D0111B', WHITE = '#FFFFFF';
 const none = { display: 'none' };
-const card = { backgroundColor: WHITE, borderRadius: 12, borderWidth: 0, paddingTop: 16, paddingRight: 16, paddingBottom: 16, paddingLeft: 16, marginBottom: 16 };
+const card = { backgroundColor: WHITE, borderRadius: 16, borderWidth: 0, paddingTop: 16, paddingRight: 16, paddingBottom: 16, paddingLeft: 16, marginBottom: 16 };
 // (a border colour of its own takes the site's border with it, also one kept as written, css.ts RAW_OF)
 const plain = { ...card, borderColor: 'transparent', $grid: true };
+/** a "more" that opens on a tap: one white row */
+const fold = { ...card, paddingTop: 4, paddingBottom: 4, paddingLeft: 14, paddingRight: 14, borderTopWidth: 0, borderColor: 'transparent' };
 const zero = { paddingTop: 0, paddingRight: 0, paddingBottom: 0, paddingLeft: 0 };
 /** Hints the renderer draws (render.tsx): the red corner glow of a black panel, and the brand's red gradient panel. */
 export const GLOW = 'app:glow', RED_PANEL = 'app:red';
@@ -39,8 +41,9 @@ export const appSkin = (w: number): CssRule[] => [
   // REQ-1322 (Abbas, Dec 24: "a lot of stuff that still looks like it's buggy and has text overlapping"): the picture
   // round of every portal page. A page's head stacks on a phone: its actions under its words, no line under it
   [['.adm-head'], { ...(w < 768 ? { flexDirection: 'column', alignItems: 'stretch', flexWrap: 'nowrap' } : {}), rowGap: 8, marginBottom: 12, borderBottomWidth: 0, paddingBottom: 0 }, {}],
+  [['.lf'], { marginBottom: 12, rowGap: 12 }, {}], [['.lf__search'], { marginTop: 0, marginBottom: 0 }, {}], [['.lf__chips'], { marginTop: 0, marginBottom: 0 }, {}],
   [['.ui-head'], { marginBottom: 12, borderBottomWidth: 0, paddingBottom: 0 }, {}],
-  [['.bk-head'], { marginBottom: 12 }, {}],
+  [['.bk-head'], { marginBottom: 12 }, {}], [['.bk-tabs'], { width: '100%', maxWidth: 440 }, {}],
   [['.ui-head__lead'], none, {}],
   // words for a keyboard, and the raw match pattern of a fix
   [['.va-keys'], none, {}], [['.va-kbdhint'], none, {}], [['.sh2__sig'], none, {}],
@@ -103,7 +106,13 @@ export const appSkin = (w: number): CssRule[] => [
   [['.fp-shiftcard.is-offer'], { borderWidth: 1.5, borderColor: RED }, {}],
   [['.fp-paystep'], { ...plain, borderWidth: 1.5, borderColor: RED }, {}],
   [['.fp-paystep.is-done'], { borderWidth: 0, borderColor: 'transparent' }, {}], [['.sp-min.is-met'], { borderWidth: 0, borderColor: 'transparent' }, {}],
-  [['.sp-day'], { backgroundColor: WHITE, borderWidth: 1.5, borderColor: 'transparent', borderRadius: 12 }, {}],
+  // two choices of one view: the phone's own switch, as every other screen's
+  ...(['.fd-days', '.sp-tabs'].flatMap((k) => [
+    [[k], { backgroundColor: '#E5E5EA', borderWidth: 0, borderColor: 'transparent', borderRadius: 12, paddingTop: 3, paddingRight: 3, paddingBottom: 3, paddingLeft: 3 }, {}],
+    [[k, 'a'], { minHeight: 40, borderRadius: 9 }, { fontSize: 15, color: '#6E6E73' }],
+    [[k, 'a.[aria-current=page]'], { backgroundColor: WHITE }, { color: INK }]
+  ]) as CssRule[]),
+  [['.sp-day'], { minHeight: 132, backgroundColor: WHITE, borderWidth: 1.5, borderColor: 'transparent', borderRadius: 12 }, {}],
   [['.sp-day.is-today'], { borderColor: INK }, {}],
   [['.sp-weeks', 'a'], { $block: true, backgroundColor: '#E5E5EA', borderWidth: 0, borderColor: 'transparent' }, { color: INK }],
   [['.sp-weeks', 'a.[aria-current]'], { backgroundColor: INK }, { color: WHITE }],
@@ -133,7 +142,7 @@ export const appSkin = (w: number): CssRule[] => [
   [['.adm-board__tile.is-urgent', '.adm-board__count'], {}, { color: RED }],
   [['.adm-board__tile.is-urgent', '.adm-board__note'], {}, { color: RED }],
   // a search field sends on the keyboard's Search key: no separate Search button beside it
-  [['.adm-search', '.btn'], none, {}],
+  [['.adm-search', '.btn'], none, {}], [['.va-find', '.btn'], none, {}],
   // (the hidden title's empty place beside the actions pushed them in by a gap, or to the right)
   [['.bk-head__top'], { justifyContent: 'flex-start', rowGap: 0, columnGap: 0 }, {}], [['.ui-head__top'], { justifyContent: 'flex-start', rowGap: 0, columnGap: 0 }, {}],
   // REQ-1116: a site notice (.alert) is a grid whose first column is its ::before icon; the app draws no pseudo element, so
@@ -141,9 +150,15 @@ export const appSkin = (w: number): CssRule[] => [
   [['.alert'], { $cols: 1, $tracks: null, borderRadius: 12, marginBottom: 16 }, {}],
   // cards and sections: white, rounded, no borders
   [['.pt-card'], card, {}], [['.adm-card'], card, {}],
+  // a card opened inside its own row (src/ui/screen/c/features/phone/Only.tsx): the row is the card already
+  [['.px-fold'], { ...zero, backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, marginBottom: 0 }, {}],
   [['.adm-card--warn'], { borderTopWidth: 0, borderLeftWidth: 0 }, {}], [['.pt-card--next'], { borderTopWidth: 0 }, {}],
   [['.pt-card__head'], { marginBottom: 8 }, {}],
   [['.d4'], {}, { fontSize: 20, fontFamily: 'inter-display-700', color: INK }],
+  [['.pt-more'], fold, {}], [['.todo__clear'], fold, {}],
+  // (the Needs you panel holds raised cards of its own, src/ui/clients/todo/areas.tsx: no card round them)
+  [['.fj-board'], { $grid: true, rowGap: 14, columnGap: 14 }, {}],
+  [['.adm-needs'], { ...zero, backgroundColor: 'transparent', borderWidth: 0 }, {}],
   [['.adm-needs__count'], { backgroundColor: 'transparent', borderWidth: 0 }, { color: GREY, fontSize: 15 }],
   // a To do line's urgency: a small grey word over the title, red when it is now (no black badge on every line)
   [['.gd-when'], { backgroundColor: 'transparent', borderWidth: 0, paddingTop: 0, paddingRight: 0, paddingBottom: 0, paddingLeft: 0, marginBottom: 2 }, { color: GREY, fontSize: 12, fontFamily: 'inter-600', textTransform: 'uppercase', letterSpacing: 0.5 }],
@@ -184,7 +199,7 @@ export const appSkin = (w: number): CssRule[] => [
   // a staff home's sections and its lanes: a grey heading, then two white tiles a row (four on an iPad)
   [['.va-section'], { ...zero, backgroundColor: 'transparent', borderWidth: 0, marginBottom: 16 }, {}],
   [['.va-section__title'], {}, { color: INK, fontSize: 20, fontFamily: 'inter-display-700' }],
-  [['.va-section__note'], { marginBottom: 8 }, { color: GREY, fontSize: 13 }],
+  [['.va-section__note'], none, {}],
   // (a tile's link and foot bring their own padding: with the tile's too, "messages" broke in larger text)
   [['.va-lanes'], { ...zero, $grid: true, $cols: w >= 768 ? 4 : 2, $tracks: null, rowGap: 8, columnGap: 8, backgroundColor: 'transparent', borderWidth: 0 }, {}],
   [['.va-lane'], { backgroundColor: WHITE, borderRadius: 12, borderWidth: 0, paddingTop: 0, paddingRight: 0, paddingBottom: 0, paddingLeft: 0, minHeight: 0 }, { color: INK }],

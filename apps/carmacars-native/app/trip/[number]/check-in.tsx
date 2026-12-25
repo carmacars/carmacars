@@ -54,11 +54,11 @@ function PickTime({ number, s, onDone }: { number: string; s: CheckinVisitView; 
 export default function CheckinVisit() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.checkinVisit', number);
-  if (v.loading) return <Busy />;
+  if (v.loading) return <Screen grouped><Busy /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
   const s = v.data;
   return (
-    <Screen testID="renter-checkin" onRefresh={v.reload} refreshing={v.refreshing}>
+    <Screen grouped testID="renter-checkin" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <Text accessibilityRole="header" style={TITLE}>Check-in visit</Text>
       {!s.on ? <P style={{ color: color.muted }}>This rental has no check-in visits. They are for rentals of about a month or longer.</P> : <>

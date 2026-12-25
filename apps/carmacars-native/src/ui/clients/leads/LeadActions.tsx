@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Text, View } from 'react-native';
 import { color, space, type } from '@/theme';
 import { Button, Field, Small, Wrap } from '@/ui/kit';
+import { RowMore } from '@/ui/screen/place';
+import { RowButton } from '../common/parts';
 import type { ClientComp } from '../types';
 import { ContactButtons } from './contact';
 import { LeadPhoneAccess } from './LeadPhone';
@@ -24,6 +26,8 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
   const [note, setNote] = useState('');
   const [reply, setReply] = useState('Thanks for writing to CarmaCars. ');
   const [to, setTo] = useState('');
+  // in a list the less used ones wait behind the row's "..."
+  const all = useContext(RowMore) !== false;
   const c = claimWords(lead.claim);
   const h = holdWords(lead.hold);
   const blocked = (c.locked || h.locked) && !admin;
@@ -43,18 +47,18 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
   };
   // the contact is logged beside the call or text (an email is logged when it is sent)
   const log = (channel: 'call' | 'text') => { void leads.lead('lead_contact', { lead: lead.id, channel }).then((r) => { if (!r.ok) setMsg({ ok: false, text: r.message }); else ctx.reload(); }); };
-  const off = (label: string, testID: string, variant: 'outline' | 'ghost') => <Button label={label} variant={variant} disabled onPress={() => undefined} hint={claimFirst ? CLAIM_FIRST : callFirst ? CALL_FIRST : h.text ?? undefined} testID={testID} />;
+  const off = (label: string, testID: string, variant: 'outline' | 'ghost') => <RowButton label={label} variant={variant} disabled onPress={() => undefined} hint={claimFirst ? CLAIM_FIRST : callFirst ? CALL_FIRST : h.text ?? undefined} testID={testID} />;
   const busy = (a: string) => pending === a;
 
   return (
-    <View testID="lead-actions">
+    <View testID="lead-actions" style={{ width: '100%' }}>
       {c.text ? <Small style={c.locked ? undefined : { color: color.ink }}>{c.text}</Small> : null}
       {h.text ? <Text accessibilityLiveRegion="polite" style={[type.small, !h.locked && { color: color.ink }]}>{h.text}</Text> : null}
       <Wrap style={{ marginTop: space.sm }}>
-        {!closed && !lead.claim && !lead.hold ? <Button label="Claim" busy={busy('lead_claim')} disabled={!!pending} onPress={() => void run('lead_claim', {})} testID="lead-claim-go" /> : null}
-        {c.mine ? <Button label="Unclaim" variant="outline" busy={busy('lead_unclaim')} disabled={!!pending} onPress={() => void run('lead_unclaim', {}, 'Back in the pool.')} testID="lead-unclaim" /> : null}
-        {admin && lead.claim && !c.mine ? <Button label="Release" variant="outline" busy={busy('lead_unclaim')} disabled={!!pending} onPress={() => void run('lead_unclaim', { note: 'Released by an Admin' }, 'Released.')} testID="lead-release" /> : null}
-        {admin && lead.hold && h.text ? <Button label="Release hold" variant="outline" busy={busy('lead_hold_release')} disabled={!!pending} onPress={() => void run('lead_hold_release', {}, 'Hold released.')} testID="lead-hold-release" /> : null}
+        {!closed && !lead.claim && !lead.hold ? <RowButton label="Claim" busy={busy('lead_claim')} disabled={!!pending} onPress={() => void run('lead_claim', {})} testID="lead-claim-go" /> : null}
+        {c.mine ? <RowButton label="Unclaim" variant="outline" busy={busy('lead_unclaim')} disabled={!!pending} onPress={() => void run('lead_unclaim', {}, 'Back in the pool.')} testID="lead-unclaim" /> : null}
+        {admin && lead.claim && !c.mine ? <RowButton label="Release" variant="outline" busy={busy('lead_unclaim')} disabled={!!pending} onPress={() => void run('lead_unclaim', { note: 'Released by an Admin' }, 'Released.')} testID="lead-release" /> : null}
+        {admin && lead.hold && h.text ? <RowButton label="Release hold" variant="outline" busy={busy('lead_hold_release')} disabled={!!pending} onPress={() => void run('lead_hold_release', {}, 'Hold released.')} testID="lead-hold-release" /> : null}
         {/* calls first, texts after: while the lead is held or claimed by someone else the buttons are off, with the reason */}
         {claimFirst ? (<>
           {links.call ? off('Call', 'lead-call', 'outline') : null}
@@ -65,19 +69,19 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
           {links.text && lead.phone ? ((h.locked && !admin) || callFirst ? off('Text', 'lead-text', 'ghost') : <ContactButtons phone={lead.phone} name={lead.name} lead={lead.id} only="text" onUsed={blocked ? undefined : () => log('text')} />) : null}
           {/* REQ-1280: Email writes here and sends from CarmaCars; a mail-app link sent from the person's own mailbox */}
           {links.email ? ((h.locked && !admin) || callFirst ? off('Email', 'lead-email', 'ghost')
-            : <Button label="Email" variant="outline" disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => setPanel(panel === 'reply' ? null : 'reply')} testID="lead-email" />) : null}
+            : <RowButton label="Email" variant="outline" disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => setPanel(panel === 'reply' ? null : 'reply')} testID="lead-email" />) : null}
         </>)}
-        {!compact ? <Button label="Note" variant="outline" disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => setPanel(panel === 'note' ? null : 'note')} testID="lead-note" /> : null}
-        {!closed ? <Button label="Mark handled" variant="outline" busy={busy('lead_handled')} disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => void run('lead_handled', {}, 'Marked handled.')} testID="lead-handled" /> : null}
-        {lead.handled_at && lead.outcome !== 'won' && lead.outcome !== 'lost' ? <Button label="Open again" variant="outline" busy={busy('lead_handled')} disabled={!!pending} onPress={() => void run('lead_handled', { undo: true }, 'Open again.')} /> : null}
-        <Button label="Outcome" variant="outline" disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => setPanel(panel === 'outcome' ? null : 'outcome')} testID="lead-outcome" />
-        {admin ? <Button label="Reassign" variant="outline" disabled={!!pending} onPress={() => setPanel(panel === 'reassign' ? null : 'reassign')} testID="lead-reassign" /> : null}
+        {all ? <>{!compact ? <RowButton label="Note" variant="outline" disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => setPanel(panel === 'note' ? null : 'note')} testID="lead-note" /> : null}
+        {!closed ? <RowButton label="Mark handled" variant="outline" busy={busy('lead_handled')} disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => void run('lead_handled', {}, 'Marked handled.')} testID="lead-handled" /> : null}
+        {lead.handled_at && lead.outcome !== 'won' && lead.outcome !== 'lost' ? <RowButton label="Open again" variant="outline" busy={busy('lead_handled')} disabled={!!pending} onPress={() => void run('lead_handled', { undo: true }, 'Open again.')} /> : null}
+        <RowButton label="Outcome" variant="outline" disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => setPanel(panel === 'outcome' ? null : 'outcome')} testID="lead-outcome" />
+        {admin ? <RowButton label="Reassign" variant="outline" disabled={!!pending} onPress={() => setPanel(panel === 'reassign' ? null : 'reassign')} testID="lead-reassign" /> : null}
         {/* 1151: back to the salesperson who brought or last had it (else the pool) */}
-        {admin && (lead.claim || lead.assigned_to) ? <Button label="Return lead to previous owner" variant="outline" busy={busy('lead_return')} disabled={!!pending} onPress={() => void run('lead_return', {}, 'Returned to the previous owner.')} testID="lead-return" /> : null}
+        {admin && (lead.claim || lead.assigned_to) ? <RowButton label="Return lead to previous owner" variant="outline" busy={busy('lead_return')} disabled={!!pending} onPress={() => void run('lead_return', {}, 'Returned to the previous owner.')} testID="lead-return" /> : null}</> : null}
       </Wrap>
       <Why why={claimFirst && (links.call || links.text || links.email) ? CLAIM_FIRST : callFirst && (links.text || links.email) ? CALL_FIRST : why} />
       {/* 2870: an Admin shows this lead's phone to a salesperson; Sales asks for it */}
-      <LeadPhoneAccess lead={{ ...lead, assigned_to: lead.assigned_to ?? null, assigned_name: lead.assigned_name ?? null }} admin={admin} people={phonePeople} compact={compact} reload={ctx.reload} />
+      {all ? <LeadPhoneAccess lead={{ ...lead, assigned_to: lead.assigned_to ?? null, assigned_name: lead.assigned_name ?? null }} admin={admin} people={phonePeople} compact={compact} reload={ctx.reload} /> : null}
       {panel === 'note' ? (<View>
         <Field label="Note" value={note} onChangeText={setNote} multiline maxLength={1000} />
         <Button label="Save note" busy={busy('lead_contact')} disabled={!note.trim()} onPress={() => void run('lead_contact', { channel: 'note', note }, 'Note saved.')} />

@@ -10,11 +10,11 @@ import { useView } from '@/ui/renter/load';
 export default function AccidentCard() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.accident', number);
-  if (v.loading) return <Busy />;
+  if (v.loading) return <Screen grouped><Busy /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
   const d = v.data;
   return (
-    <Screen testID="renter-accident-card">
+    <Screen grouped testID="renter-accident-card">
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <Text accessibilityRole="header" style={TITLE}>Accident card</Text>
       <P>Keep it in the glovebox or on your phone. Print it on Letter paper and cut along the corner marks.</P>

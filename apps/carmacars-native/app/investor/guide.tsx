@@ -28,7 +28,7 @@ export default function InvestorGuide() {
   let n = 0;
   const sections = g.sections.map((x) => ({ ...x, num: x.kind === 'chapter' ? ++n : null }));
   return (
-    <Screen testID="guide" onRefresh={l.reload} refreshing={l.refreshing}>
+    <Screen grouped testID="guide" onRefresh={l.reload} refreshing={l.refreshing}>
       <Stack.Screen options={{ title: GUIDE.title }} />
       <Text style={[type.eyebrow, { color: color.red }]}>{GUIDE.kicker}</Text>
       <Text accessibilityRole="header" style={[type.h1, { marginVertical: space.xs }]}>{g.title}</Text>

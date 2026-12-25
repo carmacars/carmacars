@@ -111,6 +111,15 @@ export function matchCss(tag: string, cls: string[], chain: Comp[] = EMPTY): Mat
   return out;
 }
 
+/** True when this element is one column at some width of the window and several at another (render.tsx StateGrid). */
+export function gridChanges(tag: string, cls: string[], chain: Comp[]): boolean {
+  if (!cls.length) return false;
+  const was = active;
+  const kinds = CSS_WIDTHS.map((w) => { setCssWidth(w); const h = matchCss(tag, cls, chain).h; return h.flex && !h.grid || h.autocol || h.swipe || h.tracks?.includes('auto') ? 'own' : h.tracks ? 'sized' : (h.cols ?? 1) > 1 ? 'even' : 'one'; });
+  setCssWidth(was);
+  return !kinds.includes('own') && new Set(kinds).size > 1;
+}
+
 // ---------------------------------------------------------------- an element's own style (REQ-1322)
 /** The style the page wrote on the element itself, as the screen route sends it ("width:40%;backgroundColor:#D0111B",
  *  web/src/features/mobile-api/screen-style.ts): a bar's width, a swatch's colour, a grid's columns. */

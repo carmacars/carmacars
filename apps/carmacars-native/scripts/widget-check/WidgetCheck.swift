@@ -26,7 +26,7 @@ import XCTest
     let tree = home.debugDescription as NSString
     return try! NSRegularExpression(pattern: "label: '([^\n]*?)'(,|\n)").matches(in: tree as String, range: NSRange(location: 0, length: tree.length))
       .map { tree.substring(with: $0.range(at: 1)) }
-      .filter { l in ["Today", "need", "Requests", "On rent", "Money in", "Check-in", "Check-out", "Sign in"].contains { l.localizedCaseInsensitiveContains($0) } }.joined(separator: " | ")
+      .filter { l in ["Cars out", "Next job", "Open leads", "Return in", "Requests", "To do", "Check-in", "Check-out", "Sign in"].contains { l.localizedCaseInsensitiveContains($0) } }.joined(separator: " | ")
   }
 
   /// adds one size of the widget from the gallery: 0 small, 1 medium, 2 large
@@ -53,7 +53,7 @@ import XCTest
     add(2, "large")
     let w = words(); print("SEEN home: \(w)")
     XCTAssertFalse(w.localizedCaseInsensitiveContains("Sign in"), "the widget says Sign in to a signed-in person")
-    for x in ["need", "Requests", "Money in", "Check-in"] { XCTAssertTrue(w.localizedCaseInsensitiveContains(x), "the large widget does not show \(x)") }
+    for x in ["Cars out", "Requests", "To do", "Check-in"] { XCTAssertTrue(w.localizedCaseInsensitiveContains(x), "the large widget does not show \(x)") }
     add(1, "medium")
     add(0, "small")
   }

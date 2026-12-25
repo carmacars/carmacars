@@ -12,10 +12,10 @@ export default function BankingScreen() {
   const { api } = useApp();
   const router = useRouter();
   const acc = useLoad<{ unread: number; banking: number }>('owner.account', () => api.call('owner.account') as Promise<{ ok: true; data: { unread: number; banking: number } } | { ok: false; code: string; message: string }>);
-  if (m.loading) return <Busy label="Loading your banking" />;
+  if (m.loading) return <Screen grouped><Busy label="Loading your banking" /></Screen>;
   if (!m.data) return <Failed message={m.error ?? 'This page could not be loaded.'} onRetry={m.reload} />;
   return (
-    <Screen onRefresh={m.reload} refreshing={m.refreshing} testID="owner-banking">
+    <Screen grouped onRefresh={m.reload} refreshing={m.refreshing} testID="owner-banking">
       <Stack.Screen options={{ title: BANKING.title }} />
       <Purpose>{BANKING.purpose}</Purpose>
       <AccountTabs current="banking" counts={{ notifications: acc.data?.unread ?? 0, banking: acc.data?.banking ?? 0 }} onPick={(k) => { if (k !== 'banking') router.replace(`/owner/account?tab=${k}` as never); }} />

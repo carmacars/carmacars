@@ -24,7 +24,7 @@ export default function InvestorDeck() {
   if (!l.data) return <><Stack.Screen options={{ title: DECK_PAGE.title }} /><Gate l={l} label="Loading the deck" failed="The deck could not be loaded." /></>;
   const d = l.data;
   return (
-    <Screen testID="investor-deck" onRefresh={l.reload} refreshing={l.refreshing}>
+    <Screen grouped testID="investor-deck" onRefresh={l.reload} refreshing={l.refreshing}>
       <Stack.Screen options={{ title: DECK_PAGE.title }} />
       {!d.shown ? (
         <Panel testID="deck-closed">

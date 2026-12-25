@@ -198,6 +198,33 @@ test('REQ-1123: the widget board has the Admin figures and money by Toronto day,
   const staff = glanceView({ now, roles: { ...no, staff: true }, need: null, handovers, trip: null, earned: null, paid }).board!;
   assert.ok(!JSON.stringify(staff).includes('$'));
   assert.deepEqual(glanceView({ now, roles: { ...no, admin: true }, need: 2, handovers, trip: null, earned: null, dash: null, paid: null }).board!.stats.map((s) => s.label), ['Late']);
+
+  // REQ-1369 (Dec 24): the choices of the widget: only the person's own, no name, each car with its own picture or none, and money
+  // only on a face marked so (never on the Lock Screen)
+  const pic = { url: 'https://site.test/cutout/480/a.webp', width: 480, height: 190 };
+  const stage = { ...pic, url: 'https://site.test/cutout/480/stage.webp' };
+  const faces = (g: Partial<Parameters<typeof glanceView>[0]>) => glanceView({ now, roles: no, need: null, handovers: null, trip: null, earned: null, pics: { cars: { 'CC-2': pic, 'v:2022 Kia Soul': pic }, stage }, ...g }).faces!;
+  const dash = { requests: [{ awaiting_renter: false }], late: [{}], rented: { on_rent: 23, not_recorded: 2 }, cash: { in_cents: 4_826_000 } };
+  const admin = faces({ roles: { ...no, admin: true }, need: 9, handovers, dash });
+  assert.deepEqual(admin.map((f) => `${f.key} ${f.value}`), ['out 23', 'today 2', 'late 1', 'requests 1', 'todo 9']);
+  assert.deepEqual([admin[0]!.chip?.text, admin[0]!.car.name, admin[0]!.car.time, admin[0]!.car.pic], ['1 late', 'Kia Soul', '1:00 p.m.', pic]);
+  assert.deepEqual(admin[0]!.stats.map((s) => `${s.value} ${s.label}`), ['2 No check-in', '1 Requests', '9 To do']);
+  assert.deepEqual([admin[2]!.car.name, admin[2]!.car.pic], ['Ram 1500', null], 'a car without a cutout never gets another car');
+  assert.equal(faces({ roles: { ...no, admin: true }, need: null, handovers: null, dash: null }).length, 0, 'a read that failed is never a zero');
+  const sales = { active: 5, open_pool: 8, month: { won: 12 } };
+  assert.deepEqual(faces({ roles: { ...no, staff: true }, handovers, sales }).map((f) => f.key), ['job', 'day', 'leads', 'won']);
+  assert.deepEqual([faces({ roles: { ...no, staff: true }, handovers })[0]!.value, faces({ roles: { ...no, staff: true }, handovers })[0]!.chip?.text], ['9:00', '1 late'], 'a late job keeps its own time');
+  assert.deepEqual(faces({ roles: { ...no, staff: true }, handovers: [], sales }).map((f) => f.key), ['leads', 'won', 'job', 'day']);
+  const owner = faces({ roles: { ...no, owner: true }, carsOut: ['2022 Kia Soul'], ownerCars: 3, earned: { cents: 412_000, final: false },
+    ownerTrips: [{ booking_number: 'CC-2', vehicle_name: '2022 Kia Soul', status: 'on_rent', pickup_at: '2026-12-20T15:00:00Z', return_at: '2026-12-28T15:00:00Z', days: 8 }] });
+  assert.deepEqual(owner.map((f) => `${f.key} ${f.value} ${f.money}`), ['cars 1/3 false', 'days 8 false', 'earned $4,120 true']);
+  assert.deepEqual([owner[0]!.car.time, owner[0]!.car.pic], ['Dec 28', pic]);
+  const renter = { roles: { ...no, renter: true }, rewards: { points: '1,240', tier: 'Silver', line: '260 points to Gold' } };
+  assert.deepEqual(faces({ ...renter, trip: { number: 'CC-2', car: '2022 Kia Soul', label: 'Pickup in', until: '2026-12-26T19:00:00Z' } }).map((f) => `${f.key} ${f.label}`), ['trip Check-in in', 'rewards Points']);
+  assert.deepEqual(faces(renter).map((f) => f.key), ['book', 'rewards']);
+  for (const f of [...admin, ...owner]) assert.match(f.key, /^[a-z]+$/, 'a choice is a Swift identifier');
+  assert.ok(!JSON.stringify(admin).includes('Jane'));
+  assert.ok(![...admin, ...faces({ roles: { ...no, staff: true }, handovers, sales })].some((f) => JSON.stringify(f).includes('$')));
 });
 
 // REQ-1190 (Dec 19): every long text box takes a spoken answer in the renter and owner portals and in the app

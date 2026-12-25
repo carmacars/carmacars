@@ -117,12 +117,12 @@ function Answer({ number, x }: { number: string; x: NonNullable<ChangeView['answ
 export default function Change() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.change', number);
-  if (v.loading) return <Busy />;
+  if (v.loading) return <Screen grouped><Busy /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
   const c = v.data;
   const x = c.answer;
   return (
-    <Screen testID="renter-change" onRefresh={v.reload} refreshing={v.refreshing}>
+    <Screen grouped testID="renter-change" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <RenterTop />
       {x ? <>

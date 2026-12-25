@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Animated, LayoutAnimation, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Modal } from '@/ui/modal';
+import { Icon, type IconName } from '@/ui/icons';
+import { IconTile } from '@/ui/look';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { color, font, motion, radius, space, type } from '@/theme';
@@ -22,13 +24,29 @@ export function Head({ title, purpose, kicker, action }: { title?: string; purpo
 }
 
 /** A portal card with its title (display face) and an optional aside. */
-export function Section({ title, aside, children, testID, delay = 0, tint }: { title?: string | null; aside?: ReactNode; children?: ReactNode; testID?: string; delay?: number; tint?: boolean }) {
+export function Section({ title, aside, children, testID, delay = 0, tint, icon, fold }: { title?: string | null; aside?: ReactNode; children?: ReactNode; testID?: string; delay?: number; tint?: boolean; /** a raised tile before the title */ icon?: IconName; /** closed until its title is tapped */ fold?: boolean }) {
+  const [open, setOpen] = useState(!fold);
+  const head = title ? (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flexShrink: 1, flexGrow: 1 }}>
+      {icon ? <IconTile icon={icon} size={36} /> : null}
+      <Text accessibilityRole="header" style={[type.h3, { flexShrink: 1 }]}>{title}</Text>
+    </View>
+  ) : <View />;
+  if (fold) return (
+    <Appear delay={delay}>
+      <Card testID={testID}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={title ?? undefined} hitSlop={12} onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity')); setOpen(!open); }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>{head}<View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={18} tint="#A1A1A8" /></View></Pressable>
+        {open ? <View style={{ marginTop: space.lg }}>{children}</View> : null}
+      </Card>
+    </Appear>
+  );
   return (
     <Appear delay={delay}>
       <Card testID={testID} style={tint ? { backgroundColor: color.field } : undefined}>
         {title || aside ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.sm, marginBottom: space.sm }}>
-            {title ? <Text accessibilityRole="header" style={[type.h3, { flexShrink: 1 }]}>{title}</Text> : <View />}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: icon ? 'center' : 'flex-start', gap: space.sm, marginBottom: icon ? space.md : space.sm }}>
+            {head}
             {aside}
           </View>
         ) : null}

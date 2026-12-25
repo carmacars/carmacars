@@ -1,4 +1,4 @@
--- REQ-1365 (Abbas, Dec 24): the widget said 13 cars rented and more were. The widget counted cars by the car's own status, the
+-- REQ-1368 (Abbas, Dec 24): the widget said 13 cars rented and more were. The widget counted cars by the car's own status, the
 -- live map counted bookings and added confirmed ones past their pickup, and the Overview showed no count. One function now
 -- counts bookings, and all three read it. A rental with no check-in recorded is a second figure, never added to the first.
 create function app.rented_now(p_now timestamptz default now()) returns jsonb
@@ -18,7 +18,7 @@ grant execute on function app.rented_now(timestamptz) to service_role;
 create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn);
 begin
-  if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then raise exception 'REQ-1365: % is not as expected', p_fn; end if;
+  if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then raise exception 'REQ-1368: % is not as expected', p_fn; end if;
   execute replace(d, p_old, p_new);
 end $$;
 

@@ -82,9 +82,15 @@ export function Columns({ children, gap = 16, colGap = 16, style }: { children: 
  */
 export function Panes({ a, b, first = 0.5, gap = 24 }: { a: ReactNode; b: ReactNode; first?: number; gap?: number }) {
   const l = useLayout();
-  if (!l.tablet && !l.split) return <View style={{ gap }}>{a}{b}</View>;
-  if (l.split) return <View style={{ flexDirection: 'row' }}><View style={{ width: l.split.at }}>{a}</View><View style={{ width: l.split.gap }} /><View style={{ flex: 1 }}>{b}</View></View>;
-  return <View style={{ flexDirection: 'row', gap }}><View style={{ flex: first }}>{a}</View><View style={{ flex: 1 - first }}>{b}</View></View>;
+  // the same three boxes at every width, so what is typed or open in a pane stays when the phone is folded or turned
+  const side = l.tablet || !!l.split;
+  return (
+    <View style={side ? { flexDirection: 'row', gap: l.split ? 0 : gap } : { gap }}>
+      <View style={l.split ? { width: l.split.at } : side ? { flex: first } : null}>{a}</View>
+      {l.split ? <View key="hinge" style={{ width: l.split.gap }} /> : null}
+      <View key="b" style={l.split ? { flex: 1 } : side ? { flex: 1 - first } : null}>{b}</View>
+    </View>
+  );
 }
 
 /** True on a screen of the tab bar (its page ends above the bar); a pushed screen reaches the phone's bottom edge. */

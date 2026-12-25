@@ -33,7 +33,7 @@ export default function OfficialForm() {
     setBusy(false);
   };
   return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="official-form">
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID="official-form">
       <Stack.Screen options={{ title: OFFICIAL.pageTitle }} />
       <Kicker>{COMMON.documents}</Kicker>
       <Text accessibilityRole="header" style={TITLE}>{OFFICIAL.heading(f.form_code, f.title)}</Text>

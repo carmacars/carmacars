@@ -24,13 +24,13 @@ const late = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` :
 export default function Extend() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.extend', number);
-  if (v.loading) return <Busy label="Loading the extension" />;
+  if (v.loading) return <Screen grouped><Busy label="Loading the extension" /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'This page could not be loaded.'} onRetry={v.reload} />;
   const e = v.data;
   const again = () => { forgetTrip(); v.reload(); };
   const open = e.approved;
   return (
-    <Screen testID="extend" onRefresh={again} refreshing={v.refreshing}>
+    <Screen grouped testID="extend" onRefresh={again} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${e.number}` }} />
       <RenterTop />
       <H1>Extend your rental</H1>

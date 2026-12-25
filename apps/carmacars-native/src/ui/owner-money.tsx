@@ -7,6 +7,10 @@ import { cash, day, type OwnerMoney } from '@/logic/owner-money';
 import { BANKING, DEBIT_FORM, INVOICES, PAY_OFFLINE, PAYOUT_FORM, PAYOUT_WAITING, payoutStepRoute } from '../../../../web/src/features/app-words/owner-money.ts';
 import { useRouter } from 'expo-router';
 import { sureItIsYou } from '@/native';
+import { FoldCard, IconTile, ItemRow, Pill, RAISED } from '@/ui/look';
+import { ListGroup, ListRow } from '@/ui/list';
+import { CarPhoto } from '@/ui/car-photo';
+import type { IconName } from '@/ui/icons';
 import type { Result } from '@/api/client';
 
 // The owner money screens' parts, as the site's portal kit draws them (components/portal-ui: tabs, stat cards with the number
@@ -49,12 +53,9 @@ export function PayoutWaitingBlock({ steps }: { steps?: Array<{ code: string; la
   const router = useRouter();
   if (!steps?.length) return null;
   return (
-    <Notice tone="warn" title={PAYOUT_WAITING.title} testID="owner-payout-waiting">
-      {steps.map((s, i) => (
-        <Text key={`${s.code}-${i}`} accessibilityRole="link" style={{ color: color.red, fontFamily: font.semi, paddingVertical: space.sm }}
-          onPress={() => router.push(payoutStepRoute(s.href) as never)}>{s.label}</Text>
-      ))}
-    </Notice>
+    <ListGroup title={PAYOUT_WAITING.title} testID="owner-payout-waiting">
+      {steps.map((s, i) => <ListRow key={`${s.code}-${i}`} role="link" icon={/bank/i.test(s.label) ? 'wallet' : /invoice/i.test(s.label) ? 'file' : /profile|address/i.test(s.label) ? 'user' : 'alert'} label={s.label} onPress={() => router.push(payoutStepRoute(s.href) as never)} />)}
+    </ListGroup>
   );
 }
 
@@ -70,11 +71,14 @@ export function PayoutChoiceBlock({ c, onDone }: { c: { choice: 'deduct' | 'pay_
     if (r.ok) onDone();
   };
   return (
-    <View testID="payout-choice" style={{ marginVertical: space.sm }} accessibilityRole="radiogroup">
+    <View testID="payout-choice" style={[RAISED, { padding: space.lg, marginBottom: space.md }]} accessibilityRole="radiogroup">
       <Text style={[type.h3, { marginBottom: space.sm }]}>{INVOICES.choiceTitle(c.open_count, cash(c.open_cents))}</Text>
       {(['deduct', 'pay_first'] as const).map((k) => (
-        <Button key={k} label={k === 'deduct' ? INVOICES.choiceDeduct : INVOICES.choicePayFirst} variant={c.chosen_at && c.choice === k ? 'primary' : 'outline'} size="sm" style={{ marginBottom: space.sm }}
-          busy={a.busy === 'choice' && c.choice !== k} onPress={() => void pick(k)} testID={`payout-choice-${k}`} />
+        <Pressable key={k} testID={`payout-choice-${k}`} accessibilityRole="radio" accessibilityState={{ checked: !!c.chosen_at && c.choice === k, busy: a.busy === 'choice' }} disabled={!!a.busy} onPress={() => void pick(k)}
+          style={({ pressed }) => [s.pick, !!c.chosen_at && c.choice === k && { borderColor: color.ink }, (pressed || !!a.busy) && { opacity: 0.6 }]}>
+          <View style={[s.pickDot, !!c.chosen_at && c.choice === k && { borderColor: color.red, borderWidth: 6 }]} />
+          <Text style={[type.body, { flex: 1, color: color.ink, fontFamily: font.semi }]}>{k === 'deduct' ? INVOICES.choiceDeduct : INVOICES.choicePayFirst}</Text>
+        </Pressable>
       ))}
       <Small>{!c.chosen_at ? INVOICES.choiceNone : c.choice === 'pay_first' ? INVOICES.choiceNowPayFirst : INVOICES.choiceNowDeduct}</Small>
       {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
@@ -95,17 +99,8 @@ export function Tabs<K extends string>({ tabs, current, onChange, counts = {} }:
 export const Purpose = ({ children }: { children: ReactNode }) => <Text style={[type.body, { color: color.muted, marginBottom: space.md }]}>{children}</Text>;
 
 /** A "More" disclosure (details/summary): the summary opens it, the text arrives with the kit's fade. */
-export function More({ summary, children, testID }: { summary: string; children: ReactNode; testID?: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <View style={{ marginBottom: space.md }}>
-      <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} hitSlop={6} style={s.more}>
-        <Text style={[type.label, { color: color.red }]}>{summary}</Text>
-        <Text style={{ color: color.red, fontFamily: font.semi }} accessibilityElementsHidden>{open ? '−' : '+'}</Text>
-      </Pressable>
-      {open ? <Appear>{children}</Appear> : null}
-    </View>
-  );
+export function More({ summary, children, testID, icon = 'chart' }: { summary: string; children: ReactNode; testID?: string; icon?: IconName }) {
+  return <FoldCard title={summary} icon={icon} testID={testID}>{children}</FoldCard>;
 }
 
 /** A number that rolls up to its value (AnimatedNumber); with Reduce Motion it is simply there. */
@@ -124,13 +119,30 @@ export function RollNumber({ value, format, style }: { value: number; format: (n
 }
 
 /** A stat card (StatCard card): the label, the value (cents roll up), a line under it. */
-export function Stat({ label, value, sub, testID }: { label: string; value: number | string; sub?: string; testID?: string }) {
+export function Stat({ label, value, sub, testID, icon, lead }: { label: string; value: number | string; sub?: string; testID?: string; icon?: IconName; /** the one that matters most: the black card */ lead?: boolean }) {
+  const fg = lead ? { color: color.white, fontSize: 34, lineHeight: 40 } : { fontSize: 24, lineHeight: 30 };
   return (
-    <View style={s.stat} testID={testID}>
-      <Text style={type.label}>{label}</Text>
-      {typeof value === 'number' ? <RollNumber value={value} format={cash} style={[type.h2, { marginTop: space.xs }]} /> : <Text style={[type.h2, { marginTop: space.xs }]}>{value}</Text>}
-      {sub ? <Small>{sub}</Small> : null}
+    <View style={[RAISED, s.stat, lead && s.statLead]} testID={testID}>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <Text style={[type.label, { flex: 1, fontSize: 14, lineHeight: 19, color: lead ? '#B8B8BD' : color.muted }]}>{label}</Text>
+        {icon ? <IconTile icon={icon} size={32} tone={lead ? 'red' : 'light'} /> : null}
+      </Row>
+      {typeof value === 'number' ? <RollNumber value={value} format={cash} style={[type.h2, fg, { fontVariant: ['tabular-nums'] }]} /> : <Text style={[type.h2, fg]}>{value}</Text>}
+      {sub ? <Small style={lead ? { color: '#B8B8BD' } : undefined}>{sub}</Small> : null}
     </View>
+  );
+}
+
+/** One of the owner's cars in a row that scrolls: its photo, name and state (REQ-1323). */
+export function CarRailCard({ photo, name, sub, pill, onPress, testID }: { photo?: string | null; name: string; sub?: string | null; pill: { label: string; tone: string }; onPress: () => void; testID?: string }) {
+  return (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={name} onPress={onPress} style={({ pressed }) => [RAISED, { width: 232 }, pressed && { opacity: 0.85 }]}>
+      <CarPhoto uri={photo} alt={name} icon={44} style={{ width: '100%', aspectRatio: 16 / 10, borderTopLeftRadius: 16, borderTopRightRadius: 16 }} />
+      <View style={{ padding: 12, gap: 4 }}>
+        <Text style={[type.body, { color: color.ink, fontFamily: font.semi, lineHeight: 21 }]} numberOfLines={3}>{name}</Text>
+        <Row style={{ gap: 8, flexWrap: 'wrap' }}>{pill.label ? <Pill label={pill.label} tone={pill.tone === 'live' ? 'ink' : pill.tone === 'ready' ? 'ok' : pill.tone === 'accent' ? 'red' : pill.tone === 'service' ? 'warn' : 'grey'} /> : null}{sub ? <Small>{sub}</Small> : null}</Row>
+      </View>
+    </Pressable>
   );
 }
 
@@ -160,21 +172,14 @@ export function Bars({ bars, selected, title, testID }: { bars: Array<{ key: str
   );
 }
 
+const DOC_ICON: Record<string, IconName> = { ST: 'chart', INV: 'file', PAY: 'wallet', PO: 'wallet' };
 /** A document row (DocumentRow): its badge (ST, INV), title, the lines under it, the amount and its status. */
 export function DocRow({ badge, title, meta, amount, status, accent, action, onPress, testID }: {
   badge: string; title: string; meta: string[]; amount: string; status?: ReactNode; accent?: boolean; action?: ReactNode; onPress: () => void; testID?: string;
 }) {
   return (
-    <Pressable testID={testID} accessibilityRole="link" accessibilityLabel={`${title}, ${amount}`} onPress={onPress} style={({ pressed }) => [s.doc, accent && { borderColor: color.red }, pressed && { backgroundColor: color.field }]}>
-      <View style={[s.docBadge, accent && { backgroundColor: color.redSoft }]}><Text style={[type.label, accent && { color: color.red }]}>{badge}</Text></View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{title}</Text>
-        {meta.filter(Boolean).map((m, i) => <Small key={i}>{m}</Small>)}
-        {status ? <View style={{ marginTop: space.xs }}>{status}</View> : null}
-        {action}
-      </View>
-      <Text style={[type.body, { color: color.ink, fontFamily: font.semi, fontVariant: ['tabular-nums'] }]}>{amount}</Text>
-    </Pressable>
+    <ItemRow testID={testID} label={`${title}, ${amount}`} lead={<IconTile icon={DOC_ICON[badge] ?? 'file'} size={44} tone={accent ? 'red' : 'light'} />} title={title} sub={meta.filter(Boolean).join(' · ')}
+      right={amount} badge={status} foot={action || undefined} onPress={onPress} />
   );
 }
 
@@ -279,8 +284,8 @@ export function BankingTab({ d, onSaved }: { d: OwnerMoney; onSaved: () => void 
         <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>{BANKING.methodsTitle}</Text>
         {home.payment_methods.length ? <Dl rows={home.payment_methods.map((m) => [m.kind === 'card' ? BANKING.card : BANKING.pad, BANKING.methodLine(m.brand_or_bank, m.last4, m.is_default, m.status === 'pending')] as [string, string])} />
           : <Small>{BANKING.none}</Small>}
-        <Small style={{ marginTop: space.sm }}>{`${ad.terms.late_fee_rule}${BANKING.payByCard}`}</Small>
       </Appear>
+      <More summary="If a debit is late" icon="info">{<Small>{`${ad.terms.late_fee_rule}${BANKING.payByCard}`}</Small>}</More>
     </>
   );
 }
@@ -354,7 +359,7 @@ function DebitSetupForm({ kind, mandate, replace, holderName, onSaved }: { kind:
   if (!open) return (
     <>
       {msg ? <Appear><Notice tone={msg.kind === 'ok' ? 'ok' : 'bad'}>{msg.text}</Notice></Appear> : null}
-      <Button label={replace ? DEBIT_FORM.replace : DEBIT_FORM.setUp} variant={replace ? 'ghost' : 'primary'} onPress={() => { setOpen(true); setMsg(null); }} testID="debit-setup-open" />
+      <Button label={replace ? DEBIT_FORM.replace : DEBIT_FORM.setUp} variant={replace ? 'ghost' : 'outline'} onPress={() => { setOpen(true); setMsg(null); }} testID="debit-setup-open" />
     </>
   );
   return (
@@ -379,7 +384,10 @@ function DebitSetupForm({ kind, mandate, replace, holderName, onSaved }: { kind:
 
 const s = StyleSheet.create({
   more: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 40 },
-  stat: { flex: 1, minWidth: 150, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg },
+  stat: { flex: 1, minWidth: 150, padding: 14, gap: 4 },
+  statLead: { backgroundColor: color.black, padding: 18, flexBasis: '100%', borderRadius: 20 },
+  pick: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1.5, borderColor: color.line, marginBottom: 8 },
+  pickDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.quiet },
   bars: { flexDirection: 'row', alignItems: 'flex-end', height: 140, gap: space.xs, marginBottom: space.xs },
   barCol: { flex: 1, height: '100%', justifyContent: 'flex-end' },
   bar: { width: '100%', borderTopLeftRadius: radius.sm, borderTopRightRadius: radius.sm },

@@ -29,7 +29,7 @@ export default function Pay() {
   const { busy, error, act } = useAct();
   const [gift, setGift] = useState<GiftState | null>(null);
   const [cardMsg, setCardMsg] = useState<string | null>(null);
-  if (v.loading) return <Busy label="Opening sign and pay" />;
+  if (v.loading) return <Screen grouped><Busy label="Opening sign and pay" /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'This page could not be loaded.'} onRetry={v.reload} />;
   const c = v.data;
   const g = gift ?? c.gift;
@@ -64,7 +64,7 @@ export default function Pay() {
   };
 
   return (
-    <Screen testID="pay" onRefresh={again} refreshing={v.refreshing}>
+    <Screen grouped testID="pay" onRefresh={again} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${c.number}` }} />
       <RenterTop />
       <StepHead kicker={c.kicker} title={c.title} meta={c.head.meta} photo={c.head.photo} />

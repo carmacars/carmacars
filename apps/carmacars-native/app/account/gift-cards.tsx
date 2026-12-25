@@ -27,7 +27,7 @@ export default function GiftCards() {
     setCode(''); forgetLoaded('account:gift-cards'); r.reload();
   };
   return (
-    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-gift-cards">
+    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-gift-cards" grouped>
       <Stack.Screen options={{ title: 'Gift cards' }} />
       <Head purpose="Your balance is used before your card when you sign and pay. It never pays the deposit."
         action={<Button label="Give a gift card" variant="outline" onPress={() => open('/gift-cards')} style={{ minHeight: 40 }} />} />
@@ -41,11 +41,11 @@ export default function GiftCards() {
           {!busy && !code.trim() ? <Small>Type the code from your gift card email first.</Small> : null}
           {msg ? <View style={{ marginTop: space.sm }}><Say tone={msg.ok ? 'ok' : 'bad'} testID="gift-claim-message">{msg.text}</Say></View> : null}
         </Section>
-        <Section title="Your cards" delay={60}>
+        <Section title="Your cards" icon="gift" delay={60}>
           {r.data.cards.length === 0 ? <View testID="gift-empty"><Small>No gift cards yet. Add a code above, or ask for one as a gift.</Small></View>
             : r.data.cards.map((c) => <Mine key={c.id} c={c} />)}
         </Section>
-        <Section title="Gifts you sent" delay={120}>
+        <Section title="Gifts you sent" icon="mail" delay={120}>
           {r.data.sent.length === 0 ? (
             <Text style={type.small}>None yet. <Text style={{ color: color.red }} onPress={() => open('/gift-cards')} accessibilityRole="link">Give one</Text>.</Text>
           ) : r.data.sent.map((c) => (

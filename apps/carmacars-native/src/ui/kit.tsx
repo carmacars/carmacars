@@ -4,8 +4,10 @@ import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, S
 import * as Haptics from 'expo-haptics';
 import { btn, color, font, motion, radius, shadow, space, TITLE, TOUCH, type } from '@/theme';
 import { useLayout } from '@/ui/layout';
+import { IconTile, Nothing, RAISED } from '@/ui/look';
+import type { IconName } from '@/ui/icons';
 import { MARK_SVG, PAGE_ENTER } from '@/shared';
-import { BrandLoader, Shimmer, useCountBusy } from '@/ui/loader';
+import { Shimmer, useCountBusy } from '@/ui/loader';
 import { keep } from '@/logic/keep';
 import { reloadAllLoaded } from '@/app-state';
 import { PullActions } from '@/ui/screen/pull-actions';
@@ -301,8 +303,8 @@ export function Notice({ tone = 'info', children, title, testID }: { tone?: 'inf
   );
 }
 
-/** A filter chip as iOS draws one: 34 pt, grey fill, no outline; black when chosen (REQ-998 design pass). Every chip row of the app uses it. */
-export const CHIP: ViewStyle = { maxWidth: '100%', minHeight: 34, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 0, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', backgroundColor: '#E5E5EA' };
+/** A filter chip: 34 pt, white with a fine line inside its edge, black when chosen, on the white and the grey pages alike (REQ-998 design pass). Every chip row of the app uses it. */
+export const CHIP: ViewStyle = { maxWidth: '100%', minHeight: 34, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: '#DCDCE2', alignItems: 'center', justifyContent: 'center', backgroundColor: color.white };
 export function Chip({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={onPress} hitSlop={6}
@@ -340,36 +342,41 @@ export const Badge = ({ label, tone = 'dark', mid }: { label: string; tone?: 'da
     <Text style={{ fontSize: 12, fontFamily: font.semi, color: tone === 'muted' ? color.ink : color.white }}>{label}</Text>
   </View>
 );
-/** r49 (reel 10): loading is a skeleton in the shape of what is coming (lines, or car cards with their photo), gently
- *  pulsing; with Reduce Motion it holds still. The label is what VoiceOver and TalkBack say. */
-export function Busy({ label = 'Loading', rows = 3, shape = 'lines' }: { label?: string; rows?: number; shape?: 'lines' | 'cards' }) {
-  // REQ-1039: the site's page skeleton (components/loader/skeletons.tsx): the pulsing mark beside the title's shimmer,
-  // then shimmering cards or lines (loader.tsx, the same numbers as the site)
+/** r49 (reel 10): loading is a skeleton in the shape of what is coming: raised rows (a picture, two lines, a figure), car
+ *  cards with their photo, or a form; it shimmers, and holds still with Reduce Motion. The label is what VoiceOver says. */
+export function Busy({ label = 'Loading', rows = 3, shape = 'lines' }: { label?: string; rows?: number; shape?: 'lines' | 'cards' | 'form' }) {
   useCountBusy();
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityState={{ busy: true }} style={{ padding: space.lg, gap: space.lg }} testID="busy">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-        <BrandLoader size="sm" label={label} />
-        <View style={{ flex: 1, gap: space.sm }}><Shimmer w="46%" h={26} /><Shimmer w="58%" h={12} /></View>
-      </View>
-      {Array.from({ length: rows }, (_, i) => (
-        <View key={i} style={shape === 'cards' ? s.skCard : { gap: space.sm }}>
-          {shape === 'cards' ? <Shimmer h={180} r={0} /> : null}
-          <View style={shape === 'cards' ? { padding: space.lg, gap: space.sm } : { gap: space.sm }}>
-            <Shimmer w="58%" h={18} /><Shimmer w="88%" /><Shimmer w="70%" />
-          </View>
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityState={{ busy: true }} style={{ paddingVertical: space.sm, gap: 10 }} testID="busy">
+      {Array.from({ length: shape === 'lines' ? Math.max(rows, 4) : rows }, (_, i) => shape === 'cards' ? (
+        <View key={i} style={[RAISED, { overflow: 'hidden' }]}><Shimmer h={170} r={0} /><View style={{ padding: 14, gap: 10 }}><Shimmer w="56%" h={18} r={9} /><Shimmer w="82%" h={12} /></View></View>
+      ) : shape === 'form' ? (
+        <View key={i} style={[RAISED, { padding: 16, gap: 12 }]}><Shimmer w="42%" h={18} r={9} /><Shimmer h={46} r={12} /><Shimmer h={46} r={12} /></View>
+      ) : (
+        <View key={i} style={[RAISED, { padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+          <Shimmer w={56} h={44} r={12} /><View style={{ flex: 1, gap: 9 }}><Shimmer w={i % 2 ? '52%' : '64%'} h={15} r={8} /><Shimmer w={i % 2 ? '78%' : '70%'} h={11} /></View><Shimmer w={44} h={15} r={8} />
         </View>
       ))}
     </View>
   );
 }
-export function Empty({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
+/** The picture an empty list shows, by what it is a list of. */
+const EMPTY_ICON: Array<[RegExp, IconName]> = [[/passkey/i, 'key'], [/tracker|map|location/i, 'pin'], [/message|chat|conversation/i, 'chat'], [/trip|booking|rental|calendar|pickup|return|visit/i, 'calendar'], [/car|vehicle|listing/i, 'car'],
+  [/document|agreement|report|statement|file/i, 'file'], [/pay|invoice|money|refund|payout|deposit|charge/i, 'wallet'], [/request|offer|lead|email/i, 'mail'], [/photo|picture/i, 'camera'], [/alert|notif/i, 'bell'],
+  [/reward|gift|credit/i, 'gift'], [/owner|renter|people|person|staff|driver|visitor/i, 'users'], [/found|match|result/i, 'search'], [/claim|damage|toll|ticket/i, 'shield']];
+export function Empty({ title, body, action, icon }: { title: string; body?: string; action?: ReactNode; icon?: IconName }) {
   // r50: an empty state arrives once with the kit's fade and rise (Appear; still with Reduce Motion)
-  return <Appear style={{ alignItems: 'center', padding: space.xl, gap: space.sm }}><Text style={[type.h2, { textAlign: 'center' }]}>{title}</Text>{body ? <Text style={[type.body, { textAlign: 'center', color: color.muted }]}>{body}</Text> : null}{action}</Appear>;
+  return <Appear><Nothing icon={icon ?? EMPTY_ICON.find(([re]) => re.test(title))?.[1] ?? 'check'} title={title} body={body} action={action} /></Appear>;
 }
 /** A list that failed to load: the server's sentence and Try again (the offline banner says when there is no connection). */
 export function Failed({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return <View style={{ padding: space.lg }}><Notice tone="bad">{message}</Notice><Button label="Try again" variant="outline" onPress={onRetry} /></View>;
+  return (
+    <View accessibilityLiveRegion="assertive" style={{ alignItems: 'center', gap: 14, paddingVertical: 36, paddingHorizontal: space.lg }}>
+      <IconTile icon="alert" size={56} />
+      <Text accessibilityRole="alert" style={[type.body, { color: color.ink, textAlign: 'center', maxWidth: 320 }]}>{kept(message)}</Text>
+      <Button label="Try again" variant="dark" onPress={onRetry} style={{ paddingHorizontal: space.xl, marginBottom: 0 }} />
+    </View>
+  );
 }
 
 /** A step list's head: a thin red bar of how much is done and "2 of 6 done" (Dec 12: "2/6" beside "Step 3 of 6: X" under a
@@ -402,8 +409,8 @@ const s = StyleSheet.create({
   button: { maxWidth: '100%', paddingVertical: 8, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
   input: { ...FIELD_BOX, fontFamily: font.text, fontSize: 16, color: color.ink },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, ...shadow },
-  cardGrouped: { borderWidth: 0, borderRadius: 12, shadowOpacity: 0, elevation: 0 },
-  noticeGrouped: { borderLeftWidth: 0, borderWidth: 0, borderRadius: 12, backgroundColor: color.white },
+  cardGrouped: { borderWidth: 0, borderRadius: 16, shadowOpacity: 0, elevation: 0 },
+  noticeGrouped: { borderLeftWidth: 0, borderWidth: 0, borderRadius: 16, backgroundColor: color.white },
   notice: { borderRadius: 12, flexDirection: 'row', gap: 13.6, padding: space.md, marginBottom: space.md, borderLeftWidth: 4, borderLeftColor: color.black, backgroundColor: color.track },
   noticeWarn: { backgroundColor: color.white, borderWidth: 1.5, borderColor: color.black, borderLeftWidth: 4 },
   mark: { width: 22, height: 22, borderRadius: 11, backgroundColor: color.black, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
@@ -412,6 +419,4 @@ const s = StyleSheet.create({
   check: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', minHeight: TOUCH, paddingVertical: space.sm },
   box: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center' },
   badge: { alignSelf: 'flex-start', maxWidth: '100%', flexShrink: 1, paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill },
-  skCard: { borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, overflow: 'hidden' },
-
 });

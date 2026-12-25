@@ -11700,13 +11700,23 @@
   "test": "apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts"
  },
  {
-  "id": "REQ-1365",
+  "id": "REQ-1368",
   "title": "\"Rented now\" is one count, the same everywhere (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 24 2026 22:00 UTC (Abbas)",
   "done_when": "on the live site the widget, Overview and the live map show the same number, and it equals the bookings list filtered to On rent.",
-  "reason": "migrations/7587_req1365_rented_now_one_count.sql; web/src/features/glance/model.ts; web/src/app/admin/overview/page.tsx; web/src/features/live-map/LiveMap.tsx",
-  "test": "supabase/tests/99_r35k_rates_location.sql (REQ-1365); web/src/features/glance/model.test.ts (REQ-1365)"
+  "reason": "migrations/7631_req1368_rented_now_one_count.sql; web/src/features/glance/model.ts; web/src/app/admin/overview/page.tsx; web/src/features/live-map/LiveMap.tsx",
+  "test": "supabase/tests/99_r35k_rates_location.sql (REQ-1368); web/src/features/glance/model.test.ts (REQ-1368)"
+ },
+ {
+  "id": "REQ-1369",
+  "title": "The widgets are 3D, with the real cars, and each person picks what they show (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 22:00 and 22:01 UTC (Abbas)",
+  "done_when": "every size and kind of person is seen by eye on the iPhone Simulator (light, dark, tinted, StandBy, Lock Screen) and the Android emulator with right figures, both ways to choose work, and the build that has them is out.",
+  "reason": "web/src/features/glance/model.ts (facesOf); web/src/server/mobile/glance.ts; migrations/7632_req1369_widget_cars.sql; apps/carmacars-native/src/widgets/glance.ios.tsx; apps/carmacars-native/src/widgets/glance.android.tsx; apps/carmacars-native/src/widgets/pictures.ts;...",
+  "test": "web/src/features/mobile-api/contract.test.ts (REQ-1369); supabase/tests/99_r48_plates_present.sql (7632); apps/carmacars-native/src/logic/app.test.ts (REQ-1369)"
  }
 ]

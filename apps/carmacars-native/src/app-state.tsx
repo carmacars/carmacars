@@ -1,3 +1,4 @@
+import { draftsAs, wipeDrafts } from '@/ui/drafts';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState as PhoneState } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
@@ -105,7 +106,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const [s, flag, can, cfgRaw, meRaw] = await Promise.all([sessionStore.get(), getFlag(LOCK_FLAG), canLock(), getFlag(SNAP_CONFIG), getFlag(SNAP_ME)]);
       if (!live) return;
       who = s?.user.id ?? null;
-      keepFor(who);
+      keepFor(who); void draftsAs(who);
       setSession(s); setLockAvailable(can);
       setLock((l) => onForeground({ ...l, enabled: flag === '1' && can, signedIn: !!s }, Date.now(), true));
       const now = Date.now();
@@ -202,8 +203,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value: Value = {
     preview, startPreview, endPreview,
     api, ready, config, session: preview?.kind === 'public' ? null : session, me: preview?.kind === 'public' ? null : me, online, locked: lock.locked, lockEnabled: lock.enabled, lockAvailable, portal, open, reloadMe,
-    async signedIn(s) { await api.adopt(s); return reloadMe(); },
-    async signOut() { if (previewRef.current) return endPreview(); await stopLocation().catch(() => undefined); await forgetPushOnSignOut(api).catch(() => undefined); await api.signOut(); setMe(null); },
+    async signedIn(s) { await draftsAs(s.user.id); await api.adopt(s); return reloadMe(); },
+    async signOut() { if (previewRef.current) return endPreview(); await stopLocation().catch(() => undefined); await forgetPushOnSignOut(api).catch(() => undefined); await api.signOut(); setMe(null); forgetLoaded(); wipeDrafts(); if (router.canDismiss()) router.dismissAll(); goHome(null); },
     async setLockEnabled(on) {
       // turning it on or off asks for the face, the finger or the passcode first
       if (!(await unlockWithDevice(on ? 'Turn on app lock' : 'Turn off app lock'))) return false;

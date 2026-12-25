@@ -1270,7 +1270,8 @@
     "owners": [
      "Booking your own car: sign the agreement and it is confirmed. No card is asked for.",
      "The phone widget now shows what you earned this month, how many cars are out and what is booked next.",
-     "The app opens straight in. Changing your payout details asks for Face ID."
+     "The app opens straight in. Changing your payout details asks for Face ID.",
+     "The CarmaCars app's next update brings new widgets with your own cars: which are out, when they come back, days booked or earnings. Hold the widget and tap Edit Widget, or open Settings > Widget in the app, to choose."
     ],
     "staff": [
      "Customer service: an owner's own booking is confirmed when they sign. You get a To do only when it could not be.",
@@ -1289,6 +1290,7 @@
      "The app opens straight in. Turn on App lock under Account if you want Face ID each time.",
      "With no signal, a job you opened before still opens, and its photos send by themselves later.",
      "Booking files (photos and PDFs) can now be opened and added in the app.",
+     "The CarmaCars app's next update brings new widgets with your next job and its car. Hold the widget and tap Edit Widget, or open Settings > Widget in the app, to choose.",
      "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear."
     ],
     "admins": [
@@ -1301,14 +1303,16 @@
      "Emails from government offices and marketing desks no longer show up as leads",
      "To dos about payouts close by themselves once the payout is sent, cancelled or replaced",
      "\"On rent\" in the widget, on the Overview (Fleet figures) and on the live map is now one count of every booking on rent, with insurance replacements and late cars.",
-     "Rentals past pickup with no check-in recorded show as their own number, so you can see what still needs a check-in."
+     "Rentals past pickup with no check-in recorded show as their own number, so you can see what still needs a check-in.",
+     "The CarmaCars app's next update brings new widgets: cars out, today, late cars, new requests or To do, with the car that is due next. Hold the widget and tap Edit Widget, or open Settings > Widget in the app, to choose."
     ],
     "renters": [
      "The phone widget now shows your car, when it is due and a countdown.",
      "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
      "Your deposit hold goes on your saved card in one tap. No need to type it again.",
      "Scan the back of your licence to fill in your details, get directions to the pickup, and save where you parked.",
-     "Your trip opens even with no signal."
+     "Your trip opens even with no signal.",
+     "The CarmaCars app's next update brings a new widget with your car and the time to your check-in or return. Hold the widget and tap Edit Widget, or open Settings > Widget in the app, to choose."
     ]
    }
   }

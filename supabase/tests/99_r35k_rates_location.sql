@@ -167,7 +167,7 @@ update bookings set confirmed_at = now(), sales_staff_id = test.id('r35m_sales')
 select test.eq('a booking confirmed now is celebrated with the car and the Sales credit',
   (select c ->> 'sales' from jsonb_array_elements(app.live_map_pre0470(test.id('r35m_admin'), '{"part": "kpi"}') -> 'celebrations') c where c ->> 'booking_number' = 'CC-R35M1'), 'R35m');
 
--- ================================================================ 7. rented now is one count of bookings (REQ-1365)
+-- ================================================================ 7. rented now is one count of bookings (REQ-1368)
 -- each step against the counts before it, so the bookings other files left do not matter
 create temp table r35m_rent as select app.rented_now('2026-10-10 10:00 America/Toronto') r;
 create or replace function test.r35m_rent() returns text language sql as $$

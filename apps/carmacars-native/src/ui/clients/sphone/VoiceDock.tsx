@@ -2,13 +2,15 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Modal } from '@/ui/modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useInTabs } from '@/ui/layout';
+import { useInTabs, useWindow } from '@/ui/layout';
 import * as Haptics from 'expo-haptics';
 import { usePortalAct } from '@/api/portal';
 import { color, font, radius, shadow, space, TOUCH, type } from '@/theme';
 import { Button, Notice, useReducedMotion } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { e164, prettyNumber } from '../../../../../../web/src/features/phone/quo-links.ts';
+import { Icon } from '@/ui/icons';
+import { Avatar, IconTile, Nothing } from '@/ui/look';
 import { Ic, MINIMIZE, useAnnounce, useOnTop } from './parts';
 import { answer, audioDevices, chooseSpeaker, decline, dismiss, hangUp, openDialer, placeCall, sendDigit, setMinimized, setVoiceAct, startVoice, subscribeVoice,
   toggleHold, toggleMute, voiceContacts, voicemailScript, voiceState, type AudioDevices, type VoiceContact } from './voice';
@@ -23,7 +25,6 @@ import { answer, audioDevices, chooseSpeaker, decline, dismiss, hangUp, openDial
 
 const KEYS: Array<[string, string]> = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ'], ['*', ''], ['0', '+'], ['#', '']];
 const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-export const initial = (who: string) => (who.replace(/[^A-Za-z]/g, '').charAt(0) || '#').toUpperCase();
 export const PHONE = 'M8.2 3.5 5.6 4.2c-1 .3-1.6 1.2-1.5 2.2.8 7.3 6.6 13.1 13.9 13.9 1 .1 2-.5 2.2-1.5l.7-2.6-4-1.8-1.8 1.9a11 11 0 0 1-5.5-5.5l1.9-1.8z';
 const MIC = 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3';
 const MIC_OFF = 'M4 4l16 16M9 9v3a3 3 0 0 0 5 2.2M15 11V6a3 3 0 0 0-5.8-1M5.5 11.5a6.5 6.5 0 0 0 10.4 5.2M18.5 11.5a6.4 6.4 0 0 1-.6 2.7M12 18v3';
@@ -56,6 +57,8 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, [st.phase]);
+  // a folded iPhone Duo and a small iPhone: smaller keys, so the call button is never cut by the home bar
+  const low = useWindow().height < 720;
   const who = st.who ?? 'A caller';
   const status = st.phase === 'ringing_in' ? 'Incoming call' : st.phase === 'starting' ? 'Starting the call...' : st.phase === 'calling' ? 'Calling from the CarmaCars number...'
     : st.phase === 'in_call' ? (st.held ? 'On hold' : clock(now - (st.since ?? now))) : '';
@@ -71,7 +74,7 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
           style={({ pressed }) => [s.launchRow, pressed && { opacity: 0.85 }]}>
           <View style={s.launchDot}><Ic d={PHONE} c={color.white} size={18} /></View>
           <Text style={s.launchText}>Call a number</Text>
-          <Text style={s.launchGo} importantForAccessibility="no">Keypad</Text>
+          <Ic d={PAD} size={24} w={3.4} c="#6E6E73" />
         </Pressable>
       </View>
     );
@@ -83,10 +86,12 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
   const number = st.number && st.number !== who ? (st.number.includes('•') ? st.number : prettyNumber(st.number)) : null;
   const dial = () => { const n = e164(typed); if (n) void placeCall({ number: n }); };
   const press = (k: string) => { tap(); if (st.phase === 'dialing') setTyped((t) => (t + k).slice(0, 20)); else sendDigit(k); };
+  const dark = st.phase !== 'dialing' && st.phase !== 'problem'; // on a call the phone is black, as the phone's own is
+  const small = low ? { width: 66, height: 66 } : null;
   const keypad = (testId: string) => (
-    <View style={s.pad} testID={testId}>{KEYS.map(([k, sub]) => (
-      <Pressable key={k} accessibilityRole="button" accessibilityLabel={k === '*' ? 'Star' : k === '#' ? 'Pound' : k} onPress={() => press(k)} style={({ pressed }) => [s.key, pressed && { backgroundColor: color.line }]}>
-        <Text style={s.keyN}>{k}</Text><Text style={s.keyS} importantForAccessibility="no">{sub}</Text>
+    <View style={[s.pad, low && { columnGap: 41, rowGap: 9 }]} testID={testId}>{KEYS.map(([k, sub]) => (
+      <Pressable key={k} accessibilityRole="button" accessibilityLabel={k === '*' ? 'Star' : k === '#' ? 'Pound' : k} onPress={() => press(k)} style={({ pressed }) => [s.key, small, dark && s.glass, pressed && { backgroundColor: dark ? 'rgba(255,255,255,0.32)' : '#D1D1D6' }]}>
+        <Text maxFontSizeMultiplier={1.15} style={[s.keyN, dark && { color: color.white }]}>{k}</Text>{sub ? <Text maxFontSizeMultiplier={1.15} style={[s.keyS, dark && { color: '#D1D1D6' }]} importantForAccessibility="no">{sub}</Text> : null}
       </Pressable>))}</View>
   );
 
@@ -113,39 +118,44 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
   const body = (
     <>
       {st.phase === 'dialing' ? <>
-        <View style={s.head}><Pressable accessibilityRole="button" accessibilityLabel="Close the keypad" onPress={dismiss} style={s.x}><Text style={s.xT}>{'×'}</Text></Pressable></View>
-        <View style={s.tabs} accessibilityRole="tablist" accessibilityLabel="Call by">
-          {(['keypad', 'contacts'] as const).map((t) => (
-            <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => setTab(t)} style={[s.tab, tab === t && s.tabOn]} testID={`voice-tab-${t}`}>
-              <Text style={[s.tabT, tab === t && { color: color.ink }]}>{t === 'keypad' ? 'Keypad' : 'Contacts'}</Text></Pressable>))}
+        <View style={s.head}>
+          <View style={s.tabs} accessibilityRole="tablist" accessibilityLabel="Call by">
+            {(['keypad', 'contacts'] as const).map((t) => (
+              <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => setTab(t)} hitSlop={{ top: 4, bottom: 4 }} style={[s.tab, tab === t && s.tabOn]} testID={`voice-tab-${t}`}>
+                <Text style={[s.tabT, tab === t && { color: color.ink }]}>{t === 'keypad' ? 'Keypad' : 'Contacts'}</Text></Pressable>))}
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close the keypad" onPress={dismiss} style={s.x}><View style={s.xIn}><Icon name="close" size={18} stroke={2.2} /></View></Pressable>
         </View>
-        {tab === 'contacts' ? <Contacts /> : <View style={{ gap: space.md }}>
-          <TextInput accessibilityLabel="Number to call" accessibilityHint={typed && !e164(typed) ? 'A Canadian or US number, or + and the country code.' : 'They see the CarmaCars number.'}
-            style={s.num} keyboardType="phone-pad" autoComplete="off" value={typed} placeholder="Enter a number" placeholderTextColor={color.muted} returnKeyType="go" onSubmitEditing={dial}
-            onChangeText={(v) => setTyped(v.replace(/[^0-9+*#()\s.-]/g, '').slice(0, 20))} testID="voice-number" />
-          <Text style={[type.small, { textAlign: 'center' }]}>{typed && !e164(typed) ? 'A Canadian or US number, or + and the country code.' : 'They see the CarmaCars number.'}</Text>
+        {tab === 'contacts' ? <View style={{ flex: 1 }}><Contacts /></View> : <View style={{ flex: 1, justifyContent: 'flex-end', gap: low ? 14 : 28 }}>
+          <View style={{ flexGrow: 1, justifyContent: 'center', gap: 6, minHeight: 90 }}>
+            <TextInput accessibilityLabel="Number to call" accessibilityHint={typed && !e164(typed) ? 'A Canadian or US number, or + and the country code.' : 'They see the CarmaCars number.'}
+              style={[s.num, !typed && { fontSize: 24 }]} keyboardType="phone-pad" autoComplete="off" value={typed} placeholder="Enter a number" placeholderTextColor="#8E8E93" returnKeyType="go" onSubmitEditing={dial}
+              onChangeText={(v) => setTyped(v.replace(/[^0-9+*#()\s.-]/g, '').slice(0, 20))} testID="voice-number" />
+            <Text style={[type.small, { textAlign: 'center' }]}>{typed && !e164(typed) ? 'A Canadian or US number, or + and the country code.' : 'They see the CarmaCars number.'}</Text>
+          </View>
           {keypad('voice-keypad')}
-          <View style={s.row}>
-            <View style={s.spacer} />
+          <View style={[s.row, { alignSelf: 'center', width: PADW }]}>
+            <View style={s.side} />
             <Pressable accessibilityRole="button" accessibilityLabel="Call" accessibilityState={{ disabled: !e164(typed) }} disabled={!e164(typed)} onPress={dial} testID="voice-call"
-              style={[s.round, { backgroundColor: color.ok, opacity: e164(typed) ? 1 : 0.45 }]}><Ic d={PHONE} c={color.white} /></Pressable>
-            {typed ? <Pressable accessibilityRole="button" accessibilityLabel="Delete the last digit" onPress={() => setTyped((t) => t.slice(0, -1))} style={[s.round, { backgroundColor: 'transparent' }]}>
-              <Ic d={BACK} /></Pressable> : <View style={s.spacer} />}
+              style={[s.round, small, { backgroundColor: e164(typed) ? '#34C759' : '#B7E4C3' }]}><Ic d={PHONE} c={color.white} size={30} /></Pressable>
+            {typed ? <Pressable accessibilityRole="button" accessibilityLabel="Delete the last digit" onPress={() => setTyped((t) => t.slice(0, -1))} style={s.side}>
+              <Ic d={BACK} size={28} /></Pressable> : <View style={s.side} />}
           </View>
         </View>}
       </> : null}
       {st.phase !== 'dialing' && !problem ? <>
-        {canMin ? <View style={s.head}><Pressable accessibilityRole="button" accessibilityLabel="Minimize the call" accessibilityHint="Keep using the portal" onPress={() => setMinimized(true)} style={s.x} testID="voice-minimize">
-          <Ic d={MINIMIZE} box={16} size={16} w={2} c={color.muted} /></Pressable></View> : null}
+        <View style={[s.head, { justifyContent: 'flex-end' }]}>{canMin ? <Pressable accessibilityRole="button" accessibilityLabel="Minimize the call" accessibilityHint="Keep using the portal" onPress={() => setMinimized(true)} style={s.x} testID="voice-minimize">
+          <View style={[s.xIn, s.glass]}><Icon name="down" size={20} tint={color.white} stroke={2.2} /></View></Pressable> : null}</View>
         <View style={s.who}>
-          <View style={[s.avatar, s.avatarBig]} importantForAccessibility="no-hide-descendants"><Text style={[s.avatarT, { fontSize: 32 }]}>{initial(who)}</Text></View>
+          <Avatar name={/[A-Za-z]/.test(who) ? who : '#'} size={pad ? 64 : 104} />
           <Text style={s.name} testID="voice-who">{who}</Text>
-          {number ? <Text style={[type.body, { color: color.muted, textAlign: 'center' }]}>{number}</Text> : null}
-          <Text style={[type.body, { color: color.muted, textAlign: 'center' }]} accessibilityLiveRegion="polite" testID="voice-status">{status}</Text>
+          {number ? <Text style={s.quiet}>{number}</Text> : null}
+          <Text style={[s.quiet, { fontVariant: ['tabular-nums'] }]} accessibilityLiveRegion="polite" testID="voice-status">{status}</Text>
         </View>
         {/* 5521 (REQ-547): on a call you placed, what to say if it goes to voicemail (with your extension) */}
-        {st.out && !pad && (st.phase === 'calling' || st.phase === 'in_call') && voicemailScript() ? <Text style={[type.small, { color: color.ink, textAlign: 'center' }]} testID="voice-vm-script">
-          <Text style={{ fontFamily: font.semi }}>Voicemail?</Text> Say: {'“'}{voicemailScript()}{'”'}</Text> : null}
+        {st.out && !pad && (st.phase === 'calling' || st.phase === 'in_call') && voicemailScript() ? <View style={[s.glass, { borderRadius: 16, padding: 14 }]}><Text style={{ fontFamily: font.text, fontSize: 15, lineHeight: 21, color: color.white }} testID="voice-vm-script">
+          <Text style={{ fontFamily: font.semi }}>Voicemail?</Text> Say: {'“'}{voicemailScript()}{'”'}</Text></View> : null}
+        <View style={{ flex: 1 }} />
         {st.phase === 'in_call' ? (pad ? keypad('voice-dtmf') : <View style={s.ctrls}>
           <Ctl label={st.muted && !st.held ? 'Unmute' : 'Mute'} on={!!st.muted && !st.held} d={st.muted && !st.held ? MIC_OFF : MIC} onPress={toggleMute} disabled={!!st.held} why="Press Resume first" testId="voice-mute" />
           <Ctl label="Keypad" d={PAD} onPress={() => setPad(true)} testId="voice-pad" />
@@ -158,7 +168,7 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
             <Round kind="end" label="Decline" onPress={decline} testId="voice-decline" />
             <Round kind="go" label="Answer" onPress={answer} testId="voice-answer" />
           </> : <>
-            {pad ? <Pressable accessibilityRole="button" onPress={() => setPad(false)} style={s.link}><Text style={[type.body, { color: color.ink, textDecorationLine: 'underline' }]}>Hide keypad</Text></Pressable> : <View style={s.spacer} />}
+            {pad ? <Pressable accessibilityRole="button" onPress={() => setPad(false)} style={s.link}><Text style={{ fontFamily: font.semi, fontSize: 15, color: color.white, textAlign: 'center' }}>Hide keypad</Text></Pressable> : <View style={s.spacer} />}
             <Round kind="end" label={st.phase === 'starting' ? 'Cancel' : 'End call'} onPress={hangUp} testId="voice-hangup" />
             <View style={s.spacer} />
           </>}
@@ -173,10 +183,10 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
   // on a phone the call screen covers the page; a problem is a sheet at the bottom
   return (
     <Modal visible transparent={problem} animationType={reduce ? 'none' : 'slide'} onRequestClose={problem || st.phase === 'dialing' ? dismiss : canMin ? () => setMinimized(true) : () => undefined} statusBarTranslucent>
-      <View style={problem ? s.problemBack : { flex: 1, backgroundColor: color.white }}>
+      <View style={problem ? s.problemBack : { flex: 1, backgroundColor: dark ? '#121214' : color.white }}>
         <View accessibilityViewIsModal accessibilityLabel="Phone" testID="voice-dock"
-          style={problem ? [s.problem, { paddingBottom: insets.bottom + space.xl }] : { flex: 1, paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.xl, paddingHorizontal: space.xl }}>
-          {problem ? body : <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', gap: space.lg }} keyboardShouldPersistTaps="handled">{body}</ScrollView>}
+          style={problem ? [s.problem, { paddingBottom: insets.bottom + space.xl }] : { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center', paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.lg, paddingHorizontal: space.lg }}>
+          {problem ? body : <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 20 }} keyboardShouldPersistTaps="handled">{body}</ScrollView>}
         </View>
       </View>
     </Modal>
@@ -194,22 +204,23 @@ function Contacts() {
   }, [q]);
   const short = q.trim().length === 1;
   return (
-    <View style={{ gap: space.sm }} testID="voice-contacts">
-      <TextInput accessibilityLabel="Find a person" style={s.find} autoComplete="off" autoCorrect={false} value={q} placeholder="Name or number" placeholderTextColor={color.muted}
-        onChangeText={(v) => setQ(v.slice(0, 60))} returnKeyType="search" testID="voice-find" />
-      <Text style={[type.small, { textAlign: 'center' }]}>{q.trim() ? (short ? 'Type one more letter or digit.' : 'People found') : 'Called last'}</Text>
+    <View style={{ gap: 12 }} testID="voice-contacts">
+      <View style={s.findBox}><Icon name="search" size={19} tint="#8E8E93" /><TextInput accessibilityLabel="Find a person" style={s.find} autoComplete="off" autoCorrect={false} value={q} placeholder="Name or number" placeholderTextColor="#8E8E93"
+        onChangeText={(v) => setQ(v.slice(0, 60))} returnKeyType="search" testID="voice-find" /></View>
       {list === undefined ? <Text style={type.small} accessibilityLiveRegion="polite">Loading...</Text>
         : list === null ? <Notice tone="warn">Contacts did not load. Try again in a moment, or use the keypad.</Notice>
-        : list.length === 0 ? <Text style={type.small} accessibilityLiveRegion="polite">{q.trim() ? 'Nobody found.' : 'Nobody called yet.'}</Text>
-        : <View style={{ gap: 2 }}>{list.map((c) => (
+        : list.length === 0 ? <View accessibilityLiveRegion="polite"><Nothing icon={q.trim() ? 'search' : 'phone'} title={short ? 'Type one more letter or digit.' : q.trim() ? 'Nobody found.' : 'Nobody called yet.'} /></View>
+        : <View><Text accessibilityRole="header" style={s.listHead}>{q.trim() ? (short ? 'Type one more letter or digit.' : 'People found') : 'Called last'}</Text>{list.map((c, i) => (
             <Pressable key={`${c.number}|${c.lead ?? ''}|${c.renter ?? ''}`} accessibilityRole="button" accessibilityLabel={`Call ${c.name}`} testID="voice-contact"
-              onPress={() => void placeCall({ number: c.number, name: c.name, lead: c.lead, renter: c.renter })} style={({ pressed }) => [s.contact, pressed && { backgroundColor: color.track }]}>
-              <View style={s.avatar}><Text style={s.avatarT}>{initial(c.name)}</Text></View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]} numberOfLines={1}>{c.name}</Text>
-                {c.shown !== c.name ? <Text style={type.small}>{c.shown}</Text> : null}
+              onPress={() => void placeCall({ number: c.number, name: c.name, lead: c.lead, renter: c.renter })} style={({ pressed }) => [s.contact, pressed && { backgroundColor: color.field }]}>
+              {/[A-Za-z]/.test(c.name) ? <Avatar name={c.name} size={44} /> : <IconTile icon="phone" size={44} />}
+              <View style={[s.contactIn, i > 0 && s.contactLine]}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink }} numberOfLines={1}>{c.name}</Text>
+                  {c.shown !== c.name ? <Text style={type.small} numberOfLines={1}>{c.shown}</Text> : null}
+                </View>
+                <View style={s.go}><Ic d={PHONE} c={color.okStrong} size={20} /></View>
               </View>
-              <View style={s.go}><Ic d={PHONE} c={color.white} size={18} /></View>
             </Pressable>))}</View>}
     </View>
   );
@@ -219,8 +230,8 @@ function Ctl({ label, d, onPress, on, disabled, why, testId }: { label: string; 
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!on, disabled: !!disabled }} accessibilityHint={disabled ? why : undefined}
       disabled={disabled} onPress={() => { tap(); onPress(); }} style={[s.ctl, disabled && { opacity: 0.45 }]} testID={testId}>
-      <View style={[s.ctlB, on && { backgroundColor: color.black }]}><Ic d={d} c={on ? color.white : color.ink} /></View>
-      <Text style={s.ctlT} numberOfLines={1}>{label}</Text>
+      <View style={[s.ctlB, on && { backgroundColor: color.white }]}><Ic d={d} c={on ? color.ink : color.white} size={28} w={d === PAD ? 3.4 : 1.8} /></View>
+      <Text style={s.ctlT} numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
     </Pressable>
   );
 }
@@ -229,8 +240,8 @@ function Round({ kind, label, onPress, testId }: { kind: 'go' | 'end'; label: st
   return (
     <View style={{ alignItems: 'center', gap: space.xs, flex: 1 }}>
       <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tap(); onPress(); }} testID={testId}
-        style={({ pressed }) => [s.round, { backgroundColor: kind === 'go' ? color.ok : pressed ? color.redPressed : color.red }]}>
-        <View style={kind === 'end' ? { transform: [{ rotate: '135deg' }] } : undefined}><Ic d={PHONE} c={color.white} /></View>
+        style={({ pressed }) => [s.round, { backgroundColor: kind === 'go' ? '#34C759' : pressed ? color.redPressed : color.red }]}>
+        <View style={kind === 'end' ? { transform: [{ rotate: '135deg' }] } : undefined}><Ic d={PHONE} c={color.white} size={30} /></View>
       </Pressable>
       <Text style={s.ctlT} importantForAccessibility="no">{label}</Text>
     </View>
@@ -242,7 +253,7 @@ function AudioPick({ a, onChange }: { a: AudioDevices; onChange: () => void }) {
   const [err, setErr] = useState<string | null>(null);
   const pick = async (id: string) => { setErr((await chooseSpeaker(a, id)) ? null : 'That device could not be used. Choose another.'); onChange(); };
   return (
-    <View style={{ gap: space.sm }} testID="voice-audio-pick">
+    <View style={{ gap: space.sm, backgroundColor: color.white, borderRadius: 18, padding: 14 }} testID="voice-audio-pick">
       {a.outputs.length > 0 ? <>
         <Text style={type.label}>Speaker</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} accessibilityRole="radiogroup" testID="voice-speaker">{a.outputs.map((o) => (
@@ -255,12 +266,20 @@ function AudioPick({ a, onChange }: { a: AudioDevices; onChange: () => void }) {
   );
 }
 
+const PADW = 3 * 76 + 2 * 26;
 const s = StyleSheet.create({
-  launchBar: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 60, backgroundColor: color.black, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.body },
+  glass: { backgroundColor: 'rgba(255,255,255,0.14)' },
+  side: { width: 76, height: 76, alignItems: 'center', justifyContent: 'center' },
+  quiet: { fontFamily: font.text, fontSize: 17, lineHeight: 24, color: '#AEAEB2', textAlign: 'center' },
+  xIn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#EFEFF3', alignItems: 'center', justifyContent: 'center' },
+  findBox: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#EFEFF3' },
+  listHead: { fontFamily: font.semi, fontSize: 13, lineHeight: 18, color: '#6E6E73', marginTop: 4, marginBottom: 2 },
+  contactIn: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66 },
+  contactLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E3E3E8' },
+  launchBar: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 60, backgroundColor: color.white, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#D1D1D6' },
   launchRow: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg },
-  launchDot: { width: 30, height: 30, borderRadius: 15, backgroundColor: color.ok, alignItems: 'center', justifyContent: 'center' },
-  launchText: { flex: 1, color: color.white, fontFamily: font.semi, fontSize: 15 },
-  launchGo: { color: color.quiet, fontFamily: font.text, fontSize: 13 },
+  launchDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#34C759', alignItems: 'center', justifyContent: 'center' },
+  launchText: { flex: 1, color: color.ink, fontFamily: font.semi, fontSize: 16 },
   bar: { position: 'absolute', left: space.sm, right: space.sm, zIndex: 61, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs, paddingHorizontal: space.md,
     borderRadius: radius.pill, backgroundColor: color.black, ...shadow, elevation: 8 },
   barOpen: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TOUCH },
@@ -268,34 +287,30 @@ const s = StyleSheet.create({
   barWho: { flexShrink: 1, fontFamily: font.display, color: color.white, fontSize: type.body.fontSize },
   barSt: { color: color.quiet, fontFamily: font.text, fontSize: type.small.fontSize, fontVariant: ['tabular-nums'] },
   barB: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, backgroundColor: color.body, alignItems: 'center', justifyContent: 'center' },
-  head: { flexDirection: 'row', justifyContent: 'flex-end' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
   x: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
-  xT: { fontSize: 28, lineHeight: 30, color: color.muted, fontFamily: font.text },
-  tabs: { flexDirection: 'row', gap: space.xs, padding: space.xs, borderRadius: radius.pill, backgroundColor: color.track },
-  tab: { flex: 1, minHeight: TOUCH, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  tabs: { flex: 1, flexDirection: 'row', padding: 3, borderRadius: 12, backgroundColor: '#EFEFF3' },
+  tab: { flex: 1, minHeight: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   tabOn: { backgroundColor: color.white, ...shadow },
-  tabT: { fontFamily: font.semi, color: color.muted, fontSize: type.body.fontSize },
-  num: { borderBottomWidth: 1, borderColor: color.line, textAlign: 'center', fontSize: 28, fontFamily: font.text, color: color.ink, paddingVertical: space.sm, fontVariant: ['tabular-nums'] },
-  find: { borderWidth: 1, borderColor: color.line, borderRadius: radius.sm, minHeight: TOUCH, paddingHorizontal: space.md, fontSize: 16, fontFamily: font.text, color: color.ink, backgroundColor: color.field },
-  pad: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.xl, rowGap: space.md, alignSelf: 'center', maxWidth: 3 * 72 + 2 * 24 + 4 },
-  key: { width: 72, height: 72, borderRadius: 36, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' },
-  keyN: { fontFamily: font.medium, fontSize: 28, lineHeight: 32, color: color.ink },
-  keyS: { fontFamily: font.semi, fontSize: 10, letterSpacing: 1.2, color: color.muted, minHeight: 12 },
+  tabT: { fontFamily: font.semi, color: '#6E6E73', fontSize: 15 },
+  num: { textAlign: 'center', fontSize: 34, lineHeight: 42, fontFamily: font.displaySemi, color: color.ink, paddingVertical: 0, fontVariant: ['tabular-nums'], ...(Platform.OS === 'web' ? { outlineStyle: 'none' } as object : null) },
+  find: { flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: font.text, color: color.ink, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } as object : null) },
+  pad: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 26, rowGap: 14, alignSelf: 'center', width: PADW + 2 },
+  key: { width: 76, height: 76, borderRadius: 38, backgroundColor: '#EFEFF3', alignItems: 'center', justifyContent: 'center' },
+  keyN: { fontFamily: font.medium, fontSize: 32, lineHeight: 36, color: color.ink },
+  keyS: { fontFamily: font.semi, fontSize: 10, lineHeight: 12, letterSpacing: 1.4, color: '#6E6E73' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
   spacer: { flex: 1 },
-  round: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
-  who: { alignItems: 'center', gap: space.xs, paddingTop: space.xxl },
-  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' },
-  avatarBig: { width: 88, height: 88, borderRadius: 44, marginBottom: space.xs },
-  avatarT: { fontFamily: font.display, fontSize: 16, color: color.ink },
-  name: { fontFamily: font.display, fontSize: 26, lineHeight: 32, color: color.ink, textAlign: 'center' },
+  round: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center' },
+  who: { alignItems: 'center', gap: 6 },
+  name: { fontFamily: font.display, fontSize: 30, lineHeight: 36, color: color.white, textAlign: 'center', marginTop: 10 },
   ctrls: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
   ctl: { flex: 1, alignItems: 'center', gap: space.xs, minHeight: TOUCH },
-  ctlB: { width: 56, height: 56, borderRadius: 28, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' },
-  ctlT: { fontFamily: font.medium, fontSize: type.small.fontSize, color: color.ink },
+  ctlB: { width: 68, height: 68, borderRadius: 34, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  ctlT: { fontFamily: font.medium, fontSize: type.small.fontSize, color: color.white },
   link: { flex: 1, minHeight: TOUCH, justifyContent: 'center', alignItems: 'center' },
-  contact: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingHorizontal: space.sm, borderRadius: radius.md },
-  go: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.ok, alignItems: 'center', justifyContent: 'center' },
+  contact: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66 },
+  go: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.okSoft, alignItems: 'center', justifyContent: 'center' },
   chip: { minHeight: TOUCH, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, justifyContent: 'center', maxWidth: '100%' },
   acts: { flexDirection: 'row', gap: space.sm, justifyContent: 'flex-end', flexWrap: 'wrap' },
   problemBack: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },

@@ -1,4 +1,5 @@
 'use client';
+import type { CarPic } from '@/features/phone/Phone';
 import './bookings-now.css';
 import Link from '@/components/Link';
 import { useCallback, useEffect, useState } from 'react';
@@ -17,7 +18,7 @@ import {
 // seconds. Every time is Toronto time. Field staff get the cars without the money (the database leaves it out).
 const REFRESH_MS = 30_000;
 
-export function BookingsNow({ initial: first, at, src, base }: { initial: Board | null; at: number; src: string; base: string | null }) {
+export function BookingsNow({ initial: first, at, src, base }: { initial: Board | null; at: number; src: string; base: string | null; /** the cars' pictures, drawn by the app (REQ-1323) */ pics?: Record<string, CarPic> }) {
   const [b, setB] = useState<Board | null>(first);
   const [now, setNow] = useState(at);
   const [err, setErr] = useState('');

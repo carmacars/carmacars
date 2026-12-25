@@ -44283,6 +44283,7 @@ export type Database = {
       server_webhook_event_finish: { Args: { p_provider: string; p_event_id: string; p_result?: Json; p_error?: string }; Returns: undefined };
       server_whatsapp_call_claim: { Args: { p_call: string }; Returns: boolean };
       server_whatsapp_vendor_invoice: { Args: { p: Json }; Returns: Json };
+      server_widget_cars: { Args: { p_bookings: string[]; p_vehicles: string[] }; Returns: Json };
       server_withdraw_account_deletion: { Args: { p_user: string }; Returns: Json };
       server_witnessed_form_facts: { Args: { p_by: string; p_code: string; p_vehicle?: string }; Returns: Json };
       service_facts: { Args: never; Returns: Json };

@@ -24,7 +24,7 @@ export default function InvestorModel() {
   const file = useFile();
   const go = (to: string) => router.push(to as never);
   return (
-    <Screen testID="investor-model" onRefresh={l.reload} refreshing={l.refreshing}>
+    <Screen grouped testID="investor-model" onRefresh={l.reload} refreshing={l.refreshing}>
       <Stack.Screen options={{ title: MODEL.title }} />
       <Text style={[type.eyebrow, { color: color.red }]}>{MODEL.eyebrow}</Text>
       <Small style={{ marginBottom: space.md }}>{MODEL.lead}</Small>

@@ -1,15 +1,18 @@
 import { useNewest } from '@/ui/modal';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Stack } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { useApp } from '@/app-state';
 import { getFlag, setFlag } from '@/native';
 import { aiWriting, CHAT, chatStatus, contactAsk, type ChatConv, type ChatMsg } from '@/shared';
-import { color, font, radius, space, TOUCH, type } from '@/theme';
-import { Icon } from '@/ui/icons';
-import { Button, Check, Field, Small } from '@/ui/kit';
+import { color, font, space, type } from '@/theme';
+import { AskChip, BubbleBox, ChatBar, HAIR, PAGE, said, SysLine, Typing, Under } from '@/ui/chat';
+import { Icon, type IconName } from '@/ui/icons';
+import { Button, Check, Field, Notice } from '@/ui/kit';
+import { IconTile, RAISED } from '@/ui/look';
 
 // REQ-844: the website's live chat (features/live/ChatWidget.tsx) as an app screen: the same /api/chat actions, the same
 // words and rules (features/live/chat-words.ts). The conversation's secret stays on this phone (secure storage).
@@ -17,7 +20,12 @@ type Msg = ChatMsg & { id: number; name?: string | null };
 type Conv = ChatConv & { number: string };
 type Poll = { ok: boolean; error?: string; number: string; status: Conv['status']; offline: boolean; staff_typing: boolean; has_contact: boolean; agent: string | null; messages: Msg[] };
 
+/** What people ask first: one tap asks it. */
+const ASKS: Array<[IconName, string]> = [['car', 'Which cars are free this weekend?'], ['file', 'What do I need to rent a car?'], ['money', 'What does a rental cost with everything in?'], ['map', 'Do you deliver to the airport?']];
+const at = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
+
 export default function ChatScreen() {
+  const insets = useSafeAreaInsets();
   const { config } = useApp();
   const [conv, setConv] = useState<Conv | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -75,8 +83,8 @@ export default function ChatScreen() {
     return c;
   };
   const newest = useNewest(() => log.current?.scrollToEnd({ animated: true }));
-  const send = async () => {
-    const body = text.trim();
+  const send = async (ask?: string) => {
+    const body = (ask ?? text).trim();
     if (!body || busy) return;
     setBusy(true); setError('');
     try {
@@ -93,46 +101,58 @@ export default function ChatScreen() {
   const { ask, offer, must } = contactAsk(conv, msgs, skipped, opened);
   const writing = !typing && aiWriting(conv?.status, msgs);
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.white }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: PAGE }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
       <Stack.Screen options={{ title: CHAT.title }} />
-      <Text style={[type.small, s.status]} testID="chat-status">{chatStatus(conv)}</Text>
-      <PullActions onRefresh={again} refreshing={reading} testID="chat-pull" still list={(pl) => (
-      <ScrollView {...pl} ref={log as never} contentContainerStyle={{ padding: space.lg, gap: space.sm }} onScroll={(e) => { pl.onScroll(e); newest.onScroll(e); }} onContentSizeChange={newest.onContentSizeChange} testID="chat-log">
-        {!msgs.length ? <Text style={s.sys}>{CHAT.hello}</Text> : null}
-        {msgs.map((m) => m.sender === 'system' ? <Text key={m.id} style={s.sys}>{m.body}</Text> : (
-          <View key={m.id} style={[s.bubble, m.sender === 'visitor' ? s.mine : s.theirs]}>
-            {m.sender !== 'visitor' ? <Text style={s.from}>{m.sender === 'ai' ? 'CarmaCars assistant' : m.name ?? 'CarmaCars'}</Text> : null}
-            <Text style={{ fontFamily: font.text, fontSize: 16, color: m.sender === 'visitor' ? color.white : color.black }}>{m.body}</Text>
-          </View>
-        ))}
-        {typing ? <Text style={s.sys} testID="chat-typing">{CHAT.typing(conv?.agent)}</Text> : null}
-        {writing ? <Text style={s.sys} testID="chat-ai-writing">{CHAT.writing}</Text> : null}
+      {msgs.length ? <View style={s.status}>
+        <View style={[s.live, conv?.status === 'closed' && { backgroundColor: '#8E8E93' }]} />
+        <Text style={s.statusT} testID="chat-status">{chatStatus(conv)}</Text>
+      </View> : null}
+      <PullActions onRefresh={again} refreshing={reading} testID="chat-pull" grouped still flush list={(pl) => (
+      <ScrollView {...pl} ref={log as never} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, padding: space.lg, justifyContent: msgs.length ? 'flex-end' : 'center' }} onScroll={(e) => { pl.onScroll(e); newest.onScroll(e); }} onContentSizeChange={msgs.length ? newest.onContentSizeChange : undefined} testID="chat-log">
+        {!msgs.length && !conv ? (
+          <View style={{ gap: 10, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+            <View style={{ alignItems: 'center', gap: 10, marginBottom: 14 }}>
+              <IconTile icon="chat" size={72} tone="red" />
+              <Text accessibilityRole="header" style={[type.h2, { textAlign: 'center' }]}>How can we help?</Text>
+              <Text style={s.hello}>{CHAT.hello}</Text>
+            </View>
+            {ASKS.map(([icon, q]) => <AskChip key={q} icon={icon} text={q} onPress={() => void send(q)} />)}
+            <Text style={s.foothint} testID="chat-status">{chatStatus(conv)}</Text>
+          </View>) : null}
+        {msgs.map((m, i) => {
+          if (m.sender === 'system') return <SysLine key={m.id}>{m.body}</SysLine>;
+          const mine = m.sender === 'visitor';
+          const same = (o?: Msg) => !!o && o.sender === m.sender && o.name === m.name;
+          const first = !same(msgs[i - 1]), last = !same(msgs[i + 1]);
+          return (
+            <View key={m.id}>
+              <BubbleBox mine={mine} first={first} last={last}><Text selectable style={said(mine)}>{m.body}</Text></BubbleBox>
+              {last ? <Under mine={mine}>{`${mine ? '' : `${m.sender === 'ai' ? 'CarmaCars assistant' : m.name ?? 'CarmaCars'} · `}${m.pending ? 'Sending' : at(m.at)}`}</Under> : null}
+            </View>);
+        })}
+        {typing ? <Typing label={CHAT.typing(conv?.agent)} testID="chat-typing" /> : null}
+        {writing ? <Typing label={CHAT.writing} testID="chat-ai-writing" /> : null}
         {offer ? (
-          <View style={s.offer}>
-            <Text style={{ flex: 1, fontFamily: font.medium }} onPress={() => setOpened(true)}>{CHAT.offer}</Text>
-            <Pressable accessibilityLabel="Dismiss" onPress={() => setSkipped(conv!.token)} hitSlop={8}><Icon name="close" size={20} /></Pressable>
+          <View style={[RAISED, s.offer]}>
+            <Pressable accessibilityRole="button" onPress={() => setOpened(true)} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
+              <IconTile icon="mail" size={36} /><Text style={{ flex: 1, minWidth: 0, fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: color.ink }}>{CHAT.offer}</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setSkipped(conv!.token)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} tint="#8E8E93" /></Pressable>
           </View>
         ) : null}
         {ask && conv ? <ContactForm token={conv.token} post={post} onDone={() => setConv({ ...conv, has_contact: true })} onSkip={must ? undefined : () => setOpened(false)} /> : null}
       </ScrollView>)}>{null}</PullActions>
-      {error ? <Text style={[type.small, { color: color.red, paddingHorizontal: space.lg }]} accessibilityRole="alert">{error}</Text> : null}
-      {conv?.status === 'closed' ? (
-        <View style={s.foot}><Button label={CHAT.fresh} onPress={() => { setConv(null); setMsgs([]); }} /></View>
-      ) : (
-        <View style={s.foot}>
-          <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-end' }}>
-            <TextInput value={text} onChangeText={setText} placeholder={CHAT.placeholder} placeholderTextColor={color.muted} multiline maxLength={2000}
-              accessibilityLabel={CHAT.placeholder} style={s.input} testID="chat-input" />
-            <Button label={CHAT.send} flat disabled={busy || !text.trim()} onPress={() => void send()} style={{ marginBottom: 0 }} testID="chat-send" />
-          </View>
+      {error ? <View style={{ paddingHorizontal: space.lg, paddingBottom: space.sm }}><Notice tone="bad">{error}</Notice></View> : null}
+      <View style={[s.foot, { paddingBottom: insets.bottom }]}>
+        {conv?.status === 'closed' ? <View style={{ padding: 12 }}><Button label={CHAT.fresh} onPress={() => { setConv(null); setMsgs([]); }} style={{ marginBottom: 0 }} /></View> : (<>
           {conv ? (
-            <View style={{ flexDirection: 'row', gap: space.lg, marginTop: space.sm }}>
-              {conv.status === 'ai' ? <Text accessibilityRole="button" style={s.link} onPress={() => void person()}>{CHAT.person}</Text> : null}
-              <Text accessibilityRole="button" style={s.link} onPress={() => void end()}>{CHAT.end}</Text>
+            <View style={s.acts}>
+              {conv.status === 'ai' ? <Pressable accessibilityRole="button" onPress={() => void person()} hitSlop={{ top: 4, bottom: 4 }} style={s.act}><Icon name="user" size={16} /><Text style={s.actT}>{CHAT.person}</Text></Pressable> : null}
+              <Pressable accessibilityRole="button" onPress={() => void end()} hitSlop={{ top: 4, bottom: 4 }} style={s.act}><Text style={s.actT}>{CHAT.end}</Text></Pressable>
             </View>
           ) : null}
-        </View>
-      )}
+          <ChatBar value={text} onChange={setText} onSend={() => void send()} canSend={!!text.trim()} busy={busy} placeholder={CHAT.placeholder} label={CHAT.placeholder} sendLabel={CHAT.send} max={2000} inputID="chat-input" sendID="chat-send" />
+        </>)}
+      </View>
     </KeyboardAvoidingView>
   );
 }
@@ -149,8 +169,8 @@ function ContactForm({ token, post, onDone, onSkip }: { token: string; post: <T>
     if (!r.ok) setErr(r.error ?? 'Try again.'); else onDone();
   };
   return (
-    <View style={s.contact} testID="chat-contact">
-      <Small>{CHAT.contactLead}</Small>
+    <View style={[RAISED, s.contact]} testID="chat-contact">
+      <Text style={{ fontFamily: font.medium, fontSize: 15, lineHeight: 21, color: color.ink }}>{CHAT.contactLead}</Text>
       <Field label="Name" value={v.name} onChangeText={(t) => setV({ ...v, name: t })} autoComplete="name" />
       <Field label="Email" value={v.email} onChangeText={(t) => setV({ ...v, email: t })} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
       <Field label="Phone" value={v.phone} onChangeText={(t) => setV({ ...v, phone: t })} keyboardType="phone-pad" autoComplete="tel" error={err || null} />
@@ -162,15 +182,15 @@ function ContactForm({ token, post, onDone, onSkip }: { token: string; post: <T>
 }
 
 const s = StyleSheet.create({
-  status: { paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
-  sys: { fontFamily: font.text, fontSize: 14, color: color.muted, textAlign: 'center' },
-  bubble: { maxWidth: '85%', borderRadius: radius.lg, paddingHorizontal: space.md, paddingVertical: space.sm },
-  mine: { alignSelf: 'flex-end', backgroundColor: color.black },
-  theirs: { alignSelf: 'flex-start', backgroundColor: color.field },
-  from: { fontFamily: font.semi, fontSize: 12, color: color.muted, marginBottom: 2 },
-  offer: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, padding: space.md },
-  contact: { borderWidth: 1, borderColor: color.line, borderRadius: radius.lg, padding: space.md, gap: space.sm },
-  foot: { padding: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
-  input: { flex: 1, minHeight: TOUCH, maxHeight: 120, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: 12, fontFamily: font.text, fontSize: 16, color: color.black },
-  link: { fontFamily: font.semi, color: color.black, textDecorationLine: 'underline', paddingVertical: 6 }
+  status: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.lg, paddingVertical: 10, backgroundColor: color.white, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: HAIR },
+  statusT: { flex: 1, minWidth: 0, fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: '#6E6E73' },
+  live: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#34C759' },
+  hello: { fontFamily: font.text, fontSize: 16, lineHeight: 22, color: '#6E6E73', textAlign: 'center', maxWidth: 300 },
+  foothint: { fontFamily: font.text, fontSize: 13, lineHeight: 18, color: '#6E6E73', textAlign: 'center', marginTop: 8 },
+  offer: { flexDirection: 'row', alignItems: 'center', paddingLeft: 12, paddingVertical: 8, marginTop: 14 },
+  contact: { padding: 14, gap: space.sm, marginTop: 14 },
+  foot: { backgroundColor: color.white, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: HAIR },
+  acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 12, paddingTop: 8 },
+  act: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: PAGE },
+  actT: { fontFamily: font.semi, fontSize: 14, color: color.ink }
 });

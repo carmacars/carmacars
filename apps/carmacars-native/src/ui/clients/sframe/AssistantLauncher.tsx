@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Modal, useNewest } from '@/ui/modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
-import { color, font, radius, space, TOUCH, type } from '@/theme';
+import { color, font, space, TOUCH, type } from '@/theme';
+import { AskChip, BubbleBox, ChatBar, HAIR, PAGE, RoundButton, said, Typing } from '@/ui/chat';
+import { Icon } from '@/ui/icons';
 import { Button, Notice, Small, useReducedMotion } from '@/ui/kit';
+import { IconTile, Pill, RAISED } from '@/ui/look';
 import type { ClientComp } from '../types';
 import { HeadButton, useFn } from './parts';
 
@@ -98,32 +101,32 @@ export const AssistantLauncher: ClientComp<{ portal: Portal; greeting?: string |
   return (<>
     <HeadButton g="chat" label="Assistant" onPress={() => setOpen(true)} expanded={open} testID="assistant-open" />
     <Modal visible={open} animationType={reduce ? 'none' : 'slide'} presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : undefined} onRequestClose={() => setOpen(false)}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.panel, { paddingTop: Platform.OS === 'ios' ? space.md : insets.top + space.sm, paddingBottom: insets.bottom + space.sm }]} testID="assistant-panel">
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.panel, { paddingTop: Platform.OS === 'ios' ? space.md : insets.top + space.sm }]} testID="assistant-panel">
         <View style={s.head}>
-          <Text accessibilityRole="header" style={[type.h2, { flex: 1 }]}>Assistant</Text>
-          <Button label="Close" variant="ghost" onPress={() => setOpen(false)} testID="assistant-close" style={{ marginBottom: 0 }} />
+          <IconTile icon="spark" size={36} tone="red" />
+          <Text accessibilityRole="header" style={[type.h3, { flex: 1, minWidth: 0, fontSize: 20, lineHeight: 25 }]}>Assistant</Text>
+          <RoundButton icon="close" label="Close" onPress={() => setOpen(false)} testID="assistant-close" size={34} />
         </View>
-        {ask ? (
-          <Text style={[type.small, s.pad]} testID="assistant-guide-first">Ask the guide first: <Text accessibilityRole="link" onPress={() => go(ask.href)} style={s.link}>{ask.label}</Text> answers most questions about this page.</Text>
-        ) : null}
-        <ScrollView ref={log} style={{ flex: 1 }} contentContainerStyle={[s.pad, { gap: space.sm, paddingBottom: space.md }]} keyboardShouldPersistTaps="handled" accessibilityLabel="Conversation"
-          onScroll={newest.onScroll} scrollEventThrottle={16} onContentSizeChange={newest.onContentSizeChange} testID="assistant-log">
+        <ScrollView ref={log} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: items.length ? 'flex-end' : 'flex-start', paddingHorizontal: space.lg, paddingVertical: space.md }} keyboardShouldPersistTaps="handled" accessibilityLabel="Conversation"
+          onScroll={newest.onScroll} scrollEventThrottle={16} onContentSizeChange={items.length ? newest.onContentSizeChange : undefined} testID="assistant-log">
           {!items.length ? (
-            <View style={{ gap: space.sm }}>
-              {p.greeting ? <Text style={[type.body, { fontFamily: font.semi }]} testID="assistant-greeting">Hi {p.greeting}.</Text> : null}
-              <Small>Ask about today&apos;s work, bookings, cars, renters, owners and invoices. Changes come as a card for you to confirm; nothing runs until you do.</Small>
-              {HINTS[p.portal].map((h) => <Pressable key={h} accessibilityRole="button" accessibilityLabel={h} onPress={() => void send(h)} style={s.hint}><Text style={[type.small, s.link]}>{h}</Text></Pressable>)}
+            <View style={{ gap: 10 }}>
+              <Text style={[type.h2, { marginTop: 8 }]} testID={p.greeting ? 'assistant-greeting' : undefined}>{p.greeting ? `Hi ${p.greeting}.` : 'What can I do for you?'}</Text>
+              <Text style={s.lead}>Ask about today&apos;s work, or tell it what to change. Nothing runs until you confirm.</Text>
+              {HINTS[p.portal].map((h, i) => <AskChip key={h} text={h} icon={(['check', 'search', 'pencil', 'money'] as const)[i % 4]} onPress={() => void send(h)} />)}
+              {ask ? (
+                <Pressable accessibilityRole="link" onPress={() => go(ask.href)} style={s.guide} testID="assistant-guide-first"><Icon name="book" size={18} tint="#6E6E73" />
+                  <Text style={[s.lead, { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 19 }]}>Ask the guide first: <Text style={s.link}>{ask.label}</Text></Text></Pressable>
+              ) : null}
             </View>
           ) : null}
           {items.map((i) => (i.from === 'me'
-            ? <Text key={i.id} style={[type.body, s.me]} testID="assistant-me">{i.text}</Text>
+            ? <BubbleBox key={i.id} mine testID="assistant-me"><Text style={said(true)}>{i.text}</Text></BubbleBox>
             : <Card key={i.id} item={i} busy={busy} onDecide={decide} onPick={(t) => void send(t)} onOpen={go} />))}
-          {busy ? <View testID="assistant-busy"><Small>Working</Small></View> : null}
+          {busy ? <Typing label="Working" testID="assistant-busy" /> : null}
         </ScrollView>
-        <View style={[s.ask, s.pad]}>
-          <TextInput value={text} onChangeText={setText} placeholder="Ask, or tell it what to do" placeholderTextColor={color.muted} multiline maxLength={1000} accessibilityLabel="Ask the assistant"
-            style={s.input} testID="assistant-input" />
-          <Button label="Send" onPress={() => void send(text)} disabled={busy || !text.trim()} hint={!text.trim() ? 'Type the message first' : undefined} testID="assistant-send" style={{ marginBottom: 0 }} />
+        <View style={{ backgroundColor: color.white, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: HAIR, paddingBottom: insets.bottom }}>
+          <ChatBar value={text} onChange={setText} onSend={() => void send(text)} canSend={!!text.trim()} busy={busy} placeholder="Ask, or tell it what to do" label="Ask the assistant" max={1000} inputID="assistant-input" sendID="assistant-send" />
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -134,28 +137,28 @@ function Card({ item, busy, onDecide, onPick, onOpen }: { item: Item; busy: bool
   const o = item.out!;
   const [copied, setCopied] = useState(false);
   switch (o.type) {
-    case 'text': return <Text style={type.body} testID="assistant-text">{o.text}</Text>;
-    case 'paused': return <Notice tone="warn">{o.text}</Notice>;
+    case 'text': return <BubbleBox mine={false} testID="assistant-text"><Text selectable style={said(false)}>{o.text}</Text></BubbleBox>;
+    case 'paused': return <View style={{ marginTop: 10 }}><Notice tone="warn">{o.text}</Notice></View>;
     case 'question': return (
-      <View style={{ gap: space.sm }} testID="assistant-question"><Text style={type.body}>{o.text}</Text>
-        {o.options.map((x) => <Button key={x} label={x} variant="outline" disabled={busy} onPress={() => onPick(x)} style={{ marginBottom: 0 }} />)}</View>);
+      <View style={{ gap: space.sm }} testID="assistant-question"><BubbleBox mine={false}><Text style={said(false)}>{o.text}</Text></BubbleBox>
+        {o.options.map((x) => <AskChip key={x} text={x} icon="tick" onPress={() => { if (!busy) onPick(x); }} />)}</View>);
     case 'results': return (
-      <View style={s.card} testID="assistant-results"><Text style={type.h3}>{o.title}</Text>
+      <View style={[RAISED, s.card]} testID="assistant-results"><Text style={s.title}>{o.title}</Text>
         {o.rows.length ? o.rows.map((r, n) => (
-          <View key={n} style={s.row}>
-            {r.href ? <Text accessibilityRole="link" onPress={() => onOpen(r.href!)} style={[type.body, s.link]}>{r.title}</Text> : <Text style={[type.body, { fontFamily: font.semi }]}>{r.title}</Text>}
-            {r.sub ? <Small>{r.sub}</Small> : null}
-          </View>)) : <Small>{o.empty ?? 'Nothing found.'}</Small>}
+          <Pressable key={n} disabled={!r.href} accessibilityRole={r.href ? 'link' : undefined} onPress={() => onOpen(r.href!)} style={({ pressed }) => [s.row, n > 0 && s.line, pressed && { opacity: 0.6 }]}>
+            <View style={{ flex: 1, minWidth: 0 }}><Text style={s.strong}>{r.title}</Text>{r.sub ? <Small>{r.sub}</Small> : null}</View>
+            {r.href ? <Icon name="next" size={16} tint="#C4C4C7" /> : null}
+          </Pressable>)) : <Small>{o.empty ?? 'Nothing found.'}</Small>}
       </View>);
     case 'draft': return (
-      <View style={s.card} testID="assistant-draft"><Text style={type.h3}>Draft for {o.name} ({o.to})</Text>
+      <View style={[RAISED, s.card]} testID="assistant-draft"><Text style={s.title}>Draft for {o.name} ({o.to})</Text>
         <Text style={[type.body, s.draft]} selectable>{o.text}</Text>
         <Button label={copied ? 'Copied' : 'Copy'} variant="outline" onPress={() => { void Clipboard.setStringAsync(o.text).then(() => setCopied(true)).catch(() => setCopied(false)); }} style={{ marginBottom: 0 }} />
         <Pressable accessibilityRole="link" onPress={() => onOpen(o.href)} style={s.hint}><Text style={[type.small, s.link]}>Open to send it yourself</Text></Pressable>
       </View>);
     case 'proposal': return (
-      <View style={[s.card, s.change]} testID="assistant-proposal"><Text style={type.h3}>Confirm this change</Text>
-        <Text style={type.body} testID="assistant-summary">{o.summary}</Text>
+      <View style={[RAISED, s.card]} testID="assistant-proposal"><Pill label="Confirm this change" tone="warn" />
+        <Text style={[s.strong, { fontSize: 17, lineHeight: 23 }]} testID="assistant-summary">{o.summary}</Text>
         {o.details?.map((sec) => (
           <View key={sec.title} style={{ gap: 2 }} testID="assistant-details">
             <Text style={type.label}>{sec.title}</Text>
@@ -172,17 +175,17 @@ function Card({ item, busy, onDecide, onPick, onOpen }: { item: Item; busy: bool
 }
 
 const s = StyleSheet.create({
-  panel: { flex: 1, backgroundColor: color.white },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
-  pad: { paddingHorizontal: space.lg, paddingTop: space.sm },
-  link: { color: color.ink, textDecorationLine: 'underline' },
+  panel: { flex: 1, backgroundColor: PAGE },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: space.lg, paddingRight: 10, paddingBottom: 10 },
+  lead: { fontFamily: font.text, fontSize: 16, lineHeight: 22, color: '#6E6E73' },
+  guide: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: TOUCH, marginTop: 4 },
+  link: { color: color.ink, fontFamily: font.semi },
   hint: { minHeight: TOUCH, justifyContent: 'center' },
-  me: { alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: color.track, borderRadius: radius.md, padding: space.sm, overflow: 'hidden' },
-  card: { borderWidth: 1, borderColor: color.line, borderRadius: radius.md, padding: space.md, gap: space.sm },
-  change: { borderLeftWidth: 4, borderLeftColor: color.red },
-  row: { gap: 2, paddingVertical: 4 },
+  card: { padding: 14, gap: 10, marginTop: 10 },
+  title: { fontFamily: font.display, fontSize: 17, lineHeight: 22, color: color.ink },
+  strong: { fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6 },
+  line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: HAIR },
   kv: { flexDirection: 'row', gap: space.sm, justifyContent: 'space-between' },
-  draft: { backgroundColor: color.field, borderRadius: radius.sm, padding: space.sm },
-  ask: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
-  input: { ...type.body, flex: 1, minHeight: TOUCH, maxHeight: 120, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.sm, backgroundColor: color.field }
+  draft: { backgroundColor: PAGE, borderRadius: 12, padding: 12 }
 });

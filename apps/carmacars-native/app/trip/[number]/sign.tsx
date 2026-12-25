@@ -29,10 +29,10 @@ export default function Sign() {
   const [signed, setSigned] = useState(false);
   const co = useView('renter.checkout', number);
 
-  if (doc.loading) return <Busy label="Opening your agreement" />;
+  if (doc.loading) return <Screen grouped><Busy label="Opening your agreement" /></Screen>;
   if (!doc.data) return <Failed message={doc.error ?? 'The agreement could not be opened.'} onRetry={doc.reload} />;
   const a = doc.data;
-  if (a.status !== 'open') return <Screen><Notice tone="ok" title="Signed">This agreement is signed. The signed copy is in your documents.</Notice><Button label="Back to my trip" onPress={() => router.replace(`/trip/${number}` as never)} /></Screen>;
+  if (a.status !== 'open') return <Screen grouped><Notice tone="ok" title="Signed">This agreement is signed. The signed copy is in your documents.</Notice><Button label="Back to my trip" onPress={() => router.replace(`/trip/${number}` as never)} /></Screen>;
   const ready = s?.stage === 'ready';
 
   const finish = async () => {
@@ -52,7 +52,7 @@ export default function Sign() {
   const w = co.data?.sign ?? null;
   const all = a.consents.length === 4 ? 'four' : String(a.consents.length);
   return (
-    <Screen testID="sign" footer={ready ? <Button label={busy === 'sign' ? 'Signing' : w?.button ?? 'Sign the agreement'} onPress={() => void finish()} busy={busy === 'sign'} testID="rental-sign" /> : undefined}>
+    <Screen grouped testID="sign" footer={ready ? <Button label={busy === 'sign' ? 'Signing' : w?.button ?? 'Sign the agreement'} onPress={() => void finish()} busy={busy === 'sign'} testID="rental-sign" /> : undefined}>
       <Stack.Screen options={{ title: 'Sign your agreement' }} />
       <Moment kind="signed" play={signed} />
       {w ? (<View testID="sign-summary" accessibilityLabel="Summary" style={{ marginBottom: space.md }}>

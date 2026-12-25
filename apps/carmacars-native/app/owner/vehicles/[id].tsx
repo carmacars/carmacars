@@ -4,11 +4,13 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { money } from '@/logic/format';
 import { color, space, type } from '@/theme';
+import { CarPhoto } from '@/ui/car-photo';
+import { ItemRow } from '@/ui/look';
 import { Appear, Badge, Button, Card, Check, Empty, Failed, Field, H1, H2, Notice, Pair, Row, Screen, Small, Busy } from '@/ui/kit';
 // build once (REQ-791): the same Start a listing button the staff screens draw (web features/listing/StartListing.tsx)
 import { StartListing } from '@/ui/clients/ssales/StartListing';
 import { ListingCapture, ListingSteps } from '@/ui/clients/cars/listing';
-import { as, ChecklistCard, ComingList, EXIT, InvoiceRows, Kicker, LimitsForm, LinkText, MonthsChart, OwnBookingForm, Photo, PillBadge, StagesCard, UploadTiles, useGo, VEHICLE, type OwnerVehiclePage } from '@/ui/owner-cars';
+import { as, ChecklistCard, ComingList, EXIT, InvoiceRows, Kicker, LimitsForm, LinkText, MonthsChart, OwnBookingForm, PillBadge, StagesCard, UploadTiles, useGo, VEHICLE, type OwnerVehiclePage } from '@/ui/owner-cars';
 
 // One car (/owner/vehicles/[id], web app/owner/vehicles/[id]/page.tsx): its steps and documents, its months and
 // bookings, where it is, its service, invoices and terms, its price limits, and leaving the program.
@@ -75,18 +77,18 @@ export default function OwnerVehicle() {
   const go = useGo();
   const [book, setBook] = useState(false);
   const p = useLoad<OwnerVehiclePage>(`owner.vehiclePage:${id}`, () => as<OwnerVehiclePage>(api.call('owner.vehiclePage', { params: { id } })));
-  if (p.loading) return <><Stack.Screen options={{ title: VEHICLE.back }} /><Busy label="Loading the car" shape="cards" rows={2} /></>;
+  if (p.loading) return <><Stack.Screen options={{ title: VEHICLE.back }} /><Screen grouped><Busy label="Loading the car" shape="cards" rows={2} /></Screen></>;
   if (!p.data) return <><Stack.Screen options={{ title: VEHICLE.back }} /><Failed message={p.error ?? 'This car could not be loaded.'} onRetry={p.reload} /></>;
   const v = p.data;
   const L = v.leaving;
   return (
-    <Screen onRefresh={p.reload} refreshing={p.refreshing} testID="owner-vehicle">
+    <Screen grouped onRefresh={p.reload} refreshing={p.refreshing} testID="owner-vehicle">
       <Stack.Screen options={{ title: v.name }} />
       <Appear>
-        <Photo photo={v.photo} alt={v.name} w="100%" h={200} />
+        <CarPhoto uri={v.photo?.url} alt={v.photo?.alt || v.name} icon={56} style={{ width: '100%', aspectRatio: 3 / 2, borderRadius: 16, marginBottom: space.md }} />
         <Kicker>{v.kicker}</Kicker>
         <H1>{v.name}</H1>
-        <Row><PillBadge pill={v.pill} /><Badge label={v.badge} tone="muted" /></Row>
+        <Row style={{ marginBottom: 12 }}><PillBadge pill={v.pill} />{v.badge.toLowerCase() === v.pill.label.toLowerCase() ? null : <Badge label={v.badge} tone="muted" />}</Row>
       </Appear>
 
       {v.plateStep ? <PlateForm id={v.vehicle_id} onDone={p.reload} /> : null}
@@ -138,10 +140,7 @@ export default function OwnerVehicle() {
 
       <H2>{VEHICLE.bookingsTitle}</H2>
       {v.bookings.length ? v.bookings.map((b) => (
-        <Card key={b.id} testID="owner-car-booking">
-          <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flex: 1 }]}>{b.title}</Text><Text style={type.h3}>{b.amount}</Text></Row>
-          {b.meta.map((m) => <Small key={m}>{m}</Small>)}
-        </Card>
+        <ItemRow key={b.id} testID="owner-car-booking" title={b.title} sub={b.meta.join('\n')} right={b.amount || null} />
       )) : <Empty title={VEHICLE.noBookings} />}
       {<Button label={VEHICLE.bookSelf} variant={book ? 'ghost' : 'outline'} onPress={() => setBook((x) => !x)} testID="owner-book-self" />}
       {book ? <Card><OwnBookingForm cars={[{ id: v.vehicle_id, name: v.name }]} initial={v.vehicle_id} /></Card> : null}

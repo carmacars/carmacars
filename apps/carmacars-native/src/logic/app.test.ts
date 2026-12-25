@@ -119,14 +119,23 @@ test('launch snapshot: shown at once only when it is the same shape, recent, and
 });
 
 test('REQ-1123: widget data never holds a null (a property list cannot, Dec 13 launch crash), and never says "Sign in" before the app has spoken', async () => {
-  const { glanceProps } = await import('../widgets/props.ts');
+  const { choicesOf, fitPics, glanceProps, glanceTimeline, picsOf, PIC_MAX, PICS_MAX } = await import('../widgets/props.ts');
   const { readFileSync, readdirSync } = await import('node:fs');
   const { join, dirname } = await import('node:path');
   const { fileURLToPath } = await import('node:url');
   const noNull = (v: unknown): boolean => v !== null && (typeof v !== 'object' || Object.values(v as object).every(noNull));
-  const card = { who: 'renter', title: 'Your trip', path: '/account/bookings/CC-1', lead: { value: 'Kia Soul', label: 'Return in', tone: 'red', until: null, path: '/' }, stats: [], chart: null, next: [], nothing: '' };
-  for (const p of [glanceProps(null, 'out'), glanceProps(card as never, 'in')]) assert.ok(noNull(p), JSON.stringify(p));
-  assert.deepEqual(JSON.parse(glanceProps(card as never, 'in').board), card);
+  const pic = (url: string) => ({ url, width: 480, height: 190 });
+  const car = { note: 'Check-out', name: 'Kia Soul', time: '2:00 p.m.', late: false, path: '/', pic: pic('a') };
+  const face = { key: 'trip', name: 'My booking', label: 'Return in', value: '', until: '2026-12-24T19:00:00.000Z', chip: null, path: '/', icon: 'out' as const, car, stats: [], next: [{ ...car, pic: pic('b') }, { ...car, pic: null }, car], nothing: '', money: false };
+  const p = glanceProps([face], 'in', '2026-12-24T15:00:00.000Z', 'trip', { a: 'x' });
+  for (const x of [glanceProps(null, 'out'), glanceProps([], 'in'), p]) assert.ok(noNull(x) && Object.values(x).every((v) => typeof v === 'string'), JSON.stringify(x));
+  assert.deepEqual(JSON.parse(p.faces), [face]);
+  // it draws again when the countdown ends and when the figures are a day old
+  assert.deepEqual(glanceTimeline(p, Date.parse('2026-12-24T15:00:00.000Z')).map((e) => e.date.toISOString()), ['2026-12-24T15:00:00.000Z', '2026-12-24T19:00:00.000Z', '2026-12-25T11:00:01.000Z']);
+  // REQ-1369: the car on the stage first, each picture once, and never more than the keychain and a widget's memory hold
+  assert.deepEqual(picsOf([face]), ['a', 'b']);
+  assert.deepEqual(Object.keys(fitPics([{ url: 'big', src: 'x'.repeat(PIC_MAX + 1) }, ...['a', 'b', 'c', 'd', 'e'].map((url) => ({ url, src: 'x'.repeat(PICS_MAX / 4) }))])), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(choicesOf([face]), [{ name: 'Automatic', value: 'auto' }, { name: 'My booking', value: 'trip' }]);
   // the starting data each widget registers at launch: no null literal in createWidget's last argument
   const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'widgets');
   let seen = 0;
@@ -233,4 +242,21 @@ test('REQ-1323: the iPhone Duo keeps one strip free for the clock and camera; no
   assert.deepEqual(railOf({ top: 0, right: 84, bottom: 34, left: 0 }), { side: 'right', width: 84 }); // folded, and open
   assert.deepEqual(railOf({ top: 0, right: 0, bottom: 34, left: 84 }), { side: 'left', width: 84 });
   for (const i of [{ top: 82, right: 0, bottom: 34, left: 0 }, { top: 59, right: 0, bottom: 34, left: 0 }, { top: 0, right: 62, bottom: 21, left: 62 }, { top: 24, right: 0, bottom: 20, left: 0 }]) assert.equal(railOf(i), null);
+});
+
+test('REQ-1359: answers typed on a shared phone go at sign-out and before another person, and stay for the same one', async () => {
+  const { draftsFor, isDraft } = await import('./drafts.ts');
+  assert.deepEqual(draftsFor('a', 'b'), { who: 'b', clear: true });
+  assert.deepEqual(draftsFor('a', 'a'), { who: 'a', clear: false });
+  assert.deepEqual(draftsFor('a', null), { who: 'a', clear: false }); // the session ran out
+  assert.deepEqual(draftsFor(null, 'b'), { who: 'b', clear: false }); // typed before signing in
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const src = fileURLToPath(new URL('../', import.meta.url).href);
+  // every file the app keeps in its document folder is a draft that is cleared, or one of these two
+  const names = readdirSync(src, { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f)).flatMap((f) => [...readFileSync(`${src}/${f}`, 'utf8').matchAll(/Paths\.document, [`']([^`'$]+)/g)].map((m) => m[1]!));
+  assert.ok(names.length >= 5);
+  for (const n of names) assert.ok(isDraft(n) || isDraft(`${n}x.json`) || ['field-photos', 'game-memory.json'].includes(n), n);
+  const state = readFileSync(`${src}/app-state.tsx`, 'utf8');
+  assert.match(state, /async signOut\(\)[^\n]*forgetLoaded\(\); wipeDrafts\(\);/);
 });

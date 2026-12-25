@@ -20,7 +20,7 @@ export default function Statement() {
   const month = monthYear(s.return_month);
   const last = new Date(Date.UTC(Number(s.return_month.slice(0, 4)), Number(s.return_month.slice(5, 7)), 0)).toISOString().slice(0, 10);
   return (
-    <Screen testID="statement" onRefresh={l.reload} refreshing={l.refreshing}>
+    <Screen grouped testID="statement" onRefresh={l.reload} refreshing={l.refreshing}>
       <Stack.Screen options={{ title: STATEMENT.title(month) }} />
       <Button label={STATEMENT.pdf} variant="outline" onPress={() => void file.open(FILE_PATHS.statement(id))} busy={!!file.busy} testID="statement-pdf" />
       {file.error ? <Notice tone="bad">{file.error}</Notice> : null}

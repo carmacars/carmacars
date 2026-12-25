@@ -7,6 +7,9 @@ import { money, torontoDay } from '@/logic/format';
 import { FLEET as W, QUIZ, QUIZ_EMPTY, QUIZ_QUESTIONS, SEATS, SORTS, TRANS, fleetRows, quizFits, quizScore, quizSummary, type Avail, type Quiz } from '@/logic/book/web';
 import { shortDate } from '@/logic/book/dates';
 import { color, font, radius, space, type } from '@/theme';
+import { IconTile, RAISED } from '@/ui/look';
+import { Icon } from '@/ui/icons';
+import { FadeRow } from '@/ui/fade-row';
 import { Appear, Busy, Button, Check, Chip, Failed, Notice, Wrap } from '@/ui/kit';
 import { CarCard } from '@/ui/book/CarCard';
 import { Chevron, Choice, DateRange, Sheet, TimeSelect } from '@/ui/book/parts';
@@ -96,22 +99,27 @@ export default function Cars() {
       {/* Dec 12 ("This looks rough"): the cars come first. The trip's dates and times fold into one row that opens a
           sheet; sort and filters are two pills under it (six boxes used to take most of the screen before any car). */}
       <View style={s.bar}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${W.when}: ${when}`} onPress={() => setSheet('dates')} style={({ pressed }) => [s.when, pressed && { backgroundColor: color.track }]} testID="fleet-dates-open">
-          <View style={{ flex: 1 }}><Text style={type.label}>{W.when}</Text><Text style={[type.body, { color: hasDates ? color.ink : color.muted }]} numberOfLines={2}>{when}</Text></View>
-          <Chevron />
+        <Pressable accessibilityRole="button" accessibilityLabel={`${W.when}: ${when}`} onPress={() => setSheet('dates')} style={({ pressed }) => [RAISED, s.when, pressed && { backgroundColor: color.field }]} testID="fleet-dates-open">
+          <IconTile icon="calendar" size={40} tone={hasDates ? 'ink' : 'light'} />
+          <View style={{ flex: 1, minWidth: 0 }}><Text style={[type.label, { fontSize: 16, lineHeight: 21 }]}>{W.when}</Text><Text style={[type.small, { fontSize: 15, lineHeight: 20, color: hasDates ? color.ink : color.muted }]} numberOfLines={2}>{when}</Text></View>
+          <Icon name="next" size={16} tint="#C4C4C7" />
         </Pressable>
-        <View style={[s.barRow, { marginTop: space.sm }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${W.sortBy}: ${SORTS.find(([v]) => v === sort)?.[1]}`} onPress={() => setSheet('sort')} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]}>
-            <Text style={[type.label, { color: color.ink }]} numberOfLines={1}>{SORTS.find(([v]) => v === sort)?.[1]}</Text><Chevron /></Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setSheet('filters')} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]} testID="filters">
-            <View style={s.filterIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><View style={[s.fl, { width: 14 }]} /><View style={[s.fl, { width: 8 }]} /><View style={[s.fl, { width: 3 }]} /></View>
-            <Text style={[type.label, { color: color.ink }]}>{W.filters}{chips.length ? ` (${chips.length})` : ''}</Text></Pressable>
-        </View>
       </View>
+      {/* sort, filters, the saved cars and the kinds of car in one line that slides */}
+      <FadeRow tint="#F2F2F7" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.lg, paddingBottom: 4 }}>
+        <Pressable accessibilityRole="button" onPress={() => setSheet('filters')} style={({ pressed }) => [s.pill, chips.length > 0 && s.pillOn, pressed && { transform: [{ scale: 0.97 }] }]} testID="filters">
+          <View style={s.filterIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{[14, 8, 3].map((w) => <View key={w} style={[s.fl, { width: w }, chips.length > 0 && { backgroundColor: color.white }]} />)}</View>
+          <Text style={[type.label, { color: chips.length ? color.white : color.ink }]}>{W.filters}{chips.length ? ` (${chips.length})` : ''}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${W.sortBy}: ${SORTS.find(([v]) => v === sort)?.[1]}`} onPress={() => setSheet('sort')} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]}>
+          <Icon name="swap" size={16} /><Text style={[type.label, { color: color.ink }]} numberOfLines={1}>{SORTS.find(([v]) => v === sort)?.[1]}</Text></Pressable>
+        {saved.list.length ? <Pressable accessibilityRole="button" accessibilityLabel={`Saved (${saved.list.length})`} onPress={() => router.push('/saved' as never)} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]}>
+          <Icon name="heartOn" size={16} tint={color.red} /><Text style={[type.label, { color: color.ink }]}>Saved ({saved.list.length})</Text></Pressable> : null}
+        {d.used.map((c) => <Pressable key={c} accessibilityRole="button" accessibilityState={{ selected: cls.includes(c) }} onPress={() => setCls(toggle(cls, c))} style={({ pressed }) => [s.pill, cls.includes(c) && s.pillOn, pressed && { transform: [{ scale: 0.97 }] }]}>
+          <Text style={[type.label, { color: cls.includes(c) ? color.white : color.ink }]}>{labels[c] ?? c}</Text></Pressable>)}
+      </FadeRow>
       <View style={{ paddingHorizontal: space.lg }}>
         <Text accessibilityLiveRegion="polite" style={[type.h3, { marginTop: space.lg, paddingBottom: space.sm }]}>{heading}</Text>
         {chips.length ? <Wrap style={{ marginVertical: space.sm }}>{chips.map(([k, l]) => <Chip key={k} label={`${l} ×`} on={false} onPress={() => removeChip(k)} />)}{chips.length > 1 ? <Chip label={W.clearAll} on={false} onPress={clearAll} /> : null}</Wrap> : null}
-        {saved.list.length ? <Button label={`Saved (${saved.list.length})`} variant="outline" onPress={() => router.push('/saved' as never)} /> : null}
         {failed ? <Notice tone="warn" title={W.noLive}>{W.noLiveBody}</Notice> : null}
         {hasDates && booked > 0 && !showBooked ? <Notice><Text style={type.body}>{W.someBooked} <Text style={s.link} onPress={() => setShowBooked(true)}>{W.showAnyway}</Text></Text></Notice> : null}
         {loading ? <Busy shape="cards" rows={1} label="Checking your dates" /> : null}
@@ -131,8 +139,8 @@ export default function Cars() {
     </View>
   );
   return (
-    <View style={{ flex: 1, backgroundColor: color.white }} testID="explore">
-      <PullActions onRefresh={fleet.reload} refreshing={fleet.refreshing} testID="explore-pull" padded={false} list={(pl) => (
+    <View style={{ flex: 1, backgroundColor: '#F2F2F7' }} testID="explore">
+      <PullActions grouped onRefresh={fleet.reload} refreshing={fleet.refreshing} testID="explore-pull" padded={false} list={(pl) => (
       <FlatList {...pl} key={`cols-${lay.cols}`} numColumns={lay.cols} columnWrapperStyle={lay.cols > 1 ? { gap: lay.split ? Math.max(space.lg, lay.split.gap) : space.lg, paddingHorizontal: lay.gutter } : undefined}
         data={shown} keyExtractor={(r) => r.c.slug} ListHeaderComponent={head} ListFooterComponent={foot}
         contentContainerStyle={{ paddingBottom: space.xxl }}
@@ -208,16 +216,17 @@ export default function Cars() {
 const GREY500 = COLOR['grey-500'];
 const s = StyleSheet.create({
   head: { backgroundColor: color.black, padding: space.lg, paddingTop: space.lg, paddingBottom: space.lg },
-  when: { minHeight: 56, borderRadius: radius.md, backgroundColor: color.field, paddingHorizontal: space.md, paddingVertical: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  pill: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.black, backgroundColor: color.white },
-  bar: { paddingHorizontal: space.lg, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: color.line, backgroundColor: color.white },
+  when: { minHeight: 64, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  pill: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: '#DCDCE2', backgroundColor: color.white },
+  pillOn: { backgroundColor: color.black, borderColor: color.black },
+  bar: { paddingHorizontal: space.lg, paddingVertical: 12 },
   barRow: { flexDirection: 'row', gap: space.md, marginTop: space.md },
   select: { minHeight: 46, borderRadius: radius.sm, borderWidth: 1.5, borderColor: GREY500, backgroundColor: color.white, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   filterIcon: { width: 14, gap: 3, alignItems: 'center' },
   fl: { height: 2, backgroundColor: color.black },
   legend: { ...type.h3, marginTop: space.lg, marginBottom: space.sm },
   link: { color: color.red, fontFamily: font.semi },
-  empty: { padding: space.xl, gap: space.sm, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.line, borderRadius: radius.md, margin: space.lg },
+  empty: { padding: space.xl, gap: space.sm, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.line, borderRadius: 16, margin: space.lg },
   band: { backgroundColor: color.black, padding: space.lg, paddingVertical: space.xxl },
   step: { width: 48, height: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   stepT: { fontSize: 22, color: color.ink }

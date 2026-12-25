@@ -26,7 +26,7 @@ export default function SignGovForms() {
   const todo = d.forms.filter((f) => f.needed);
   const all = todo.length > 0 && todo.every((f) => checked[f.fill]);
   return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="gov-form-sign">
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID="gov-form-sign">
       <Stack.Screen options={{ title: GOV_SIGN.pageTitle }} />
       <Pressable accessibilityRole="link" onPress={() => open('/owner/documents#ow-forms')}><Kicker>{COMMON.documents}</Kicker></Pressable>
       <Small>{d.vehicle_name}{d.plate ? `, ${d.plate}` : ''}</Small>

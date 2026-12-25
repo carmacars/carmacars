@@ -1,4 +1,4 @@
-import { isValidElement, useState, type ReactNode } from 'react';
+import { isValidElement, useContext, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Modal } from '@/ui/modal';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +7,8 @@ import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Notice } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { Icon } from '@/ui/icons';
+import { RAISED } from '@/ui/look';
+import { RowPlace, rowLook } from '@/ui/screen/place';
 import { Tip } from '../common/info-tip';
 
 // REQ-842 slice 2: the parts the money counterparts share: the server calls, a busy flag, the website's alert line, a card
@@ -62,10 +64,12 @@ export function Panel({ title, aside, children, testID }: { title: string; aside
 /** The site's button sizes and kinds: primary, ghost (outline), quiet (text), danger. */
 export function Btn({ label, onPress, kind = 'primary', busy, disabled, why, testID }: { label: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'quiet' | 'danger'; busy?: boolean; disabled?: boolean;
   /** WhyDisabled: said under a greyed button */ why?: string | null; testID?: string }) {
+  // REQ-1323: beside a red button the others are quiet grey chips on one line, not a wall of outlined ones
+  const row = useContext(RowPlace) === 'row', chip = row && (kind === 'ghost' || kind === 'quiet');
   return (
-    <View>
-      <Button label={label} onPress={onPress} busy={busy} disabled={disabled} testID={testID} hint={disabled && why ? why : undefined}
-        variant={kind === 'primary' ? 'primary' : kind === 'ghost' ? 'outline' : kind === 'danger' ? 'danger' : 'ghost'} />
+    <View style={chip ? { alignSelf: 'flex-start' } : row ? { width: '100%' } : undefined}>
+      <Button {...(chip ? rowLook('row', false) : null)} label={label} onPress={onPress} busy={busy} disabled={disabled} testID={testID} hint={disabled && why ? why : undefined}
+        variant={chip ? 'light' : kind === 'primary' ? 'primary' : kind === 'ghost' ? 'outline' : kind === 'danger' ? 'danger' : 'ghost'} />
       {disabled && why ? <Text style={[type.small, { marginTop: -space.xs, marginBottom: space.sm }]}>{why}</Text> : null}
     </View>
   );
@@ -201,7 +205,7 @@ export function More({ label, children, testID }: { label: string; children: Rea
 export const Lines = ({ items }: { items: string[] }) => <View style={{ gap: space.xs, marginBottom: space.sm }}>{items.map((x, i) => <Text key={i} style={type.small}>{`• ${x}`}</Text>)}</View>;
 
 export const st = StyleSheet.create({
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, gap: space.sm },
+  card: { ...RAISED, padding: space.lg, marginBottom: space.md, gap: space.sm },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, flexWrap: 'wrap', marginBottom: space.xs },
   kv: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 5, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   radio: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: TOUCH, paddingVertical: space.xs },

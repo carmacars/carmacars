@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Platform, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { ASK, REQUEST_POINTS, REQUEST_TITLE, moneyOf } from '@/logic/renter/shared';
@@ -12,6 +12,8 @@ import { CheckinLine, Docs, HeroCard, MoneyCard, NextPanel, PickupCountdown, Pri
 import { EtransferBox, TipPicker } from '@/ui/renter/money';
 import { InfoReply, RequestNotes, Withdraw } from '@/ui/renter/forms';
 import { forgetTrip, useView } from '@/ui/renter/load';
+import { Icon } from '@/ui/icons';
+import { FoldCard, IconTile } from '@/ui/look';
 import { AddToCalendar, Addons, DetailsForm, DriverLink, Protection, PushInvite, SecondaryForm } from '@/ui/renter/booking';
 import { DonePanel, TripMoment, useOnce } from '@/ui/renter/moments';
 import { OnTheRoad } from '@/ui/renter/on-the-road';
@@ -38,7 +40,7 @@ export default function TripScreen() {
   const doneFirst = useOnce(`cc-trip-done:${number}`, !!m?.done);
   const vaultFirst = useOnce(`cc-vault:${number}`, !!m?.vault);
   useRateApp(doneFirst);
-  if (v.loading) return <Busy label="Loading your trip" shape="cards" />;
+  if (v.loading) return <Screen grouped><Busy label="Loading your trip" shape="cards" /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'This trip could not be loaded.'} onRetry={v.reload} />;
   const b = v.data;
   const again = () => { forgetTrip(); v.reload(); };
@@ -57,7 +59,7 @@ export default function TripScreen() {
   const showPrice = priceOpen ?? b.money.price_open;
 
   return (
-    <Screen onRefresh={again} refreshing={v.refreshing} testID="trip">
+    <Screen onRefresh={again} refreshing={v.refreshing} testID="trip" grouped>
       <Stack.Screen options={{ title: b.number }} />
       <RenterTop />
       {v.error ? <Notice tone="warn">{v.error}</Notice> : null}
@@ -74,7 +76,7 @@ export default function TripScreen() {
       {doneFirst ? <DonePanel testID="trip-done" title="Trip complete" text="Thank you for renting with us. Your receipt is below, and a review helps the next renter." /> : null}
       {paid && b.moments.paid ? <DonePanel testID="paid-panel" title="Booking confirmed" text={b.moments.paid} /> : null}
 
-      <NextPanel a={b.next} />
+      <NextPanel a={b.next} car={b.hero} />
       {b.pickup_countdown ? (
         <View testID="pickup-block">
           {b.pickup_countdown.on ? <PickupCountdown until={b.pickup_countdown.until} place={b.pickup_countdown.place} map={b.hero.tiles.find((t) => t.key === 'pickup')?.href} /> : null}
@@ -84,7 +86,7 @@ export default function TripScreen() {
       {b.track ? <Tracker t={b.track}>{b.track.details ? <DetailsBox d={b.track.details} number={b.number} onDone={again} /> : null}</Tracker> : null}
       {b.still_needed ? <Section testID="still-needed"><Todos list={b.still_needed} /></Section> : null}
 
-      <HeroCard h={b.hero}><Small style={{ marginTop: space.md }}>{b.hero.status.blurb}</Small></HeroCard>
+      <HeroCard h={b.pickup_countdown?.on ? { ...b.hero, clock: null } : b.hero} bare><Small style={{ marginTop: space.md }}>{b.hero.status.blurb}</Small></HeroCard>
       {Platform.OS === 'ios' && config?.wallet && b.wallet.apple ? <Button label="Add to Apple Wallet" variant="dark" onPress={() => void addToWallet()} busy={busy === 'wallet'} testID="add-to-wallet" /> : null}
       {Platform.OS === 'android' && b.wallet.google ? <Button label="Add to Google Wallet" variant="dark" onPress={() => void addToGoogleWallet()} busy={busy === 'gwallet'} testID="add-to-google-wallet" /> : null}
 
@@ -107,7 +109,7 @@ export default function TripScreen() {
             ? <P>Your booking changed, or a charge was added: this is what is still owing. Card payments are paused for a short while: send it by Interac e-Transfer to <Text selectable style={{ fontFamily: font.semi }}>{b.balance.e_transfer_email ?? 'our e-Transfer email'}</Text> with <Text selectable style={{ fontFamily: font.semi }}>{b.number}</Text> as the message, or pay our team in cash.</P>
             : (<>
               <P>Your booking changed, or a charge was added: this is what is still owing. Pay it by card now (the price lines are below), or pay our team by e-Transfer or cash.</P>
-              <Button label={`Pay ${money(b.balance.cents)}`} busy={busy === 'balance'} onPress={() => void balancePay()} testID="renter-pay-balance" />
+              <Button label={`Pay ${money(b.balance.cents)}`} variant="outline" busy={busy === 'balance'} onPress={() => void balancePay()} testID="renter-pay-balance" />
             </>)}
         </Section>
       ) : null}
@@ -131,7 +133,7 @@ export default function TripScreen() {
             </View>
             <View style={{ flex: 1 }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{b.walk.stage}</Text><Small>Pickup, the walk-around of the car, the road rules and the return, one step at a time.</Small></View>
           </Row>
-          <Button label={b.walk.started ? 'Continue' : 'Start the walkthrough'} onPress={() => go(path('walkthrough'))} style={{ marginTop: space.md }} testID="walk-open" />
+          <Button label={b.walk.started ? 'Continue' : 'Start the walkthrough'} variant="outline" onPress={() => go(path('walkthrough'))} style={{ marginTop: space.md }} testID="walk-open" />
         </Section>
       ) : null}
 
@@ -146,19 +148,25 @@ export default function TripScreen() {
       {b.protection ? <Section title="Protection" testID="renter-protection"><Protection number={b.number} x={b.protection} onDone={again} /></Section> : null}
 
       {b.accident ? (
-        <Section title="Accident card" testID="renter-accident" aside={<Button label="Print it" variant="outline" onPress={() => go(path('accident-card'))} testID="accident-card-open" />}>
-          <Button label="Open the digital incident card" onPress={() => go(b.accident!.incident)} testID="incident-card-open" />
+        <Section title="Accident card" testID="renter-accident">
+          <Row style={{ gap: 12, alignItems: 'flex-start', marginBottom: space.md }}><IconTile icon="alert" /><Small style={{ flex: 1 }}>{b.accident.steps[0]}</Small></Row>
+          <Button label="Open the digital incident card" variant="outline" onPress={() => go(b.accident!.incident)} testID="incident-card-open" />
+          <Button label="Print it" variant="text" onPress={() => go(path('accident-card'))} testID="accident-card-open" />
           {b.accident_report?.on ? <AccidentReport booking={b.id} number={b.number} phone={b.accident_report.phone} /> : null}
+        </Section>
+      ) : null}
+      {b.accident ? (
+        <FoldCard icon="shield" title="What to do and your coverage" testID="accident-more" style={{ marginBottom: space.md }}>
           <View accessibilityRole="list" testID="accident-summary">{b.accident.steps.map((s, i) => (
-            <Row key={s} style={{ alignItems: 'flex-start', gap: space.sm }}><Small style={{ width: 18 }}>{`${i + 1}.`}</Small><Small style={{ flex: 1 }}>{s}</Small></Row>))}</View>
-          <View testID="accident-summary-coverage">
+            <Row key={s} style={{ alignItems: 'flex-start', gap: space.sm, marginBottom: 6 }}><Small style={{ width: 18 }}>{`${i + 1}.`}</Small><Small style={{ flex: 1 }}>{s}</Small></Row>))}</View>
+          <View testID="accident-summary-coverage" style={{ marginTop: space.sm }}>
             <P><Text style={{ fontFamily: font.semi }}>{b.accident.coverage.title}</Text>{b.accident.coverage.waiting ? ' (waiting for our check)' : ''}</P>
             <Small>{b.accident.coverage.lead}</Small>
             {b.accident.coverage.rows.map(([k, val]) => /^https:\/\//.test(val)
               ? <Row key={k} style={{ justifyContent: 'space-between' }}><Small>{k}</Small><Text style={[type.small, { color: color.red, flexShrink: 1 }]} onPress={() => go(val)}>{val.replace(/^https:\/\/(www\.)?/, '')}</Text></Row>
               : <Pair key={k} k={k} v={val} />)}
           </View>
-        </Section>
+        </FoldCard>
       ) : null}
 
       {b.return_receipt ? (
@@ -202,9 +210,12 @@ export default function TripScreen() {
       ) : null}
 
       {b.more ? (
-        <Section title="More" testID="trip-more">
-          <Button label="More options for this trip" variant="outline" onPress={() => setMoreOpen(!moreOpen)} testID="trip-more-menu" />
-          {moreOpen ? <Appear>
+        <Section testID="trip-more">
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: moreOpen }} onPress={() => setMoreOpen(!moreOpen)} testID="trip-more-menu" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
+            <IconTile icon="list" /><Text style={[type.body, { fontFamily: font.semi, color: color.ink, flex: 1 }]}>More options for this trip</Text>
+            <View style={moreOpen ? { transform: [{ rotate: '180deg' }] } : undefined}><Icon name="down" size={18} tint="#A1A1A8" /></View>
+          </Pressable>
+          {moreOpen ? <Appear style={{ marginTop: space.md }}>
             {b.more.secondary ? <View testID="trip-secondary-contact" style={{ marginBottom: space.md }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>Secondary contact</Text><Small style={{ marginBottom: space.sm }}>{b.more.secondary}</Small>
               <SecondaryForm number={b.number} initial={b.secondary} /></View> : null}
             {b.more.rideshare ? <View><Text style={[type.body, { color: color.red }]} onPress={() => go(path('rideshare'))} testID="trip-rideshare-link">Rideshare or delivery documents</Text>
@@ -232,11 +243,14 @@ export default function TripScreen() {
 
 /** "Your details for the agreement", open in the to-do list (the site's Disclosure with the Needed pill). */
 function DetailsBox({ d, number, onDone }: { d: import('@/logic/renter/shared').DetailsView; number: string; onDone: () => void }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   return (
     <View testID="todo-details" style={{ marginTop: space.md }}>
       <Vh>Complete your details</Vh>
-      <Text accessibilityRole="button" onPress={() => setOpen(!open)} style={[type.body, { fontFamily: font.semi, color: color.ink, paddingVertical: 10 }]}>Your details for the agreement  <Text style={[type.label, { color: color.red }]}>Needed</Text></Text>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderTopWidth: 1, borderTopColor: color.line }}>
+        <IconTile icon="pencil" /><Text style={[type.body, { fontFamily: font.semi, color: color.ink, flex: 1 }]}>Your details for the agreement</Text><Text style={[type.label, { color: color.red }]}>Needed</Text>
+        <View style={open ? { transform: [{ rotate: '180deg' }] } : undefined}><Icon name="down" size={18} tint="#A1A1A8" /></View>
+      </Pressable>
       {open ? <Appear><DetailsForm number={number} d={d} onDone={onDone} /></Appear> : null}
     </View>
   );

@@ -12,10 +12,10 @@ import { RenterTop } from '@/ui/account/top';
 export default function Tip() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.tip', number);
-  if (v.loading) return <Busy />;
+  if (v.loading) return <Screen grouped><Busy /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
   return (
-    <Screen testID="tip" onRefresh={v.reload} refreshing={v.refreshing}>
+    <Screen grouped testID="tip" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <RenterTop />
       <Text accessibilityRole="header" style={TITLE}>Thank the team</Text>

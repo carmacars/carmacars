@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Badge, Busy, Button, Small } from '@/ui/kit';
+import { RowButton } from '../common/parts';
 import type { ClientComp, ClientCtx } from '../types';
 import { $, contextLine, d, DEPOSIT_WORDS, owedWords, signalGroup, statusWord, t, type LeadContext, type Signal } from './model';
 import { useLeads } from './parts';
@@ -27,7 +28,7 @@ export const RenterToggle: ClientComp<{ lead: string; portal: Portal; renterLink
   };
   return (
     <View>
-      <Button label={open ? 'Hide the person' : 'The person'} variant="ghost" onPress={() => void toggle()} testID="lead-renter-toggle" />
+      <RowButton label={open ? 'Hide the person' : 'The person'} variant="ghost" onPress={() => void toggle()} testID="lead-renter-toggle" />
       {open ? (pending && !c ? <Busy label="Loading everything we know…" rows={3} />
         : err ? <Text accessibilityRole="alert" style={type.small}>{err}</Text>
           : c ? <Appear><RenterContext c={c} portal={portal} renterLink={renterLink} ctx={ctx} /></Appear> : null) : null}

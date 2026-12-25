@@ -48,7 +48,12 @@ import { RenterEdit, type RenterForm } from '@/features/money/RenterEdit';
 import { RenterMerge, type DuplicateRow } from '@/features/money/RenterMerge';
 import { HandoverPanel } from '@/features/handover/HandoverPanel';
 import { HandoverOverride } from '@/features/handover/HandoverOverride';
-import { BookingSummary } from '@/features/admin/BookingSummary';
+import { BookingSummary, STEPS, stepOf } from '@/features/admin/BookingSummary';
+import { PhoneBooking } from './PhoneBooking';
+import { PhoneFolds, PhoneHide } from '@/features/phone/Only';
+import { PhoneFold, type PhonePill } from '@/features/phone/Phone';
+import { PhoneOrder, PhoneSlot } from '@/features/phone/Work';
+import { carPics } from '@/server/car-pics';
 import { ReviewPanel } from '@/features/reviews/ReviewPanel';
 import { AgreementPanel } from '@/features/agreements/AgreementPanel';
 import { OwnerDeductionsPanel, OwnerVisibilityPanel } from '@/features/admin/OwnerControls';
@@ -338,19 +343,41 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
     ? (testId: string) => <>{b.renter!.legal_name} · {b.renter!.email} · <ContactButtons phone={b.renter!.mobile} name={b.renter!.legal_name} booking={b.booking_number} look="link" inbox={inbox} testId={testId}>{b.renter!.mobile}</ContactButtons></>
     : null;
 
+  // REQ-1323: the same facts for the app's top of a booking (PhoneBooking), with the car's picture
+  const pic = b.vehicle_id ? (await carPics([{ vehicle_id: b.vehicle_id }]))[b.vehicle_id] ?? null : null;
+  const dayOf = (at: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(at)).replace(/[.,]/g, '');
+  const timeOf = (at: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(at)).replace(/\.m\./, 'm');
+  const TONE: Record<string, PhonePill['tone']> = { requested: 'warn', offered: 'warn', pending_payment: 'warn', confirmed: 'ok', on_rent: 'ok', returned: 'grey', closed: 'grey' };
+  const phonePills: PhonePill[] = [{ label: label(b.status), tone: TONE[String(b.status)] ?? 'grey' }, ...(depChip ? [{ label: depChip.text, tone: /red|late|fail/.test(String(depChip.tone)) ? 'red' as const : 'grey' as const }] : []),
+    ...(etOpen ? [{ label: 'e-Transfer reported, waiting for Finance', tone: 'warn' as const }] : []), ...(!notOwner ? [{ label: 'Owner trip', tone: 'warn' as const }] : []), ...(instantBooking ? [{ label: 'Instant booking' }] : hist?.book_choice === 'instant' ? [{ label: hist.book_choice_note ?? 'Asked to book instantly' }] : []),
+    ...(can.admin && b.readiness?.awaiting_signature === true ? [{ label: 'Waiting for signature', tone: 'warn' as const }] : []), ...(can.admin && b.placeholder?.on ? [{ label: 'Placeholder' }] : can.admin && !b.blocks_calendar ? [{ label: 'Not blocking' }] : []), ...(can.admin && b.test?.on ? [{ label: 'Test' }] : [])];
+  const mayEdit = (can.admin || can.extras) && notOwner;
+  const showEdit = mayEdit && (['confirmed', 'on_rent', 'returned'].includes(b.status) || (can.admin && b.status === 'closed')), showExtend = mayEdit && ['confirmed', 'on_rent'].includes(b.status);
+  const showDeposit = can.money && notOwner && ['pending_payment', 'confirmed', 'on_rent', 'returned', 'closed'].includes(b.status);
+  const renterHref = b.renter?.id ? (can.admin ? `/admin/renters/${b.renter.id}` : `/staff/renters?id=${b.renter.id}`) : null;
+  const returned = can.handover && showReturned(b) ? <ReturnedButton booking={b.id} number={b.booking_number} refresh={refresh} testId="returned-top" /> : null;
+  const verify = can.licenceReview && b.status === 'requested' ? <DocumentReview booking={b.booking_number} refresh={refresh} label="Verify licence" /> : null;
+  const phoneActs = [...(b.renter ? [{ label: 'Email', say: 'Email the renter', href: `${base}?tab=messages`, icon: 'mail', testId: 'email-renter-link' }] : []), ...(showEdit ? [{ label: 'Edit', say: 'Edit', href: `${base}?tab=overview&edit=1#booking-edit`, icon: 'file', testId: 'edit-top' }] : []),
+    ...(showExtend ? [{ label: 'Extend', say: 'Extend', href: `${base}?tab=overview&edit=extend#booking-edit`, icon: 'calendar', testId: 'extend-top' }] : []), ...(showDeposit ? [{ label: 'Deposit', say: 'Deposit', href: `${base}?tab=money#bm-deposit-h`, icon: 'wallet', testId: 'deposit-top' }] : [])];
+
   return (
     <RequestClaim booking={b.id} status={b.status} answering={b.status === 'requested' && on('review') && can.offer} va={fn}>
+      <PhoneBooking number={b.booking_number} status={String(b.status)} pills={phonePills} pic={pic} car={b.vehicle ? { name: b.vehicle.name, sub: b.vehicle.plate ?? null, href: carHref } : null}
+        renter={b.renter ? { name: b.renter.legal_name, href: renterHref } : null} contact={b.renter?.mobile ? <ContactButtons phone={b.renter.mobile} name={b.renter.legal_name} booking={b.booking_number} look="icons" inbox={inbox} testId="booking-contact" /> : null}
+        at={stepOf(String(b.status))} steps={STEPS.map(([, l]) => l)} from={{ day: dayOf(b.pickup_at), time: timeOf(b.pickup_at), place: b.pickup_place ?? 'Our location' }} to={{ day: dayOf(b.return_at), time: timeOf(b.return_at), place: b.return_place ?? 'Our location' }}
+        facts={[{ icon: 'calendar', value: `${Number(b.billable_days)}`, label: 'Days' }, ...(can.admin || can.money ? [{ icon: 'wallet', value: money(Number(b.total_due_at_booking_cents ?? 0), { cents: true }), label: 'Total at booking' }] : []), { icon: 'user', value: ({ renter: 'The renter', insurer: 'The insurer', split: 'Renter and insurer' } as Record<string, string>)[b.bill_to] ?? label(b.bill_to), label: 'Bill to' }]}
+        step={can.admin && b.placeholder?.on ? null : step} main={returned ?? verify} acts={phoneActs}>
       <PageHead kicker={<>{can.admin ? <Link prefetch={false} className="link" href="/admin/bookings">Bookings</Link> : <Link prefetch={false} className="link" href="/staff">Queue</Link>} · {b.vehicle?.name} · {b.renter?.legal_name}</>}
         title={<>{b.booking_number} <Badge s={b.status} />{depChip && <> <Badge s={depChip.tone}><span data-testid="deposit-chip">{depChip.text}</span></Badge></>}{etOpen && <> <span className="adm-b adm-b--amber" data-testid="etransfer-chip">e-Transfer reported, waiting for Finance</span></>} <BookingKindChips ownerTrip={!notOwner} instant={instantBooking} askedInstant={hist?.book_choice === 'instant' ? (hist.book_choice_note ?? 'Asked to book instantly') : null} />{can.admin && b.readiness?.awaiting_signature === true && <> <Badge s="awaiting_signature" /></>} {can.admin && (b.placeholder?.on ? <span className="adm-flag adm-flag--ph" data-testid="placeholder-flag">placeholder</span> : !b.blocks_calendar && <span className="adm-flag">not blocking</span>)} {can.admin && b.test?.on && <span className="adm-flag" data-testid="test-flag">test</span>}</>}>
         {/* r32: one tap when the car is back (overdue or due today), the late return alert's page included */}
-        {can.handover && showReturned(b) && <ReturnedButton booking={b.id} number={b.booking_number} refresh={refresh} testId="returned-top" />}
-        {b.renter?.id && <Link prefetch={false} className="btn btn--ghost btn--sm" href={can.admin ? `/admin/renters/${b.renter.id}` : `/staff/renters?id=${b.renter.id}`} data-testid="renter-profile-link">Renter profile</Link>}
+        {returned}
+        {renterHref && <Link prefetch={false} className="btn btn--ghost btn--sm" href={renterHref} data-testid="renter-profile-link">Renter profile</Link>}
         {b.renter && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=messages`} data-testid="email-renter-link">Email the renter</Link>}
         {/* Mahad doc 2 edit 33: Edit, Extend and the deposit one tap from the top of a booking (the form shows the effect before saving) */}
-        {(can.admin || can.extras) && notOwner && (['confirmed', 'on_rent', 'returned'].includes(b.status) || (can.admin && b.status === 'closed')) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=overview&edit=1#booking-edit`} data-testid="edit-top">Edit</Link>}
-        {(can.admin || can.extras) && notOwner && ['confirmed', 'on_rent'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=overview&edit=extend#booking-edit`} data-testid="extend-top">Extend</Link>}
-        {can.money && notOwner && ['pending_payment', 'confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=money#bm-deposit-h`} data-testid="deposit-top">Deposit</Link>}
-        {can.licenceReview && b.status === 'requested' && <DocumentReview booking={b.booking_number} refresh={refresh} label="Verify licence" />}
+        {showEdit && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=overview&edit=1#booking-edit`} data-testid="edit-top">Edit</Link>}
+        {showExtend && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=overview&edit=extend#booking-edit`} data-testid="extend-top">Extend</Link>}
+        {showDeposit && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=money#bm-deposit-h`} data-testid="deposit-top">Deposit</Link>}
+        {verify}
         <MoreActions>
         {/* REQ-1117: a return recorded by mistake (the renter still has the car) */}
         {can.admin && b.status === 'returned' && <Act action="booking_undo_return" payload={P} label="Undo the return" confirm="Put this booking back on rent? The check-out is cleared and its deposit release To dos are cancelled. Nothing is sent to the renter." fields={[{ name: 'reason', label: 'Why (the renter still has the car)', type: 'textarea', required: true }]} refresh={refresh} done="Back on rent." testId="undo-return" />}
@@ -407,35 +434,51 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       <BookingSummary status={b.status} pickupAt={b.pickup_at} returnAt={b.return_at} days={Number(b.billable_days)} totalCents={can.admin || can.money ? Number(b.total_due_at_booking_cents) : null} billTo={b.bill_to}
         car={b.vehicle ? { name: `${b.vehicle.name}${b.vehicle.plate ? ` ${b.vehicle.plate}` : ''}`, href: carHref } : null} renter={b.renter?.legal_name ?? null}
         pickupPlace={b.pickup_place ?? 'Our location'} returnPlace={b.return_place ?? 'Our location'} />
+      </PhoneBooking>
+      <PhoneOrder>
+      <PhoneSlot at={1}>
       {!!b.overlaps?.length && <OverlapNotice items={b.overlaps} portal={portal} />}
       {['requested', 'offered'].includes(b.status) && <PartnerCheck check={b.partner_check ?? null} partnerHref={b.partner_check ? `${can.admin ? '/admin' : '/staff'}/partners/${b.partner_check.partner_id}` : undefined} />}
       {depLine && <p className={`small ${depPending?.overdue ? 'adm-late' : 'muted'}`} data-testid="deposit-pending-line">{depLine}{can.money && <> <Link prefetch={false} className="link" href={`${base}?tab=money`}>Money tab</Link></>}</p>}
-      {can.admin && b.placeholder?.on ? <PlaceholderBanner p={b.placeholder} items={b.competing} /> : <NextStepPanel s={step} />}
+      {can.admin && b.placeholder?.on ? <PlaceholderBanner p={b.placeholder} items={b.competing} /> : <PhoneHide><NextStepPanel s={step} /></PhoneHide>}
+      </PhoneSlot>
+      <PhoneSlot at={3}>
       {/* REQ-685: ONE checklist: the stepped tracker from the sale to the pickup (it holds every line the old second list had) */}
       {can.readiness && notOwner && (section === 'overview' || section === 'money' || section === 'documents') && SALE_STATUSES.includes(String(b.status)) && (() => {
         const facts = { status: String(b.status), dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
           paidCents: (payments ?? []).filter((r) => r.kind === 'charge' && r.status === 'succeeded').reduce((a, r) => a + Number(r.amount_cents ?? 0), 0),
           readiness: b.readiness, insurerBilled: b.bill_to !== 'renter', addons: prepare ? { total: prepare.total, ticked: prepare.ticked } : null };
         return (
-          <div id="booking-readiness"><Card title="From sale to pickup" testId="sale-steps" aside={showReadiness(b.status) ? <span className="small" data-testid="booking-readiness-summary">{readinessSummary(readinessLines(facts))}</span> : undefined}>
+          <PhoneFold title="From sale to pickup" icon="list" hint={showReadiness(b.status) ? readinessSummary(readinessLines(facts)) : null}><div id="booking-readiness"><Card title="From sale to pickup" testId="sale-steps" aside={showReadiness(b.status) ? <span className="small" data-testid="booking-readiness-summary">{readinessSummary(readinessLines(facts))}</span> : undefined}>
             <Milestones steps={saleSteps(facts, base)}
               storageKey={`sale-${b.booking_number}`} testId="sale-steps-ms" label={`Steps from the sale to the pickup of ${b.booking_number}`} finish="Customer on the road" />
-          </Card></div>);
+          </Card></div></PhoneFold>);
       })()}
+      </PhoneSlot>
+      <PhoneSlot at={1}>
       <ClaimBanner />
       <ReplacedNote chain={chain} portal={portal} />
       {/* r35a (1300): the coverage the renter chose and its proof, at the top */}
       {/* REQ-685: ONE protection card: the coverage strip (its proof and its last change) sits inside it; alone only where the card is not shown */}
+      </PhoneSlot>
+      <PhoneSlot at={3}>
       {near && hist && !(protection && (on('overview') || on('money'))) && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} />}
-      {protection && (on('overview') || on('money')) && <Card title="Protection" testId="protection-card">
-        {near && hist && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} last={[...protection.history].sort((a, b) => b.at.localeCompare(a.at))[0] ?? null} />}<ProtectionChange x={protection} cards={protectionCards} proofUrl={protectionProof} admin={!!can.admin} /></Card>}
+      {protection && (on('overview') || on('money')) && <PhoneFold title="Protection" icon="shield" urgent={!!pReq} hint={pReq ? 'A change waits for an answer' : null}><Card title="Protection" testId="protection-card">
+        {near && hist && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} last={[...protection.history].sort((a, b) => b.at.localeCompare(a.at))[0] ?? null} />}<ProtectionChange x={protection} cards={protectionCards} proofUrl={protectionProof} admin={!!can.admin} /></Card></PhoneFold>}
+      </PhoneSlot>
+      <PhoneSlot at={1}>
       {near && !notOwner && <p className="alert alert--info" role="note" data-testid="owner-trip-note"><span className="alert__title">Owner booking ($0)</span><span>The owner booked their own car for their own use: no charge, nothing to price or send. Get the car ready for the dates.</span></p>}
       {noShift.length > 0 && <p className="alert alert--warn" role="status" data-testid="no-shift-warning">{noShift.map((w) => `${w.leg === 'handover' ? 'The handover' : 'The return'} is on ${w.day}, a day with no field shifts${w.work_day ? `: its job is planned for ${w.work_day}` : ''}.`).join(' ')} Someone must cover it, or the booking time must move.</p>}
 
       {late?.late && <LatePanel l={late} fleet={fn === 'fleet'} refresh={refresh} returning={can.returningNow} />}
+      </PhoneSlot>
+      <PhoneSlot at={4}>
       {can.photoReview && ['on_rent', 'returned', 'closed'].includes(b.status) && <p className="small"><Link prefetch={false} className="link" href={`/staff/review/${encodeURIComponent(n)}`} data-testid="photo-review-link">Photo review: pickup and return side by side</Link></p>}
       {/* the six sections right under the summary */}
-      <Tabs current={`${base}?tab=${section}`} items={tabs} />
+      </PhoneSlot>
+      <PhoneSlot at={2}><Tabs current={`${base}?tab=${section}`} items={tabs} /></PhoneSlot>
+      <PhoneSlot at={5}>
+      <PhoneFolds first={!['overview', 'money', 'documents'].includes(section) || arranging}>
       {(section === 'overview' || section === 'car') && ['confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && <PickupIdentityMark booking={b.id} userId={user.id} />}
       {/* 0770: what stops the pickup or the return, the Admin override (staff ask), a past trip, the requests waiting */}
       {(section === 'overview' || section === 'car') && (can.handover || can.admin) && ['offered', 'pending_payment', 'confirmed', 'on_rent'].includes(b.status) && <HandoverOverride booking={b.id} userId={user.id} aal={aal} refresh={[base]} />}
@@ -690,6 +733,9 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
             <PaperSignatureList rows={paper} canVoid={can.voidRecords} {...(can.voidRecords ? { refresh: [base] } : { docBase: '/staff/documents' })} /></div></Card>}
         </div>
       )}
+      </PhoneFolds>
+      </PhoneSlot>
+      </PhoneOrder>
     </RequestClaim>
   );
 }

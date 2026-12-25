@@ -1,203 +1,219 @@
-import { Circle, HStack, Image, Link, RoundedRectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
-import { background, containerBackground, fixedSize, font, foregroundStyle, frame, layoutPriority, lineLimit, minimumScaleFactor, monospacedDigit, multilineTextAlignment, padding, shapes, widgetURL } from '@expo/ui/swift-ui/modifiers';
+import { Ellipse, HStack, Image, Link, RoundedRectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import { accessibilityHidden, aspectRatio, background, blur, containerBackground, font, foregroundStyle, frame, layoutPriority, lineLimit, minimumScaleFactor, monospacedDigit, offset, padding, resizable, shadow, shapes, strokeBorder, widgetAccentedRenderingMode, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
-import type { GlanceBoard, GlanceNext, GlanceStat } from '@/shared';
+import type { GlanceCar, GlanceFace, GlanceStat } from '@/shared';
 import type { GlanceProps } from './props';
 
-// REQ-1123: the CarmaCars widget on the home screen (small, medium, large) and the lock screen (circular, rectangular,
-// inline). It draws the server's board (web features/glance/model.ts boardOf): the one figure to read first, up to four
-// more, the week's money and the next check-ins and check-outs. Each part opens its own screen. Black with the brand red.
+// REQ-1123, REQ-1369 (Abbas Dec 24: "It should be 3D with the same design kit as our website, along with the actual images"):
+// the CarmaCars widget on the home screen (small, medium, large), in StandBy and on the lock screen (circular, rectangular,
+// inline). It draws one of the server's faces (web features/glance/model.ts facesOf): one large figure, the real car on a round
+// stage beside or under it (never over it), one raised chip for what needs attention; the large one adds three figures and the next check-ins and
+// check-outs. A car with no cutout gets a raised icon, never another car's picture. Light and dark; on a tinted or clear home
+// screen everything is see-through and the car grey. Which face: Edit Widget > Show, else the app's own choice, else the first.
 // Everything it uses is declared inside the function: the widget runs on its own, away from the app.
-// The lock screen shows counts, cars and times only: money stays on the home screen.
-const Glance = (props: GlanceProps, env: WidgetEnvironment) => {
+// StandBy and the lock screen show no money and no car.
+type Config = { show?: string };
+const Glance = (props: GlanceProps, env: WidgetEnvironment<Config>) => {
   'widget';
-  const RED = '#FF2D3A', WHITE = '#FFFFFF', DIM = '#A1A1A6', PANEL = '#FFFFFF17', TRACK = '#FFFFFF2E';
-  const TONE = { red: RED, amber: '#FFB340', green: '#32D74B', blue: '#5AB0FF', grey: DIM } as const;
+  const BIG = 10000; // "as wide as there is room"
+  const clear = env.widgetRenderingMode === 'accented';
+  const dark = clear || env.colorScheme === 'dark';
+  // StandBy and the iPad's lock screen draw a home widget with no background of its own
+  const bare = !clear && (env as { showsContainerBackground?: boolean }).showsContainerBackground === false;
+  const C = clear
+    ? { ink: '#FFFFFF', dim: '#FFFFFFB3', stage: ['#00000000', '#00000000'], panel: ['#FFFFFF24', '#FFFFFF24'], edge: '#FFFFFF33', shade: '#00000000', disc: ['#FFFFFF2E', '#FFFFFF2E'], rim: '#00000000', thumb: ['#FFFFFF29', '#FFFFFF29'], line: '#FFFFFF24', red: '#FFFFFF' }
+    : dark
+      ? { ink: '#FFFFFF', dim: '#B4B4BB', stage: ['#1B1B1F', '#2F2F36', '#3A3A42', '#0C0C0E'], panel: ['#4A4A53', '#2B2B31'], edge: '#FFFFFF47', shade: '#0000008C', disc: ['#8C8C96', '#3A3A42'], rim: '#141417', thumb: ['#A2A2AC', '#5E5E68'], line: '#FFFFFF24', red: '#FF7378' }
+      : { ink: '#0B0B0C', dim: '#5E5E63', stage: ['#FFFFFF', '#F5F5F8', '#EFEFF3', '#C6C6CF'], panel: ['#FFFFFF', '#F1F1F5'], edge: '#FFFFFF', shade: '#14141E2E', disc: ['#FFFFFF', '#CFCFD7'], rim: '#A4A4AE', thumb: ['#FFFFFF', '#DADAE2'], line: '#0000001A', red: '#D0111B' };
+  const down = (colors: string[]) => ({ type: 'linearGradient' as const, colors, startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } });
   const ICON = { need: 'bell.fill', request: 'tray.full.fill', car: 'car.fill', late: 'exclamationmark.circle.fill', money: 'dollarsign.circle.fill', in: 'key.fill', out: 'arrow.uturn.backward', lead: 'person.2.fill', won: 'trophy.fill', clock: 'clock.fill' } as const;
-  const b = (props.board ? JSON.parse(props.board) : null) as GlanceBoard | null;
-  // without a board: what to do about it, in two or three words, and the line under it
-  const empty = props.state === 'out' ? { big: 'Sign in', small: 'to see your day in CarmaCars', short: 'Sign in' }
-    : props.state === 'in' ? { big: 'All clear', small: 'Nothing needs you', short: 'Clear' }
-      : { big: 'Open CarmaCars', small: 'to show your day here', short: 'Open' };
-  const link = (path: string) => `carmacars://${path.replace(/^\//, '')}`;
-  const url = link(b ? b.path : '/');
-  const now = (env.date ?? new Date()).getTime();
-  const until = b?.lead.until && Date.parse(b.lead.until) > now ? new Date(b.lead.until) : null;
-  const next = b?.next ?? [];
-  const first = next[0];
+
+  const faces = (props.faces ? JSON.parse(props.faces) : []) as GlanceFace[];
+  const pics = (props.pics ? JSON.parse(props.pics) : {}) as Record<string, string>;
   const fam = env.widgetFamily ?? 'systemSmall';
+  const lock = fam === 'accessoryInline' || fam === 'accessoryCircular' || fam === 'accessoryRectangular';
+  const allowed = lock || bare ? faces.filter((f) => !f.money) : faces;
+  const chosen = env.configuration?.show;
+  const b = (chosen && chosen !== 'auto' ? allowed.find((f) => f.key === chosen) : null) ?? allowed.find((f) => f.key === props.show) ?? allowed[0] ?? null;
+  // without a face: what to do about it, in two or three words
+  const words = props.state === 'out' ? { big: 'Sign in', note: 'See your day here' } : props.state === 'in' ? { big: 'All clear', note: 'Nothing needs you' } : { big: 'Open', note: 'See your day here' };
+  const f: GlanceFace = b ?? { key: '', name: '', label: 'CarmaCars', value: words.big, until: null, chip: null, path: '/', icon: 'car', car: { note: '', name: words.note, time: '', late: false, path: '/', pic: null }, stats: [], next: [], nothing: '', money: false };
+  const link = (path: string) => `carmacars://${path.replace(/^\//, '')}`;
+  const now = (env.date ?? new Date()).getTime();
+  // past its time a countdown has nothing left to count: it says so
+  const until = f.until && Date.parse(f.until) > now ? new Date(f.until) : null;
+  const value = f.value || 'Due now';
+  const old = props.at !== '' && now - Date.parse(props.at) > 20 * 3600_000;
+  const c = f.car;
 
   if (fam === 'accessoryInline') {
-    const words = !b ? `CarmaCars: ${props.state === 'new' ? 'open to see your day' : empty.big.toLowerCase()}`
-      : b.who === 'owner' ? `${b.stats[0]?.value ?? ''} cars out` : `${b.lead.value} ${b.lead.label}${first && b.who !== 'renter' ? ` · ${first.time}` : ''}`;
-    return <Text modifiers={[widgetURL(url)]}>{words}</Text>;
+    return <Text modifiers={[widgetURL(link(f.path))]}>{until ? `${f.label.replace(/ in$/, '')} ${c.time}` : `${f.label} ${value}${f.chip ? ` · ${f.chip.text}` : ''}`}</Text>;
   }
   if (fam === 'accessoryCircular') {
-    const v = !b ? null : b.who === 'renter' ? null : b.who === 'owner' ? b.stats[0]?.value ?? null : b.lead.value;
     return (
-      <VStack spacing={0} modifiers={[widgetURL(url), containerBackground('clear', 'widget')]}>
-        <Image systemName={!b && props.state === 'in' ? 'checkmark' : b?.who === 'admin' ? 'bell.fill' : 'car.fill'} size={v ? 11 : 20} />
-        {v ? <Text modifiers={[font({ size: 24, weight: 'bold', design: 'rounded' }), minimumScaleFactor(0.5), lineLimit(1), monospacedDigit()]}>{v}</Text> : null}
-        <Text modifiers={[font({ size: 9, weight: 'medium' }), lineLimit(1), minimumScaleFactor(0.7)]}>{!b ? empty.short : b.who === 'renter' ? 'Trip' : b.who === 'owner' ? 'out' : b.who === 'admin' ? 'to do' : 'today'}</Text>
+      <VStack spacing={0} modifiers={[widgetURL(link(f.path)), containerBackground('clear', 'widget')]}>
+        <Image systemName={ICON[f.icon]} size={until || !b ? 20 : 11} />
+        {until || !b ? null : <Text modifiers={[font({ size: 24, weight: 'heavy' }), minimumScaleFactor(0.4), lineLimit(1), monospacedDigit()]}>{value}</Text>}
+        <Text modifiers={[font({ size: 9, weight: 'semibold' }), lineLimit(1), minimumScaleFactor(0.6)]}>{b ? (until ? c.note : f.label) : words.big}</Text>
       </VStack>);
   }
   if (fam === 'accessoryRectangular') {
-    const head = !b ? 'CarmaCars' : b.who === 'owner' ? `${b.stats[0]?.value ?? ''} cars out` : `${b.lead.value} ${b.lead.label}`;
     return (
-      <VStack alignment="leading" spacing={1} modifiers={[widgetURL(url), containerBackground('clear', 'widget')]}>
+      <VStack alignment="leading" spacing={1} modifiers={[widgetURL(link(f.path)), containerBackground('clear', 'widget'), frame({ maxWidth: BIG, alignment: 'leading' })]}>
         <HStack spacing={4}>
-          <Image systemName={b?.who === 'admin' ? 'bell.fill' : 'car.fill'} size={12} />
-          <Text modifiers={[font({ size: 15, weight: 'bold' }), lineLimit(1), minimumScaleFactor(0.7)]}>{b?.who === 'renter' ? b.lead.value : b ? head : empty.big}</Text>
-          <Spacer />
+          <Image systemName={ICON[f.icon]} size={12} />
+          <Text modifiers={[font({ size: 15, weight: 'bold' }), lineLimit(1), minimumScaleFactor(0.7)]}>{until ? c.name : `${f.label} ${value}`}</Text>
+          <Spacer minLength={0} />
         </HStack>
         {until ? <Text date={until} dateStyle="relative" modifiers={[font({ size: 13, weight: 'semibold' }), lineLimit(1)]} />
-          : <Text modifiers={[font({ size: 13, weight: 'semibold' }), lineLimit(1), minimumScaleFactor(0.8)]}>{!b ? empty.small : first ? `${first.time} ${first.car}` : b.who === 'renter' ? b.lead.label : b.nothing}</Text>}
-        {b && first ? <Text modifiers={[font({ size: 12 }), lineLimit(1)]}>{first.note}</Text> : null}
+          : <Text modifiers={[font({ size: 13, weight: 'semibold' }), lineLimit(1), minimumScaleFactor(0.8)]}>{`${c.time} ${c.name}`.trim()}</Text>}
+        {c.note ? <Text modifiers={[font({ size: 12 }), lineLimit(1)]}>{until ? `${c.note} ${c.time}` : c.note}</Text> : null}
       </VStack>);
   }
 
-  const Brand = () => (
-    <HStack spacing={5}>
-      <RoundedRectangle cornerRadius={2} modifiers={[frame({ width: 4, height: 13 }), foregroundStyle(RED)]} />
-      <Text modifiers={[font({ size: 13, weight: 'bold' }), foregroundStyle(WHITE), lineLimit(1)]}>{b ? b.title : 'CarmaCars'}</Text>
-    </HStack>);
+  const Label = ({ size }: { size: number }) => <Text modifiers={[font({ size, weight: 'semibold' }), foregroundStyle(C.dim), lineLimit(1), minimumScaleFactor(0.8)]}>{f.label}</Text>;
+  const Chip = () => (f.chip ? (
+    <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle('#FFFFFF'), lineLimit(1), layoutPriority(1), padding({ horizontal: 9, vertical: 3 }),
+      ...(clear ? [strokeBorder({ content: '#FFFFFF', style: { lineWidth: 1.2 }, shape: 'capsule' as const })]
+        : [background(down(f.chip.tone === 'red' ? ['#E8202B', '#B40D16'] : dark ? ['#6A6A75', '#3E3E46'] : ['#3E3E45', '#1D1D21']), shapes.capsule()),
+          strokeBorder({ content: down(['#FFFFFF80', '#FFFFFF00', '#FFFFFF00']), style: { lineWidth: 1 }, shape: 'capsule' as const }), shadow({ color: C.shade, radius: 3, y: 2 })])]}>{f.chip.text}</Text>) : null);
+  // the figure; a longer one is drawn smaller, never under `min`. The car stands under or beside it and covers none of it
+  const n = until ? 12 : value.length;
+  const Num = ({ size, min = 0 }: { size: number; min?: number }) => {
+    const m = [font({ size: Math.max(min, Math.round(size * (n > 6 ? 0.42 : n > 3 ? 0.66 : n > 2 ? 0.74 : 1))), weight: 'heavy' as const }), foregroundStyle(C.ink), lineLimit(1), minimumScaleFactor(0.5), monospacedDigit()];
+    return until ? <Text date={until} dateStyle="relative" modifiers={m} /> : <Text modifiers={m}>{value}</Text>;
+  };
+  const raised = (radius: number) => [background(down(C.panel), shapes.roundedRectangle({ cornerRadius: radius })), strokeBorder({ content: down([C.edge, '#FFFFFF00']), style: { lineWidth: 1 }, shape: 'roundedRectangle' as const, cornerRadius: radius }), shadow({ color: C.shade, radius: 6, y: 4 })];
+  // the car on its round stage: light behind it, the stage's edge and top, the shadow under the wheels, the car
+  const Stand = ({ w, h }: { w: number; h: number }) => {
+    const src = c.pic ? pics[c.pic.url] : undefined;
+    return (
+      <ZStack alignment="bottom" modifiers={[frame({ maxWidth: w, maxHeight: h + 7, alignment: 'bottom' }), accessibilityHidden(true)]}>
+        {dark && !clear ? <Ellipse modifiers={[foregroundStyle('#FFFFFF57'), frame({ maxWidth: w * 0.8, maxHeight: h * 0.7 }), blur(16), offset({ y: -h * 0.1 })]} /> : null}
+        <Ellipse modifiers={[foregroundStyle(C.rim), frame({ height: 22 }), offset({ y: 3 })]} />
+        <Ellipse modifiers={[foregroundStyle(down(C.disc)), frame({ height: 22 })]} />
+        {clear ? null : <Ellipse modifiers={[foregroundStyle('#00000099'), frame({ height: 7 }), padding({ horizontal: w * (src ? 0.08 : 0.34) }), blur(4), offset({ y: -5 })]} />}
+        {src
+          ? <Image uiImage={src} modifiers={[resizable(), widgetAccentedRenderingMode('desaturated'), aspectRatio({ contentMode: 'fit' }), frame({ maxWidth: w * 0.94, maxHeight: h, alignment: 'bottom' }), padding({ bottom: 7 })]} />
+          : <Image systemName={b ? 'car.fill' : 'key.fill'} modifiers={[font({ size: Math.min(28, h * 0.44), weight: 'semibold' }), foregroundStyle(C.red), frame({ width: Math.min(58, h - 6), height: Math.min(58, h - 6) }), ...raised(Math.min(16, h * 0.26)), padding({ bottom: 7 })]} />}
+      </ZStack>);
+  };
   const Asof = () => (props.at && b ? (
     <HStack spacing={3}>
-      <Image systemName="arrow.clockwise" size={8} color={DIM} />
-      <Text date={new Date(props.at)} dateStyle={now - Date.parse(props.at) > 20 * 3600_000 ? 'date' : 'time'} modifiers={[font({ size: 10 }), foregroundStyle(DIM), lineLimit(1)]} />
+      <Image systemName="arrow.clockwise" size={9} color={C.dim} />
+      <Text date={new Date(props.at)} dateStyle={old ? 'date' : 'time'} modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(C.dim), lineLimit(1), minimumScaleFactor(0.8)]} />
     </HStack>) : null);
-  // the figure to read first; a name (a renter's car) takes two lines
-  const Lead = ({ size }: { size: number }) => {
-    const value = b ? b.lead.value : empty.big;
-    const name = value.length > 7;
-    return (
-      <VStack alignment="leading" spacing={name ? 3 : 0}>
-        <Text modifiers={[font({ size: name ? 20 : value.length > 4 ? Math.round(size * 0.68) : size, weight: 'bold', design: 'rounded' }), foregroundStyle(WHITE), lineLimit(name ? 2 : 1), minimumScaleFactor(0.6), monospacedDigit()]}>{value}</Text>
-        <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(b ? TONE[b.lead.tone] : DIM), lineLimit(2), minimumScaleFactor(0.8)]}>{b ? b.lead.label : empty.small}</Text>
-        {until ? <Text date={until} dateStyle="relative" modifiers={[font({ size: name ? 15 : 13, weight: 'bold' }), foregroundStyle(WHITE), lineLimit(1), minimumScaleFactor(0.7), monospacedDigit()]} /> : null}
-      </VStack>);
-  };
-  const Stat = ({ s }: { s: GlanceStat }) => (
-    <Link destination={link(s.path)}>
-      <VStack spacing={2}>
-        <Image systemName={ICON[s.icon]} size={12} color={TONE[s.tone]} />
-        <Text modifiers={[font({ size: 17, weight: 'bold', design: 'rounded' }), foregroundStyle(WHITE), lineLimit(1), minimumScaleFactor(0.6), monospacedDigit()]}>{s.value}</Text>
-        <Text modifiers={[font({ size: 10, weight: 'medium' }), foregroundStyle(DIM), lineLimit(1), minimumScaleFactor(0.8)]}>{s.label}</Text>
-      </VStack>
-    </Link>);
-  const Stats = () => (b && b.stats.length ? (
-    <HStack spacing={0} modifiers={[padding({ vertical: 7, horizontal: 10 }), background(PANEL, shapes.roundedRectangle({ cornerRadius: 12 }))]}>
-      {b.stats.flatMap((s, i) => (i ? [<Spacer key={`g${i}`} minLength={4} />, <Stat key={s.label} s={s} />] : [<Stat key={s.label} s={s} />]))}
-    </HStack>) : null);
-  // one check-in or check-out: what it is, the car, the time
-  const Next = ({ n, note }: { n: GlanceNext; note: boolean }) => {
-    const tint = n.late ? RED : n.kind === 'in' ? TONE.blue : TONE.amber;
-    return (
-      <Link destination={link(n.path)}>
-        <HStack spacing={7}>
-          <ZStack>
-            <Circle modifiers={[frame({ width: 22, height: 22 }), foregroundStyle(PANEL)]} />
-            <Image systemName={n.kind === 'in' ? 'key.fill' : 'arrow.uturn.backward'} size={10} color={tint} />
-          </ZStack>
-          <VStack alignment="leading" spacing={0}>
-            <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(WHITE), lineLimit(1)]}>{n.car}</Text>
-            {note ? <Text modifiers={[font({ size: 10 }), foregroundStyle(DIM), lineLimit(1)]}>{n.note}</Text> : null}
-          </VStack>
-          <Spacer minLength={4} />
-          <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(n.late ? RED : WHITE), lineLimit(1), multilineTextAlignment('trailing'), monospacedDigit(), layoutPriority(1)]}>{n.time}</Text>
-        </HStack>
-      </Link>);
-  };
-  const Nothing = () => (b && b.nothing ? (
-    <HStack spacing={6}>
-      <Image systemName="checkmark.circle.fill" size={14} color={TONE.green} />
-      <Text modifiers={[font({ size: 12 }), foregroundStyle(DIM), lineLimit(2)]}>{b.nothing}</Text>
+  // the car and its time under the stage; a long time stands alone on the small widget, and figures a day old say their date there
+  const Caption = ({ small }: { small: boolean }) => (small && old && b ? <Asof /> : (
+    <HStack spacing={5}>
+      {c.time || c.note ? <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(c.late ? C.red : C.ink), lineLimit(1), layoutPriority(1)]}>{c.time || c.note}</Text> : null}
+      {small && c.time.length > 10 ? null : <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(C.dim), lineLimit(1), minimumScaleFactor(0.85)]}>{c.name}</Text>}
       <Spacer minLength={0} />
-    </HStack>) : null);
-  // seven bars, today in red
-  const Bars = ({ h }: { h: number }) => (b?.chart ? (
-    <HStack alignment="bottom" spacing={6}>
-      {b.chart.days.map((d, i) => (
-        <VStack key={String(i)} spacing={3}>
-          <RoundedRectangle cornerRadius={3} modifiers={[frame({ width: 13, height: Math.max(4, Math.round(h * d.share)) }), foregroundStyle(i === 6 ? RED : d.share ? '#FFFFFFB3' : TRACK)]} />
-          <Text modifiers={[font({ size: 9, weight: 'medium' }), foregroundStyle(i === 6 ? WHITE : DIM)]}>{d.day}</Text>
-        </VStack>))}
-    </HStack>) : null);
-  const shell = [widgetURL(url), containerBackground({ type: 'linearGradient', colors: ['#24090C', '#0B0B0C'], startPoint: { x: 0, y: 0 }, endPoint: { x: 0.7, y: 0.8 } }, 'widget')];
+    </HStack>));
+  const shell = [widgetURL(link(f.path)), containerBackground(down(C.stage), 'widget')];
+
+  // StandBy, across the room: the figure, what it is, the chip
+  if (bare) {
+    const m = env.widgetContentMargins;
+    return (
+      <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: BIG, maxHeight: BIG, alignment: 'leading' }), padding({ all: Math.max(8, m?.leading ?? 0) }), widgetURL(link(f.path)), containerBackground('clear', 'widget')]}>
+        <Text modifiers={[font({ size: 16, weight: 'semibold' }), foregroundStyle('#FFFFFFB3'), lineLimit(1)]}>{f.label}</Text>
+        <Spacer minLength={0} />
+        {until ? <Text date={until} dateStyle="relative" modifiers={[font({ size: 36, weight: 'heavy' }), foregroundStyle('#FFFFFF'), lineLimit(1), minimumScaleFactor(0.5)]} />
+          : <Text modifiers={[font({ size: value.length > 3 ? 54 : 82, weight: 'heavy' }), foregroundStyle('#FFFFFF'), lineLimit(1), minimumScaleFactor(0.5), monospacedDigit()]}>{value}</Text>}
+        <Spacer minLength={0} />
+        <Chip />
+      </VStack>);
+  }
 
   if (fam === 'systemMedium') {
-    if (!b || (!b.stats.length && !next.length)) {
-      return <HStack modifiers={shell}><VStack alignment="leading" spacing={4}><Brand /><Spacer /><Lead size={40} /></VStack><Spacer /><Image systemName="car.fill" size={54} color={RED} /></HStack>;
-    }
-    if (b.who === 'renter' && first) {
-      return (
-        <HStack modifiers={shell}>
-          <VStack alignment="leading" spacing={2}><Brand /><Spacer minLength={2} /><Lead size={40} /></VStack>
-          <Spacer />
-          <VStack alignment="trailing" spacing={3}>
-            <Image systemName="car.fill" size={34} color={RED} />
-            <Spacer minLength={2} />
-            <Text modifiers={[font({ size: 13, weight: 'bold' }), foregroundStyle(WHITE), lineLimit(1), minimumScaleFactor(0.8)]}>{first.time}</Text>
-            <Text modifiers={[font({ size: 11 }), foregroundStyle(DIM), lineLimit(1)]}>{first.note}</Text>
-          </VStack>
-        </HStack>);
-    }
     return (
-      <HStack spacing={14} modifiers={shell}>
-        <VStack alignment="leading" spacing={2} modifiers={[frame({ width: 96, alignment: 'leading' })]}>
-          <Brand />
-          <Spacer minLength={2} />
-          <Lead size={42} />
-          <Spacer minLength={2} />
-          <Asof />
-        </VStack>
-        <VStack alignment="leading" spacing={7}>
-          <Stats />
-          {next.length ? next.slice(0, b.stats.length ? 2 : 3).map((n, i) => <Next key={String(i)} n={n} note={!b.stats.length} />) : <Nothing />}
+      <HStack spacing={0} modifiers={[padding({ all: 12 }), ...shell]}>
+        <VStack alignment="leading" spacing={4} modifiers={[padding({ leading: 4, vertical: 2 }), frame({ maxWidth: BIG, maxHeight: BIG, alignment: 'leading' })]}>
+          <Label size={13} />
+          <Num size={68} />
           <Spacer minLength={0} />
+          {f.chip && !old ? <Chip /> : <Asof />}
         </VStack>
+        <Link destination={link(c.path)}>
+          <ZStack alignment="top" modifiers={[frame({ width: 186 }), frame({ maxHeight: BIG, alignment: 'top' })]}>
+            <RoundedRectangle cornerRadius={16} modifiers={[foregroundStyle(down(C.panel)), strokeBorder({ content: down([C.edge, '#FFFFFF00']), style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: 16 }), frame({ height: 106 }), shadow({ color: C.shade, radius: 6, y: 5 }), padding({ leading: 14 })]} />
+            <VStack spacing={0} modifiers={[frame({ maxHeight: BIG, alignment: 'top' })]}>
+              <VStack alignment="leading" spacing={1} modifiers={[padding({ top: 9, leading: 26, trailing: 12 }), layoutPriority(1)]}>
+                <HStack spacing={4}>
+                  <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(C.dim), lineLimit(1), minimumScaleFactor(0.8)]}>{c.note.replace(/ \S*\d\S*$/, '')}</Text>
+                  <Spacer minLength={2} />
+                  <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(c.late ? C.red : C.ink), lineLimit(1), layoutPriority(1)]}>{c.time}</Text>
+                </HStack>
+                <Text modifiers={[font({ size: 15, weight: 'bold' }), foregroundStyle(C.ink), lineLimit(1), minimumScaleFactor(0.75)]}>{c.name}</Text>
+              </VStack>
+              <Spacer minLength={0} />
+              <Stand w={196} h={80} />
+            </VStack>
+          </ZStack>
+        </Link>
       </HStack>);
   }
   if (fam === 'systemLarge' || fam === 'systemExtraLarge') {
-    return (
-      <VStack alignment="leading" spacing={11} modifiers={shell}>
-        <HStack><Brand /><Spacer /><Asof /></HStack>
-        <HStack alignment="bottom">
-          <Lead size={52} />
-          <Spacer />
-          {b?.chart ? (
-            <Link destination={link(b.chart.path)}>
-              <VStack alignment="trailing" spacing={6}>
-                <HStack spacing={5}>
-                  <Text modifiers={[font({ size: 11 }), foregroundStyle(DIM), lineLimit(1), fixedSize({ horizontal: true, vertical: false })]}>{b.chart.label}</Text>
-                  <Text modifiers={[font({ size: 15, weight: 'bold', design: 'rounded' }), foregroundStyle(TONE.green), lineLimit(1), monospacedDigit()]}>{b.chart.value}</Text>
-                </HStack>
-                <Bars h={44} />
-              </VStack>
-            </Link>) : null}
+    const rows = f.next.slice(0, f.stats.length ? 3 : 4);
+    // with a full list there is one line for both: a short figure at the left, the car at its right
+    const beside = rows.length > 1 && n < 6;
+    const Stat = ({ s }: { s: GlanceStat }) => (
+      <Link destination={link(s.path)}>
+        <HStack spacing={5} modifiers={[padding({ horizontal: 6 }), frame({ height: 42 }), frame({ maxWidth: BIG }), ...raised(13)]}>
+          <Text modifiers={[font({ size: s.value.length > 4 ? 15 : 18, weight: 'heavy' }), foregroundStyle(s.tone === 'red' ? C.red : C.ink), lineLimit(1), minimumScaleFactor(0.7), layoutPriority(1), monospacedDigit()]}>{s.value}</Text>
+          <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(C.dim), lineLimit(1), minimumScaleFactor(0.8)]}>{s.label}</Text>
         </HStack>
-        <Stats />
-        {next.length ? next.slice(0, 4).map((n, i) => <Next key={String(i)} n={n} note />) : <Nothing />}
-        <Spacer minLength={0} />
+      </Link>);
+    const Next = ({ n }: { n: GlanceCar }) => {
+      const src = n.pic ? pics[n.pic.url] : undefined;
+      return (
+        <Link destination={link(n.path)}>
+          <HStack spacing={10} modifiers={[frame({ height: 40 })]}>
+            <ZStack modifiers={[frame({ width: 56, height: 30 }), background(down(C.thumb), shapes.roundedRectangle({ cornerRadius: 9 })), accessibilityHidden(true)]}>
+              {src ? <Image uiImage={src} modifiers={[resizable(), widgetAccentedRenderingMode('desaturated'), aspectRatio({ contentMode: 'fit' }), frame({ maxWidth: 50, maxHeight: 24 })]} /> : <Image systemName="car.fill" size={14} color={C.ink} />}
+            </ZStack>
+            <VStack alignment="leading" spacing={0}>
+              <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(C.ink), lineLimit(1)]}>{n.name}</Text>
+              <Text modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(C.dim), lineLimit(1)]}>{n.note}</Text>
+            </VStack>
+            <Spacer minLength={4} />
+            <Text modifiers={[font({ size: 13, weight: 'bold' }), foregroundStyle(n.late ? C.red : C.ink), lineLimit(1), layoutPriority(1), monospacedDigit()]}>{n.time}</Text>
+          </HStack>
+        </Link>);
+    };
+    return (
+      <VStack spacing={8} modifiers={[padding({ all: 12 }), ...shell]}>
+        <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: BIG, maxHeight: BIG, alignment: 'topLeading' }), padding({ horizontal: 4 })]}>
+          <HStack modifiers={[frame({ height: 20 })]}><Label size={13} /><Spacer /><Chip /></HStack>
+          {beside ? (
+            <HStack alignment="bottom" spacing={8} modifiers={[frame({ maxHeight: BIG, alignment: 'bottom' })]}>
+              <VStack modifiers={[layoutPriority(1)]}><Num size={84} /></VStack>
+              <Link destination={link(c.path)}><Stand w={230} h={92} /></Link>
+            </HStack>) : (<>
+            <Num size={f.stats.length ? 72 : 104} min={34} />
+            <Link destination={link(c.path)}><HStack spacing={0} modifiers={[frame({ maxWidth: BIG, maxHeight: BIG, alignment: 'bottom' })]}><Stand w={300} h={118} /></HStack></Link>
+          </>)}
+          <HStack spacing={6} modifiers={[padding({ top: 3 })]}><Caption small={false} /><Asof /></HStack>
+        </VStack>
+        {f.stats.length ? <HStack spacing={8}>{f.stats.map((s) => <Stat key={s.label} s={s} />)}</HStack> : null}
+        {rows.length || f.nothing ? (
+          <VStack spacing={0} modifiers={[padding({ horizontal: 12, vertical: 3 }), frame({ maxWidth: BIG }), ...raised(16)]}>
+            {rows.length ? rows.flatMap((n, i) => [...(i ? [<RoundedRectangle key={`l${i}`} modifiers={[foregroundStyle(C.line), frame({ height: 1 })]} />] : []), <Next key={String(i)} n={n} />])
+              : <HStack modifiers={[frame({ height: 38 })]}><Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(C.ink), lineLimit(1), minimumScaleFactor(0.8)]}>{f.nothing}</Text><Spacer minLength={0} /></HStack>}
+          </VStack>) : null}
       </VStack>);
   }
-  // small: the figure, the two or three counts that are not zero, and what is next
-  const counts = b ? b.stats.filter((s) => s.icon !== 'money' && s.value !== '0' && s.value !== b.lead.value).slice(0, 3) : [];
+  // small: the figure, the car on its stage under it, and the car's own time
   return (
-    <VStack alignment="leading" spacing={4} modifiers={shell}>
-      <HStack><Brand /><Spacer minLength={0} /></HStack>
-      <Spacer minLength={0} />
-      <Lead size={44} />
-      <Spacer minLength={0} />
-      {counts.length ? <HStack spacing={9}>{counts.map((s) => (
-        <HStack key={s.label} spacing={3}><Image systemName={ICON[s.icon]} size={11} color={TONE[s.tone]} /><Text modifiers={[font({ size: 13, weight: 'bold', design: 'rounded' }), foregroundStyle(WHITE), monospacedDigit()]}>{s.value}</Text></HStack>))}</HStack> : null}
-      {first && b?.who !== 'renter' ? (
-        <HStack spacing={4}>
-          <Image systemName={first.kind === 'in' ? 'key.fill' : 'arrow.uturn.backward'} size={9} color={first.late ? RED : first.kind === 'in' ? TONE.blue : TONE.amber} />
-          <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(first.late ? RED : WHITE), lineLimit(1), monospacedDigit()]}>{first.time}</Text>
-          <Text modifiers={[font({ size: 11 }), foregroundStyle(DIM), lineLimit(1)]}>{first.car}</Text>
-        </HStack>) : null}
+    <VStack alignment="leading" spacing={6} modifiers={[padding({ horizontal: 14, top: 13, bottom: 12 }), ...shell]}>
+      <VStack alignment="leading" spacing={0} modifiers={[frame({ maxWidth: BIG, maxHeight: BIG, alignment: 'topLeading' })]}>
+        <HStack spacing={4} modifiers={[frame({ height: 20 })]}><Label size={12} /><Spacer minLength={0} /><Chip /></HStack>
+        <Num size={42} min={24} />
+        <HStack spacing={0} modifiers={[frame({ maxWidth: BIG, maxHeight: BIG, alignment: 'bottom' })]}><Stand w={130} h={42} /></HStack>
+      </VStack>
+      <Caption small />
     </VStack>);
 };
 
-export default createWidget<GlanceProps>('Glance', Glance, { board: '', at: '', state: 'new' });
+export default createWidget<GlanceProps, Config>('Glance', Glance, { faces: '', pics: '', show: '', at: '', state: 'new' });

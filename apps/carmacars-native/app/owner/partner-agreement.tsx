@@ -15,7 +15,7 @@ export default function PartnerAgreement() {
   if (!q.data) return <LoadFailed error={q.error} code={q.code} onRetry={q.reload} />;
   const d = q.data;
   return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="owner-partner-agreement-screen">
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID="owner-partner-agreement-screen">
       <Stack.Screen options={{ title: d.title }} />
       {doc.error ? <Notice tone="bad">{doc.error}</Notice> : null}
       {d.signed ? (<>

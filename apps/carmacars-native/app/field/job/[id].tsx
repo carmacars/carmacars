@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { forgetLoaded, useAct, useApp, useLoad } from '@/app-state';
-import { CLEANLINESS, DAMAGE_KINDS, emptyDraft, firstProblem, LOCATIONS, reportPayload, sections, shotName, type Damage, type Draft, type JobFacts } from '@/logic/field';
+import { CLEANLINESS, DAMAGE_KINDS, emptyDraft, firstProblem, LOCATIONS, reportPayload, saysName, sections, shotName, type Damage, type Draft, type JobFacts } from '@/logic/field';
 import { FUEL_EIGHTHS } from '@/shared';
 import { clock, when } from '@/logic/format';
 import { locate, openSite, photoProblem, takePhoto } from '@/native';
@@ -10,7 +10,11 @@ import { NOT_KEPT, queuePhoto, sendPhoto, sendWaitingPhotos, useJobPhotos } from
 import { useKept } from '@/ui/use-kept';
 import { PhotosWaiting } from '@/ui/clients/sfield/parts';
 import { color, space, type } from '@/theme';
-import { Badge, Busy, Button, Card, Check, Chip, Failed, Field, H2, Notice, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { Badge, Busy, Button, Card, Check, Chip, Failed, Field, H2, Notice, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { Avatar, IconTile, Pill, RAISED } from '@/ui/look';
+import { keep } from '@/logic/keep';
+import { CarThumb } from '@/ui/clients/phone/work';
+import type { CarPic } from '../../../../../web/src/features/phone/Phone.tsx';
 import { SignaturePad } from '@/ui/inputs';
 
 // A field job: the handover checklist. Photos of each required shot with the phone's camera (each saved to the job's
@@ -20,6 +24,7 @@ import { SignaturePad } from '@/ui/inputs';
 interface Job {
   job: { id: string; kind: string; status: string; scheduled_at: string; place: string | null; instructions: string | null; started_at: string | null; completed_at: string | null };
   report_kind: 'pickup' | 'return' | 'ready' | null; details_later?: boolean;
+  /** the car's picture (REQ-1323) */ pic?: CarPic | null;
   vehicle: { name: string; plate: string | null; colour: string | null; odometer_km: number | null };
   booking: null | { booking_number: string; status: string; unattended: boolean; odometer_out_km: number | null; renter: { name: string; mobile: string | null } | null; drivers: Array<{ name: string; role: string; verified: boolean }>; extras: string[] };
   ready: null | { identity: boolean; coverage: boolean; agreement: boolean; deposit: string; signed?: boolean };
@@ -94,28 +99,39 @@ export default function JobScreen() {
   const stop = async () => { const r = await run('block_handover', { reason: block ?? '' }); if (r.ok) { forgetLoaded('field.'); router.back(); } };
   const parts = d ? sections(facts, d) : [];
   const partDone = (k: string) => parts.find((s) => s.key === k)?.done ?? false;
-  const head = (k: string, t: string) => <Row style={{ justifyContent: 'space-between', marginTop: space.lg, marginBottom: space.sm }}><Text style={[type.h2, { flexShrink: 1 }]}>{t}</Text><Badge label={partDone(k) ? 'Done' : 'To do'} tone={partDone(k) ? 'ok' : 'red'} /></Row>;
+  const head = (k: string, t: string) => <Row style={{ justifyContent: 'space-between', marginTop: space.lg, marginBottom: space.sm }}><Text style={[type.h2, { flexShrink: 1 }]}>{t}</Text><View style={{ flexShrink: 0 }}><Badge label={partDone(k) ? 'Done' : 'To do'} tone={partDone(k) ? 'ok' : 'red'} /></View></Row>;
 
   return (
-    <Screen testID="field-job" onRefresh={job.reload} refreshing={job.refreshing}
+    <Screen grouped testID="field-job" onRefresh={job.reload} refreshing={job.refreshing}
       footer={started && !done && d && (j.report_kind === 'pickup' || j.report_kind === 'return') ? (<>
         <Button label={j.report_kind === 'pickup' ? 'Complete the handover' : 'Complete the return'} onPress={() => void complete()} busy={busy === 'complete_handover' || busy === 'complete_return'} testID="complete" />
         {firstProblem(facts, d) ? <Small style={{ textAlign: 'center' }}>{firstProblem(facts, d)}</Small> : null}
       </>) : undefined}>
       <Stack.Screen options={{ title }} />
-      <Text style={type.h1}>{title}: {j.vehicle.name}</Text>
-      <Small>{[j.vehicle.plate, j.vehicle.colour, clock(j.job.scheduled_at), j.job.place].filter(Boolean).join(' · ')}</Small>
+      <View style={[RAISED, { padding: 14, gap: 10, marginBottom: 12 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          {j.pic ? <CarThumb pic={j.pic} w={92} /> : <IconTile icon={j.report_kind === 'return' ? 'swap' : 'key'} size={44} />}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 }}><Text accessibilityRole="header" style={type.h3}>{title}</Text><Text style={type.h3}>{clock(j.job.scheduled_at)}</Text></View>
+            <Text style={type.body}>{keep(j.vehicle.name)}</Text></View>
+        </View>
+        <Small>{[j.vehicle.plate, j.vehicle.colour, j.job.place].filter(Boolean).join(' · ')}</Small>
+        {started && !done && parts.length ? <View accessible accessibilityRole="progressbar" accessibilityLabel={`${parts.filter((x) => x.done).length} of ${parts.length} parts done`} style={{ flexDirection: 'row', gap: 4 }}>
+          {parts.map((x) => <View key={x.key} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: x.done ? color.ok : '#E5E5EA' }} />)}</View> : null}
+      </View>
       {error ? <Notice tone="bad">{error}</Notice> : null}
       {finished ? <Notice tone="ok" title="Done">{finished}</Notice> : null}
       {j.booking ? (
         <Card style={{ marginTop: space.md }}>
-          <Pair k="Booking" v={j.booking.booking_number} />
-          {j.booking.renter ? <Pair k="Renter" v={j.booking.renter.name} /> : null}
-          {j.booking.drivers.map((x) => <Pair key={x.name} k={x.role === 'renter' ? 'Driver' : 'Additional driver'} v={`${x.name}${x.verified ? ' · verified' : ' · not verified'}`} />)}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Avatar name={j.booking.renter?.name ?? 'Renter'} size={40} />
+            <View style={{ flex: 1, minWidth: 0 }}><Text style={type.h3}>{j.booking.renter?.name ?? 'Renter'}</Text><Small>{keep(j.booking.booking_number)}</Small></View>
+          </View>
+          {j.booking.drivers.length ? <Wrap style={{ marginTop: space.sm }}>{j.booking.drivers.map((x) => <Pill key={x.name} label={`${x.role === 'renter' ? 'Driver' : 'Additional driver'}: ${x.name}${x.verified ? ' · verified' : ' · not verified'}`} tone={x.verified ? 'ok' : 'red'} />)}</Wrap> : null}
           {j.ready ? <Wrap style={{ marginTop: space.sm }}>
-            <Badge label={j.ready.identity ? 'Identity ok' : 'Identity missing'} tone={j.ready.identity ? 'ok' : 'red'} />
-            <Badge label={j.ready.agreement ? 'Agreement signed' : 'Agreement not signed'} tone={j.ready.agreement ? 'ok' : 'red'} />
-            <Badge label={`Deposit ${j.ready.deposit.replace(/_/g, ' ')}`} tone={['taken', 'waived', 'none'].includes(j.ready.deposit) ? 'ok' : 'red'} />
+            <Pill label={j.ready.identity ? 'Identity ok' : 'Identity missing'} tone={j.ready.identity ? 'ok' : 'red'} />
+            <Pill label={j.ready.agreement ? 'Agreement signed' : 'Agreement not signed'} tone={j.ready.agreement ? 'ok' : 'red'} />
+            <Pill label={`Deposit ${j.ready.deposit.replace(/_/g, ' ')}`} tone={['taken', 'waived', 'none'].includes(j.ready.deposit) ? 'ok' : 'red'} />
           </Wrap> : null}
           {j.booking.extras.length ? <Small style={{ marginTop: space.sm }}>To put in the car: {j.booking.extras.join(', ')}</Small> : null}
         </Card>
@@ -132,10 +148,10 @@ export default function JobScreen() {
           {j.shots.map((s) => {
             const got = d.shotsDone.includes(s.shot);
             return (
-              <View key={s.shot} style={{ width: '48%' }}>
-                <Card onPress={() => void shoot(s)} label={`${shotName(s.shot)}${got ? ', taken' : ', to take'}`} style={{ marginBottom: 0, borderColor: got ? color.ok : color.line, padding: space.md }} testID={`shot-${s.shot}`}>
-                  <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flexShrink: 1 }]}>{shotName(s.shot)}</Text><Text style={{ color: got ? color.ok : color.muted, fontSize: 18 }}>{got ? (q.waiting.some((x) => x.shot === s.shot && x.seq === s.seq) ? '…' : '✓') : '＋'}</Text></Row>
-                  {s.guide ? <Text style={type.small} numberOfLines={2}>{s.guide}</Text> : null}
+              <View key={s.shot} style={{ width: '48%', flexGrow: 1 }}>
+                <Card onPress={() => void shoot(s)} label={`${shotName(s.shot)}${got ? ', taken' : ', to take'}`} style={{ marginBottom: 0, flexGrow: 1, borderColor: got ? color.ok : color.line, padding: space.md }} testID={`shot-${s.shot}`}>
+                  <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flexShrink: 1, fontSize: 15, lineHeight: 20 }]}>{shotName(s.shot)}</Text><Text style={{ color: got ? color.ok : color.muted, fontSize: 18 }}>{got ? (q.waiting.some((x) => x.shot === s.shot && x.seq === s.seq) ? '…' : '✓') : '＋'}</Text></Row>
+                  {s.guide && !saysName(s.guide, s.shot) ? <Text style={type.small} numberOfLines={2}>{s.guide}</Text> : null}
                 </Card>
               </View>
             );

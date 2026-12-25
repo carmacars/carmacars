@@ -6,7 +6,7 @@ import { CarAdd, CsvImport, P } from '@/ui/partner';
 export default function PartnerAdd() {
   const router = useRouter();
   return (
-    <Screen testID="partner-add">
+    <Screen grouped testID="partner-add">
       <Stack.Screen options={{ title: P.addCar }} />
       <Small style={{ marginBottom: 12 }}>{P.addLead}</Small>
       <Card><H2 style={{ marginTop: 0 }}>One car</H2><CarAdd onDone={() => router.replace('/owner/partner')} /></Card>
