@@ -6,7 +6,7 @@ export const metadata = pageMeta({ title: 'Read only', path: '/read-only', noind
 // Where a button lands when an Admin presses it while viewing as someone (src/lib/security/view-as-guard.ts).
 export default function ReadOnly() {
   return (
-    <div className="container" style={{ maxWidth: '36rem', paddingBlock: 'var(--s-7)' }}>
+    <div className="wrap" style={{ maxWidth: '36rem', paddingBlock: 'var(--s-7)' }}>
       <div className="stack-lg pt-empty" data-testid="read-only">
         <h1 className="d3">Read only</h1>
         <p>You are viewing CarmaCars as another person, so nothing was changed.</p>

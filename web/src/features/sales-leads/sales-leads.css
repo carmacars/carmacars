@@ -19,7 +19,6 @@
 .sl-dash__tile b { display: block; font-size: 1.4rem; }
 .sl-transcript { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); max-height: 28rem; overflow: auto; }
 .sl-transcript li { overflow-wrap: break-word; }
-.sl-table-wrap { overflow-x: auto; }
 /* 2411: the person behind the lead (RenterContext), on the lead page and under a card's Renter button; bulk assignment */
 .rc { gap: var(--s-2); min-width: 0; }
 .rc-head p { margin: 0; }

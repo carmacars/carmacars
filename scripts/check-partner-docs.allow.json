@@ -1,6 +1,4 @@
 [
   { "path": "docs/owner/requirements.md", "reason": "the owner's request log: his own words, verbatim, including the requests that also apply to his other builds; rewriting them would change the record. Open owner decision: docs/ops/partner-handoff.md tells the partner to read this file." },
-  { "path": "docs/owner/requirements.json", "reason": "generated from docs/owner/requirements.md by scripts/check-requirements.mjs --export" },
-  { "path": "docs/owner/pending/", "reason": "owner requests waiting to be folded into docs/owner/requirements.md, his words verbatim" },
-  { "path": "docs/owner/pending-reqs/", "reason": "owner requests waiting to be folded into docs/owner/requirements.md, his words verbatim" }
+  { "path": "docs/owner/requirements.json", "reason": "generated from docs/owner/requirements.md by scripts/check-requirements.mjs --export" }
 ]

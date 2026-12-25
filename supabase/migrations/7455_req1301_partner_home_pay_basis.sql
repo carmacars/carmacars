@@ -1,22 +1,11 @@
--- 7455 (REQ-1301): four things the owner and partner portals got wrong because the read did not say them.
+-- 7455 (REQ-1301): three things the owner and partner portals got wrong because the read did not say them.
 --  1. The partner portal says how the partner is paid. A partner whose rentals we buy one by one (payout_basis purchase,
 --     REQ-997) has no commission, no monthly statement and no payout, but Home and Money showed all three. The home read now
 --     carries the partner's own payout basis (nothing about our price or profit).
 --  2. The home read says the owner is a shareholder, so Home does not ask one to sign anything by hand (REQ-1262).
---  3. app.owner_payout_blockers: a partner company or a fleet supplier pays no fees, so its Money page has no invoice option
---     to pick, yet its payout waited for that pick for ever. The step is left out for both; every other step stays.
---  4. app.owner_portal_bookings: an owner who asked to book its own car saw "Requested" once, then nothing until we confirmed
+--  3. app.owner_portal_bookings: an owner who asked to book its own car saw "Requested" once, then nothing until we confirmed
 --     it. The owner's own request is now in its list; a renter's request stays hidden, as before.
 -- The home body is the one of 6791 with those lines added; the bookings body is the live one with one condition. SCHEMA_MARKER 7455. No applied migration is edited.
-create or replace function app.owner_payout_blockers(p_owner uuid) returns text[]
-language sql stable security definer set search_path = public, app, pg_temp as $$
-  select case when coalesce((select o.is_shareholder from owners o where o.id = p_owner), false)
-              then array_remove(array[case when 'bank' = any (b) then 'bank' end], null)
-              when exists (select 1 from owners o where o.id = p_owner and o.kind = 'partner') or coalesce(app.fleet_supplier(p_owner), false)
-              then array_remove(b, 'invoice_choice')
-              else b end
-    from app.owner_payout_blockers_pre7356(p_owner) b
-$$;
 CREATE OR REPLACE FUNCTION app.owner_portal_home(p_by uuid)
  RETURNS jsonb
  LANGUAGE plpgsql

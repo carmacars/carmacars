@@ -66,7 +66,7 @@ export default function Sent() {
     [SENT.rows.car, r.car], [SENT.rows.pickup, `${longDate(r.from)}, ${clock(r.tf)}${r.deliver ? SENT.rows.delivered : ''}`], [SENT.rows.ret, `${longDate(r.to)}, ${clock(r.tt)}`],
     ...(r.days ? [[SENT.rows.length, `${r.days} ${r.days === 1 ? 'day' : 'days'}`] as [string, string]] : []),
     ...(r.total !== null ? [[SENT.rows.total, `${r.total}${SENT.rows.totalNote}`] as [string, string]] : []),
-    ...(r.deposit !== null ? [[SENT.rows.deposit(T.depLead), r.deposit] as [string, string]] : [])
+    ...(r.deposit !== null ? [[SENT.rows.deposit(T.depWhen), r.deposit] as [string, string]] : [])
   ] : [];
   return (
     <View style={{ flex: 1 }}>

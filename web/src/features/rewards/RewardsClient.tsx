@@ -53,7 +53,7 @@ export function GoogleClaim({ number }: { number: string }) {
     <form className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'flex-end' }} onSubmit={(e) => { e.preventDefault(); run(() => claimGoogleReview(number, name), (r) => { if (r.ok) router.refresh(); }); }}>
       <div className="field">
         <label htmlFor={id}>The name shown on your review</label>
-        <input id={id} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required minLength={2} maxLength={80} aria-invalid={!!err('name')} />
+        <input className="input" id={id} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required minLength={2} maxLength={80} aria-invalid={!!err('name')} />
       </div>
       <button type="submit" className="btn btn--primary btn--sm" disabled={pending}>Add my points</button>
       {res && !res.ok && <p className="error" role="alert">{res.message}</p>}

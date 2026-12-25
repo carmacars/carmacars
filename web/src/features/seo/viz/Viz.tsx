@@ -4,6 +4,8 @@ import type { DepthChart, DepthStat, DepthWhen } from '../depth';
 import { paintColour } from '@/features/design/seo-kit';
 import { SEO_WORDS as W } from '@/features/site-pages/seo-copy';
 import { barShare, bestBar, boardSources, isYears, meterShare } from '../board';
+// the icons' line drawing is in the kit's sheet: without it they fill in as black shapes (the partner pages, Dec 24)
+import '@/styles/seo-kit.css';
 import '@/styles/seo-viz.css';
 
 // REQ-815 (the owner, Dec 6: "very organized and aesthetic icons and info and graphs and infographics with all of the data
@@ -105,7 +107,7 @@ export function VizTimeline({ items }: { items: DepthWhen[] }) {
 /** Label and value pairs as spec tiles (a two-column table of a section). */
 export function VizSpecs({ rows }: { rows: string[][] }) {
   if (!rows.length) return null;
-  return <dl className="vz-specs" data-testid="viz-specs">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
+  return <dl className="vz-specs" data-testid="viz-specs">{rows.map(([k, v]) => <div key={`${k}|${v}`}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
 
 /** Links as chips. */

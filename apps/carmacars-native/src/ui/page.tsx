@@ -168,8 +168,8 @@ function LinkPills({ links, style }: { links: PageLink[]; style?: StyleProp<View
   const shown = all ? links : links.slice(0, LINK_LIST_SHOW);
   return (
     <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }, style]}>
-      {shown.map((l, i) => <Pressable key={`${l.to}-${i}`} accessibilityRole="link" onPress={() => go(l.to)} style={s.pill}><Text style={s.pillT} numberOfLines={1}>{l.label}</Text></Pressable>)}
-      {links.length > LINK_LIST_SHOW ? <Pressable accessibilityRole="button" onPress={() => setAll(!all)} style={[s.pill, { backgroundColor: color.white }]}><Text style={[s.pillT, { color: color.red }]}>{all ? 'Show fewer' : `${links.length - LINK_LIST_SHOW} more`}</Text></Pressable> : null}
+      {shown.map((l, i) => <Pressable key={`${l.to}-${i}`} hitSlop={4} accessibilityRole="link" onPress={() => go(l.to)} style={s.pill}><Text style={s.pillT} numberOfLines={1}>{l.label}</Text></Pressable>)}
+      {links.length > LINK_LIST_SHOW ? <Pressable hitSlop={4} accessibilityRole="button" onPress={() => setAll(!all)} style={[s.pill, { backgroundColor: color.white }]}><Text style={[s.pillT, { color: color.red }]}>{all ? 'Show fewer' : `${links.length - LINK_LIST_SHOW} more`}</Text></Pressable> : null}
     </View>
   );
 }
@@ -343,7 +343,7 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
     case 'links': return (
       <View style={[pad, { marginTop: space.sm, marginBottom: space.sm }]}>
         {b.title ? <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm, marginTop: space.md }]}>{b.title}</Text> : null}
-        {b.chips ? <Wrap>{b.items.map((l, i) => <Pressable key={i} accessibilityRole="link" onPress={() => go(l.to)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{l.label}</Text></Pressable>)}</Wrap>
+        {b.chips ? <Wrap>{b.items.map((l, i) => <Pressable key={i} hitSlop={4} accessibilityRole="link" onPress={() => go(l.to)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{l.label}</Text></Pressable>)}</Wrap>
           : b.go ? b.items.map((l, i) => <Pressable key={i} accessibilityRole="link" onPress={() => go(l.to)} hitSlop={8} style={s.goLink}><Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{l.label} →</Text></Pressable>)
           // REQ-1039: a list of links is a list of 44 pt rows (a red name, its note under it), not lines of small text links
           : b.items.map((l: PageLink, i) => <Pressable key={i} accessibilityRole="link" accessibilityLabel={l.note ? `${l.label}: ${l.note}` : l.label} onPress={() => go(l.to)}
@@ -408,7 +408,7 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
     case 'nav': return (
       <View style={[pad, { marginTop: space.lg }]}>
         {b.note ? <Text style={[type.small, { marginBottom: space.sm }]}>{b.note}</Text> : null}
-        {b.items.length ? <Wrap>{b.items.map((x) => <Pressable key={x.id} accessibilityRole="link" onPress={() => scrollTo(x.id)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{x.label}</Text></Pressable>)}</Wrap> : null}
+        {b.items.length ? <Wrap>{b.items.map((x) => <Pressable key={x.id} hitSlop={4} accessibilityRole="link" onPress={() => scrollTo(x.id)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{x.label}</Text></Pressable>)}</Wrap> : null}
         {b.plain?.length ? <View style={{ marginTop: space.md }}>{b.plain.map((l) => <Pressable key={l.to} accessibilityRole="link" onPress={() => go(l.to)} style={s.plainLink}><Text style={[type.body, { color: color.ink }]}>{l.label}</Text></Pressable>)}</View> : null}
       </View>);
     case 'twofacts': return (

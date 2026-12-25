@@ -117,8 +117,8 @@ export function PhotoStandard() {
       <CarBar rows={byCar(f.cars)} />
       <div className="adm-table-wrap" tabIndex={0} role="region" aria-label="The photo standard of each car (scrolls sideways)">
         <table className="adm-table" data-testid="photo-standard-cars">
-          <caption className="sr-only">The photo standard of each car</caption>
-          <thead><tr><th scope="col">Car</th><th scope="col">Generated set</th><th scope="col">At standard</th><th scope="col">AI angles</th><th scope="col">Flagged</th><th scope="col">Last run</th><th scope="col"><span className="sr-only">Redo</span></th></tr></thead>
+          <caption className="vh">The photo standard of each car</caption>
+          <thead><tr><th scope="col">Car</th><th scope="col">Generated set</th><th scope="col">At standard</th><th scope="col">AI angles</th><th scope="col">Flagged</th><th scope="col">Last run</th><th scope="col"><span className="vh">Redo</span></th></tr></thead>
           <tbody>
             {/* order: the cars by name */ <CarItems rows={byCar(f.cars)}>{(c) => (
               <tr key={c.id} data-testid={`r45-car-${c.id}`}>

@@ -22,29 +22,17 @@ work in hand. It is kept current by the release checklist (`docs/runbooks/releas
    queue; a mistake is a gap in the instructions; build only what was asked; cite file and line before claiming; do not
    guess; short plain reports that end with the next action; no em dash characters; be honest, not agreeable.
 
-## 2. The rules the owner has given (to date)
+## 2. The rules the owner has given
 
-- Every request is a queue. Stop only when every item is done or handed back with a reason.
-- Nothing deploys until every requested feature is built, every known bug is fixed, everything works, and an audit of every
-  public page and every portal page is done. A **live fault** is the exception: the urgent hotfix rule deploys it at once
-  (`docs/runbooks/release.md`).
-- A normal release deploys when its full suite passes, and the owner is told what changed.
-- Secrets live in SOPS (`docs/runbooks/sops-secrets.md`) and GitHub secrets. A secret is never pasted into a chat, an
-  email or a document.
-- Money out (refunds, deposit releases, payouts) is only prepared as an Admin To do. One exception (REQ-1363): `issue_payout`, one
-  payout at a time, with a key an Admin allowed to send payouts in Settings > API access. Every site rule still applies, with a daily limit per person; it
-  works any day, unless an Admin set only around the Sunday call in Settings > Program.
-- No one sends an email address or a phone number to a customer. Use the site's own messages.
-- Settings an Admin may change live in Program settings, never in code constants. An unknown amount is an empty setting
-  that blocks the action with a clear message and is listed for the owner.
-- AI text on the site uses only the company server's own model.
-- Every feature gets its emails and notifications for each portal it touches. Every Admin upgrade also reaches each
-  relevant staff role.
-- Rideshare and delivery driving are allowed in a rental.
-- Keep the repository clean for public reading: no full name of an owner, no account, card or ID numbers, no VINs or
-  plates, no addresses, no renter data, no staff names.
-- The owner and the partner share the same Admin connector. Every write is two calls: a preview, then the same call with
-  the confirm. Read the preview to the person before confirming.
+They are not copied here, so this page cannot go stale. Read the living lists:
+
+- `docs/owner/requirements.md`: every owner instruction as a standing rule (REQ number, status, proof, "Done when"). The
+  newest entry wins over anything older.
+- `CLAUDE.md`: how work is run, tested and released. `docs/owner/services.md`: what may and may not be used.
+- `docs/style-guide.md`: design. `docs/runbooks/release.md`: releases, and the urgent hotfix rule for a live fault.
+
+Three never change: money is never moved by a session (money out is prepared as an Admin To do; the one exception is `issue_payout` with a key an Admin allowed to send payouts, REQ-1363), a secret is never pasted
+into a chat, an email or a document, and nothing private goes into the repository.
 
 ## 3. Tools your session can use
 
@@ -55,16 +43,12 @@ work in hand. It is kept current by the release checklist (`docs/runbooks/releas
 
 ## 4. Work in hand
 
-Kept current at each release. Today:
+Also read from the living lists, not from this page:
 
-- The combined release is on hold until the whole queue is built and tested. The queue is the open items in this section.
-- This batch (documents): the process inefficiency list (`docs/audit/2026-12-04-process-inefficiencies.md`), the app store
-  plan (`docs/apps/aso-plan.md`), the owner setup guide (`docs/runbooks/owner-setup-guide.md`), the knowledge base
-  (`docs/ops/partner-knowledge-base.md`), the shareholder agreement draft with its blanks
-  (`docs/source/shareholder_agreement_draft.md`), the phone cost comparison
-  (`docs/finance/phone-cost-comparison.md`) and the rideshare text check (`web/src/features/rideshare/allowed-texts.test.ts`).
-- Waiting on the two owners: the shareholder agreement blanks, and the decision on Twilio only against Quo.
-- Waiting on one of them: the owner setup guide steps.
-- How to see more: the Admin To do board, and the "Waiting on an owner step" note at the end of each production deploy.
+- Open work: the entries in `docs/owner/requirements.md` whose status is not done.
+- Numbers already claimed by work in progress: `docs/owner/registry.md`.
+- What is in the current release: the newest file in `docs/releases/` and the change notes it lists in `docs/changes/`.
+- What waits on an owner: `docs/owner/laptop.md`, `docs/runbooks/owner-setup-guide.md`, the Admin To do board, and the
+  "owner steps" note at the end of each production deploy.
 
-When this section is wrong, fix it in the same change that made it wrong.
+When a list named here moves, change this page in the same change.

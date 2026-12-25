@@ -1,9 +1,9 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLive } from '@/features/live/realtime/useLive';
-import { showPill } from '@/lib/pill';
-import { cue, merge, MIN_GAP_MS, pick, pillPrefs, pillWords, PLAYED_KEY, playedId, READ_MS, type Marks, type Prefs, type Seen } from './sounds';
-import { canPlay, loadPrefs, playSound, PREFS_EVENT, savePrefs, unlock } from './play';
+import { notify } from './notify';
+import { merge, MIN_GAP_MS, pick, playedId, READ_MS, show, type Marks, type Prefs, type Seen } from './sounds';
+import { loadPrefs, playSound, PREFS_EVENT, savePrefs, unlock } from './play';
 
 // REQ-724: the Admin and staff header's sound switch, and the reads behind it. It reads the marks (migration 5540) when
 // the person's alerts, leads or messages change (live topics) and every 15 seconds for visitors, which have no topic;
@@ -43,28 +43,11 @@ export function SoundAlerts({ userId, topics }: { userId: string; topics: readon
         .then((r) => (r.ok ? (r.json() as Promise<Marks>) : null)).catch(() => null);
       busy = false;
       if (!live || !m) return;
-      const before = seen.current;
-      const prefs = prefsRef.current ?? { on: true, off: [] };
-      const kind = pick(before, m, prefs);
-      const shown = pick(before, m, pillPrefs(prefs));
-      seen.current = merge(before, m);
-      // the line on screen shows in every tab; a tab not clicked yet cannot play, it leaves the sound to a tab that can
-      const c = cue(kind, canPlay());
-      if (shown) {
-        const l = await fetch('/api/alerts/latest', { cache: 'no-store', credentials: 'same-origin' })
-          .then((r) => (r.ok ? (r.json() as Promise<{ latest: { title: string; url: string | null; created_at: string } | null }>) : null)).catch(() => null);
-        if (!live) return;
-        const say = pillWords(shown, before, m, l?.latest ?? null);
-        held = () => showPill({ ...say, tone: 'info', ms: 8000 });
-        flush();
-      }
-      if (!kind || !c.sound) return;
-      const id = playedId(kind, m);
-      try {
-        if (window.localStorage.getItem(PLAYED_KEY) === id) return; // another tab played it
-        window.localStorage.setItem(PLAYED_KEY, id);
-      } catch { /* private mode: play here */ }
-      playSound(kind);
+      const kind = pick(seen.current, m, prefsRef.current ?? { on: true, off: [] });
+      const shown = show(seen.current, m, kind);
+      const alertAt = m.alert && seen.current && m.alert.at > seen.current.alert ? m.alert.at : null;
+      seen.current = merge(seen.current, m);
+      if (shown) await notify({ kind: shown, sound: kind !== null, id: playedId(shown, m), alertAt });
     };
     readRef.current = () => void read();
     void read();

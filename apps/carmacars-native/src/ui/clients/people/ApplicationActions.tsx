@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { Button, Field, Notice, Row, Small } from '@/ui/kit';
 import { Check } from '@/ui/kit';
-import { color, space, type } from '@/theme';
+import { color, font, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { Choice, Label, failText, useBusy, usePeopleFn } from './bits';
 import { CHECKS, CHECK_RESULT } from './rules';
@@ -98,7 +98,7 @@ export const ApplicationNotes: ClientComp<{ id: string; notes: Array<{ id: strin
   return (
     <View>
       {p.notes.length ? newestFirst(p.notes, 'at').map((n) => (
-        <View key={n.id} style={{ marginBottom: space.sm }}><Text style={type.body}><Text style={{ fontFamily: 'inter-600' }}>{KIND[n.kind] ?? n.kind}</Text> {n.body}</Text><Small>{when(n.at)}{n.by ? ` · ${n.by}` : ''}</Small></View>
+        <View key={n.id} style={{ marginBottom: space.sm }}><Text style={type.body}><Text style={{ fontFamily: font.semi }}>{KIND[n.kind] ?? n.kind}</Text> {n.body}</Text><Small>{when(n.at)}{n.by ? ` · ${n.by}` : ''}</Small></View>
       )) : <Small style={{ marginBottom: space.sm }}>No notes yet.</Small>}
       <Field label="Add a note (staff only)" value={body} onChangeText={setBody} multiline error={res && !res.ok ? res.fieldErrors?.body ?? null : null} testID="app-note" />
       <Button label="Add note" variant="outline" busy={busy} testID="app-note-add" onPress={() => void run(async () => { const r = await fn('applicationNote', { id: p.id, body }); setRes(r); if (r.ok) { setBody(''); ctx.reload(); } })} />

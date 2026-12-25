@@ -1,13 +1,14 @@
 'use client';
 import './caller.css';
 import Link from '@/components/Link';
-import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { poller } from '@/lib/poll/poll';
 import { useLayerDrag } from '@/components/useLayerDrag';
 import { useLive } from '@/features/live/realtime/useLive';
 import { clock } from '@/features/live/staff';
 import { phoneDo, phoneRead, useInsurerDesk } from '@/features/phone/client';
+import { subscribeVoice, voiceState } from '@/features/phone/voice';
 import { RenterNotes } from './RenterNotes';
 import { HelperGreeting, HelperTools } from './CallHelper';
 import { InsurerBody, SaveInsurerCaller } from './InsurerCall';
@@ -138,14 +139,14 @@ export function CallerPopup({ portal, quiet = false, topic }: { portal: Portal; 
   }, [openHand, quiet]);
   const toggleHelp = () => setHelpHidden((h) => { try { window.localStorage.setItem(HELP_KEY, h ? '0' : '1'); } catch { /* this page only */ } return !h; });
 
-  // a click outside the panel, or Esc, minimizes it (never closes it). Moving or pressing the guide card is not a click
-  // outside: the call stays open beside it (REQ-1178)
+  // a click outside the panel, or Esc, minimizes it (never closes it)
   useEffect(() => {
     if (!openIds) return;
     const ids = openIds.split(' ');
     const onDown = (e: PointerEvent) => {
       const t = e.target;
-      if (t instanceof Element && t.closest('[data-guide-me-ui]')) return;
+      // REQ-1178: the phone, the guide and the pill float beside the notes: using them keeps the notes open
+      if (t instanceof Element && t.closest('.vc, .vc-bar, .gm-card, .pill')) return;
       if (t instanceof Node && region.current && !region.current.contains(t)) minimize(ids, false);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -167,7 +168,8 @@ export function CallerPopup({ portal, quiet = false, topic }: { portal: Portal; 
   }, [minimized]);
 
   const newest = shown[0];
-  const { ref: dragRef, style: dragStyle, handle: dragHandle } = useLayerDrag('call-panel');
+  const phone = useSyncExternalStore(subscribeVoice, () => `${voiceState().phase}${voiceState().min ? ' bar' : ''}`, () => 'idle');
+  const { ref: dragRef, style: dragStyle, handle: dragHandle } = useLayerDrag('call-panel', phone);
   return (
     <div className="cpop" ref={region} data-testid="caller-popup-region">
       <p className="cpop-sr" role="status" data-testid="caller-announce">{newest ? `${stateWords(newest)}: ${callerTitle(newest)}` : ''}</p>

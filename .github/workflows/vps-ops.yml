@@ -11,6 +11,9 @@ name: vps-ops
 #   apply-storage-backup bin/ and the systemd units installed, the nightly copy of the uploaded files (volumes/storage)
 #                        to s3://<bucket>/storage/ switched on (carmacars-storage-backup.timer, 06:50 UTC: incremental,
 #                        encrypted, deleted or replaced files kept 30 days under storage/trash/<day>/) and run once now
+#   server-backup-copy   a fresh database backup, encrypted, onto the server's own disk (backup/server-copy, root only), read back
+#                        from there, restored into a scratch PostgreSQL on the runner and compared table by table. Also counts
+#                        what the backup bucket holds against the server's files. Removes nothing. Counts and sizes only.
 #   copy-backups-bucket  the hosted project's Storage bucket `backups` (skipped by the copy: its rows are on the server
 #                        without their files) copied file by file through the Storage API, then every row checked
 #   pause-check          read only (REQ-437): the server keys present or missing, the hosted project's pg_cron jobs and newest
@@ -18,6 +21,8 @@ name: vps-ops
 #   db-load              read only (REQ-561): why the database API runs out of connections. Aggregates only, no rows,
 #                        no query values (public logs): the slowest functions, connections by role and state, PostgREST
 #                        and Postgres errors per hour, slow statements by function, requests per minute and crawler share
+#   sign-in-lock         (REQ-1359; confirm: LOCK) customer logins let in after a burst of refusals: signed out, a new
+#                        password asked for by email, one private Admin To do. Without LOCK it only reads. Yes or no only.
 #   load-test            (REQ-561, REQ-247; confirm: LOAD) 90 s of load on the live database API from inside the website's
 #                        container: 20 staff gate readers alone, then with 60 crawler-style readers; counts and milliseconds
 #                        only; PASS when no staff call is refused and the staff p95 is under 3 s. Reads only.
@@ -54,8 +59,8 @@ name: vps-ops
 #                        Counts only.
 #   call-volume          read only (REQ-546): phone calls and minutes per month, by direction and missed, the staff lines and
 #                        outside numbers used in the last 90 days. Totals only: no numbers, names or call details (public logs).
-#   api-answers          read only (REQ-1359): the answers of the API's account routes per day in Caddy's log, from our own server
-#                        and from elsewhere, and the busiest hour of one address. Counts only: no address, name or email.
+#   api-answers          read only (REQ-1359): are the sign-in routes closed from outside, and do the server's logs and the open
+#                        sessions show signs of guessing. Yes, no or unknown only: no count, address, name or email.
 #   etransfer-audit      read only: how each bank e-Transfer email reached the site, and e-Transfers counted twice. Booking and
 #                        receipt numbers, amounts and yes/no checks only: no names or addresses (public logs).
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
@@ -65,7 +70,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, api-answers, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check, etransfer-audit]
+        options: [backup-report, server-backup-copy, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check, etransfer-audit]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -176,6 +181,49 @@ jobs:
             jq -r '.ladder[] | "| \(.walg_retain_full) / \(.logical_keep_days) | \(.projected_bytes / 1e9 * 100 | floor / 100) GB |"' "$R"
           } >> "$GITHUB_STEP_SUMMARY"
           if jq -e '.plan.over_target' "$R" > /dev/null; then echo "::warning title=plan::even the smallest retention is projected over the target"; fi
+
+  server-backup-copy:
+    if: inputs.action == 'server-backup-copy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: PostgreSQL 17 and age
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-common age > /dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
+          sudo apt-get install -y -q postgresql-17 postgresql-client-17 > /dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Dump, encrypt, copy to the server's disk
+        run: |
+          mkdir -p "$RUNNER_TEMP/backup"
+          BACKUP_TARGET=server BACKUP_DIR="$RUNNER_TEMP/backup" scripts/backup/backup.sh | tee "$RUNNER_TEMP/backup.out"
+          echo "STAMP=$(tail -n 1 "$RUNNER_TEMP/backup.out")" >> "$GITHUB_ENV"
+          rm -rf "$RUNNER_TEMP/backup"
+      - name: Read that copy back from the server, restore it into a scratch PostgreSQL 17 and compare every table
+        run: |
+          source scripts/deploy/vps.sh
+          mkdir -p "$RUNNER_TEMP/copy"
+          vps_ssh "sudo tar -C /opt/carmacars/backup/server-copy/$STAMP -cf - ." < /dev/null | tar -C "$RUNNER_TEMP/copy" -xf -
+          scripts/backup/restore-test.sh --dir "$RUNNER_TEMP/copy"
+          vps_ssh "echo disk: \$(df -h --output=size,avail,pcent /opt/carmacars | tail -n 1); echo wal waiting: \$(sudo find /opt/carmacars/wal-spool -type f | wc -l) files; echo database WAL archived per day is in backup-report" < /dev/null | sed 's/^/::notice title=server::/'
+      - name: Remove the copy from the runner
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/backup" "$RUNNER_TEMP/copy"
+      - name: Which Cloudflare R2 buckets exist, and how much is in each (names and sizes only)
+        if: always()
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          api() { curl -sS --max-time 60 "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/r2/buckets$1" -H "Authorization: Bearer $CF_TOKEN"; }
+          l=$(api "") || l='{}'
+          jq -e '.success' <<<"$l" > /dev/null || { echo "::notice title=r2::the bucket list could not be read with this token"; exit 0; }
+          for b in $(jq -r '.result.buckets[].name' <<<"$l"); do
+            u=$(api "/$b/usage") || u='{}'
+            echo "::notice title=r2::$b: $(jq -r '.result.objectCount // "?"' <<<"$u") objects, $(jq -r '((.result.payloadSize // 0) | tonumber) / 1e6 | floor' <<<"$u") MB"
+          done
 
   copy-backups-bucket:
     if: inputs.action == 'copy-backups-bucket'
@@ -725,47 +773,142 @@ jobs:
           echo "::notice title=call-volume::$(sed -n '/^== last 90 days/{n;n;n;p}' /tmp/cv.txt) (calls | numbers | staff lines)"
 
   api-answers:
-    # REQ-1359: how the account routes answered. Counts only (public logs): never an address, a path value or a person.
+    # REQ-1359: yes, no or unknown only (public logs): never a count, an address or a person.
     if: inputs.action == 'api-answers'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Answers of the account routes from Caddy's log (read only, counts only)
+      - name: The sign-in routes asked once each from outside, with an empty body
+        run: |
+          for p in 'token?grant_type=password' otp verify signup factors; do
+            c=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{}' "https://api.carmacars.ca/auth/v1/$p" || true)
+            [ "$c" = 403 ] && echo "closed from outside, $p: yes" || echo "closed from outside, $p: no"
+          done
+          c=$(curl -s -m 20 -o /dev/null -w '%{http_code}' https://carmacars.ca/sign-in || true); [ "$c" = 200 ] && echo "the sign-in page opens: yes" || echo "the sign-in page opens: no"
+      - name: Signs of guessing in the server's logs and open sessions (read only, yes or no)
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
-          T=$(mktemp); trap 'rm -f "$T"' EXIT; chmod 600 "$T"
-          docker logs --since 1440h supabase-caddy 2>&1 | grep -F '/auth/v1/' > "$T" || true
-          LOG="$T" python3 - <<'PY'
-          import json, os, collections, ipaddress
-          C = collections.Counter; day = collections.defaultdict(C); hour = collections.defaultdict(C); per = C(); lines = bad = 0
-          KINDS = ('token', 'verify', 'otp', 'signup', 'factors')
-          for line in open(os.environ['LOG'], errors='ignore'):
-              try: j = json.loads(line[line.index('{'):]); r = j['request']; path, _, q = r['uri'].partition('?')
-              except Exception: bad += 1; continue
-              k = path.split('/auth/v1/')[-1].split('/')[0]
-              if r.get('method') != 'POST' or k not in KINDS: continue
-              if k == 'token': k = 'password' if 'grant_type=password' in q else 'refresh' if 'refresh_token' in q else 'token'
-              ip = r.get('client_ip') or r.get('remote_ip') or ''
-              try: src = 'own' if ipaddress.ip_address(ip).is_private else 'other'
-              except ValueError: src = 'other'
-              st = int(j.get('status') or 0); res = 'ok' if 200 <= st < 300 else '429' if st == 429 else 'refused' if 400 <= st < 500 else 'error'
-              lines += 1; d = line[:10].replace('/', '-'); day[d][(src, k, res)] += 1
-              if res == 'refused' and k != 'refresh': hour[src][(ip, line[:13])] += 1
-              if src == 'other' and k != 'refresh': per[(ip, res)] += 1
-          print(f'POST lines: {lines}, unreadable: {bad}')
-          for d in sorted(day):
-              print(d, '; '.join(f'{s} {k} {r} {n}' for (s, k, r), n in sorted(day[d].items())))
-          top = {s: max(hour[s].values(), default=0) for s in ('own', 'other')}
-          ref = [n for (_, r), n in per.items() if r == 'refused']
-          print(f'most refused in one hour from one address: own server {top["own"]}, elsewhere {top["other"]}')
-          print(f'addresses elsewhere with a refusal: {len(ref)}, with 20 or more: {sum(n >= 20 for n in ref)}, with an accepted answer: {len([1 for (_, r) in per if r == "ok"])}')
+          export T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; chmod 700 "$T"
+          for c in auth kong; do docker logs --timestamps supabase-$c > "$T/$c" 2>&1 || true; done
+          python3 - 2>/dev/null <<'PY' || echo "logs: unknown"
+          import json, os, re, collections, ipaddress, datetime
+          C = collections.Counter; yn = lambda b: 'yes' if b else 'no'
+          def own(ip):
+              try: return ipaddress.ip_address(ip).is_private
+              except ValueError: return False
+          def kind(path, q=''):
+              k = path.split('/auth/v1/')[-1].strip('/').split('/')[0]
+              if k == 'token': k = 'password' if 'password' in q else 'other'
+              return k if k in ('password', 'verify', 'otp', 'signup', 'factors') else None
+          def lines(f):
+              for line in open(os.environ['T'] + '/' + f, errors='ignore'):
+                  if re.match(r'\d{4}-\d\d-\d\dT\d\d', line): yield line
+          def auth(line):
+              try: j = json.loads(line[line.index('{'):]); st = int(j['status'])
+              except Exception: return None
+              k = kind(j.get('path', ''), str(j.get('grant_type', ''))) if j.get('method') == 'POST' else None
+              return (j.get('remote_addr') or '', k, st) if k else None
+          def kong(line):
+              m = re.search(r'(\S+) - \S+ \[[^]]*\] "POST (/auth/v1/[^ ?"]*)\??([^ "]*) [^"]*" (\d{3})', line)
+              k = m and kind(m[2], m[3])
+              return (m[1], k, int(m[4])) if k else None
+          now = datetime.datetime.now(datetime.timezone.utc)
+          for name, parse in (('auth', auth), ('kong', kong)):
+              first = None; seen = False; hour = C(); per = C(); every = C(); ok = False
+              for line in lines(name):
+                  first = first or line[:13]; r = parse(line)
+                  if not r: continue
+                  seen = True; ip, k, st = r
+                  if 400 <= st < 500:
+                      every[line[:13]] += 1
+                      if not own(ip): hour[(ip, line[:13])] += 1; per[ip] += 1
+                  elif 200 <= st < 300 and not own(ip) and k in ('password', 'verify'): ok = True
+              age = (now - datetime.datetime.strptime(first, '%Y-%m-%dT%H').replace(tzinfo=datetime.timezone.utc)).days if first else -1
+              print(f'{name} log goes back 1 day: {yn(age >= 1)}, 7 days: {yn(age >= 7)}, 30 days: {yn(age >= 30)}; holds sign-in answers: {yn(seen)}')
+              print(f'{name}: one address with 20 or more refusals in an hour: {yn(max(hour.values(), default=0) >= 20)}; with 100 or more in all: {yn(max(per.values(), default=0) >= 100)}')
+              print(f'{name}: an hour with 100 or more refusals from everywhere: {yn(max(every.values(), default=0) >= 100)}; a sign-in accepted that did not come through our server: {yn(ok)}')
           PY
+          Q() { local r; r=$(docker exec supabase-db psql -U supabase_admin -d postgres -XAtq -v ON_ERROR_STOP=1 -c "begin transaction read only; set local statement_timeout = '30s'; $2; rollback;" 2>/dev/null | head -1)
+            case "$r" in t) echo "$1: yes" ;; f) echo "$1: no" ;; *) echo "$1: unknown" ;; esac; }
+          echo '== the bursts of refusals'
+          python3 - 2>/dev/null <<'PY' || echo "bursts: unknown"
+          import json, os, re, collections, ipaddress, subprocess
+          C = collections.Counter; yn = lambda b: 'yes' if b else 'no'
+          CF = [ipaddress.ip_network(n) for n in '173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32'.split()]
+          mine = set(subprocess.run(['hostname', '-I'], capture_output=True, text=True).stdout.split())
+          def kindof(ip):
+              try: a = ipaddress.ip_address(ip)
+              except ValueError: return 'unread'
+              return 'ours' if a.is_private or ip in mine else 'cloudflare' if any(a in n for n in CF if n.version == a.version) else 'out'
+          hour = C(); total = C(); byk = collections.defaultdict(C); okips = collections.defaultdict(set); every = C(); own = C(); who = collections.defaultdict(set); st429 = C()
+          for line in open(os.environ['T'] + '/auth', errors='ignore'):
+              if not re.match(r'\d{4}-\d\d-\d\dT\d\d', line): continue
+              try: j = json.loads(line[line.index('{'):])
+              except Exception: continue
+              ip = str(j.get('remote_addr') or ''); h = line[:13]
+              e = j.get('auth_event')
+              if isinstance(e, dict) and e.get('action') == 'login' and e.get('actor_id'): who[ip].add(str(e['actor_id']))
+              if j.get('method') != 'POST' or 'status' not in j: continue
+              k = str(j.get('path', '')).strip('/').split('/')[0]
+              if k == 'token': k = 'password' if j.get('grant_type') == 'password' else 'refresh'
+              if k not in ('password', 'verify', 'otp', 'signup', 'factors', 'refresh'): continue
+              try: s = int(j['status'])
+              except ValueError: continue
+              if 400 <= s < 500 and k != 'refresh':
+                  every[h] += 1; byk[ip][k] += 1; total[ip] += 1; st429[ip] += s == 429
+                  if kindof(ip) == 'ours': own[h] += 1
+                  else: hour[(ip, h)] += 1
+              elif 200 <= s < 300 and k in ('password', 'verify'): okips[ip].add(k)
+          bad = {ip for (ip, h), n in hour.items() if n >= 20}
+          print('addresses with 20 or more refusals in an hour: more than one:', yn(len(bad) > 1), '; more than five:', yn(len(bad) > 5))
+          print('their refusals are mostly passwords:', yn(sum(byk[i]['password'] for i in bad) * 2 > sum(total[i] for i in bad)), '; mostly "too many tries":', yn(sum(st429[i] for i in bad) * 2 > sum(total[i] for i in bad)))
+          print('one of them was also let in:', yn(any(okips[i] for i in bad)), '; by password:', yn(any('password' in okips[i] for i in bad)))
+          b = [h for h, n in every.items() if n >= 100]
+          print('the busiest hours came mostly from our own server:', yn(bool(b) and all(own[h] * 2 > every[h] for h in b)))
+          print('all of them are Cloudflare addresses:', yn(bool(bad) and all(kindof(i) == 'cloudflare' for i in bad)))
+          print('the busiest hours came mostly from those addresses:', yn(bool(b) and all(sum(n for (i, x), n in hour.items() if x == h and i in bad) * 2 > every[h] for h in b)))
+          print('their refusals are mostly text or email codes:', yn(sum(byk[i]['otp'] + byk[i]['verify'] for i in bad) * 2 > sum(total[i] for i in bad)), '; mostly sign-ups:', yn(sum(byk[i]['signup'] for i in bad) * 2 > sum(total[i] for i in bad)))
+          out = {i for i in okips if kindof(i) != 'ours'}
+          print('five or more outside addresses were let in:', yn(len(out) >= 5), '; one of those had 5 or more refusals:', yn(any(total[i] >= 5 for i in out)))
+          last = max((h for (i, h) in hour if i in bad), default='')
+          import datetime
+          print('their refusals went on in the last 3 days:', yn(last >= (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=3)).strftime('%Y-%m-%dT%H')))
+          ids = sorted({w for i in bad for w in who[i] if re.fullmatch(r'[0-9a-f-]{36}', w)})
+          open(os.environ['T'] + '/ids', 'w').write(','.join("'%s'" % i for i in ids))
+          print('people let in from those addresses are named in the log:', yn(ids), '; more than two:', yn(len(ids) > 2))
+          open(os.environ['T'] + '/ips', 'w').write(','.join("'%s'" % i for i in sorted(bad) if kindof(i) != 'unread'))
+          PY
+          Q "an open session made by a script (curl, python and the like)" "select exists (select 1 from auth.sessions where user_agent ~* '(curl|python|go-http|postman|wget|httpie|hydra|okhttp)')"
+          Q "an open session without a program name" "select exists (select 1 from auth.sessions where coalesce(user_agent, '') = '')"
+          Q "one person with 50 or more sessions opened in one day" "select exists (select 1 from auth.sessions group by user_id, created_at::date having count(*) >= 50)"
+          ids=$(cat "$T/ids" 2>/dev/null); ips=$(cat "$T/ips" 2>/dev/null)
+          [[ "$ids" =~ ^[0-9a-f\',-]*$ && "$ips" =~ ^[0-9a-fA-F.:\',]*$ ]] || { ids=; ips=; echo "lists: unknown"; }
+          if [ -n "$ids" ]; then
+            Q "a person let in from those addresses is an Admin" "select exists (select 1 from public.user_roles where role = 'admin' and user_id in ($ids))"
+            Q "a person let in from those addresses is staff" "select exists (select 1 from public.user_roles where role in ('va', 'field') and user_id in ($ids))"
+          fi
+          if [ -n "$ips" ]; then
+            Q "an open session from those addresses" "select exists (select 1 from auth.sessions where ip in ($ips))"
+            Q "an open session of an Admin from those addresses" "select exists (select 1 from auth.sessions s join public.user_roles r on r.user_id = s.user_id and r.role = 'admin' where s.ip in ($ips))"
+            Q "an open session of staff from those addresses" "select exists (select 1 from auth.sessions s join public.user_roles r on r.user_id = s.user_id and r.role in ('va', 'field') where s.ip in ($ips))"
+          fi
           REMOTE
           echo "::notice title=api-answers::done"
 
+  sign-in-lock:
+    # REQ-1359: scripts/diag/sign-in-lock.sh says what it does; without confirm it only reads
+    if: inputs.action == 'sign-in-lock'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          source scripts/deploy/vps.sh
+          m=check; [ "${{ inputs.confirm }}" = LOCK ] && m=lock
+          vps_ssh "sudo MODE=$m bash -s" < scripts/diag/sign-in-lock.sh
   id-check:
     # REQ-1282: is the face comparison proven, and what did the ID check decide. Counts only (public logs).
     if: inputs.action == 'id-check'

@@ -269,7 +269,7 @@ def build():
     g.task('What to bring to pickup')
     g.bullets([
         'Your original licence. A photo is not enough.',
-        'The card you paid with. The deposit is taken on it about an hour before pickup.',
+        'The card you paid with, if you paid by card. The deposit is held on it on the morning of pickup day.',
         'A few minutes to walk around the car with us. We photograph it together.',
     ])
 

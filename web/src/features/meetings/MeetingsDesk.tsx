@@ -46,15 +46,15 @@ function BookForm({ v, lead, withId, onDone }: { v: MeetingsPage; lead: { id: st
     <Card title={lead ? `Book a meeting with ${lead.name}` : 'Book a meeting'} testId="meeting-book">
       <div className="stack" style={{ gap: 'var(--s-3)' }}>
         {lead && <p className="small">The owner gets a branded email with the calendar invite and their own page to move, cancel or join. They never see your email or phone number.</p>}
-        <label className="stack small">Title{lead ? ' (optional)' : ''}
+        <label className="field small">Title{lead ? ' (optional)' : ''}
           <input className="input" type="text" maxLength={120} value={title} placeholder={lead ? `Call with ${lead.name}` : 'What is it about?'} onChange={(e) => setTitle(e.target.value)} data-testid="meeting-title" />
         </label>
         <fieldset className="stack small" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="small">Call</legend>
-          <label className="radio"><input type="radio" name="mt-mode" checked={mode === 'video'} onChange={() => setMode('video')} data-testid="meeting-mode-video" /><span>Video call in the site, with screen sharing</span></label>
-          <label className="radio"><input type="radio" name="mt-mode" checked={mode === 'phone'} onChange={() => setMode('phone')} data-testid="meeting-mode-phone" /><span>Phone call{lead ? ': you call the owner from the lead page' : ''}</span></label>
+          <label className="radio small"><input type="radio" name="mt-mode" checked={mode === 'video'} onChange={() => setMode('video')} data-testid="meeting-mode-video" /><span>Video call in the site, with screen sharing</span></label>
+          <label className="radio small"><input type="radio" name="mt-mode" checked={mode === 'phone'} onChange={() => setMode('phone')} data-testid="meeting-mode-phone" /><span>Phone call{lead ? ': you call the owner from the lead page' : ''}</span></label>
         </fieldset>
-        <label className="stack small">Length
+        <label className="field small">Length
           <select className="select" value={minutes} onChange={(e) => { setMinutes(Number(e.target.value)); reset(); }} data-testid="meeting-minutes">
             {[...new Set([v.minutes, ...LENGTHS])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m} minutes</option>)}
           </select>
@@ -78,12 +78,12 @@ function BookForm({ v, lead, withId, onDone }: { v: MeetingsPage; lead: { id: st
           <details>
             <summary className="small">Admin: book outside their hours</summary>
             <div className="stack" style={{ gap: 'var(--s-2)', marginTop: 'var(--s-2)' }}>
-              <label className="check small" style={{ gap: 'var(--s-2)' }}><input type="checkbox" checked={outside} onChange={(e) => setOutside(e.target.checked)} /><span>Book this exact time (a clash is still refused)</span></label>
-              {outside && <label className="stack small">Day and time<DateInput type="datetime-local" value={manual} onChange={(e) => setManual(e.target.value)} /></label>}
+              <label className="check small"><input type="checkbox" checked={outside} onChange={(e) => setOutside(e.target.checked)} /><span>Book this exact time (a clash is still refused)</span></label>
+              {outside && <label className="field small">Day and time<DateInput type="datetime-local" value={manual} onChange={(e) => setManual(e.target.value)} /></label>}
             </div>
           </details>
         )}
-        <label className="stack small">Note for the team (optional)<textarea className="textarea" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+        <label className="field small">Note for the team (optional)<textarea className="textarea" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></label>
         <div><button type="button" className="btn btn--primary" disabled={pending} onClick={book} data-testid="meeting-save">Book the meeting</button></div>
         {msg && <p className={`small ${msg.ok ? '' : 'error'}`} role="status">{msg.text}</p>}
       </div>
@@ -136,7 +136,7 @@ function MeetingRow({ m, me, portal, onDone }: { m: Meeting; me: string; portal:
       )}
       {open === 'cancel' && (
         <div className="stack" style={{ gap: 'var(--s-2)' }}>
-          <label className="stack small">Why (everyone in it sees this)<input className="input" type="text" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+          <label className="field small">Why (everyone in it sees this)<input className="input" type="text" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
           <div><button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={cancel} data-testid={`meeting-cancel-yes-${m.id}`}>Cancel the meeting</button></div>
         </div>
       )}
@@ -160,9 +160,9 @@ function HoursForm({ v, onDone }: { v: MeetingsPage; onDone: (m: Msg) => void })
       <div className="stack" style={{ gap: 'var(--s-2)' }}>
         {/* order: the weekdays */ rows.map((r, i) => (
           <div key={r.weekday} className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)', alignItems: 'center' }}>
-            <label className="check small" style={{ gap: 'var(--s-2)', minWidth: '8rem' }}><input type="checkbox" checked={r.on} onChange={(e) => set(i, { on: e.target.checked })} /><span>{WEEKDAYS[i]}</span></label>
-            {r.on && <><DateInput type="time" value={r.from} onChange={(e) => set(i, { from: e.target.value })} aria-label={`${WEEKDAYS[i]} from`} />
-              <span className="small">to</span><DateInput type="time" value={r.to} onChange={(e) => set(i, { to: e.target.value })} aria-label={`${WEEKDAYS[i]} to`} /></>}
+            <label className="check small" style={{ minWidth: '8rem' }}><input type="checkbox" checked={r.on} onChange={(e) => set(i, { on: e.target.checked })} /><span>{WEEKDAYS[i]}</span></label>
+            {r.on && <><span style={{ width: '9rem' }}><DateInput type="time" value={r.from} onChange={(e) => set(i, { from: e.target.value })} aria-label={`${WEEKDAYS[i]} from`} /></span>
+              <span className="small">to</span><span style={{ width: '9rem' }}><DateInput type="time" value={r.to} onChange={(e) => set(i, { to: e.target.value })} aria-label={`${WEEKDAYS[i]} to`} /></span></>}
           </div>
         ))}
         <div><button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={save} data-testid="meeting-hours-save">Save my hours</button></div>

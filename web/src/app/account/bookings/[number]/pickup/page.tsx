@@ -1,9 +1,12 @@
 import { pageMeta } from '@/features/seo/meta';
 import { myBooking } from '@/server/portal/data';
 import { bookingPath } from '@/features/portal/status';
+import { Back } from '@/features/portal/Blocks';
 import { HandoverOneScreen } from '@/features/handover/HandoverOneScreen';
 import Link from '@/components/Link';
 import { pickupNotRecorded } from '@/features/returns/claim';
+import { stepsOf } from '@/features/handover/steps';
+import { rpc } from '@/lib/db/repo';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Check in', path: '/account/bookings', noindex: true, description: 'Check the car in yourself at pickup.' });
@@ -12,16 +15,18 @@ export const metadata = pageMeta({ title: 'Check in', path: '/account/bookings',
 // the time. Recorded at once when the booking is ready to go out; otherwise a team member confirms it.
 export default async function SelfPickup({ params }: { params: Promise<{ number: string }> }) {
   const { b } = await myBooking((await params).number, 'pickup');
+  // 7591 (REQ-955): the Admin's guided steps, or the standard list
+  const steps = stepsOf(await rpc('server_guided_steps' as never, {} as never, { role: 'service_role', skipViewAs: true }).catch(() => null));
   const signed = b.agreement?.status === 'signed' || b.agreement?.status === 'completed';
   return (
     <div className="stack" data-testid="self-pickup" data-guide="self-pickup">
-      <p><Link prefetch={false} className="link" href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Link></p>
-      <h1 className="d3">Check in your car</h1>
+      <p><Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back></p>
+      <h1 className="d2">Check in your car</h1>
       <p>Take the photos yourself when you get the car: pick them all at once from your camera roll. We add ours if anything is missing.</p>
       {!signed && b.status !== 'on_rent' && <p className="alert alert--warn" role="status"><span>Sign the rental agreement first: <Link prefetch={false} className="link" href={bookingPath(b.booking_number, 'checkout')}>sign now</Link>.</span></p>}
       {pickupNotRecorded(b) && <p className="alert alert--info" role="note" data-testid="self-pickup-late"><span>Your pickup time has passed. You can still check in here. Returning the car? <Link prefetch={false} className="link" href={bookingPath(b.booking_number, 'returned')}>Return it here</Link>.</span></p>}
       {b.status === 'on_rent' && <p className="pt-ok" role="status">Your trip has started. You can still add your check-in photos, km and fuel here: they join the pickup report.</p>}
-      <HandoverOneScreen booking={b.id} number={b.booking_number} kind="pickup" who="renter" />
+      <HandoverOneScreen booking={b.id} number={b.booking_number} kind="pickup" who="renter" steps={steps} />
     </div>
   );
 }

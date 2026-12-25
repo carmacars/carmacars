@@ -16,7 +16,7 @@ export default async function CreateAccount() {
   const t = await getTokens();
   return (
     <div className="p-auth">
-      <AuthShell side="One sign-in for renters, owners and staff." sideText="Renters see bookings, agreements and statements. Owners see their cars, calendar and payouts.">
+      <AuthShell side="One sign‑in for renters, owners and staff." sideText="Renters see bookings, agreements and statements. Owners see their cars, calendar and payouts.">
         <h1 className="d2">{AUTH.createAccount}</h1>
         <div className="gm-public"><GuideMe portal="public" /></div>
         <AuthTabs current="new" />

@@ -607,6 +607,19 @@ update missed_call_replies set due_at = now() where activity_id = test.rq6mid('A
 select test.eq('REQ-1357: the words of a silent pick-up are handed over, and an insurer they name is written nothing',
   (select concat_ws('|', e ->> 'heard', e ->> 'hold', e ->> 'voicemail') from jsonb_array_elements(public.server_missed_call_due(50)) e where e ->> 'id' = test.rq6mid('ACrq6s8')::text),
   'This is Jane from Economical about a file|they name an insurance company');
+-- 7575: a silent pick-up, or Quo's own fixed text, is nobody getting back to them: the To do stays; a call we talked in closes it
+create function test.rq6todo(p_from text) returns boolean language sql as $$
+  select exists (select 1 from app.dh_resolved_tasks() d join tasks k on k.id = d.task_id join phone_threads t on t.id = k.related_id where t.number = p_from and k.task_type = 'phone_missed_call') $$;
+insert into phone_threads (number, match_kind) values ('+16475558197', 'unknown'), ('+16475558198', 'unknown');
+insert into tasks (task_type, queue, title, status, priority, related_table, related_id, created_at)
+select 'phone_missed_call', 'cs', 'rq6 missed ' || number, 'open', 'normal', 'phone_threads', id, now() - interval '1 hour' from phone_threads where number in ('+16475558197', '+16475558198');
+select test.rq6silent('ACrq6s9', '+16475558197', 5, '[{"who":"them","text":"Hello?"}]');
+select test.rq6silent('ACrq6s10', '+16475558198', 5, '[{"who":"us","text":"Hi, CarmaCars"}]');
+select test.eq('REQ-1357: the call-back To do stays after a silent pick-up and closes after a call we talked in',
+  test.rq6todo('+16475558197')::text || '/' || test.rq6todo('+16475558198')::text, 'false/true');
+insert into phone_activity (thread_id, kind, direction, quo_user_id, body, started_at)
+select id, 'text', 'out', 'USrq6', 'Hey! Thanks for messaging CarmaCars, we''ll get back to you shortly.', now() from phone_threads where number = '+16475558197';
+select test.eq('REQ-1357: the phone line''s own greeting is not a person', (select app.missed_call_person_since(id, now() - interval '1 hour') from phone_threads where number = '+16475558197'), false);
 select test.ok('REQ-1357: the replies are read by the server only', not has_table_privilege('authenticated', 'missed_call_replies', 'select') and not has_function_privilege('anon', 'public.server_missed_call_due(integer)', 'execute'));
 update program_settings s set auto_reply_sms = x.r, auto_reply_quiet_from_hour = x.f, auto_reply_quiet_until_hour = x.u from rq6_mc x where s.id = x.id;
 update program_settings s set phone_enabled = x.e from rq6_ps2 x where s.id = x.id;

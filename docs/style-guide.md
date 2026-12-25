@@ -99,6 +99,30 @@ The guard: `web/tests/lint/density-rules.mjs` (part of `npm run lint`) fails on 
   investor heroes keep their own layout, restyled through the shared classes only).
 - The field portal keeps its large tap targets (`fd-*`); it shares the button shape and the tokens.
 
+## The phone app (REQ-328, Dec 24)
+
+The native app (`apps/carmacars-native`) wears the same kit. Its values live in one file, `src/theme.ts`, built from the
+site's tokens (`web/src/features/design/tokens.ts`, which `check-app.mjs` compares with `tokens.css`).
+
+- **Where a value may be written:** `src/theme.ts`; the look of the shared portal pages in `src/ui/screen/app-skin.ts`
+  (over `css.gen.ts`, which is generated: never edit it); and `src/widgets`, because a Home Screen widget cannot read the
+  theme. A screen names the token. Shared controls (`src/ui/kit.tsx`) come before a new one.
+- **Colours:** `color`. A signed-in screen is an iOS grouped list: `color.grouped` ground, white cards, `groupedText`,
+  `groupedLine`. A sheet dims the page with `color.scrim`. Pictures and data keep their own colours: game art, the dark live
+  map and tracker, car paint swatches, the field kinds on a PDF.
+- **Red:** `color.red` for the one primary action of a view, what needs someone now, and an error beside its words.
+  `redOnInk` on black. Never another red.
+- **Fonts:** `font`. Weight is the font file (`font.semi`), never `fontWeight`. Codes and keys: `font.mono`.
+- **Sizes:** a `type` style first; else `textSize` (12 to 38, the site's scale). No size as a number.
+- **Touch:** 48 points (`TOUCH`); 44 is the least, `hitSlop` counted. A smaller drawing gets `hitSlop`.
+- **Corners:** `radius` (4, 6, 12, 16, pill) or a circle.
+- **Movement:** 300 ms or less (`motion`), except a loop; none with Reduce Motion.
+
+The guard: `apps/carmacars-native/scripts/style-rules.mjs` (the app's `npm run check`, ci.yml fast, preflight). It cannot
+judge whether red is used well, a control with no stated size, or Reduce Motion: a reviewer does.
+`style-rules.baseline.json` holds the breaches from before the rule and only shrinks (`--update`). `style-allow: reason` on
+the line lets one through.
+
 ## The public site (Release 41)
 
 The owner: "A lot of the buttons and stuff on the actual public pages don't follow the design language ... for the portals."

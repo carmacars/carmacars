@@ -190,6 +190,8 @@ def _photos(g, who):
     if who != 'field':
         g.para(f'You can also choose {B("Who did it")} for each session, and press {B("Add all")} to add every clear session at once: check the list and press {B("Confirm")}.')
     g.para(f'{B("Tagged to me")} lists the check-ins and check-outs tagged to you that still miss photos or readings.')
+    if who == 'field':
+        g.para(f'From {B("Camera")}, a photo taken with no booking chosen goes to the tab {B("Unsorted")}. Tap the photos there, choose the booking and press {B("Put on the booking")}. With no signal, photos wait on your phone and send themselves later.')
     g.tip('A session is matched by the camera time, so do not edit the photos first: an edited copy may lose its time.')
     g.para("Or send them by WhatsApp. Message the CarmaCars WhatsApp number from the phone number saved on your profile (a one-to-one chat, not a group). Send the photos with the booking number and in or out as the caption, for example CC-12345 in for a check-in or CC-12345 out for a check-out. The photos are added to that booking's check-in or check-out, as with Upload many photos, and the answer comes back in the same chat. To add photos to a car's gallery, send them with its fleet number as the caption, for example CC 4219. To report a bug, send a message that starts with bug and says what happened, with a screenshot if you have one. To send a receipt, send the photo with the word receipt. Messages from a number that is not on a staff profile are ignored.")
 

@@ -316,7 +316,9 @@ end $$;
 
 do $do$
 begin
-  perform pg_temp.patch_fn('app.api_call(text, text, jsonb, text)', $o$  if p_tool in ('list_supplier_quotes',$o$,
+  -- 7564 may have wrapped the body before or after 7555: the one that has the line is the one to change
+  perform pg_temp.patch_fn((select p.oid::regprocedure from pg_proc p where p.oid in (to_regprocedure('app.api_call_pre7564(text, text, jsonb, text)'), 'app.api_call(text, text, jsonb, text)'::regprocedure)
+                              and position('if p_tool in (''list_supplier_quotes''' in p.prosrc) > 0 limit 1), $o$  if p_tool in ('list_supplier_quotes',$o$,
     $n$  if p_tool = 'issue_payout' then return app.payout_issue_api(p_hash, p_args, p_client); end if;
   if p_tool in ('list_supplier_quotes',$n$);
   -- no agent key, not even for the preview: the rule sits in agent_guard, or in the body 7562 wrapped

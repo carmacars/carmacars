@@ -284,6 +284,7 @@ export const BANKING = {
   status: 'Status',
   paused: 'Paused by CarmaCars. Pay your invoices from their page.',
   missing: 'No pre-authorized debit is set up. Until it is, an invoice due by debit comes off your next payout, or you pay it by card from its page.',
+  refused: 'Bank debit is not available right now: Airwallex, our payment processor, does not offer it on our account yet. You have nothing to do. A fee due by debit comes off your next payout, or you pay it by card from its page.',
   inForce: 'The pre-authorized debit agreement you accepted',
   emailed: 'Airwallex emailed you a copy of it when your bank account was confirmed.',
   methodsTitle: 'Saved payment methods',
@@ -527,8 +528,9 @@ export const LEDGER = {
   earnedFinal: 'Earned last month',
   billed: 'Billed, still open',
   receive: 'You receive next',
+  // REQ-1007: the date stays, never only 'late'
   payout: (state: 'waiting' | 'late' | 'on' | 'expected' | 'date', d: string) =>
-    state === 'waiting' ? 'Waiting on you: see the steps' : state === 'late' ? 'Late: we are on it' : state === 'on' ? `On ${d}` : state === 'expected' ? `So far, expected ${d}` : 'Amount on your statement',
+    state === 'waiting' ? 'Waiting on you: see the steps' : state === 'late' ? `${d}: due and being sent` : state === 'on' ? `On ${d}` : state === 'expected' ? `So far, expected ${d}` : 'Amount on your statement',
   left: (m: string) => `${m} left to pay`,
   older: (n: number) => `Older (${n})`,
   onStatement: 'On your statement',

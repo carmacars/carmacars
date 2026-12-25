@@ -31,8 +31,8 @@ export function BankingTab({ home }: OwnerCtx) {
                 ...(d.processing_cents > 0 ? [[BANKING.processing, money(d.processing_cents, { cents: true })] as [string, string]] : []),
                 ...(d.paused ? [[BANKING.status, BANKING.paused] as [string, string]] : [])]} />
             ) : null}
-            {!d.mandate && <p className="small" data-testid="debit-missing">{BANKING.missing}</p>}
-            <DebitSetupForm ownerType={home.owner.owner_type} terms={d.terms} replace={!!d.mandate} holderName={home.owner.owner_type === 'corporation' ? home.owner.corporation_name ?? home.owner.legal_name : home.owner.legal_name} />
+            {!d.mandate && !d.setup_refused && <p className="small" data-testid="debit-missing">{BANKING.missing}</p>}
+            {d.setup_refused ? <p className="small" data-testid="debit-refused">{BANKING.refused}</p> : <DebitSetupForm ownerType={home.owner.owner_type} terms={d.terms} replace={!!d.mandate} holderName={home.owner.owner_type === 'corporation' ? home.owner.corporation_name ?? home.owner.legal_name : home.owner.legal_name} />}
             {d.mandate && (
               <details className="ow-agreement" id="agreement" data-testid="pad-in-force"><summary className="link">{BANKING.inForce}</summary>
                 <MandateBlock kind={home.owner.owner_type === 'corporation' ? 'business' : 'personal'} terms={d.terms} id="ow-inforce-h" />

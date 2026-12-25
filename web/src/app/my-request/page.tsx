@@ -6,6 +6,7 @@ import { pendingView } from '@/server/capture';
 import { realUser } from '@/server/portal/data';
 import { leavePending } from '@/server/actions/capture';
 import { AskReopen } from '@/features/portal/AskReopen';
+import { pickupPassed } from '@/features/offers/pickup-passed';
 import { MYREQ } from '@/features/booking/my-request-copy';
 
 export const dynamic = 'force-dynamic';
@@ -47,7 +48,7 @@ export default async function MyRequest() {
                   : <><b>Owner application</b>. <Link className="link" href="/list-your-car/apply">Continue the application</Link></>}</li>))}</ul></div>)}
           {v.bookings.length > 0 && (
             <div className="stack"><h2 className="d3">Sent</h2>
-              <ul className="stack">{v.bookings.map((b) => <li key={b.number} data-testid="my-request-booking"><b>{b.number}</b>, {b.car}, {day(b.pickup_at.slice(0, 10))} to {day(b.return_at.slice(0, 10))}: {STATUS[b.status] ?? b.status.replace(/_/g, ' ')}{b.status === 'expired' && <AskReopen number={b.number} />}
+              <ul className="stack">{v.bookings.map((b) => <li key={b.number} data-testid="my-request-booking"><b>{b.number}</b>, {b.car}, {day(b.pickup_at.slice(0, 10))} to {day(b.return_at.slice(0, 10))}: {STATUS[b.status] ?? b.status.replace(/_/g, ' ')}{b.status === 'expired' && <AskReopen number={b.number} needPickup={pickupPassed(b.pickup_at)} />}
                 {OPEN.includes(b.status) && b.licence !== 'verified' && <> <span className="adm-b adm-b--amber" data-testid="my-request-unverified">Not bookable until your licence is verified</span>
                   <span className="small muted"> {b.licence === 'pending' ? 'We are checking the licence you sent.' : <>Sign in to add your licence: <Link className="link" href={`/sign-in?next=${encodeURIComponent(`/account/bookings/${b.number}/verify`)}`}>sign in now</Link>.</>}</span></>}</li>)}</ul></div>)}
           {v.chats.length > 0 && <p className="small muted">Your chat with us ({v.chats.map((c) => c.number).join(', ')}) stays open in the chat button.</p>}

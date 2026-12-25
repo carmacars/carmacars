@@ -94,7 +94,7 @@ export function InsurerBody({ c, portal }: { c: LiveCall; portal: Portal }) {
           {others.length > 0 && <><p className="chelp-label">{mine.length ? 'Other active claims with this company' : 'Active claims with this company'}</p>
             <ul className="ic-claim-list">{others.map((x) => <Claim key={x.booking_number} c={x} call={c} card={card} portal={portal} />)}</ul></>}
         </div>)}
-      <NoteBox call={c} insurer={card} onSaved={(b) => setExtra((e) => [b, ...e])} label={adj ? `Note on ${adj.name ?? 'this adjuster'}` : `Note on ${card.insurer.name}`} />
+      <NoteBox call={c} insurer={card} onSaved={(b) => setExtra((e) => [b, ...e])} label={adj ? 'Note on this adjuster' : 'Note on this company'} />
       {unread.length > 0 && <ul className="ic-list">{unread.map((b, i) => <li key={i} className="small">Just now: {b}</li>)}</ul>}
       <Rates title={adj ? `Rates ${adj.name ?? 'this adjuster'} authorized before` : 'Rates authorized before'} rows={card.rates.adjuster} />
       <Rates title={`Rates ${card.insurer.name} authorized before`} rows={card.rates.insurer} />

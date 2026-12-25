@@ -1,8 +1,10 @@
 import { describe, it } from 'node:test';
+import { escalationFor, isOwnBooking } from './guardrails.ts';
 import assert from 'node:assert/strict';
 import { aiAnswer, knownAnswer, runAgent, type AgentDeps, type ChatFacts, type Turn } from './agent.ts';
 import { policyReply } from './policy.ts';
-import { datesIn, nameIn, namesCarAndDates, planStep, rangeIn } from './rules.ts';
+import { handoffFor } from './reply-path.ts';
+import { datesIn, nameIn, planStep, rangeIn, readAsk, seatsIn, slotsOf } from './rules.ts';
 
 // REQ-835: the live chat runs on plain code, no model. Price, dates, booking request and hand-over are the critical flow.
 const FACTS: ChatFacts = {
@@ -46,7 +48,7 @@ describe('chat in plain code', () => {
     const say = (body: string): Turn => ({ sender: 'visitor', body });
     const h = [say('Corolla, from 23rd December 2026')];
     const one = await runAgent(deps(), { history: [], text: h[0]!.body, email: 'a@b.ca' });
-    assert.match(one.reply!, /2026-12-23.*What day will you bring the car back/);
+    assert.match(one.reply!, /Dec 23.*What day will you bring the car back/);
     calls.length = 0;
     const two = await runAgent(deps(), { history: [...h, { sender: 'ai', body: one.reply! }], text: 'Return date 12/30/2026', email: 'a@b.ca' });
     assert.deepEqual(calls, ['quote v1 2026-12-23T10:00:00-04:00 2026-12-30T10:00:00-04:00']);
@@ -55,7 +57,7 @@ describe('chat in plain code', () => {
   it('prices a named car on dates before any policy answer, and answers a policy question while a person is awaited (REQ-1145)', async () => {
     calls.length = 0;
     const text = 'I want the Toyota Corolla from December 24 to December 26. Pickup at 10 AM and return at 10 AM. Is it available?';
-    await runAgent({ ...deps(), priced: namesCarAndDates }, { history: [], text });
+    await runAgent({ ...deps(), read: readAsk }, { history: [], text });
     assert.equal(calls.length, 1);
     assert.match(knownAnswer(FACTS, { history: [], text: 'I just wanted to know if I could use a debit card to pay the deposit instead of a credit card because I don\'t have one in my name.' })?.reply ?? '', /e-Transfer|card/);
     assert.equal(knownAnswer(FACTS, { history: [], text: 'okay so where is he' }), null);
@@ -64,8 +66,8 @@ describe('chat in plain code', () => {
     assert.equal(knownAnswer(FACTS, { history: [], text: 'No one contacted me yet' })?.topic, 'offer_status');
     assert.equal(planStep(FACTS, { history: [], text: 'Yes' }).action, 'reply');
     // one date said to be the return is not taken for the pickup
-    assert.match((planStep(FACTS, { history: [], text: 'return date 2026-12-30' }) as { reply: string }).reply, /^Return on 2026-12-30/);
-    assert.match((planStep(FACTS, { history: [], text: 'pickup 2026-12-30' }) as { reply: string }).reply, /^Pickup on 2026-12-30/);
+    assert.match((planStep(FACTS, { history: [], text: 'return date 2026-12-30' }) as { reply: string }).reply, /^Return on Dec 30/);
+    assert.match((planStep(FACTS, { history: [], text: 'pickup 2026-12-30' }) as { reply: string }).reply, /^Pickup on Dec 30/);
   });
   it('quotes a named car on dates through the pricing tool, then asks for the details', async () => {
     calls.length = 0;
@@ -136,10 +138,10 @@ describe('review fixes (names, young drivers, ordinary words)', () => {
 describe('a type the fleet does not have', () => {
   it('says so and offers the closest cars', async () => {
     const r = await runAgent(deps(), { history: [], text: "I'm looking for a minivan" });
-    assert.match(r.reply ?? '', /no minivan available right now\. The closest we have: /);
+    assert.match(r.reply ?? '', /no minivan available right now\. The closest we have:\n\u2022 /);
     assert.match(r.reply ?? '', /Corolla|Model 3/);
     const s7 = await runAgent(deps(), { history: [], text: 'I need a 7 seater' });
-    assert.match(s7.reply ?? '', /no 7-seat available/);
+    assert.match(s7.reply ?? '', /no 7-seat car available/);
   });
 });
 
@@ -204,7 +206,7 @@ describe('REQ-1145: a make or class asked for narrows the list', () => {
   it('says plainly when no car of that make is free, then the nearest', () => {
     const f = { ...FACTS, fleet: [...FACTS.fleet, { ...FACTS.fleet[0]!, slug: 'bmw-x5', name: '2022 BMW X5', vehicle_id: 'v3' }] };
     const r = planStep(f, { history: [], text: 'Bmw' }, { rows: { rows, from: '2026-11-02', to: '2026-11-04' } });
-    assert.match(r.reply ?? '', /^No BMW is free from 2026-11-02 to 2026-11-04/);
+    assert.match(r.reply ?? '', /^No BMW is free from Nov 2 to Nov 4/);
   });
   it('lists only the class named', () => assert.doesNotMatch(after('premium?').reply ?? '', /Corolla/));
 });
@@ -237,7 +239,13 @@ describe('REQ-1158: answer the question asked, never repeat the pitch', () => {
     const h: Turn[] = [{ sender: 'ai', body: 'Hello! I can give you a price, check which cars are free on your dates, or start a booking request. Which car and dates?' }];
     const s = planStep(FACTS, { history: h, text: 'hi' });
     assert.equal(s.action, 'reply');
-    assert.match(s.reply ?? '', /repeat myself/);
+    assert.match(s.reply ?? '', /I am here/);
+  });
+  it('"mercedes" names Mercedes-Benz', () => {
+    const f = { ...FACTS, fleet: [...FACTS.fleet, { ...FACTS.fleet[0]!, slug: 'mercedes-benz-c-class', name: '2023 Mercedes-Benz C-Class', vehicle_id: 'v9' }] };
+    const s = planStep(f, { history: [], text: 'do you have a mercedes c300' });
+    assert.equal(s.action, 'reply');
+    assert.match(s.reply ?? '', /Mercedes-Benz C-Class/);
   });
 });
 
@@ -314,5 +322,86 @@ describe('REQ-1158 live check fixes', () => {
       const r = policyReply(BANK_FACTS, q)!;
       assert.ok(r && !/Thanks for asking first/.test(r.reply) && !/Tell me your dates/.test(r.reply), r.reply);
     }
+  });
+});
+
+// REQ-1316: what real visitors wrote in December that got a wrong or an empty answer. One table a fault.
+const NOW = '2026-12-22';
+const car = (slug: string, name: string, seats: number, daily: number, cls: string, o: Record<string, unknown> = {}) => ({ slug, name, class: cls, seats, transmission: 'Automatic', fuel: 'gasoline', daily_rate_cents: daily, deposit_cents: 50000, vehicle_id: `v-${slug}`, km_per_day: 200, overage_cents_per_km: 50, ...o });
+const F16: ChatFacts = { ...BANK_FACTS, today: NOW, weekday: 'Tuesday', fleet: [car('kia-forte', '2021 Kia Forte', 5, 5500, 'economy'), car('ford-mustang', '2019 Ford Mustang', 4, 12000, 'sport'),
+  car('hyundai-santa-fe', '2022 Hyundai Santa Fe', 5, 9000, 'suv'), car('dodge-caravan', '2019 Dodge Grand Caravan', 7, 8500, 'van'), car('cadillac-escalade', '2023 Cadillac Escalade', 7, 30000, 'suv', { km_per_day: 150 })] as ChatFacts['fleet'] };
+const ROWS = F16.fleet.map((c) => { const [year, make, ...model] = c.name.split(' '); return { slug: c.slug, make: make!, model: model.join(' '), vehicle_year: Number(year), seats: c.seats, vehicle_class: c.class, billable_days: 3, total_cents: c.daily_rate_cents! * 3, deposit_cents: 50000, daily_rate_cents: c.daily_rate_cents! }; });
+/** Plays a conversation the way the database does (the history already holds the message being answered) and returns the replies. */
+async function talk(...said: string[]) {
+  const seen: Array<Record<string, unknown>> = [], history: Turn[] = [], out: string[] = [];
+  const d = { facts: F16, plan: planStep, read: readAsk, quote: async () => ({ ...QUOTE, billable_days: 3, km_allowance_total: 600 }), lead: async () => ({ ok: true, reference: 'LC-1' }), instant: (a: string, t: string) => `${a}T${t}`,
+    search: async (_a: string, _b: string, f: Record<string, unknown>) => { seen.push(f); return ROWS.filter((r) => r.seats >= Number(f.seats_min ?? 0)); } } as unknown as AgentDeps;
+  for (const text of said) {
+    history.push({ sender: 'visitor', body: text });
+    const r = await runAgent(d, { history: [...history], text });
+    if (r.reply) history.push({ sender: 'ai', body: r.reply, meta: r.meta as Record<string, unknown> });
+    out.push(r.reply ?? `[${r.handoff?.escalation ?? 'person'}]`);
+  }
+  return { out, last: out.at(-1)!, seen };
+}
+
+describe('REQ-1316: dates, seats, names, yes and thanks, kilometres, returns', () => {
+  it('reads a list of days, a range and a length', () => {
+    for (const [text, from, to] of [
+      ['24,25,26 december 2026', '2026-12-24', '2026-12-26'], ['december 24, 25 and 26', '2026-12-24', '2026-12-26'], ['24-26 dec', '2026-12-24', '2026-12-26'],
+      ['dec 27 for 3 days', '2026-12-27', '2026-12-30'], ['dec 27 for 1 days', '2026-12-27', '2026-12-28'], ['28 dec till 2 jan', '2026-12-28', '2027-01-02']
+    ] as const) assert.deepEqual(rangeIn(text, NOW), { from, to }, text);
+  });
+  it('reads the seats asked for and never lists a smaller car, with the dates and seats kept on a follow-up', async () => {
+    for (const [text, n] of [['fit 6 passengers', 6], ['7 seater', 7], ['we are 6 people', 6], ['2 adults 3 kids', 5]] as const) assert.equal(seatsIn(text), n, text);
+    const a = await talk('something that fits 6 passengers dec 27 to dec 30', 'an SUV please');
+    assert.equal(a.seen[0]!.seats_min, 6);
+    for (const r of a.out) { assert.match(r, /Escalade/); assert.doesNotMatch(r, /Forte|Santa Fe|Mustang/); }
+    assert.match((await talk('do you have a 12 seater')).last, /no 12-seat/);
+  });
+  it('knows short makes and small slips, and says so when we do not have the model', async () => {
+    for (const [text, slug] of [['escalade', 'cadillac-escalade'], ['mustnag', 'ford-mustang'], ['hyundia santa fe', 'hyundai-santa-fe'], ['esclade', 'cadillac-escalade']] as const)
+      assert.deepEqual(slotsOf(F16, { history: [], text }).car?.slug, slug, text);
+    for (const t of ['Chevy camaro', 'do you have a camero']) assert.match((await talk(t)).last, /Camaro[\s\S]*Mustang/, t);
+  });
+  it('never writes a date as 2026-12-27 and never cuts a model name', async () => {
+    const { last } = await talk('what is free dec 27 to dec 30');
+    assert.match(last, /Dec 27 to Dec 30/); assert.match(last, /Santa Fe/); assert.doesNotMatch(last, /2026-\d\d-\d\d/);
+  });
+  it('"yes" answers the question just asked, thanks gets a short closing, neither goes to a person', async () => {
+    assert.match((await talk('Kia Forte dec 27 to dec 30', 'Yes')).last, /full name/);
+    for (const t of ['okay thanks', 'thank you', 'nvm']) { const { last } = await talk('Kia Forte dec 27 to dec 30', t); assert.doesNotMatch(last, /^\[/, t); assert.ok(last.length < 260, last); }
+  });
+  it('keeps a name given on its own line for the booking request', async () => {
+    assert.match((await talk('Kia Forte dec 27 to dec 30', 'yes', 'sam lee', 'sam.lee@example.test 647-555-0199')).last, /LC-1|not a booking/);
+    assert.match((await talk('Camaro dec 27 to dec 30', 'ok book it')).last, /still need which car/);
+  });
+  it('a model we have several of is shown to choose from, never "which car", and the same answer twice goes to a person with an apology (LC-1838, LC-1850)', async () => {
+    const two = { ...F16, fleet: [...F16.fleet, car('kia-forte-2', '2023 Kia Forte GT', 5, 6500, 'economy')] as ChatFacts['fleet'] };
+    const dates = 'pick up dec 27 to dec 30';
+    const first = planStep(two, { history: [], text: 'A Kia Forte was free for dec 27, I would like to book it' });
+    assert.match(first.reply!, /Pickup on Dec 27.*Kia Forte.*bring the car back/);
+    const list = planStep(two, { history: [{ sender: 'visitor', body: dates }], text: 'Kia Forte, I want to book' });
+    assert.equal(list.action, 'search_cars');
+    const said = planStep(F16, { history: [], text: 'do you have a minivan' }).reply!;
+    const again = await runAgent({ ...deps(), facts: F16, plan: planStep }, { history: [{ sender: 'ai', body: said }], text: 'do you have a minivan' });
+    assert.equal(again.handoff?.escalation, 'repeat');
+    const h = handoffFor(again);
+    assert.match(h.hold!, /^Sorry/); assert.equal(h.holdAlways, true); assert.equal(h.escalate, false);
+  });
+  it('answers kilometres from the car, and a return from the site rules', async () => {
+    assert.match((await talk('how many km do i get with the escalade')).last, /150/);
+    assert.match((await talk('Kia Forte dec 27 to dec 30', 'how many km')).last, /600|200/);
+    for (const t of ['how do i return it', 'can i return it in another city']) assert.doesNotMatch((await talk(t)).last, /^\[/, t);
+  });
+  it('"call me asap" is a callback, and a message about their own booking goes to a person', async () => {
+    for (const t of ['Call me asap', 'I need someone to call me asap plz', 'can u call me', 'no one is answering the phone']) assert.equal((await talk(t)).last, '[callback]', t);
+    assert.equal((await talk('I think I booked it for 25-26')).last, '[own]');
+    // a call refused, a car count, a new booking and "last week" are none of these
+    for (const [t, why] of [["please don't call me, email is fine", null], ['no phone call please', null], ['do you have a number of cars?', null], ['can you text me the price', null], ['they never call me back', 'callback'], ["why don't you call me", 'callback'],
+      ['I arrived last week and need a car', null], ['i arrived', 'pickup'], ['i am at your location, I had an accident', 'damage']] as const) assert.equal(escalationFor(t), why, t);
+    for (const t of ['do I need to get approved before booking?', 'do you need a password to book?', 'i want to make my reservation for dec 27']) assert.equal(isOwnBooking(t), false, t);
+    assert.equal(isOwnBooking('I forgot my password'), true);
+    assert.match((await talk('I only have a debit card')).last, /debit card|e-Transfer/);
   });
 });

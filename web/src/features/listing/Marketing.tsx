@@ -43,11 +43,11 @@ export function MarketingPhotos({ vehicle }: { vehicle: string }) {
       <h3 className="d4" id={`mk-${vehicle}`}>Marketing photos</h3>
       <p className="small muted">Copies of the outside photos in another scene, for Marketplace and social posts. The website keeps its own photos.</p>
       <p className="row">
-        <label className="small">Scene <select value={scene} onChange={(e) => setScene(e.target.value)} data-testid="marketing-scene">
+        <label className="small">Scene <select className="select" style={{ width: 'auto', maxWidth: '100%' }} value={scene} onChange={(e) => setScene(e.target.value)} data-testid="marketing-scene">
           <option value="mix">Mix: a different scene on each photo</option>
           {data.scenes.map((s) => <option key={s.code} value={s.code}>{s.label}{s.made === 'photo' ? ' (image model)' : ''}</option>)}
         </select></label>
-        {data.studio ? <label className="small">Lifestyle shots <select value={life} onChange={(e) => setLife(e.target.value)} data-testid="marketing-lifestyle">
+        {data.studio ? <label className="small">Lifestyle shots <select className="select" style={{ width: 'auto', maxWidth: '100%' }} value={life} onChange={(e) => setLife(e.target.value)} data-testid="marketing-lifestyle">
           <option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label> : null}
         <button className="btn btn--primary btn--sm" type="button" disabled={pending || busy} data-testid="marketing-make" onClick={() => start(async () => {
           const r = await staffDo<{ queued: number }>('marketing_set', { vehicle, scene, ...(data.studio ? { lifestyle: Number(life) } : {}) });

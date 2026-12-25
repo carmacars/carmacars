@@ -49,7 +49,7 @@ export function StudioGrid() {
       <CarBar rows={d.cars} />
       <div className="adm-table-wrap" tabIndex={0} role="region" aria-label="The studio views of every car (scrolls sideways)">
         <table className="adm-table studio-grid" data-testid="studio-grid-table">
-          <caption className="sr-only">Every car&apos;s nine studio views</caption>
+          <caption className="vh">Every car&apos;s nine studio views</caption>
           <thead><tr><th scope="col">Car</th>{d.order.map((s) => <th scope="col" key={s}>{LABEL[s] ?? s}</th>)}</tr></thead>
           <tbody>
             <CarItems rows={d.cars}>{(c) => (

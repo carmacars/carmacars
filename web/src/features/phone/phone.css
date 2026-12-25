@@ -51,7 +51,7 @@
    buttons never disappear into a dark page: green to call or answer, the site's red to end. */
 .vc, .vc-launch { --vc-bg: var(--white); --vc-fg: var(--black); --vc-muted: var(--grey-600); --vc-btn: var(--grey-100); --vc-btn-fg: var(--black);
   --vc-on: var(--black); --vc-on-fg: var(--white); --vc-go: #15803d; --vc-go-hover: #166534; --vc-end: var(--red-600); --vc-end-hover: var(--red-700); }
-.vc { position: fixed; left: 16px; bottom: 16px; z-index: 76; width: min(21rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
+.vc { position: fixed; left: 16px; bottom: 16px; z-index: 76; width: min(21rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; scrollbar-width: thin;
   display: grid; gap: 14px; padding: 18px 16px 16px; border-radius: var(--ui-r-card); background: var(--vc-bg); color: var(--vc-fg);
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 24px 56px -18px rgb(0 0 0 / 0.5); }
 .vc-head { display: flex; justify-content: flex-end; margin: -8px -6px -10px 0; }
@@ -97,7 +97,7 @@
 .vc-num:focus { outline: none; border-bottom-color: var(--vc-fg); }
 .vc-hint { margin: 0; text-align: center; }
 .vc-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: var(--ui-r-pill); background: var(--vc-btn); }
-.vc-tab { min-height: 44px; border: 0; border-radius: var(--ui-r-pill); background: none; color: var(--vc-muted); font: inherit; font-weight: 600; cursor: pointer; }
+.vc-tab { min-height: 44px; min-width: 0; padding: 0; border: 0; border-radius: var(--ui-r-pill); background: none; color: var(--vc-muted); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
 .vc-tab.is-on { background: var(--vc-bg); color: var(--vc-fg); box-shadow: 0 1px 3px rgb(0 0 0 / 0.18); }
 .vc-contacts { display: grid; gap: 8px; min-height: 0; }
 .vc-find { font-size: 16px; width: 100%; min-width: 0; }
@@ -112,7 +112,7 @@
 .vc-contact__go .vc-ic { width: 18px; height: 18px; }
 .vc-contact .vc-avatar { width: 40px; height: 40px; font-size: 1rem; margin: 0; }
 /* REQ-1324: the Insurance tab: a company or adjuster, then Call and Claims */
-.vc-ins { max-height: min(52vh, 400px); overflow-y: auto; }
+.vc-ins { max-height: min(52vh, 400px); overflow-y: auto; scrollbar-width: thin; }
 .vc-ins ul { list-style: none; margin: 0; padding: 0; }
 .vc-ins li { padding: 4px 0; border-top: 1px solid var(--vc-btn); }
 .vc-ins li:first-child { border-top: 0; }
@@ -183,3 +183,5 @@ body:has(.popover-scrim) .vc-launch { display: none; }
 .vc-bar__b--end { background: var(--vc-end); }
 .vc-bar__b--end .vc-ic { transform: rotate(135deg); }
 @media (min-width: 48rem) { .vc-bar { top: auto; right: auto; left: 16px; bottom: 16px; width: 22rem; } }
+/* REQ-1178: the notification pill comes under the call's buttons at the top of a phone, never over them */
+@media (max-width: 47.99rem) { body:has(.vc, .vc-bar) .pill { top: calc(72px + env(safe-area-inset-top, 0px)); } }

@@ -6,7 +6,7 @@ import { Icon } from '@/ui/icons';
 // REQ-998 (Dec 12 design pass): the app's grouped list, as iOS Settings draws one: a small grey heading, then white rows
 // in one rounded group with hairlines between them. One component for every list of rows (More, Account, the portals'
 // settings), never rebuilt per screen (REQ-791).
-const SEP = '#C6C6C8', HEAD = '#6E6E73', QUIET = '#C4C4C7';
+const SEP = color.groupedLine, HEAD = color.groupedText, QUIET = color.groupedMark;
 
 export function ListGroup({ title, foot, children, testID }: { title?: string; foot?: string; children: ReactNode; testID?: string }) {
   const rows = Children.toArray(children).filter((c) => isValidElement(c));

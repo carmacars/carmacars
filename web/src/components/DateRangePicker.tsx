@@ -45,7 +45,8 @@ export function DateRangePicker({ id, label, fromName = 'from', toName = 'to', f
       const r = wrap.current.getBoundingClientRect();
       pop.current.style.left = Math.min(0, window.innerWidth - r.left - pop.current.offsetWidth - 16) + 'px';
     }
-    requestAnimationFrame(() => pop.current?.querySelector<HTMLButtonElement>('.cal__day[tabindex="0"]')?.focus());
+    requestAnimationFrame(() => pop.current?.querySelector<HTMLButtonElement>('.cal__day[tabindex="0"]')?.focus({ preventScroll: true }));
+    if (!phone) pop.current?.scrollIntoView({ block: 'nearest' }); // the whole calendar, with Done, comes on the screen
     return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', esc); document.documentElement.style.overflow = ''; };
   }, [open, phone]);
   // send the form once the hidden inputs hold the new range

@@ -16,7 +16,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
   if (!(await a.currentUser())) redirect(`/sign-in?next=${encodeURIComponent(`/two-step/setup${next ? `?next=${next}` : ''}`)}`);
   const has = (await a.mfaFactors()).some((f) => f.verified);
   return (
-    <div className="container" style={{ maxWidth: '28rem', paddingBlock: 'var(--s-7)' }}>
+    <div className="wrap stack" style={{ maxWidth: '28rem', paddingBlock: 'var(--s-7)' }}>
       <h1 className="d2">{AUTH.setupTitle}</h1>
       <p className="muted">{has ? AUTH.setupOn : AUTH.setupOff}</p>
       <TwoStepSetup next={safe(next)} />
