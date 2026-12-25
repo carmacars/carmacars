@@ -135,6 +135,12 @@ async function type(p) {
       await sleep(2500); await hand.shot(`${out}/${name}.jpg`); await sleep(5000); await hand.shot(`${out}/${name}-later.jpg`);
       const up = await hand.place?.(label, id); say(`${name}: the box was at ${JSON.stringify(box)}, is at ${JSON.stringify(up)} of ${h}`);
       if (up && kind === 'phone') check(up.ok && up.y < h * 0.66, `${name}: the box stands above the keyboard`);
+      // the first message of the live chat: the app asks before our assistant reads it (REQ-1184), and Allow closes the question
+      if (id === 'chat-input' && hand.type && up?.ok) {
+        await hand.type('Do you deliver to the airport?'); await hand.press({ id: 'chat-send' }); await sleep(2000); await hand.shot(`${out}/ai-question-${p.who}.jpg`);
+        check(await hand.press({ label: 'Allow' }), `${name}: the app asks before AI reads the chat`); await sleep(4000); await hand.shot(`${out}/ai-question-${p.who}-allowed.jpg`);
+        check(await hand.press({ label: 'Allow' }) === false, `${name}: Allow closes the question`);
+      }
       await tell({ where: true }); say(`  the app heard: ${heard.splice(0).join('; ')}`);
       const was = [...new Set(wrong.splice(0))]; check(!was.length, `${name}: nothing went wrong in the app (${was.join(' | ')})`);
     }
