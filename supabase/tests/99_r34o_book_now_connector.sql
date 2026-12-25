@@ -223,7 +223,7 @@ select test.eq('7042: a key of a staff member who is not an Admin is refused (40
   app.api_call(test.st7042_h('cc_live_st7042_c'), 'send_text', '{"to": "416-555-7043", "body": "Hi"}', 'test') ->> 'status', '403');
 update program_settings p set api_calls_per_minute = x.n, phone_enabled = x.e from test.st7042_ps x where x.id = p.id;
 
--- 7676 (REQ-1378): email_staff emails a staff member at the address on their staff record: previewed, then confirmed once,
+-- 7676 (REQ-1379): email_staff emails a staff member at the address on their staff record: previewed, then confirmed once,
 -- Admins only, by itself (not in the digest), also to someone locked, with staff notices off, or whose access ended.
 create table test.es7676_ps as select id, api_calls_per_minute n from program_settings;
 update program_settings set api_access_enabled = true, api_calls_per_minute = 600 where id is not null;

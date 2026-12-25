@@ -7,7 +7,7 @@ export default {
   category: 'transactional',
   from: FROM.hello,
   digest: false,
-  trigger: 'REQ-1378 (7676): an Admin writes to one staff member from the Admin connector (email_staff). It goes only to the address on the staff record. The subject and the words are the Admin\'s own. One email per confirmed preview.',
+  trigger: 'REQ-1379 (7676): an Admin writes to one staff member from the Admin connector (email_staff). It goes only to the address on the staff record. The subject and the words are the Admin\'s own. One email per confirmed preview.',
   timing: 'When the Admin confirms (after the person\'s own quiet hours)',
   subject: '{{message_subject}}',
   preheader: 'A message from the CarmaCars team.',
