@@ -206,3 +206,5 @@ select public.server_payreq_hold_reset((select (v ->> 'id')::uuid from pd where 
 select test.ok('the renter typed a credit card on it: the same link goes on, not replaced', app.deposit_link_live(test.dpd_b('CC-DPD2')));
 select test.eq('a credit card on file: the deposit as before', app.deposit_amount_said(test.dpd_b('CC-DPD5')), 50000::bigint);
 select test.eq('an offer keeps its own amount', app.deposit_amount_said(jsonb_populate_record(test.dpd_b('CC-DPD2'), '{"status": "offered"}')), 50000::bigint);
+update bookings set deposit_pay_method = 'e_transfer' where booking_number = 'CC-DPD5';
+select test.eq('an e-Transfer deposit: said at its own amount, a card hold asks the card amount', app.deposit_amount_said(test.dpd_b('CC-DPD5')) || '/' || app.deposit_card_amount(test.dpd_b('CC-DPD5')), '100000/50000');
