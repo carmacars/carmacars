@@ -12333,11 +12333,11 @@
   "id": "REQ-1335",
   "title": "A changed charge on a booking updates the offer (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
-  "reason": "",
-  "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7, 8 and 9)"
+  "reason": "migrations/7684_req1335_extension_not_billed_twice.sql; migrations/7525_req1335_1347_price_changes_and_offer_message.sql; migrations/7529_req1335_fee_change_keeps_the_plan_price.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/...",
+  "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7 to 10)"
  },
  {
   "id": "REQ-1336",
@@ -12490,6 +12490,16 @@
   "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; supabase/tests/99_hotfix_card_off.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts"
  },
  {
+  "id": "REQ-1367",
+  "title": "Field staff clear the renter at the door: \"Good to go\" or \"Not yet\", and one ID match step",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 23:55 UTC (Abbas)",
+  "done_when": "on a phone, website and app, the assigned field person sees \"Good to go\" or \"Not yet\" at the top of the check-in, marks the ID as a match or not, and no routine ID To do goes to an Admin for a job with a field person.",
+  "reason": "migrations/7627_req1367_id_at_the_door.sql, web/src/features/field/ReadyCard.tsx, web/src/features/field/IdMatch.tsx, apps/carmacars-native/src/ui/clients/sfield/IdMatch.tsx",
+  "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts"
+ },
+ {
   "id": "REQ-1372",
   "title": "A number goes away once the alert or message is opened (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -12574,9 +12584,9 @@
   "title": "The Admin connector emails a staff member from their staff record (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
-  "asked": "Dec 25 2026 03:09 UTC (Abbas)",
-  "done_when": "on the live site email_staff previews a message to a staff member with the address of their record.",
-  "reason": "migrations/7676_req1379_email_staff.sql (app.staff_admin_message); web/src/features/api-access/tools.ts (email_staff); emails/src/emails/staff_admin_message.mjs",
-  "test": "supabase/tests/99_r34o_book_now_connector.sql (7676 block); web/src/features/api-access/tools.test.ts"
+  "asked": "Dec 24 2026, Abbas: \"Do this\" (with a field staff member's message asking for \"a check-in there like on the top\" beside To do, Requests, Messages, Alerts and Menu, so they do not have to look for the booking).",
+  "done_when": "everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.",
+  "reason": "migration 7696, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts",
+  "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts, web/src/features/access/roles.test.ts, apps/carmacars-native/src/logic/staff.test.ts"
  }
 ]

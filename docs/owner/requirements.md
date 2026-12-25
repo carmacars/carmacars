@@ -13179,7 +13179,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: Abbas
 - Evidence (Search Console, Dec 14): indexed 3,086,141 on Nov 14, 426,325 on Nov 16; the 2.7M became "Crawled - currently not indexed" (3,538,940 now) in one day, during Google's November core update (Nov 10 to 24, aimed at scaled template pages). Dec 8, Google's December spam update: known pages 13.9M to 6.07M, indexed 99,499 to 85,096, impressions about 700 a day to about 100. Clicks stayed at 25 to 35 a day. No manual action; Googlebot 0 server errors since Dec 12; robots.txt full; 359 sitemaps read without errors.
 - Rule: Google is asked to index only the strong pages. Every page stays live, linked, open to crawlers and keeps all its data (never discarded); a page outside the strong set is noindex, names its base page as canonical and is in no sitemap. Strong set: fixed pages, the fleet's cars, landing pages, guides, the vehicle pages down to the trim, place pages of countries, provinces and the places inside the ring (REQ-1045, grows by itself once half the place family is indexed), and the vehicle year-in-a-place pages inside the ring. Out: the search term (/t/), for-sale (/buy/), detailing and body shop car trees and the colour pages (7200); an Admin switches a tier back in Settings > Vehicle pages.
-- Proof: supabase/migrations/7200_req1153_index_strong_pages.sql; with REQ-1045 6580/6581 (branch claude/project-thread-5dacty, merged here). LIVE Dec 14 (train 4z9, web 73ff3f860): settings term, buy, detailing, body shop and colour index off; /t/limo-service/audi 200 noindex, canonical /cars/audi; /cars/audi and /cars/audi/a4 indexable; /sitemap.xml lists only model and year vehicle files; place file car-rental.1 has 510 addresses (ring 500); towns outside the ring (wawa-on, tobermory-on) 200 noindex, follow. Search Console validation of "Crawled - currently not indexed" started Dec 14 (3,538,940 pending); gsc workflow submit=true run 49289372978. Left: the weekly family share rise. Dec 23: a colour page now redirects to its year page (308) instead of answering noindex, and /t/limo-service/audi still answers noindex with canonical /cars/audi. Waits on Google.
+- Proof: supabase/migrations/7200_req1153_index_strong_pages.sql; with REQ-1045 6580/6581 (branch claude/project-thread-5dacty, merged here). LIVE Dec 14 (train 4z9, web 73ff3f860): settings term, buy, detailing, body shop and colour index off; /t/limo-service/audi 200 noindex, canonical /cars/audi; /cars/audi and /cars/audi/a4 indexable; /sitemap.xml lists only model and year vehicle files; place file car-rental.1 has 510 addresses (ring 500); towns outside the ring (wawa-on, tobermory-on) 200 noindex, follow. Search Console validation of "Crawled - currently not indexed" started Dec 14 (3,538,940 pending); gsc workflow submit=true run 49289372978. Left: the weekly family share rise. Dec 23: a colour page now redirects to its year page (308) instead of answering noindex, and /t/limo-service/audi still answers noindex with canonical /cars/audi. Waits on Google. Dec 25: 14 of 40 pages that Google showed people said noindex because the ring counts population only; supabase/migrations/7702_req1153_earned_place_pages.sql lets a page with a click, or 5 showings at place 20 or better, into search for good (built, not live). Bing had zero showings Nov 17 to Dec 18, the same start as Google's drop; the cause is likely, not proven.
 - Test: supabase/tests/99_req785_crawler_errors.sql (REQ-1153 section)
 - Done when: live, a /t/ and a colour page answer 200 with noindex and are in no sitemap, a town outside the ring answers 200 with noindex, Search Console validation is started on "Crawled - currently not indexed", and the indexed share by page family (search_console_issues "families") rises week over week.
 - Live check: sql select not (s.vpage_term_index or s.vpage_colour_index) from app.settings() s
@@ -13540,7 +13540,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "I don’t know if you did this already or not. I’ve already mentioned it before, and if you hadn’t done it, then I’d be rather concerned. But I asked you to make sure we’re indexing on Brave, and we submitted everything to Brave, as well as Bing and any other browsers like that, because I want to show up for every AI, not just ChatGPT."
 - Rule: Bing Webmaster sitemap read, IndexNow live, AI crawlers allowed and served 200, Brave allowed and linked; an Admin Search engines page shows it. Build notes: /mnt/project-files/after-reset-dec15.md.
-- Proof: web/src/features/seo/crawlers.ts (Bravebot named), supabase/migrations/7222_req1182_ai_bot_hits.sql and web/src/lib/platform/crawl-watch.ts (AI bot hits), web/src/server/seo-job.ts (IndexNow, already live), web/src/features/accident-help/content.test.ts (AI bots named); Dec 23: robots.txt names and allows every AI bot, IndexNow accepted (last answer 200); supabase/migrations/7430_req1188_ai_answers_connector.sql (ai_answers shows each bot's good answers), live Dec 24 01:51Z. Live audit run 51487249298, Dec 24: in the last 7 days the OpenAI, Claude, Perplexity, Brave, Apple and DuckDuckGo bots each got good answers, and no busy bot got only errors, so the Done when is met. Waits only on the Rule's last part, the sitemap read in Bing Webmaster: the owner's sign-in
+- Proof: web/src/features/seo/crawlers.ts (Bravebot named), supabase/migrations/7222_req1182_ai_bot_hits.sql and web/src/lib/platform/crawl-watch.ts (AI bot hits), web/src/server/seo-job.ts (IndexNow, already live), web/src/features/accident-help/content.test.ts (AI bots named); Dec 23: robots.txt names and allows every AI bot, IndexNow accepted (last answer 200); supabase/migrations/7430_req1188_ai_answers_connector.sql (ai_answers shows each bot's good answers), live Dec 24 01:51Z. Live audit run 51487249298, Dec 24: in the last 7 days the OpenAI, Claude, Perplexity, Brave, Apple and DuckDuckGo bots each got good answers, and no busy bot got only errors, so the Done when is met. Waits only on the Rule's last part, the sitemap read in Bing Webmaster: the owner's sign-in Dec 25: Bing Webmaster is signed in; the sitemap was submitted Oct 23, last read Dec 24 with no error, 80,000 addresses; showings are back since Dec 19.
 - Test: web/src/lib/platform/crawl-watch.test.ts, web/src/features/accident-help/content.test.ts
 - Done when: IndexNow logs accepted, every AI bot in the log with 200.
 - Live check: sql select to_regprocedure('app.ai_check_run(uuid, jsonb)') is not null
@@ -14985,13 +14985,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: each role in each business has an agent that takes a real item, and each business has a live site and a working app build.
 
 ### REQ-1335 A changed charge on a booking updates the offer (Dec 24 2026)
-- Status: done
+- Status: in progress
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 23 (screenshot). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: the offer and the booking never show different amounts.
 - Rule: adding, changing or taking off one charge on a confirmed booking never moves the Protection Plan's price by itself (found Dec 24 2026 on a preview: taking off a fee put the plan back to the price table and the renter would have owed more).
-- Proof: supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; supabase/migrations/7529_req1335_fee_change_keeps_the_plan_price.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx; checked live Dec 25 (train4z89): the connector's change_booking_fees preview on a paid booking showed the new total, the credit and that the renter is told
-- Test: supabase/tests/99_req570_offer_edit_fees.sql (sections 7, 8 and 9)
+- Rule: a paid extension is billed once: a later change of a fee, the car or the dates never charges its days again, and the next extension keeps the booked price a day (found Dec 25 2026 while testing).
+- Proof: supabase/migrations/7684_req1335_extension_not_billed_twice.sql; supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; supabase/migrations/7529_req1335_fee_change_keeps_the_plan_price.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx; checked live Dec 25 (train4z89): the connector's change_booking_fees preview on a paid booking showed the new total, the credit and that the renter is told
+- Test: supabase/tests/99_req570_offer_edit_fees.sql (sections 7 to 10)
 - Done when: changing a charge makes a new offer version, tells the renter and shows the balance or credit.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_price_told')
 - Live check: sql select exists (select 1 from notification_catalogue where code = 'renter_price_changed' and in_catalogue and position('new_total' in template_html) > 0)
@@ -15136,6 +15137,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; supabase/tests/99_hotfix_card_off.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts
 - Done when: a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.
 
+
+
+### REQ-1367 Field staff clear the renter at the door: "Good to go" or "Not yet", and one ID match step
+- Status: in progress
+- Asked: Dec 24 2026 23:55 UTC (Abbas)
+- Owner: "It needs to be cleaner and just simpler for field staff to understand when the customer is good to go or not. And they have to be able to, see if the ID matches and mark it as a match and shit like that, because everything like that should be done by field staff. There's no need for admin to be doing that. Doesn't make sense."
+- Rule: the check-in job starts with one answer, "Good to go" or "Not yet", with only what is missing and one button for each. The ID is one step: licence photo and selfie side by side, "It's a match" or "Not a match". The assigned field person owns the normal ID check; an Admin gets only the exceptions (not a match, G1, expired, under age, main driver without an Ontario licence). Who matched and when is kept on the booking.
+- Proof: supabase/migrations/7627_req1367_id_at_the_door.sql, web/src/features/field/ReadyCard.tsx, web/src/features/field/IdMatch.tsx, apps/carmacars-native/src/ui/clients/sfield/IdMatch.tsx
+- Test: supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts
+- Done when: on a phone, website and app, the assigned field person sees "Good to go" or "Not yet" at the top of the check-in, marks the ID as a match or not, and no routine ID To do goes to an Admin for a job with a field person.
+
 ### REQ-1372 A number goes away once the alert or message is opened (Dec 24 2026)
 - Status: in progress
 - Asked: Dec 24 2026 (Abbas)
@@ -15153,6 +15165,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7627_req1367_id_at_the_door.sql, web/src/features/field/ReadyCard.tsx, web/src/features/field/IdMatch.tsx, apps/carmacars-native/src/ui/clients/sfield/IdMatch.tsx
 - Test: supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts
 - Done when: on a phone, website and app, the assigned field person sees "Good to go" or "Not yet" at the top of the check-in, marks the ID as a match or not, and no routine ID To do goes to an Admin for a job with a field person.
+
 
 ### REQ-1354 Every incoming e-Transfer is paired to its booking by itself, and never counted twice (Dec 24 2026)
 - Status: in progress
@@ -15225,3 +15238,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r34o_book_now_connector.sql (7676 block); web/src/features/api-access/tools.test.ts
 - Done when: on the live site email_staff previews a message to a staff member with the address of their record.
 - Live check: sql select app.api_action('email_staff') ->> 'name' = 'staff_message'
+
+## REQ-1387: field staff reach a check-in from the top bar
+- Asked: Dec 24 2026, Abbas: "Do this" (with a field staff member's message asking for "a check-in there like on the top" beside To do, Requests, Messages, Alerts and Menu, so they do not have to look for the booking).
+- Status: in progress
+- Done when: everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.
+- Proof: migration 7696, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts
+- Test: supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts, web/src/features/access/roles.test.ts, apps/carmacars-native/src/logic/staff.test.ts

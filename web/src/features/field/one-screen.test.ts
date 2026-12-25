@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mergeAnswers, prefill, sourceHint, stillNeeded, toEighths, type HandoverDefaults } from './one-screen.ts';
 import { missingAtDoor, moneyLines } from './ready.ts';
+import { checkRows, type CheckRow } from './check-list.ts';
 
 const d = (o: Partial<HandoverDefaults> = {}): HandoverDefaults => ({ odometer_km: 48210, odometer_from: 'tracker', fuel_pct: 74, fuel_from: 'tracker', keys_count: 2, keys_from: 'last_report', cleanliness: null, tracker_at: '2026-11-12T15:00:00Z', ...o });
 
@@ -85,4 +86,9 @@ test('REQ-1367: unpaid money is listed with its amount; reported, pay later and 
 });
 test('REQ-1367: a silent tracker is not good to go', () => {
   assert.deepEqual(missingAtDoor(all, { ...door, tracker: false }).map((x) => x.key), ['tracker']);
+});
+test('REQ-1387: the Check-in search finds by name, plate or booking number', () => {
+  const row = { id: '1', renter: 'Ana Li', plate: 'ABCD 123', booking_number: 'CC-1' } as CheckRow;
+  for (const q of ['', 'ana', 'abcd123', 'cc1']) assert.equal(checkRows([row], q).length, 1);
+  assert.equal(checkRows([row], 'bo').length, 0);
 });

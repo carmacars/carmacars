@@ -7,6 +7,7 @@ import { topCurrent, type TopIcon, type TopLink } from './links';
 // REQ-143: the most used pages as their own buttons on the top bar, before Alerts and Account (the same .hd-act button:
 // icon above the word on a phone, a cell of the rail's grid on a desktop, admin-ui.css "the menu's top").
 const ICON: Record<TopIcon, React.ReactNode> = {
+  checkin: <><circle cx="8" cy="12" r="4" /><path d="M12 12h9M18 12v3.5M21 12v2.5" /></>,
   todo: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17" /></>,
   bookings: <><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
   insurance: <><path d="M12 3.5 5 6v5.5c0 4.2 2.9 7.7 7 9 4.1-1.3 7-4.8 7-9V6z" /><path d="m9 12 2 2 4-4" /></>,
@@ -25,11 +26,13 @@ const ICON: Record<TopIcon, React.ReactNode> = {
 /** REQ-984 (Dec 12, "There's just too many of them"): on a phone the bar keeps the first two links, Messages, Alerts and Menu;
  *  the other links and Create move into Menu (PhoneMore). */
 export const PHONE_KEEP = 2;
+/** REQ-1387: a phone also keeps Check-in, the third button of a person who has field work beside an office function. */
+export const phoneKeep = (links: TopLink[]) => (links[2]?.icon === 'checkin' ? 3 : PHONE_KEEP);
 
 /** The links and Create items a phone finds in Menu instead of the bar. REQ-143: a desktop keeps the same links in Menu (one row
  *  of at most six on the bar); its Create stays on the bar, so the Create group is for phones only (.hd-phone). */
 export function PhoneMore({ links, create = [] }: { links: TopLink[]; create?: { href: string; label: string }[] }) {
-  const rest = links.slice(PHONE_KEEP);
+  const rest = links.slice(phoneKeep(links));
   if (!rest.length && !create.length) return null;
   return (
     <div className="hd-narrow" data-testid="phone-more">
@@ -46,7 +49,7 @@ export function TopLinks({ links, counts = {} }: { links: TopLink[]; counts?: Re
     const n = l.count ? counts[l.count] ?? 0 : 0;
     const name = n > 0 ? `${l.label}, ${n}` : l.label;
     return (
-      <Link prefetch={false} key={l.href} href={l.href} className={`btn btn--quiet btn--sm hd-act hd-go${i >= PHONE_KEEP ? ' hd-wide' : ''}`} aria-label={name} title={name} aria-current={here === l ? 'page' : undefined} data-testid={`top-${l.icon}`}>
+      <Link prefetch={false} key={l.href} href={l.href} className={`btn btn--quiet btn--sm hd-act hd-go${i >= phoneKeep(links) ? ' hd-wide' : ''}`} aria-label={name} title={name} aria-current={here === l ? 'page' : undefined} data-testid={`top-${l.icon}`}>
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICON[l.icon]}</svg>
         <span className="hd-lbl" aria-hidden="true">{l.label}</span>
         {n > 0 && <span className="al-bell__n" aria-hidden="true">{n > 99 ? '99+' : n}</span>}

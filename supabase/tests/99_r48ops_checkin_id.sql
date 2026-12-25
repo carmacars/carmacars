@@ -208,7 +208,29 @@ select test.eq('the job says where the money stands',
 select test.ok('the new functions are the server''s only', not has_function_privilege('authenticated', 'app.id_at_door(uuid)', 'execute') and not has_function_privilege('anon', 'app.log_door_id(uuid,uuid,text)', 'execute'));
 update field_jobs set assigned_to = null where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery');
 select test.eq('a job that loses its field person gives the ID To do back',
-  (select status::text from tasks where dedupe_key = 'iad:IAD-2'), case when exists (select 1 from field_jobs where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery')) then 'open' else 'done' end);
+  (select status::text from tasks where dedupe_key = 'iad:IAD-2'), 'open');
+select test.eq('REQ-1387: the Check-in list holds the person''s own check-in still to do',
+  (select string_agg(x ->> 'booking_number', ',') || ' ' || bool_and((x ->> 'kind') = 'pickup') from jsonb_array_elements(test.iad_door('field_read', 'check_list')) x), 'IAD-1 true');
+select test.ok('REQ-1387: the list is the server''s only', not has_function_privilege('authenticated', 'app.field_check_list(uuid)', 'execute'));
+
+-- a match recorded days before the handover does not count at the door
+insert into booking_events (booking_id, kind, from_status, to_status, actor_type, details, created_at)
+values (test.id('booking:IAD-2'), 'verification', 'confirmed', 'confirmed', 'staff', '{"face": "match"}', now() - interval '3 days');
+select test.ok('an old match does not count', app.id_at_door_last(test.id('booking:IAD-2')) is null);
+-- the G1 case below stands alone: close any licence To do the earlier steps left
+update tasks set status = 'done', completed_at = now() where task_type = 'licence_exception' and booking_id = test.id('booking:IAD-2') and status in ('open', 'in_progress', 'waiting');
+-- a G1 at the door: nothing is approved, and an office To do is made
+insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at, status)   -- date-safe: the handover is today
+select 'handover', b.id, b.vehicle_id, test.id('iad_field'), now(), 'scheduled' from bookings b where b.id = test.id('booking:IAD-2')
+   and not exists (select 1 from field_jobs j where j.booking_id = b.id and j.kind in ('handover', 'delivery'));
+update field_jobs set assigned_to = test.id('iad_field'), scheduled_at = now(), status = 'scheduled' where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery');   -- date-safe: the handover is today
+create temp table iad_g1 as select app.register_verification_upload(test.id('booking:IAD-2'), test.id('iad_cs'), 'licence_front', test.id('driver:iad_r'),
+  'renters/iad/g1-' || gen_random_uuid() || '.jpg', repeat('f', 64), 'image/jpeg', null, 'identity') as id;
+insert into licence_reads (booking_id, driver_id, upload_id, side, source, quality, first_name, last_name, date_of_birth, licence_number, licence_class, expires_on, issuer)
+select test.id('booking:IAD-2'), test.id('driver:iad_r'), id, 'licence_front', 'vision', 'ok', 'Iad', 'R', date '1990-05-05', 'L1', 'G1', date '2031-01-01', 'ON' from iad_g1;
+select test.iad_door('field_do', 'licence_approve_all', jsonb_build_object('face', 'match', 'job', (select id from field_jobs where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery') limit 1)));
+select test.eq('a refused licence reaches the office',
+  (select status::text from tasks where dedupe_key = 'licence_exception:' || test.id('booking:IAD-2') || ':refused'), 'open');
 
 -- REQ-1370, REQ-1371 (Abbas Dec 25): the doors behind photos in one go. A queued save sent twice answers once, the sorting
 -- calls stop at their daily limit, and only someone who may hand over moves a photo. Fixtures start with "ph".
