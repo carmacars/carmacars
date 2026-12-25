@@ -55,3 +55,18 @@ owner: signed in
 17:41:17 owner 4/12 /owner/money
 17:41:31 owner 5/12 /chat
 17:41:52 owner 6/12 /owner/vehicles
+17:42:23 owner 7/12 /owner/statements
+17:42:38 owner 8/12 /owner/invoices
+17:42:50 owner 9/12 /owner/documents
+17:43:03 owner 10/12 /owner/payouts
+17:43:15 owner 11/12 /owner/vehicles/add
+17:43:28 owner 12/12 /owner/guide
+field: signed in
+17:44:13 field 1/12 /more
+17:44:46 field 2/12 /s?path=%2Fstaff%2Ffield
+17:44:59 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
+17:45:14 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
+17:45:48 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
+17:46:02 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
+  FAIL field /s?path=%2Fstaff%2Ffield%2Fold-photos: a pull at the top refreshes
+17:46:22 field 7/12 /s?path=%2Fstaff%2Ffield%2Fnow
