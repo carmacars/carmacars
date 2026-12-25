@@ -12,3 +12,6 @@ public: signed out
 renter: signed in
 19:17:13 renter 1/12 /more
 19:18:32 renter 2/12 /trips
+19:19:23 renter 3/12 /trip/S-00001/chat
+19:20:18 renter 4/12 /chat
+19:21:26 renter 5/12 /trip/S-00001

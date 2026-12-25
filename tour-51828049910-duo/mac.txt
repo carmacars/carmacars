@@ -76,3 +76,29 @@ PID    COMMAND          %CPU MEM
 2184   sirittsd         0.0  32M 
 7416   healthappd       0.0  32M 
 2544   NewsToday2       0.0  32M 
+Fri Dec 25 19:20:48 UTC 2026
+19:20  up 31 mins, 1 user, load averages: 50.71 79.67 145.63
+Load Avg: 50.71, 79.67, 145.63 
+CPU usage: 34.74% user, 65.25% sys, 0.0% idle 
+SharedLibs: 316M resident, 82M data, 62M linkedit.
+MemRegions: 93217 total, 1087M resident, 202M private, 713M shared.
+PhysMem: 7078M used (2196M wired, 1392M compressor), 79M unused.
+VM: 422T vsize, 57G framework vsize, 39979(0) swapins, 60512(0) swapouts.
+Networks: packets: 3820006/5040M in, 178259/38M out.
+Disks: 1186743/87G read, 365281/18G written.
+
+PID    COMMAND          %CPU MEM 
+1838   SimRenderServer  0.0  341M
+1841   SimMetalHost     0.0  292M
+54876  CarmaCars        0.0  274M
+1850   SpringBoard      0.0  110M
+1081   Runner.Worker    0.0  91M 
+1075   Runner.Listener  0.0  80M 
+168    WindowServer     0.0  58M 
+405    Siri AI          0.0  52M 
+1871   backboardd       0.0  48M 
+267    softwareupdated  0.0  39M 
+12759  MobileCal        0.0  36M 
+18255  ExpoWidgetsTarge 0.0  33M 
+2184   sirittsd         0.0  32M 
+232    syspolicyd       0.0  32M 
