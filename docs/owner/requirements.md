@@ -2131,8 +2131,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-104 CarmaCars phone line from settings
 - Status: in progress
-- Proof: The number comes from settings in the database, emails and guides (app.contact_leaks reads site_settings and program_settings; templates use {{support_phone}}); web/src/features/phone/twilio.ts:299 hint no longer names it (this branch). Still hard-coded as offline fallbacks: web/src/lib/client-error/recover.ts:56, features/contact-guard/contact-leaks.ts:7, emails/src/brand.mjs:72 (preview values). Dec 24: no typed number left in the screens, the contact guard, the emails, the guides or the app: all read Site settings; the guides use {{support_phone}} (web/src/features/guides/markdown.ts fillPhone, 7617)
-- Test: web/src/lib/client-error/recover.test.ts; web/src/features/academy/practice/practice.test.ts
+- Proof: The number comes from settings in the database, emails and guides (app.contact_leaks reads site_settings and program_settings; templates use {{support_phone}}); web/src/features/phone/twilio.ts:299 hint no longer names it (this branch). Still hard-coded as offline fallbacks: web/src/lib/client-error/recover.ts:56, features/contact-guard/contact-leaks.ts:7, emails/src/brand.mjs:72 (preview values). Dec 25: the emails no longer carry a typed number (emails/src/brand.mjs, variables.mjs)
+- Test: GAP
 - Asked: Oct 21 (T1034, T1036, T1026)
 - Owner: Real line is (289) 312-5991 (Quo), not 289-321-5991
 - Rule: The number comes from site settings, never hard-coded. Quo set up with caller id, menu, text-backs, contacts, call hold and call transcripts. CarmaCars Quo, Cloudflare and GitHub accounts stay separate from Almash.
@@ -2140,7 +2140,6 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select (select company_phone='+12893125991' from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from site_settings where phone is not null and phone <> '')
 - Live check: owner In Quo, check the main line: caller ID, the phone menu with the extension option (Program setting phone_ext_key), missed-call text-backs and call transcripts on, and the CarmaCars Quo, Cloudflare and GitHub accounts kept apart from Almash
-- Live check: sql select not exists (select 1 from guide_sections where body_md ~ '289[ .)-]*312[ .-]*5991')
 
 ### REQ-105 VIN-decoded listing data is correct
 - Status: done
@@ -2236,8 +2235,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-112 Secrets in GitHub for setup steps
 - Status: in progress
-- Proof: scripts/deploy/supabase.sh:287-304 reads the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the server vault); docs/runbooks/owner-setup-guide.md:31 gives the one paste and one click. Dec 24: the guide has one paste and one click for each secret and the runner; the YAML step is gone
-- Test: none (docs)
+- Proof: scripts/deploy/supabase.sh:287-304 reads the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the server vault); docs/runbooks/owner-setup-guide.md:31 gives the one paste and one click
+- Test: to be added with the work
 - Asked: Nov 12 (T4411)
 - Owner: "put the values into a GitHub secrets thing, so I literally just have to copy and paste it in and click submit"
 - Rule: Every setup the owner must finish is prepared so he only pastes and clicks (Google OAuth values to GitHub secrets).
@@ -2282,8 +2281,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-116 Email and To do organiser
 - Status: in progress
-- Proof: scripts/rent-organiser.gs (Dec 7): seven plainly named labels each with one sentence, 10-minute sort, 8 AM Toronto digest to rent@; adds labels only, deletes and archives nothing. Owner step: paste into script.google.com as rent@, Run setup, accept Google access. Dec 24: the 8 AM digest lists every labelled mail without CC Done, so an opened, unfinished item stays on the list
-- Test: none (tooling) the script runs in the Google account
+- Proof: scripts/rent-organiser.gs (Dec 7): seven plainly named labels each with one sentence, 10-minute sort, 8 AM Toronto digest to rent@; adds labels only, deletes and archives nothing. Owner step: paste into script.google.com as rent@, Run setup, accept Google access.
+- Test: GAP
 - Asked: Oct 21 (T1010)
 - Owner: "i need ur help with an automatic organizer for the emails and with everything in my to do list"
 - Owner (Oct 25, chat turn 1906, narrows scope): "Just rent@carmacars.ca. Any way to do it without the connection? I run multiple businesses and I don't want to commit to only connecting u to one of them"
@@ -3444,8 +3443,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select app.staff_position(array['cs']) = 'Customer Service' and app.staff_position(array['finance']) = 'Finance'
 ### REQ-277 Staff sign a confidentiality, non-solicit and (contractors) non-compete agreement
 - Status: in progress
-- Proof: docs/source/va_agreement.md:47-51 (confidentiality), 79-90 (non-solicitation; 6.4 non-compete for contractors only), docs/source/field_staff_agreement.md:74-78; supabase/migrations/3198_r48fe_order_terms_install.sql:10-14 (published to accept, the one-tap screen); 1060_r35k_staff_onboarding.sql:9 (every staff member gets an agreement, listed in Admin). Dec 24: the staff signing test reads the clauses in the signed PDF
-- Test: supabase/tests/99_r33f_signatures_terms.sql; web/tests/e2e/staff.spec.ts
+- Proof: docs/source/va_agreement.md:47-51 (confidentiality), 79-90 (non-solicitation; 6.4 non-compete for contractors only), docs/source/field_staff_agreement.md:74-78; supabase/migrations/3198_r48fe_order_terms_install.sql:10-14 (published to accept, the one-tap screen); 1060_r35k_staff_onboarding.sql:9 (every staff member gets an agreement, listed in Admin)
+- Test: supabase/tests/99_r33f_signatures_terms.sql
 - Asked: Nov 20 (chat turn 5587)
 - Owner: "make sure staff are signing a non-compete and a non-disclosure agreement to make sure that they're not giving out all of our information to other people."
 - Rule: Every staff agreement carries confidentiality and non-solicit clauses (non-compete for contractors only, flagged for lawyer review) inside the one signature. Existing staff accept them through the terms-updated pop-up (REQ-178).
@@ -3557,7 +3556,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-286 Laptop clicks: one numbered list with the exact tab, button and file
 - Status: in progress
-- Proof: docs/owner/laptop.md rewritten Dec 22: five owner clicks, each with the page address, the button and what happens after; two finished items (mail for in.carmacars.ca, checked by its MX records; the Apple account) taken off. Dec 24: the App Group click is gone (no longer needed) and the Quo credits are on the list. Left: sent to the owner the next time he says the laptop is on. Dec 24: the list now also has the Quo greeting, the Team group members, the Meta page access and the job board sign-ins
+- Proof: docs/owner/laptop.md rewritten Dec 22: five owner clicks, each with the page address, the button and what happens after; two finished items (mail for in.carmacars.ca, checked by its MX records; the Apple account) taken off. Dec 24: the App Group click is gone (no longer needed) and the Quo credits are on the list. Left: sent to the owner the next time he says the laptop is on.
 - Test: web/src/lib/vendor-names.test.ts (laptop list: page, button and what happens after on every owner click)
 - Asked: Nov 28 about 22:30, 23:00 and Nov 29 03:18 (chat turns 6916, 6924, 6961)
 - Owner: "laptop is on, get the clicks ready for me with instructions" / "ur instructions r unclear as to what to press and what to do for me" / "tell me all the clicks u need me to do" / "You're not being clear enough, but where to click or what to do"
@@ -8046,8 +8045,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-629 Rewards tiers: Gold, Platinum, Black, from points, with set perks
 - Status: in progress
-- Proof: supabase/migrations/2421_r40_reward_tiers.sql:72 (Gold 1,000, Platinum 15,000, Black 60,000 points; Gold Instant Book, Any car on Platinum, free day on Black; perks movable on Admin > Rewards); 6320 (Gold Instant Book). Dec 24: the test moves a renter across the Gold, Platinum and Black thresholds
-- Test: supabase/tests/99_r50h2_hotfix.sql; supabase/tests/99_person_roles.sql; supabase/tests/99_r40_book_now_choice.sql
+- Proof: supabase/migrations/2421_r40_reward_tiers.sql:72 (Gold 1,000, Platinum 15,000, Black 60,000 points; Gold Instant Book, Any car on Platinum, free day on Black; perks movable on Admin > Rewards); 6320 (Gold Instant Book)
+- Test: supabase/tests/99_r50h2_hotfix.sql; supabase/tests/99_person_roles.sql
 - Asked: Nov 12 and Nov 15 (recorded Dec 4 from the chat audit)
 - Owner: "Renters rewards should bring them into tiers that give them perks such as being able to book without submitting a request (first tier), book any car regardless of availability (we’ll open it up for you) (hardest tier), and idk what else maybe like free rental on the highest highest tier which is near impossible to get / Don’t just base it off the rental days. Base it off of the points. And this is far too many tiers. Do gold, platinum, black. And follow the perks that I just described not just random perks. / Ya I meant platinum as tier 2"
 - Rule: Renter tiers are Gold, Platinum (tier 2) and Black, set by points, not rental days. Gold: book without submitting a request. Black (hardest): book any car regardless of availability (the team opens it up). A free rental only at the very top, near impossible to reach. No other random perks. Extends REQ-352.
@@ -11971,13 +11970,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Mahad's edit list, Dec 7 2026; scope by the coordinator Dec 11
 - Owner: "Staff and team section easier to navigate: tabs People, Pay and commissions, Onboarding, Schedule and tasks, Documents; search and filters (active, inactive, role, function); one profile page per person; quick link from any booking/task/receipt to the person; inactive people and past hires out of main list unless filtered in."
 - Rule: the Admin Team group names its tabs Staff and roles, Onboarding (hiring), Schedule and tasks. The staff list already has search and hides inactive people and past hires (REQ-611, 708).
-- Done when: NOT YET DONE. Open: the Pay and commissions and Documents tabs in Team (those pages are listed in Money and Settings, and a page is listed in one place only). The profile page per person with quick links from a booking, task or receipt is built (Dec 24).
-- Proof: features/admin/hubs.ts Team tabs Staff and roles, Onboarding, Schedule and tasks; booking Sales credit links the person (BookingPage.tsx SalesCreditLine). Dec 24: one profile page per person, /admin/staff/[id], opened from the name on a booking, a task, a receipt, the timesheet and the staff list; guide 7617
-- Test: web/src/features/admin/hubs.test.ts; web/tests/e2e/staff.spec.ts
+- Done when: NOT YET DONE. Open: the Pay and commissions and Documents tabs in Team (those pages are listed in Money and Settings, and a page is listed in one place only), one profile page per person with quick links from a booking, task or receipt.
+- Proof: features/admin/hubs.ts Team tabs Staff and roles, Onboarding, Schedule and tasks; booking Sales credit links the person (BookingPage.tsx SalesCreditLine)
+- Test: web/src/features/admin/hubs.test.ts
 - Live check: code web/src/features/admin/hubs.ts has "Team"
 - Live check: owner Abbas decides whether Pay and commissions and Documents move into Team (REQ-152 lists each page in one place; today they are in Money and Settings)
-- Live check: code web/src/features/admin/ui.tsx has "staffHref"
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7617')
 
 ## REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)
 - Status: in progress
@@ -14597,7 +14594,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "[name] should be assigned to everything field staff related, always." (staff names stay out of this public file)
 - Found: a job went to the least busy person on the nearest shift, or to whoever had said they were free then, so two jobs reached somebody else.
 - Rule: Admin > Settings > Program > Fleet and staff names one person. Every new job, every job whose time moves and every open job with nobody goes to them, on a shift or not, on the site and in the app. A person chosen by hand keeps the job until its time changes. Nobody set, or a person who may not work that day: the routing by shift, as before.
-- Proof: supabase/migrations/7578_req1360_default_field_person.sql; supabase/migrations/7594_req1360_guide.sql; web/src/app/admin/settings/[section]/page.tsx (field-default-card)
+- Proof: supabase/migrations/7578_req1360_default_field_person.sql; supabase/migrations/7617_req1360_guide.sql; web/src/app/admin/settings/[section]/page.tsx (field-default-card)
 - Test: supabase/tests/99_r35t_field_assign_gate.sql (section 9, REQ-1360)
 - Done when: on the live site the person is set, and a job made or moved after that is theirs without anybody assigning it.
 - Live check: sql select app.field_default_person() is not null

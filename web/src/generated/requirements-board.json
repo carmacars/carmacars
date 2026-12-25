@@ -1667,7 +1667,7 @@
   "asked": "Oct 21 (T1034, T1036, T1026)",
   "done_when": "No hard-coded number in code, emails, agreements or guides.",
   "reason": "The number comes from settings in the database, emails and guides (app.contact_leaks reads site_settings and program_settings; templates use {{support_phone}}); web/src/features/phone/phone-carrier.ts:299 hint no longer names it (this branch). Still hard-coded as offline fallbacks: w...",
-  "test": "web/src/lib/client-error/recover.test.ts; web/src/features/academy/practice/practice.test.ts"
+  "test": ""
  },
  {
   "id": "REQ-105",
@@ -1746,8 +1746,8 @@
   "status": "in progress",
   "asked": "Nov 12 (T4411)",
   "done_when": "Each owner setup step is one paste and one click.",
-  "reason": "scripts/deploy/database.sh:287-304 reads the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the server vault); docs/runbooks/owner-setup-guide.md:31 gives the one paste and one click. Dec 24: the guide has one paste and one click for each secret and the runner; the YAML step...",
-  "test": "none (docs)"
+  "reason": "scripts/deploy/database.sh:287-304 reads the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the server vault); docs/runbooks/owner-setup-guide.md:31 gives the one paste and one click",
+  "test": "to be added with the work"
  },
  {
   "id": "REQ-113",
@@ -1786,8 +1786,8 @@
   "status": "in progress",
   "asked": "Oct 21 (T1010)",
   "done_when": "Incoming mail is sorted and tasks are tracked automatically.",
-  "reason": "scripts/rent-organiser.gs (Dec 7): seven plainly named labels each with one sentence, 10-minute sort, 8 AM Toronto digest to rent@; adds labels only, deletes and archives nothing. Owner step: paste into script.search-engine.com as rent@, Run setup, accept search engine access. Dec 24: the 8...",
-  "test": "none (tooling) the script runs in the Google account"
+  "reason": "scripts/rent-organiser.gs (Dec 7): seven plainly named labels each with one sentence, 10-minute sort, 8 AM Toronto digest to rent@; adds labels only, deletes and archives nothing. Owner step: paste into script.search-engine.com as rent@, Run setup, accept search engine access.",
+  "test": ""
  },
  {
   "id": "REQ-180",
@@ -2747,7 +2747,7 @@
   "asked": "Nov 20 (chat turn 5587)",
   "done_when": "A new staff agreement shows the clauses, and an existing staff user sees the one-tap pop-up at next sign-in.",
   "reason": "docs/source/va_agreement.md:47-51 (confidentiality), 79-90 (non-solicitation; 6.4 non-compete for contractors only), docs/source/field_staff_agreement.md:74-78; migrations/3198_r48fe_order_terms_install.sql:10-14 (published to accept, the one-tap screen); 1060_r35k_st...",
-  "test": "supabase/tests/99_r33f_signatures_terms.sql; web/tests/e2e/staff.spec.ts"
+  "test": "supabase/tests/99_r33f_signatures_terms.sql"
  },
  {
   "id": "REQ-278",
@@ -6336,8 +6336,8 @@
   "status": "in progress",
   "asked": "Nov 12 and Nov 15 (recorded Dec 4 from the chat audit)",
   "done_when": "Exactly three tiers exist with point thresholds; a Gold renter sees Book now instead of Request; a test moves a renter across thresholds.",
-  "reason": "migrations/2421_r40_reward_tiers.sql:72 (Gold 1,000, Platinum 15,000, Black 60,000 points; Gold Instant Book, Any car on Platinum, free day on Black; perks movable on Admin > Rewards); 6320 (Gold Instant Book). Dec 24: the test moves a renter across the Gold, Platinum...",
-  "test": "supabase/tests/99_r50h2_hotfix.sql; supabase/tests/99_person_roles.sql; supabase/tests/99_r40_book_now_choice.sql"
+  "reason": "migrations/2421_r40_reward_tiers.sql:72 (Gold 1,000, Platinum 15,000, Black 60,000 points; Gold Instant Book, Any car on Platinum, free day on Black; perks movable on Admin > Rewards); 6320 (Gold Instant Book)",
+  "test": "supabase/tests/99_r50h2_hotfix.sql; supabase/tests/99_person_roles.sql"
  },
  {
   "id": "REQ-630",
@@ -9625,9 +9625,9 @@
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Mahad's edit list, Dec 7 2026; scope by the coordinator Dec 11",
-  "done_when": "NOT YET DONE. Open: the Pay and commissions and Documents tabs in Team (those pages are listed in Money and Settings, and a page is listed in one place only). The profile page per person with quick links from a booking, task or receipt is built (Dec 24).",
-  "reason": "features/admin/hubs.ts Team tabs Staff and roles, Onboarding, Schedule and tasks; booking Sales credit links the person (BookingPage.tsx SalesCreditLine). Dec 24: one profile page per person, /admin/staff/[id], opened from the name on a booking, a task, a receipt, the timeshee...",
-  "test": "web/src/features/admin/hubs.test.ts; web/tests/e2e/staff.spec.ts"
+  "done_when": "NOT YET DONE. Open: the Pay and commissions and Documents tabs in Team (those pages are listed in Money and Settings, and a page is listed in one place only), one profile page per person with quick links from a booking, task or receipt.",
+  "reason": "features/admin/hubs.ts Team tabs Staff and roles, Onboarding, Schedule and tasks; booking Sales credit links the person (BookingPage.tsx SalesCreditLine)",
+  "test": "web/src/features/admin/hubs.test.ts"
  },
  {
   "id": "REQ-991",
@@ -11996,7 +11996,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 21:18 UTC (Abbas); Dec 22 2026 17:55 UTC (\"Assign all field staff tasks to\" the same person)",
   "done_when": "on the live site the person is set, and a job made or moved after that is theirs without anybody assigning it.",
-  "reason": "migrations/7578_req1360_default_field_person.sql; migrations/7594_req1360_guide.sql; web/src/app/admin/settings/[section]/page.tsx (field-default-card)",
+  "reason": "migrations/7578_req1360_default_field_person.sql; migrations/7617_req1360_guide.sql; web/src/app/admin/settings/[section]/page.tsx (field-default-card)",
   "test": "supabase/tests/99_r35t_field_assign_gate.sql (section 9, REQ-1360)"
  },
  {

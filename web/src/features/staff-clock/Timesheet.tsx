@@ -45,7 +45,7 @@ export async function Timesheet({ userId, aal, from: fromIn, to: toIn, base }: {
     </form>
     {clamped && <p className="small muted" data-testid="timesheet-clamped">Showing up to two months at a time.</p>}
     {v.people.map((p) => (
-      <Card key={p.user_id} title={`${p.name}: ${hoursWords(p.minutes)}`} id={`timesheet-${p.user_id}`} testId={`timesheet-${p.user_id}`}
+      <Card key={p.user_id} title={`${p.name}: ${hoursWords(p.minutes)}`} testId={`timesheet-${p.user_id}`}
         aside={<Act ops action="va_clock_fix" payload={{ user_id: p.user_id }} label="Add hours" refresh={refresh} done="Added."
           fields={[{ name: 'started_at', label: 'Start', type: 'datetime', required: true }, { name: 'ended_at', label: 'End', type: 'datetime', required: true }, { name: 'reason', label: 'Why they are added by hand', type: 'text', required: true }]} />}>
         <p className="small muted">{heldFunctions(p.functions).map((f) => STAFF_FN_LABEL[f]).join(', ')}{p.open ? ' · clocked in now' : ''}</p>

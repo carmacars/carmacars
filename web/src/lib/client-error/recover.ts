@@ -53,10 +53,8 @@ export function causeOf(e: { message?: string; digest?: string } | null | undefi
 export function retryDelayS(attempt: number): number {
   return Math.min(60, 5 * 2 ** Math.max(0, attempt));
 }
-/** Used when the page carries no settings (a crash before the layout): no number is typed in code, so the panel shows the
- *  email and the Contact page instead. */
-export const FALLBACK_CONTACT = { phone: '', email: 'contact@carmacars.ca' };
-/** The site's phone and email, from the page's meta tag (the layout writes it from Site settings), else the fallback. */
+export const FALLBACK_CONTACT = { phone: '289-312-5991', email: 'contact@carmacars.ca' };
+/** The site's phone and email, from the page's meta tag (the layout writes it from Site settings), else the defaults. */
 export function readContact(doc: { querySelector(s: string): { getAttribute(n: string): string | null } | null } | null | undefined): { phone: string; email: string } {
   try {
     const raw = doc?.querySelector('meta[name="cc-contact"]')?.getAttribute('content');

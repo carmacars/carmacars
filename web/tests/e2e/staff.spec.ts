@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { createHmac, randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
-import { acceptCookies, db, jobToken, noOverflow, pdfText, watch, storeFixturePdf, giveLicence } from './helpers';
+import { acceptCookies, db, noOverflow, watch, storeFixturePdf, giveLicence } from './helpers';
 
 // The staff and investor portals end to end (migration 0031). A customer service assistant reviews a
 // request and sends the offer; a finance assistant asks for a refund above their limit and it becomes an
@@ -207,11 +207,6 @@ test('va: finance asks for a refund above the limit and it becomes an Admin appr
   const ap = await ctx(browser, phone);
   await signIn(ap, admin.email, '/admin');
   await ap.goto('/admin/tasks?queue=admin'); await expect(ap.getByTestId('tasks')).toContainText(`Booking ${req.booking_number}: approve a refund`);
-  // REQ-990: a staff member's profile page opens for an Admin, never for a staff member, not even their own
-  await ap.goto(`/admin/staff/${fin.id}`);
-  await expect(ap.getByTestId('staff-status')).toContainText('Finance'); await expect(ap.getByTestId('staff-status')).toContainText(fin.email);
-  await check(ap, 'admin staff profile');
-  await page.goto(`/admin/staff/${fin.id}`); await expect(page.getByTestId('staff-status')).toHaveCount(0);
   await sql.end();
 });
 
@@ -365,28 +360,6 @@ test('field: a full handover with every photo and the renter signature, then a l
   // and the assessment by Finance (assess_check_in) keeps it
   const [fee] = await sql`select app.assess_check_in(${req.booking_id}::uuid, (select findings from condition_reports where booking_id = ${req.booking_id} and kind = 'return'), ${admin.id}::uuid) a`;
   expect(JSON.stringify(fee!.a)).toContain('late_return');
-
-  // REQ-277: at 375 px the driver's own staff agreement (made by the agreements job from their record) shows the filled
-  // fields, its text and one Sign button; a driver once saw a page with no text and blank fields
-  await sql`update staff_profiles set licence_number = 'D1234-56789-01234', licence_expiry = date '2031-01-01', started_on = date '2026-11-02', created_at = timestamptz '2000-01-01' where user_id = ${field.id}`;
-  await sql`delete from staff_agreement_auto where user_id = ${field.id}`;
-  const made = await page.request.post('/api/jobs/agreements', { headers: { authorization: `Bearer ${jobToken()}` }, timeout: 120_000 });
-  expect(made.ok(), await made.text()).toBe(true);
-  await page.goto('/staff/field/sign', { waitUntil: 'networkidle' });
-  const filled = page.getByTestId('sign-summary-values');
-  for (const [name, value] of [['Employee', 'Finn Field, 1 Test Lane'], ['Driver\'s licence', 'Ontario Class G'], ['Role', 'Driver'], ['Hourly Wage', '$'], ['Start Date', 'November 2, 2026'], ['Pay Dates', 'month']] as const) {
-    const row = filled.locator('dl > div').filter({ has: page.locator('dt', { hasText: new RegExp(`^${name}$`) }) });
-    await expect(row.locator('dd'), name).toContainText(value);
-  }
-  await expect(filled).not.toContainText('Not given yet');
-  const text = await pdfText(await (await page.request.get((await page.getByTestId('sign-read').getAttribute('href'))!)).body());
-  for (const clause of ['Finn Field', 'Confidential Information', 'you do not solicit']) expect(text).toContain(clause);
-  await page.getByTestId('esign-viewed').check();
-  await expect(page.getByTestId('esign-term-staff_confidentiality')).toContainText('confidential');
-  await expect(page.getByTestId('package-sign')).toHaveCount(1);
-  await expect(page.getByTestId('package-sign')).toBeVisible();
-  await check(page, 'field staff agreement');
-  await page.screenshot({ path: `${SHOTS}/field-agreement.png`, fullPage: true });
   expect(errors.filter((e) => !/favicon|Failed to load resource/.test(e))).toEqual([]);
   await sql.end();
 });

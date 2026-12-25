@@ -3,8 +3,6 @@ import { currentUser } from '@/server/portal/data';
 import { viewAs } from '@/server/view-as';
 import type { GuideData } from '@/server/guides';
 import { isGuidePortal } from '@/server/guides';
-import { fillPhone } from '@/features/guides/markdown';
-import { getSettings } from '@/lib/site';
 import { assignStuck } from '@/server/academy-stuck';
 
 // "Stuck?" help (migration 0510) for the signed-in person's browser (StuckHelp.tsx):
@@ -25,8 +23,7 @@ export async function GET(req: Request) {
   if (!portal || !slug) return json({ settings });
   if (!isGuidePortal(portal) || !/^[a-z0-9-]{1,80}$/.test(slug)) return json({ error: 'Unknown chapter' }, 400);
   const g = (await rpc('guide_read', { p_by: user.id, p_portal: portal }, SR).catch(() => null)) as unknown as GuideData | null;
-  const found = g?.sections.find((x) => x.slug === slug);
-  const s = found ? fillPhone([found], (await getSettings()).phone_display)[0] : undefined;
+  const s = g?.sections.find((x) => x.slug === slug);
   if (!s) return json({ settings, section: null });
   return json({ settings, section: { slug: s.slug, title: s.title, blurb: s.blurb, html: s.html } });
 }

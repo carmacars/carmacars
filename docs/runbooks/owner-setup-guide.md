@@ -15,38 +15,13 @@ The deploy then lists what is still waiting: every production deploy ends with t
 
 ## A. Once, at the start
 
-### A1. The secrets key (SOPS), optional: without it each secret is pasted on its own
+### A1. The secrets key (SOPS)
 - Open: a terminal on your computer. Run `brew install sops age`.
 - Copy: nothing. Make a plain file `~/deploy-secrets.yaml` with one `NAME: value` line per deploy secret (names in
   `docs/runbooks/sops-secrets.md`).
 - Paste: nothing more. Click: run `scripts/secrets/sops-init.sh ~/deploy-secrets.yaml` (one command).
 - Check: it prints that `.sops.yaml` names your key and sets `SOPS_AGE_KEY` for you. Commit the two files it names.
   Keep the copy of `~/.config/sops/age/keys.txt` in your password manager.
-
-### A2. CI on our own server
-- Open: GitHub > the repository > **Settings** > **Actions** > **Runners** > **New self-hosted runner** (Linux).
-- Copy: the token shown (it lasts one hour).
-- Paste: on the CI machine, `sudo infra/vps/scripts/install-ci-runner.sh <token>`. Click: **Enter**, then add the variables
-  `CI_RUNNER` and `OPS_RUNNER`, both `carma-ci` (**New repository variable**).
-- Check: the next run's jobs start on `carma-ci-1` (`docs/runbooks/ci-runner.md`).
-
-### A3. AI review of red runs
-- Open: a terminal on your computer. Run `claude setup-token`.
-- Copy: the token it prints.
-- Paste: GitHub secret `CLAUDE_CODE_OAUTH_TOKEN`. Click: **Add secret**.
-- Check: the next release run shows the AI review job running, not skipped.
-
-### A4. The site's AI
-- Open: Cloudflare dashboard > My Profile > API Tokens > **Create Token** (Workers AI template).
-- Copy: the token.
-- Paste: GitHub secret `AI_API_KEY`. Click: **Add secret**.
-- Check: after the next deploy, the vps-ops `ai-check` run says the key is set and a test call answers.
-
-### A5. The role agents
-- Open: the Anthropic Console organisation linked to the Claude plan > API keys > **Create Key**.
-- Copy: the key.
-- Paste: GitHub secret `CARMA_ANTHROPIC_KEY`. Click: **Add secret**.
-- Check: after the next deploy, the agents workflow action `status` says the key is set.
 
 ## B. Sign-in and search
 

@@ -3,7 +3,7 @@ import { FlatList, Image, Linking, Modal, Pressable, StyleSheet, Text, TextInput
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp, useLoad } from '@/app-state';
-import { FOOTER_LEGAL_LINES, GROUP_LABEL, INVESTOR_LINK, LEGAL_LINKS, TALK_TO_US, navFill, rankItems, setCompanyPhones, type FootLink, type SearchItem, type SiteShell } from '@/shared';
+import { FOOTER_LEGAL_LINES, GROUP_LABEL, INVESTOR_LINK, LEGAL_LINKS, TALK_TO_US, navFill, rankItems, type FootLink, type SearchItem, type SiteShell } from '@/shared';
 import { color, font, radius, shadow, space, TOUCH, type } from '@/theme';
 import { Icon } from '@/ui/icons';
 
@@ -13,10 +13,7 @@ const LOGO = require('../../../../web/public/brand/carma-logo-white-1000w.png');
 
 export function useSite() {
   const { api } = useApp();
-  const site = useLoad('site', () => api.call('site'));
-  const phone = site.data?.phone;
-  useEffect(() => { if (phone) setCompanyPhones(phone); }, [phone]); // REQ-104: the contact guard allows the number Site settings give
-  return site;
+  return useLoad('site', () => api.call('site'));
 }
 
 /** The black site header of every public screen. back: show a back arrow (a screen pushed on top of a tab). */

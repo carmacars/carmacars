@@ -2859,13 +2859,12 @@
     "owner_quote": "Real line is (289) 312-5991 (Quo), not 289-321-5991",
     "rule": "The number comes from site settings, never hard-coded. Quo set up with caller id, menu, text-backs, contacts, call hold and call transcripts. CarmaCars Quo, Cloudflare and GitHub accounts stay separate from Almash.",
     "done_when": "No hard-coded number in code, emails, agreements or guides.",
-    "proof": "The number comes from settings in the database, emails and guides (app.contact_leaks reads site_settings and program_settings; templates use {{support_phone}}); web/src/features/phone/twilio.ts:299 hint no longer names it (this branch). Still hard-coded as offline fallbacks: web/src/lib/client-error/recover.ts:56, features/contact-guard/contact-leaks.ts:7, emails/src/brand.mjs:72 (preview values). Dec 24: no typed number left in the screens, the contact guard, the emails, the guides or the app: all read Site settings; the guides use {{support_phone}} (web/src/features/guides/markdown.ts fillPhone, 7617)",
-    "test": "web/src/lib/client-error/recover.test.ts; web/src/features/academy/practice/practice.test.ts",
+    "proof": "The number comes from settings in the database, emails and guides (app.contact_leaks reads site_settings and program_settings; templates use {{support_phone}}); web/src/features/phone/twilio.ts:299 hint no longer names it (this branch). Still hard-coded as offline fallbacks: web/src/lib/client-error/recover.ts:56, features/contact-guard/contact-leaks.ts:7, emails/src/brand.mjs:72 (preview values). Dec 25: the emails no longer carry a typed number (emails/src/brand.mjs, variables.mjs)",
+    "test": "GAP",
     "live_checks": [
       "sql select (select company_phone='+12893125991' from program_settings order by effective_from desc limit 1)",
       "sql select exists (select 1 from site_settings where phone is not null and phone <> '')",
-      "owner In Quo, check the main line: caller ID, the phone menu with the extension option (Program setting phone_ext_key), missed-call text-backs and call transcripts on, and the CarmaCars Quo, Cloudflare and GitHub accounts kept apart from Almash",
-      "sql select not exists (select 1 from guide_sections where body_md ~ '289[ .)-]*312[ .-]*5991')"
+      "owner In Quo, check the main line: caller ID, the phone menu with the extension option (Program setting phone_ext_key), missed-call text-backs and call transcripts on, and the CarmaCars Quo, Cloudflare and GitHub accounts kept apart from Almash"
     ]
   },
   {
@@ -2999,8 +2998,8 @@
     "owner_quote": "\"put the values into a GitHub secrets thing, so I literally just have to copy and paste it in and click submit\"",
     "rule": "Every setup the owner must finish is prepared so he only pastes and clicks (Google OAuth values to GitHub secrets).",
     "done_when": "Each owner setup step is one paste and one click.",
-    "proof": "scripts/deploy/supabase.sh:287-304 reads the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the server vault); docs/runbooks/owner-setup-guide.md:31 gives the one paste and one click. Dec 24: the guide has one paste and one click for each secret and the runner; the YAML step is gone",
-    "test": "none (docs)",
+    "proof": "scripts/deploy/supabase.sh:287-304 reads the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the server vault); docs/runbooks/owner-setup-guide.md:31 gives the one paste and one click",
+    "test": "to be added with the work",
     "live_checks": [
       "owner Google Cloud Console > APIs & Services > Credentials > the CarmaCars web client > Add secret, copy it; then GitHub > carmacars/carmacars > Settings > Secrets and variables > Actions > New repository secret AUTH_GOOGLE_CLIENT_SECRET, paste, press Add secret (docs/runbooks/owner-setup-guide.md)"
     ]
@@ -3064,8 +3063,8 @@
     "owner_quote": "\"i need ur help with an automatic organizer for the emails and with everything in my to do list\"",
     "rule": "Automatic email organiser and To do handling, running inside the account (not tied to one business inbox).",
     "done_when": "Incoming mail is sorted and tasks are tracked automatically.",
-    "proof": "scripts/rent-organiser.gs (Dec 7): seven plainly named labels each with one sentence, 10-minute sort, 8 AM Toronto digest to rent@; adds labels only, deletes and archives nothing. Owner step: paste into script.google.com as rent@, Run setup, accept Google access. Dec 24: the 8 AM digest lists every labelled mail without CC Done, so an opened, unfinished item stays on the list",
-    "test": "none (tooling) the script runs in the Google account",
+    "proof": "scripts/rent-organiser.gs (Dec 7): seven plainly named labels each with one sentence, 10-minute sort, 8 AM Toronto digest to rent@; adds labels only, deletes and archives nothing. Owner step: paste into script.google.com as rent@, Run setup, accept Google access.",
+    "test": "GAP",
     "live_checks": [
       "owner paste scripts/rent-organiser.gs into script.google.com as rent@carmacars.ca, run setup, accept Google access"
     ]
@@ -4683,8 +4682,8 @@
     "owner_quote": "\"make sure staff are signing a non-compete and a non-disclosure agreement to make sure that they're not giving out all of our information to other people.\"",
     "rule": "Every staff agreement carries confidentiality and non-solicit clauses (non-compete for contractors only, flagged for lawyer review) inside the one signature. Existing staff accept them through the terms-updated pop-up (REQ-178).",
     "done_when": "A new staff agreement shows the clauses, and an existing staff user sees the one-tap pop-up at next sign-in.",
-    "proof": "docs/source/va_agreement.md:47-51 (confidentiality), 79-90 (non-solicitation; 6.4 non-compete for contractors only), docs/source/field_staff_agreement.md:74-78; supabase/migrations/3198_r48fe_order_terms_install.sql:10-14 (published to accept, the one-tap screen); 1060_r35k_staff_onboarding.sql:9 (every staff member gets an agreement, listed in Admin). Dec 24: the staff signing test reads the clauses in the signed PDF",
-    "test": "supabase/tests/99_r33f_signatures_terms.sql; web/tests/e2e/staff.spec.ts",
+    "proof": "docs/source/va_agreement.md:47-51 (confidentiality), 79-90 (non-solicitation; 6.4 non-compete for contractors only), docs/source/field_staff_agreement.md:74-78; supabase/migrations/3198_r48fe_order_terms_install.sql:10-14 (published to accept, the one-tap screen); 1060_r35k_staff_onboarding.sql:9 (every staff member gets an agreement, listed in Admin)",
+    "test": "supabase/tests/99_r33f_signatures_terms.sql",
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='agreement_clauses')",
       "owner Have a lawyer review the contractor non-compete (docs/source/va_agreement.md 6.4) and say keep, change or remove"
@@ -4836,7 +4835,7 @@
     "owner_quote": "\"laptop is on, get the clicks ready for me with instructions\" / \"ur instructions r unclear as to what to press and what to do for me\" / \"tell me all the clicks u need me to do\" / \"You're not being clear enough, but where to click or what to do\"",
     "rule": "when the owner says the laptop is on, he gets the whole list at once as numbered steps: the browser profile and tab, the exact button, the file to pick, with every page open and every field filled so he does only the final clicks. Each step says what happens after it.",
     "done_when": "every CarmaCars laptop item on docs/owner/laptop.md is written this way and the list is sent whenever the owner says the laptop is on.",
-    "proof": "docs/owner/laptop.md rewritten Dec 22: five owner clicks, each with the page address, the button and what happens after; two finished items (mail for in.carmacars.ca, checked by its MX records; the Apple account) taken off. Dec 24: the App Group click is gone (no longer needed) and the Quo credits are on the list. Left: sent to the owner the next time he says the laptop is on. Dec 24: the list now also has the Quo greeting, the Team group members, the Meta page access and the job board sign-ins",
+    "proof": "docs/owner/laptop.md rewritten Dec 22: five owner clicks, each with the page address, the button and what happens after; two finished items (mail for in.carmacars.ca, checked by its MX records; the Apple account) taken off. Dec 24: the App Group click is gone (no longer needed) and the Quo credits are on the list. Left: sent to the owner the next time he says the laptop is on.",
     "test": "web/src/lib/vendor-names.test.ts (laptop list: page, button and what happens after on every owner click)",
     "live_checks": [
       "doc docs/owner/laptop.md has \"Chrome\""
@@ -10733,8 +10732,8 @@
     "owner_quote": "\"Renters rewards should bring them into tiers that give them perks such as being able to book without submitting a request (first tier), book any car regardless of availability (we’ll open it up for you) (hardest tier), and idk what else maybe like free rental on the highest highest tier which is near impossible to get / Don’t just base it off the rental days. Base it off of the points. And this is far too many tiers. Do gold, platinum, black. And follow the perks that I just described not just random perks. / Ya I meant platinum as tier 2\"",
     "rule": "Renter tiers are Gold, Platinum (tier 2) and Black, set by points, not rental days. Gold: book without submitting a request. Black (hardest): book any car regardless of availability (the team opens it up). A free rental only at the very top, near impossible to reach. No other random perks. Extends REQ-352.",
     "done_when": "Exactly three tiers exist with point thresholds; a Gold renter sees Book now instead of Request; a test moves a renter across thresholds.",
-    "proof": "supabase/migrations/2421_r40_reward_tiers.sql:72 (Gold 1,000, Platinum 15,000, Black 60,000 points; Gold Instant Book, Any car on Platinum, free day on Black; perks movable on Admin > Rewards); 6320 (Gold Instant Book). Dec 24: the test moves a renter across the Gold, Platinum and Black thresholds",
-    "test": "supabase/tests/99_r50h2_hotfix.sql; supabase/tests/99_person_roles.sql; supabase/tests/99_r40_book_now_choice.sql",
+    "proof": "supabase/migrations/2421_r40_reward_tiers.sql:72 (Gold 1,000, Platinum 15,000, Black 60,000 points; Gold Instant Book, Any car on Platinum, free day on Black; perks movable on Admin > Rewards); 6320 (Gold Instant Book)",
+    "test": "supabase/tests/99_r50h2_hotfix.sql; supabase/tests/99_person_roles.sql",
     "live_checks": [
       "sql select (select count(*) from public.reward_tiers where active and code in ('gold','platinum','black')) = 3 and (select min_points from public.reward_tiers where code = 'gold') < (select min_points from public.reward_tiers where code = 'platinum') and (select min_points from public.reward_tiers where code = 'platinum') < (select min_points from public.reward_tiers where code = 'black')",
       "sql select not exists (select 1 from public.reward_tiers where active and code in ('silver','bronze'))",
@@ -16187,14 +16186,12 @@
     "asked": "Mahad's edit list, Dec 7 2026; scope by the coordinator Dec 11",
     "owner_quote": "\"Staff and team section easier to navigate: tabs People, Pay and commissions, Onboarding, Schedule and tasks, Documents; search and filters (active, inactive, role, function); one profile page per person; quick link from any booking/task/receipt to the person; inactive people and past hires out of main list unless filtered in.\"",
     "rule": "the Admin Team group names its tabs Staff and roles, Onboarding (hiring), Schedule and tasks. The staff list already has search and hides inactive people and past hires (REQ-611, 708).",
-    "done_when": "NOT YET DONE. Open: the Pay and commissions and Documents tabs in Team (those pages are listed in Money and Settings, and a page is listed in one place only). The profile page per person with quick links from a booking, task or receipt is built (Dec 24).",
-    "proof": "features/admin/hubs.ts Team tabs Staff and roles, Onboarding, Schedule and tasks; booking Sales credit links the person (BookingPage.tsx SalesCreditLine). Dec 24: one profile page per person, /admin/staff/[id], opened from the name on a booking, a task, a receipt, the timesheet and the staff list; guide 7617",
-    "test": "web/src/features/admin/hubs.test.ts; web/tests/e2e/staff.spec.ts",
+    "done_when": "NOT YET DONE. Open: the Pay and commissions and Documents tabs in Team (those pages are listed in Money and Settings, and a page is listed in one place only), one profile page per person with quick links from a booking, task or receipt.",
+    "proof": "features/admin/hubs.ts Team tabs Staff and roles, Onboarding, Schedule and tasks; booking Sales credit links the person (BookingPage.tsx SalesCreditLine)",
+    "test": "web/src/features/admin/hubs.test.ts",
     "live_checks": [
       "code web/src/features/admin/hubs.ts has \"Team\"",
-      "owner Abbas decides whether Pay and commissions and Documents move into Team (REQ-152 lists each page in one place; today they are in Money and Settings)",
-      "code web/src/features/admin/ui.tsx has \"staffHref\"",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7617')"
+      "owner Abbas decides whether Pay and commissions and Documents move into Team (REQ-152 lists each page in one place; today they are in Money and Settings)"
     ]
   },
   {
@@ -19844,7 +19841,7 @@
     "owner_quote": "\"[name] should be assigned to everything field staff related, always.\" (staff names stay out of this public file)",
     "rule": "Admin > Settings > Program > Fleet and staff names one person. Every new job, every job whose time moves and every open job with nobody goes to them, on a shift or not, on the site and in the app. A person chosen by hand keeps the job until its time changes. Nobody set, or a person who may not work that day: the routing by shift, as before.",
     "done_when": "on the live site the person is set, and a job made or moved after that is theirs without anybody assigning it.",
-    "proof": "supabase/migrations/7578_req1360_default_field_person.sql; supabase/migrations/7594_req1360_guide.sql; web/src/app/admin/settings/[section]/page.tsx (field-default-card)",
+    "proof": "supabase/migrations/7578_req1360_default_field_person.sql; supabase/migrations/7617_req1360_guide.sql; web/src/app/admin/settings/[section]/page.tsx (field-default-card)",
     "test": "supabase/tests/99_r35t_field_assign_gate.sql (section 9, REQ-1360)",
     "live_checks": [
       "sql select app.field_default_person() is not null"

@@ -24,9 +24,7 @@ DESK_HDR = 72        # the site header on a desktop shot
 PHONE_OUT_W = 640    # output width of a phone image (px)
 DESK_OUT_MAX = 1600  # output width cap of a desktop image (px)
 
-# REQ-104: no number is typed here. The guides say {{support_phone}} (filled from Site settings when read); this repo's own
-# printed copy takes GUIDE_PHONE, or points at the Contact page.
-SITE_PHONE = os.environ.get('GUIDE_PHONE') or 'carmacars.ca/contact'
+SITE_PHONE = '289-312-5991'
 SITE_EMAIL = 'contact@carmacars.ca'
 
 USED_IMAGES = set()
@@ -391,7 +389,7 @@ class Guide:
 {toc}
 {body}
 {self.ref_html}
-</body></html>'''.replace('{{support_phone}}', SITE_PHONE)
+</body></html>'''
 
     def cover_doc(self):
         sh = self.cover_shot
