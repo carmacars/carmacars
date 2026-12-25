@@ -179,7 +179,7 @@ update field_jobs set assigned_to = null, status = 'scheduled' where booking_id 
 insert into test.iadj select 'IAD-1', id from field_jobs where booking_id = test.id('booking:IAD-1') and kind in ('handover', 'delivery') limit 1;
 select app.raise_task(p_type => 'verify_renter', p_title => 'ID ' || n, p_booking => test.id('booking:' || n), p_queue => 'cs', p_dedupe => 'iad:' || n) from unnest(array['IAD-1', 'IAD-2']) n;
 select test.eq('the office gets no ID To do when a field person has the handover, and gets it when nobody does',
-  (select string_agg(dedupe_key || '=' || status, ',' order by dedupe_key) from tasks where dedupe_key like 'iad:%'), 'iad:IAD-1=done,dr:IAD-2=open');
+  (select string_agg(dedupe_key || '=' || status, ',' order by dedupe_key) from tasks where dedupe_key like 'iad:%'), 'iad:IAD-1=done,iad:IAD-2=open');
 update field_jobs set assigned_to = test.id('iad_field') where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery');
 select test.eq('a job given to a field person takes the open ID To do with it',
   (select status::text from tasks where dedupe_key = 'iad:IAD-2'), case when exists (select 1 from field_jobs where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery')) then 'done' else 'open' end);
