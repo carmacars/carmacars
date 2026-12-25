@@ -46,3 +46,11 @@ cs: signed in
 11:25:11 cs 7/12 /s?path=%2Fstaff%2Fcalendar
 11:27:29 cs 8/12 /s?path=%2Fstaff%2Frenters
 11:27:45 cs 9/12 /s?path=%2Fstaff%2Fhandovers
+11:28:01 cs 10/12 /s?path=%2Fstaff%2Foffers%2Fnew
+11:28:21 cs 11/12 /s?path=%2Fstaff%2Fcars
+STUCK, its threads:
+
+CRASH {"who":"cs","path":"/s?path=%2Fstaff%2Fcars","kind":"stuck for 90 s"}
+owner: signed in
+11:31:29 owner 1/12 /more
+11:32:14 owner 2/12 /owner
