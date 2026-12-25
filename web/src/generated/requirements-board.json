@@ -4836,7 +4836,7 @@
   "status": "in progress",
   "asked": "Nov 29 15:50",
   "done_when": "each open bug report is fixed (status fixed, with a reply), already fixed, or marked as needing the owner; each error group of the last 14 days has a cause and a fix commit or a named next step; each fix has a test that fails before it.",
-  "reason": "Dec 25 2026: a connector link to a file that is not in storage threw a server error; 70 in an hour made self-healing restart the website at 05:54 UTC. It answers 404 now (web/src/app/api/connector/file/route.ts). The one open report (BR-489) and the /api/agent timeouts are fix...",
+  "reason": "Dec 25 2026, 4z99 live: BR-489 and BR-505 closed, no connector file, agent or connector timeouts after the release. One React #418 on the home page at 10:12 UTC, cause unknown: replays of the live page show it comes from an element nobody sees inside Next's title part or at th...",
   "test": "supabase/tests/99_req785_crawler_errors.sql (9d, 9e); web/src/lib/caught-read.test.ts; web/src/lib/client-error/noise.test.ts"
  },
  {
