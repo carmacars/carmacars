@@ -33,6 +33,7 @@ test('only the listed routes work without a session: the public catalogue, the p
   // and the reset; an email link's token is the key), and the personal links of an email or text (a candidate's, a
   // signer's, a reviewer's, a gift card's, a meeting's: the link's own token is the key, exactly as on the site)
   // link.partnerInvite*: a partner rental company's invite link (REQ-989): its 64-character token is the key, registering passes the bot check
+  // kiosk.draft and kiosk.submit (REQ-1306): the customer tablet a staff member started; its signed token is the key
   // link.partner*: a referral partner's own page has no sign-in; the id and key in its link are the key, checked by loadPortal as on the site
   assert.deepEqual(open, [
     'apply.calc', 'apply.landing', 'apply.methods', 'apply.models', 'apply.start', 'apply.submit', 'apply.vin', 'auth.confirmAgain', 'auth.link',
@@ -41,7 +42,7 @@ test('only the listed routes work without a session: the public catalogue, the p
     'book.fleet', 'book.game', 'book.gate', 'book.photos', 'book.quote', 'book.referrers', 'book.sent', 'book.wizard', 'car', 'car.quote',
     'careers.book', 'careers.booking', 'careers.call', 'careers.cancel', 'careers.confirm', 'careers.interview', 'careers.interviewRenew',
     'careers.salesOffer', 'careers.salesYes', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path',
-    'investor.file', 'link.driver', 'link.driverCheck', 'link.driverLicence', 'link.driverPhoto', 'link.driverSign', 'link.esign', 'link.giftCard', 'link.meet',
+    'investor.file', 'kiosk.draft', 'kiosk.submit', 'link.driver', 'link.driverCheck', 'link.driverLicence', 'link.driverPhoto', 'link.driverSign', 'link.esign', 'link.giftCard', 'link.meet',
     'link.meetAct', 'link.owner', 'link.ownerSign', 'link.partner', 'link.partnerBank', 'link.partnerContact', 'link.partnerInvite', 'link.partnerInviteClaim', 'link.partnerNotify', 'link.pay', 'link.returned',
     'link.returnedPhoto', 'link.returnedSend', 'link.review', 'link.reviewAct', 'link.unsubscribe', 'link.unsubscribeDo', 'link.version',
     'link.versionSign', 'pages.ownerApply', 'pages.vinLookup', 'pages.vinModels', 'pagesb.form', 'pagesb.giftPrice', 'site', 'verify.sha',

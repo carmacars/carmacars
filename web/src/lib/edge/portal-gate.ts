@@ -31,3 +31,19 @@ export function portalSignIn(method: string, url: string, headers: { get(name: s
   if (hasSession(cookie) || LOCAL_SESSION.test(cookie ?? '')) return null;
   return `/sign-in?next=${encodeURIComponent(u.pathname + u.search)}`;
 }
+
+// REQ-1306: customer tablet mode (/kiosk). The device is handed to a customer, so while this cookie is on it every page
+// request goes back to /kiosk, except the pages a staff member needs to sign in and leave the mode. The cookie opens
+// nothing (server/kiosk.ts checks its signature); a forged one only holds the browser that forged it.
+export const KIOSK_COOKIE = 'cc-kiosk';
+const HELD = new RegExp(`(?:^|;\\s*)${KIOSK_COOKIE}=[^;\\s]`);
+const HELD_OPEN = /^\/(?:kiosk|sign-in|two-step|reset-password|update-password|staff-restore|auth|oauth|api|_next|media|cdn-cgi)(?:\/|$)/;
+/** /kiosk for a page request of a device in customer tablet mode, or null. */
+export function kioskHold(method: string, url: string, headers: { get(name: string): string | null }): string | null {
+  if (method !== 'GET' && method !== 'HEAD') return null;
+  if (!HELD.test(headers.get('cookie') ?? '')) return null;
+  const path = new URL(url).pathname;
+  // a file (an icon, a photo, a script): never a page of ours, whose addresses have no extension
+  if (HELD_OPEN.test(path) || /\.[a-z0-9]{2,11}$/i.test(path)) return null;
+  return '/kiosk';
+}

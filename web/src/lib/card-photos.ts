@@ -199,15 +199,17 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
   const onDown = (e: PointerEvent) => { if (e.pointerType !== 'touch') return; const c = cardOf(e.target); if (c) { void load(c); prepareDrive(c); fetchPage(c); } };
 
   // the car page fetched ahead (hover intent, a touch, focus, the click), once a card, so it opens at once after the drive-off
+  // REQ-1306: on the customer tablet a card chooses the car on the same page: no drive-off, no page fetched
+  const stays = (c: Card) => !!c.el.closest('[data-kiosk]');
   const fetchPage = (c: Card) => {
-    if (c.fetched || !opts.prefetch) return;
+    if (c.fetched || !opts.prefetch || stays(c)) return;
     const a = c.el.querySelector<HTMLAnchorElement>('.car-card__name a'); if (!a) return;
     c.fetched = true;
     try { const u = new URL(a.href, location.href); if (u.origin === location.origin) opts.prefetch(u.pathname + u.search); } catch { /* the link opens as it is */ }
   };
   // ---- the drive-off
   function prepareDrive(c: Card) {
-    if (c.drive || !motionOK()) return;
+    if (c.drive || !motionOK() || stays(c)) return;
     if (!c.el.dataset.matte || !c.el.dataset.plate) { if (c.el.dataset.drivePhoto) preparePhotoDrive(c); return; }
     const box = parseBox(c.el.dataset.box), cover = coverOf(c);
     if (!box || !cover) return;

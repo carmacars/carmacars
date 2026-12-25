@@ -34,8 +34,8 @@ def build():
               blurb='The menu, To do, task actions, Today, switching functions and your scorecard.')
     g.task('The menu', 'My work comes first: To do, Today at a glance, My scorecard and My sales. Customer service and Sales then have Live: Live chat, Live visitors and Game leads. Then the groups of your function. The current group is open; press another to open it. On a phone the whole menu sits behind one Menu button.')
     g.table([
-        ['Customer service', 'Bookings (Requests, Chauffeur, Send an offer, Add a rental, New quote, Calendar, Find a car), Renters (Messages, Find a renter, Review requests, Card coverage), Cars (Listings, Similar cars), Owners (Owners and enquiries, Add a car for an owner, Owner forms)'],
-        ['Sales', 'Bookings (Requests and offers, Chauffeur, Send an offer, Add a rental, New quote, Calendar, Find a car, Card coverage), Owners (Owner leads)'],
+        ['Customer service', 'Bookings (Requests, In person, Chauffeur, Send an offer, Add a rental, New quote, Calendar, Find a car), Renters (Messages, Find a renter, Review requests, Card coverage), Cars (Listings, Similar cars), Owners (Owners and enquiries, Add a car for an owner, Owner forms)'],
+        ['Sales', 'Bookings (Requests and offers, In person, Chauffeur, Send an offer, Add a rental, New quote, Calendar, Find a car, Card coverage), Owners (Owner leads)'],
         ['Finance', 'Money (Payments by day, Payments, deposits and refunds, Tolls and tickets, Reconciliation, Turo trips), Renters and bookings (Find a renter, Calendar), Rentals (Add a rental, New quote, Find a car, Card coverage)'],
         ['Fleet', 'Field work (Field jobs, Field hours, Daily checks, Photo reviews), Cars (Listings, Similar cars, Calendar, Calendar sync, Add a car for an owner), Renters (Find a renter), Rentals (Add a rental, New quote, Find a car, Card coverage)'],
     ], head=['Function', 'Groups and pages'])
@@ -166,6 +166,15 @@ def build():
     ])
     g.tip(f'The customer\'s insurer is paying instead: {B("More actions")} > {B("Switch to insurance replacement")} opens Insurance replacements > Add with the renter, car and dates filled in. Choose the insurer and type the claim, then press {B("Switch and add the rental")}. The old request or offer closes and the renter gets nothing about it; they get the new rental\'s agreement to sign. Not for a booking with a payment taken.', label='Insurer paying')
     g.tip(f'An offer that is out is changed in place: {B("More actions")} > {B("Edit the offer")}, change it, then {B("Send the update")} or {B("Save without sending")}. No need to withdraw it first.')
+
+    g.task('Customers in the shop: the customer tablet', f'{P("Bookings", "In person")} (customer service and Sales). A customer picks a car and sends the request on your tablet, and it shows on this page at once.')
+    g.steps([
+        f'On the tablet, press {B("Start customer tablet")} twice. On the website this signs you out on that device; in the app it hides everything of yours. Hand the tablet over.',
+        'The customer taps the first screen, picks a car, fills in the form and sends it. The screen goes back to the start and nothing they typed stays. It also clears after two quiet minutes, asking "Still there?" first.',
+        f'On your own screen, {B("In person")} lists each request with its next step: {B("Make the offer")}, then, once the customer has accepted from their email or text, {B("Sign on this device")} and {B("Take the payment")}. A customer who left before sending is under Started, not sent, with {B("Send an offer")} filled in.',
+        f'To leave: tap {B("Staff")} on the tablet\'s first screen. The website asks for your sign-in, then press {B("Leave customer tablet")}; the app asks for Face ID or the device passcode.',
+    ])
+    g.tip('On an iPad, turn AutoFill off (Settings, General, AutoFill and Passwords), so one customer\'s details are never offered to the next, and turn on Guided Access (Settings, Accessibility) to hold the iPad on this screen.')
 
     g.task('New quote for a caller')
     g.steps([

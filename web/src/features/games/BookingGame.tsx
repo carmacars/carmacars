@@ -19,6 +19,7 @@ const wasClosed = () => { try { return sessionStorage.getItem(CLOSED) === '1'; }
 const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 800));
 
 export interface BookingGameArgs {
+  /** never offered here (REQ-1306: the customer tablet) */ off?: boolean;
   step: number; steps: number[]; first: string; email: string; phone: string; promoApplied: boolean;
   /** what the quote says about the code now (applied with its amount, or why not) */
   applied: string;
@@ -43,7 +44,9 @@ export function useBookingGame(a: BookingGameArgs): { card: (step: number) => Re
   }
 
   // in idle time: may this visitor play here? (the settings, this device, then the server: signed in, staff, claimed)
+  const off = !!a.off;
   useEffect(() => {
+    if (off) return;
     let live = true;
     idle(() => {
       void (async () => {
@@ -61,7 +64,7 @@ export function useBookingGame(a: BookingGameArgs): { card: (step: number) => Re
       })();
     });
     return () => { live = false; };
-  }, [path]);
+  }, [path, off]);
 
   const play = useCallback(() => {
     void loadPopup().then((m) => { setPopup(() => m.GamePopup); setOpen(true); }).catch(() => undefined);

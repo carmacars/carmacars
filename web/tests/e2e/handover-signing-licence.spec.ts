@@ -353,10 +353,6 @@ test('the licence is uploaded from the request before the offer can be accepted'
   await signIn(page, renter.email, '/account');
   await page.goto(`/book/sent/${req.booking_number}`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('sent-licence')).toBeVisible();
-  // REQ-574: on the customer tablet (?kiosk=1) the sent page has no site header or footer
-  await page.goto(`/book/sent/${req.booking_number}?kiosk=1`, { waitUntil: 'networkidle' });
-  await expect(page.locator('.site-header')).toBeHidden();
-  await expect(page.locator('.site-footer')).toBeHidden();
   await sql`select app.send_offer(${req.booking_id}::uuid, ${admin.id}::uuid)`;
   await page.goto(`/account/bookings/${req.booking_number}/offer`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('licence-needed')).toContainText('licence front');
@@ -481,21 +477,76 @@ test('the steps still to do are listed at the top and each link goes to its plac
   await sql.end();
 });
 
-// REQ-574: the customer tablet is the request form on a staff device; Send an offer links to it.
-test('staff open the customer tablet from Send an offer and see the request form', async ({ browser }, info) => {
-  test.setTimeout(120_000);
+// REQ-574, REQ-1306: a staff member starts the customer tablet (their session leaves the device), a customer sends a request
+// from it, nothing of the customer stays, no address reaches a staff page, and the request is on In person at once.
+test('the customer tablet: no staff session on it, a request sent once, nothing left for the next customer, and on In person at once', async ({ browser }, info) => {
+  test.setTimeout(240_000);
   const phone = info.project.name.startsWith('phone');
   const sql = db();
-  const admin = await mkUser(sql, 'tab', 'admin');
+  await sql`delete from app.rate_limit_hits`;
+  const cs = await mkUser(sql, 'tab', 'va', 'cs');
+  const car = await freeCar(sql, 40, 3);
+  const [l] = await sql`select slug from vehicle_listings where vehicle_id = ${car.id}`;
+  const email = `tablet.${Date.now()}@example.test`;
   const page = await ctx(browser, phone);
-  await signIn(page, admin.email, '/admin');
-  await page.goto('/admin/offers/new', { waitUntil: 'networkidle' });
-  await page.getByTestId('open-customer-tablet').getByRole('link', { name: 'Customer tablet' }).click();
-  await page.waitForURL(/\/kiosk$/);
-  await expect(page.locator('.p-request')).toBeVisible();
-  await expect(page.locator('.site-header')).toBeHidden();
-  await expect(page.locator('.site-footer')).toBeHidden();
-  await expect(page.getByTestId('kiosk-exit')).toBeVisible();
-  await check(page, 'customer tablet');
+  await signIn(page, cs.email, '/staff');
+  await page.goto('/staff/in-person', { waitUntil: 'networkidle' });
+  await check(page, 'In person');
+  await page.getByTestId('open-customer-tablet').click();
+  await page.getByTestId('kiosk-begin').click();
+  await expect(page.getByTestId('kiosk-welcome')).toBeVisible({ timeout: 20_000 });
+  await check(page, 'tablet, welcome');
+  // the staff member's session is gone, and no address or link leads anywhere else
+  expect((await page.context().cookies()).map((c) => c.name)).not.toContain('cc-local-session');
+  for (const p of ['/staff', '/admin', '/account', '/cars']) { await page.goto(p); expect(new URL(page.url()).pathname, p).toBe('/kiosk'); }
+
+  await page.getByTestId('kiosk-start').click();
+  await page.locator(`a[href^="/cars/${l!.slug}"]`).first().evaluate((a) => (a as HTMLElement).click());
+  await expect(page.getByTestId('kiosk-form')).toBeVisible();
+  for (const d of [car.from, car.to]) {
+    for (let i = 0; i < 4 && !(await page.locator(`[data-date="${d}"]`).count()); i++) await page.getByRole('button', { name: 'Next month' }).click();
+    await page.locator(`[data-date="${d}"]`).click();
+  }
+  await page.getByRole('button', { name: 'Continue to driver details' }).click();
+  await page.locator('#rq-first').fill('Shop'); await page.locator('#rq-last').fill('Customer');
+  await page.locator('#rq-email').fill(email); await page.locator('#rq-phone').fill('647-555-0142');
+  await page.locator('#rq-dobm').selectOption('4'); await page.locator('#rq-dobd').fill('9'); await page.locator('#rq-doby').fill('1990');
+  await check(page, 'tablet, the form');
+  await page.getByRole('button', { name: 'Continue to licence' }).click();
+  await page.locator('label').filter({ hasText: /^Ontario G$/ }).click();
+  // a car with insurance included has no coverage to choose
+  const opcf = page.locator('label.option', { hasText: 'Option 1' });
+  if (await opcf.count()) { await opcf.click(); await page.getByTestId('coverage-opcf-ack').check(); }
+  await page.getByRole('button', { name: 'Continue to add-ons' }).click();
+  await page.getByRole('button', { name: 'Review request' }).click();
+  await page.locator('input[name="agree"]').check();
+  // three taps in one moment are one request
+  await page.getByRole('button', { name: 'Send request' }).evaluate((b) => { for (let i = 0; i < 3; i++) (b as HTMLElement).click(); });
+  await expect(page.getByTestId('kiosk-sent')).toBeVisible({ timeout: 30_000 });
+  const sent = await sql`select b.booking_number, b.request_details -> 'kiosk' ->> 'by' as by, b.renter_id from bookings b join renters r on r.id = b.renter_id where r.email = ${email}`;
+  expect(sent.map((x) => x.by)).toEqual([cs.id]);
+  const left = async () => JSON.stringify([await page.evaluate(() => [{ ...localStorage }, { ...sessionStorage }, document.cookie]), await page.content()]);
+  await page.getByTestId('kiosk-done').click();
+  await expect(page.getByTestId('kiosk-welcome')).toBeVisible();
+  for (const x of [email, '555-0142', 'Shop']) expect(await left(), x).not.toContain(x);
+  await page.getByTestId('kiosk-start').click();
+  await page.goBack().catch(() => null);
+  await expect(page.getByTestId('kiosk-cars')).toBeVisible();
+
+  // on the staff member's own screen: the request, its next step, and no unfinished copy of it
+  const desk = await ctx(browser, phone);
+  await signIn(desk, cs.email, '/staff');
+  await desk.goto('/staff/in-person', { waitUntil: 'networkidle' });
+  await expect(desk.getByTestId('in-person-sent').locator('li', { hasText: String(sent[0]!.booking_number) }).getByRole('link')).toHaveText('Make the offer');
+  expect((await sql`select count(*)::int n from form_drafts where data ->> 'email' = ${email} and submitted_at is null`)[0]!.n).toBe(0);
+  // leaving takes a staff sign-in
+  await page.goto('/kiosk', { waitUntil: 'networkidle' });
+  await page.getByTestId('kiosk-again').or(page.getByTestId('kiosk-staff')).first().click();
+  if (!/sign-in/.test(page.url())) await page.getByTestId('kiosk-staff').click();
+  await page.waitForURL(/\/sign-in\?next=/);
+  await page.locator('input[type="email"]').fill(cs.email); await page.locator('input[type="password"]').fill(PW);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByTestId('kiosk-leave').click();
+  await page.waitForURL((u) => u.pathname.startsWith('/staff'), { timeout: 20_000 });
   await sql.end();
 });

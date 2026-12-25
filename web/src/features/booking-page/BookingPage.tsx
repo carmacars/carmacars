@@ -480,6 +480,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
           <div className={can.admin ? 'adm-cols adm-cols--2' : undefined}>
             <Card title="The request as sent">
               <Kv rows={[['Pickup', t(b.request_sent.pickup_at)], ['Return', t(b.request_sent.return_at)], ['Note', String(b.request_note ?? '')],
+                ...(b.request_sent.kiosk ? [['Sent from', 'The customer tablet, in the shop']] as Array<[string, React.ReactNode]> : []),
                 ...(reqNotes.length ? [['Notes added', <div key="rn" className="stack" data-testid="request-notes">{reqNotes.map((n) => <p key={n.id} className="small"><span className="muted">{t(n.at)}</span> {n.body}</p>)}</div>]] as Array<[string, React.ReactNode]> : []),
                 ['Renter', renterContact ? <>{renterContact('renter-phone')} · {b.renter?.bookings ? `${b.renter.bookings} past bookings` : 'first booking'}{b.renter?.is_blocked ? <b className="adm-late"> blocked</b> : null}</>
                   : `${b.renter?.legal_name ?? ''}${b.renter?.bookings ? `, ${b.renter.bookings} past bookings` : ', first booking'}`],
