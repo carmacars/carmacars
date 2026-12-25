@@ -4,6 +4,147 @@
 update public.reward_actions set detail = 'Play the game in Rewards. Every play wins points.', limit_text = 'Every day'
  where code = 'game' and detail = 'Points won in the game in Rewards (the prize table is in Program settings, rewards_game_prizes).';
 
+-- the calendar sync chapter: its new menu path was in the release and no migration published it
+select app.guide_release_section('admin', 'calendar-sync-with-turo-and-other-platforms', 'chapter', 'calendars', 'A car rented on Turo, Getaround or another site must never be booked twice. Turo has no calendar link, so Turo works by email: Turo''s trip emails block the car here, and you block our bookings on Turo by hand. Getaround, Google Calendar and other sites work through calendar links (iCal), both ways.
+
+## Set up Turo by email (once)
+
+Turo emails rent@carmacars.ca for every trip booked, changed, extended or cancelled. One Gmail filter forwards those emails to trips@in.carmacars.ca, and each one blocks the car here within a minute.
+
+1. In Gmail (rent@carmacars.ca): Settings, See all settings, Forwarding and POP/IMAP. Press Add a forwarding address and type trips@in.carmacars.ca.
+2. Gmail sends a confirmation code to that address. Open **Cars** > **Calendar sync**: the code shows under "Turo by email" (and To do shows "Gmail forwarding to confirm"). Type it in Gmail and press Verify. Leave forwarding itself off: only the filter forwards.
+3. In Gmail, in the search box, show the search options. From: turo.com. Press Create filter, tick Forward it to: trips@in.carmacars.ca, and press Create filter.
+4. Nothing to set up per car. Every active car (not the sample cars) is matched by itself: see the next task.
+
+## How Turo emails find their car (automatic)
+
+Each Turo email is matched to one of our cars by itself. You never type a car''s name on Turo.
+
+- The reader looks at the Turo car number in the email''s links and pictures, the VIN, the plate, the year, make and model (C-Class finds a C 300, Model3 a Model 3, 3 Series a 330i), trim and colour words, the trip already on a car, and whether a car is already busy at those dates.
+- A clear winner is applied at once. When two cars are close (two black 2021 Jettas), the assistant picks between them only if the email tells them apart; otherwise the email waits as "Which car is this?".
+- Every match teaches the car what Turo calls it (its Turo car number and the name in Turo''s emails), so the next email for that car matches at once. Each car on Calendar sync shows what it learned; press Forget next to one that is wrong.
+- Rarely needed: **Type its name on Turo (optional)** on a car whose Turo name the reader cannot place. The Turo car number there is optional too.
+
+## Turo trips on the calendar
+
+1. A trip booked on Turo becomes an "External booking" block on the car, with the turnaround before and after it. The car cannot be requested, offered or booked here for those times.
+2. A changed or extended trip moves its block; a cancelled trip frees the car. An older email never undoes a newer one.
+3. Each car lists its Turo trips: the dates, the Turo trip number, the guest''s name as Turo shows it and their phone when the email includes it (press Call). The car''s calendar block shows them too. Press Cancelled if Turo cancelled a trip and its email did not come.
+4. **Add a Turo trip**: the trip start and end (Toronto time), and the Turo trip number if you have it. Use it for a trip whose email did not come.
+5. Only what the email says is kept: the car, the dates, the trip number, and the guest''s name, phone and email when Turo shows them (a hidden or masked number is never taken). The email itself is never stored.
+6. Each guest gets one contact record (source Turo), so a Turo guest who calls our line or writes in Live chat is recognised by their phone. Contact them only about their trip: never add them to a marketing list or send promotions (Canada''s anti-spam law and Turo''s rules on taking guests off the platform). Nothing is sent to them by itself.
+
+## Which car is this? (Turo emails to check)
+
+Only an email the reader cannot be sure about waits under "Turo emails to check", with a Fleet task and a line on To do.
+
+1. To do shows "Turo emails: which car is this?". Press **Choose the car**, or **Which car is this?** on the email in Calendar sync.
+2. The pop-up shows what Turo calls the car and the trip, then our best guesses first (with colour and the plate''s last 3). Press the right car. Not among them? Choose it under Another car and press This car.
+3. The trip is added and blocks the car, the task closes, and the car remembers what Turo called it: the next email for it matches by itself. Other emails waiting with the same Turo car number are matched at once.
+4. Something else is missing (the dates or the trip number)? Check the trip on Turo, press **Add as a Turo trip**, choose the car, check the dates and press **Add this trip**. Not a trip (a request, a message)? Press **Dismiss**.
+
+## Block our bookings on Turo (Done on Turo)
+
+Turo cannot read our calendar. Each car on Turo lists, under "Block on Turo", the CarmaCars bookings not yet blocked there.
+
+1. Open the car''s calendar on Turo and block the dates shown (the turnaround is included).
+2. Press **Done on Turo**. The booking leaves the list.
+3. If the booking''s dates change, it comes back with the old dates to free first. A booking cancelled here shows the dates to free on Turo: free them, then press Freed on Turo.
+
+## Getaround, Google Calendar and other calendar links
+
+**Cars** > **Calendar sync**, for a platform that gives a calendar (iCal) link.
+
+1. Copy the car''s calendar link on the platform (look for "Export calendar" or "iCal"). On Calendar sync, open **Add a calendar link**, choose Getaround, Google Calendar or Other, paste the link and press **Add the link**.
+2. The link is read at once and then every 10 minutes; **Sync now** reads it at once. Each trip becomes an "External booking" block with the turnaround.
+3. Send our bookings there: press **Copy** next to "For Getaround" (or "For Google Calendar", or "For any other platform") under "This car''s CarmaCars calendar" and paste it into the platform''s calendar import. It shows only "Booked" times: no names, numbers or prices.
+4. If a link was shared by mistake, press **Make a new link**. The old one stops working at once: paste the new one into every platform again.
+
+## Double bookings
+
+If a trip on Turo or another platform overlaps a confirmed CarmaCars booking of the same car, we tell you at once.
+
+- An urgent Fleet task "Double booking: on Turo and CC-1042", a line on To do and an email to Fleet and the Admins.
+- Calendar sync lists it at the top with both trips. Move, swap or cancel one of the two. The task closes by itself once they no longer overlap.
+- An offer or a booking awaiting payment over a trip on another platform raises a task for customer service: its payment would be refused, so withdraw the offer or change the dates.
+
+## A link that stops working
+
+A platform answers an error when a link is reset or removed. After 3 failed reads in a row (a Program setting) Fleet gets a task and an email, and To do shows "Calendar links not working". The trips already read stay on the calendar. Copy the link from the platform again, remove the old one and add the new one.
+
+> Good to know: A block from another platform can be removed from the calendar like any block; calendar sync will not put it back. In Program settings, "Calendar sync" and "Turo by email": on or off, how often links are read, the inbound address, the mailboxes allowed to forward (rent@carmacars.ca) and how long the email log is kept (90 days).
+', 'Calendar sync with Turo and other platforms', 'Turo by email (set up once, cars found by themselves, "Which car is this?", the guest, Done on Turo), calendar links for other platforms, clashes.',
+  'A car rented on Turo, Getaround or another site must never be booked twice. Turo has no calendar link, so Turo works by email: Turo''s trip emails block the car here, and you block our bookings on Turo by hand. Getaround, Google Calendar and other sites work through calendar links (iCal), both ways.
+
+## Set up Turo by email (once)
+
+Turo emails rent@carmacars.ca for every trip booked, changed, extended or cancelled. One Gmail filter forwards those emails to trips@in.carmacars.ca, and each one blocks the car here within a minute.
+
+1. In Gmail (rent@carmacars.ca): Settings, See all settings, Forwarding and POP/IMAP. Press Add a forwarding address and type trips@in.carmacars.ca.
+2. Gmail sends a confirmation code to that address. Open **Cars** > **Listings** > **Calendar sync**: the code shows under "Turo by email" (and To do shows "Gmail forwarding to confirm"). Type it in Gmail and press Verify. Leave forwarding itself off: only the filter forwards.
+3. In Gmail, in the search box, show the search options. From: turo.com. Press Create filter, tick Forward it to: trips@in.carmacars.ca, and press Create filter.
+4. Nothing to set up per car. Every active car (not the sample cars) is matched by itself: see the next task.
+
+## How Turo emails find their car (automatic)
+
+Each Turo email is matched to one of our cars by itself. You never type a car''s name on Turo.
+
+- The reader looks at the Turo car number in the email''s links and pictures, the VIN, the plate, the year, make and model (C-Class finds a C 300, Model3 a Model 3, 3 Series a 330i), trim and colour words, the trip already on a car, and whether a car is already busy at those dates.
+- A clear winner is applied at once. When two cars are close (two black 2021 Jettas), the assistant picks between them only if the email tells them apart; otherwise the email waits as "Which car is this?".
+- Every match teaches the car what Turo calls it (its Turo car number and the name in Turo''s emails), so the next email for that car matches at once. Each car on Calendar sync shows what it learned; press Forget next to one that is wrong.
+- Rarely needed: **Type its name on Turo (optional)** on a car whose Turo name the reader cannot place. The Turo car number there is optional too.
+
+## Turo trips on the calendar
+
+1. A trip booked on Turo becomes an "External booking" block on the car, with the turnaround before and after it. The car cannot be requested, offered or booked here for those times.
+2. A changed or extended trip moves its block; a cancelled trip frees the car. An older email never undoes a newer one.
+3. Each car lists its Turo trips: the dates, the Turo trip number, the guest''s name as Turo shows it and their phone when the email includes it (press Call). The car''s calendar block shows them too. Press Cancelled if Turo cancelled a trip and its email did not come.
+4. **Add a Turo trip**: the trip start and end (Toronto time), and the Turo trip number if you have it. Use it for a trip whose email did not come.
+5. Only what the email says is kept: the car, the dates, the trip number, and the guest''s name, phone and email when Turo shows them (a hidden or masked number is never taken). The email itself is never stored.
+6. Each guest gets one contact record (source Turo), so a Turo guest who calls our line or writes in Live chat is recognised by their phone. Contact them only about their trip: never add them to a marketing list or send promotions (Canada''s anti-spam law and Turo''s rules on taking guests off the platform). Nothing is sent to them by itself.
+
+## Which car is this? (Turo emails to check)
+
+Only an email the reader cannot be sure about waits under "Turo emails to check", with a Fleet task and a line on To do.
+
+1. To do shows "Turo emails: which car is this?". Press **Choose the car**, or **Which car is this?** on the email in Calendar sync.
+2. The pop-up shows what Turo calls the car and the trip, then our best guesses first (with colour and the plate''s last 3). Press the right car. Not among them? Choose it under Another car and press This car.
+3. The trip is added and blocks the car, the task closes, and the car remembers what Turo called it: the next email for it matches by itself. Other emails waiting with the same Turo car number are matched at once.
+4. Something else is missing (the dates or the trip number)? Check the trip on Turo, press **Add as a Turo trip**, choose the car, check the dates and press **Add this trip**. Not a trip (a request, a message)? Press **Dismiss**.
+
+## Block our bookings on Turo (Done on Turo)
+
+Turo cannot read our calendar. Each car on Turo lists, under "Block on Turo", the CarmaCars bookings not yet blocked there.
+
+1. Open the car''s calendar on Turo and block the dates shown (the turnaround is included).
+2. Press **Done on Turo**. The booking leaves the list.
+3. If the booking''s dates change, it comes back with the old dates to free first. A booking cancelled here shows the dates to free on Turo: free them, then press Freed on Turo.
+
+## Getaround, Google Calendar and other calendar links
+
+**Cars** > **Listings** > **Calendar sync**, for a platform that gives a calendar (iCal) link.
+
+1. Copy the car''s calendar link on the platform (look for "Export calendar" or "iCal"). On Calendar sync, open **Add a calendar link**, choose Getaround, Google Calendar or Other, paste the link and press **Add the link**.
+2. The link is read at once and then every 10 minutes; **Sync now** reads it at once. Each trip becomes an "External booking" block with the turnaround.
+3. Send our bookings there: press **Copy** next to "For Getaround" (or "For Google Calendar", or "For any other platform") under "This car''s CarmaCars calendar" and paste it into the platform''s calendar import. It shows only "Booked" times: no names, numbers or prices.
+4. If a link was shared by mistake, press **Make a new link**. The old one stops working at once: paste the new one into every platform again.
+
+## Double bookings
+
+If a trip on Turo or another platform overlaps a confirmed CarmaCars booking of the same car, we tell you at once.
+
+- An urgent Fleet task "Double booking: on Turo and CC-1042", a line on To do and an email to Fleet and the Admins.
+- Calendar sync lists it at the top with both trips. Move, swap or cancel one of the two. The task closes by itself once they no longer overlap.
+- An offer or a booking awaiting payment over a trip on another platform raises a task for customer service: its payment would be refused, so withdraw the offer or change the dates.
+
+## A link that stops working
+
+A platform answers an error when a link is reset or removed. After 3 failed reads in a row (a Program setting) Fleet gets a task and an email, and To do shows "Calendar links not working". The trips already read stay on the calendar. Copy the link from the platform again, remove the old one and add the new one.
+
+> Good to know: A block from another platform can be removed from the calendar like any block; calendar sync will not put it back. In Program settings, "Calendar sync" and "Turo by email": on or off, how often links are read, the inbound address, the mailboxes allowed to forward (rent@carmacars.ca) and how long the email log is kept (90 days).
+',
+  '<p class="gd-p">A car rented on Turo, Getaround or another site must never be booked twice. Turo has no calendar link, so Turo works by email: Turo&#39;s trip emails block the car here, and you block our bookings on Turo by hand. Getaround, Google Calendar and other sites work through calendar links (iCal), both ways.</p><section class="gd-task" id="calendar-sync-with-turo-and-other-platforms-set-up-turo-by-email-once" data-gd-task><h2 class="gd-h2">Set up Turo by email (once)</h2><p class="gd-p">Turo emails rent@carmacars.ca for every trip booked, changed, extended or cancelled. One Gmail filter forwards those emails to trips@in.carmacars.ca, and each one blocks the car here within a minute.</p><div class="gd-stepblock"><ol class="gd-ol"><li><span class="gd-n" aria-hidden="true">1</span><div class="gd-t">In Gmail (rent@carmacars.ca): Settings, See all settings, Forwarding and POP/IMAP. Press Add a forwarding address and type trips@in.carmacars.ca.</div></li><li><span class="gd-n" aria-hidden="true">2</span><div class="gd-t">Gmail sends a confirmation code to that address. Open <b class="gd-ui">Cars</b> &gt; <b class="gd-ui">Listings</b> &gt; <b class="gd-ui">Calendar sync</b>: the code shows under &quot;Turo by email&quot; (and To do shows &quot;Gmail forwarding to confirm&quot;). Type it in Gmail and press Verify. Leave forwarding itself off: only the filter forwards.</div></li><li><span class="gd-n" aria-hidden="true">3</span><div class="gd-t">In Gmail, in the search box, show the search options. From: turo.com. Press Create filter, tick Forward it to: trips@in.carmacars.ca, and press Create filter.</div></li><li><span class="gd-n" aria-hidden="true">4</span><div class="gd-t">Nothing to set up per car. Every active car (not the sample cars) is matched by itself: see the next task.</div></li></ol></div></section><section class="gd-task" id="calendar-sync-with-turo-and-other-platforms-how-turo-emails-find-their-car-automatic" data-gd-task><h2 class="gd-h2">How Turo emails find their car (automatic)</h2><p class="gd-p">Each Turo email is matched to one of our cars by itself. You never type a car&#39;s name on Turo.</p><ul class="gd-ul"><li>The reader looks at the Turo car number in the email&#39;s links and pictures, the VIN, the plate, the year, make and model (C-Class finds a C 300, Model3 a Model 3, 3 Series a 330i), trim and colour words, the trip already on a car, and whether a car is already busy at those dates.</li><li>A clear winner is applied at once. When two cars are close (two black 2021 Jettas), the assistant picks between them only if the email tells them apart; otherwise the email waits as &quot;Which car is this?&quot;.</li><li>Every match teaches the car what Turo calls it (its Turo car number and the name in Turo&#39;s emails), so the next email for that car matches at once. Each car on Calendar sync shows what it learned; press Forget next to one that is wrong.</li><li>Rarely needed: <b class="gd-ui">Type its name on Turo (optional)</b> on a car whose Turo name the reader cannot place. The Turo car number there is optional too.</li></ul></section><section class="gd-task" id="calendar-sync-with-turo-and-other-platforms-turo-trips-on-the-calendar" data-gd-task><h2 class="gd-h2">Turo trips on the calendar</h2><div class="gd-stepblock"><ol class="gd-ol"><li><span class="gd-n" aria-hidden="true">1</span><div class="gd-t">A trip booked on Turo becomes an &quot;External booking&quot; block on the car, with the turnaround before and after it. The car cannot be requested, offered or booked here for those times.</div></li><li><span class="gd-n" aria-hidden="true">2</span><div class="gd-t">A changed or extended trip moves its block; a cancelled trip frees the car. An older email never undoes a newer one.</div></li><li><span class="gd-n" aria-hidden="true">3</span><div class="gd-t">Each car lists its Turo trips: the dates, the Turo trip number, the guest&#39;s name as Turo shows it and their phone when the email includes it (press Call). The car&#39;s calendar block shows them too. Press Cancelled if Turo cancelled a trip and its email did not come.</div></li><li><span class="gd-n" aria-hidden="true">4</span><div class="gd-t"><b class="gd-ui">Add a Turo trip</b>: the trip start and end (Toronto time), and the Turo trip number if you have it. Use it for a trip whose email did not come.</div></li><li><span class="gd-n" aria-hidden="true">5</span><div class="gd-t">Only what the email says is kept: the car, the dates, the trip number, and the guest&#39;s name, phone and email when Turo shows them (a hidden or masked number is never taken). The email itself is never stored.</div></li><li><span class="gd-n" aria-hidden="true">6</span><div class="gd-t">Each guest gets one contact record (source Turo), so a Turo guest who calls our line or writes in Live chat is recognised by their phone. Contact them only about their trip: never add them to a marketing list or send promotions (Canada&#39;s anti-spam law and Turo&#39;s rules on taking guests off the platform). Nothing is sent to them by itself.</div></li></ol></div></section><section class="gd-task" id="calendar-sync-with-turo-and-other-platforms-which-car-is-this-turo-emails-to-check" data-gd-task><h2 class="gd-h2">Which car is this? (Turo emails to check)</h2><p class="gd-p">Only an email the reader cannot be sure about waits under &quot;Turo emails to check&quot;, with a Fleet task and a line on To do.</p><div class="gd-stepblock"><ol class="gd-ol"><li><span class="gd-n" aria-hidden="true">1</span><div class="gd-t">To do shows &quot;Turo emails: which car is this?&quot;. Press <b class="gd-ui">Choose the car</b>, or <b class="gd-ui">Which car is this?</b> on the email in Calendar sync.</div></li><li><span class="gd-n" aria-hidden="true">2</span><div class="gd-t">The pop-up shows what Turo calls the car and the trip, then our best guesses first (with colour and the plate&#39;s last 3). Press the right car. Not among them? Choose it under Another car and press This car.</div></li><li><span class="gd-n" aria-hidden="true">3</span><div class="gd-t">The trip is added and blocks the car, the task closes, and the car remembers what Turo called it: the next email for it matches by itself. Other emails waiting with the same Turo car number are matched at once.</div></li><li><span class="gd-n" aria-hidden="true">4</span><div class="gd-t">Something else is missing (the dates or the trip number)? Check the trip on Turo, press <b class="gd-ui">Add as a Turo trip</b>, choose the car, check the dates and press <b class="gd-ui">Add this trip</b>. Not a trip (a request, a message)? Press <b class="gd-ui">Dismiss</b>.</div></li></ol></div></section><section class="gd-task" id="calendar-sync-with-turo-and-other-platforms-block-our-bookings-on-turo-done-on-turo" data-gd-task><h2 class="gd-h2">Block our bookings on Turo (Done on Turo)</h2><p class="gd-p">Turo cannot read our calendar. Each car on Turo lists, under &quot;Block on Turo&quot;, the CarmaCars bookings not yet blocked there.</p><div class="gd-stepblock"><ol class="gd-ol"><li><span class="gd-n" aria-hidden="true">1</span><div class="gd-t">Open the car&#39;s calendar on Turo and block the dates shown (the turnaround is included).</div></li><li><span class="gd-n" aria-hidden="true">2</span><div class="gd-t">Press <b class="gd-ui">Done on Turo</b>. The booking leaves the list.</div></li><li><span class="gd-n" aria-hidden="true">3</span><div class="gd-t">If the booking&#39;s dates change, it comes back with the old dates to free first. A booking cancelled here shows the dates to free on Turo: free them, then press Freed on Turo.</div></li></ol></div></section><section class="gd-task" id="calendar-sync-with-turo-and-other-platforms-getaround-google-calendar-and-other-calendar-links" data-gd-task><h2 class="gd-h2">Getaround, Google Calendar and other calendar links</h2><p class="gd-p"><b class="gd-ui">Cars</b> &gt; <b class="gd-ui">Listings</b> &gt; <b class="gd-ui">Calendar sync</b>, for a platform that gives a calendar (iCal) link.</p><div class="gd-stepblock"><ol class="gd-ol"><li><span class="gd-n" aria-hidden="true">1</span><div class="gd-t">Copy the car&#39;s calendar link on the platform (look for &quot;Export calendar&quot; or &quot;iCal&quot;). On Calendar sync, open <b class="gd-ui">Add a calendar link</b>, choose Getaround, Google Calendar or Other, paste the link and press <b class="gd-ui">Add the link</b>.</div></li><li><span class="gd-n" aria-hidden="true">2</span><div class="gd-t">The link is read at once and then every 10 minutes; <b class="gd-ui">Sync now</b> reads it at once. Each trip becomes an &quot;External booking&quot; block with the turnaround.</div></li><li><span class="gd-n" aria-hidden="true">3</span><div class="gd-t">Send our bookings there: press <b class="gd-ui">Copy</b> next to &quot;For Getaround&quot; (or &quot;For Google Calendar&quot;, or &quot;For any other platform&quot;) under &quot;This car&#39;s CarmaCars calendar&quot; and paste it into the platform&#39;s calendar import. It shows only &quot;Booked&quot; times: no names, numbers or prices.</div></li><li><span class="gd-n" aria-hidden="true">4</span><div class="gd-t">If a link was shared by mistake, press <b class="gd-ui">Make a new link</b>. The old one stops working at once: paste the new one into every platform again.</div></li></ol></div></section><section class="gd-task" id="calendar-sync-with-turo-and-other-platforms-double-bookings" data-gd-task><h2 class="gd-h2">Double bookings</h2><p class="gd-p">If a trip on Turo or another platform overlaps a confirmed CarmaCars booking of the same car, we tell you at once.</p><ul class="gd-ul"><li>An urgent Fleet task &quot;Double booking: on Turo and CC-1042&quot;, a line on To do and an email to Fleet and the Admins.</li><li>Calendar sync lists it at the top with both trips. Move, swap or cancel one of the two. The task closes by itself once they no longer overlap.</li><li>An offer or a booking awaiting payment over a trip on another platform raises a task for customer service: its payment would be refused, so withdraw the offer or change the dates.</li></ul></section><section class="gd-task" id="calendar-sync-with-turo-and-other-platforms-a-link-that-stops-working" data-gd-task><h2 class="gd-h2">A link that stops working</h2><p class="gd-p">A platform answers an error when a link is reset or removed. After 3 failed reads in a row (a Program setting) Fleet gets a task and an email, and To do shows &quot;Calendar links not working&quot;. The trips already read stay on the calendar. Copy the link from the platform again, remove the old one and add the new one.</p><aside class="gd-box"><span class="gd-lbl">Good to know</span><div>A block from another platform can be removed from the calendar like any block; calendar sync will not put it back. In Program settings, &quot;Calendar sync&quot; and &quot;Turo by email&quot;: on or off, how often links are read, the inbound address, the mailboxes allowed to forward (rent@carmacars.ca) and how long the email log is kept (90 days).</div></aside></section>');
+
 -- GUIDES 7707 START
 select app.guide_release_section('renter', 'start-here', 'start', null, '### Who this guide is for
 
