@@ -1,3 +1,4 @@
+import { BigTitle } from '@/ui/bar';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -93,9 +94,7 @@ export default function Cars() {
 
   const head = (
     <View>
-      <View style={s.head}>
-        <Appear><Text accessibilityRole="header" style={[type.d1, { color: color.white }]}>{W.h1(d.city)}</Text></Appear>
-      </View>
+      <BigTitle sub={W.h1(d.city)} />
       {/* Dec 12 ("This looks rough"): the cars come first. The trip's dates and times fold into one row that opens a
           sheet; sort and filters are two pills under it (six boxes used to take most of the screen before any car). */}
       <View style={s.bar}>
@@ -215,7 +214,6 @@ export default function Cars() {
 
 const GREY500 = COLOR['grey-500'];
 const s = StyleSheet.create({
-  head: { backgroundColor: color.black, padding: space.lg, paddingTop: space.lg, paddingBottom: space.lg },
   when: { minHeight: 64, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   pill: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: '#DCDCE2', backgroundColor: color.white },
   pillOn: { backgroundColor: color.black, borderColor: color.black },

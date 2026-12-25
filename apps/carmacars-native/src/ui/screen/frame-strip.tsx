@@ -96,6 +96,6 @@ const getTools = () => current;
 
 const s = StyleSheet.create({
   // the title bar's own height: nothing in it may be taller (a tall part overflowed onto the page, Dec 12)
-  bar: { flexDirection: 'row', alignItems: 'center', height: 44, overflow: 'hidden', paddingRight: 4 },
+  bar: { flexDirection: 'row', alignItems: 'center', height: 48, gap: 8 },
   run: { height: 0, overflow: 'hidden' }
 });

@@ -1,3 +1,4 @@
+import { BarButton } from '@/ui/bar';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -24,7 +25,7 @@ export default function OwnerCars() {
   const shown = tab === 'referred' && d.referred.length ? 'referred' : 'cars';
   return (
     <Screen grouped onRefresh={p.reload} refreshing={p.refreshing} testID="owner-cars">
-      <Stack.Screen options={{ title: CARS.title, headerRight: d.partner ? undefined : () => <Pressable accessibilityRole="button" accessibilityLabel={CARS.addVehicle} onPress={() => router.push('/list-your-car/apply' as never)} hitSlop={10} style={{ paddingHorizontal: space.md }}><Icon name="plus" size={24} tint={color.white} /></Pressable> }} />
+      <Stack.Screen options={{ title: CARS.title, headerRight: d.partner ? undefined : () => <BarButton icon="plus" label={CARS.addVehicle} onPress={() => router.push('/list-your-car/apply' as never)} /> }} />
       <Wrap style={{ marginBottom: space.md }}>
         {d.tabs.map((t) => <Chip key={t.key} label={t.label} on={t.key === shown} onPress={() => (t.key === 'bookings' ? router.push('/owner/bookings' as never) : setTab(t.key))} testID={`owner-cars-tab-${t.key}`} />)}
       </Wrap>

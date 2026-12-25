@@ -1,3 +1,4 @@
+import { BarButton } from '@/ui/bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, LayoutAnimation, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { useWindow } from '@/ui/layout';
@@ -67,6 +68,9 @@ export default function CarScreen() {
   const gallery = useRef<FlatList>(null);
   const fullList = useRef<FlatList>(null);
   const { width, fontScale } = useWindow();
+  const [darkH, setDarkH] = useState(1);
+  // the bar lies over the photo until the photo has gone up under it
+  const topH = Math.round(width / 1.5);
   const big = fontScale > 1.2;
   // the page runs to the phone's bottom edge; the book bar and the last words keep clear of the home indicator
   const foot = useSafeAreaInsets().bottom;
@@ -129,14 +133,11 @@ export default function CarScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.taking_requests && !barOn ? color.black : color.white }} edges={['left', 'right']} testID="car">
-      <Stack.Screen options={{ title: w.name, headerRight: () => (
-        <View style={{ flexDirection: 'row', gap: space.sm, marginRight: Platform.OS === 'web' ? space.lg : 0 }}>
-          <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share" hitSlop={10} testID="car-share"><Icon name="share" tint={color.white} size={22} /></Pressable>
-        </View>) }} />
-      <PullActions onRefresh={page.reload} refreshing={page.refreshing} testID="car-pull" padded={false} list={(pl) => (
+      <Stack.Screen options={{ title: w.name, headerRight: () => <BarButton icon="share" label="Share" onPress={share} testID="car-share" /> }} />
+      <PullActions onRefresh={page.reload} refreshing={page.refreshing} testID="car-pull" padded={false} dark={darkH} photo={topH} list={(pl) => (
       <ScrollView ref={scroll} {...pl} contentContainerStyle={{ paddingBottom: space.xxl + foot }} keyboardShouldPersistTaps="handled" onScroll={(e) => { pl.onScroll(e); onScroll(e); }} scrollEventThrottle={64}>
         {/* the gallery: swipe, a counter, thumbnails, a tap opens it full screen */}
-        <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; }}>
+        <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; setDarkH(e.nativeEvent.layout.height); }}>
           {photos.length ? (
             <View>
               <FlatList ref={gallery} data={photos} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(ph, i) => `${i}-${ph.url}`} onMomentumScrollEnd={onSwipe} onScrollEndDrag={onLoopDrag(photos.length, show)}

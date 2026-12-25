@@ -8,6 +8,12 @@ import { Icon } from '@/ui/icons';
 import { RailCtx, useRail } from '@/ui/layout';
 import { useTabItems } from '@/ui/tab-items';
 
+/** The phone's clock and battery are in the iPhone Duo's strip. */
+export function useStrip(): boolean {
+  const insets = useContext(SafeAreaInsetsContext);
+  return Platform.OS !== 'android' && !!insets && !!railOf(insets);
+}
+
 /** The app's frame: beside the iPhone Duo's strip everything in it is a narrower screen with nothing kept free at that
  *  side, so no page, header or sheet has to know about it. Everywhere else it adds nothing. The parts stay mounted when
  *  the phone is folded or opened, so what is open and typed stays. */

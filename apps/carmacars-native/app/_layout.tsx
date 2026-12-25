@@ -3,19 +3,20 @@ import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Linking from 'expo-linking';
-import { Platform, Pressable, Settings } from 'react-native';
+import { Platform, Settings } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from '@/app-state';
 import { homeTab, mustChoosePortal } from '@/logic/roles';
 import { portalsFor } from '@/logic/auth/shared-auth';
 import { usePortalChoice } from '@/ui/auth/portal-choice';
-import { color, font } from '@/theme';
+import { color } from '@/theme';
 import { useFonts } from 'expo-font';
 import { LockScreen, OfflineBanner, PreviewBar } from '@/ui/shell';
 import { LaunchScreen } from '@/ui/loader';
-import { SiteHeader } from '@/ui/site';
-import { Icon } from '@/ui/icons';
-import { RailFrame } from '@/ui/rail';
+import { SiteTools } from '@/ui/site';
+import { AppBar } from '@/ui/bar';
+import { useTone } from '@/ui/head';
+import { RailFrame, useStrip } from '@/ui/rail';
 import { useWidgetSync } from '@/widgets/sync';
 import { useShortcuts } from '@/ui/shortcuts';
 import { alertsMayOpen } from '@/push';
@@ -78,20 +79,23 @@ function Shell() {
     if (!ready || !me || preview || tourAt() || !chosen.loaded || pathname.startsWith('/auth/') || pathname === '/two-step' || pathname === '/sign-in') return;
     if (mustChoosePortal(portalsFor(me.roles).map((p) => p.key), chosen.portal)) router.replace('/auth/choose-portal' as never);
   }, [ready, me, preview, chosen.loaded, chosen.portal, pathname, router]);
+  const tone = useTone();
+  const shut = !ready || (locked && !(preview?.kind === 'public' && preview.locked));
+  // the clock stands on the black of the start screen, the lock and the iPhone Duo's strip; else on the page
+  const strip = useStrip();
+  const bar = shut || strip ? 'light' : tone;
   return (
     <>
-      <StatusBar style="light" />
-      <RailFrame tabs={ready && !(locked && !(preview?.kind === 'public' && preview.locked))}>
-      <Stack screenOptions={({ route, navigation }) => ({ title: routeTitle(route.name),
-        // opened from a link with nothing behind it: the bar has the way Home where Back would be
-        ...(navigation.canGoBack() || route.name === 'two-step' ? {} : { headerLeft: () => <Pressable accessibilityRole="button" accessibilityLabel="Home" hitSlop={8} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} onPress={() => router.replace('/')} testID="bar-home"><Icon name="home" size={22} tint={color.white} /></Pressable> }),
-        headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.displayHeavy }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal',
-        contentStyle: { backgroundColor: color.white }, animation: 'default', statusBarStyle: 'light' })}>
+      <StatusBar style={bar} />
+      <RailFrame tabs={ready && !shut}>
+      {/* every screen's bar is ui/bar.tsx */}
+      <Stack screenOptions={({ route }) => ({ title: routeTitle(route.name), header: (p) => <AppBar {...p} />, contentStyle: { backgroundColor: color.white }, animation: 'default', statusBarStyle: bar })}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
         <Stack.Screen name="two-step" options={{ title: 'Two-step sign-in', presentation: 'modal' }} />
-        <Stack.Screen name="info/[page]" options={{ title: '', header: () => <SiteHeader back /> }} />
-        <Stack.Screen name="deal/[slug]" options={{ title: 'Deal', header: () => <SiteHeader back /> }} />
+        <Stack.Screen name="info/[page]" options={{ title: '', header: (p) => <AppBar {...p} tools={<SiteTools />} /> }} />
+        <Stack.Screen name="deal/[slug]" options={{ title: 'Deal', header: (p) => <AppBar {...p} tools={<SiteTools />} /> }} />
+        <Stack.Screen name="car/[slug]" options={{ title: '', headerTransparent: true, header: (p) => <AppBar {...p} over /> }} />
         <Stack.Screen name="chat" options={{ title: 'Chat' }} />
       </Stack>
       <OfflineBanner />

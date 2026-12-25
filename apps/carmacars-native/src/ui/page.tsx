@@ -95,10 +95,11 @@ function HomeHead({ doc }: { doc: PageDoc }) {
   );
 }
 
+const darkTop = (doc: PageDoc) => doc.page === 'home' || !!doc.dark || !!doc.hero || doc.blocks[0]?.t === 'crumbs';
 export function PageHead({ doc }: { doc: PageDoc }) {
   if (doc.page === 'home') return <HomeHead doc={doc} />;
   // REQ-1144: every site page opens on the black hero (the website's PageHero); a page with breadcrumbs is a site page
-  const dark = !!doc.dark || !!doc.hero || doc.blocks[0]?.t === 'crumbs';
+  const dark = darkTop(doc);
   return (
     <View style={[s.head, dark && { backgroundColor: color.black }]}>
       <Appear>
@@ -123,6 +124,7 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
   const at = useRef(new Map<string, number>());
   const base = useRef(0);
   const [query, setQuery] = useState('');
+  const [headH, setHeadH] = useState(1);
   const scrollTo = useCallback((id: string) => {
     const y = at.current.get(id);
     if (y === undefined) return false;
@@ -145,10 +147,10 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
     <PageCtx.Provider value={ctx}>
       <SafeAreaView style={s.screen} edges={inTabs ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID}>
         {/* REQ-1251: the public pages take the same branded pull-down as every other screen */}
-        <PullActions onRefresh={onRefresh ?? reloadAllLoaded} refreshing={refreshing} onScrollTick={view.onScroll} grouped list={(pl) => (
+        <PullActions onRefresh={onRefresh ?? reloadAllLoaded} refreshing={refreshing} onScrollTick={view.onScroll} grouped dark={darkTop(doc) ? headH : 0} list={(pl) => (
         <ScrollView {...pl} ref={ref} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
           <view.Provider value={view.vp}>
-          <PageHead doc={doc} />
+          <View onLayout={(e) => setHeadH(e.nativeEvent.layout.height)}><PageHead doc={doc} /></View>
           <View onLayout={(e) => { base.current = e.nativeEvent.layout.y; }}><PageBlocks doc={doc} slots={slots} /></View>
           </view.Provider>
         </ScrollView>)}>{null}</PullActions>

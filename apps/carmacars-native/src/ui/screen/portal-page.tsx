@@ -4,7 +4,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { openSite } from '@/native';
 import { onPage, PORTAL, screenHref, sitePath } from '@/logic/links';
-import { Busy, Button, Empty, Failed } from '@/ui/kit';
+import { Busy, Button, Empty, Failed, GROUPED_BG, Screen } from '@/ui/kit';
 import { space } from '@/theme';
 import { ScreenNodes, setSite } from '@/ui/screen/render';
 import type { ScreenCtx } from '@/ui/screen/registry';
@@ -51,8 +51,8 @@ export function PortalPage({ path, pull: given, tab = false, onPath }: { path: s
     const to = sitePath(redirect);
     if (to && PORTAL.test(to)) { if (onPath && to.split('?')[0] === base) onPath(to); else router.replace(screenHref(to) as never); } else if (to) open(to);
   }, [redirect]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (doc.loading && !d) return <Busy label="Loading" />;
-  if (redirect) return <Busy label="Opening" />;
+  if (doc.loading && !d) return <Screen grouped><Busy label="Loading" /></Screen>;
+  if (redirect) return <Screen grouped><Busy label="Opening" /></Screen>;
   if (!d) return <Failed message={doc.error ?? 'This page could not be loaded.'} onRetry={doc.reload} />;
   const search = pull?.search ? {
     value: q, onChange: setQ, placeholder: pull.search.placeholder,
@@ -61,7 +61,7 @@ export function PortalPage({ path, pull: given, tab = false, onPath }: { path: s
   const actions: PullAction[] = (pull?.actions ?? []).map((a) => ({ key: a.key, label: a.label, glyph: a.glyph, onPress: () => ctx.open(a.to) }));
   return (
     <OverlayHost>
-    <PullActions onRefresh={doc.reload} refreshing={doc.refreshing} search={search} actions={actions} testID={`screen-${base}`} padded={false} jump={jump}>
+    <PullActions onRefresh={doc.reload} refreshing={doc.refreshing} search={search} actions={actions} testID={`screen-${base}`} padded={false} tint={GROUPED_BG} jump={jump}>
       {tab ? null : <Stack.Screen options={{ title: d.title }} />}
       <FrameStrip menu={d.menu} ctx={ctx} />
       {/* REQ-1039: never a dead end; a page this account does not open (403) or that is gone (404) offers the way home */}

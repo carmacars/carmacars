@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp, useLoad } from '@/app-state';
 import { FOOTER_LEGAL_LINES, GROUP_LABEL, INVESTOR_LINK, LEGAL_LINKS, TALK_TO_US, navFill, rankItems, type FootLink, type SearchItem, type SiteShell } from '@/shared';
 import { color, font, radius, shadow, space, TOUCH, type } from '@/theme';
-import { Icon } from '@/ui/icons';
+import { BarButton } from '@/ui/bar';
 
 // REQ-844: the website's header (logo, search, Find a car, menu), its menu panel, its footer and its chat button, drawn
 // natively. The link lists are the site's own (web/src/features/site-pages/nav.ts); the facts come from /site.
@@ -17,37 +17,17 @@ export function useSite() {
   return useLoad('site', () => api.call('site'));
 }
 
-/** The black site header of every public screen. back: show a back arrow (a screen pushed on top of a tab). */
-export function SiteHeader({ back = false }: { back?: boolean }) {
-  const insets = useSafeAreaInsets();
+/** The public screens' buttons at the right of the bar. Chat is one of them, never a bubble over the page (Dec 12). */
+export function SiteTools() {
   const { me } = useApp();
   const [search, setSearch] = useState(false);
   return (
-    <View style={[s.header, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]} testID="site-header">
-      <View style={s.headerRow}>
-        {back && router.canGoBack() ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={8} style={s.icon} testID="site-back">
-            <Icon name="back" tint={color.white} />
-          </Pressable>
-        ) : null}
-        <Pressable accessibilityRole="link" accessibilityLabel="CarmaCars home" onPress={() => router.navigate('/')} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} testID="site-logo">
-          <Image source={LOGO} style={s.logo} resizeMode="contain" />
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => setSearch(true)} hitSlop={8} style={s.icon} testID="site-search">
-          <Icon name="search" tint={color.white} />
-        </Pressable>
-        {/* chat sits in the bar, never as a floating bubble over the page (Dec 12: loose floating icons covered cards) */}
-        <Pressable accessibilityRole="button" accessibilityLabel="Chat with us" onPress={() => router.push('/chat')} hitSlop={8} style={s.icon} testID="chat-button">
-          <Icon name="chat" tint={color.white} />
-        </Pressable>
-        {me ? null : (
-          <Pressable accessibilityRole="link" accessibilityLabel="Sign in" onPress={() => router.push('/sign-in' as never)} hitSlop={8} style={s.icon} testID="site-account">
-            <Icon name="user" tint={color.white} />
-          </Pressable>
-        )}
-      </View>
+    <>
+      <BarButton icon="search" label="Search" onPress={() => setSearch(true)} testID="site-search" />
+      <BarButton icon="chat" label="Chat with us" onPress={() => router.push('/chat')} testID="chat-button" />
+      {me ? null : <BarButton icon="user" label="Sign in" role="link" onPress={() => router.push('/sign-in' as never)} testID="site-account" />}
       <SiteSearch visible={search} onClose={() => setSearch(false)} />
-    </View>
+    </>
   );
 }
 
@@ -156,10 +136,7 @@ export function SiteFooter() {
 /** The chat button in the corner of the public screens: opens the live chat (app/chat.tsx). */
 export type { SiteShell };
 const s = StyleSheet.create({
-  header: { backgroundColor: color.black },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, minHeight: 56 },
-  logo: { height: 22, width: 124 },
-  icon: { width: TOUCH - 8, height: TOUCH - 8, alignItems: 'center', justifyContent: 'center' },
   iconText: { color: color.white, fontSize: 24, lineHeight: 28 },
   find: { backgroundColor: color.red, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 8 },
   findText: { color: color.white, fontFamily: font.semi, fontSize: 14 },

@@ -1,3 +1,4 @@
+import { UnderBig } from '@/ui/head';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CarPic } from '../../../../../../web/src/features/phone/Phone.tsx';
@@ -54,6 +55,8 @@ export function FigureGrid({ items, open }: { items: WorkFigure[]; open: Ctx['op
 }
 
 export const PhoneTop: ClientComp<{ section?: boolean; day?: string; lead?: string; figures?: WorkFigure[]; periods?: Array<[string, WorkFigure[]]>; menu?: WorkLink[]; act?: ReactNode; testId?: string }> = ({ p, ctx }) => {
+  // under a tab's large title the page's first line is its subtitle
+  const under = useContext(UnderBig);
   const [menu, setMenu] = useState(false);
   const [all, setAll] = useState(false);
   const [at, setAt] = useState(0);
@@ -63,7 +66,7 @@ export const PhoneTop: ClientComp<{ section?: boolean; day?: string; lead?: stri
     <View testID={p.testId} style={{ gap: GAP }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          {p.lead ? <Text accessibilityRole="header" style={[s.lead, p.section && { fontSize: 20, lineHeight: 25, letterSpacing: -0.2, fontFamily: font.display }]}>{p.lead}</Text> : null}
+          {p.lead ? <Text accessibilityRole="header" style={[s.lead, under && !p.section && s.leadUnder, p.section && { fontSize: 20, lineHeight: 25, letterSpacing: -0.2, fontFamily: font.display }]}>{p.lead}</Text> : null}
           {p.day ? <Text style={s.day}>{p.day}</Text> : null}
         </View>
         {p.act}
@@ -253,6 +256,7 @@ export const PhoneLine: ClientComp<{ row: WorkRow }> = ({ p, ctx }) => {
 
 
 const s = StyleSheet.create({
+  leadUnder: { fontFamily: font.semi, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
   lead: { fontFamily: font.displayHeavy, fontSize: 26, lineHeight: 31, letterSpacing: -0.5, color: color.ink },
   day: { fontFamily: font.text, fontSize: 15, lineHeight: 20, color: GREY, marginTop: 2 },
   more: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
