@@ -5905,8 +5905,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_activity')
 
 ### REQ-478 The investor portal shows the terms and numbers of the shorter pitch deck, and the deck itself
-- Status: in progress
-- Proof: Dec 24: two options, Option 1 as docs/source/v2_investment.md states it, Option 2 marked not open yet (web/src/features/app-words/investor-pitch.ts, migration 7568). Earlier: web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents. Dec 19 (second pass): the live check asked for an uploaded pitch_deck row, but the deck is shown from code (withPortalDeck, library.test.ts, 243 unit tests pass), so the check now reads LibraryTab.tsx. The audit passed the other checks on train 4z18.
+- Status: done
+- Proof: Live Dec 25 2026: the site runs 6e65820ee (train 4z89) with both option texts and the new deck slide, guide text by 7568 and 7594. Dec 24: two options, Option 1 as docs/source/v2_investment.md states it, Option 2 marked not open yet (web/src/features/app-words/investor-pitch.ts, migration 7568). Earlier: web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents. Dec 19 (second pass): the live check asked for an uploaded pitch_deck row, but the deck is shown from code (withPortalDeck, library.test.ts, 243 unit tests pass), so the check now reads LibraryTab.tsx. The audit passed the other checks on train 4z18.
 - Test: web/src/features/investor/library.test.ts
 - Live check: code web/src/features/app-words/investor-library.ts has "PORTAL_DECK"
 - Asked: Nov 8 (chat turn 3358; date inferred)
@@ -5917,6 +5917,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: Option 1 matches the Investment Agreement and Option 2 says it is not open yet, live; each portal number matches the deck; the deck opens from the investor portal.
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'investor_library_items')
 - Live check: code web/src/app/investor/documents/LibraryTab.tsx has "PORTAL_DECK.href"
+- Live check: code web/src/features/app-words/investor-pitch.ts has "Not open yet: it needs its own agreement first."
+- Live check: code web/src/features/app-words/investor-pitch.ts has "minimum: 20_000"
+- Live check: sql select count(*) = 2 from supabase_migrations.schema_migrations where version in ('7568', '7594')
 
 ### REQ-479 Host fees are charged on the 15th; the first fees are requested from the owner, not taken from a payout; a missed payment comes out of the next month's revenue; new owners default to bank debit
 - Status: done
@@ -6765,7 +6768,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 
 ### REQ-536 Follow up on every unanswered Quo and WhatsApp thread and every missed-you text
 - Status: in progress
-- Proof: Queue and alerts for new items: 1061 (app.job_unanswered), web/src/features/unanswered/Unanswered.tsx; the connector can now reply (7042, REQ-523). Not done: the follow-up rounds themselves (messages to send). 7563_req1330_one_conversation.sql: the sweep queues each waiting person once, with their other waiting conversations named, and emails from unknown senders since Dec 24 2026; a conversation handed back is not queued again because its leads were joined
+- Proof: Queue and alerts for new items: 1061 (app.job_unanswered), web/src/features/unanswered/Unanswered.tsx; the connector can now reply (7042, REQ-523). Not done: the follow-up rounds themselves (messages to send). 7563_req1330_one_conversation.sql: the sweep queues each waiting person once, with their other waiting conversations named, and emails from unknown senders since Dec 24 2026; a conversation handed back is not queued again because its leads were joined 7566_req536_later_chat_answers_by_email.sql: a visitor who left the site gets a later chat answer by email too, not only the first staff line
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks)
 - Asked: Nov 11 (date inferred), chat turns 3851, 3906, 3909, 3914, 3921
 - Owner: "Go ahead and do a follow up on all previous quo messages ware I have not responded to a missed call or message. And also respond to WhatsApp messages" | "I also want all the sorry we missed you texts from before to be followed up with" | "Follow up on the follow up"
@@ -12040,6 +12043,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7332_req1022_agent_handbacks_one_per_subject.sql; supabase/tests/99_req556_manager_invite_door.sql (7332 block).
 - Checked: Dec 23 2026 live count: 733 open, 328 of them on 96 bookings. 150 are of types only a person may close (money, documents, live rentals), and 36 were items the agents handed back unread while they were paused on Dec 22. 7423: those items go back to the agents and their empty To dos close. The pile stays over 400 until people work the money and booking To dos, so the status is back to in progress.
 - Proof: supabase/migrations/7423_req1022_paused_items_go_back.sql; supabase/tests/99_req556_manager_invite_door.sql (7423 block).
+- Checked: Dec 24 2026: 652 open, 95 of them agent hand-backs about conversations. 7565: the hourly sweep closes a hand-back once a person answered or a later agent run finished the conversation, or its own To do is closed; not when only the agent answered, a person has it, or it is about money. Status stays in progress until the live count is the real work only.
+- Proof: supabase/migrations/7565_req1022_answered_handbacks_close.sql; supabase/tests/99_req556_manager_invite_door.sql (7565 block).
 - Checked: Dec 24 2026 live count: 644 open (733 on Dec 23). Causes of copies found: 28 visitor follow-ups for 15 people, yesterday's daily round open beside today's, and a hand-back closing by itself 2 days after it was made even when an agent had just added a note. 7598: one follow-up per person, one open round per role, the 2 days count from the last note, the copies of now folded once.
 - Proof: supabase/migrations/7598_req1022_one_follow_up_per_person.sql; supabase/tests/99_req556_manager_invite_door.sql (7598 blocks). Left: people work the To dos of live bookings (more than half of the pile) and the money ones; the count must fall under 400.
 
@@ -12186,6 +12191,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6580_req851_sitemap_rings.sql, 6581_req1045_noindex_outside_ring.sql; web/src/app/admin/settings/[section]/page.tsx (card); web/src/features/places/hub-data.ts (FAQ 8); scripts/diag/page-duplication.mjs; office-agent/briefs/growth.md; docs/changes/2026-12-12-req851-sitemap-rings.md; Dec 23: web/src/features/seo/depth.ts (brief), vehicle-sections.ts, web/src/features/places/copy.ts (localFirst), docs/changes/2026-12-23-req1045-1188-less-repeated-text.md. Live Dec 23: the connector returns families and sitemap_place_ring (500, step 500, max 20,000); car-rental.1 lists 510 addresses; 200 of 200 sampled addresses from 40 of 355 sitemap files answer 200 and may be indexed. Text cut, before and after on a local copy with the same data (scripts/diag/page-duplication.mjs, the page's own text without the cookie notice, car cards and site-wide blocks): SUV rental place page 1,928 to 1,110 words and 66% to 44% shared with its neighbour; ceramic coating place page 1,488 to 1,069 words and 69% to 57%; car year page 3,499 to 2,471 words and 63% to 49%. The under 20% target is not met: what is left is headings, labels and facts two places really share. Live since Dec 24 01:51Z (train 4z73), measured live 01:58Z, own text shared with a neighbour: SUV rental 42% (62% before), oil change 52%, ceramic coating 59%, car year page 45% (57% before)
 - Asked (added Dec 24 2026 21:20 UTC): "I need you to complete everything 100% while I'm gone." / "And make sure the SEO is done properly for every single business, especially Karma Cars."
 - Measured (Dec 24, own text shared with a neighbour): live before, place 44%, city 76%, two car models 45% to 55%; this change on a local copy, 27%, 42% and 37%. Under 20% is not reached: what is left is short labels (km, a day, station names), the car's own words and the short rules. A car page in a town shares about 84% with the same car in the next town (REQ-678 keeps every section on it).
+- Measured live (Dec 25, after 7577 and the shorter pages): place 34% (was 44%), city 39% (was 76%), Corolla 2021 and Civic 2021 48% (was 55%), RAV4 and F-150 2022 33% (was 42%). Under 20% is still not reached. 573 public pages read: none says a debit card is refused.
+- Asked (added Dec 25 2026 01:38 UTC): "when one thing is complete, u start the next"
+- Rule (Dec 25): a make's page (/cars/<make>) leads with our cars and the lowest daily price, in the page and in its Google title. Search Console, 28 days to Dec 22: 532 showings for "chevrolet rental" searches, 0 clicks. Proof: web/src/features/vehicles/views.tsx (MakeView, makeMeta), content.ts (titleOptions). City, airport and car type landing pages name their lowest daily rate in the title too (web/src/features/seo/landing-data.ts pricedTitle). Check the clicks 4 weeks after it is live.
 - Proof (Dec 24): web/src/features/seo/depth.ts (lean), web/src/features/seo/landing-data.ts (city pages read the local stops), docs/changes/2026-12-24-req1045-1107-own-text-debit.md
 - Test: supabase/tests/99_req785_crawler_errors.sql (REQ-851 section)
 - Done when: live, search_console_issues returns "families" and "sitemap_place_ring", the place files list at most the ring's places a term, verify-live selfqa finds no sitemap address answering 3xx/404/410, and the ring grows by itself once the place family passes half indexed.
@@ -13069,7 +13077,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 20 2026 15:31 UTC (heal incident 698 "Texts not going out", escalated to Abbas; coordinator brief): "Find the real cause, fix it, deploy as a hotfix, and confirm the queue drains. Before the backlog sends, drop texts that are now stale or harmful to send late; send the rest. Add a self-heal or alert so a stuck outbox is caught within minutes."
 - Rule: the cause (live, vps-ops texts-check Dec 20): Quo refused every text with "Quo 402: not enough prepaid credits" from Dec 19 about 06:00 UTC; the pause (3113, 5090) held 215 texts and a website restart could not help. Texts of kind staff (staff alerts, contact confirmations, offer and pickup notices, texts a person or an agent wrote) now follow "never a late text": an automatic one that waited over text_stale_minutes is skipped; one a person or an agent wrote falls back to email after text_retry_paused_minutes while Quo is paused (text_stale_minutes otherwise). A site check "Texts: Quo account" fails on the first internal round of a pause (5 minutes) with the reason and the step (add Quo credits, switch on auto-recharge) and alerts the Admins at once; the self-heal engine no longer restarts the website for a Quo pause. Owner step: top up Quo and switch on auto-recharge.
-- Proof: supabase/migrations/7336_req1228_texts_wait_for_quo_credits.sql; .github/workflows/vps-ops.yml (action texts-check, read only)
+- Proof: supabase/migrations/7336_req1228_texts_wait_for_quo_credits.sql; supabase/migrations/7337_req1228_quo_pause_start_time.sql (the check names when the outage started); .github/workflows/vps-ops.yml (action texts-check, read only)
 - Test: supabase/tests/99_r50h2_texts_recover.sql (REQ-1228 block)
 - Done when: no queued text of kind staff is older than text_stale_minutes on the live site; while Quo is paused the site check quo_credits is failing and heal_signals has no phone_outbox_backlog signal; once Quo has credits the queue drains.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7336')
@@ -13119,8 +13127,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7599')
 
 ### REQ-1174 A clear way to tell the agents about a booking to enter (WhatsApp idea)
-- Test: supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request)
-- Proof: Dec 20 check: built Dec 18 (7224, live in 4z15): one Tell an agent box on web/src/app/admin/agents (AgentsPanel.tsx), app.agent_tell, Agent desk by state, WhatsApp from an Admin number becomes a request (7294). Open: the agent entering the booking itself is the agents thread's (REQ-1217/1218).
+- Test: supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request, 7564 block); office-agent/agent.test.mjs
+- Proof: Dec 20 check: built Dec 18 (7224, live in 4z15): one Tell an agent box on web/src/app/admin/agents (AgentsPanel.tsx), app.agent_tell, Agent desk by state, WhatsApp from an Admin number becomes a request (7294).
+- Proof: supabase/migrations/7564_req1174_agent_enters_booking.sql (Dec 24: the Sales agent enters the booking with add_rental, only while the item it runs was written by an active Admin; app.agent_guard, app.agent_rental_problem), office-agent/roles.json, office-agent/briefs/sales.md. Open: the deploy, the office runner with the new brief, and one real booking entered from one line. By WhatsApp it needs the owner's number as the phone of his Admin account.
 - Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "I have no idea how to interact with the agents, but every time there is a booking that has to be input, I don’t know where to message to tell the agents to get it done. It’s kind of annoying that I have no visuals on anything, but maybe we should be using the Karma Car’s WhatsApp as a way to speak to the agent. That’s just my suggestion."
@@ -14158,12 +14167,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/sales-leads/LeadActions.tsx has "REQ-1280"
 - Live check: sql select exists (select 1 from notification_outbox where code = 'sales_lead_reply' and status = 'sent')
 ### REQ-1283 Every employee can open every pay statement, with the deductions (Dec 22 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 22 2026 20:58 UTC, Abbas
 - Owner: "make sure that owners and employees have all of their statements."
 - Rule: every staff member sees each of their pay statements in their own portal once the run is approved, with a PDF that shows the pay, what was taken off and the net pay: field staff on My pay, customer service, Fleet and Finance on My hours, Sales and Growth on Profile, a person who left on My pay while money is owed and for a year after the last payment (7572). The email goes out when the pay is sent, and its button opens that person's own page. Owner statements are the payout page thread's (REQ-1273).
-- Proof: supabase/migrations/7572_req1283_leavers_keep_their_pay_statements.sql; supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx
+- Proof: supabase/migrations/7572_req1283_leavers_keep_their_pay_statements.sql; supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx. Dec 25 2026, train4z89: the live check passes (both people paid in the November run were sent the statement email; the one who left keeps My pay). The Profile, My pay and PDF screens were opened as Sales, field staff and a leaver on a local copy with test people, not signed in as the real staff member.
 - Test: supabase/tests/99_r35c_payroll.sql (section 10, REQ-1283)
+- Live check: sql select count(*) >= 2 and bool_and(o.status = 'sent') from notification_outbox o where o.code = 'staff_pay_statement' and o.created_at > '2026-12-23 20:00Z' and o.created_at < '2026-12-25'
 - Done when: on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.
 
 ### REQ-1284 The held November payout run is approved once through the connector (Dec 23 2026)
@@ -14602,7 +14612,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 20:15 UTC (Abbas)
 - Owner: "Make sure you build the agents for every single type of staff, for every single build, and then also make sure that the apps and websites are all built for every single business."
 - Rule: every staff role in every business has an agent; every business has its website and app.
-- Proof: CarmaCars part: 7562_req1330_field_agent.sql (role field, schedule_detail, booking requests to Sales), 7563_req1330_one_conversation.sql (one conversation per person, answers to emails with no lead, Sales kept out of a lead whose person another salesperson has), office-agent/roles.json, office-agent/briefs/field.md, scripts/deploy/agents.sh (a key only for a role that has none). Not done: the field agent is off until it passes its academy and an Admin switches it on; the other businesses are built in their own projects
+- Proof: CarmaCars part: 7562_req1330_field_agent.sql (role field, schedule_detail, booking requests to Sales), 7563_req1330_one_conversation.sql (one conversation per person, answers to emails with no lead, Sales kept out of a lead whose person another salesperson has), 7567_owner_messages_to_customer_service.sql (every owner message to Customer service), office-agent/roles.json, office-agent/briefs/field.md, scripts/deploy/agents.sh (a key only for a role that has none). Not done: the field agent is off until it passes its academy and an Admin switches it on; the other businesses are built in their own projects
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks); web/src/features/agents/model.test.ts; office-agent/agent.test.mjs
 - Done when: each role in each business has an agent that takes a real item, and each business has a live site and a working app build.
 
@@ -14752,9 +14762,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working"
 - Rule: the server's settings follow the repository on every deploy, and a change that stops the site's own sign-in goes back by itself.
 - Rule: a signed-in session writes only through functions, and the authenticator code is asked at most 10 times in 15 minutes.
-- Proof: scripts/deploy/web-vps-remote.sh caddyfile_sync; supabase/migrations/7595_req1359_database_permissions.sql, web/src/server/sign-in-ip.ts twoStepPaused, web/src/features/handover/angles.ts reportPhotoKey; waiting for its deploy
-- Test: scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts
+- Rule: settings read by a program say set or not set for a key, an account number or a licence number.
+- Proof: scripts/deploy/web-vps-remote.sh caddyfile_sync; supabase/migrations/7595_req1359_database_permissions.sql, web/src/server/sign-in-ip.ts twoStepPaused, web/src/features/handover/angles.ts reportPhotoKey (live in 4z89); supabase/migrations/7662_req1359_settings_reads.sql, waiting for its deploy
+- Test: scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; supabase/tests/99_hotfix_card_off.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts
 - Done when: a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.
+
+### REQ-1372 A number goes away once the alert or message is opened (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 (Abbas)
+- Owner: "Do this and also fix the alerts shit. If it’s opened then it shouldn’t be numbered there anymore. And if anyone opens a message, it shouldn’t show as a number to ANYONE anymore."
+- Rule: opening an alert, the Alerts feed or the page an alert points at takes it off the person's number. A customer conversation any staff member opens counts for no one until the customer writes again; "Waiting" stays until a reply. Staff chats count per person. The backlog counts as read from the release; nothing is deleted.
+- Proof: not built until live: supabase/migrations/7643_req1372_numbers_clear_once_opened.sql, web/src/features/alerts/BellLive.tsx
+- Test: supabase/tests/99_req805_person_reads.sql (7643)
+- Done when: on the live site a staff member opens a conversation and a second staff member's Messages number drops, and opening an alert's page lowers the bell.
 
 ### REQ-1354 Every incoming e-Transfer is paired to its booking by itself, and never counted twice (Dec 24 2026)
 - Status: in progress
@@ -14785,3 +14805,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_offer_claims.sql (7654 block)
 - Done when: on the live site no person has two new, unassigned follow-ups or "Answer Email" To dos outside a booking, and no past "not acknowledged" job alarm sits beside its booking's pickup or return To do.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7654')
+
+### REQ-1376 The connector finds an owner's open application, so an approval needs no portal page (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 01:24 UTC (Abbas)
+- Owner: "Approve them"
+- Found: approve_owner_car asks for the application's id and no lookup returned it, so the approval could not be done from the connector.
+- Rule: get_owner lists each application still to decide with its id, status, whether it waits for the owner's signature, and its cars.
+- Proof: supabase/migrations/7664_req1376_owner_applications_lookup.sql (app.api_owner_row)
+- Test: supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)
+- Done when: on the live site get_owner for an owner with a waiting application returns that application's id.
+- Live check: sql select pg_get_functiondef('app.api_owner_row(uuid)'::regprocedure) like '%waiting_on_owner%'

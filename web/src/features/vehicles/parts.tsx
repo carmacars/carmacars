@@ -165,16 +165,20 @@ function Cards({ cars, labels }: { cars: CarRow[]; labels: Record<string, string
 export const INVENTORY = {
   none: (name: string) => `Rent a ${name} in Toronto`,
   noneP: (name: string) => `Request a ${name} below and we look for one for your dates, or book one of the similar cars ready now.`,
+  all: (n: number, name: string) => `See all ${n} ${name} cars`,
   similar: 'Similar cars available now'
 };
 /** Our cars: the exact match first, then the same model in other years, then similar cars, never an empty block. */
-export function InventoryBlock({ inv, labels, name, exactLabel, sameLabel }: { inv: Inventory; labels: Record<string, string>; name: string; exactLabel: string; sameLabel: string }) {
+export function InventoryBlock({ inv, labels, name, exactLabel, sameLabel, first, lead = true }: { inv: Inventory; labels: Record<string, string>; name: string; exactLabel: string; sameLabel: string;
+  /** cars shown before "See all"; every one by default */ first?: number; /** false when the page's head already says the line about a car we do not have */ lead?: boolean }) {
+  const cut = first ?? inv.exact.length;
   return (
     <section className="section on-grey vp-inv" id="inventory" aria-labelledby="h-inv" data-testid="vp-inventory">
       <div className="wrap">
         <h2 className="d2" id="h-inv">{inv.exact.length ? exactLabel : INVENTORY.none(name)}</h2>
-        {inv.exact.length > 0 ? <Cards cars={inv.exact} labels={labels} />
-          : <p className="lead muted" data-testid="vp-none">{INVENTORY.noneP(name)}</p>}
+        {inv.exact.length > 0 && <Cards cars={inv.exact.slice(0, cut)} labels={labels} />}
+        {inv.exact.length > cut && <details className="vp-inv__all" data-testid="vp-all"><summary className="link">{INVENTORY.all(inv.exact.length, name)}</summary><Cards cars={inv.exact.slice(cut)} labels={labels} /></details>}
+        {inv.exact.length === 0 && lead && <p className="lead muted" data-testid="vp-none">{INVENTORY.noneP(name)}</p>}
         {inv.same_model.length > 0 && <><h3 className="d3 vp-inv__h">{sameLabel}</h3><Cards cars={inv.same_model} labels={labels} /></>}
         {inv.similar.length > 0 && <><h3 className="d3 vp-inv__h">{INVENTORY.similar}</h3><Cards cars={inv.similar} labels={labels} /></>}
         <div className="vp-request" data-testid="vp-request">

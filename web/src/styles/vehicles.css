@@ -41,3 +41,5 @@
 .vp-photo__credit .link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .on-dark .vp-photo__credit { color: rgba(255, 255, 255, 0.78); }
 .landing__photo { margin-top: var(--s-5); max-width: 40rem; }
+.vp-inv__all { margin-top: var(--s-5); }
+.vp-inv__all > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; }
