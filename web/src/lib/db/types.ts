@@ -44696,6 +44696,7 @@ export type Database = {
       server_deposit_hold_expiry: { Args: { p_intent: string; p_capture_before: number; p_extended?: boolean }; Returns: Json };
       server_deposit_hold_lapsed: { Args: { p_intent: string }; Returns: Json };
       server_deposit_hold_released: { Args: { p_try: string; p_status?: string }; Returns: undefined };
+      server_deposit_amount: { Args: { p_booking: string }; Returns: number };
       server_deposit_line: { Args: { p_booking: string }; Returns: string };
       server_deposit_link_payreq: { Args: { p_booking: string; p_token_sha256: string }; Returns: Json };
       server_deposit_link_send: { Args: { p_id: string; p_link: string }; Returns: Json };

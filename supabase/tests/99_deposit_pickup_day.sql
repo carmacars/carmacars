@@ -201,6 +201,7 @@ create function test.dpd_mail(p_code text, p_number text) returns jsonb language
     'payload', jsonb_build_object('booking_id', (test.dpd_b(p_number)).id))), '{}'::jsonb) $$;
 select test.ok('the confirmation, the reminder and the pickup details say the debit amount', test.dpd_mail('renter_booking_confirmed', 'CC-DPD2') ->> 'deposit_line' like '$1,000.00, a hold%'
   and test.dpd_mail('renter_booking_reminder', 'CC-DPD2') ->> 'deposit_amount' = '$1,000.00' and test.dpd_mail('renter_pickup_details', 'CC-DPD2') ->> 'deposit_amount' = '$1,000.00');
+select test.eq('the renter''s walkthrough reads the same amount', public.server_deposit_amount((test.dpd_b('CC-DPD2')).id), 100000::bigint);
 select test.ok('the staff list at the handover too', array_to_string(app.pickup_outstanding((test.dpd_b('CC-DPD2')).id), ' ') like '%($1,000.00)%' );
 select public.server_payreq_hold_reset((select (v ->> 'id')::uuid from pd where k = 'debit'), 'pi_dpd_other', 50000);
 select test.ok('the renter typed a credit card on it: the same link goes on, not replaced', app.deposit_link_live(test.dpd_b('CC-DPD2')));

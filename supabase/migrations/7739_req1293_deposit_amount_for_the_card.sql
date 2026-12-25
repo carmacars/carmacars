@@ -42,6 +42,15 @@ select pg_temp.patch_fn('public.server_deposit_link_payreq(uuid, text)'::regproc
 select pg_temp.patch_fn('app.payreq_create_pre0202(uuid, jsonb)'::regprocedure, 'v_amount := b.deposit_cents;', 'v_amount := app.deposit_card_amount(b);');
 -- the daily link while the car is out with the deposit owed
 select pg_temp.patch_fn('public.server_deposit_pending_link(uuid, text)'::regprocedure, 'x.amount_cents', 'app.deposit_card_amount(b)', 2);
+-- the renter's pages: the walkthrough's deposit line, and "Deposit still owed" while the car is out
+select pg_temp.patch_fn('app.deposit_pending_state(uuid)'::regprocedure, $o$'amount_cents', x.amount_cents$o$,
+  $n$'amount_cents', (select app.deposit_card_amount(k) from bookings k where k.id = x.booking_id)$n$);
+create function public.server_deposit_amount(p_booking uuid) returns bigint
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select app.deposit_amount_said(b) from bookings b where b.id = p_booking
+$$;
+revoke all on function public.server_deposit_amount(uuid) from public, anon, authenticated;
+grant execute on function public.server_deposit_amount(uuid) to service_role;
 
 -- the emails and texts
 select pg_temp.patch_fn('app.ntf_booking_pre0681(uuid)'::regprocedure, $o$'deposit_amount', app.fmt_money(b.deposit_cents)$o$, $n$'deposit_amount', app.fmt_money(app.deposit_amount_said(b))$n$);
