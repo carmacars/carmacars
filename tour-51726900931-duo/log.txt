@@ -28,3 +28,7 @@ cs: signed in
 06:10:39 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
 owner: signed in
 06:12:22 owner 1/12 /more
+06:13:44 owner 2/12 /owner
+06:14:37 owner 3/12 /owner/bookings
+06:15:24 owner 4/12 /owner/money
+06:16:11 owner 5/12 /chat
