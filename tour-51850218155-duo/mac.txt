@@ -1,0 +1,52 @@
+Fri Dec 25 22:05:04 UTC 2026
+22:05  up 17 mins, 1 user, load averages: 239.41 350.03 263.85
+Load Avg: 239.41, 350.03, 263.85 
+CPU usage: 39.48% user, 60.51% sys, 0.0% idle 
+SharedLibs: 306M resident, 73M data, 243M linkedit.
+MemRegions: 83983 total, 1067M resident, 284M private, 706M shared.
+PhysMem: 7047M used (2049M wired, 1044M compressor), 110M unused.
+VM: 382T vsize, 57G framework vsize, 63221(0) swapins, 95772(0) swapouts.
+Networks: packets: 710907/952M in, 79609/15M out.
+Disks: 854435/72G read, 298425/9669M written.
+
+PID    COMMAND         %CPU MEM 
+1691   SimRenderServer 0.0  305M
+1697   SimMetalHost    0.0  128M
+1711   SpringBoard     0.0  97M 
+1069   Runner.Worker   0.0  96M 
+1061   Runner.Listener 0.0  77M 
+165    WindowServer    0.0  58M 
+1698   SimMetalHost    0.0  56M 
+411    Siri AI         0.0  52M 
+18372  Preferences     0.0  44M 
+1732   backboardd      0.0  41M 
+15221  MobileCal       0.0  36M 
+222    syspolicyd      0.0  31M 
+1928   amsengagementd  0.0  30M 
+1700   launchd_sim     0.0  28M 
+Fri Dec 25 22:06:26 UTC 2026
+22:06  up 18 mins, 1 user, load averages: 130.83 293.02 250.04
+Load Avg: 130.83, 293.02, 250.04 
+CPU usage: 31.28% user, 68.71% sys, 0.0% idle 
+SharedLibs: 192M resident, 34M data, 30M linkedit.
+MemRegions: 85966 total, 608M resident, 133M private, 795M shared.
+PhysMem: 7070M used (2081M wired, 1431M compressor), 87M unused.
+VM: 392T vsize, 57G framework vsize, 65472(0) swapins, 95772(0) swapouts.
+Networks: packets: 1743620/2338M in, 95372/17M out.
+Disks: 941506/78G read, 315541/13G written.
+
+PID    COMMAND         %CPU MEM 
+1691   SimRenderServer 0.0  304M
+19563  git             0.0  131M
+1697   SimMetalHost    0.0  128M
+1711   SpringBoard     0.0  97M 
+1069   Runner.Worker   0.0  96M 
+1061   Runner.Listener 0.0  82M 
+165    WindowServer    0.0  58M 
+1698   SimMetalHost    0.0  56M 
+411    Siri AI         0.0  52M 
+18372  Preferences     0.0  44M 
+1732   backboardd      0.0  41M 
+15221  MobileCal       0.0  36M 
+222    syspolicyd      0.0  31M 
+123    mds             0.0  31M 
