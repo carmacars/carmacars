@@ -9,3 +9,6 @@ export function stampsOf(trips: number, per = STAMPS_PER_CARD): Stamps {
   const line = t === 0 ? `Your first trip earns your first stamp (0 of ${per})` : onCard === per ? `Card complete: ${per} of ${per}` : `${onCard} of ${per} stamps, ${left} to go`;
   return { trips: t, onCard, cards, of: per, line, row: '●'.repeat(onCard) + '○'.repeat(per - onCard) };
 }
+
+/** The tier as the loyalty card names it: "Gold member", and "Member" for the first tier (never "Member member"). */
+export const tierMember = (name: string): string => (/member$/i.test(name) ? name : `${name} member`);

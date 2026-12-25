@@ -32,7 +32,7 @@ import type { AddonBox, BookingView, DetailsView, Hero, HomeView, LoyaltyView, N
 import { TITLE, changeText, label, planText, whatHappens, type ProtectionOptions } from '@/features/protection/model';
 import { addonNotes, addonPrice, selectable } from '@/features/addons/model';
 import { ladderView, type RewardsState } from '@/features/rewards/types';
-import { stampsOf } from '@/features/loyalty/stamps';
+import { stampsOf, tierMember } from '@/features/loyalty/stamps';
 import type { SavedDiscount } from '@/features/rewards/discounts';
 import { cardName, type CardList } from '@/features/coverage/cards';
 import { bookingDriverLinks } from '@/server/portal/driver-links';
@@ -336,7 +336,7 @@ export async function loyaltyOf(userId: string, trips: number): Promise<LoyaltyV
   const next = r.occasions?.holidays?.[0] ?? null;
   const pct = r.occasions?.holiday_pct ?? null;
   const st = stampsOf(trips);
-  return { tier: `${r.tier.name} member`, points: r.balance.toLocaleString('en-CA'), ladder: lv ? { progress: lv.progress, line: lv.line } : null, stamps: { on: st.onCard, of: st.of, line: st.line },
+  return { tier: tierMember(r.tier.name), points: r.balance.toLocaleString('en-CA'), ladder: lv ? { progress: lv.progress, line: lv.line } : null, stamps: { on: st.onCard, of: st.of, line: st.line },
     wallet: { apple: walletReady(), google: googleWalletReady() },
     season: next ? `${next.name} weekend, ${day(next.from)} to ${day(next.to)}: ${pct ? `${pct} off when you book direct.` : 'book direct and earn points.'}` : null, referral_url: r.referral_url };
 }
