@@ -532,11 +532,28 @@ select test.eq('REQ-1377: a licence refused by a person loses the website''s app
 -- a driver of 19 on a car that no longer takes them: the dates can still change, and the approval is taken back
 select test.lic_id('LD9');
 set session_replication_role = replica;
+update vehicles set allows_18_to_20 = false where id = test.id('vehicle:CARLD9');
 update booking_drivers set age_band = '18_to_20', age_at_pickup = 19, identity_verified_on = app.today() where booking_id = test.id('booking:LD9');
 set session_replication_role = default;
 update licence_reads set last_name = 'Other' where booking_id = test.id('booking:LD9') and side = 'licence_front';
 select app.licence_auto_recheck(now(), test.id('booking:LD9'));
 select test.eq('REQ-1377: a rule about the car does not stop the take-back', (select (identity_verified_on is not null)::text from booking_drivers where booking_id = test.id('booking:LD9')), 'false');
+-- a returning renter: photos reused from a verified booking verify the next one; refused on the first, both lose it
+select test.lic_id('LE3');
+select app.review_verification_upload(test.id('up:LE3s'), test.id('lic_admin'), true, null);
+update identity_verifications set id_front_document_id = test.id('doc:LE3f'), id_back_document_id = test.id('doc:LE3b'), face_document_id = test.id('doc:LE3s') where id = test.id('iv:LE3');
+select test.mk_vehicle('CARLE4', 'lic_olga');
+select test.mk_booking('LE4', 'CARLE4', 'LE3', '2031-09-02 10:00', '2031-09-05 10:00', 'confirmed');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band, licence_expiry)
+values (test.id('booking:LE4'), test.id('driver:LE3'), 'renter', 'Lic Test Idee', date '1990-05-05', 41, '26_plus', date '2033-05-05');
+select app.licence_reuse(test.id('booking:LE4'), test.id('driver:LE3'));
+create or replace function test.lic_both(p_n text) returns text language sql volatile as $$
+  select string_agg((d.identity_verified_on is not null)::text || '/' || (select count(*) from verification_uploads u where u.booking_id = b.id and u.status = 'approved' and u.kind = 'licence_front'), ' ' order by b.booking_number)
+    from booking_drivers d join bookings b on b.id = d.booking_id where d.driver_id = test.id('driver:' || p_n) $$;
+select test.eq('REQ-1377: a returning renter is not checked again', test.lic_both('LE3'), 'true/1 true/1');
+select app.review_verification_upload(test.id('up:LE3f'), test.id('lic_admin'), false, 'Card altered');
+select test.eq('REQ-1377: refused later: the booking that reused the photo loses it too', split_part(test.lic_both('LE3'), ' ', 2), 'false/0');
+select test.throws('REQ-1377: a driver of 19 is still not verified on a car that does not take them', format($$update booking_drivers set identity_verified_on = app.today() where booking_id = %L$$, test.id('booking:LD9')), '18 to 20');
 select test.throws('REQ-1377: nobody can mark a selfie as approved by the website', $$update verification_uploads set status = 'approved', auto_approved_at = now() where id = test.id('up:LB1s')$$, 'verification_uploads_auto');
 select test.lic_job('LA1');
 select test.eq('REQ-1377: the handover asks only for the face', test.lic_door('licence_review', 'LA1') ->> 'face_only', 'true');

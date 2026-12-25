@@ -134,25 +134,37 @@ create trigger z_licence_auto_recheck after update of pickup_at, return_at on bo
 create trigger z_licence_auto_recheck after update of full_name, date_of_birth on booking_drivers
   for each row when (old.full_name is distinct from new.full_name or old.date_of_birth is distinct from new.date_of_birth) execute function app.licence_auto_recheck_now('booking_id');
 
--- and when a person refuses a licence photo: the driver's website approvals on every other booking go too
+-- and when a person refuses a licence photo: the driver's website approvals on every other booking go too, and so does an approval of the
+-- same file on a booking that reused it (licence_reuse), with the verification that stood on it
 create function app.licence_refused_now() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare r record;
 begin
   perform app.licence_auto_recheck(now(), null, new.driver_id);
+  for r in update verification_uploads u set status = 'submitted', auto_approved_at = null, reviewed_by = null, reviewed_at = null
+             from bookings b
+            where b.id = u.booking_id and u.id <> new.id and u.driver_id = new.driver_id and u.document_id = new.document_id and u.status = 'approved'
+              and b.handed_over_at is null and b.status::text in ('requested', 'offered', 'tentative', 'pending_payment', 'confirmed')
+        returning u.booking_id, b.status::text as status loop
+    update booking_drivers set identity_verified_on = null where booking_id = r.booking_id and driver_id = new.driver_id and identity_verified_on is not null;
+    perform app.log_booking_event(r.booking_id, 'verification', r.status, r.status, null, 'Licence approval taken back: the same photo was refused on another booking', null, 'system',
+      jsonb_build_object('driver_id', new.driver_id, 'code', 'refused'));
+  end loop;
   return null;
 end $$;
 create trigger verification_uploads_z_refused after update of status on verification_uploads
   for each row when (new.status = 'rejected' and old.status <> 'rejected' and new.driver_id is not null and new.kind in ('licence_front', 'licence_back'))
   execute function app.licence_refused_now();
 
--- taking a verification back is no change of driver: the rule about drivers of 18 to 20 is for a driver who is added or changed
+-- taking a verification back is no change of driver: the rule about drivers of 18 to 20 must not stop it
 select pg_temp.patch_fn('app.guard_booking_driver()'::regprocedure, $o$begin
   select v.allows_18_to_20$o$, $n$begin
-  if tg_op = 'UPDATE' and new.age_band is not distinct from old.age_band and new.booking_id = old.booking_id and new.driver_id is not distinct from old.driver_id then return new; end if;   -- 7669
+  if tg_op = 'UPDATE' and old.identity_verified_on is not null and new.identity_verified_on is null
+     and new.age_band is not distinct from old.age_band and new.booking_id = old.booking_id and new.driver_id is not distinct from old.driver_id then return new; end if;   -- 7669
   select v.allows_18_to_20$n$);
 
 -- a photo waiting on this booking is waiting: an approval on another booking stands in only for a photo that was never sent here (the
--- same file approved elsewhere is approved here too, verification_upload_follow)
+-- same file approved by a person elsewhere is approved here too, verification_upload_follow)
 select pg_temp.patch_fn('app.booking_driver_verify_sync(uuid)'::regprocedure,
   $o$when u.status = 'rejected' then false else null end$o$, $n$else false end$n$);
 
