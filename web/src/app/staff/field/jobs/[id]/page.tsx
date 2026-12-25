@@ -9,8 +9,8 @@ import { JobChecklist } from '@/features/field/JobChecklist';
 import { ListingCapture, type Capture } from '@/features/listing/ListingCapture';
 import { ListingSteps, type Steps } from '@/features/listing/ListingProgress';
 import { StartListing } from '@/features/listing/StartListing';
-import { LicenceReview } from '@/features/field/LicenceReview';
-import type { FieldJob, LicenceCard } from '@/features/field/types';
+import { ReadyCard } from '@/features/field/ReadyCard';
+import type { FieldJob } from '@/features/field/types';
 import { when } from '@/features/agreement/model';
 import { Plate } from '@/features/field/Plate';
 import { FdIcon } from '@/features/field/icons';
@@ -36,9 +36,6 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   // a job that is no longer theirs (passed to someone else, or removed) opens My jobs: a phone alert can still link to it
   if (!j) redirect('/staff/field');
   const b = j.booking;
-  // 0162: the renter's licence waits for a decision on this job's booking: field staff review it here too
-  const lic = b && j.job.status !== 'done'
-    ? (await door<LicenceCard[]>(user.id, 'field_read', 'licences').catch(() => [] as LicenceCard[])).find((l) => l.booking_id === b.id) ?? null : null;
   const checklist = !j.checklist && (j.report_kind === 'pickup' || j.report_kind === 'return');
   const done = j.job.status === 'done';
   // a photo shoot (procedure 17): the listing capture of the car, as owners and Fleet use it (migration 0032)
@@ -59,15 +56,6 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   const card = (j.report_kind === 'pickup' || j.report_kind === 'return') ? await door<Card | null>(user.id, 'field_read', 'job_card', { id }).catch(() => null) : null;
   // REQ-1300: with the checklist running, it is the page: helping the renter, the override and signing come after it
   const running = j.job.status === 'in_progress' && checklist;
-  // a licence still to decide stands before the checklist only while the ID check waits for it
-  const licLater = running && j.ready?.identity === true;
-  const licence = lic && (
-        <section className="fd-card" aria-labelledby="lic-t" data-testid="job-licence">
-          <h2 className="fd-section-h" id="lic-t">Check the licence</h2>
-          <p className="small">{lic.waiting} image{lic.waiting === 1 ? '' : 's'} of the renter&apos;s licence wait for a decision.</p>
-          <LicenceReview job={id} waiting={lic.waiting} />
-        </section>
-  );
   // the booking's facts: open before the job starts, folded away once the checklist runs
   const facts = (<>
         {b && <details className="fd-more" open={!running || undefined}><summary>Booking {b.booking_number}</summary><dl className="fd-facts">
@@ -85,7 +73,7 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
       {/* 0770: a check stops the pickup or the return and the trip must go ahead: ask an Admin from here (one tap for them) */}
       {b && !done && (j.report_kind === 'pickup' || j.report_kind === 'return') && <HandoverOverride booking={b.id} userId={user.id} refresh={[`/staff/field/jobs/${id}`]} />}
       {/* the rental agreement still waits for a signature: the renter (or a driver) signs on this phone (0130) */}
-      {b && !done && (j.ready?.signed === false || b.drivers.some((d) => d.role !== 'renter' && !d.accepted)) && (
+      {b && !done && j.report_kind !== 'pickup' && (j.ready?.signed === false || b.drivers.some((d) => d.role !== 'renter' && !d.accepted)) && (
         <p><Link prefetch={false} className="btn btn--ghost fd-wide" href={`/staff/field/jobs/${id}/sign-now`} data-testid="field-sign-now">Sign now on this device</Link></p>)}
   </>);
   return (
@@ -118,6 +106,8 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
         {j.job.place && ['delivery', 'pickup_from_renter'].includes(j.job.kind) && <p className="small"><a className="link" href={maps(j.job.place)} target="_blank" rel="noreferrer">{j.job.place}</a></p>}
         {facts}
       </header>}
+      {/* REQ-1367: at the door the first thing is the answer: good to go, or what is missing */}
+      {b && !done && j.report_kind === 'pickup' && !j.details_later && j.ready && <ReadyCard j={j} id={id} />}
       {b?.addons && b.addons.length > 0 && !(card?.leg === 'pickup' && (card.addons?.length ?? 0) > 0 && !b.prepaid_fuel) && (
         <section className="fd-card fd-bring" aria-labelledby="addons-t" data-testid="job-addons">
           <h2 className="fd-bring__h" id="addons-t"><FdIcon name="bag" />{j.report_kind === 'return' ? 'Add-ons on this rental: check each came back' : 'Prepare: put in the car'}</h2>
@@ -130,7 +120,6 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
         ? <details className="fd-more" data-testid="job-before" open={(card.addons_open ?? 0) > 0 || undefined}><summary>Before the keys: {[card.clean && !card.clean.done ? 'clean check' : '', (card.addons_open ?? 0) > 0 ? 'add-ons' : ''].filter(Boolean).join(' and ')}</summary><JobCardSteps c={card} /></details>
         : null : <JobCardSteps c={card} />)}
       {!running && help}
-      {!licLater && licence}
       {/* release 42: with the car already? One tap acknowledges, starts and opens the one-screen checklist */}
       {j.job.status === 'scheduled' && <div className="fd-nextstep"><p className="small">{checklist ? 'With the car now? Start it in one tap. Not there yet? Press Acknowledge so the office knows you have this job.' : 'Press Acknowledge so the office knows you have this job. Start comes next, when you are with the car.'}</p>
         {checklist && <StartChecklist job={id} status={j.job.status} label={j.report_kind === 'pickup' ? 'Start the check-in now' : 'Start the check-out now'} testId="start-now" />}
@@ -138,7 +127,6 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
       {j.job.status === 'acknowledged' && <div className="fd-nextstep"><p className="small">With the car? Start opens the checklist.</p><FieldButton action="start" payload={{ job: id }} label="Start" primary testId="start" /></div>}
       {/* the deposit at pickup (0129) is taken from the ready check now, with e-Transfer and cash when allowed (0151) */}
       {running && <Checklist j={j} />}
-      {licLater && licence}
       {running && help}
       {j.job.status === 'in_progress' && j.checklist && <JobChecklist j={j} listing={listing} />}
       {/* REQ-188: a job with no booking (a registry run, a tracker install) is where a car is picked up from its owner: the photos go on the car */}

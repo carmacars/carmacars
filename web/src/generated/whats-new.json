@@ -1657,6 +1657,9 @@
      "Bookings > Overdue payments (Finance, customer service): every payment past its date, the oldest first",
      "Cars now > Going out today: every car leaving today, who has it and what is left",
      "Owner leads can now come from a partner site. The lead's message names the site and the car.",
+     "Open a check-in: it says Good to go or Not yet, with what is left.",
+     "Unpaid rental or deposit shows with its amount and a button to take it.",
+     "Compare the person with the licence and their photo, then press It's a match or Not a match.",
      "The site reminds owners and answers their common questions. You get a To do only after the last reminder, with what is already done.",
      "A pickup or return missing its photos or readings: you get one reminder a day until it is done. Open it and add them.",
      "Fleet: after two days, what is left comes to you in one alert a day.",
@@ -1664,6 +1667,7 @@
      "A text or call that mentions damage now holds the deposit until Fleet checks it: open Deposit reviews.",
      "Returned cars whose deposit is due back show the day on the To do.",
      "Overdue payments: unpaid rent stays on the list when the renter only paid a charge added after the return.",
+     "Field work: press Check-in at the top to see every check-in and check-out you still have to do.",
      "An alert you snoozed for a few days now comes back when you asked for it.",
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
     ],

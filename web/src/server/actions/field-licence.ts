@@ -21,7 +21,7 @@ export async function fieldLicenceLoad(job: string): Promise<ActionResult<Licenc
     const s = await storage();
     const uploads = await Promise.all(d.uploads.map(async (u) => ({
       ...u, bucket: undefined, path: undefined,
-      url: u.status === 'submitted' && u.bucket && u.path ? await s.signedDownloadUrl(u.bucket as Bucket, u.path, 60).catch(() => null) : null
+      url: u.status !== 'rejected' && u.bucket && u.path ? await s.signedDownloadUrl(u.bucket as Bucket, u.path, 60).catch(() => null) : null
     })));
     return { ok: true, data: { ...d, uploads } };
   } catch (e) {

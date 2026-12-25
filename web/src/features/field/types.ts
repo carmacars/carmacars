@@ -27,6 +27,10 @@ export interface FieldJob {
     deposit_link?: { status: string; texted_at: string | null; emailed_at?: string | null; opened_at: string | null; error: string | null } | null;
     /** 0261: the deposit hold placed automatically on the pickup day */
     deposit_auto?: import('@/features/money/deposit-auto-text').DepositAuto | null };
+  /** REQ-1367: the last answer at the door, and whether "not a match" stops the handover */
+  money?: import('./ready').Money | null;
+  id_check?: { match: boolean; at: string; by: string } | null;
+  id_stopped?: boolean;
   tracker: { installed: boolean; reported_at: string | null; reporting: boolean; override?: TrackerOverride | null };
   /** What the check-out screens need to resolve the ready check on the spot (0151). */
   resolve?: Resolve;

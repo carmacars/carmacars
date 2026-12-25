@@ -12690,6 +12690,16 @@
   "test": "web/tests/lint/component-rules.mjs"
  },
  {
+  "id": "REQ-1367",
+  "title": "Field staff clear the renter at the door: \"Good to go\" or \"Not yet\", and one ID match step",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 23:55 UTC (Abbas)",
+  "done_when": "on a phone, website and app, the assigned field person sees \"Good to go\" or \"Not yet\" at the top of the check-in, marks the ID as a match or not, and no routine ID To do goes to an Admin for a job with a field person.",
+  "reason": "migrations/7627_req1367_id_at_the_door.sql, web/src/features/field/ReadyCard.tsx, web/src/features/field/IdMatch.tsx, apps/carmacars-native/src/ui/clients/sfield/IdMatch.tsx",
+  "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts"
+ },
+ {
   "id": "REQ-1372",
   "title": "A number goes away once the alert or message is opened (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -12824,9 +12834,9 @@
   "title": "Alerts on a shared phone (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
-  "asked": "Dec 25 2026 (found while the iPhone features went into the other business apps, and checked here)",
-  "done_when": "the live check below passes on the live site.",
-  "reason": "migrations/7718_req1392_alerts_on_a_shared_phone.sql",
-  "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1392 block)"
+  "asked": "Dec 24 2026, Abbas: \"Do this\" (with a field staff member's message asking for \"a check-in there like on the top\" beside To do, Requests, Messages, Alerts and Menu, so they do not have to look for the booking).",
+  "done_when": "everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.",
+  "reason": "migration 7696, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts",
+  "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts, web/src/features/access/roles.test.ts, apps/carmacars-native/src/logic/staff.test.ts"
  }
 ]

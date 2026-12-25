@@ -69,7 +69,7 @@ export const PORTAL_PAGES: Record<PortalKind, string> = {
     admin/shift-claims admin/similar-cars admin/staff admin/staff/rewards admin/statements admin/tasks admin/timesheet admin/tolls admin/tolls/profiles
     admin/townhall admin/unanswered admin/vehicles/samples admin/vehicles/tracking admin/visitors staff/addons staff/agents staff/alerts staff/bug-reports
     staff/calendar staff/calendar-sync staff/cars-to-buy staff/chat staff/chauffeur staff/check-ins staff/checks staff/comms-unmatched
-    staff/company-claims staff/deposit-reviews staff/expenses staff/field-hours staff/field-spending staff/field/check-ins staff/field/help
+    staff/company-claims staff/deposit-reviews staff/expenses staff/field-hours staff/field-spending staff/field/check-ins staff/field/check-in staff/field/help
     staff/field/hours staff/field/map staff/field/now staff/field/pay staff/field/profile staff/field/referrals staff/field/rewards staff/field/sales
     staff/field/shifts staff/finance staff/fleet/calls staff/fleet/map staff/fleet/plan staff/game-leads staff/government-forms staff/growth
     staff/handovers staff/hours staff/in-person staff/insurance-replacements staff/live staff/maintenance staff/marketing staff/marketing/calendar
