@@ -11,3 +11,8 @@ public: signed out
 13:33:44 public 10/10 /info/faq
 renter: signed in
 13:34:47 renter 1/12 /more
+13:36:19 renter 2/12 /trips
+13:37:07 renter 3/12 /trip/S-00001/chat
+13:38:01 renter 4/12 /chat
+13:39:03 renter 5/12 /trip/S-00001
+13:40:29 renter 6/12 /cars
