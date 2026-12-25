@@ -208,7 +208,7 @@ create temp table ho_sv as select public.door(test.id('ho_sales'), null, 'field_
 select test.eq('check-out: a photo is saved with the place it was taken; one photo of the car is enough (REQ-1371)',
   (select jsonb_array_length(r -> 'problems') = 0 from ho_sv)
   and exists (select 1 from condition_report_photos p join condition_reports c on c.id = p.condition_report_id where c.booking_id = test.b('hoA') and p.latitude = 43.6453), true);
--- 7736: the photos sent in one go (7634) are a step of the same job, for the same person only
+-- 7737: the photos sent in one go (7634) are a step of the same job, for the same person only
 create temp table ho_add as select public.door(test.id('ho_sales'), null, 'field_do', 'add_photo', jsonb_build_object('job', (select id from ho_job),
      'photo', jsonb_build_object('shot', 'other', 'storage_path', 'bookings/ho/pickup/add-one.jpg', 'device_taken_at', now()))) r;
 select test.eq('check-out: Sales adds one more photo to their own job (REQ-1370)',
