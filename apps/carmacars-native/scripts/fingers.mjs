@@ -17,8 +17,10 @@ const start = (udid) => async ({ url, email, password }) => {
   return { alive: () => spawnSync('ps', ['-p', pid]).status === 0, stack: () => { const s = spawnSync('sample', [pid, '2', '-mayDie'], { encoding: 'utf8', timeout: 60000 }).stdout ?? ''; const i = s.indexOf('Call graph'); return s.slice(i, i + 6000); } };
 };
 
-function duo(udid) {
+async function duo(udid) {
   const ctl = (...a) => execFileSync(process.env.DUOCTL, ['-d', udid, ...a.map(String)], { encoding: 'utf8', timeout: 90000 });
+  // Apple's device service sometimes does not know a Simulator that runs for minutes already (twice on Dec 25): started again it does
+  for (let i = 1; ; i++) try { ctl('state'); break; } catch (e) { if (i > 24) throw e; if (i % 6 === 0) spawnSync('sudo', ['pkill', '-f', 'CoreDeviceService']); spawnSync('xcrun', ['devicectl', 'list', 'devices'], { timeout: 60000 }); await sleep(8000); }
   let open = false;
   return {
     start: start(udid), first: 'folded', rail: true,
@@ -55,7 +57,7 @@ async function touch(udid) {
     start: start(udid), first: 'upright', rail: false,
     poses: { upright: () => step({ do: 'rotate', to: 'portrait' }), side: () => step({ do: 'rotate', to: 'landscape' }) },
     size: () => step({ do: 'size' }), swipe: (x1, y1, x2, y2) => step({ do: 'swipe', x1, y1, x2, y2 }), tap: (x, y) => step({ do: 'tap', x, y }),
-    press: async (c) => (await step({ do: 'press', ...c })).ok, pressAt: (c) => step({ do: 'press', ...c }), place: (label) => step({ do: 'place', label }), seen: async (id) => (await step({ do: 'seen', id })).ok,
+    press: async (c) => (await step({ do: 'press', ...c })).ok, pressAt: (c) => step({ do: 'press', ...c }), place: (label, id) => step({ do: 'place', label, id }), seen: async (id) => (await step({ do: 'seen', id })).ok,
     allow: () => step({ do: 'allow' }), shot: (file) => step({ do: 'shot', file: path.resolve(file) }),
     async stop() { await Promise.race([step({ do: 'end' }), sleep(3000)]); test.kill(); server.close(); server.closeAllConnections(); }
   };

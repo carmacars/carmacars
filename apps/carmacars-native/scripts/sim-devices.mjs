@@ -118,21 +118,21 @@ async function begin(p) {
 if (kind !== 'web') { sim('launch', udid, 'com.apple.Preferences'); await sleep(8000); await hand.shot(`${out}/apple-settings.jpg`); sim('terminate', udid, 'com.apple.Preferences'); }
 // a finger in the box of a chat: the keyboard comes and the box stands on it (its code stopped on every phone, unseen, Dec 25;
 // then the keyboard lay over the box). Before the person's pages, as a lost Mac took it with the end of the walk
-const BOXES = { renter: [['/chat', 'Write a message'], ['/trip/S-00001/chat', 'Your message'], ['/account/profile', 'Country']], admin: [['/s?path=%2Fadmin%2Fmessages', 'Message']] };
+const BOXES = { renter: [['/chat', 'Write a message', 'chat-input'], ['/trip/S-00001/chat', 'Your message', 'message'], ['/account/profile', 'Country']], admin: [['/s?path=%2Fadmin%2Fmessages', 'Message', 'msg-input']] };
 async function type(p) {
   const boxes = BOXES[p.who]; if (!boxes || kind === 'web') return;
   try {
     await begin(p); await hand.poses[hand.first]();
-    for (const [n, [at, label]] of boxes.entries()) for (const pose of [hand.first, ...(kind === 'duo' ? ['open'] : [])]) {
+    for (const [n, [at, label, id]] of boxes.entries()) for (const pose of [hand.first, ...(kind === 'duo' ? ['open'] : [])]) {
       await hand.poses[pose](); if ((await tell({ path: `app:${at}` })).note !== 'shown') throw new Error('not shown');
       const { w, h } = await hand.size(); const name = `typing-${p.who}-${n + 1}-${pose}`;
       if (p.who === 'admin' && kind === 'phone') { await hand.press({ id: 'msg-row' }); await sleep(2500); }
-      let box = await hand.place?.(label);
+      let box = await hand.place?.(label, id);
       // a field of a form: brought to the lower part of the screen, where the keyboard will come
       if (n === 2) { if (!box) continue; for (let i = 0; i < 5 && box.ok && box.y > h - 120; i++) { await hand.swipe(w * 0.45, h * 0.7, w * 0.45, h * 0.5); await sleep(1200); box = await hand.place(label); } }
       await hand.tap(box?.ok ? box.x : Math.round((w - (hand.rail && w < 500 ? 84 : 0)) * 0.4), box?.ok ? box.y : h - (hand.rail ? 48 : 62));
       await sleep(2500); await hand.shot(`${out}/${name}.jpg`); await sleep(5000); await hand.shot(`${out}/${name}-later.jpg`);
-      const up = await hand.place?.(label); say(`${name}: the box was at ${JSON.stringify(box)}, is at ${JSON.stringify(up)} of ${h}`);
+      const up = await hand.place?.(label, id); say(`${name}: the box was at ${JSON.stringify(box)}, is at ${JSON.stringify(up)} of ${h}`);
       if (up && kind === 'phone') check(up.ok && up.y < h * 0.66, `${name}: the box stands above the keyboard`);
       await tell({ where: true }); say(`  the app heard: ${heard.splice(0).join('; ')}`);
       const was = [...new Set(wrong.splice(0))]; check(!was.length, `${name}: nothing went wrong in the app (${was.join(' | ')})`);
