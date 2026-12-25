@@ -39,7 +39,7 @@ import { crossSiteRefusal, crossSiteWriteRefused, unusedFrameworkPath } from '..
 import { refreshSession } from '../src/lib/auth/edge-refresh.ts';
 import { emailLinkCookie } from '../src/lib/track/shared.ts';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '../src/lib/schema-marker.ts';
-import { EDGE_HEADER, FIXED_PAGES, FRONT_PAGES, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, hasSession, isProbe, keptCopyFresh, keptSitemap, readyRefreshMs, readyTtl, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
+import { EDGE_HEADER, FIXED_PAGES, FRONT_PAGES, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, hasSession, isCarPage, isProbe, keptCopyFresh, keptSitemap, readyRefreshMs, readyTtl, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
 import { checkPage, deletedPlace, fromEngine, listedPlaceNames, liveTermKeys, longTail, marketOf, marketStored, movedTo, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, removedPageTarget, scraperGuard, unlistedSitemap, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
 import { RATE_LIMITED_BOT, keptToScope, shield, shieldResponse } from '../src/lib/edge/bot-shield.ts';
 import { hostAction } from '../src/lib/edge/canonical-host.ts';
@@ -209,8 +209,13 @@ setInterval(() => {
   for (const k of rewarm.take(3)) askSelf(k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/')));
   askFront();
   if (copies && appUrl) for (let i = 0; i < 2; i++) askSelf(appUrl.host, FIXED_PAGES[fixedNext++ % FIXED_PAGES.length]);
+  const cars = [...carPages.values()];
+  if (copies) for (let i = 0; i < Math.min(8, cars.length); i++) { const c = cars[carNext++ % cars.length]; askSelf(c.host, c.path); }
 }, 30_000).unref();
 let fixedNext = 0; // the fixed pages in turn: each again every 3.5 minutes
+// the car pages people opened since the start, in turn: 300 of them again within 20 minutes, so a copy is ready for the next visitor
+const carPages = new Map();
+let carNext = 0;
 // a page rendered again by the website itself: WARM (new at each start, never sent out) skips the kept copy
 const WARM = randomUUID();
 function askFront() { if (copies && appUrl) for (const p of FRONT_PAGES) askSelf(appUrl.host, p); }
@@ -512,13 +517,17 @@ async function handle(req, res) {
   }
   // a front or fixed page's copy is dated when it was asked for: one the app was still making when something changed is not taken for new
   const askedAt = Date.now();
-  const keep = (raw) => readyTtl(pathname) ? copies.put(sKey, raw, askedAt, readyRefreshMs(pathname, askedAt - publicChangedAt)) : copies.put(sKey, raw);
+  const keep = (raw) => {
+    if (isCarPage(pathname) && carPages.size < 300) carPages.set(sKey, { host, path: pathname });
+    return readyTtl(pathname) ? copies.put(sKey, raw, askedAt, readyRefreshMs(pathname, askedAt - publicChangedAt)) : copies.put(sKey, raw);
+  };
   const slow = sKey ? setTimeout(() => { serveCopy('slow').catch(() => undefined); }, ORIGIN_WAIT_MS) : null;
   askApp({ port: INNER, method, path: req.url, headers, body: req, log: (why) => log(`app link: ${why} ${method} ${safePath(pathname).slice(0, 120)}`) }, (r) => {
     if (slow) clearTimeout(slow);
     const status = r.statusCode || 502;
     const html = String(r.headers['content-type'] || '').includes('text/html');
-    const worthy = () => sKey && html && staleWorthy(status, { get: (n) => { const v = r.headers[n]; return v === undefined ? null : Array.isArray(v) ? v.join(', ') : String(v); } });
+    // an answer Next.js itself calls STALE (it draws the page again behind it) is not a ready copy: the next one is
+    const worthy = () => sKey && html && !(readyTtl(pathname) && r.headers['x-nextjs-cache'] === 'STALE') && staleWorthy(status, { get: (n) => { const v = r.headers[n]; return v === undefined ? null : Array.isArray(v) ? v.join(', ') : String(v); } });
     const collect = (done) => { const chunks = []; r.on('data', (c) => chunks.push(c)); r.on('error', () => done(null)); r.on('end', () => done(Buffer.concat(chunks))); };
     // the copy was already sent (the app was slow): its answer, when good, is the copy from now on
     if (answered) { collect((raw) => { if (raw && worthy()) keep(raw); }); return; }

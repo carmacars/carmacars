@@ -109,17 +109,23 @@ export const FRONT_TTL_S = 60;
 export const FRONT_REFRESH_MS = 15_000;
 /** REQ-318 (Dec 25): the fixed pages (revalidate 3600, no session, no query) were rendered at every visit too, for the same reason:
  *  live /about took 0.2 to 1.6 s on the server. The website asks itself for two of them every 30 s, in turn, so each has a copy
- *  under FIXED_TTL_S old. A change saved in Admin retires them as it does the front pages. Not here: sign-in, a car page
- *  (Next.js keeps it) and pages that read the time or the request. */
+ *  under FIXED_TTL_S old. A change saved in Admin retires them as it does the front pages. Not here: sign-in and pages that
+ *  read the time or the request. */
 export const FIXED_PAGES: readonly string[] = ['/about', '/how-it-works', '/faq', '/contact', '/requirements', '/delivery', '/chauffeur', '/car-rental',
   '/list-your-car', '/guides', '/services', '/cancellation-policy', '/privacy', '/terms'];
 export const FIXED_TTL_S = 600;
 const FIXED_REFRESH_MS = 60_000;
-/** How long a page of the two lists answers from its copy (seconds); 0 for any other page. */
-export const readyTtl = (pathname: string): number => FRONT_PAGES.includes(pathname) ? FRONT_TTL_S : FIXED_PAGES.includes(pathname) ? FIXED_TTL_S : 0;
+/** REQ-318 (Dec 25): a car's page (/cars/<slug>, revalidate 3600). Next.js keeps it, but its answer waits behind whatever the app is
+ *  drawing: live, a kept car page took 0.6 to 2.3 s while /cars, answered here, took 0.2 s. A change retires the copies as above. */
+const CAR_PAGE = /^\/cars\/[a-z0-9-]+$/;
+export const CAR_TTL_S = 1800;
+export const isCarPage = (pathname: string): boolean => CAR_PAGE.test(pathname);
+/** How long a front, fixed or car page answers from its copy (seconds); 0 for any other page. */
+export const readyTtl = (pathname: string): number =>
+  FRONT_PAGES.includes(pathname) ? FRONT_TTL_S : FIXED_PAGES.includes(pathname) ? FIXED_TTL_S : isCarPage(pathname) ? CAR_TTL_S : 0;
 /** A copy this young is not written again, except in the time after a change, when a copy from before it may be on disk. */
 export const readyRefreshMs = (pathname: string, sinceChangeMs: number): number =>
-  sinceChangeMs < readyTtl(pathname) * 1000 ? 0 : FIXED_PAGES.includes(pathname) ? FIXED_REFRESH_MS : FRONT_REFRESH_MS;
+  sinceChangeMs < readyTtl(pathname) * 1000 ? 0 : FRONT_PAGES.includes(pathname) ? FRONT_REFRESH_MS : FIXED_REFRESH_MS;
 
 /** r50 hotfix 2 (dbbusy): on the company's server (scripts/vps-server.mjs) the kept copy of a long-tail page (a place
  *  page or a programmatic page: rendered on demand, the same for everyone) answers as the Worker's edge copy did, for
