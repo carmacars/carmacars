@@ -26837,6 +26837,7 @@ export type Database = {
           pdf_sign_daily_emails: number;
           pdf_sign_daily_recipients: number;
           api_payout_daily_cap_cents: number;
+          api_payout_window: string;
         };
         Insert: {
           id?: string;
@@ -27922,6 +27923,7 @@ export type Database = {
           pdf_sign_daily_emails?: number;
           pdf_sign_daily_recipients?: number;
           api_payout_daily_cap_cents?: number;
+          api_payout_window?: string;
         };
         Update: {
           id?: string;
@@ -29007,6 +29009,7 @@ export type Database = {
           pdf_sign_daily_emails?: number;
           pdf_sign_daily_recipients?: number;
           api_payout_daily_cap_cents?: number;
+          api_payout_window?: string;
         };
         Relationships: [];
       };

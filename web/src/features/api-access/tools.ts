@@ -865,10 +865,10 @@ export const PAYOUT_RELEASE_TOOLS: Tool[] = [
 ];
 TOOLS.push(...PAYOUT_RELEASE_TOOLS);
 
-// REQ-1363 (7581): one payout approved through a key an Admin allows to send payouts. It is the site's own Approve (Sunday call
-// rule included); the payouts job sends it. The database refuses every other key, an agent's always.
+// REQ-1363 (7581): one payout approved through a key an Admin allows to send payouts. It is the site's own Approve (the Sunday call
+// rule too, unless program_settings.api_payout_window is any_day); the payouts job sends it. The database refuses every other key, an agent's always.
 export const PAYOUT_ISSUE_TOOLS: Tool[] = [
-  write('issue_payout', 'Issue one payout', 'Approve one payout waiting on Owner money > Payouts, as its Approve button does; the site then sends it to the payee\'s verified bank account by itself. Only with a key an Admin allowed to send payouts (Settings > API access). Refused: outside the Admin call window, a statement that is not approved, a payee with no verified bank account or something still to do, an amount that is not the payout\'s, a payout already approved, sent, paid, failed or replaced by another, a run on hold, and over the key\'s daily limit. The preview names the payee, the amount and the end of the account. It cannot be called back.',
+  write('issue_payout', 'Issue one payout', 'Approve one payout waiting on Owner money > Payouts, as its Approve button does; the site then sends it to the payee\'s bank account on file by itself (an owner\'s or a partner\'s must be verified; a staff member\'s is paid as entered, and the preview says bank_verified true or false). Only with a key an Admin allowed to send payouts (Settings > API access). Refused: outside the Admin call window (unless Settings > Program allows any day), a statement that is not approved or that a brought forward line already pays, a payee with no bank account that can be paid or something still to do, a payee other than its statement names, an amount that is not the payout\'s, a payout already approved, sent, paid, failed or replaced by another, a run on hold, and over the daily limit of all the person\'s keys together. The preview names the payee, the amount and the end of the account. It cannot be called back.',
     ['payout_id', 'amount_cents', 'reason'], { payout_id: id('The payout (list_payouts)'), amount_cents: cents('The exact amount of the payout'), reason: str('Why it goes now (5 to 500 characters)') }, true)
 ];
 TOOLS.push(...PAYOUT_ISSUE_TOOLS);

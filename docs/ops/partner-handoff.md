@@ -32,7 +32,8 @@ work in hand. It is kept current by the release checklist (`docs/runbooks/releas
 - Secrets live in SOPS (`docs/runbooks/sops-secrets.md`) and GitHub secrets. A secret is never pasted into a chat, an
   email or a document.
 - Money out (refunds, deposit releases, payouts) is only prepared as an Admin To do. One exception (REQ-1363): `issue_payout`, one
-  payout at a time, with a key an Admin allowed to send payouts in Settings > API access. Every site rule still applies.
+  payout at a time, with a key an Admin allowed to send payouts in Settings > API access. Every site rule still applies; it works around the Sunday call
+  only, unless an Admin set any day in Settings > Program.
 - No one sends an email address or a phone number to a customer. Use the site's own messages.
 - Settings an Admin may change live in Program settings, never in code constants. An unknown amount is an empty setting
   that blocks the action with a clear message and is listed for the owner.

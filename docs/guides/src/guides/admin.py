@@ -1800,7 +1800,7 @@ def build():
 
     g.task('API keys and Claude connections')
     g.para(f'Under {B("Settings")} > {B("API access")}, {B("Everything")} gives a new key every scope.')
-    g.para(f'Payouts are a separate permission, off for every key. Press {B("Allow payouts")} next to one key or connection (you need two-step sign-in). It can then issue payouts one at a time, with the same rules as {B("Approve")} on the Payouts board, up to the daily limit in {B("Settings")} > {B("Program settings")} ({B("API keys: the most one key may send in payouts in a day")}). {B("Stop payouts")} or {B("Revoke")} ends it at once. A new Claude connection must be allowed again.')
+    g.para(f'Payouts are a separate permission, off for every key. Press {B("Allow payouts")} next to one key or connection (you need two-step sign-in). It can then issue payouts one at a time, with the same rules as {B("Approve")} on the Payouts board, up to the daily limit in {B("Settings")} > {B("Program settings")} ({B("API keys: the most all keys of one person may send in payouts in a day")}). {B("API keys: when a key may send payouts")} is only around the Sunday call, or any day. Both need two-step sign-in. {B("Stop payouts")} or {B("Revoke")} ends it at once. A new Claude connection must be allowed again.')
 
     # ---------------------------------------------------------------- 10
     g.chapter('Add-ons',
