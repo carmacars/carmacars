@@ -1445,7 +1445,8 @@
      "Open a check-in: it says Good to go or Not yet, with what is left.",
      "Unpaid rental or deposit shows with its amount and a button to take it.",
      "Compare the person with the licence and their photo, then press It's a match or Not a match.",
-     "Pick all the check-in or check-out photos at once; you can go on while they send.",
+     "Field check-in and check-out: one button for all the photos. Pick them at once; no more 19 boxes.",
+     "You can go on while they send, even finish the check-in: it completes when they arrive.",
      "A booking's photo report now shows check-in beside check-out for each angle. Move a photo filed wrong, or tap \"Look for new damage\".",
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
     ],
