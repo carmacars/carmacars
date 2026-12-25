@@ -4,7 +4,7 @@ import { saveAddon, uploadAddonPhoto } from '@/server/actions/addons';
 import { approveVehicleTerms, issueTrackerInvoices, issueUpfrontInvoices, recordTrackerInstalled, sendOwnerLink, setVehicleTerms } from '@/server/actions/admin';
 import { uploadLogo } from '@/server/actions/admin-portal';
 import { markAlertsRead, saveAlertPrefs, saveAlertRule, snoozeAlert } from '@/server/actions/alerts';
-import { createApiKey, revokeApiKey } from '@/server/actions/api-access';
+import { createApiKey, revokeApiKey, setKeyPayouts } from '@/server/actions/api-access';
 import { requestAccountDeletion, withdrawAccountDeletion } from '@/server/actions/account-deletion';
 import { saveMyNotifyPref, saveNotifyPrefFor, savePartnerNotifyPref } from '@/server/actions/notify-prefs';
 import { changeAccountEmail, requestPhoneCode, saveAccountEmail, saveContactPhone, setSignInMethod, verifyPhoneCode } from '@/server/actions/phone-auth';
@@ -48,6 +48,7 @@ export const FNS: Record<string, PortalFn> = {
     return createApiKey(fd);
   },
   'settings.revokeApiKey': (p) => revokeApiKey(p.id as string),
+  'settings.setKeyPayouts': (p) => setKeyPayouts(p.id as string, p.on === true),
   'settings.requestAccountDeletion': (p) => requestAccountDeletion(p.reason as string),
   'settings.withdrawAccountDeletion': () => withdrawAccountDeletion(),
   'settings.staffRead': (p) => staffRead(p.what as never, p.p as Record<string, unknown>),

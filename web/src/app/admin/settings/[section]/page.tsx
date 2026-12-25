@@ -93,6 +93,8 @@ const RETIRED_PROGRAM = /^(ai_(assistant_reserve_bps|background_bps|live_bps|rel
 const PROGRAM_GROUPS: Array<[string, (k: string) => boolean]> = [
   // hotfix 3650: the one switch for card payments (off, or the processor not taking charges: renters pay by e-Transfer)
   ['Card payments (off: renters pay by e-Transfer and upload the screenshot)', (k) => ['card_payments', 'card_provider', 'e_transfer_email'].includes(k)],
+  // REQ-1363 (7581)
+  ['API keys', (k) => k.startsWith('api_')],
   ['Company', (k) => k.startsWith('company_') || ['incident_line_phone', 'privacy_officer_name', 'privacy_officer_email', 'signing_officer_name', 'signing_officer_title', 'signing_officer_authorized_on', 'timezone', 'hst_bps'].includes(k)],
   // r48 RW (3260 to 3263): staff rewards, owner rewards, the content calendar and notification preferences
   ['Staff rewards (discounts and free rental days for in-person staff in Canada)', (k) => k.startsWith('staff_perk_')],
@@ -481,7 +483,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     const used = new Set<string>();
     const cp = await cardPayments();
     const { cur, bar } = tabsOf([['money', 'Booking and money'], ['messages', 'Messages and site'], ['fleet', 'Fleet and staff']] as const);
-    const tabOfGroup = (title: string) => (/^(Card payments|Company|Booking requests|Owner-use|Fuel|Coverage|Owner debits|Deposits|Speeding|Return charges|Delivery|Close returned|Tolls|Invoices:|Insurer invoices|Add-ons)/.test(title) ? 'money'
+    const tabOfGroup = (title: string) => (/^(Card payments|API keys|Company|Booking requests|Owner-use|Fuel|Coverage|Owner debits|Deposits|Speeding|Return charges|Delivery|Close returned|Tolls|Invoices:|Insurer invoices|Add-ons)/.test(title) ? 'money'
       : /^(Notification|Email and|AI auto|Live visitors|Review requests|Search copy|Vehicle pages|Forms left|Phone number box|Text alerts|Phone and texts|Sign-in by phone|The CarmaCars app|Advertising|Promo codes|Discount games|Facebook|Listings)/.test(title) ? 'messages' : 'fleet');
     return (<>{head}{bar}
       {/* hotfix 3650: where card payments stand: the switch below, and the processor's own answer */}

@@ -1854,6 +1854,8 @@ export type Database = {
           last_used_at: string | null;
           revoked_at: string | null;
           revoked_by: string | null;
+          payouts_allowed_at: string | null;
+          payouts_allowed_by: string | null;
         };
         Insert: {
           id?: string;
@@ -1872,6 +1874,8 @@ export type Database = {
           last_used_at?: string | null;
           revoked_at?: string | null;
           revoked_by?: string | null;
+          payouts_allowed_at?: string | null;
+          payouts_allowed_by?: string | null;
         };
         Update: {
           id?: string;
@@ -1890,6 +1894,8 @@ export type Database = {
           last_used_at?: string | null;
           revoked_at?: string | null;
           revoked_by?: string | null;
+          payouts_allowed_at?: string | null;
+          payouts_allowed_by?: string | null;
         };
         Relationships: [];
       };
@@ -26740,6 +26746,7 @@ export type Database = {
           pdf_sign_daily_limit: number;
           pdf_sign_daily_emails: number;
           pdf_sign_daily_recipients: number;
+          api_payout_daily_cap_cents: number;
         };
         Insert: {
           id?: string;
@@ -27824,6 +27831,7 @@ export type Database = {
           pdf_sign_daily_limit?: number;
           pdf_sign_daily_emails?: number;
           pdf_sign_daily_recipients?: number;
+          api_payout_daily_cap_cents?: number;
         };
         Update: {
           id?: string;
@@ -28908,6 +28916,7 @@ export type Database = {
           pdf_sign_daily_limit?: number;
           pdf_sign_daily_emails?: number;
           pdf_sign_daily_recipients?: number;
+          api_payout_daily_cap_cents?: number;
         };
         Relationships: [];
       };
@@ -43967,6 +43976,7 @@ export type Database = {
       server_api_company_document_record: { Args: { p_hash: string; p_preview: string; p_path: string; p_size: number; p_sha: string; p_client?: string }; Returns: Json };
       server_api_hire_result: { Args: { p_hash: string; p_application: string; p_ok: boolean; p_error: string; p_client?: string }; Returns: Json };
       server_api_key_create: { Args: { p_admin: string; p_user: string; p_name: string; p_scopes: string[]; p_hash: string; p_prefix: string }; Returns: Json };
+      server_api_key_payouts: { Args: { p_admin: string; p_aal: string; p_id: string; p_on: boolean }; Returns: Json };
       server_api_key_revoke: { Args: { p_admin: string; p_id: string }; Returns: Json };
       server_api_oauth_approve: { Args: { p_user: string; p_client_id: string; p_redirect: string; p_challenge: string; p_scopes: string[]; p_code_hash: string }; Returns: Json };
       server_api_oauth_client: { Args: { p_client_id: string }; Returns: Json };

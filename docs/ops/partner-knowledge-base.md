@@ -78,8 +78,8 @@ the same site.
 - **Staff pay** is worked out monthly and paid on the 10th: field hours, salaries (only with a signed staff agreement and
   clocked time), approved commissions and reimbursements. The run approves itself and Airwallex pays each Canadian bank
   account; staff who left but are still owed see only My pay.
-- **Money out** is never done by the assistant: refunds, deposit releases and payouts are prepared as an Admin To do and an
-  Admin does the click.
+- **Money out** is only prepared by the assistant (refunds, deposit releases, payouts), as an Admin To do an Admin clicks.
+  One exception: `issue_payout` with a key an Admin allowed to send payouts (Settings > API access).
 - **Tolls and tickets** are matched to the renter who had the car and billed with an admin fee by an hourly job. A ticket
   is disputed only with grounds (plate not ours, duplicate notice); 407 statements are paid as one Admin To do.
 - **Card disputes**: an Admin sends the evidence pack to Airwallex on the dispute itself with Send to Airwallex (ID images,

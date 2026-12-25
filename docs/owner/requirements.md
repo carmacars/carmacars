@@ -14413,3 +14413,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (A chauffeur client pays the invoice link by card)
 - Done when: on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.
 - Live check: sql select to_regprocedure('public.server_invoice_pay_trouble(uuid, text)') is not null
+
+### REQ-1363 A partner's API key does everything an Admin does, payouts included (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:33 UTC (Abbas)
+- Owner: "make sure [partner]'s API is letting him to do everything that he should be able to do. It should be able to do overrides, it should be able to add bookings, look at statements, payouts, issue payouts. They should be able to do all that stuff through his API."
+- Rule: an Admin's key can hold every scope (Everything on the key screen). Sending payouts is a separate permission per key: off for every key, on only on the site by an Admin with two-step sign-in, never for an agent's key, gone when the key is revoked. issue_payout approves one payout at its exact amount through the site's own approval, so every site rule holds (the Admin call window, holds, switches, the wallet guard), and never pays the same thing twice. One key issues at most the daily limit in Settings > Program > API keys.
+- Proof: supabase/migrations/7581_req1363_issue_payout.sql (app.payout_issue, app.payout_same_source, app.api_key_payouts); web/src/features/api-access (tools.ts PAYOUT_ISSUE_TOOLS, ApiAccessAdmin.tsx, ApiAccessPage.tsx); web/src/server/actions/api-access.ts setKeyPayouts; apps/carmacars-native/src/ui/clients/settings/ApiAccessAdmin.tsx
+- Test: supabase/tests/99_airwallex_payouts.sql (section 12: every refusal, two confirms at once, the daily limit, the queue); web/src/features/api-access/tools.test.ts (REQ-1363)
+- Live check: sql select to_regprocedure('app.payout_issue(uuid,uuid,bigint,text,jsonb,boolean)') is not null
+- Done when: on the live site an Admin allows a partner's key to send payouts, that key issues one waiting payout and it is paid, and every other key is refused.
