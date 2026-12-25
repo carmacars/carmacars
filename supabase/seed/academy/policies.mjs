@@ -21,7 +21,7 @@ export const POLICY_SECTIONS = [
         S('Discount codes', 'A discount code comes off the rental charge only, never add-ons, fees, the deposit or taxes. A percentage code is capped at 75 dollars, one code per booking, never two codes together.', list('Discount codes', ['Rental charge only', 'Percentage codes capped at $75', 'One code a booking', 'Offers only with marketing consent']))
       ),
       L('The deposit, start to finish',
-        S('A refundable hold', 'The deposit is refundable. It is a hold on the renter\'s card on file, taken about an hour before pickup, not when they pay for the booking.', title('The deposit', 'Held about an hour before pickup')),
+        S('A refundable hold', 'The deposit is refundable. It is a hold on the renter\'s card on file, taken on the morning of pickup day, not when they pay for the booking.', title('The deposit', 'Held on pickup day')),
         S('How much', 'Each car has a deposit tier: 500, 1,000, 2,500 or 5,000 dollars. Higher-value cars use a higher tier. The offer and the booking always show the amount.', money('Deposit tiers', [['Tier 1', '$500'], ['Tier 2', '$1,000'], ['Tier 3', '$2,500'], ['Tier 4', '$5,000']])),
         S('Other ways to pay it', 'Field staff can also take the deposit in cash or by e-Transfer at the handover. Cash is counted in front of the renter and recorded at once.', list('Deposit methods', ['Card hold (the usual way)', 'e-Transfer', 'Cash, counted and recorded'])),
         S('After the return', 'After the return we check the car. Tolls, fuel, kilometres over and damage up to the deductible come off the deposit first. The balance comes back within 7 business days.', steps('Settling the deposit', ['Return checked', 'Charges taken off', 'Balance released within 7 business days'])),
@@ -35,7 +35,7 @@ export const POLICY_SECTIONS = [
       )
     ],
     quiz: [
-      Q('When is the deposit taken?', ['When the renter pays for the booking', 'About an hour before pickup', 'At the return', 'Only if there is damage'], 1, 'The deposit is a hold on the card on file, taken about an hour before pickup.'),
+      Q('When is the deposit taken?', ['When the renter pays for the booking', 'On the morning of pickup day', 'At the return', 'Only if there is damage'], 1, 'The deposit is a hold on the card on file, taken on the morning of pickup day.'),
       Q('A renter has an open offer but has not paid. Another renter pays first for the same car. What happens?', ['The first renter keeps the car for 24 hours', 'The car goes to the renter who paid', 'Both bookings are confirmed', 'Staff must choose'], 1, 'An offer does not hold the car: the first renter to pay gets it.'),
       Q('What does a non-refundable booking give and take?', ['5% off, half refunded', '10% off the rental charge, no refund on a cancellation', 'Free delivery, no refund', 'No deposit, no refund'], 1, 'Non-refundable is 10% off the rental charge, and no refund if the renter cancels.'),
       Q('What can a discount code come off?', ['The whole total', 'The deposit', 'The rental charge only', 'Fees and add-ons only'], 2, 'Codes come off the rental charge only, never add-ons, fees, the deposit or taxes.'),

@@ -63,7 +63,7 @@ export default async function Owners() {
             <table className="data modes">
               <thead><tr><td></td>{OWNER_MODES.head.map((h) => <th scope="col" key={h}>{h}</th>)}</tr></thead>
               <tbody>
-                {OWNER_MODES.rows.map(([k, ...v]) => <tr key={k}><th scope="row">{F(k)}</th>{v.map((x, i) => <td key={i}>{F(x)}</td>)}</tr>)}
+                {OWNER_MODES.rows.map(([k, ...v]) => <tr key={k}><th scope="row">{F(k)}</th>{v.map((x, i) => <td key={i} data-label={OWNER_MODES.head[i]}>{F(x)}</td>)}</tr>)}
               </tbody>
             </table>
           </div>

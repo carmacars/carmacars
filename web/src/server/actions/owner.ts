@@ -6,6 +6,7 @@ import { fakeOnly, payments } from '@/integrations/payments';
 import { storage } from '@/integrations/storage';
 import type { ActionResult } from '@/features/forms/schemas';
 import { readToken, sha256Hex, signToken } from '@/server/links';
+import { NOT_ARRIVED } from '@/features/uploads/send-file';
 import { encryptField, PAYOUT_KEY_VERSION } from '@/server/crypto';
 import { ownerHome, requireOwnerUser } from '@/server/owner/data';
 import { requireAdmin } from '@/server/admin/data';
@@ -317,7 +318,7 @@ export async function confirmOwnerUpload(ticket: string): Promise<R> {
   if (user.id !== t.u) return fail('Not permitted');
   const s = await storage();
   const bytes = await s.get('documents', t.key);
-  if (!bytes) return fail('The file did not arrive. Try again.');
+  if (!bytes) return fail('The file did not arrive. Try again.', NOT_ARRIVED);
   if (bytes.byteLength > MAX_BYTES || !magicOk(bytes, t.ct)) { await s.remove('documents', t.key); return fail('That file is not a photo or PDF we can read. Try another.'); }
   try {
     await rpc('owner_register_document', { p_by: user.id, p_vehicle: t.v, p_kind: t.k, p_path: t.key, p_sha256: await sha256Hex(bytes), p_mime: t.ct }, SR);

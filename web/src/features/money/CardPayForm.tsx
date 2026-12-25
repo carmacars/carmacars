@@ -122,6 +122,7 @@ export function CardPayForm({ number, id, amountCents, page, actions, lead, subm
             return null;
           });
           if (!again) { setBusy(false); return; }
+          if (again.amountCents !== p.amountCents) { setMsg({ kind: 'error', text: `The amount is now ${money(again.amountCents)}. Nothing was charged. Press Pay to go on.` }); setBusy(false); return; }
           at = again;
           r = await ask();
         }

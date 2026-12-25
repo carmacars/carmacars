@@ -43,7 +43,7 @@ export function CoverageSection({ number, c, cards = [], need }: { number: strin
   const details1Ok = !!(d.insurer_name?.trim() && d.policy_number?.trim() && d.policy_expiry && d.policy_expiry >= c.min_policy_expiry);
   return (
     <div className="stack" data-testid="coverage-section">
-      <p><b>{c.option_label}</b>{c.confirmed ? <span data-testid="coverage-confirmed"> · confirmed</span> : null}</p>
+      <p><b className="cap-first">{c.option_label}</b>{c.confirmed ? <span data-testid="coverage-confirmed"> · confirmed</span> : null}</p>
       {c.confirmed && <p className="small">Your coverage is confirmed for this rental.</p>}
       {c.last_switch && (
         <p className="small" data-testid="coverage-switched">On {fmtDay(c.last_switch.at.slice(0, 10))} our team changed your coverage from {c.last_switch.from_label} to {c.last_switch.to_label}. Your total went from {money(c.last_switch.total_before_cents, { cents: true })} to {money(c.last_switch.total_after_cents, { cents: true })}.{c.last_switch.note ? ` ${c.last_switch.note}` : ''}</p>)}

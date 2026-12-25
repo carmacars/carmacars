@@ -60,6 +60,7 @@ export interface CardCar {
   allows_18_to_20: boolean; is_featured: boolean; popular: boolean; insurance_included: boolean; no_credit_card: boolean; car_code: string | null;
   /** the filters' make and model family (features/vin/car-identity) and colour, as the website's filters read them */
   make_name: string; family: string; colour_name: string;
+  /** the Deposit, lowest first sort */ deposit_cents?: number;
   cover: { url: string; alt: string; sample: boolean; placeholder: boolean; facing: 'left' | 'right' | null;
     /** REQ-1032: the car's matte (alpha = the car, in the render's frame) and the empty studio behind it: the app moves only the car */
     matte?: { url: string; plate: string } | null } | null;
@@ -134,5 +135,5 @@ export interface BookResponses {
   /** the answer of /api/games (or game_cfg) as the website reads it, its own ok and reason included */
   'book.game': Record<string, unknown> | null;
   'book.gate': { phone: string; display?: string; noTexts?: boolean; verified?: boolean };
-  'book.sent': { enquiry: boolean; hasMatch: boolean; tokens: { brand: string; reply: string; offerHours: string; verifyHours: string; depLead: string }; bookings: string | null; phone: string | null; phoneDisplay: string | null };
+  'book.sent': { enquiry: boolean; hasMatch: boolean; tokens: { brand: string; reply: string; offerHours: string; verifyHours: string; depLead: string; depWhen: string }; bookings: string | null; phone: string | null; phoneDisplay: string | null };
 }

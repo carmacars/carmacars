@@ -36,6 +36,7 @@ test('an urgent step comes first, with its button primary and a pickup countdown
 test('a balance owing comes before the checklist', () => {
   const a = nextAction(b(), calm, { ...places, balanceCents: 2500, needs: needs('missing') });
   assert.equal(a.kind, 'pay-balance');
+  assert.equal(a.headline, 'Pay $25.00');
   assert.equal(a.actions.find((x) => x.primary)?.label, 'Pay $25.00');
 });
 
@@ -44,6 +45,7 @@ test('the first item still needed becomes the action; a rejected one says to sen
   assert.equal(a.kind, 'verify');
   assert.equal(a.headline, 'Send your driver licence photos again');
   assert.match(a.detail ?? '', /blurry/);
+  assert.doesNotMatch(nextAction(b(), calm, { ...places, needs: needs('rejected', 'Send it again.') }).detail ?? '', /\.\./);   // one full stop
   assert.equal(a.actions[0]!.href, '/account/bookings/CC-1001/verify');
   assert.equal(a.actions.filter((x) => x.primary).length, 1);
 });
@@ -128,4 +130,14 @@ test('r50 hotfix2: a checklist button names what it adds (never "Next: Add it")'
   // REQ-1039: a time that ends "a.m." gets no second full stop
   assert.equal(sentence('Pickup Mon, Dec 14 at 10:00 a.m.'), 'Pickup Mon, Dec 14 at 10:00 a.m.');
   assert.equal(sentence('Pickup soon'), 'Pickup soon.');
+});
+
+test('REQ-1314: at the return time the return comes before a form; the pickup and the return are the renter\'s turn', () => {
+  const step: NextStep = { title: 'Return', note: '', href: '/account/bookings/CC-1001', cta: 'Return details' };
+  const late = nextAction(b({ status: 'on_rent', handed_over_at: '2026-11-08T15:00:00Z', return_at: '2026-11-12T12:00:00Z' }), step, { ...places, needs: needs('missing') });
+  assert.equal(late.kind, 'return');
+  assert.equal(late.actions.find((x) => x.primary)?.href, '/account/bookings/CC-1001/returned');
+  const early = nextAction(b({ status: 'on_rent', handed_over_at: '2026-11-08T15:00:00Z' }), step, { ...places, needs: needs('missing') });
+  assert.equal(early.kind, 'verify');
+  assert.equal(stages([{ label: 'Return', done: false }], 'on_rent').find((s) => s.key === 'return')?.yours, true);
 });
