@@ -15687,6 +15687,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting' and replaced_at is null and processed_path is not null and status in ('processed', 'approved') and created_at < now() - interval '6 hours')
 - Live check: sql select not exists (select 1 from listing_jobs where kind = 'plate_auto' and status in ('queued', 'running') and next_attempt_at < now() - interval '1 hour')
 - Live check: sql select exists (select 1 from vehicle_photos where created_at > '2026-12-25 16:30+00' and original_path like 'partners/%')
+- Live check: sql select exists (select 1 from vehicle_photos where created_at > '2026-12-25 16:46+00' and original_path like 'partners/%' and not ai_generated)
+- Live check: sql select exists (select 1 from vehicle_photos where created_at > '2026-12-25 16:46+00' and original_path like 'partners/%' and ai_generated)
+- Live check: sql select exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting')
+- Live check: sql select exists (select 1 from vehicle_photos where plate_auto ->> 'asked_at' is not null)
+- Live check: sql select coalesce((app.settings()).plate_auto_enabled, false)
+- Live check: sql select exists (select 1 from listing_jobs where kind = 'plate_auto' and status = 'queued' and input #>> '{plate,cover_min}' = '25')
+- Live check: sql select exists (select 1 from listing_jobs where kind = 'plate_auto' and finished_at > '2026-12-25 16:46+00')
+- Live check: sql select exists (select 1 from listing_jobs where kind = 'plate_auto' and status in ('queued','running') and locked_at > '2026-12-25 16:46+00')
+- Live check: sql select (select count(*) from listing_jobs where kind = 'plate_auto' and status = 'queued' and next_attempt_at <= now()) > 4
+- Live check: sql select (select count(*) from listing_jobs where kind = 'photo_r45' and status = 'queued' and next_attempt_at <= now()) > 15
+- Live check: sql select exists (select 1 from listing_jobs where kind = 'photo_r45' and status = 'succeeded' and finished_at > now() - interval '10 minutes')
 
 ### REQ-1370 Every photo upload takes many at once and sends in the background (Dec 25 2026)
 - Status: in progress
