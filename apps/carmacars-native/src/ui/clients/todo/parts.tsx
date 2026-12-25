@@ -121,7 +121,7 @@ export const Buttons = ({ children }: { children: ReactNode }) => <View style={{
 export { Button };
 
 const s = StyleSheet.create({
-  back: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+  back: { flex: 1, backgroundColor: color.scrim, justifyContent: 'flex-end' },
   wrap: { maxHeight: '92%' },
   sheet: { backgroundColor: color.white, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm },

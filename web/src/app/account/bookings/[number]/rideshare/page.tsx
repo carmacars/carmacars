@@ -2,6 +2,7 @@ import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { myBooking } from '@/server/portal/data';
 import { bookingPath } from '@/features/portal/status';
+import { Back } from '@/features/portal/Blocks';
 import { rpc } from '@/lib/db/repo';
 import { PrintButton } from '@/components/PrintButton';
 import { Letters } from '@/features/rideshare/Letters';
@@ -19,8 +20,8 @@ export default async function RideshareDocs({ params }: { params: Promise<{ numb
   const f = (await rpc('server_rideshare_docs', { p_by: user.id, p_booking: b.id }, { role: 'service_role' }).catch(() => null)) as unknown as RideshareFacts | null;
   return (
     <div className="stack" data-testid="renter-rideshare">
-      <p className="rs-noprint"><Link prefetch={false} className="link" href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Link></p>
-      <h1 className="d3 rs-noprint">Rideshare and delivery documents</h1>
+      <p className="rs-noprint"><Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back></p>
+      <h1 className="d2 rs-noprint">Rideshare and delivery documents</h1>
       {!f || (!f.open && f.requests.length === 0) ? <p className="muted">These documents are made for a booked trip, from the offer you accepted until the return.</p> : <>
         <section className="pt-card stack rs-noprint">
           <p className="small">Driving for a rideshare or delivery platform? Pick the platforms and we make the documents they ask for; the insurance slip and safety certificate take {RIDESHARE_WAIT}.</p>

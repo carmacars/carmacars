@@ -9321,6 +9321,63 @@ export type Database = {
         };
         Relationships: [];
       };
+      deposit_hold_tries: {
+        Row: {
+          id: string;
+          deposit_id: string;
+          booking_id: string;
+          old_payment_id: string | null;
+          old_intent: string | null;
+          hold_cents: number;
+          deposit_cents: number | null;
+          reason: string | null;
+          state: string;
+          release_intent: string | null;
+          error: string | null;
+          created_by: string | null;
+          created_at: string;
+          asked_at: string;
+          asks: number;
+          told_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          deposit_id: string;
+          booking_id: string;
+          old_payment_id?: string | null;
+          old_intent?: string | null;
+          hold_cents: number;
+          deposit_cents?: number | null;
+          reason?: string | null;
+          state?: string;
+          release_intent?: string | null;
+          error?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          asked_at?: string;
+          asks?: number;
+          told_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          deposit_id?: string;
+          booking_id?: string;
+          old_payment_id?: string | null;
+          old_intent?: string | null;
+          hold_cents?: number;
+          deposit_cents?: number | null;
+          reason?: string | null;
+          state?: string;
+          release_intent?: string | null;
+          error?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          asked_at?: string;
+          asks?: number;
+          told_at?: string | null;
+        };
+        Relationships: [];
+      };
       deposit_overrides: {
         Row: {
           id: string;
@@ -11996,6 +12053,54 @@ export type Database = {
           day?: string;
           reason?: string | null;
           created_by?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      field_tray_photos: {
+        Row: {
+          id: string;
+          client_key: string;
+          storage_path: string;
+          taken_by: string;
+          taken_at: string;
+          angle: string | null;
+          booking_id: string | null;
+          kind: string | null;
+          assigned_path: string | null;
+          assigned_by: string | null;
+          assigned_at: string | null;
+          attached_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_key: string;
+          storage_path: string;
+          taken_by: string;
+          taken_at?: string;
+          angle?: string | null;
+          booking_id?: string | null;
+          kind?: string | null;
+          assigned_path?: string | null;
+          assigned_by?: string | null;
+          assigned_at?: string | null;
+          attached_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          client_key?: string;
+          storage_path?: string;
+          taken_by?: string;
+          taken_at?: string;
+          angle?: string | null;
+          booking_id?: string | null;
+          kind?: string | null;
+          assigned_path?: string | null;
+          assigned_by?: string | null;
+          assigned_at?: string | null;
+          attached_at?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -26724,6 +26829,8 @@ export type Database = {
           payouts_held_at: string | null;
           payouts_held_by: string | null;
           self_return_auto_complete: boolean;
+          field_default_person: string | null;
+          guided_photo_steps: Json | null;
         };
         Insert: {
           id?: string;
@@ -27804,6 +27911,8 @@ export type Database = {
           payouts_held_at?: string | null;
           payouts_held_by?: string | null;
           self_return_auto_complete?: boolean;
+          field_default_person?: string | null;
+          guided_photo_steps?: Json | null;
         };
         Update: {
           id?: string;
@@ -28884,6 +28993,8 @@ export type Database = {
           payouts_held_at?: string | null;
           payouts_held_by?: string | null;
           self_return_auto_complete?: boolean;
+          field_default_person?: string | null;
+          guided_photo_steps?: Json | null;
         };
         Relationships: [];
       };
@@ -43960,6 +44071,7 @@ export type Database = {
       server_deposit_guard_sweep_pre0541: { Args: never; Returns: Json };
       server_deposit_hold_expiry: { Args: { p_intent: string; p_capture_before: number; p_extended?: boolean }; Returns: Json };
       server_deposit_hold_lapsed: { Args: { p_intent: string }; Returns: Json };
+      server_deposit_hold_released: { Args: { p_try: string; p_status?: string }; Returns: undefined };
       server_deposit_line: { Args: { p_booking: string }; Returns: string };
       server_deposit_link_payreq: { Args: { p_booking: string; p_token_sha256: string }; Returns: Json };
       server_deposit_link_send: { Args: { p_id: string; p_link: string }; Returns: Json };
@@ -43975,6 +44087,7 @@ export type Database = {
       server_deposit_reauth_begin: { Args: { p_deposit: string }; Returns: Json };
       server_deposit_reauth_due: { Args: { p_limit?: number }; Returns: Json };
       server_deposit_reauth_finish: { Args: { p: Json }; Returns: Json };
+      server_deposit_releases_claim: { Args: { p_limit?: number }; Returns: Json };
       server_deposit_unclear: { Args: never; Returns: Json };
       server_dispute_airwallex_sent: { Args: { p_by: string; p_pack: string; p: Json }; Returns: Json };
       server_dispute_airwallex_target: { Args: { p_by: string; p_booking: string }; Returns: Json };
@@ -44071,6 +44184,7 @@ export type Database = {
       server_guide_upkeep_last_sha: { Args: never; Returns: string };
       server_guide_upkeep_run: { Args: { p: Json }; Returns: Json };
       server_guide_upkeep_sections: { Args: { p_run: string }; Returns: Json };
+      server_guided_steps: { Args: never; Returns: Json };
       server_handover_field_people: { Args: { p_user: string }; Returns: Json };
       server_hire_auto_done: { Args: { p_app: string; p: Json }; Returns: Json };
       server_hire_auto_due: { Args: { p_limit?: number }; Returns: Json };
@@ -44195,6 +44309,7 @@ export type Database = {
       server_owner_cosigner_sign: { Args: { p_token: string; p: Json }; Returns: Json };
       server_owner_debit_claim: { Args: { p_limit?: number }; Returns: Json };
       server_owner_debit_poll: { Args: { p_limit?: number }; Returns: Json };
+      server_owner_debit_refused: { Args: { p_reason: string }; Returns: undefined };
       server_owner_debit_result: { Args: { p_intent: string; p: Json }; Returns: Json };
       server_owner_debit_run_close: { Args: never; Returns: Json };
       server_owner_debit_setup_facts: { Args: { p_by: string }; Returns: Json };

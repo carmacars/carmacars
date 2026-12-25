@@ -10,6 +10,8 @@ export type PhotoOut =
 
 export interface PhotoProcessor {
   readonly name: 'cloudflare-images' | 'fake' | 'local';
+  /** REQ-001: the cut-out is for outside photos only: an inside photo keeps every pixel (never cut at its windows). */
+  outsideOnly?: boolean;
   /** The subject on a transparent background (PNG). */
   cutout(sourceUrl: string): Promise<PhotoOut>;
   /** The backdrop with the model-name lettering (a transparent band placed at lettering.top), the shadow and the

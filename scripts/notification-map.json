@@ -110,6 +110,7 @@
   "hiring.invited": {"applicant": "applicant_invited"},
   "hiring.hired": {"applicant": "applicant_hired", "staff_field": "staff_agreement_reminder"},
   "hiring.declined": {"applicant": "applicant_declined"},
+  "staff.admin_message": {"staff_field": "staff_admin_message"},
   "staff.agreement_reminder": {"staff_field": "staff_agreement_reminder"},
   "staff.access_suspended": {"staff_field": "staff_access_suspended"},
   "staff.access_restored": {"staff_field": "staff_access_restored"},

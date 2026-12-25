@@ -101,9 +101,9 @@ export default function Cars() {
           <Chevron />
         </Pressable>
         <View style={[s.barRow, { marginTop: space.sm }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${W.sortBy}: ${SORTS.find(([v]) => v === sort)?.[1]}`} onPress={() => setSheet('sort')} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]}>
+          <Pressable hitSlop={4} accessibilityRole="button" accessibilityLabel={`${W.sortBy}: ${SORTS.find(([v]) => v === sort)?.[1]}`} onPress={() => setSheet('sort')} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]}>
             <Text style={[type.label, { color: color.ink }]} numberOfLines={1}>{SORTS.find(([v]) => v === sort)?.[1]}</Text><Chevron /></Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setSheet('filters')} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]} testID="filters">
+          <Pressable hitSlop={4} accessibilityRole="button" onPress={() => setSheet('filters')} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]} testID="filters">
             <View style={s.filterIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><View style={[s.fl, { width: 14 }]} /><View style={[s.fl, { width: 8 }]} /><View style={[s.fl, { width: 3 }]} /></View>
             <Text style={[type.label, { color: color.ink }]}>{W.filters}{chips.length ? ` (${chips.length})` : ''}</Text></Pressable>
         </View>
