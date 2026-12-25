@@ -3,6 +3,9 @@
 // platforms) and, in a JPEG, also as EXIF (ImageDescription, Artist, Copyright). Pure bytes in, bytes out: no sharp and no
 // Node APIs, so it runs in the Worker and on the company server. Putting it twice gives the same file (the block this module
 // wrote is removed first), which is what lets the backfill run again safely.
+// REQ-1393: the way a phone says its photo must be turned (the EXIF orientation) is kept; dropping it showed the photo on its side.
+
+import { exifOrientation, imageSize } from '../drive-import/image-size.ts';
 
 export interface PhotoMeta { title: string; description: string; keywords: string[]; creator: string; rights: string }
 
@@ -35,20 +38,22 @@ const le32 = (n: number) => new Uint8Array([n & 255, (n >>> 8) & 255, (n >>> 16)
 const startsWith = (b: Uint8Array, at: number, s: string) => { for (let i = 0; i < s.length; i++) if (b[at + i] !== s.charCodeAt(i)) return false; return true; };
 
 // ---- EXIF (JPEG and WebP): big-endian TIFF with ImageDescription (0x010e), Artist (0x013b), Copyright (0x8298)
-export function exifBlock(m: PhotoMeta): Uint8Array {
+export function exifBlock(m: PhotoMeta, orientation = 1): Uint8Array {
   const items: Array<[number, Uint8Array]> = [
     [0x010e, te.encode(`${m.description}\0`)],
     [0x013b, te.encode(`${m.creator}\0`)],
     [0x8298, te.encode(`${m.rights}\0`)]
   ];
-  const head = 8, dir = 2 + items.length * 12 + 4;
+  const turned = orientation > 1 ? 1 : 0;
+  const head = 8, dir = 2 + (items.length + turned) * 12 + 4;
   let off = head + dir;
   const entries: Uint8Array[] = [], data: Uint8Array[] = [];
   for (const [tag, v] of items) {
+    if (turned && entries.length === 1) entries.push(concat([be16(0x0112), be16(3), be32(1), be16(orientation), be16(0)])); // tags go in rising order
     entries.push(concat([be16(tag), be16(2), be32(v.length), v.length <= 4 ? concat([v, new Uint8Array(4 - v.length)]) : be32(off)]));
     if (v.length > 4) { data.push(v); off += v.length + (v.length % 2); if (v.length % 2) data.push(new Uint8Array(1)); }
   }
-  return concat([ascii('MM'), be16(0x2a), be32(8), be16(items.length), ...entries, be32(0), ...data]);
+  return concat([ascii('MM'), be16(0x2a), be32(8), be16(items.length + turned), ...entries, be32(0), ...data]);
 }
 
 // ---- JPEG: our XMP and EXIF segments go right after SOI; any XMP/EXIF segment already there is dropped first
@@ -56,7 +61,7 @@ const XMP_ID = 'http://ns.adobe.com/xap/1.0/\0';
 function jpegWith(b: Uint8Array, m: PhotoMeta): Uint8Array {
   const parts: Uint8Array[] = [new Uint8Array([0xff, 0xd8])];
   const seg = (id: Uint8Array, body: Uint8Array) => concat([new Uint8Array([0xff, 0xe1]), be16(id.length + body.length + 2), id, body]);
-  parts.push(seg(ascii('Exif\0\0'), exifBlock(m)), seg(ascii(XMP_ID), xmpPacket(m)));
+  parts.push(seg(ascii('Exif\0\0'), exifBlock(m, imageSize(b)?.orientation)), seg(ascii(XMP_ID), xmpPacket(m)));
   let i = 2;
   while (i + 4 <= b.length && b[i] === 0xff) {
     const marker = b[i + 1]!;
@@ -123,6 +128,8 @@ function webpWith(b: Uint8Array, m: PhotoMeta): Uint8Array {
     chunks.push({ id, data: b.subarray(i + 8, i + 8 + len) });
     i += 8 + len + (len % 2);
   }
+  const old = chunks.find((c) => c.id === 'EXIF')?.data, at = old && startsWith(old, 0, 'Exif\0\0') ? 6 : 0;
+  const orientation = old ? exifOrientation(new DataView(old.buffer, old.byteOffset, old.byteLength), at, old.length) ?? 1 : 1;
   const keep = chunks.filter((c) => c.id !== 'EXIF' && c.id !== 'XMP ');
   let vp8x = keep.find((c) => c.id === 'VP8X')?.data;
   const rest = keep.filter((c) => c.id !== 'VP8X');
@@ -137,7 +144,7 @@ function webpWith(b: Uint8Array, m: PhotoMeta): Uint8Array {
   }
   flags |= 0x08 | 0x04;
   vp8x = new Uint8Array([flags, 0, 0, 0, (w - 1) & 255, ((w - 1) >> 8) & 255, ((w - 1) >> 16) & 255, (h - 1) & 255, ((h - 1) >> 8) & 255, ((h - 1) >> 16) & 255]);
-  const body = concat([riffChunk('VP8X', vp8x), ...rest.map((c) => riffChunk(c.id, c.data)), riffChunk('EXIF', exifBlock(m)), riffChunk('XMP ', xmpPacket(m))]);
+  const body = concat([riffChunk('VP8X', vp8x), ...rest.map((c) => riffChunk(c.id, c.data)), riffChunk('EXIF', exifBlock(m, orientation)), riffChunk('XMP ', xmpPacket(m))]);
   return concat([ascii('RIFF'), le32(body.length + 4), ascii('WEBP'), body]);
 }
 
