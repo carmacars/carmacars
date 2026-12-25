@@ -76,6 +76,7 @@ test('REQ-1312: our own server reads a file with no stated length only up to its
   assert.equal(pulled, 4);
   assert.equal((await capped(new Response(new Uint8Array(35)) as never, 35))?.byteLength, 35);
   assert.match(src('app/api/uploads/relay/route.ts'), /await capped\(req, MAX\)/);
+  assert.match(src('app/api/uploads/relay/route.ts'), /if \(!\(await s3\.exists\(bucket, t\.key\)\)\) await s3\.put/, 'a stored file is never replaced');
 });
 test('REQ-1312: storage never sees the site cookies: over 8 KB of them it refused every upload of that browser', () => {
   const caddy = readFileSync(new URL('../../../../infra/vps/web/site.caddy', import.meta.url), 'utf8');
