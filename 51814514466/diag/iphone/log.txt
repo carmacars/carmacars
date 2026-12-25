@@ -1,0 +1,18 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-25 17:02:43.465 E  CarmaCars[66149:27f55] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 17:02:43.482 E  CarmaCars[66149:27f55] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 17:02:43.604 E  CarmaCars[66149:27f55] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 17:02:44.143 E  CarmaCars[66149:28084] [dev.expo.modules:expo] 🟠 Invalid state - currentState[6] validStates[0]
+2026-12-25 17:02:44.689 E  CarmaCars[66149:28064] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 17:02:44.690 F  CarmaCars[66149:28064] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 17:02:44.795 E  CarmaCars[66149:27f55] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 17:02:44.901 E  CarmaCars[66149:27f55] [com.apple.BoardServices:XPCErrors] <compose failure [shared UUID]>
+2026-12-25 17:02:44.909 E  CarmaCars[66149:27f55] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:02:45.485 E  CarmaCars[66149:27f55] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 17:02:45.759 E  CarmaCars[66149:27f55] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:02:45.759 E  CarmaCars[66149:27f55] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:02:45.759 E  CarmaCars[66149:27f55] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:02:45.759 E  CarmaCars[66149:27f55] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:02:45.759 E  CarmaCars[66149:27f55] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:03:11.801 E  CarmaCars[66149:28080] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000003] The default Firebase app has not yet been configured. Add `FirebaseApp.configure()` to your application initialization. This can be done in in the App Delegate's application(_:didFinishLaunchingWithOptions:)` (or the `@main` struct's initializer in SwiftUI). Read more: https://firebase.google.com/docs/ios/setup#initialize_firebase_in_your_app

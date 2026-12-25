@@ -1,0 +1,12 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-25 17:37:20.941 E  CarmaCars[6996:44698] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 17:37:20.954 E  CarmaCars[6996:44698] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 17:37:21.094 E  CarmaCars[6996:44698] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 17:37:21.736 E  CarmaCars[6996:44708] [dev.expo.modules:expo] 🟠 Invalid state - currentState[6] validStates[0]
+2026-12-25 17:37:21.867 E  CarmaCars[6996:44700] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 17:37:21.867 F  CarmaCars[6996:44700] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 17:37:21.932 E  CarmaCars[6996:44698] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 17:37:21.996 E  CarmaCars[6996:44698] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 17:37:22.347 E  CarmaCars[6996:44698] [com.apple.BoardServices:XPCErrors] <compose failure [shared UUID]>
+2026-12-25 17:37:25.222 E  CarmaCars[6996:44698] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>

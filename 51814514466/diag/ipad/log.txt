@@ -1,0 +1,29 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-25 17:21:09.871 E  CarmaCars[89460:37e62] [com.apple.app_launch_measurement:General] <compose failure [shared UUID]>
+2026-12-25 17:21:10.036 E  CarmaCars[89460:37ca7] [com.apple.UIKit:TrackingElementWindowController] <compose failure [shared UUID]>
+2026-12-25 17:21:10.687 E  CarmaCars[89460:37e6a] [com.apple.app_launch_measurement:General] <compose failure [shared UUID]>
+2026-12-25 17:21:11.431 E  CarmaCars[89460:37ca7] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 17:21:11.465 E  CarmaCars[89460:37ca7] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 17:21:11.756 E  CarmaCars[89460:37ca7] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 17:21:12.955 E  CarmaCars[89460:37e6c] [dev.expo.modules:expo] 🟠 Invalid state - currentState[6] validStates[0]
+2026-12-25 17:21:14.171 E  CarmaCars[89460:37e6a] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 17:21:14.173 F  CarmaCars[89460:37e6a] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 17:21:14.256 E  CarmaCars[89460:37ca7] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 17:21:14.475 E  CarmaCars[89460:37ca7] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:21:14.616 E  CarmaCars[89460:37e61] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000003] The default Firebase app has not yet been configured. Add `FirebaseApp.configure()` to your application initialization. This can be done in in the App Delegate's application(_:didFinishLaunchingWithOptions:)` (or the `@main` struct's initializer in SwiftUI). Read more: https://firebase.google.com/docs/ios/setup#initialize_firebase_in_your_app
+2026-12-25 17:21:14.666 E  CarmaCars[89460:37e61] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000005] No app has been configured yet.
+2026-12-25 17:21:15.252 E  CarmaCars[89460:37e61] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 17:21:15.252 E  CarmaCars[89460:37e61] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 17:21:15.407 E  CarmaCars[89460:37ca7] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:21:15.408 E  CarmaCars[89460:37ca7] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:21:15.408 E  CarmaCars[89460:37ca7] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:21:15.408 E  CarmaCars[89460:37ca7] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:21:15.408 E  CarmaCars[89460:37ca7] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:21:15.470 E  CarmaCars[89460:37ca7] [com.apple.BoardServices:XPCErrors] <compose failure [shared UUID]>
+2026-12-25 17:21:15.902 E  CarmaCars[89460:37ca7] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:21:15.902 E  CarmaCars[89460:37ca7] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:21:15.902 E  CarmaCars[89460:37ca7] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:21:15.902 E  CarmaCars[89460:37ca7] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:21:15.902 E  CarmaCars[89460:37ca7] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 17:21:16.027 E  CarmaCars[89460:37ca7] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
