@@ -107,7 +107,7 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
   // booking moves the light read's `mark`, and the whole map is read at once.
   const lastNow = useRef<LiveNow | null>(null), busy = useRef(false), out = useRef(false), failed = useRef(false);
   /** When the picture was true, on this device's clock. */
-  const [good, setGood] = useState(() => (at ?? Date.now()) - (initial?.age_ms ?? 0));
+  const [good, setGood] = useState(() => now - (initial?.age_ms ?? 0));
   const refresh = useCallback(async (since?: string) => {
     try {
       const q = new URLSearchParams({ ...(contact ? { contact: '1' } : {}), ...(since ? { since } : {}) });
@@ -311,7 +311,7 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
   }, [pins, hidden]);
   // the person of the open card: by the pin, by their visit (they sent a form and are a renter now), else as they were
   const was = float?.was;
-  const card = float ? byId.get(float.id) ?? (was?.session_id ? pins.find((p) => p.session_id === was.session_id) : undefined) ?? (was ? { ...was, online: false } : null) : null;
+  const card = useMemo(() => (float ? byId.get(float.id) ?? (was?.session_id ? pins.find((p) => p.session_id === was.session_id) : undefined) ?? (was ? { ...was, online: false } : null) : null), [float, byId, pins, was]);
   // the card grows as they do more: it is placed again
   useEffect(() => { follow(); }, [card, follow]);
   const toggleStage = (s: Stage) => setHidden((h) => { const n = new Set(h); if (n.has(s)) n.delete(s); else n.add(s); return n; });
