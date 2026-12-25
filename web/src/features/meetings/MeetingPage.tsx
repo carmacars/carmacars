@@ -14,7 +14,7 @@ export async function MeetingPage({ userId, id, portal }: { userId: string; id: 
   const m = await door<Meeting & { in_site: boolean }>(userId, 'ops_read', 'meeting', { id })
     .catch((e: unknown) => { if (/not found|for Admins and staff/i.test(e instanceof Error ? e.message : '')) return null; throw e; });
   const back = `${portal}/meetings`;
-  // Mahad doc 2 edit 8: a person not invited (or a meeting that is gone) is told who to ask, not shown a blank 404
+  // co-owner doc 2 edit 8: a person not invited (or a meeting that is gone) is told who to ask, not shown a blank 404
   if (!m) return (
     <Card title="Meeting" testId="meeting-not-invited" aside={<Link prefetch={false} className="link small" href={back}>All meetings</Link>}>
       <p className="small">You are not on this meeting. Ask the office to add you.</p>

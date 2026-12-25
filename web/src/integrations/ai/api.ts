@@ -1,4 +1,4 @@
-// REQ-836 (Abbas, Dec 7): the site's AI runs on a paid API; the server's own model was removed. One adapter for any provider that speaks
+// REQ-836 (the owner, Dec 7): the site's AI runs on a paid API; the server's own model was removed. One adapter for any provider that speaks
 // the OpenAI Chat Completions shape (Cloudflare Workers AI's /ai/v1, Moonshot's Kimi, OpenRouter, a local Ollama too): the
 // provider and the models are settings (AI_API_BASE, AI_API_KEY, AI_TEXT_MODEL, AI_VISION_MODEL, AI_STT_MODEL), never code,
 // so switching provider is a settings change. Calls wait in a shared lane (queue.ts): people first, a breaker while the

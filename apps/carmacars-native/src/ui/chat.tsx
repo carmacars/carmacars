@@ -4,7 +4,7 @@ import { color, font, lift, radius, textSize } from '@/theme';
 import { Icon, type IconName } from '@/ui/icons';
 import { useReducedMotion } from '@/ui/kit';
 
-// REQ-1323 (Abbas, Dec 24: "there's still so many parts of the app that look unfinished and not polished"): the parts of
+// REQ-1323 (the owner, Dec 24: "there's still so many parts of the app that look unfinished and not polished"): the parts of
 // every conversation of the app, one look for all of them (REQ-791): Messages, a trip's messages, the live chat with
 // CarmaCars and the staff assistant. Ours stands right in black, theirs left in white, and what one person writes in a
 // row holds together: the corners between two bubbles are tight, the last one says when.

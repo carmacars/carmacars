@@ -42,7 +42,7 @@ function HeroAction({ a }: { a: PageLink & { primary?: boolean } }) {
   return <Button label={a.label} variant={a.primary ? 'primary' : 'outline'} style={a.primary ? undefined : { backgroundColor: 'transparent', borderColor: color.white }} textStyle={a.primary ? undefined : { color: color.white }} onPress={() => go(a.to)} />;
 }
 
-/** REQ-1323 (Abbas, Dec 24: "Almost every screen is bothering me"): the Home of an app, not the top of a web page: its two
+/** REQ-1323 (the owner, Dec 24: "Almost every screen is bothering me"): the Home of an app, not the top of a web page: its two
  *  lines, the fleet's cars in turn on a lit stage, and the date search standing over the stage's edge (HOME_LAP). */
 const HOME_LAP = 36;
 /** A band's cars on its own colour: the same cars and timing as the site's scene, on a floor line, without the plate's empty
@@ -330,7 +330,7 @@ function Faq({ items }: { items: Array<{ question: string; answer: string }> }) 
 /** The questions that hold every word typed in the page's "Search the answers" box. */
 const hit = (q: string) => (x: { question: string; answer: string }) => !q || `${x.question} ${x.answer}`.toLowerCase().includes(q);
 
-/** REQ-1144 (Abbas Dec 13: home sections far too tall): a step's checklist is one tap away, not always open. */
+/** REQ-1144 (the owner Dec 13: home sections far too tall): a step's checklist is one tap away, not always open. */
 function StepDetail({ d }: { d: { title: string; items: string[] } }) {
   const [open, setOpen] = useState(false);
   return (

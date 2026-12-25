@@ -74,7 +74,7 @@ function ownerStatement(f: F): Block[] {
     blocks.push({ t: 'h2', text: `${s(v.vehicle)}${v.plate ? `, ${s(v.plate)}` : ''}` });
     const lines = (v.lines ?? []) as Row[];
     const rentals = lines.filter((l) => l.line_type === 'rental' || l.line_type === 'turo_trip');
-    // Abbas Dec 12: owners do not see the kickbacks and staff commissions taken before Owner Revenue (expenses stay)
+    // owner Dec 12: owners do not see the kickbacks and staff commissions taken before Owner Revenue (expenses stay)
     if (rentals.length) blocks.push({ t: 'table', head: ['Rental', 'Dates', 'Rental Charge', 'Booking expenses', 'Owner Revenue'],
       rows: rentals.map((l) => [s(l.booking_number) || label(l.line_type), `${day(l.starts_on)} to ${day(l.ends_on)}`, dollars(n(l.rental_charge_cents) + n(l.mileage_overage_cents)),
         dollars(-n(l.owner_expense_cents)), dollars(l.owner_revenue_cents)]) });
@@ -87,7 +87,7 @@ function ownerStatement(f: F): Block[] {
       // 0196: a car paid a flat monthly payment
       ...(n(v.flat_payment_cents) > 0 ? [['Flat monthly payment', dollars(v.flat_payment_cents)] as [string, string]] : []),
       ['Owner Revenue', dollars(v.owner_revenue_cents)], ['Revenue Share kept by CarmaCars', dollars(-n(v.revenue_share_cents))], ['Net earnings', dollars(v.net_earnings_cents)],
-      // one plain line, shown only when something was taken (Abbas Dec 12: "I don't understand what the deductions thing is")
+      // one plain line, shown only when something was taken (owner Dec 12: "I don't understand what the deductions thing is")
       ...(takenOff(v) ? [['Taken off your payout: invoices, fees and costs we paid for your car', dollars(-takenOff(v))] as [string, string]] : []),
       ['Vehicle payable', dollars(v.payable_cents)]] });
   }

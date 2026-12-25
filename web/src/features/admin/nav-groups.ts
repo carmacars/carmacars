@@ -23,7 +23,7 @@ const sec = (k: string, key?: string): NavLink => ({ ...sectionLink(ADMIN_SECTIO
 export const GROUPS: NavGroup[] = [
   { key: 'today', label: 'Today', links: [
     { href: '/admin', label: 'To do', key: 't' }, { href: '/admin/messages', label: 'Messages', also: ['/admin/inbox'] }, { href: '/admin/overview', label: 'Overview' }, { href: '/admin/tasks', label: 'Staff tasks', key: 'k' }, { href: '/admin/visitors', label: 'Visitors', key: 'l', also: ['/admin/chat', '/admin/live'] },
-    // REQ-1339 (the owner: "Abbas can't find it"): its own link in the menu, no longer a tab inside Settings
+    // REQ-1339 (the owner: "the owner can't find it"): its own link in the menu, no longer a tab inside Settings
     hub('documents')] },
   { key: 'bookings', label: 'Bookings', links: [
     { href: '/admin/bookings', label: 'Bookings', key: 'b', section: 'Trips' }, { href: '/admin/requests', label: 'Requests and offers', key: 'r', also: ['/admin/in-person'] }, { href: '/admin/handovers', label: 'Check-ins and check-outs' }, { href: '/admin/calendar', label: 'Calendar', key: 'c' },

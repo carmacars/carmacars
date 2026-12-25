@@ -1,4 +1,4 @@
-// "In an accident? Call us first" (REQ-703, queue sections 33 and 202; Abbas Dec 2): the accident help pages. Pure, relative
+// "In an accident? Call us first" (REQ-703, queue sections 33 and 202; owner Dec 2): the accident help pages. Pure, relative
 // imports only (the unit test runs it in Node).
 //
 // What the pages may promise (owner, Dec 2 07:34, section 34): through the franchise agreement we have a body shop, a tow

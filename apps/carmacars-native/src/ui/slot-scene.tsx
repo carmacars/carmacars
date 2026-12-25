@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import type { AppScene } from '@/shared';
 import { useReducedMotion } from '@/ui/kit';
 
-// REQ-1039 (Abbas, Dec 12: "why aren't cutouts visible on home page stuff on app but they are on the site"): the site's
+// REQ-1039 (the owner, Dec 12: "why aren't cutouts visible on home page stuff on app but they are on the site"): the site's
 // SlotCars on the phone. The section's plate (its photo without the sample car), and the fleet's own cars cut out where the
 // sample car stood: the hero and delivery show their cars in turn (6 s a car, a 1 s fade, as hero-keyframes.ts), the owner
 // band is the parade, every car with a cutout in one slow line driving nose first. With Reduce Motion: the first car, still.
@@ -13,7 +13,7 @@ export function SlotScene({ sc, alt, radius = 0 }: { sc: AppScene; alt?: string 
   const [w, setW] = useState(0);
   const reduce = useReducedMotion();
   const h = w * (sc.height / sc.width);
-  // REQ-1144 (Abbas Dec 13: home sections far too tall): the site's phone frame is 4:5 (1200 x 1500), 491 pt of picture on a
+  // REQ-1144 (the owner Dec 13: home sections far too tall): the site's phone frame is 4:5 (1200 x 1500), 491 pt of picture on a
   // 393 pt phone, three times down the home. The section shows at most 0.8 of its width in height, the top of the plate
   // cropped (the cars stand on the ground line at the bottom, so the spots keep their places).
   const aspect = Math.max(sc.width / sc.height, 1.25);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAX_RECORD_SECONDS, pickRecorderType } from './dictate-core';
 
 // REQ-745: speak the description of a bug report. Only the words are kept: the recording is used to make them and then thrown
-// away (Abbas, Dec 4: submit the transcription, never the clip). Where the browser has its own speech recognition (Chrome, Edge, Android) the words appear while the
+// away (owner, Dec 4: submit the transcription, never the clip). Where the browser has its own speech recognition (Chrome, Edge, Android) the words appear while the
 // person speaks; where it has none (Safari, iOS, Firefox) or it fails, the clip is turned into text by the server's own
 // speech model when they stop (POST /api/bug-report/transcribe). No paid service is used.
 type RecResult = { isFinal: boolean; 0: { transcript: string } };

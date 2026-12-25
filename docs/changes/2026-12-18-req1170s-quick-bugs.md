@@ -1,6 +1,6 @@
 # REQ-1172, 1178, 1185, 1192: quick bug fixes (Dec 18)
 
-Abbas, Dec 15: the sales calling bugs, the guide pop-up in the way, the shrunken homepage cars, alert sounds without an alert.
+The owner, Dec 15: the sales calling bugs, the guide pop-up in the way, the shrunken homepage cars, alert sounds without an alert.
 
 - REQ-1185: the car parade on the home page shrank every car once there were more than 16 cars (the slot padding was a percent of the parade width). The padding now scales with the car count.
 - REQ-1192: every new lead, visitor, chat message or notification shows a line on screen with its sound, and in a tab that cannot play sound yet.

@@ -8,7 +8,7 @@ import { money } from '@/lib/format';
 import { moneyDo } from '@/server/actions/money-edits';
 import { linkCardPayment } from '@/server/actions/card-tools';
 
-// REQ-976 (Mahad doc 2 edit 19): money that is not on a booking yet, in one list: payments recorded by hand with no booking
+// REQ-976 (the co-owner doc 2 edit 19): money that is not on a booking yet, in one list: payments recorded by hand with no booking
 // (Match in two clicks: a suggested booking, then Match), bank deposits not matched (Bank lines tab) and Airwallex payments
 // no booking knows (an Admin links them: the booking number, then Link). Set aside: money that is not a renter's payment.
 export interface UnmatchedView {

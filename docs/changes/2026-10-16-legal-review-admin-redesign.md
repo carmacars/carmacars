@@ -127,7 +127,7 @@ application shows the owner, each car, the uploads, four checks (licence, owners
 Approve: the owner is active, each car gets the standard terms, the first and last month's invoices are issued, the owner
 gets `owner_application_approved`. Ask for something: tick what is needed, an optional message; the owner gets
 `owner_application_info_requested` and a task on their portal's home; their answer brings the application back as New
-with a task for an Admin. Decline: the reason the owner reads, one email per car. Live: OA-1001 (Mahad's) and OA-1002 show
+with a task for an Admin. Decline: the reason the owner reads, one email per car. Live: OA-1001 (the co-owner's) and OA-1002 show
 as New; nobody was emailed by the migration.
 
 ## 7. The guides keep up by themselves (0055)

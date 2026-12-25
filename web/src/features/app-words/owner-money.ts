@@ -131,7 +131,7 @@ export const STATEMENT = {
   ownerRevenue: 'Owner Revenue',
   revenueShare: 'Revenue Share',
   net: 'Net earnings',
-  // Abbas Dec 12: "I don't understand what the deductions thing is"
+  // the owner Dec 12: "I don't understand what the deductions thing is"
   deductions: 'Taken off your payout: invoices, fees and costs we paid for your car',
   vehiclePayable: 'Vehicle payable',
   across: 'Across your vehicles',

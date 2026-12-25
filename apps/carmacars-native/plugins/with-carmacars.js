@@ -43,7 +43,7 @@ private struct LiveActivityBannerView`],
       ActivityFallback(props: context.state.props)
     }`],
   // iOS ends an activity after 8 hours and can leave it on the Lock Screen for 4 more; expo-widgets never lists those, so opening
-  // the app could not take one away (Abbas, Dec 24). They are cleared when the app starts and each time it looks at its activities.
+  // the app could not take one away (the owner, Dec 24). They are cleared when the app starts and each time it looks at its activities.
   ['LiveActivityFactory.swift', `    WidgetsStorage.set(layout, forKey: "__expo_widgets_live_activity_\\(name)_layout")
   }
 `, `    WidgetsStorage.set(layout, forKey: "__expo_widgets_live_activity_\\(name)_layout")

@@ -145,7 +145,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
       {/* 2590: the weekly townhall, from the day before until it ends */}
       <PayDetailsPrompt userId={user.id} portal="va" />
       <TownhallCard userId={user.id} />
-      {/* Mahad doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
+      {/* the co-owner doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
       <MeetingsCard userId={user.id} /></PhoneSlot>
       <PhoneSlot at={1}>
       <PhoneTop testId="va-hero" day={longDay()} lead={needs ? `${needs} ${needs === 1 ? 'thing needs' : 'things need'} you` : 'Your queue is clear'}

@@ -3,11 +3,11 @@
 
 // ---------------------------------------------------------------- the owner portal's menu (features/owner/menu.ts)
 export interface MenuEntry { href: string; label: string; icon: string; exact?: boolean; also?: string[]; count?: 'unread' | 'messages'; partner?: true }
-// REQ-984 (Mahad doc 2 edit 36): "Owners and partners short menu (Cars, Bookings, Earnings, Statements, Messages)".
+// REQ-984 (the co-owner doc 2 edit 36): "Owners and partners short menu (Cars, Bookings, Earnings, Statements, Messages)".
 // Earnings is the home (what you earned this month and the next payout); Statements is the money page (statements,
 // payouts, invoices); Documents, Rewards and Account moved into the account menu at the top (OWNER_MORE_LINKS).
 export const OWNER_MENU_LINKS: MenuEntry[] = [
-  // REQ-1187 (Abbas card Dec 18 2026: "Cars, Money, Messages + 3"): Bookings is a tab of Cars; Earnings and Statements are
+  // REQ-1187 (the owner card Dec 18 2026: "Cars, Money, Messages + 3"): Bookings is a tab of Cars; Earnings and Statements are
   // the one Money page (REQ-1175); the home stays the landing page behind the logo
   { href: '/owner/vehicles', label: 'Cars', icon: 'car', also: ['/owner/bookings'] },
   { href: '/owner/money', label: 'Money', icon: 'card', also: ['/owner/statements', '/owner/payouts', '/owner/invoices', '/owner/earnings'] },

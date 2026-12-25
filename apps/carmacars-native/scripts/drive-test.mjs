@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-1252 (Abbas, Dec 16: "the car drive off from the cutout sometimes has the entire image move and then if u go back and
+// REQ-1252 (owner, Dec 16: "the car drive off from the cutout sometimes has the entire image move and then if u go back and
 // then click it again, the cutoff moves"): taps a car card, goes back, taps it again, three times, and looks at the picture
 // itself: only the car may leave; the room behind it stays still; back on the list the car stands where it stood.
 // Runs on the app's web export beside a local site, as crash-test.mjs, with the phone's own drawing library (Skia) loaded:

@@ -207,7 +207,7 @@ test('r48.4 pass: the photos, the guide and the stock photo go to Gemini as numb
   assert.equal(o.width, 1800);
   assert.ok(pub.has(o.processed_path) && o.processed_path.includes('-r48'));
   assert.equal(asked.length, 1);
-  assert.equal(asked[0]!.images, 3, 'two real photos and the guide: no stock photo when the car has photos (Abbas, Dec 14)');
+  assert.equal(asked[0]!.images, 3, 'two real photos and the guide: no stock photo when the car has photos (owner, Dec 14)');
   assert.match(asked[0]!.prompt, /Images 1 to 2 are real photos of THIS car.*Image 3 is a composition guide/);
   assert.doesNotMatch(asked[0]!.prompt, /stock photo/);
   assert.equal(checks.length, 1);

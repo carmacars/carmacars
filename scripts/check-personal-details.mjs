@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// No real person's email address or phone number in this public repository (REQ-1382; docs/engineering-rules.md).
+// No real person's email address or phone number, and no company owner's name, in this public repository (REQ-1382; docs/engineering-rules.md).
 //   node scripts/check-personal-details.mjs              every tracked text file
 //   node scripts/check-personal-details.mjs --self-test  the rules on made-up examples
 // It prints the file and the line, never the value: the CI logs are public too.
@@ -8,9 +8,11 @@
 // one person in a migration, find the row by its id. A company's own public address or number goes in
 // scripts/personal-details-allow.json; a person's never does.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { privateName } from '../web/tests/lint/private-names.mjs'; // the owners' names, held as hashes (REQ-181)
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const allow = JSON.parse(readFileSync(join(ROOT, 'scripts', 'personal-details-allow.json'), 'utf8'));
@@ -26,7 +28,7 @@ const CANADA = new Set('204 226 236 249 250 263 289 306 343 354 365 367 368 382 
 const TOLL_FREE = /^8(00|33|44|55|66|77|88)$/; // a company's line, never a person's
 const PHONE = /(?<=wa\.me\/|tel:|(?<![\w.#/=-]))(\+?1[ .-]?)?(\()?([2-9]\d\d)(\)?[ .-]?)([2-9]\d\d)([ .-]?)(\d{4})(?![\w-]|\.\d)/g;
 
-/** The kinds of personal detail on one line: 'email', 'phone'. */
+/** The kinds of personal detail on one line: 'email', 'phone' (an owner's name is looked for in the whole file first). */
 export function personalDetails(line) {
   const out = [];
   for (const [value, domain] of line.matchAll(EMAIL)) {
@@ -49,6 +51,8 @@ if (process.argv.includes('--self-test')) {
     ['id 46123' + '420801', ''], ['0.647' + '8123344', ''], ['icon@2x.png', '']
   ];
   const bad = cases.filter(([line, want]) => personalDetails(line).join() !== want);
+  const madeUp = new Set([createHash('sha256').update('quillon').digest('hex')]);
+  if (!privateName('-- 1 (Quillon, Dec 1): text', madeUp) || privateName('-- 1 (owner, Dec 1): text', madeUp)) bad.push(['an owner name']);
   if (bad.length) { console.log(`PERSONAL DETAILS SELF-TEST FAILED: ${bad.map(([l]) => l).join(' | ')}`); process.exit(1); }
   console.log(`personal details self-test ok: ${cases.length} cases`);
 } else {
@@ -57,11 +61,15 @@ if (process.argv.includes('--self-test')) {
   for (const f of files) {
     let text; try { text = readFileSync(join(ROOT, f), 'utf8'); } catch { continue; }
     if (text.includes('\0')) continue;
+    if (privateName(`${f} ${text}`)) {
+      if (privateName(f)) found.push(`${f}: owner name in the file name`);
+      text.split('\n').forEach((line, i) => { if (privateName(line)) found.push(`${f}:${i + 1}: owner name`); });
+    }
     text.split('\n').forEach((line, i) => { for (const kind of new Set(personalDetails(line))) found.push(`${f}:${i + 1}: ${kind}`); });
   }
   if (found.length) {
     console.log(found.join('\n'));
-    console.log(`PERSONAL DETAILS CHECK FAILED: ${found.length} place(s) hold an email address or phone number that is not made up. Use name@example.test and 555 numbers, or an id.`);
+    console.log(`PERSONAL DETAILS CHECK FAILED: ${found.length} place(s) hold an email address or phone number that is not made up, or an owner's name. Use name@example.test and 555 numbers, an id, or a role (the owner, the co-owner).`);
     process.exit(1);
   }
   console.log(`personal details ok: ${files.length} files`);

@@ -1,4 +1,4 @@
-# Mahad doc 2 edits 3, 5, 8 and 33: licence upload, long deposit holds, staff meetings, Edit and Extend (Dec 12)
+# co-owner doc 2 edits 3, 5, 8 and 33: licence upload, long deposit holds, staff meetings, Edit and Extend (Dec 12)
 
 Migration 6585. REQ-1047, 1048, 1049, 1050.
 

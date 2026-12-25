@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Typed answers kept on this device until they are saved for good, so a refresh, or leaving and coming back, loses
-// nothing (Abbas, Dec 23 2026: "The entire request setup should save progress"). Never card details or codes.
+// nothing (owner, Dec 23 2026: "The entire request setup should save progress"). Never card details or codes.
 const PREFIX = 'cc.kept.';
 const DAYS = 30;
 

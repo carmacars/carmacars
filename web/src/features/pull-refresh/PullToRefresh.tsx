@@ -11,10 +11,10 @@ import './pull-refresh.css';
 // body turns the bounce off) and the site added to a home screen (display-mode standalone). REQ-845 (one gesture, many
 // responses): on a touch phone every page takes the pull in a browser (REQ-1059, Dec 13), and on a list named in lists.ts,
 // pulled further and held it shows a tray of that list's actions; a short pull on a list with a search opens the search.
-// Branded (Abbas Dec 7: "nicer and more appealing pull down to refresh"): a car cutout drives in with the pull, idles while
+// Branded (the owner Dec 7: "nicer and more appealing pull down to refresh"): a car cutout drives in with the pull, idles while
 // the page loads, then drives off to the right; reduced motion, or no cutout yet, shows the red ring. The numbers and the
 // stages are model.ts, shared with the app. The page's data is fetched again in place (router.refresh), never a full reload.
-// REQ-1002 (Abbas, Dec 12: "the entire page should go down, kind of like revealing like a hidden backdrop"): the page
+// REQ-1002 (the owner, Dec 12: "the entire page should go down, kind of like revealing like a hidden backdrop"): the page
 // slides down and a red band with a road opens above it; the car drives on that road, never over the page; every pull
 // shows the next car of the fleet (cars.ts, the same rules as the app).
 // Touch only; one finger; vertical; from the very top; not while a dialog, a menu or a scrolled inner list has the touch.

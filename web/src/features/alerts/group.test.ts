@@ -5,7 +5,7 @@ import { groupPerson, hotTone, lineText, reasonsOf, scoreOf, urgentIds } from '.
 import { adminHref, staffHref, visitorHref } from '../live-map/model.ts';
 import type { AlertItem } from './types.ts';
 
-// REQ-865 (Abbas Dec 11): a notice to many people is one entry named by its group, with the names behind a tap
+// REQ-865 (owner Dec 11): a notice to many people is one entry named by its group, with the names behind a tap
 const itemF = (id: string, who: string, at: string, what = 'Your November statement: $600.00'): AlertItem =>
   ({ id, code: 'staff_alert_digest', tier: 'digest', title: `Sent to ${who}: ${what}`, body: null, url: '/x', created_at: at, read_at: null, snoozed_until: null, group: 'Owners' });
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-1039 (Abbas, Dec 12: "Make sure every single button is functional"): taps every button and link on every tab and
+// REQ-1039 (owner, Dec 12: "Make sure every single button is functional"): taps every button and link on every tab and
 // screen of the app, as each portal type, and reports a tap that crashes the page or does nothing.
 //
 // Runs against the app's web export served beside a local site (docs in the file head of carmacars-app-design notes):
