@@ -95,7 +95,13 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   const { width: turned } = useLayout();
   const rest = useRef(0); const restFor = useRef(-1);
   if (restFor.current !== turned) { restFor.current = turned; rest.current = under ? -(insets.top + 32) : 0; }
+  // a list that stands still under a finger drawn down is at its top, whatever its place says: the iPad's bar with a search
+  // field is not as high as the system tells it. Only near the top: further down the finger may be on a map or a list inside
+  const moved = useRef(false); const place = useRef<number | null>(null);
+  const stuck = (dy: number) => { if (!under || moved.current || dy < 40 || place.current === null || place.current - rest.current > 160) return false; rest.current = place.current; top.current = true; return true; };
+  const stuckRef = useRef(stuck); stuckRef.current = stuck;
   const onY = (raw: number) => {
+    moved.current = true; place.current = raw;
     // at the bar's lower edge the page is at its top, also when the bar was higher a moment ago (its title or search went away)
     if (under && (raw < rest.current || (head.bar > 0 && raw <= 2 - head.bar))) rest.current = raw;
     const y = under ? raw - rest.current : raw;
@@ -200,7 +206,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
     if (stage === 'search' && search && !SYSTEM_BAR) setSearchOpen(true);
   };
   const pan = useRef(PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_, g) => from.current && top.current && !stillRef.current && !hold.current.open && !hold.current.touch && !refreshingRef.current && g.dy > 8 && g.dy > Math.abs(g.dx) * 1.5,
+    onMoveShouldSetPanResponderCapture: (_, g) => ((from.current && top.current) || stuckRef.current(g.dy)) && !stillRef.current && !hold.current.open && !hold.current.touch && !refreshingRef.current && g.dy > 8 && g.dy > Math.abs(g.dx) * 1.5,
     onPanResponderMove: (e, g) => {
       const d = pullDistance(g.dy);
       const prev = st.current;
@@ -240,7 +246,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
     <GroupedProvider value={grouped}><InPage.Provider value={true}>
     <SafeAreaView style={[s.screen, { backgroundColor: bg }]} edges={inTabs || flush || runs ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
       {header}
-      <PullHold.Provider value={hold}><View style={{ flex: 1, overflow: 'hidden' }} {...pan.panHandlers} onTouchStartCapture={() => { from.current = top.current; hold.current.touch = false; }}
+      <PullHold.Provider value={hold}><View style={{ flex: 1, overflow: 'hidden' }} {...pan.panHandlers} onTouchStartCapture={() => { from.current = top.current; moved.current = false; hold.current.touch = false; }}
         accessibilityActions={a11y}
         onAccessibilityAction={(e) => {
           const n = e.nativeEvent.actionName;
