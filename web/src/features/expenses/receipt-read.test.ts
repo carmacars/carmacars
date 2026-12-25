@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { guessCategory, mergeReads, normalizeReceipt } from './receipt-read.ts';
-import { fillRead, normalizeQuote, priceText, quoteAccepted, quoteFields, quotePayload, readAnswer, readQuote, startVals, type FormCtx } from '../sourcing/quote.ts';
+import { bestText, fillRead, normalizeQuote, priceText, quoteAccepted, quoteFields, quotePayload, readAnswer, readQuote, startVals, type FormCtx } from '../sourcing/quote.ts';
 
 const CARS = [{ id: 'c1', name: '2021 Toyota RAV4', plate: 'CCAB123', vin: '2T3W1RFV5MW000001' }, { id: 'c2', name: '2019 Honda Civic', plate: 'TXYZ789', vin: null }];
 const CATS = ['maint_oil', 'maint_tires', 'maint_tire_service', 'maint_service', 'field_fuel', 'field_cleaning', 'field_parking', 'field_parts', 'other'];
@@ -98,4 +98,27 @@ test('REQ-1340: a read fills only what the person has not typed; an answered fie
   // an unanswered product, supplier or platform shows "Choose", never the first one on the list
   const open = { ...startVals(null, null), supplier_id: 'new' };
   assert.deepEqual(quoteFields(open, c).filter((f) => f.options?.[0]?.[0] === '').map((f) => f.name), ['item_id', 'platform']);
+});
+
+test('REQ-1340: a decimal comma is a decimal; an amount that could be read two ways is left empty with a note', () => {
+  const p = (line: string) => { const r = readQuote(line, quoteCtx); return [r.unit_price, r.moq]; };
+  assert.deepEqual(p('EXW EUR 1,50/pc, MOQ 1.000 pcs'), [1.5, 1000]);
+  assert.deepEqual(p('EXW price 1.234,50 EUR per set'), [1234.5, null]);
+  assert.deepEqual(p('EXW USD 1,234.50 per set, MOQ: 5,000 pcs'), [1234.5, 5000]);
+  assert.deepEqual(p('EXW USD 1,234 per set'), [1234, null]);
+  assert.deepEqual(p('EXW EUR 0,125/pc'), [0.125, null]);
+  // the freight shows that this supplier writes decimals with a comma: 1,255 is not certain
+  const two = readQuote('EXW EUR 1,255 per piece\nShipping EUR 80,50', quoteCtx);
+  assert.equal(two.unit_price, null);
+  assert.match(two.problems[0]!, /read two ways/);
+  assert.equal(quoteAccepted(two), false);
+  assert.equal(normalizeQuote({ unit_prices: ['1,50'], currency: 'EUR', moq: '1.000 pcs' }, quoteCtx).unit_price, 1.5);
+  assert.equal(normalizeQuote({ unit_prices: ['1.234,50 EUR'], moq: '1.000 pcs' }, quoteCtx).moq, 1000);
+  assert.match(normalizeQuote({ unit_prices: ['12.34.5'] }, quoteCtx).problems[0]!, /read two ways/);
+});
+
+test('REQ-1340: the mark of the lowest quote says the MOQ when it could not be compared', () => {
+  assert.equal(bestText({ moq: 500 }, 500), 'Lowest quote');
+  assert.equal(bestText({ moq: 5000 }, null), 'Lowest quote, MOQ 5,000');
+  assert.equal(bestText({ moq: null }, 500), 'Lowest quote, MOQ not known');
 });

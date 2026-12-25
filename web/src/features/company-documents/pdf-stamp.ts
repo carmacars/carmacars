@@ -40,7 +40,8 @@ export async function stampPdf(i: StampInput): Promise<Uint8Array> {
   for (const b of i.boxes) {
     const pg = pages[b.page - 1]; const s = i.signers[b.signer];
     const n = nth.get(b.signer) ?? 0; nth.set(b.signer, n + 1);
-    if (!pg || !s) continue;
+    // never skipped: a copy whose certificate says signed without the signature on the page is worse than no copy
+    if (!pg || !s) throw new Error(`Box ${b.kind} is on page ${b.page} for signer ${b.signer + 1}: this PDF has ${pages.length} pages and ${i.signers.length} signers`);
     // the page as it is seen: its crop box, turned by its rotation (a scan is often a turned page)
     const c = pg.getCropBox(); const turn = ((pg.getRotation().angle % 360) + 360) % 360;
     const side = turn === 90 || turn === 270; const W = side ? c.height : c.width, H = side ? c.width : c.height;

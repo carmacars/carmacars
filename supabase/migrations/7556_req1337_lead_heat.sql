@@ -301,8 +301,11 @@ begin
 end $$;
 
 -- the people were chosen when the lead turned hot; here only who is told already is left out, after the notices of the same minute were made
-select pg_temp.patch_fn('app.staff_alert_users(text, jsonb)', $o$begin
-  if p_rule = 'staff_request' then$o$, $n$begin
+-- (added at the top of the body: 7554 already put its own branch before the return)
+select pg_temp.patch_fn('app.staff_alert_users(text, jsonb)', $o$AS $function$
+begin
+$o$, $n$AS $function$
+begin
   if p_rule = 'lead_hot' then
     return query select u.id, case when app.user_is_admin(u.id) then 'staff_admin' else 'staff_va_' || coalesce(sp.va_function::text, 'sales') end
                    from users u left join staff_profiles sp on sp.user_id = u.id
@@ -310,7 +313,7 @@ select pg_temp.patch_fn('app.staff_alert_users(text, jsonb)', $o$begin
                     and not app.staff_is_test(u.id) and app.staff_leads_ok(u.id) and not app.lead_told(u.id, (p ->> 'lead_id')::uuid);
     return;
   end if;
-  if p_rule = 'staff_request' then$n$);
+$n$);
 -- and the other way round: "Hot visitor" does not repeat the "Hot lead" the same person got a moment ago about the same customer
 select pg_temp.patch_fn('app.lead_alert_users(text, jsonb)', $o$             else x.audience = 'staff_admin' or x.user_id = v_holder or app.user_va_has(x.user_id, 'cs', 'fleet', 'finance') or not app.user_va_has(x.user_id, 'sales') end;$o$,
 $n$             else x.audience = 'staff_admin' or x.user_id = v_holder or app.user_va_has(x.user_id, 'cs', 'fleet', 'finance') or not app.user_va_has(x.user_id, 'sales') end)

@@ -27,7 +27,9 @@ async function call<T>(portal: SignPortal, kind: 'read' | 'do', name: string, p:
   if (!u) throw new Error('Sign in first.');
   return door<T>(u.id, kind === 'read' ? 'field_read' : 'field_do', name, p, await sessionAal());
 }
-export const signRead = <T>(portal: SignPortal, name: 'pdf_sign_list' | 'pdf_sign_one' | 'pdf_sign_file', p: Record<string, unknown> = {}) => call<T>(portal, 'read', name, p);
+export const signRead = <T>(portal: SignPortal, name: 'pdf_sign_list' | 'pdf_sign_may' | 'pdf_sign_one' | 'pdf_sign_file', p: Record<string, unknown> = {}) => call<T>(portal, 'read', name, p);
+/** Signed in, and may send: an owner or partner only while their account is active. */
+export const signMay = async (portal: SignPortal): Promise<boolean> => (portal === 'owner' ? signRead<boolean>(portal, 'pdf_sign_may') : (await signRead(portal, 'pdf_sign_list'), true));
 export const signDo = <T>(portal: SignPortal, name: 'pdf_sign_create' | 'pdf_sign_save' | 'pdf_sign_send' | 'pdf_sign_remind' | 'pdf_sign_void', p: Record<string, unknown>) => call<T>(portal, 'do', name, p);
 
 const pdfResponse = (bytes: Uint8Array, name: string) => new Response(bytes as unknown as BodyInit, { headers: { 'content-type': 'application/pdf', 'cache-control': 'private, no-store',
@@ -64,7 +66,9 @@ export async function attachPdfSignCopy(id: string): Promise<void> {
     if (!drawnPng) throw new Error(`The drawn signature of signer ${x.name} is missing`);
     return { name: x.name, email: x.email, role: x.role_label, signedAt: x.signed_at, method: 'drawn', typedName: x.typed_name, drawnPng, ip: x.ip, device: x.device, sha: x.sha256, viewedAt: x.viewed_at, answers: x.answers };
   }));
-  const pdf = await stampPdf({ source, boxes: parseLayout(f.layout), signers, title: f.title, sourceSha: f.sha256, createdAt: new Date(f.completed_at) });
+  const boxes = parseLayout(f.layout);
+  if (boxes.length !== f.layout.split(';').filter(Boolean).length) throw new Error('A place to sign could not be read');
+  const pdf = await stampPdf({ source, boxes, signers, title: f.title, sourceSha: f.sha256, createdAt: new Date(f.completed_at) });
   const path = `pdf-sign/signed/${id}/${crypto.randomUUID()}.pdf`;
   await s.put('agreements', path, pdf, 'application/pdf');
   await rpc('server_pdf_sign_copy_attach', { p_id: id, p_path: path, p_sha256: await sha256Hex(pdf) }, SR);

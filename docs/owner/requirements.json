@@ -19457,8 +19457,8 @@
     "owner_quote": "no direct quote; recorded from the queue doc section 21 (he could not find it). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "any PDF can be sent to sign with found fields and a certificate.",
     "done_when": "Admin, partner, owner and staff can find it, upload a PDF, place fields, send it and get the signed copy.",
-    "proof": "supabase/migrations/7552_req1339_send_to_sign.sql; web/src/features/pdf-sign/PdfSignNew.tsx; web/src/features/pdf-sign/PdfSignEdit.tsx; web/src/features/pdf-sign/SignDocument.tsx; web/src/server/pdf-sign.ts; web/src/features/company-documents/pdf-detect.ts; docs/changes/2026-12-24-req1339-send-to-sign.md",
-    "test": "supabase/tests/99_company_doc_cosign.sql (send to sign, REQ-1339); web/src/features/company-documents/pdf-fields.test.ts",
+    "proof": "supabase/migrations/7552_req1339_send_to_sign.sql; web/src/features/pdf-sign/PdfSignNew.tsx; web/src/features/pdf-sign/PdfSignEdit.tsx; web/src/features/pdf-sign/SignDocument.tsx; web/src/server/pdf-sign.ts; web/src/features/company-documents/pdf-detect.ts; web/src/features/company-documents/pdf-safe.ts; app.redact_links (7552); docs/changes/2026-12-24-req1339-send-to-sign.md",
+    "test": "supabase/tests/99_company_doc_cosign.sql (send to sign, REQ-1339: also no private link in a stored message, active accounts only, limits a day); web/src/features/company-documents/pdf-fields.test.ts",
     "live_checks": [
       "sql select exists (select 1 from notification_catalogue where code = 'pdf_sign_request') and not exists (select 1 from pdf_sign_documents where status = 'signed' and signed_document_id is null and completed_at < now() - interval '1 hour')"
     ]

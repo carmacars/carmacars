@@ -8,6 +8,8 @@
 --                       the email), and the facts of opening and signing (time, IP address, device, typed name, drawing).
 --   Who sees what: an Admin sees all; every other sender only what they sent; a token only its own document and its own
 --   places. A wrong, expired, used or voided token gets nothing, always the same answer.
+--   A link is a key: the copy of an email or a text kept on file (messages, phone_activity, phone_threads, inbound_emails,
+--   phone_outbox once it is old) never holds one, for these emails and for every other private link (app.redact_links).
 --   The signed copy (every place filled, then the certificate) is a background job (pdf_jobs, pdf_sign_copy); it is kept as
 --   a company_document row (Admins only under row security) and emailed to the sender and each signer.
 -- Company documents are unchanged.
@@ -40,9 +42,9 @@ create table pdf_sign_documents (
   storage_path       text not null unique,
   sha256             text not null check (sha256 ~ '^[0-9a-f]{64}$'),
   size_bytes         integer not null check (size_bytes > 0 and size_bytes <= 10485760),
+  pages              integer not null check (pages between 1 and 60),
   layout             text not null default '' check (length(layout) <= 2000),
   sent_at            timestamptz,
-  expires_at         timestamptz,
   completed_at       timestamptz,
   signed_document_id uuid references documents (id),
   voided_at          timestamptz,
@@ -65,6 +67,7 @@ create table pdf_sign_signers (
   role_label      text not null default 'Signer' check (length(role_label) between 1 and 60),
   status          text not null default 'waiting' check (status in ('waiting', 'signed')),
   token_hash      text unique,
+  link_until      timestamptz,
   sent_count      integer not null default 0,
   last_sent_at    timestamptz,
   viewed_at       timestamptz,
@@ -82,7 +85,7 @@ create table pdf_sign_signers (
   unique (document_id, place),
   check (status = 'waiting' or (signed_at is not null and typed_name is not null and drawn_path is not null and document_sha256 is not null))
 );
-comment on table pdf_sign_signers is 'REQ-1339 (7552): the signers of a PDF sent for signature. token_hash is the SHA-256 of the token in their link; a signed row never changes.';
+comment on table pdf_sign_signers is 'REQ-1339 (7552): the signers of a PDF sent for signature. token_hash is the SHA-256 of the token in their link, link_until when that link stops; a signed row never changes.';
 
 alter table pdf_sign_documents enable row level security;
 alter table pdf_sign_signers enable row level security;
@@ -94,7 +97,7 @@ create function app.pdf_sign_freeze() returns trigger
 language plpgsql set search_path = public, app, pg_temp as $$
 begin
   if tg_table_name = 'pdf_sign_documents' then
-    if new.storage_path <> old.storage_path or new.sha256 <> old.sha256 or new.sender_user_id <> old.sender_user_id
+    if new.storage_path <> old.storage_path or new.sha256 <> old.sha256 or new.pages <> old.pages or new.sender_user_id <> old.sender_user_id
        or (old.status <> 'draft' and (new.title <> old.title or new.layout <> old.layout or new.status = 'draft'))
        or (old.status in ('signed', 'voided') and new.status <> old.status) then
       raise exception 'This document was sent: its file, title and places can no longer change' using errcode = '55000';
@@ -123,9 +126,14 @@ begin
   return d;
 end $$;
 
+-- each signer's link has its own end (a reminder to one never revives another's): the last one still waiting
+create function app.pdf_sign_until(p_document uuid) returns timestamptz
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select max(link_until) from pdf_sign_signers where document_id = p_document and status = 'waiting'
+$$;
 create function app.pdf_sign_state(d pdf_sign_documents) returns text
 language sql stable set search_path = public, app, pg_temp as $$
-  select case when d.status = 'sent' and d.expires_at <= now() then 'expired' else d.status end
+  select case when d.status = 'sent' and app.pdf_sign_until(d.id) <= now() then 'expired' else d.status end
 $$;
 
 create function app.pdf_sign_read(p_user uuid, p_all boolean, p_name text, p jsonb) returns jsonb
@@ -135,7 +143,7 @@ begin
   if p_name = 'pdf_sign_list' then
     return coalesce((select jsonb_agg(x.r order by x.created_at desc) from (
       select t.created_at, jsonb_build_object('id', t.id, 'title', t.title, 'status', app.pdf_sign_state(t), 'created_at', t.created_at, 'sent_at', t.sent_at,
-        'completed_at', t.completed_at, 'expires_at', t.expires_at, 'has_copy', t.signed_document_id is not null,
+        'completed_at', t.completed_at, 'expires_at', app.pdf_sign_until(t.id), 'has_copy', t.signed_document_id is not null,
         'sender', case when p_all then t.sender_label end, 'mine', t.sender_user_id = p_user,
         'signers', (select coalesce(jsonb_agg(jsonb_build_object('name', s.name, 'signed', s.status = 'signed') order by s.place), '[]'::jsonb) from pdf_sign_signers s where s.document_id = t.id)) as r
       from pdf_sign_documents t where (p_all or t.sender_user_id = p_user) and (t.status <> 'voided' or t.sent_at is not null) order by t.created_at desc limit 200) x), '[]'::jsonb);
@@ -149,18 +157,27 @@ begin
     return jsonb_build_object('path', d.storage_path, 'sha256', d.sha256, 'title', d.title);
   end if;
   return jsonb_build_object('id', d.id, 'title', d.title, 'status', app.pdf_sign_state(d), 'layout', d.layout, 'sha256', d.sha256, 'sender', d.sender_label, 'created_at', d.created_at,
-    'sent_at', d.sent_at, 'expires_at', d.expires_at, 'completed_at', d.completed_at, 'voided_at', d.voided_at, 'has_copy', d.signed_document_id is not null,
+    'sent_at', d.sent_at, 'expires_at', app.pdf_sign_until(d.id), 'pages', d.pages, 'completed_at', d.completed_at, 'voided_at', d.voided_at, 'has_copy', d.signed_document_id is not null,
     'signers', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'email', s.email, 'role_label', s.role_label, 'signed', s.status = 'signed',
-      'sent_count', s.sent_count, 'last_sent_at', s.last_sent_at, 'viewed_at', s.viewed_at, 'signed_at', s.signed_at) order by s.place), '[]'::jsonb) from pdf_sign_signers s where s.document_id = d.id));
+      'expired', d.status = 'sent' and s.status = 'waiting' and s.link_until <= now(), 'sent_count', s.sent_count, 'last_sent_at', s.last_sent_at, 'viewed_at', s.viewed_at, 'signed_at', s.signed_at) order by s.place), '[]'::jsonb) from pdf_sign_signers s where s.document_id = d.id));
 end $$;
 
 -- ================================================================ 3. what a sender does
--- The words that go into an email to a person outside: plain, on one line, never a link.
+-- The words that go into an email to a person outside: plain, on one line, nothing an email program turns into a link: no
+-- address with ://, no "name.word" (site.example/now), no IP address, no @. Characters that do not show are dropped first.
+create function app.pdf_sign_plain(p_text text) returns text
+language sql immutable set search_path = public, app, pg_temp as $$
+  select btrim(regexp_replace(regexp_replace(coalesce(p_text, ''), '[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]', '', 'g'), '[[:cntrl:][:space:]]+', ' ', 'g'))
+$$;
+create function app.pdf_sign_linky(p_text text) returns boolean
+language sql immutable set search_path = public, app, pg_temp as $$
+  select coalesce(p_text, '') ~* '://|www\.|[<>{}@]|[[:alnum:]][.\u3002\uFF0E\uFF61\u2024][[:alpha:]]{2,}|[0-9]{1,3}(\.[0-9]{1,3}){3}'
+$$;
 create function app.pdf_sign_words(p_text text, p_what text) returns text
 language plpgsql immutable set search_path = public, app, pg_temp as $$
-declare v text := btrim(regexp_replace(coalesce(p_text, ''), '[[:cntrl:][:space:]]+', ' ', 'g'));
+declare v text := app.pdf_sign_plain(p_text);
 begin
-  if v ~* '(://|www\.|[<>{}])' then raise exception 'Write the % without a link or brackets', p_what using errcode = '22023'; end if;
+  if app.pdf_sign_linky(v) then raise exception 'Write the % without a link, a web address or brackets (put a space after a dot)', p_what using errcode = '22023'; end if;
   return v;
 end $$;
 
@@ -186,6 +203,23 @@ begin
   end loop;
 end $$;
 
+-- These emails go to addresses the sender types, in our name: a sender who is not an Admin has a number of emails and of
+-- different addresses in any 24 hours, reminders counted. p_signers are the ones about to be emailed.
+create function app.pdf_sign_room(p_user uuid, p_signers uuid[]) returns void
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare v_mails integer; v_people integer; v_max_mails integer; v_max_people integer;
+begin
+  perform pg_advisory_xact_lock(hashtext('pdf_sign:' || p_user::text));
+  select pdf_sign_daily_emails, pdf_sign_daily_recipients into v_max_mails, v_max_people from program_settings limit 1;
+  select count(*), count(distinct x.a) into v_mails, v_people from (
+    select lower(e.payload ->> 'to_email') a from pdf_sign_documents d join pdf_sign_signers s on s.document_id = d.id
+      join app_events e on e.entity = 'pdf_sign_signer' and e.entity_id = s.id and e.code = 'pdf_sign_request' and e.created_at > now() - interval '1 day'
+     where d.sender_user_id = p_user
+    union all select lower(s.email) from pdf_sign_signers s where s.id = any (p_signers)) x;
+  if v_mails > v_max_mails then raise exception 'You reached today''s limit of % emails to signers. Try again tomorrow or ask an Admin.', v_max_mails using errcode = '54000'; end if;
+  if v_people > v_max_people then raise exception 'You reached today''s limit of % different signers. Try again tomorrow or ask an Admin.', v_max_people using errcode = '54000'; end if;
+end $$;
+
 -- One signer's link: a new token each time, so an earlier link stops working. Only its SHA-256 is kept here.
 create function app.pdf_sign_send_link(p_signer uuid, p_reminder boolean) returns void
 language plpgsql security definer set search_path = public, app, pg_temp as $$
@@ -193,11 +227,12 @@ declare
   s pdf_sign_signers;
   d pdf_sign_documents;
   v_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  v_days integer := (select pdf_sign_link_days from program_settings limit 1);
 begin
-  update pdf_sign_signers set token_hash = encode(sha256(convert_to(v_token, 'UTF8')), 'hex'), sent_count = sent_count + 1, last_sent_at = now() where id = p_signer returning * into s;
+  update pdf_sign_signers set token_hash = encode(sha256(convert_to(v_token, 'UTF8')), 'hex'), link_until = now() + make_interval(days => v_days), sent_count = sent_count + 1, last_sent_at = now() where id = p_signer returning * into s;
   select * into d from pdf_sign_documents where id = s.document_id;
   perform app.ntf_emit('pdf_sign_request', 'pdf_sign_signer', s.id, s.sent_count::text, jsonb_build_object('to_email', s.email, 'to_name', s.name, 'token', v_token,
-    'doc_title', d.title, 'sender_name', d.sender_label, 'link_until', to_char(d.expires_at at time zone 'America/Toronto', 'Mon FMDD, YYYY'), 'reminder_line', case when p_reminder then 'Reminder: ' else '' end));
+    'doc_title', d.title, 'sender_name', d.sender_label, 'link_until', to_char(s.link_until at time zone 'America/Toronto', 'Mon FMDD, YYYY'), 'reminder_line', case when p_reminder then 'Reminder: ' else '' end));
 end $$;
 
 create function app.pdf_sign_do(p_user uuid, p_all boolean, p_portal text, p_name text, p jsonb) returns jsonb
@@ -208,7 +243,7 @@ declare
   v_label text;
   v_title text;
   v_max integer := (select pdf_sign_daily_limit from program_settings limit 1);
-  v_days integer := (select pdf_sign_link_days from program_settings limit 1);
+  v_to uuid[];
   n integer := 0;
 begin
   if p_name = 'pdf_sign_create' then
@@ -219,13 +254,19 @@ begin
     if not p_all and (select count(*) from pdf_sign_documents where sender_user_id = p_user and created_at > now() - interval '1 day') >= v_max then
       raise exception 'You reached today''s limit of % documents. Try again tomorrow or ask an Admin.', v_max using errcode = '54000';
     end if;
+    -- the sender's own name goes into the email too: the first of their names that is not a web address
     if p_portal in ('owner', 'partner') then
-      select coalesce(nullif(btrim(pr.business_name), ''), nullif(btrim(o.corporation_name), ''), o.legal_name) into v_label from owners o left join partners pr on pr.owner_id = o.id where o.id = app.portal_owner_id(p_user);
+      select x.v into v_label from owners o left join partners pr on pr.owner_id = o.id
+        cross join lateral (values (1, app.pdf_sign_plain(pr.business_name)), (2, app.pdf_sign_plain(o.corporation_name)), (3, app.pdf_sign_plain(o.legal_name))) x(n, v)
+       where o.id = app.portal_owner_id(p_user) and x.v <> '' and not app.pdf_sign_linky(x.v) order by x.n limit 1;
+      v_label := coalesce(v_label, 'An owner with CarmaCars');
     else
-      select full_name || ' at CarmaCars' into v_label from users where id = p_user;
+      select app.pdf_sign_plain(full_name) into v_label from users where id = p_user;
+      v_label := case when coalesce(v_label, '') = '' or app.pdf_sign_linky(v_label) then 'CarmaCars staff' else v_label || ' at CarmaCars' end;
     end if;
-    insert into pdf_sign_documents (title, portal, sender_user_id, sender_label, storage_path, sha256, size_bytes)
-    values (v_title, p_portal, p_user, left(regexp_replace(v_label, '[<>{}[:cntrl:]]', ' ', 'g'), 120), p ->> 'path', p ->> 'sha256', (p ->> 'size_bytes')::integer) returning * into d;
+    if coalesce(p ->> 'pages', '') !~ '^[0-9]{1,2}$' then raise exception 'The pages of the PDF could not be counted' using errcode = '22023'; end if;
+    insert into pdf_sign_documents (title, portal, sender_user_id, sender_label, storage_path, sha256, size_bytes, pages)
+    values (v_title, p_portal, p_user, left(v_label, 120), p ->> 'path', p ->> 'sha256', (p ->> 'size_bytes')::integer, (p ->> 'pages')::integer) returning * into d;
     perform app.pdf_sign_set_signers(d.id, p -> 'signers');
     return jsonb_build_object('id', d.id);
   end if;
@@ -237,8 +278,11 @@ begin
     if d.status <> 'draft' then raise exception 'This document was sent: void it and send a new one to change it' using errcode = '55000'; end if;
     if p ? 'signers' then perform app.pdf_sign_set_signers(d.id, p -> 'signers'); end if;
     if p ? 'layout' then
-      if exists (select 1 from regexp_split_to_table(p ->> 'layout', ';') x where x <> '' and x !~ '^[sindt](,[0-9.]{1,8}){6}(,[A-Za-z0-9 /&()''.-]{1,40})?$') then
+      if exists (select 1 from regexp_split_to_table(p ->> 'layout', ';') x where x <> '' and x !~ '^([sind],[0-9]{1,3}(,[01](\.[0-9]{1,6})?){4},[0-9]|t,[0-9]{1,3}(,[01](\.[0-9]{1,6})?){4},[0-9](,[A-Za-z0-9 /&()''.-]{1,40})?)$') then
         raise exception 'The places could not be read: place them again' using errcode = '22023';
+      end if;
+      if exists (select 1 from regexp_split_to_table(p ->> 'layout', ';') x where x <> '' and split_part(x, ',', 2)::integer not between 1 and d.pages) then
+        raise exception 'A box is on a page that this PDF does not have (it has %): remove it', d.pages using errcode = '22023';
       end if;
       update pdf_sign_documents set layout = p ->> 'layout' where id = d.id;
     end if;
@@ -250,25 +294,26 @@ begin
         raise exception '% has no place to sign: add a signature box', s.name using errcode = '22023';
       end if;
     end loop;
-    if exists (select 1 from regexp_split_to_table(d.layout, ';') x where split_part(x, ',', 7)::integer >= (select count(*) from pdf_sign_signers where document_id = d.id)) then
+    if exists (select 1 from regexp_split_to_table(d.layout, ';') x where x <> '' and split_part(x, ',', 7)::integer >= (select count(*) from pdf_sign_signers where document_id = d.id)) then
       raise exception 'A box belongs to a signer who is not on the list' using errcode = '22023';
     end if;
-    update pdf_sign_documents set status = 'sent', sent_at = now(), expires_at = now() + make_interval(days => v_days) where id = d.id;
+    if not p_all then perform app.pdf_sign_room(p_user, (select array_agg(id) from pdf_sign_signers where document_id = d.id)); end if;
+    update pdf_sign_documents set status = 'sent', sent_at = now() where id = d.id;
     for s in select id from pdf_sign_signers where document_id = d.id order by place loop perform app.pdf_sign_send_link(s.id, false); n := n + 1; end loop;
     return jsonb_build_object('id', d.id, 'sent', n);
   elsif p_name = 'pdf_sign_remind' then
     if d.status <> 'sent' then raise exception 'Nothing is waiting for a signature here' using errcode = '55000'; end if;
-    if exists (select 1 from pdf_sign_signers where document_id = d.id and status = 'waiting' and id::text = coalesce(p ->> 'signer', id::text) and last_sent_at > now() - interval '10 minutes') then
+    -- one signer, or everyone still waiting. Each gets a new link with its own end; nobody else's link changes
+    select array_agg(id order by place) into v_to from pdf_sign_signers where document_id = d.id and status = 'waiting' and id::text = coalesce(p ->> 'signer', id::text);
+    if v_to is null then raise exception 'Nobody to remind' using errcode = '22023'; end if;
+    if exists (select 1 from pdf_sign_signers where id = any (v_to) and last_sent_at > now() - interval '10 minutes') then
       raise exception 'The last email went out minutes ago. Wait 10 minutes, then remind.' using errcode = '54000';
     end if;
-    if exists (select 1 from pdf_sign_signers where document_id = d.id and status = 'waiting' and id::text = coalesce(p ->> 'signer', id::text) and sent_count >= 10) then
+    if exists (select 1 from pdf_sign_signers where id = any (v_to) and sent_count >= 10) then
       raise exception 'This signer already got 10 emails. Call them, or void this and send a new one.' using errcode = '54000';
     end if;
-    update pdf_sign_documents set expires_at = now() + make_interval(days => v_days) where id = d.id;
-    for s in select id from pdf_sign_signers where document_id = d.id and status = 'waiting' and id::text = coalesce(p ->> 'signer', id::text) order by place loop
-      perform app.pdf_sign_send_link(s.id, true); n := n + 1;
-    end loop;
-    if n = 0 then raise exception 'Nobody to remind' using errcode = '22023'; end if;
+    if not p_all then perform app.pdf_sign_room(p_user, v_to); end if;
+    for s in select unnest(v_to) id loop perform app.pdf_sign_send_link(s.id, true); n := n + 1; end loop;
     return jsonb_build_object('id', d.id, 'sent', n);
   elsif p_name = 'pdf_sign_void' then
     if d.status not in ('draft', 'sent') then raise exception 'Only a document that is not signed by everyone can be voided' using errcode = '55000'; end if;
@@ -278,17 +323,28 @@ begin
   raise exception 'Unknown action' using errcode = '22023';
 end $$;
 
+-- Anyone who files a car application gets the owner role at once (status lead): sending email in our name waits until we took
+-- them on, and stops when they leave.
+create function app.pdf_sign_owner_may(p_owner uuid) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select exists (select 1 from owners o where o.id = p_owner and o.status = 'active' and not exists (select 1 from partners pr where pr.owner_id = o.id and pr.status <> 'active'))
+$$;
 -- Owners and partner rental companies: their own account is checked here (the staff door checks the others).
 create function public.server_pdf_sign_read(p_by uuid, p_name text, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+declare v_owner uuid := app.portal_owner_id(p_by);
 begin
-  perform app.portal_owner_id(p_by);
+  if p_name = 'pdf_sign_may' then return to_jsonb(app.pdf_sign_owner_may(v_owner)); end if;
   return app.pdf_sign_read(p_by, false, p_name, coalesce(p, '{}'::jsonb));
 end $$;
 create function public.server_pdf_sign_do(p_by uuid, p_name text, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare v_owner uuid := app.portal_owner_id(p_by);
 begin
+  -- what they sent before stays readable, and they may still void it
+  if p_name <> 'pdf_sign_void' and not app.pdf_sign_owner_may(v_owner) then
+    raise exception 'Send to sign opens when your account is active' using errcode = '42501';
+  end if;
   perform set_config('app.uid', p_by::text, true);
   return app.pdf_sign_do(p_by, false, case when (select kind from owners where id = v_owner) = 'partner' then 'partner' else 'owner' end, p_name, coalesce(p, '{}'::jsonb));
 end $$;
@@ -304,7 +360,7 @@ begin
   end if;
   if coalesce(p_token, '') !~ '^[0-9a-f]{64}$' then return null; end if;
   select x.* into s from pdf_sign_signers x join pdf_sign_documents d on d.id = x.document_id
-   where x.token_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex') and x.status = 'waiting' and d.status = 'sent' and d.expires_at > now();
+   where x.token_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex') and x.status = 'waiting' and d.status = 'sent' and x.link_until > now();
   return s;
 end $$;
 
@@ -314,7 +370,7 @@ declare s pdf_sign_signers := app.pdf_sign_by_token(p_token, p_ip);
 begin
   if s.id is null then return null; end if;
   -- this signer's own places only: another signer's name, email and places stay out of it
-  return (select jsonb_build_object('title', d.title, 'sender', d.sender_label, 'name', s.name, 'role_label', s.role_label, 'expires_at', d.expires_at, 'viewed', s.viewed_at is not null,
+  return (select jsonb_build_object('title', d.title, 'sender', d.sender_label, 'name', s.name, 'role_label', s.role_label, 'expires_at', s.link_until, 'viewed', s.viewed_at is not null,
     'layout', coalesce((select string_agg(x.b, ';' order by x.o) from regexp_split_to_table(d.layout, ';') with ordinality x(b, o) where split_part(x.b, ',', 7) = s.place::text), ''), 'place', s.place)
     from pdf_sign_documents d where d.id = s.document_id);
 end $$;
@@ -371,7 +427,7 @@ end $$;
 -- ================================================================ 5. the signed copy
 create function public.server_pdf_sign_copy_facts(p_id uuid) returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select jsonb_build_object('id', d.id, 'title', d.title, 'path', d.storage_path, 'sha256', d.sha256, 'layout', d.layout, 'completed_at', d.completed_at, 'done', d.signed_document_id is not null,
+  select jsonb_build_object('id', d.id, 'title', d.title, 'path', d.storage_path, 'sha256', d.sha256, 'layout', d.layout, 'pages', d.pages, 'completed_at', d.completed_at, 'done', d.signed_document_id is not null,
     'signers', (select jsonb_agg(jsonb_build_object('name', s.name, 'email', s.email, 'role_label', s.role_label, 'typed_name', s.typed_name, 'drawn_path', s.drawn_path, 'signed_at', s.signed_at, 'viewed_at', s.viewed_at,
       'ip', s.signed_ip, 'device', s.signed_device, 'sha256', s.document_sha256, 'answers', s.answers) order by s.place) from pdf_sign_signers s where s.document_id = d.id))
   from pdf_sign_documents d where d.id = p_id and d.status = 'signed'
@@ -425,7 +481,7 @@ select pg_temp.patch_fn('app.outbox_file_refs(uuid)', $a$  if o.code = 'insurer_
 -- CATALOGUE 7552 START (generated by supabase/seed/gen-catalogue.mjs; do not edit by hand)
 insert into notification_catalogue (code, audience, also_sent_to, category, is_digest, digest_slot, from_address, reply_to,
     subject, preheader, timing, trigger_text, replaces_template, link_path, variables, template_html, template_text) values
-  ('pdf_sign_request', 'partner', '{}'::text[], 'transactional', false, null, 'CarmaCars <hello@carmacars.ca>', 'contact@carmacars.ca', '{{reminder_line}}{{sender_name}} asks you to sign: {{doc_title}}', 'Read the document and sign it with your own link.', 'When the sender presses Send, or Remind', 'REQ-1339 (7552): a PDF is sent for signature from Send to sign (Admin, staff, owner or partner). Each signer gets their own link; a reminder sends a new link and the earlier one stops working.', null, '/sign/document/{{token}}', '[{"name":"company_address","type":"string","global":true},{"name":"contact_email","type":"string","global":true},{"name":"doc_title","type":"string"},{"name":"first_name","type":"string"},{"name":"instagram_url","type":"url","global":true},{"name":"link_until","type":"string"},{"name":"opening_hours","type":"string","global":true},{"name":"reminder_line","type":"string"},{"name":"reply_time","type":"string","global":true},{"name":"sender_name","type":"string"},{"name":"support_phone","type":"string","global":true},{"name":"tiktok_url","type":"url","global":true},{"name":"token","type":"string"}]'::jsonb, 'templates/pdf_sign_request.html', 'templates/pdf_sign_request.txt'),
+  ('pdf_sign_request', 'partner', '{}'::text[], 'transactional', false, null, 'CarmaCars <hello@carmacars.ca>', 'contact@carmacars.ca', '{{reminder_line}}Document to sign: {{doc_title}}', 'Read the document and sign it with your own link.', 'When the sender presses Send, or Remind', 'REQ-1339 (7552): a PDF is sent for signature from Send to sign (Admin, staff, owner or partner). Each signer gets their own link; a reminder sends a new link and the earlier one stops working.', null, '/sign/document/{{token}}', '[{"name":"company_address","type":"string","global":true},{"name":"contact_email","type":"string","global":true},{"name":"doc_title","type":"string"},{"name":"first_name","type":"string"},{"name":"instagram_url","type":"url","global":true},{"name":"link_until","type":"string"},{"name":"opening_hours","type":"string","global":true},{"name":"reminder_line","type":"string"},{"name":"reply_time","type":"string","global":true},{"name":"sender_name","type":"string"},{"name":"support_phone","type":"string","global":true},{"name":"tiktok_url","type":"url","global":true},{"name":"token","type":"string"}]'::jsonb, 'templates/pdf_sign_request.html', 'templates/pdf_sign_request.txt'),
   ('pdf_sign_completed', 'partner', '{}'::text[], 'transactional', false, null, 'CarmaCars <hello@carmacars.ca>', 'contact@carmacars.ca', 'Signed by everyone: {{doc_title}}', 'Your signed copy is attached.', 'When the signed copy is ready, minutes after the last signature', 'REQ-1339 (7552): every signer of a PDF sent from Send to sign has signed. The signed copy with its certificate goes to the sender and to each signer, attached and as a 7-day link.', null, null, '[{"name":"company_address","type":"string","global":true},{"name":"contact_email","type":"string","global":true},{"name":"doc_title","type":"string"},{"name":"first_name","type":"string"},{"name":"instagram_url","type":"url","global":true},{"name":"link_expiry","type":"string"},{"name":"opening_hours","type":"string","global":true},{"name":"reply_time","type":"string","global":true},{"name":"sender_name","type":"string"},{"name":"signed_on","type":"string"},{"name":"support_phone","type":"string","global":true},{"name":"supporting_document_url","type":"url"},{"name":"tiktok_url","type":"url","global":true}]'::jsonb, 'templates/pdf_sign_completed.html', 'templates/pdf_sign_completed.txt')
 on conflict (code) do update set
   audience = excluded.audience, also_sent_to = excluded.also_sent_to, category = excluded.category,
@@ -460,20 +516,80 @@ $b$);
 do $$
 declare f text;
 begin
-  foreach f in array array['app.pdf_sign_freeze()', 'app.pdf_sign_get(uuid, boolean, text)', 'app.pdf_sign_state(pdf_sign_documents)', 'app.pdf_sign_read(uuid, boolean, text, jsonb)', 'app.pdf_sign_words(text, text)', 'app.pdf_sign_set_signers(uuid, jsonb)',
-    'app.pdf_sign_send_link(uuid, boolean)', 'app.pdf_sign_do(uuid, boolean, text, text, jsonb)', 'app.pdf_sign_by_token(text, text)', 'public.server_pdf_sign_read(uuid, text, jsonb)', 'public.server_pdf_sign_do(uuid, text, jsonb)',
+  foreach f in array array['app.pdf_sign_freeze()', 'app.pdf_sign_get(uuid, boolean, text)', 'app.pdf_sign_until(uuid)', 'app.pdf_sign_state(pdf_sign_documents)', 'app.pdf_sign_read(uuid, boolean, text, jsonb)', 'app.pdf_sign_plain(text)', 'app.pdf_sign_linky(text)', 'app.pdf_sign_words(text, text)', 'app.pdf_sign_room(uuid, uuid[])', 'app.pdf_sign_set_signers(uuid, jsonb)',
+    'app.pdf_sign_send_link(uuid, boolean)', 'app.pdf_sign_do(uuid, boolean, text, text, jsonb)', 'app.pdf_sign_by_token(text, text)', 'app.pdf_sign_owner_may(uuid)', 'public.server_pdf_sign_read(uuid, text, jsonb)', 'public.server_pdf_sign_do(uuid, text, jsonb)',
     'public.server_pdf_sign_open(text, text)', 'public.server_pdf_sign_view(text, text, text)', 'public.server_pdf_sign_sign(text, jsonb)', 'public.server_pdf_sign_copy_facts(uuid)', 'public.server_pdf_sign_copy_attach(uuid, text, text)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
 
--- ================================================================ 8. tables that exist already, last
+-- ================================================================ 8. a private link is never kept in a stored message
+-- The copy of an email or a text shows staff what was said. A link that works for whoever holds it (sign, a signed copy, pay,
+-- an invitation, a password, a confirmation) stays only in the email itself: before this, assistants with the cs, fleet or
+-- finance function read /sign/ and /d/ links in messages.body and could sign as somebody else. Links behind a sign-in stay.
+-- p_ours: only links to our own site (text somebody else wrote, such as a reply that quotes our email).
+create function app.redact_links(p_text text, p_ours boolean default false) returns text
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+declare
+  c_rest constant text := '[A-Za-z0-9_.~%/?&=#+;:-]*';
+  -- the site of a link: after https://, or a bare name such as carmacars.ca (never a folder inside another address)
+  v_host text := '(?:https?://[^/[:space:]]+|(?<![A-Za-z0-9/._-])(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})';
+begin
+  if p_text is null or position('/' in p_text) = 0 then return p_text; end if;
+  if p_ours then
+    v_host := '(?<![A-Za-z0-9._-])(?:https?://)?(?:(?:[A-Za-z0-9-]+\.)*carmacars\.ca|' || replace(regexp_replace(coalesce((app.settings()).notify_base_url, 'https://carmacars.ca'), '^https?://|/.*$', '', 'g'), '.', '\.') || ')';
+  end if;
+  return regexp_replace(regexp_replace(p_text,
+    v_host || '/(?:sign/(?:agreement|document|driver|owner)|d|files|pay(?:/invoice)?|returned|partner-invite|partners/portal(?:/[A-Za-z0-9-]+)?|review|meet|careers/(?:book|interview|sales-yes)|call/i|gift-cards/card|api/[a-z-]+(?:/[a-z-]+)?)/[A-Za-z0-9_.~%-]{6,}' || c_rest,
+    '(private link)', 'g'),
+    v_host || '/' || '[A-Za-z0-9_.~%/-]*[?](?:' || c_rest || '&(?:amp;)?)?(?:t|token|token_hash|key|sig|signature|access_token|refresh_token)=[A-Za-z0-9_.~%-]{6,}' || c_rest,
+    '(private link)', 'g');
+end $$;
+
+create function app.redact_links_trg() returns trigger
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  if tg_table_name = 'messages' then new.body := app.redact_links(new.body);
+  elsif tg_table_name = 'phone_activity' then new.body := app.redact_links(new.body, new.direction = 'in');
+  elsif tg_table_name = 'phone_threads' then new.last_preview := app.redact_links(new.last_preview, new.last_direction is distinct from 'out');
+  else new.body := app.redact_links(new.body, true); end if;
+  return new;
+end $$;
+revoke all on function app.redact_links(text, boolean), app.redact_links_trg() from public, anon, authenticated;
+grant execute on function app.redact_links(text, boolean), app.redact_links_trg() to service_role;
+
+-- the texts queue needs the link until the text is sent, and compares a repeat for 10 minutes; after an hour it goes
+select pg_temp.patch_fn('app.job_phone_housekeeping(timestamptz)', $a$  delete from phone_webhook_log where$a$, $b$  update phone_outbox set body = left(app.redact_links(body), 1600)
+   where status not in ('queued', 'sending') and created_at < p_now - interval '1 hour' and created_at > p_now - interval '3 days' and body is distinct from app.redact_links(body);
+  delete from phone_webhook_log where$b$);
+select pg_temp.patch_fn('public.server_dispute_evidence_pre3192(uuid)', $a$left(po.body, 300)$a$, $b$left(app.redact_links(po.body), 300)$b$);
+
+-- ================================================================ 9. tables that exist already, last
+-- the private links already on file go (the copies only: every email and text itself was sent), then the triggers keep new ones out.
+-- (the audit row of a changed email keeps the old text: the audit log is for Admins only)
+update messages set body = app.redact_links(body) where related_table = 'notification_outbox' and body is distinct from app.redact_links(body);
+update phone_activity set body = app.redact_links(body, direction = 'in') where kind = 'text' and body is distinct from app.redact_links(body, direction = 'in');
+update phone_threads set last_preview = app.redact_links(last_preview, last_direction is distinct from 'out') where last_preview is distinct from app.redact_links(last_preview, last_direction is distinct from 'out');
+update phone_outbox set body = app.redact_links(body) where status not in ('queued', 'sending') and created_at < now() - interval '1 hour' and body is distinct from app.redact_links(body);
+update inbound_emails set body = app.redact_links(body, true) where body is distinct from app.redact_links(body, true);
+create trigger inbound_emails_a_redact_links before insert or update of body on inbound_emails for each row when (new.body is not null) execute function app.redact_links_trg();
+create trigger phone_threads_redact_links before insert or update of last_preview on phone_threads for each row when (new.last_preview is not null) execute function app.redact_links_trg();
+create trigger phone_activity_redact_links before insert or update of body on phone_activity for each row when (new.kind = 'text' and new.body is not null) execute function app.redact_links_trg();
+create trigger messages_redact_links before insert or update of body on messages for each row
+  when (new.related_table = 'notification_outbox' and new.body is not null) execute function app.redact_links_trg();
+-- an email sent while the first update ran
+update messages set body = app.redact_links(body) where related_table = 'notification_outbox' and created_at > now() - interval '1 hour' and body is distinct from app.redact_links(body);
+
 alter table program_settings
   add column pdf_sign_link_days integer not null default 14 check (pdf_sign_link_days between 1 and 90),
-  add column pdf_sign_daily_limit integer not null default 20 check (pdf_sign_daily_limit between 1 and 200);
+  add column pdf_sign_daily_limit integer not null default 20 check (pdf_sign_daily_limit between 1 and 200),
+  add column pdf_sign_daily_emails integer not null default 40 check (pdf_sign_daily_emails between 1 and 500),
+  add column pdf_sign_daily_recipients integer not null default 20 check (pdf_sign_daily_recipients between 1 and 500);
 select set_config('app.settings_gen', gen_random_uuid()::text, true);
-comment on column program_settings.pdf_sign_link_days is 'REQ-1339 (7552): days a signing link of Send to sign works; a reminder starts them again.';
+comment on column program_settings.pdf_sign_link_days is 'REQ-1339 (7552): days a signing link of Send to sign works; a reminder starts them again for the signer it goes to.';
 comment on column program_settings.pdf_sign_daily_limit is 'REQ-1339 (7552): new Send to sign documents a day for a staff member, owner or partner (Admins have no limit).';
 alter table pdf_jobs drop constraint pdf_jobs_kind_check;
 alter table pdf_jobs add constraint pdf_jobs_kind_check check (kind in ('owner_signed_copy', 'sign_request_record', 'renter_signed_copy', 'amendment_signed_copy', 'partner_signed_copy', 'pdf_sign_copy'));
+comment on column program_settings.pdf_sign_daily_emails is 'REQ-1339 (7552): emails to signers a day, reminders counted, for a staff member, owner or partner (Admins have no limit).';
+comment on column program_settings.pdf_sign_daily_recipients is 'REQ-1339 (7552): different signer addresses a day for a staff member, owner or partner (Admins have no limit).';

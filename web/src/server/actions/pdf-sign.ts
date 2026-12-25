@@ -5,12 +5,13 @@ import { DbError, rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { isPdf } from '@/lib/file-sniff';
 import type { ActionResult } from '@/features/forms/schemas';
+import { pdfRunsCode } from '@/features/company-documents/pdf-safe';
 import { layoutProblems, MAX_LAYOUT_CHARS, parseLayout, remapSigners, serializeLayout } from '@/features/company-documents/pdf-layout';
-import { PDF_SIGN_CONSENT, PDF_SIGN_MAX_BYTES, PDF_SIGN_MAX_PAGES, signBase, signersProblem, type SignDoc, type SignerInput, type SignPortal } from '@/features/pdf-sign/model';
+import { PDF_SIGN_CONSENT, PDF_SIGN_MAX_BYTES, PDF_SIGN_MAX_PAGES, PDF_SIGN_NOT_YET, signBase, signersProblem, type SignDoc, type SignerInput, type SignPortal } from '@/features/pdf-sign/model';
 import { storage } from '@/integrations/storage';
 import { sha256Hex } from '@/server/links';
 import { kickPdfJobs } from '@/server/pdf-jobs';
-import { signDo, signRead } from '@/server/pdf-sign';
+import { signDo, signMay, signRead } from '@/server/pdf-sign';
 import { requestMeta } from '@/server/request';
 import { storeDrawnSignature } from '@/server/sign-requests';
 
@@ -34,6 +35,8 @@ export async function pdfSignUpload(form: FormData): Promise<R<{ id: string }>> 
   try {
     const portal = form.get('portal');
     if (!isPortal(portal)) return no('Unknown page.');
+    // signed in and allowed, before the file is read or anything is stored
+    if (!(await signMay(portal))) return no(PDF_SIGN_NOT_YET);
     let list: SignerInput[];
     try { list = clean(JSON.parse(String(form.get('signers') ?? '[]'))); } catch { return no('Name the signers.'); }
     const title = String(form.get('title') ?? '').trim().slice(0, 120);
@@ -46,16 +49,16 @@ export async function pdfSignUpload(form: FormData): Promise<R<{ id: string }>> 
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (!isPdf(bytes)) return no('Upload a PDF.');
     // opened now, so a file that cannot be stamped is refused before anyone signs it
-    const pages = await PDFDocument.load(bytes).then((d) => d.getPageCount()).catch(() => 0);
-    if (!pages) return no('This PDF is damaged or protected with a password. Save a copy without protection and upload that.');
+    const pdf = await PDFDocument.load(bytes).catch(() => null);
+    const pages = pdf?.getPageCount() ?? 0;
+    if (!pdf || !pages) return no('This PDF is damaged or protected with a password. Save a copy without protection and upload that.');
     if (pages > PDF_SIGN_MAX_PAGES) return no(`At most ${PDF_SIGN_MAX_PAGES} pages.`);
-    // signed in and allowed, before anything is stored
-    await signRead(portal, 'pdf_sign_list');
+    if (pdfRunsCode(pdf)) return no('This PDF runs a script or a program when it is opened. Print it to a new PDF and upload that.');
     const key = `pdf-sign/sources/${crypto.randomUUID()}.pdf`;
     const s = await storage();
     await s.put('agreements', key, bytes, 'application/pdf');
     try {
-      const r = await signDo<{ id: string }>(portal, 'pdf_sign_create', { title, signers: list, path: key, sha256: await sha256Hex(bytes), size_bytes: bytes.length });
+      const r = await signDo<{ id: string }>(portal, 'pdf_sign_create', { title, signers: list, path: key, sha256: await sha256Hex(bytes), size_bytes: bytes.length, pages });
       done(portal, r.id);
       return { ok: true, data: { id: r.id } };
     } catch (e) { await s.remove('agreements', key).catch(() => undefined); throw e; }

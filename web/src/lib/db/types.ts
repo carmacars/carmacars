@@ -24188,9 +24188,9 @@ export type Database = {
           storage_path: string;
           sha256: string;
           size_bytes: number;
+          pages: number;
           layout: string;
           sent_at: string | null;
-          expires_at: string | null;
           completed_at: string | null;
           signed_document_id: string | null;
           voided_at: string | null;
@@ -24208,9 +24208,9 @@ export type Database = {
           storage_path: string;
           sha256: string;
           size_bytes: number;
+          pages: number;
           layout?: string;
           sent_at?: string | null;
-          expires_at?: string | null;
           completed_at?: string | null;
           signed_document_id?: string | null;
           voided_at?: string | null;
@@ -24228,9 +24228,9 @@ export type Database = {
           storage_path?: string;
           sha256?: string;
           size_bytes?: number;
+          pages?: number;
           layout?: string;
           sent_at?: string | null;
-          expires_at?: string | null;
           completed_at?: string | null;
           signed_document_id?: string | null;
           voided_at?: string | null;
@@ -24250,6 +24250,7 @@ export type Database = {
           role_label: string;
           status: string;
           token_hash: string | null;
+          link_until: string | null;
           sent_count: number;
           last_sent_at: string | null;
           viewed_at: string | null;
@@ -24274,6 +24275,7 @@ export type Database = {
           role_label?: string;
           status?: string;
           token_hash?: string | null;
+          link_until?: string | null;
           sent_count?: number;
           last_sent_at?: string | null;
           viewed_at?: string | null;
@@ -24298,6 +24300,7 @@ export type Database = {
           role_label?: string;
           status?: string;
           token_hash?: string | null;
+          link_until?: string | null;
           sent_count?: number;
           last_sent_at?: string | null;
           viewed_at?: string | null;
@@ -26735,6 +26738,8 @@ export type Database = {
           self_return_auto_complete: boolean;
           pdf_sign_link_days: number;
           pdf_sign_daily_limit: number;
+          pdf_sign_daily_emails: number;
+          pdf_sign_daily_recipients: number;
         };
         Insert: {
           id?: string;
@@ -27817,6 +27822,8 @@ export type Database = {
           self_return_auto_complete?: boolean;
           pdf_sign_link_days?: number;
           pdf_sign_daily_limit?: number;
+          pdf_sign_daily_emails?: number;
+          pdf_sign_daily_recipients?: number;
         };
         Update: {
           id?: string;
@@ -28899,6 +28906,8 @@ export type Database = {
           self_return_auto_complete?: boolean;
           pdf_sign_link_days?: number;
           pdf_sign_daily_limit?: number;
+          pdf_sign_daily_emails?: number;
+          pdf_sign_daily_recipients?: number;
         };
         Relationships: [];
       };

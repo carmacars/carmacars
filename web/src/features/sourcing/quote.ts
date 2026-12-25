@@ -24,6 +24,8 @@ export const ASKABLE: Array<[string, string]> = [['unit_price', 'Unit price'], [
 
 /** The price as quoted, in its own currency (never converted). */
 export const priceText = (q: Pick<Quote, 'unit_price' | 'currency'>) => (q.unit_price === null ? null : `${q.currency} ${Number(q.unit_price).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`);
+/** The mark of the lowest quote. The MOQ is compared with what we want; when one of the two is not known the mark says what is. */
+export const bestText = (q: Pick<Quote, 'moq'>, wanted: number | null) => (q.moq === null ? 'Lowest quote, MOQ not known' : wanted === null ? `Lowest quote, MOQ ${q.moq.toLocaleString('en-CA')}` : 'Lowest quote');
 
 // ---------------------------------------------------------------- reading
 export interface QuoteRead { supplier: string | null; quoted_on: string | null; currency: string | null; unit_price: number | null; price_terms: string | null; moq: number | null; shipping: string | null; lead_time: string | null;
@@ -38,7 +40,34 @@ export const QUOTE_SCHEMA = { type: 'object', properties: {
   moq: { type: ['number', 'string', 'null'] }, shipping: { type: ['string', 'null'] }, lead_time: { type: ['string', 'null'] }, samples: { type: ['string', 'null'] }, alipay: { type: ['boolean', 'null'] },
   credit_card: { type: ['boolean', 'null'] }, other_payment: { type: ['string', 'null'] } }, required: ['unit_prices'] } as const;
 
-const num = (v: unknown): number | null => { const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v.replace(/[^\d.]/g, '') || NaN) : NaN; return Number.isFinite(n) && n > 0 && n < 1e9 ? n : null; };
+// Numbers are written two ways: 1,234.50 and 1.234,50. What is certain is read; what could be either is left for the person.
+const TOKEN = String.raw`\d{1,3}(?:[ ']\d{3})+[.,]\d{1,4}(?!\d)|\d[\d.,]*\d|\d`;
+/** Surely written with a decimal comma: 1,50 or 0,125 or 1.234,50. */
+const commaDecimal = (s: string) => /^(?:\d+,(?:\d{1,2}|\d{4})|0,\d{3}|\d{1,3}(?:\.\d{3})+,\d{1,4}|\d{1,3}(?:[ ']\d{3})+,\d{1,4})$/.test(s);
+/** One amount as written; NaN when it cannot be told. `comma`: another amount of the same quote has a decimal comma. */
+function amount(raw: string, comma: boolean): number {
+  if (commaDecimal(raw)) return Number(raw.replace(/[. ']/g, '').replace(',', '.'));
+  const s = raw.replace(/[ ']/g, '');
+  if (/^\d+$/.test(s)) return Number(s);
+  if (/^\d{1,3}(?:\.\d{3}){2,}$/.test(s)) return Number(s.replace(/\./g, ''));
+  if (comma && /^[1-9]\d{0,2}[.,]\d{3}$/.test(s)) return NaN;
+  return /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(s) ? Number(s.replace(/,/g, '')) : NaN;
+}
+const inRange = (n: number) => n > 0 && n < 1e9;
+/** A price as the vision model gave it: a number, or text such as "1,50" (NaN: it could not be told). */
+const price = (v: unknown, comma: boolean): number | null => {
+  if (typeof v === 'number') return inRange(v) ? v : null;
+  const t = typeof v === 'string' ? new RegExp(TOKEN).exec(v)?.[0] : undefined;
+  if (!t) return null;
+  const n = amount(t, comma);
+  return Number.isNaN(n) || inRange(n) ? n : null;
+};
+/** A whole number of pieces: 5000, 5,000 or 5.000. "5 500" could be 5 of 500 ml: left empty. */
+const pieces = (v: unknown): number | null => {
+  const t = typeof v === 'number' ? String(v) : typeof v === 'string' ? /\d[\d.,]*(?:[ ']\d{3}(?!\d))*/.exec(v)?.[0].replace(/[.,]$/, '') : undefined;
+  const n = t && /^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+)$/.test(t) ? Number(t.replace(/[.,]/g, '')) : NaN;
+  return inRange(n) ? n : null;
+};
 const str = (v: unknown, max: number): string | null => (typeof v === 'string' && v.trim() && !/^(null|n\/a|none|unknown|-)$/i.test(v.trim()) ? v.trim().slice(0, max) : null);
 const termOf = (s: string): string | null => {
   const f = new Set([...s.matchAll(/\b(exw|ex[- ]?works?|ex[- ]?factory|fob|cif|ddp)\b/gi)].map((m) => { const t = m[1]!.toLowerCase(); return t.startsWith('ex') ? 'exw' : t; }));
@@ -50,8 +79,9 @@ const currencyOf = (s: string): string | null => {
   for (const [re, c] of [[/\bUSD\b|\bUS\s?\$|\$\s?US\b/i, 'USD'], [/\bCAD\b|\bC(?:A|DN)?\$/i, 'CAD'], [/\b(CNY|RMB|yuan)\b/i, 'CNY'], [/\bEUR\b|€/i, 'EUR'], [/\bGBP\b|£/i, 'GBP'], [/\bHKD\b|HK\$/i, 'HKD']] as Array<[RegExp, string]>) if (re.test(s)) f.add(c);
   return f.size === 1 ? [...f][0]! : null;
 };
-const MONEY = /(?:(?:US|CA|C|HK)?\$|[€£¥]|\b(?:USD|CAD|CNY|RMB|EUR|GBP|HKD)\b)\s*[:=]?\s*\$?\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)|(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?:USD|CAD|CNY|RMB|EUR|GBP|HKD|yuan|€)(?![a-z])/gi;
-const moneyIn = (s: string) => [...s.matchAll(MONEY)].map((m) => Number((m[1] ?? m[2])!.replace(/,/g, ''))).filter((n) => n > 0);
+const MONEY = new RegExp(String.raw`(?:(?:US|CA|C|HK)?\$|[€£¥]|\b(?:USD|CAD|CNY|RMB|EUR|GBP|HKD)\b)\s*[:=]?\s*\$?\s*(${TOKEN})|(${TOKEN})\s*(?:USD|CAD|CNY|RMB|EUR|GBP|HKD|yuan|€)(?![a-z])`, 'gi');
+const rawMoney = (s: string) => [...s.matchAll(MONEY)].map((m) => (m[1] ?? m[2])!);
+const moneyIn = (s: string, comma = false) => rawMoney(s).map((t) => amount(t, comma)).filter((n) => Number.isNaN(n) || n > 0);
 const PER_UNIT = /\b(unit price|price per|each|ea)\b|(\/|\bper\s+)\s*(pcs?|pieces?|units?|sets?|pairs?|ea|bags?|box(es)?|rolls?|sheets?)\b/i;
 const NOT_UNIT = /\b(total|amount|freight|shipping|courier|express|sample|samples|deposit|mou?ld|tooling|set-?up|paid|balance)\b/i;
 
@@ -60,7 +90,8 @@ function settle(r: Omit<QuoteRead, 'problems' | 'unit_price'>, prices: number[])
   const problems: string[] = [];
   const own = [...new Set(prices)];
   let unit: number | null = null;
-  if (own.length === 1) unit = own[0]!;
+  if (own.some(Number.isNaN)) problems.push('A price could be read two ways (a comma or a dot): type it from the quote.');
+  else if (own.length === 1) unit = own[0]!;
   else if (own.length) problems.push(`Several prices: ${own.slice(0, 6).join(', ')}. Add one quote for each quantity.`);
   else problems.push('No unit price was read: type it from the quote.');
   if (own.length && !r.currency) problems.push('The currency is not named: choose it.');
@@ -87,19 +118,19 @@ export function readQuote(text: string, ctx: { today: string; suppliers?: Array<
     return p ? (/\b(no|not|don'?t|do not|cannot|can'?t|unable|without)\b/i.test(p) ? 'no' : 'yes') : null;
   };
   const other = [[/\bT\/?T\b|wire transfer|bank transfer/i, 'T/T'], [/pay ?pal/i, 'PayPal'], [/western union/i, 'Western Union'], [/\bL\/C\b/i, 'L/C'], [/trade assurance/i, 'Trade Assurance'], [/we ?chat pay/i, 'WeChat Pay']] as Array<[RegExp, string]>;
-  const moq = /\b(?:MOQ|min(?:imum|\.)? order(?: quantity| qty)?)\b\D{0,25}?(\d{1,3}(?:,\d{3})+|\d+)/i.exec(all)?.[1];
+  const moq = /\b(?:MOQ|min(?:imum|\.)? order(?: quantity| qty)?)\b\D{0,25}?(\d{1,3}(?:[ ']\d{3})+(?!\d)|\d[\d.,]*\d|\d)/i.exec(all)?.[1];
   const lead = /\b(?:lead ?time|production(?: time)?|delivery(?: time)?)\b[^\n\d]{0,40}(\d+\s*(?:(?:-|~|to|–)\s*\d+\s*)?(?:(?:working|business|calendar)\s+)?(?:days?|weeks?))/i.exec(all)?.[1];
   const known = (ctx.suppliers ?? []).filter((s) => s.name.length > 3 && own.toLowerCase().includes(s.name.toLowerCase()));
   const company = /^(?:from|company|supplier|seller)?:?\s*([A-Z][\w&'., -]{3,90}?\bCo\.?,?\s*(?:Ltd|Limited)\b\.?)/im.exec(own)?.[1];
   const dated = parts.map((p) => (/\b(date|quoted|quotation|issued)\b/i.test(p) && !/\b(valid|until|expir)/i.test(p) ? findDate(p, 'auto') : null)).find((d) => d && !d.ambiguous && d.iso <= ctx.today);
   return settle({
     supplier: known.length === 1 ? known[0]!.name : company?.trim() ?? null, quoted_on: dated?.iso ?? null,
-    currency: from ? currencyOf(from) ?? currencyOf(all) : null, price_terms: termOf(from) ?? termOf(all), moq: moq ? num(moq) : null,
+    currency: from ? currencyOf(from) ?? currencyOf(all) : null, price_terms: termOf(from) ?? termOf(all), moq: moq ? pieces(moq) : null,
     shipping: parts.find((p) => /\b(shipping|freight|courier|by sea|by air)\b/i.test(p) && moneyIn(p).length)?.slice(0, 300) ?? null,
     lead_time: lead?.replace(/\s+/g, ' ') ?? null, samples: find(/\bsamples?\b/i), alipay: says(/\bali ?pay\b/i), credit_card: says(/\b(credit cards?|visa|master ?card)\b/i),
     other_payment: other.filter(([re]) => parts.some((p) => re.test(p) && !/\b(no|not|don'?t|cannot|can'?t)\b/i.test(p))).map(([, l]) => l).join(', ') || null,
     link: /https?:\/\/[^\s<>")]+/i.exec(own)?.[0].replace(/[.,;]+$/, '').slice(0, 1000) ?? null
-  }, use.flatMap((x) => moneyIn(x.p)));
+  }, use.flatMap((x) => moneyIn(x.p, rawMoney(all).some(commaDecimal))));
 }
 /** Plain code read the quote: one unit price and its currency. Otherwise a photo or a PDF goes to the vision model. */
 export const quoteAccepted = (r: QuoteRead) => r.unit_price !== null && r.currency !== null;
@@ -110,10 +141,11 @@ export function normalizeQuote(data: unknown, ctx: { today: string }): QuoteRead
   const yn = (v: unknown) => (v === true ? 'yes' as const : v === false ? 'no' as const : null);
   const d = str(o.date, 40), on = d ? findDate(d, 'auto')?.iso ?? null : null;
   const cur = str(o.currency, 10);
-  const moq = num(o.moq);
-  return settle({ supplier: str(o.supplier, 160), quoted_on: on && on <= ctx.today ? on : null, currency: cur ? currencyOf(cur) : null, price_terms: termOf(str(o.terms, 60) ?? ''), moq: moq && Number.isInteger(moq) ? moq : null,
+  const prices = Array.isArray(o.unit_prices) ? o.unit_prices : [];
+  const comma = prices.some((v) => typeof v === 'string' && commaDecimal(new RegExp(TOKEN).exec(v)?.[0] ?? ''));
+  return settle({ supplier: str(o.supplier, 160), quoted_on: on && on <= ctx.today ? on : null, currency: cur ? currencyOf(cur) : null, price_terms: termOf(str(o.terms, 60) ?? ''), moq: pieces(o.moq),
     shipping: str(o.shipping, 500), lead_time: str(o.lead_time, 200), samples: str(o.samples, 500), alipay: yn(o.alipay), credit_card: yn(o.credit_card), other_payment: str(o.other_payment, 300), link: null },
-  (Array.isArray(o.unit_prices) ? o.unit_prices : []).map(num).filter((n): n is number => n !== null));
+  prices.map((v) => price(v, comma)).filter((n): n is number => n !== null));
 }
 /** A vision answer for a quote: the server's own OCR text (read by plain code) or the model's JSON. */
 export const readAnswer = (data: unknown, ctx: { today: string; suppliers?: Array<{ name: string }> }): QuoteRead => {
