@@ -14446,8 +14446,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 01:20 UTC (Abbas, with the renter at the car)
 - Owner: "[The renter] is here. His deposit wasn't taken. When I go on his phone and I click the pay deposit button, it says to save a card, but the card is already saved. Charges deposit. And fix that permanently." and "Make sure this is done automatically in the future."
 - Rule: on the pickup day the site places the hold on the saved card by itself. A refusal is tried again by itself: every 3 hours, then every 30 minutes from an hour before the pickup, 5 tries in all, unless the bank wants the renter to approve it. The deposit page (the renter's link, or the phone handed over at the car) shows the saved card and places the hold in one tap; another card is a second button. No screen asks to save a card before a deposit: "Save a card" on the Money tab is gone (the card processor saves no card without a payment).
-- Proof: supabase/migrations/7435_req1293_deposit_hold_retry.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx. Dec 24: Left: one renter with a saved card opens a deposit link on the live site and sees that card.
+- Proof: supabase/migrations/7435_req1293_deposit_hold_retry.sql, supabase/migrations/7739_req1293_deposit_amount_for_the_card.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx. Dec 24: Left: one renter with a saved card opens a deposit link on the live site and sees that card.
 - Seen live (Dec 24): the 8:00 am hold on a saved card was placed by itself. Open: the deposit link with a saved card is shown by the browser test only, no renter has used one live yet.
+- Found live (Dec 25): with a saved debit card the hold asked the higher debit deposit, but the emails and the deposit link said the credit card amount, and the link did not offer the saved card. 7739: the link, the emails and the lists of what is needed all say the amount for the card on file.
 - Test: supabase/tests/99_deposit_pickup_day.sql, web/tests/e2e/offers-and-rentals.spec.ts
 - Done when: live, a confirmed booking with a saved card gets its hold on the pickup day with nobody pressing a button, and a deposit link of a renter with a saved card shows that card.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7435')
@@ -15617,15 +15618,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: ci scripts/check-personal-details.mjs
 
 ### REQ-1384 Deposit releases check themselves for damage, money and time (Dec 25 2026)
-- Status: done
+- Status: in progress
 - Asked: Dec 25 2026 03:23 UTC (Abbas)
 - Owner: "Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself."
 - Found: a $500 release was prepared on a booking whose damage was only in texts and a call; two others asked for card holds that had lapsed; about 21 returned cars waited for Fleet's check with nobody reminded.
 - Rule: a release waits while a message of the renter or our staff since the pickup mentions damage. Fleet or an Admin sees the exact words and clears them with a reason, or opens an incident.
 - Rule: Fleet, not an Admin, is reminded of an unsigned deposit review before the deposit is due back, and every day once it is late.
+- Rule: the return check stays with Admins while nobody has the Fleet role: they get the daily notice (Abbas Dec 25 2026 15:07 UTC, card: "Keep it with Admins").
 - Rule: a prepared release comes off the list when no money is held, less is left than it asks, or damage came up. This never releases, charges or messages anyone.
 - Rule: a deposit is held while an e-Transfer reported for it is not confirmed or declined. A card hold it replaces is released by an Admin with the reason, once the money is in the bank (found Dec 25 2026).
-- Proof: supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; checked live Dec 25: releases are refused for an open claim, a missing return check and an unconfirmed e-Transfer, each with its reason, and the review To do has its due day
+- Proof: supabase/migrations/7744_req1384_admins_check_returns.sql (waiting for its deploy); supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; checked live Dec 25: releases are refused for an open claim, a missing return check and an unconfirmed e-Transfer, each with its reason, and the review To do has its due day
 - Test: supabase/tests/99_r35r_deposit_review.sql (section 9b)
 - Done when: on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.
 - Live check: sql select to_regprocedure('app.deposit_message_blockers(uuid)') is not null and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_blockers' and p.prosrc like '%etransfer_reports%')
@@ -15664,6 +15666,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1386 lines)
 - Done when: on the live site a rental with unpaid rent and a paid later charge is on Overdue payments with its full unpaid rent.
 - Live check: sql select pg_get_functiondef('app.booking_pay_schedule(uuid,timestamptz)'::regprocedure) like '%booking_rental_paid_cents%'
+### REQ-1395 Every portal walked, pressed and filmed (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:07 UTC, with more on Dec 25 05:14 and 05:17 UTC
+- Owner (Dec 24): "I would like for you to actually simulate the application itself in like a simulator, and I would like for you to actually go through everything, like, and record a video for me of all of it, and then give me the video so I can watch it."
+- Owner (Dec 25): "Make sure every single app and website is optimized for every single type of device that has ever existed." and "Don't add new tests for flashing, jumping, and reload loops."
+- Rule: a one-time review of every page and button in every portal, on phones, tablets, folding phones and desktops, in Chrome, Safari and Firefox and in old versions. Made-up people only. No film is ever a public file, and nothing is added to CI for it.
+- Proof: the website is reviewed and its 20 films are with the owner; the app is filmed by apps-native.yml platform sim-video, films encrypted before upload.
+- Test: GAP (the owner asked for no new tests here)
+- Done when: every website portal and all 10 app portals are walked, pressed and filmed on the version that is live, the faults found are fixed, and the owner has the films.
 
 ### REQ-1391 The agents' 5-minute check always finds new work, however many To dos are open (Dec 25 2026)
 - Status: in progress
