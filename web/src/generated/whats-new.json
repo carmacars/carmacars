@@ -1400,24 +1400,15 @@
    "seq": 0,
    "summary": "What went live on December 25, 2026.",
    "sections": {
-    "admins": [
-     "In Settings > Channel partners a key has a new box: Send cars their visitors want to list with us. It is off until you tick it."
-    ],
-    "staff": [
-     "Owner leads can now come from a partner site. The lead's message names the site and the car."
-    ]
-   }
-  },
-  "u20261225": {
-   "date": "2026-12-25",
-   "seq": 0,
-   "summary": "What went live on December 25, 2026.",
-   "sections": {
     "renters": [
      "Pick a make, such as Chevrolet, and you see our cars and the lowest daily price first."
     ],
     "admins": [
-     "Each make's page, and its Google title, now lead with our cars and the lowest daily price."
+     "Each make's page, and its Google title, now lead with our cars and the lowest daily price.",
+     "In Settings > Channel partners a key has a new box: Send cars their visitors want to list with us. It is off until you tick it."
+    ],
+    "staff": [
+     "Owner leads can now come from a partner site. The lead's message names the site and the car."
     ]
    }
   }
