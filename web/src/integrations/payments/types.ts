@@ -198,8 +198,8 @@ export interface PaymentsAdapter {
   /** Save a card for later charges, no money (0129). */
   createCardSetup(r: CardSetupRequest): Promise<Intent>;
   retrieveCardSetup(id: string): Promise<Intent>;
-  /** Voids an authorization: nothing is charged. */
-  cancelIntent(id: string, idempotencyKey: string): Promise<Intent>;
+  /** Voids an authorization: nothing is charged. `onlyOpen` refuses one the renter's card has just gone through on (held or being checked). */
+  cancelIntent(id: string, idempotencyKey: string, onlyOpen?: boolean): Promise<Intent>;
   /** Charges the saved Card on File (extensions, later charges). */
   chargeOffSession(r: OffSessionChargeRequest): Promise<Intent>;
   /** Refunds a card payment; a repeated call with the same key returns the same refund. */
