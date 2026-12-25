@@ -11,6 +11,8 @@ import { WhatsNew } from './WhatsNew';
 // REQ-844 slice 3 (sframe): the parts of the staff and Admin portal frame: Stuck? help, Report a bug, Guide me, the
 // Assistant and Phone alerts.
 export const CLIENTS: Record<string, ClientComp> = {
+  // a notice of the staff portal's first page does not repeat on every page (the home address stood on all of them, Dec 25)
+  'features/staff/OnToday.tsx#OnToday': (({ kids, ctx }) => (['/staff', '/staff/field'].includes(ctx.path.split('?')[0]!) ? kids : null)) as ClientComp,
   'features/help/StuckHelp.tsx#HelpStuckHelp': StuckHelp as ClientComp,
   'features/bug-report/BugReport.tsx#BugReportButton': BugReportButton as ClientComp,
   'features/guide-me/GuideMe.tsx#GuideMe': GuideMe as ClientComp,
