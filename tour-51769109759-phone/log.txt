@@ -14,3 +14,15 @@ renter: signed in
 11:06:53 renter 2/12 /trips
 11:07:11 renter 3/12 /trip/S-00001/chat
 11:07:31 renter 4/12 /chat
+11:07:54 renter 5/12 /trip/S-00001
+11:08:30 renter 6/12 /cars
+  FAIL renter /cars: a drag down in the middle of the page only scrolls (read again: sample.renter@example.test GET /api/m/v1/trips/S-00001)
+11:09:14 renter 7/12 /account/profile
+11:09:54 renter 8/12 /account/rewards
+11:10:14 renter 9/12 /trip/S-00001/pay
+11:10:26 renter 10/12 /trip/S-00001/sign
+11:10:43 renter 11/12 /trip/S-00001/check-in
+11:11:00 renter 12/12 /account/documents
+admin: signed in
+11:11:31 admin 1/12 /more
+11:12:16 admin 2/12 /todo
