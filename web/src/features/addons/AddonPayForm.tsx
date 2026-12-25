@@ -5,7 +5,7 @@ import { scrollOption } from '@/lib/nav/same-page';
 import { useRouter } from 'next/navigation';
 import { fakeConfirmAddonCard, finalizeAddonPayment, startAddonPayment, type StartedAddonPayment } from '@/server/actions/addon-pay';
 import { money } from '@/lib/format';
-import { reloadIfStale } from '@/lib/client-error/recover';
+import { noticeIfStale } from '@/lib/client-error/recover';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // The add-on pay page's card form (migration 0079): the processor's card form in its own frame; locally the fake
@@ -36,7 +36,7 @@ export function AddonPayForm({ number, amountCents }: { number: string; amountCe
         elements.create('payment').mount(mount.current);
         box.current = { js, elements };
       }
-    }).catch((e) => !reloadIfStale(e) && live && setFatal({ code: 'error', message: 'The payment form did not load. Reload the page.' }));
+    }).catch((e) => !noticeIfStale(e) && live && setFatal({ code: 'error', message: 'The payment form did not load. Reload the page.' }));
     return () => { live = false; };
   }, [number]);
 

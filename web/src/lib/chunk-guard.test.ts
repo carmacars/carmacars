@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHUNK_GUARD_SCRIPT, RELOAD_KEY } from './chunk-guard.ts';
-import { decide } from './new-version.ts';
+import { isOld } from './new-version.ts';
 
 // A fake window: the guard's listeners, a session store, fetch and reload counted.
 function fakeWindow(stored: Record<string, string> = {}, keeps = true) {
@@ -66,29 +66,20 @@ test('at load, a /_next/static file answered 404 reloads', async () => {
   assert.equal(w.location.reloads, 1);
 });
 
-test('r46: a server action of an older deploy (Next 16 words) reloads the page once', async () => {
+test('r46, REQ-1343: a server action of an older deploy (Next 16 words) never reloads the page (the Refresh bar shows)', async () => {
   const a = fakeWindow();
   a.w.fire('unhandledrejection', { reason: { name: 'UnrecognizedActionError', message: 'Server Action "7f3a9c" was not found on the server. \nRead more: https://nextjs.org/docs/messages/failed-to-find-server-action' } });
   await tick();
-  assert.equal(a.w.location.reloads, 1);
+  assert.equal(a.w.location.reloads, 0);
 });
 
 // Dec 12: a page of an older build after a deploy (new-version.ts, components/NewVersion)
 
-const base = { mine: 'a1', live: 'a1', typing: false, dialog: false, hidden: false };
-test('new version: the same build or an unknown live build does nothing', () => {
-  assert.equal(decide(base), 'none');
-  assert.equal(decide({ ...base, live: null }), 'none');
-  assert.equal(decide({ ...base, mine: '' , live: 'b2' }), 'none');
-});
-test('new version: a new build reloads when nothing would be lost, else shows the notice', () => {
-  assert.equal(decide({ ...base, live: 'b2' }), 'reload');
-  assert.equal(decide({ ...base, live: 'b2', typing: true }), 'notice');
-  assert.equal(decide({ ...base, live: 'b2', dialog: true }), 'notice');
-  assert.equal(decide({ ...base, live: 'b2', hidden: true }), 'notice');
-  // REQ-1343: a kept copy of the old build came back after the reload; it reloaded on every tap
-  assert.equal(decide({ ...base, live: 'b2', tried: 'b2' }), 'notice');
-  assert.equal(decide({ ...base, live: 'c3', tried: 'b2' }), 'reload', 'the next deploy may reload once again');
+test('new version: only a page of another known build is old', () => {
+  assert.equal(isOld('a1', 'a1'), false);
+  assert.equal(isOld('a1', null), false);
+  assert.equal(isOld('', 'b2'), false);
+  assert.equal(isOld('a1', 'b2'), true);
 });
 
 // REQ-422: on the company's server an earlier build's files stay beside the new build's for the window, then go
