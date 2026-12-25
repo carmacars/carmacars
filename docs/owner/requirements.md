@@ -15818,10 +15818,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 25 2026 21:51 UTC (the owner)
 - Owner: "There are a ton of errors and bug reports all over the website. Make sure you resolve everything. Look through the alerts as well so you can get a good idea."
-- Rule: every alert is fixed at its cause or, when it is a false alarm, the check that raises it is corrected. An offer reopened with new dates is priced for those dates. A coverage proof is asked only from a renter who has one to send. A page closed while it loads is not a crash. A rollback's incident closes once a newer build runs. Live checks of REQ-464, 886, 888, 985, 1082 and 1112 follow the live texts and settings.
-- Proof: built, waits for the release and the check on the live site: supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, web/src/lib/client-error/noise.ts
+- Rule: every alert is fixed at its cause or, when it is a false alarm, the check that raises it is corrected. An offer reopened with new dates is priced for those dates. A coverage proof is asked only from a renter who has one to send. A page closed while it loads is not a crash. A rollback's incident closes once a newer build runs. A To do with nothing left to do closes by itself with its reason (the car went out again, the renter has the car, the wanted dates are over, the request was sent, a second To do says the same); one about money, a claim or a car that is not back stays for a person. Live checks of REQ-464, 886, 888, 985, 1082 and 1112 follow the live texts and settings.
+- Proof: built, waits for the release and the check on the live site: supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, web/src/lib/client-error/noise.ts
 - Test: supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, web/src/lib/client-error/noise.test.ts
-- Done when: live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates.
+- Done when: live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates. The hourly sweep closes finished and duplicate To dos of these kinds.
 
 ### REQ-1402 A car the owner asks to see higher leads the lists (Dec 25 2026)
 - Status: done
