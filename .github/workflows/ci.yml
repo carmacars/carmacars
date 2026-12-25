@@ -241,6 +241,9 @@ jobs:
       - name: Every word in the app is inside a Text, else the app closes on a phone (REQ-1281; reads the types, needs the app packages)
         working-directory: apps/carmacars-native
         run: node scripts/check-words.mjs && npx tsc --noEmit -p tsconfig.check.json
+      - name: The app's screens take colours, fonts, sizes and touch targets from the theme (REQ-328; docs/style-guide.md, The phone app)
+        working-directory: apps/carmacars-native
+        run: node scripts/style-rules.mjs
       - run: npx tsc --noEmit -p tests/tsconfig.json
       - name: Types are generated from the schema
         run: |

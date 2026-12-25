@@ -227,7 +227,7 @@ function FieldReport({ vehicles, ctx }: { vehicles: Array<{ id: string; name: st
 
 const s = StyleSheet.create({
   fab: { minHeight: TOUCH + 8, borderRadius: radius.pill, backgroundColor: color.red, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingHorizontal: space.xl, marginVertical: space.md },
-  back: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.4)' },
+  back: { ...StyleSheet.absoluteFill, backgroundColor: color.scrim },
   wrap: { flex: 1, justifyContent: 'flex-end' },
   panel: { backgroundColor: color.white, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.lg, paddingBottom: space.xxl, maxHeight: '92%' },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: space.md },

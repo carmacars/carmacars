@@ -5,6 +5,7 @@ import type { Metadata, Viewport } from 'next';
 import { currentUser } from '@/server/portal/data';
 import { rolesOf } from '@/server/door';
 import { FieldTabs } from '@/features/field-portal/FieldTabs';
+import { QueueRunner } from '@/features/field/queue';
 
 // "Add to Home Screen" opens the field work full screen (06-field.md section 1): the manifest and icons.
 // No service worker: nothing personal is cached on the phone.
@@ -22,5 +23,5 @@ export const viewport: Viewport = { themeColor: '#000000' };
 export default async function FieldLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser().catch(() => null);
   const roles = user ? await rolesOf(user.id).catch(() => null) : null;
-  return <div className="fd fd--in-staff"><div className="fd__frame">{children}</div>{roles?.field && !roles.va ? <FieldTabs salesOptIn={!!roles.sales_opt_in} /> : null}</div>;
+  return <div className="fd fd--in-staff"><div className="fd__frame">{children}</div>{user && roles?.field ? <QueueRunner me={user.id} /> : null}{roles?.field && !roles.va ? <FieldTabs salesOptIn={!!roles.sales_opt_in} /> : null}</div>;
 }

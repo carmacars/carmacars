@@ -65,13 +65,35 @@ export function boardSources(items: string[]): Array<[string, string[]]> {
   return [...by];
 }
 
-export function depthBoard(d: DepthText): Board {
+/** The tiles the sections mark as key, each once, 8 at most. */
+function keyStats(d: DepthText): BoardStat[] {
   const seen = new Set<string>();
-  const glance: BoardStat[] = [];
+  const out: BoardStat[] = [];
   for (const s of d.sections) for (const x of s.stats ?? []) {
     const k = `${x.label}|${x.value}`;
-    if (x.key && !seen.has(k) && glance.length < 8) { seen.add(k); glance.push({ ...x, icon: icon(x.icon ?? s.icon ?? SECTION_ICON[s.id]) }); }
+    if (x.key && !seen.has(k) && out.length < 8) { seen.add(k); out.push({ ...x, icon: icon(x.icon ?? s.icon ?? SECTION_ICON[s.id]) }); }
   }
+  return out;
+}
+
+/** A page's label and value ("From us", "10 km") as a tile: the figure, its unit, an icon for what it is. Words stay whole. */
+export function factStat([label, value]: readonly [string, string]): BoardStat {
+  const m = /^(from )?([$US]*\d[\d.,]*)(?: (.+))?$/.exec(value);
+  const named = ([[/deliver/i, 'truck'], [/airport/i, 'plane'], [/venue/i, 'pin'], [/^when$|years?$/i, 'calendar'], [/^from us$/i, 'route'], [/handover/i, 'key'], [/combined/i, 'fuel'],
+    [/recall/i, 'shield'], [/length/i, 'route'], [/body|cars|models|for sale/i, 'car']] as Array<[RegExp, KitIcon]>).find(([r]) => r.test(label))?.[1];
+  const ic: KitIcon = named ?? (/\$/.test(value) ? 'dollar' : /\d{4}/.test(value) ? 'calendar' : 'pin');
+  return m ? { value: m[2]!, ...(m[3] ? { unit: m[3] } : {}), label: m[1] ? `${label}, from` : label, icon: ic } : { value, label, icon: ic };
+}
+/** The page's own figures first, then its sections' key tiles; a figure both give (10 km and 9.9 km from us, a price a day) shows once. */
+export function glanceStats(page: BoardStat[], d?: DepthText | null): BoardStat[] {
+  const keys = d ? keyStats(d) : [];
+  if (!page.length && keys.length < 3) return [];
+  const same = (a: BoardStat, b: BoardStat) => a.label === b.label || (!!a.unit && a.unit === b.unit && a.icon === b.icon);
+  return [...page, ...keys.filter((k) => !page.some((p) => same(p, k)))].slice(0, 8);
+}
+
+export function depthBoard(d: DepthText): Board {
+  const glance = keyStats(d);
   const score = d.sections.find((s) => s.gauge)?.gauge ?? null;
   return { glance: glance.length >= 3 || (score && glance.length) ? glance : [], score: glance.length >= 3 || (score && glance.length) ? score : null,
     cards: d.sections.map(boardCard), sources: boardSources(d.attributions) };

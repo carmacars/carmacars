@@ -11,6 +11,8 @@ export const FNS: Record<string, PortalFn> = {
   'sfield.act': async (p) => (await import('@/server/actions/field')).fieldAct(p.action as never, (p.p ?? {}) as Record<string, unknown>),
   'sfield.work': async (p) => (await import('@/server/actions/field-work')).fieldWork(form({ action: s(p.action), p: JSON.stringify(p.p ?? {}) }, fileOf(p.file), 'file')),
   'sfield.payIdentity': async (p) => (await import('@/server/actions/field-work')).payIdentitySave(form({ legal_name: s(p.legal_name), email: s(p.email), phone: s(p.phone), sin: s(p.sin) }, fileOf(p.cheque), 'cheque')),
+  'sfield.trayAssign': async (p) => (await import('@/server/actions/self-handover')).trayAssign({ ids: ((p.ids ?? []) as unknown[]).map(s), booking: s(p.booking), kind: p.kind === 'return' ? 'return' : 'pickup', angle: s(p.angle) }),
+  'sfield.trayWaiting': async (p) => ({ ok: true, data: await (await import('@/server/actions/self-handover')).trayWaiting(s(p.booking), p.kind === 'return' ? 'return' : 'pickup') }),
   'sfield.helpFind': async (p) => (await import('@/server/actions/field-work')).helpFind(s(p.q)),
   'sfield.licenceLoad': async (p) => (await import('@/server/actions/field-licence')).fieldLicenceLoad(s(p.job)),
   'sfield.docView': async (p) => (await import('@/server/actions/doc-view')).docViewOpen(s(p.upload), p.call as never),

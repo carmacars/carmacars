@@ -35,7 +35,7 @@ export default function MoneyScreen() {
       <Wrap style={{ gap: space.md, marginBottom: space.md }}>
         <Stat testID="money-earned" label={n.earned.final ? LEDGER.earnedFinal : LEDGER.earned} value={n.earned.cents ?? LEDGER.onStatement} sub={n.earned.cents !== null && !n.earned.final ? LEDGER.provisional : undefined} />
         {!nofees ? <Stat testID="money-billed" label={LEDGER.billed} value={n.billed.cents} sub={LEDGER.open(n.billed.count)} /> : null}
-        <Stat testID="money-receive" label={LEDGER.receive} value={n.receive.cents ?? day(n.receive.date)} sub={n.receive.overdue ? LEDGER.overdue : n.receive.cents !== null ? LEDGER.receiveOn(day(n.receive.date)) : LEDGER.onStatement} />
+        <Stat testID="money-receive" label={LEDGER.receive} value={n.receive.cents ?? day(n.receive.date)} sub={n.receive.overdue ? LEDGER.overdue(day(n.receive.date)) : n.receive.cents !== null ? LEDGER.receiveOn(day(n.receive.date)) : LEDGER.onStatement} />
       </Wrap>
       {!nofees && home.payout_choice ? <PayoutChoiceBlock c={home.payout_choice} onDone={m.reload} /> : null}
       {!nofees && can >= 2 ? <CombineStep action="combine" label={INVOICES.combine(can)} how={INVOICES.combineHow} yes={INVOICES.combineYes} testID="owner-combine" onDone={openInvoice} /> : null}
