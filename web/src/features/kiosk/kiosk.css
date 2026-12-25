@@ -1,0 +1,36 @@
+/* Customer tablet mode (REQ-1306): the site's own list and form, larger to touch, with a slim bar in place of the header. */
+.kiosk { --header-h: 4.5rem; min-height: 100dvh; -webkit-touch-callout: none; background: var(--white); }
+.kiosk a, .kiosk img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
+.kiosk__bar { position: sticky; top: 0; z-index: 30; background: var(--black); padding-top: env(safe-area-inset-top); }
+.kiosk__bar .wrap { display: flex; align-items: center; gap: var(--s-3); min-height: var(--header-h); }
+.kiosk__bar .wrap > :nth-child(2) { margin-left: auto; }
+.kiosk__h { padding-block: var(--s-5) var(--s-3); }
+.kiosk--hello, .kiosk--sent { display: grid; justify-items: center; align-content: center; gap: var(--s-5); padding: var(--s-6) var(--gutter); text-align: center; }
+.kiosk--hello { background: var(--black); position: relative; padding: 0; }
+.kiosk--sent > .lead { max-width: 34rem; }
+.kiosk--sent > .btn { min-width: min(22rem, 100%); }
+.kiosk__no { font-size: var(--fs-lg, 1.25rem); }
+.kiosk__start { width: 100%; min-height: 100dvh; display: grid; justify-items: center; align-content: center; gap: var(--s-5); padding: var(--s-6) var(--gutter); background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.kiosk__start .lead { max-width: 30rem; }
+.kiosk__staff { position: absolute; right: 0; bottom: 0; padding: var(--s-5); padding-bottom: calc(var(--s-5) + env(safe-area-inset-bottom)); color: var(--grey-400, #9a9a9a); font-size: var(--fs-sm); text-decoration: none; }
+.kiosk .btn { min-height: 56px; }
+.kiosk .input, .kiosk .select, .kiosk .fleet-bar .select, .kiosk .fleet-bar .datefield, .kiosk .fleet-bar .btn { min-height: 56px; font-size: 1.0625rem; }
+.kiosk .check, .kiosk .seg label { min-height: 48px; }
+.kiosk .check input:not(.switch) { width: 1.5rem; height: 1.5rem; }
+.kiosk .req__review .link, .kiosk .chip, .kiosk .qty button { min-height: 48px; min-width: 48px; }
+.kiosk .fleet-bar__toggle::before { inset: -12px -10px; }
+.kiosk-over { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: var(--s-5); background: var(--white); overflow-y: auto; overscroll-behavior: contain; }
+.kiosk-over__box { width: min(30rem, 100%); text-align: center; justify-items: center; }
+.kiosk-over__box .btn { width: 100%; }
+.kiosk-over--read { display: block; padding: 0 0 var(--s-8); }
+.kiosk-read__bar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: flex-end; padding: var(--s-3) var(--gutter); background: var(--white); border-bottom: 1px solid var(--grey-200); }
+/* words that are buttons: a finger's size around them, the look unchanged */
+.kiosk .steps button, .kiosk .info__btn, .kiosk .link { position: relative; }
+.kiosk .steps button::after, .kiosk .info__btn::after, .kiosk .link::after { content: ''; position: absolute; inset: -12px -4px; }
+/* Save and Compare open pages the tablet does not have */
+.kiosk .car-actions { display: none; }
+/* the In person page's rows */
+.kb-rows { list-style: none; margin: 0; padding: 0; display: grid; }
+.kb-rows > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-3); padding-block: var(--s-4); border-bottom: 1px solid var(--grey-200); }
+.kb-rows > li > div { display: grid; gap: 0.15rem; flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+.kb-rows .btn { min-height: 44px; }

@@ -37,7 +37,11 @@ export function CookiePrefsButton() {
   return <button type="button" className="footer-btn" onClick={(e) => window.dispatchEvent(new CustomEvent('cc:cookie-prefs', { detail: e.currentTarget }))}>Cookie choices</button>;
 }
 
+/** REQ-1306: the customer tablet runs no analytics and belongs to no one visitor, so it asks nothing. */
 export function CookieBanner({ w }: { w: CookieWording | null }) {
+  return (usePathname() ?? '').startsWith('/kiosk') ? null : <Banner w={w} />;
+}
+function Banner({ w }: { w: CookieWording | null }) {
   const [show, setShow] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
