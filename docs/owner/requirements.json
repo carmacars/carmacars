@@ -21136,7 +21136,11 @@
     "proof": "supabase/migrations/7685_req1383_staff_details_reminder.sql (app.staff_details_missing, app.job_staff_details, cron carmacars-staff-details), emails/src/emails/staff_details_needed.mjs",
     "test": "supabase/tests/99_r35c_payroll.sql (REQ-1383 block)",
     "live_checks": [
-      "sql select to_regprocedure('app.job_staff_details(timestamptz)') is not null and exists (select 1 from cron.job where jobname = 'carmacars-staff-details')"
+      "sql select exists (select 1 from cron.job_run_details d join cron.job c on c.jobid = d.jobid where c.jobname = 'carmacars-staff-details' and d.status = 'succeeded' and d.start_time > now() - interval '26 hours')",
+      "sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where sp.created_at < now() - interval '3 days' and jsonb_array_length(app.staff_details_missing(sp.user_id)) > 0 and not exists (select 1 from notification_outbox o where o.code = 'staff_details_needed' and o.entity_id = sp.user_id and o.status = 'sent' and o.created_at > now() - interval '8 days') and not exists (select 1 from notification_outbox o where o.code = 'staff_payout_bank_needed' and o.to_address = lower(btrim(u.email)) and o.created_at > now() - interval '3 days'))",
+      "sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where sp.created_at < now() - interval '3 days' and jsonb_array_length(app.staff_details_missing(sp.user_id)) > 0 and not exists (select 1 from notification_outbox o where o.code = 'staff_details_needed' and o.entity_id = sp.user_id and o.status = 'sent' and o.created_at > now() - interval '8 days'))",
+      "sql select not exists (select 1 from notification_outbox o where o.code = 'staff_details_needed' and o.status <> 'sent' and o.created_at < now() - interval '10 minutes')",
+      "sql select (select count(*) from notification_outbox o where o.code = 'staff_details_needed' and o.status = 'sent') >= 5"
     ]
   },
   {

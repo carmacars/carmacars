@@ -15652,7 +15652,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7685_req1383_staff_details_reminder.sql (app.staff_details_missing, app.job_staff_details, cron carmacars-staff-details), emails/src/emails/staff_details_needed.mjs
 - Test: supabase/tests/99_r35c_payroll.sql (REQ-1383 block)
 - Done when: on the live site the daily job has run and every active staff member with something missing has a sent email for it.
-- Live check: sql select to_regprocedure('app.job_staff_details(timestamptz)') is not null and exists (select 1 from cron.job where jobname = 'carmacars-staff-details')
+- Live check: sql select exists (select 1 from cron.job_run_details d join cron.job c on c.jobid = d.jobid where c.jobname = 'carmacars-staff-details' and d.status = 'succeeded' and d.start_time > now() - interval '26 hours')
+- Live check: sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where sp.created_at < now() - interval '3 days' and jsonb_array_length(app.staff_details_missing(sp.user_id)) > 0 and not exists (select 1 from notification_outbox o where o.code = 'staff_details_needed' and o.entity_id = sp.user_id and o.status = 'sent' and o.created_at > now() - interval '8 days') and not exists (select 1 from notification_outbox o where o.code = 'staff_payout_bank_needed' and o.to_address = lower(btrim(u.email)) and o.created_at > now() - interval '3 days'))
+- Live check: sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where sp.created_at < now() - interval '3 days' and jsonb_array_length(app.staff_details_missing(sp.user_id)) > 0 and not exists (select 1 from notification_outbox o where o.code = 'staff_details_needed' and o.entity_id = sp.user_id and o.status = 'sent' and o.created_at > now() - interval '8 days'))
+- Live check: sql select not exists (select 1 from notification_outbox o where o.code = 'staff_details_needed' and o.status <> 'sent' and o.created_at < now() - interval '10 minutes')
+- Live check: sql select (select count(*) from notification_outbox o where o.code = 'staff_details_needed' and o.status = 'sent') >= 5
 
 ### REQ-1386 A paid charge after a return never hides unpaid rent in Overdue payments (Dec 25 2026)
 - Status: done
