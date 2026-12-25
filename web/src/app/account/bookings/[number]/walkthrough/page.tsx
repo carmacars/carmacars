@@ -23,7 +23,7 @@ export default async function RentalWalkthrough({ params }: { params: Promise<{ 
     rpc('server_my_walkthrough', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).then((x) => x as unknown as Walk | null).catch(() => null),
     getSettings(), myTripPhotos(user),
     rpc('server_my_booking_addons', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).then((x) => x as unknown as { items?: Array<{ prepaid_fuel?: boolean }> } | null).catch(() => null),
-    // REQ-1293 (7739): the amount for the card on file, as the hold and the emails say it
+    // REQ-1293 (7747): the amount for the card on file, as the hold and the emails say it
     rpc('server_deposit_amount', { p_booking: b.id }, { role: 'service_role' }).catch(() => null)]);
   if (!w?.enabled) notFound();
   const card = b.payments.find((p) => p.card_last4)?.card_last4 ?? null;
