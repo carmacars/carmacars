@@ -7596,7 +7596,7 @@
   "status": "in progress",
   "asked": "Dec 6 2026 03:07 UTC (03:16 and 03:18 UTC added)",
   "done_when": "the effects work on the main public and portal pages at 375 and 1440 wide, and the Almash kit has the same.",
-  "reason": "web/src/styles/motion-kit.css:52 (button reel block) and :73 (toggle reel block), web/src/components/Effects.tsx:312 (pointer spotlight and magnetic pull), docs/style-guide.md (Button reel). Missing: not checked in a browser on the main public and portal pages, and the Almash ...",
+  "reason": "web/src/styles/motion-kit.css:52 (button reel block) and :73 (toggle reel block), web/src/components/Effects.tsx:312 (pointer spotlight and magnetic pull), docs/style-guide.md (Button reel). Dec 25: every page in the Admin menu (110 at 375 and at 1440) and the field and Fleet ...",
   "test": ""
  },
  {
