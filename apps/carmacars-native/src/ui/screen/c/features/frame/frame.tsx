@@ -24,19 +24,21 @@ function RevampKids({ list, path, kids }: { list: string[]; path: string; kids?:
 }
 for (const id of ['features/push/PushPrompt.tsx#PushPrompt', 'features/push/PushAlerts.tsx#PushInvite', 'features/location/LocationSharer.tsx#LocationSharer',
   'features/motion/AlertPulse.tsx#AlertPulse', 'features/sounds/SoundAlerts.tsx#SoundAlerts']) registerClient(id, () => null);
+// the bell's number as the web keeps it fresh (BellLive): the app draws what the server sent
+registerClient('features/alerts/BellLive.tsx#BellLive', ({ kids }) => <Nodes nodes={kids} />);
 // the header's Menu: its items (Profile, Academy, the assistant, Guide me, Report a bug) in one wrapping row
 registerClient('components/AccountMenu.tsx#AccountMenu', ({ kids }) => <View><Nodes nodes={kids} /></View>);
 // a header link of the frame (the Alerts bell, the plain Guide link) as a row of More (frame-strip.tsx makes these)
 registerClient('app/frame-strip#ToolLink', ({ p, ctx }) => {
   const mode = useContext(HeadCompact);
   const href = String(p.href ?? '');
-  if (mode !== 'row' || !href) return null;
+  if (!mode || !href) return null;
   const alerts = /alerts/.test(href);
   // the link's own words are not sent with the header (icons only there): named from its page
   const last = href.split('?')[0]!.split('/').filter(Boolean).pop() ?? '';
   const label = alerts ? 'Alerts' : String(p.label || (last ? last[0]!.toUpperCase() + last.slice(1).replace(/-/g, ' ') : 'Guide'));
   const g = alerts ? 'bell' : ({ profile: 'person', academy: 'cap', townhall: 'people', live: 'live' } as const)[last as 'live'] ?? 'book';
-  return <HeadButton g={g} label={label} onPress={() => ctx.open(href)} testID={alerts ? 'frame-alerts' : 'frame-link'} />;
+  return <HeadButton g={g} label={label} onPress={() => ctx.open(href)} count={Number(/\d+/.exec(String(p.label ?? ''))?.[0] ?? 0) || undefined} testID={alerts ? 'frame-alerts' : 'frame-link'} />;
 });
 // What's new: the app's own store notes carry it
 for (const id of ['features/whats-new/WhatsNewClient.tsx#WhatsNewClient']) registerClient(id, () => null);

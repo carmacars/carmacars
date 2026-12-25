@@ -11,6 +11,10 @@ import type { Rail } from '@/logic/rail';
 //   wide    1024 and up (an iPad on its side, a dual screen spanned): the website's wide layouts
 // The page frame is the website's (.wrap: --maxw plus a --gutter each side), so a big screen never stretches a phone page.
 
+/** A day's width in a calendar of 7 columns. REQ-1323: 100 / 7 comes out a hair wider than the row on some iPhones, so Saturday fell
+ *  to the next line and every date stood under the wrong weekday. */
+export const WEEKDAY = '14.28%';
+
 export interface Layout {
   width: number; height: number; tablet: boolean; wide: boolean; landscape: boolean;
   /** the side space of the page frame at this width (tokens.css --gutter) */ gutter: number;

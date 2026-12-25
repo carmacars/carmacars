@@ -117,7 +117,7 @@ export default function Pay() {
         {!c.paying ? (
           <Section testID="sign-pay-pay-locked"><P>The {c.card_off ? 'e-Transfer details open' : 'card form opens'} here as soon as {c.step === 'drivers' ? 'every driver has signed' : 'you sign'}. {c.deposit_line}</P></Section>
         ) : c.pushed_back ? (
-          <Section title="Nothing to pay" next testID="pay-pushed-back"><P>{c.pushed_back}</P></Section>
+          <Section title="Nothing to pay" testID="pay-pushed-back"><P>{c.pushed_back}</P></Section>
         ) : (<>
           {c.pay_choice ? (
             <Section title="How you pay" testID="pay-choice">
@@ -150,7 +150,7 @@ export default function Pay() {
             </View> : null}
           </Section>
         </>)}
-      </>) : null}
+      </>) : c.etransfer ? <View testID="sign-pay-deposit"><EtransferBox s={c.etransfer} title="Send the deposit by e-Transfer" onDone={again} /></View> : null}
       {c.tips ? <TipPicker number={number} options={c.tips} source="checkout" onDone={again} /> : null}
     </Screen>
   );

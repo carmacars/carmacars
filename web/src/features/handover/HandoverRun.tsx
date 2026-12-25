@@ -23,7 +23,8 @@ export async function HandoverRun({ userId, aal, job, number, base }: { userId: 
         <p className="pt-kicker">{pickup ? 'Check in (pickup)' : 'Check out (return)'} · due {when(pickup ? j.booking.pickup_at : j.booking.return_at)}</p>
         <h1 className="d3">{j.vehicle.name}</h1>
         <p><b className="fd-big">{j.vehicle.plate}</b>{j.vehicle.colour ? ` · ${j.vehicle.colour}` : ''}</p>
-        <p>{j.booking.renter?.name}{j.booking.renter?.mobile ? <> · <ContactButtons phone={j.booking.renter.mobile} name={j.booking.renter.name} booking={number} look="link" testId="ho-renter">{j.booking.renter.mobile}</ContactButtons></> : null}</p>
+        <p>{j.booking.renter?.name}</p>
+        {j.booking.renter?.mobile ? <p><ContactButtons phone={j.booking.renter.mobile} name={j.booking.renter.name} booking={number} look="link" testId="ho-renter">{j.booking.renter.mobile}</ContactButtons></p> : null}
         {j.job.place && <p className="small">{j.job.place}</p>}
       </header>
       {/* completing re-renders this page (the action revalidates): the finished job shows the same completion screen

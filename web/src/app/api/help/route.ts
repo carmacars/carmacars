@@ -2,7 +2,7 @@ import { rpc } from '@/lib/db/repo';
 import { currentUser } from '@/server/portal/data';
 import { viewAs } from '@/server/view-as';
 import type { GuideData } from '@/server/guides';
-import { isGuidePortal } from '@/server/guides';
+import { fillGuidePhone, isGuidePortal } from '@/server/guides';
 import { assignStuck } from '@/server/academy-stuck';
 
 // "Stuck?" help (migration 0510) for the signed-in person's browser (StuckHelp.tsx):
@@ -25,7 +25,8 @@ export async function GET(req: Request) {
   const g = (await rpc('guide_read', { p_by: user.id, p_portal: portal }, SR).catch(() => null)) as unknown as GuideData | null;
   const s = g?.sections.find((x) => x.slug === slug);
   if (!s) return json({ settings, section: null });
-  return json({ settings, section: { slug: s.slug, title: s.title, blurb: s.blurb, html: s.html } });
+  const [shown] = await fillGuidePhone([s]);
+  return json({ settings, section: { slug: s.slug, title: s.title, blurb: s.blurb, html: shown!.html } });
 }
 
 export async function POST(req: Request) {

@@ -1,50 +1,79 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Animated, Image, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useContext, useEffect, useState } from 'react';
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { router, useIsFocused, useRoute } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, font } from '@/theme';
-import { Icon, type IconName } from '@/ui/icons';
+import { useBar } from '@/ui/bar-items';
+import { Icon } from '@/ui/icons';
+import { Modal } from '@/ui/modal';
+import { SYSTEM_BAR } from '@/ui/system-bar';
 import { useLayout } from '@/ui/layout';
-import { BIG_EDGE, BigTitleCtx, forgetHead, headOf, HeadOff, setHead, setTone, useHead } from '@/ui/head';
+import { BIG_EDGE, BigTitleCtx, forgetHead, headOf, HeadOff, setHead, setTone, useHead, type BarItem } from '@/ui/head';
 
-// REQ-1323: the one bar of the app, on every tab and every pushed screen. It has the page's own colour, never a slab of
-// black: a tab starts with its large title on the page, which goes up with the page while a small one fades into the bar
-// over a hairline; a pushed screen has a back button, its title in the middle and its buttons at the right. Where a page
-// starts dark (Home, a car, the public pages) the bar is that dark top's until it has scrolled away.
+// REQ-1323: Android's bar (and the web preview's): the app bar of Material, as an iPhone has the system's own
+// (ui/system-bar.ios.tsx). The same buttons from the same list (ui/bar-items.tsx), as plain icons with the rest behind the
+// three dots; the title at the left, and a tab's large title on the page. Where a page starts dark (Home, a car, the public
+// pages) the bar is that dark top's until it has scrolled away.
 const LOGO = require('../../../../web/public/brand/carma-logo-white-1000w.png');
 const LOGO_INK = require('../../../../web/public/brand/carma-logo-black-1000w.png');
 const ANDROID = Platform.OS === 'android';
 export const BAR = ANDROID ? 60 : 50;
 
-/** The bar's button sits on a dark top. */
-const OnDark = createContext(false);
-const OnWhite = createContext(false);
-/** A round button of the bar. */
-export function BarButton({ icon, label, onPress, testID, expanded, role = 'button' }: { icon: IconName; label: string; onPress: () => void; testID?: string; expanded?: boolean; role?: 'button' | 'link' }) {
-  const dark = useContext(OnDark); const white = useContext(OnWhite);
-  return (
-    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityState={expanded === undefined ? undefined : { expanded }} onPress={onPress} hitSlop={4} testID={testID}
-      style={({ pressed }) => [s.btn, dark ? s.btnDark : white ? s.btnGrey : s.btnLight, pressed && { opacity: 0.55 }]}>
-      <Icon name={icon} size={21} tint={dark ? color.white : color.ink} stroke={2} />
+/** A plain button of the bar: its icon, or its words where it has none. */
+function BarButton({ item, dark, testID }: { item: BarItem; dark: boolean; testID?: string }) {
+  const [open, setOpen] = useState(false);
+  const tint = item.disabled ? '#8E8E93' : dark ? color.white : color.ink;
+  return (<>
+    <Pressable accessibilityRole="button" accessibilityLabel={item.badge ? `${item.label} (${item.badge})` : item.label} accessibilityState={{ disabled: !!item.disabled, ...(item.items ? { expanded: open } : {}) }} disabled={item.disabled}
+      onPress={item.items ? () => setOpen(true) : item.onPress} hitSlop={2} testID={testID} android_ripple={{ color: 'rgba(120,120,128,0.24)', borderless: true, radius: 22 }} style={({ pressed }) => [s.btn, !ANDROID && pressed && { opacity: 0.5 }]}>
+      {item.icon ? <Icon name={item.icon} size={24} tint={tint} stroke={1.9} /> : <Text maxFontSizeMultiplier={1.2} style={[s.btnT, { color: tint }]}>{item.label}</Text>}
+      {item.badge ? <View style={s.badge}><Text allowFontScaling={false} style={s.badgeT}>{item.badge > 99 ? '99+' : item.badge}</Text></View> : null}
     </Pressable>
+    {item.items ? <Menu open={open} groups={[item.items]} onClose={() => setOpen(false)} /> : null}
+  </>);
+}
+/** The menu that opens under a button of the bar, at the right as Android's own does. */
+function Menu({ open, groups, onClose }: { open: boolean; groups: BarItem[][]; onClose: () => void }) {
+  const insets = useSafeAreaInsets();
+  const [inside, setInside] = useState<BarItem | null>(null);
+  const close = () => { setInside(null); onClose(); };
+  const shown = inside?.items ? [inside.items] : groups;
+  return (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close the menu" />
+      <View style={[s.menu, { top: insets.top + 8, right: insets.right + 8 }]} accessibilityRole="menu" testID="bar-menu">
+        <ScrollView bounces={false}>
+          {shown.map((g, n) => <View key={n} style={n ? s.group : null}>{g.map((i, k) => (
+            <Pressable key={`${i.label}${k}`} accessibilityRole="menuitem" accessibilityState={{ disabled: !!i.disabled, selected: !!i.on }} disabled={i.disabled} android_ripple={{ color: '#E5E5EA' }}
+              onPress={() => { if (i.items) { setInside(i); return; } close(); i.onPress?.(); }} style={({ pressed }) => [s.menuRow, !ANDROID && pressed && { backgroundColor: '#F2F2F7' }]}>
+              <View style={{ width: 24 }}>{i.icon ? <Icon name={i.on ? 'tick' : i.icon} size={22} tint={i.danger ? color.red : color.ink} stroke={1.8} /> : i.on ? <Icon name="tick" size={22} tint={color.ink} /> : null}</View>
+              <Text style={[s.menuT, i.danger && { color: color.red }, i.disabled && { color: '#8E8E93' }]}>{i.badge ? `${i.label} (${i.badge})` : i.label}</Text>
+              {i.items ? <Icon name="next" size={16} tint="#8E8E93" /> : null}
+            </Pressable>))}</View>)}
+        </ScrollView>
+      </View>
+    </Modal>
   );
 }
 
 interface BarProps {
   route: { key: string; name: string };
   navigation: { canGoBack: () => boolean; goBack: () => void };
-  options: { title?: string; presentation?: string; headerRight?: (p: { tintColor?: string; canGoBack: boolean }) => ReactNode };
+  options: { title?: string; presentation?: string };
   /** a tab: no way back */ tab?: boolean;
   /** the bar lies over the page's dark top (a car's photo) */ over?: boolean;
   /** the logo in place of a title (Home) */ logo?: boolean;
-  /** the public pages' own buttons (search, chat, sign in) */ tools?: ReactNode;
 }
-export function AppBar({ route, navigation, options, tab = false, over = false, logo = false, tools }: BarProps) {
+export function AppBar({ route, navigation, options, tab = false, over = false, logo = false }: BarProps) {
   const h = useHead(route.key);
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
   const sheet = options.presentation === 'modal' && Platform.OS === 'ios';
   const onDark = h.dark > 0 && !h.past;
+  const bar = useBar(route.key, tab ? `(tabs)/${route.name}` : route.name, tab);
+  const [more, setMore] = useState(false);
+  // the words of a button with no icon are never taken for the title's place
+  const shown = [...(h.search && h.past ? [{ label: 'Search this list', icon: 'search', onPress: h.search } as BarItem] : []), ...bar.main];
   useEffect(() => { if (focused && !sheet) setTone(onDark ? 'light' : 'dark'); }, [focused, onDark, sheet]);
   useEffect(() => () => forgetHead(route.key), [route.key]);
   const [side, setSide] = useState({ l: 0, r: 0 });
@@ -57,9 +86,8 @@ export function AppBar({ route, navigation, options, tab = false, over = false, 
   const named = under ?? (h.big || h.dark ? come : 1);
   const title = options.title ?? '';
   const back = !tab && navigation.canGoBack();
-  const right = options.headerRight?.({ tintColor: onDark ? color.white : color.ink, canGoBack: back });
   return (
-    <OnDark.Provider value={onDark}><OnWhite.Provider value={h.bg === '#FFFFFF' || h.bg === color.white}>
+    <>
       <View style={[{ paddingTop: sheet ? 8 : insets.top, paddingLeft: insets.left, paddingRight: insets.right }, h.dark ? over ? null : { backgroundColor: color.black } : { backgroundColor: h.bg }]} pointerEvents="box-none" testID="app-bar">
         {h.dark && under ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color.black, opacity: under }]} /> : null}
         {h.dark ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: h.bg, opacity: come }]} /> : null}
@@ -68,62 +96,67 @@ export function AppBar({ route, navigation, options, tab = false, over = false, 
             {logo ? (
               <Pressable accessibilityRole="header" accessibilityLabel="CarmaCars" onPress={() => router.navigate('/')} style={s.logoBox} testID="site-logo">
                 <Animated.Image source={LOGO_INK} style={[s.logo, { opacity: h.dark ? come : 1 }]} resizeMode="contain" />
-                {h.dark ? <Animated.Image source={LOGO} style={[s.logo, StyleSheet.absoluteFill, { top: 10, opacity: h.y.interpolate({ inputRange: [from, to], outputRange: [1, 0], extrapolate: 'clamp' }) }]} resizeMode="contain" /> : null}
+                {h.dark ? <Animated.Image source={LOGO} style={[s.logo, StyleSheet.absoluteFill, { top: 10, left: 10, opacity: h.y.interpolate({ inputRange: [from, to], outputRange: [1, 0], extrapolate: 'clamp' }) }]} resizeMode="contain" /> : null}
               </Pressable>
-            ) : sheet ? <BarButton icon="close" label="Close" onPress={() => (navigation.canGoBack() ? navigation.goBack() : router.replace('/'))} testID="bar-close" />
-              : back ? <BarButton icon="back" label="Back" onPress={() => navigation.goBack()} testID="bar-back" />
+            ) : sheet ? <BarButton dark={onDark} item={{ icon: 'close', label: 'Close', onPress: () => (navigation.canGoBack() ? navigation.goBack() : router.replace('/')) }} testID="bar-close" />
+              : back ? <BarButton dark={onDark} item={{ icon: 'back', label: 'Back', onPress: () => navigation.goBack() }} testID="bar-back" />
               // opened from a link with nothing behind it: the way Home where Back would be
-              : !tab && route.name !== 'two-step' ? <BarButton icon="home" label="Home" onPress={() => router.replace('/')} testID="bar-home" /> : null}
+              : !tab && route.name !== 'two-step' ? <BarButton dark={onDark} item={{ icon: 'home', label: 'Home', onPress: () => router.replace('/') }} testID="bar-home" />
+                : bar.lead.map((i) => <BarButton key={i.label} dark={onDark} item={i} testID="bar-lead" />)}
           </View>
           {/* Android's title stands at the left, after the way back; an iPhone's in the middle */}
           {title && !logo ? (
-            <Animated.View pointerEvents="none" style={[ANDROID ? { flex: 1, marginLeft: tab ? 0 : 6 } : [s.mid, { left: Math.max(side.l, side.r) + 16, right: Math.max(side.l, side.r) + 16 }], { opacity: named }]}
+            <Animated.View pointerEvents="none" style={[ANDROID ? { flex: 1, marginLeft: tab && !bar.lead.length ? 10 : 6 } : [s.mid, { left: Math.max(side.l, side.r) + 16, right: Math.max(side.l, side.r) + 16 }], { opacity: named }]}
               accessibilityElementsHidden={(h.big || h.dark > 0) && !h.past} importantForAccessibility={(h.big || h.dark > 0) && !h.past ? 'no-hide-descendants' : 'auto'}>
               <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.25} style={[s.title, ANDROID ? { fontSize: 20, lineHeight: 26 } : { textAlign: 'center' }, onDark && { color: color.white }]} testID="bar-title">{title}</Text>
             </Animated.View>
           ) : null}
           {ANDROID && title && !logo ? null : <View style={{ flex: 1 }} pointerEvents="none" />}
           <View style={s.side} onLayout={(e) => { const r = e.nativeEvent.layout.width; setSide((x) => (x.r === r ? x : { ...x, r })); }}>
-            {h.search && h.past ? <BarButton icon="search" label="Search this list" onPress={h.search} testID="bar-search" /> : null}
-            {tools}
-            {right}
+            {shown.map((i) => <BarButton key={i.label} dark={onDark} item={i} testID={`bar-${i.icon ?? 'text'}`} />)}
+            {bar.more.length ? <BarButton dark={onDark} item={{ icon: 'dots', label: 'More', onPress: () => setMore(true) }} testID="bar-more" /> : null}
+            <Menu open={more} groups={bar.more} onClose={() => setMore(false)} />
           </View>
         </View>
         <Animated.View pointerEvents="none" style={[s.line, { opacity: line }]} />
       </View>
-    </OnWhite.Provider></OnDark.Provider>
+    </>
   );
 }
 
-/** A tab's large title, the first thing on its page (screen/pull-actions.tsx draws it; a page with a list of its own puts
+/** A tab's large title, the first thing on its page; an iPhone's bar has the title itself, so there only its line stands here (screen/pull-actions.tsx draws it; a page with a list of its own puts
  *  it in the list's head). `sub` is the one line under it. */
-export function BigTitle({ title, sub, style }: { title?: string; sub?: string | null; style?: ViewStyle }) {
+export function BigTitle({ title, sub, gutter, style }: { title?: string; sub?: string | null; /** the page's own side space, when it is not the frame's */ gutter?: number; style?: ViewStyle }) {
   const own = useContext(BigTitleCtx);
   const off = useContext(HeadOff);
   const l = useLayout();
   const head = headOf(useRoute().key);
   const text = title ?? own;
   useEffect(() => { if (!own || off) return; setHead(head, { big: true }); return () => setHead(head, { big: false }); }, [own, off, head]);
-  if (!text) return null;
+  if (!text || (SYSTEM_BAR && !sub)) return null;
   return (
-    <View style={[{ paddingHorizontal: l.tablet ? l.gutter : 16, width: '100%', maxWidth: l.tablet ? l.frame : undefined, alignSelf: 'center' }, style]} testID="big-title">
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={s.big}>{text}</Text>
+    <View style={[{ paddingHorizontal: gutter ?? (l.tablet ? l.gutter : 16), width: '100%', maxWidth: l.tablet ? l.frame : undefined, alignSelf: 'center' }, style]} testID="big-title">
+      {SYSTEM_BAR ? null : <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={s.big}>{text}</Text>}
       {sub ? <Text style={s.sub}>{sub}</Text> : null}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', height: BAR, paddingHorizontal: 12 },
-  side: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', height: BAR, paddingHorizontal: 6 },
+  side: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   mid: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
   title: { fontFamily: font.display, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: color.ink },
   line: { position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(0,0,0,0.22)' },
-  btn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  btnLight: { backgroundColor: color.white, boxShadow: '0px 1px 2px rgba(0,0,0,0.06), 0px 4px 12px rgba(0,0,0,0.06)' } as ViewStyle,
-  btnGrey: { backgroundColor: '#F2F2F7' },
-  btnDark: { backgroundColor: 'rgba(60,60,66,0.72)' },
-  logoBox: { height: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  btn: { minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  btnT: { fontFamily: font.semi, fontSize: 16, lineHeight: 22, paddingHorizontal: 6 },
+  badge: { position: 'absolute', top: 3, right: 2, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' },
+  badgeT: { fontFamily: font.semi, fontSize: 11, lineHeight: 14, color: color.white },
+  menu: { position: 'absolute', minWidth: 232, maxWidth: 320, maxHeight: '80%', borderRadius: 14, backgroundColor: color.white, paddingVertical: 6, elevation: 8, boxShadow: '0px 6px 24px rgba(0,0,0,0.22)' } as ViewStyle,
+  menuRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16 },
+  menuT: { flex: 1, fontFamily: font.text, fontSize: 16, lineHeight: 21, color: color.ink },
+  group: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#D1D1D6', marginTop: 6, paddingTop: 6 },
+  logoBox: { height: 44, justifyContent: 'center', paddingHorizontal: 10 },
   logo: { width: 132, height: 24 },
   big: { fontFamily: font.displayHeavy, fontSize: 34, lineHeight: 41, letterSpacing: -0.8, color: color.ink },
   sub: { fontFamily: font.medium, fontSize: 17, lineHeight: 22, color: '#6E6E73', marginTop: 1 }

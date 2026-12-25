@@ -9,7 +9,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFil
 import { createServer } from 'node:http';
 import path from 'node:path';
 
-const API = '/api/m/v1'; const SITE = '@@SITE@@';
+const API = '/api/m/v1'; const LOCAL = '/_local/vehicle-public/'; const SITE = '@@SITE@@';
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.ico': 'image/x-icon' };
 const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 24);
 const bodyOf = (req) => new Promise((done) => { const all = []; req.on('data', (d) => all.push(d)); req.on('end', () => done(Buffer.concat(all))); });
@@ -32,7 +32,7 @@ function page(web, req, res) {
   const f = [at, `${at}.html`].find((x) => existsSync(x) && statSync(x).isFile()) ?? path.join(web, 'index.html');
   res.writeHead(200, { 'content-type': TYPE[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); res.end(readFileSync(f));
 }
-const ofSite = (u) => /^\/(api|sample-photos|site-plates|cutout|_next\/image|brand|media)\b/.test(u);
+const ofSite = (u) => /^\/(api|_local|sample-photos|site-plates|cutout|_next\/image|brand|media)\b/.test(u);
 const listen = (server, port) => new Promise((done) => { server.listen(port, () => done(server)); });
 
 export function record({ dir, up, port, web }) {
@@ -42,9 +42,15 @@ export function record({ dir, up, port, web }) {
     if (web && !ofSite(req.url)) return page(web, req, res);
     const body = await bodyOf(req); const token = req.headers.authorization?.replace(/^Bearer /, '');
     const { host, connection, 'content-length': _n, 'accept-encoding': _e, ...headers } = req.headers;
+    // the phone app names no website it comes from; a browser does, and the site refuses a sign-in from another one
+    for (const k of Object.keys(headers)) if (/^(origin|referer|sec-)/.test(k)) delete headers[k];
     // the answers are for the iPhone app, though a browser asks
+    for (const k of Object.keys(headers)) if (/^(origin|referer|sec-)/.test(k)) delete headers[k];
     if (headers['x-carmacars-app']) headers['x-carmacars-app'] = headers['x-carmacars-app'].replace('android', 'ios');
-    let r; try { r = await fetch(up + req.url, { method: req.method, headers, body: body.length ? body : undefined, redirect: 'manual' }); } catch { res.writeHead(502); res.end(); return undefined; }
+    let r; try { r = await fetch(up + req.url, { method: req.method, headers, body: body.length ? body : undefined, redirect: 'manual' });
+      // a photo real-photos.mjs gave a sample car: the public one
+      if (r.status === 404 && req.url.startsWith(LOCAL)) r = await fetch(`https://carmacars.ca/storage/v1/object/public/vehicle-public/${req.url.slice(LOCAL.length)}`);
+    } catch { res.writeHead(502); res.end(); return undefined; }
     const type = r.headers.get('content-type') ?? ''; let out = Buffer.from(await r.arrayBuffer());
     res.writeHead(r.status, { 'content-type': type, 'cache-control': 'no-store', ...(r.headers.get('location') ? { location: r.headers.get('location') } : {}) }); res.end(out);
     const said = isText(type) ? json(out) : null; const email = /\/auth\/(sign-in|refresh)$/.test(req.url) ? json(body)?.email ?? people.get(json(body)?.refresh_token) : null;

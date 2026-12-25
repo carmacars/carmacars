@@ -1,18 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
+import { report } from '@/ui/problem';
 import { useApp } from '@/app-state';
 import { liveProps, type GlanceView } from '@/shared';
-import Glance from './glance';
+import Glance, { newWidget } from './glance';
 import { onBackgroundAlert } from '@/push';
 import { forgetChoices, onWidgetChoice, widgetChoices } from './choice';
 import { forgetPictures, widgetPictures } from './pictures';
-import { callProps, choicesOf, glanceProps, glanceTimeline, type CallLive, type GlanceProps } from './props';
+import { callProps, choicesOf, glanceProps, glanceTimeline, keepWidget, type CallLive, type GlanceProps } from './props';
 import { subscribeVoice, voiceState } from '@/ui/clients/sphone/voice';
 import Trip, { type TripProps } from './trip';
 import Work, { type WorkProps } from './work';
 import Call from './call';
 import * as ExpoWidgets from 'expo-widgets';
-import { report } from '@/ui/problem';
 
 // REQ-1123: keeps the home and lock screen widget and the trip's Live Activity up to date. The app reads the server's
 // glance (web server/mobile/glance.ts) when it opens, comes back to the front, the account changes, or an alert reaches the
@@ -45,8 +45,11 @@ async function register(kind: 'trip' | 'work', a: Tok & { getId(): string }, sen
   a.addPushTokenListener((e) => post(e.pushToken));
 }
 
+/** When the card's clock runs out, only while that is still ahead: a card already past its time has no such moment. */
+const ahead = (until: string | undefined): Date | undefined => (until && Date.parse(until) > Date.now() ? new Date(until) : undefined);
+
 async function showWork(p: WorkProps | null, send: SendToken) {
-  const stale = p?.until ? new Date(p.until) : undefined;
+  const stale = ahead(p?.until);
   const f = Work as unknown as FactoryW | null;
   if (!f) return;
   try {
@@ -54,7 +57,7 @@ async function showWork(p: WorkProps | null, send: SendToken) {
     if (!p) { await Promise.all(all.map((a) => a.end('immediate').catch(() => undefined))); return; }
     const [first, ...rest] = all;
     await Promise.all(rest.map((a) => a.end('immediate').catch(() => undefined)));
-    const live = first ? (await first.update(p, stale), first) : f.start(p, `carmacars://${p.path.replace(/^\//, '')}`, stale);
+    const live = first ? (await first.update(p, stale), first) : f.start(p, undefined, stale);
     await register('work', live, send);
   } catch { /* Live Activities turned off in Settings, or an iPhone without them */ }
 }
@@ -67,7 +70,7 @@ async function showTrip(p: TripProps | null, url: string | null, send: SendToken
     if (!p) { await Promise.all(all.map((a) => a.end('immediate').catch(() => undefined))); return; }
     const [first, ...rest] = all;
     await Promise.all(rest.map((a) => a.end('immediate').catch(() => undefined)));
-    const live = first ? (await first.update(p, new Date(p.until)), first) : f.start(p, url ?? undefined, new Date(p.until));
+    const live = first ? (await first.update(p, ahead(p.until)), first) : f.start(p, url ?? undefined, ahead(p.until));
     await register('trip', live, send);
   } catch { /* Live Activities turned off in Settings, or an iPhone without them */ }
 }
@@ -110,17 +113,17 @@ function useCallActivity() {
  *  an empty black box on the Lock Screen (Abbas Dec 23), so none is started and any standing one is ended. */
 let drawable = true;
 async function hand(p: GlanceProps) {
-  try {
-    if (Platform.OS !== 'ios') { Glance.updateSnapshot(p); return; }
-    Glance.updateTimeline(glanceTimeline(p, Date.now()));
+  drawable = await keepWidget(async (w) => {
+    if (Platform.OS !== 'ios') { w.updateSnapshot(p); return true; }
+    w.updateTimeline(glanceTimeline(p, Date.now()));
     // the phone says nothing when it did not keep the data: read back what was just written
-    drawable = (await Glance.getTimeline()).length > 0;
-  } catch (e) { drawable = false; report(e, 'widget'); }
+    return (await w.getTimeline()).length > 0;
+  }, () => Glance, newWidget, (e) => report(e, 'widget'));
 }
 
 /** REQ-1369: the list of Edit Widget > Show: the signed-in person's own choices; none leaves only Automatic. iPhone only. */
 function offer(options?: Array<{ name: string; value: string }>) {
-  if (Platform.OS === 'ios') try { Glance.setConfigurationParameterEnum('show', options); } catch (e) { report(e, 'widget'); }
+  if (Platform.OS === 'ios') try { Glance.setConfigurationParameterEnum('show', options); } catch { /* only Automatic in the list */ }
 }
 
 export function useWidgetSync() {

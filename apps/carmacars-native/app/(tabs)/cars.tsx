@@ -1,4 +1,5 @@
 import { BigTitle } from '@/ui/bar';
+import { useBarAct } from '@/ui/head';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -21,6 +22,14 @@ import { useLayout } from '@/ui/layout';
 // Cars (/cars): the fleet with the website's dates, sorts and filters (features/fleet: the same filter rule and words),
 // the car cards with their swipe and drive-off, and with dates the free cars at the price for the whole trip.
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+/** Filters, sorting and dates, in the screen's bar. */
+function CarsBar({ open, on, dated }: { open: (s: 'filters' | 'sort' | 'dates') => void; /** filters set */ on: number; dated: boolean }) {
+  useBarAct('filter', { label: 'Filters', badge: on || undefined, onPress: () => open('filters') });
+  useBarAct('sort', { label: 'Sort', onPress: () => open('sort') });
+  useBarAct('dates', { label: dated ? 'Change the dates' : 'Add dates', onPress: () => open('dates') });
+  return null;
+}
 
 export default function Cars() {
   const { api, open } = useApp();
@@ -139,7 +148,8 @@ export default function Cars() {
   );
   return (
     <View style={{ flex: 1, backgroundColor: '#F2F2F7' }} testID="explore">
-      <PullActions grouped onRefresh={fleet.reload} refreshing={fleet.refreshing} testID="explore-pull" padded={false} list={(pl) => (
+      <CarsBar open={setSheet} on={chips.length} dated={hasDates} />
+      <PullActions grouped glide onRefresh={fleet.reload} refreshing={fleet.refreshing} testID="explore-pull" padded={false} list={(pl) => (
       <FlatList {...pl} key={`cols-${lay.cols}`} numColumns={lay.cols} columnWrapperStyle={lay.cols > 1 ? { gap: lay.split ? Math.max(space.lg, lay.split.gap) : space.lg, paddingHorizontal: lay.gutter } : undefined}
         data={shown} keyExtractor={(r) => r.c.slug} ListHeaderComponent={head} ListFooterComponent={foot}
         contentContainerStyle={{ paddingBottom: space.xxl }}

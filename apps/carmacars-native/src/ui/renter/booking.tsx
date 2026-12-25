@@ -296,7 +296,7 @@ export function AddToCalendar({ number, c, site }: { number: string; c: { car: s
     </Pressable>);
   return (
     <View testID="add-to-calendar">
-      <Button label="Add to calendar" variant="outline" size="sm" flat onPress={() => setOpen(true)} testID="add-to-calendar-open" style={{ alignSelf: 'flex-start', marginBottom: space.md }} />
+      <Button label="Add to calendar" variant="outline" size="sm" flat onPress={() => setOpen(true)} testID="add-to-calendar-open" style={{ marginBottom: 0 }} />
       <Sheet open={open} onClose={() => setOpen(false)} title="Add to calendar">
         {/* REQ-1122: the phone's own calendar, through the system's new-event sheet (pickup, then return) */}
         {phoneCalendar ? <Item id="phone" title={Platform.OS === 'ios' ? 'Apple Calendar' : 'This phone\'s calendar'} note="Pickup and return, with a reminder an hour before" onPress={() => { setOpen(false); void addToPhoneCalendar(events); }} /> : null}

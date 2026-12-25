@@ -3,7 +3,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { CarPhoto } from '@/ui/car-photo';
 import { useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import { targetFor } from '@/logic/links';
+import { ownMessages, targetFor } from '@/logic/links';
 import { torontoDay } from '@/logic/format';
 import { API_URL, fileBlob, openSite, photoProblem, takePhoto } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
@@ -29,11 +29,11 @@ export const as = <T,>(p: Promise<unknown>) => p as Answer<T>;
 /** Opens a link of the portal: a screen of the app at the same path, a site page in the in-app browser, or a map. */
 export function useGo() {
   const router = useRouter();
-  const { config } = useApp();
+  const { config, me } = useApp();
   return (href: string) => {
     const t = targetFor(href);
     if (!t) { if (/^https:\/\//.test(href)) void Linking.openURL(href); return; }
-    if (t.kind === 'screen') router.push((href.split(/[?#]/)[0] === t.href ? href : t.href) as never);
+    if (t.kind === 'screen') router.push((href.split(/[?#]/)[0] === t.href ? href : ownMessages(t.href, me?.roles as never)) as never);
     else void openSite(t.path, config?.site_url);
   };
 }
@@ -305,7 +305,7 @@ export function MonthsChart({ months, money, only }: { months: MonthView[]; mone
           ))}
         </Row>
         <View style={{ marginTop: space.md }}>
-          <Row style={{ justifyContent: 'space-between' }}>
+          <Row style={{ flexWrap: 'wrap', marginBottom: space.xs }}>
             <Text style={type.h3}>{m.label}{carName ? `, ${carName}` : ''}</Text>
             {m.current ? <Badge label="So far this month" tone="muted" /> : null}
           </Row>

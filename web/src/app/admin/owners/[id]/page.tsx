@@ -84,7 +84,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
     <>
       <NameChangeCard items={nameChanges} refresh={[`/admin/owners/${id}`]} />
       <Back href="/admin/owners">Owner applications</Back>
-      <header className="stack"><p className="pt-kicker">{d.applications.map((a) => a.application_number).join(', ')} · {d.owner.owner_type === 'corporation' ? 'Corporation' : 'Individual'}</p><h1 className="d2">{d.owner.legal_name}</h1>
+      <header className="stack"><p className="pt-kicker">{[d.applications.map((a) => a.application_number).join(', '), d.owner.owner_type === 'corporation' ? 'Corporation' : 'Individual'].filter(Boolean).join(' · ')}</p><h1 className="d2">{d.owner.legal_name}</h1>
         <p className="muted">{[d.owner.email, d.owner.phone].filter(Boolean).join(' · ')}</p>
         {set?.variant === 'fleet_lease' && <p className="small" data-testid="owner-agreement-set">Agreements: the fleet lease set (Fleet Supplier Lease Agreement, {set.status === 'signed' ? 'signed' : 'waiting for the supplier\'s signature'})</p>}
         {set?.variant === 'flat_rate' && <p className="small" data-testid="owner-agreement-set">Agreements: the flat-rate set (Flat-Rate Vehicle Enrollment Agreement, {set.status === 'signed' ? 'signed' : 'waiting for the owner\'s signature'}){set.awaiting_lawyer ? <> <span className="badge badge--outline" data-testid="flat-rate-lawyer">Awaiting lawyer OK</span></> : null}</p>}

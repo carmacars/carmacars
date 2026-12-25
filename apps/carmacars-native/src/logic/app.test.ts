@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sitePath, targetFor } from './links.ts';
+import { ownMessages, sitePath, targetFor } from './links.ts';
 import { isSensitive, LOCK_AFTER_MS, onBackground, onForeground, onUnlocked, type LockState } from './lock.ts';
 import { cancelled, createRequest, getRequest, none } from './passkey.ts';
 import { addDays, ago, carName, daysBetween, money, torontoDay, when } from './format.ts';
@@ -28,6 +28,14 @@ test('links: pages the app has open as screens', () => {
   assert.deepEqual(targetFor('/deals/boxing-day'), screen('/deal/boxing-day'));
   assert.deepEqual(targetFor('/cars?from=2026-12-20&to=2026-12-22'), screen('/cars?from=2026-12-20&to=2026-12-22'));
   assert.deepEqual(targetFor('/cars?from=x&to=y'), screen('/cars'));
+});
+test('links: Messages opens the app\'s own screen for a person with one portal, never the wrong side of one with two (REQ-1323)', () => {
+  const at = (p: string) => (targetFor(p) as { href: string }).href;
+  assert.equal(ownMessages(at('/owner/messages'), { owner: true }), '/inbox');
+  assert.equal(ownMessages(at('/account/messages'), {}), '/inbox');
+  assert.equal(ownMessages(at('/account/messages'), { owner: true }), at('/account/messages'));
+  assert.equal(ownMessages(at('/owner/messages'), { owner: true, admin: true }), at('/owner/messages'));
+  assert.equal(ownMessages('/owner/money', { owner: true }), '/owner/money');
 });
 test('links: every other portal page is the page itself as a native screen, with its query (REQ-844)', () => {
   assert.deepEqual(targetFor('https://carmacars.ca/admin/bookings?status=on_rent'), { kind: 'screen', href: '/s?path=%2Fadmin%2Fbookings%3Fstatus%3Don_rent' });
@@ -121,7 +129,7 @@ test('launch snapshot: shown at once only when it is the same shape, recent, and
 });
 
 test('REQ-1123: widget data never holds a null (a property list cannot, Dec 13 launch crash), and never says "Sign in" before the app has spoken', async () => {
-  const { choicesOf, fitPics, glanceProps, glanceTimeline, picsOf, PIC_MAX, PICS_MAX } = await import('../widgets/props.ts');
+  const { choicesOf, fitPics, glanceProps, glanceTimeline, keepWidget, picsOf, PIC_MAX, PICS_MAX } = await import('../widgets/props.ts');
   const { readFileSync, readdirSync } = await import('node:fs');
   const { join, dirname } = await import('node:path');
   const { fileURLToPath } = await import('node:url');
@@ -138,6 +146,12 @@ test('REQ-1123: widget data never holds a null (a property list cannot, Dec 13 l
   assert.deepEqual(picsOf([face]), ['a', 'b']);
   assert.deepEqual(Object.keys(fitPics([{ url: 'big', src: 'x'.repeat(PIC_MAX + 1) }, ...['a', 'b', 'c', 'd', 'e'].map((url) => ({ url, src: 'x'.repeat(PICS_MAX / 4) }))])), ['a', 'b', 'c', 'd']);
   assert.deepEqual(choicesOf([face]), [{ name: 'Automatic', value: 'auto' }, { name: 'My booking', value: 'trip' }]);
+  // REQ-1123: a refused widget is created again once, and only a second refusal is told, once
+  let made = 0; let told = 0; const hear = () => { told += 1; }; const no = async () => { throw new Error('without a layout'); };
+  assert.equal(await keepWidget(async (w: number) => (w ? true : no()), () => 0, () => { made += 1; return 1; }, hear), true);
+  assert.equal(told, 0);
+  assert.equal(await keepWidget(no, () => 0, () => { made += 1; return 1; }, hear), false);
+  assert.equal(made, 2); assert.equal(told, 1);
   // the starting data each widget registers at launch: no null literal in createWidget's last argument
   const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'widgets');
   let seen = 0;
@@ -175,11 +189,17 @@ test('REQ-1123: the app and its widget share one keychain group, and the sign-in
   const { createRequire } = await import('node:module');
   const lib = mkdtempSync(join(tmpdir(), 'expo-widgets-'));
   cpSync(join(root, 'node_modules/expo-widgets/ios'), lib, { recursive: true });
-  const { neverEmpty } = createRequire(import.meta.url)('../../plugins/with-carmacars.js') as { neverEmpty(lib: string): void };
+  const { neverEmpty, withControl } = createRequire(import.meta.url)('../../plugins/with-carmacars.js') as { neverEmpty(lib: string): void; withControl(index: string): string };
   neverEmpty(lib); neverEmpty(lib);
   const factory = readFileSync(join(lib, 'LiveActivityFactory.swift'), 'utf8');
   assert.equal(factory.split('Self.clearEnded()').length - 1, 2, 'an activity iOS ended is taken away when the app starts and each time it looks');
   assert.match(factory, /where activity\.activityState == \.ended \{\n\s+Task \{ await activity\.end\(nil, dismissalPolicy: \.immediate\) \}/);
+  // REQ-084: the Control Center button is in the extension once, is told of new figures, and never says an amount
+  const control = withControl(withControl('struct X: WidgetBundle {\n    WidgetLiveActivity()\n}'));
+  assert.equal(control.split('struct CarmaCarsControl').length, 2);
+  assert.match(control, /if #available\(iOS 18\.0, \*\) \{\n\s+CarmaCarsControl\(\)/);
+  assert.match(control, /value\.contains\("\$"\) \? "Your earnings"/);
+  assert.match(readFileSync(join(lib, 'WidgetObject.swift'), 'utf8'), /reloadControls\(ofKind: "CarmaCarsControl"\)/);
 });
 
 test('REQ-1039: a #part or ?tab link belongs to the page it is on', async () => {

@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Modal } from '@/ui/modal';
 import { CameraView, type BarcodeType } from 'expo-camera';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView } from '@/ui/safe';
 import { color, radius, space, type } from '@/theme';
 import { Button, Row } from '@/ui/kit';
 

@@ -1,3 +1,4 @@
+import { keep } from '@/logic/keep';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -145,7 +146,7 @@ export function SignSummary({ rows, title = PROGRESS.summaryTitle }: { rows: Sum
       {rows.map((r, n) => (
         <View key={`${r.label}-${n}`} style={{ paddingVertical: space.xs, borderTopWidth: n ? StyleSheet.hairlineWidth : 0, borderTopColor: color.line }}>
           <Text style={type.label}>{r.label}</Text>
-          <Text style={type.body}>{breakable(r.value || PROGRESS.notGiven)}</Text>
+          <Text style={type.body}>{keep(breakable(r.value || PROGRESS.notGiven))}</Text>
           {r.fix ? <Text accessibilityRole="link" style={[s.link, { paddingVertical: 12, minHeight: 44, alignSelf: 'flex-start' }]} onPress={() => open(r.fix!)} testID="sign-fix">{PROGRESS.fix}</Text> : null}
         </View>
       ))}
@@ -441,7 +442,7 @@ export function OneDocSign({ d, signTitle, onReload, testID }: { d: OneDoc; sign
   const { open } = useApp();
   return (
     <>
-      <Card style={{ backgroundColor: color.field }}><AgreementBlocks blocks={d.blocks} /></Card>
+      <Card><AgreementBlocks blocks={d.blocks} /></Card>
       {d.sign ? (
         <Card testID={testID}>
           <Text style={[type.h3, { marginBottom: space.sm }]}>{signTitle}</Text>
@@ -490,7 +491,7 @@ export function WitnessFormScreen({ form, vehicle }: { form: 'C' | 'D'; vehicle?
   const d = q.data;
   const pageTitle = form === 'C' ? WITNESS_FORM.pageTitleC : WITNESS_FORM.pageTitleD;
   if (d.done) return (
-    <Screen testID={`form-${form.toLowerCase()}-done`}>
+    <Screen grouped testID={`form-${form.toLowerCase()}-done`}>
       <Stack.Screen options={{ title: pageTitle }} />
       <Text accessibilityRole="header" style={TITLE}>{d.title}</Text>
       <DoneBox title={d.done === 'approved' ? COMMON.signed : COMMON.waitingReview} body={form === 'C' ? WITNESS_FORM.doneVehicle(d.vehicle_name) : COMMON.nothingElseForm} />
@@ -514,11 +515,11 @@ export function WitnessFormScreen({ form, vehicle }: { form: 'C' | 'D'; vehicle?
   };
   const hint = form === 'C' ? WITNESS_FORM.hintC : WITNESS_FORM.hintD;
   return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID={`form-${form.toLowerCase()}-screen`}>
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID={`form-${form.toLowerCase()}-screen`}>
       <Stack.Screen options={{ title: pageTitle }} />
       {form === 'C' && d.vehicle_name ? <Kicker>{d.vehicle_name}</Kicker> : null}
       <Text style={[type.body, { marginBottom: space.md }]}>{form === 'C' ? WITNESS_FORM.leadC : WITNESS_FORM.leadD}</Text>
-      <Card style={{ backgroundColor: color.field }}><AgreementBlocks blocks={d.blocks ?? []} /></Card>
+      <Card><AgreementBlocks blocks={d.blocks ?? []} /></Card>
       {d.open && d.sign ? (
         <Card testID={`form-${form.toLowerCase()}-sign`}>
           <Text style={[type.h3, { marginBottom: space.sm }]}>{WITNESS_FORM.signTitle(form)}</Text>

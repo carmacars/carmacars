@@ -2,10 +2,11 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Modal } from '@/ui/modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useInTabs, useWindow } from '@/ui/layout';
+import { useWindow } from '@/ui/layout';
 import * as Haptics from 'expo-haptics';
 import { usePortalAct } from '@/api/portal';
 import { useApp } from '@/app-state';
+import { useBarTop } from '@/ui/bar-top';
 import { color, font, radius, shadow, space, TOUCH, type } from '@/theme';
 import { Button, Notice, useReducedMotion } from '@/ui/kit';
 import type { ClientComp } from '../types';
@@ -21,7 +22,7 @@ import { answer, audioDevices, chooseSpeaker, decline, dismiss, hangUp, openDial
 // web/src/features/phone/VoiceDock.tsx: the staff phone on every page of the staff and Admin portals. The call screen
 // covers the page, as the website's on a phone: the contact's name and number, the timer, round buttons (Mute, Keypad,
 // Speaker, Hold) and a red End button; Answer and Decline for an incoming call; a keypad dialer to call any number (the
-// round Phone button at the bottom left when there is no call) and the person's contacts. A call shrinks to a bar at the
+// phone button of the screen's bar) and the person's contacts. A call shrinks to a bar at the
 // top (REQ-638). quiet: viewing as someone else (no phone). The phone itself is ./voice.ts (Twilio Voice, CallKit).
 // Not as on the website: the Speaker button picks where the sound plays (phone, speaker, Bluetooth); the phone has no
 // separate microphone choice. Hold pauses both voices without the website's hold music.
@@ -37,13 +38,15 @@ const HOLD = 'M9 5v14M15 5v14';
 const BACK = 'M9 6h11v12H9l-5-6zM12.5 9.5l5 5M17.5 9.5l-5 5';
 const tap = () => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); };
 
-/** dialer: the round Phone button that opens the keypad when there is no call (the office portals; not the field app). */
-export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p: { quiet, dialer }, ctx }) => {
+/** The phone on the staff screens the app draws itself (ui/bar-items.tsx). */
+export function StaffPhone() { return <VoiceDock p={{}} ctx={NO_CTX} />; }
+const NO_CTX = { path: '', open: () => undefined, reload: () => undefined };
+export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p: { quiet } }) => {
   const act = usePortalAct();
   setVoiceAct(act);
   const top = useOnTop();
   const insets = useSafeAreaInsets();
-  const inTabs = useInTabs();
+  const barTop = useBarTop();
   const reduce = useReducedMotion();
   const st = useSyncExternalStore(subscribeVoice, voiceState);
   const [now, setNow] = useState(() => Date.now());
@@ -54,8 +57,6 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
   // REQ-1324: the insurance companies, for the people who work insurance replacements
   const desk = useDesk(top && !quiet && st.phase === 'dialing');
   const tab = st.tab === 'insurance' && desk.at === 'refused' ? 'keypad' : st.tab ?? 'keypad';
-  // the renter holds the device on a sign-now page: no Phone button over the initials and signature pads
-  const signing = ctx.path.split('?')[0]!.endsWith('/sign-now');
   useEffect(() => { if (!quiet) startVoice(); }, [quiet]);
   useEffect(() => {
     if (st.phase !== 'in_call') return;
@@ -69,21 +70,8 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
     : st.phase === 'in_call' ? (st.held ? 'On hold' : clock(now - (st.since ?? now))) : '';
   useAnnounce(top && !quiet && st.phase !== 'in_call' ? status : '');
   if (quiet || !top) return null;
-  if (st.phase === 'idle') {
-    if (!dialer || signing) return null;
-    return (
-      // REQ-1039 (Dec 12): the phone is a slim bar pinned above the tab bar (like a call in progress, REQ-638), never a
-      // round button floating over the page's rows; the page leaves room for it (overlay.tsx FloatRoom)
-      <View style={[s.launchBar, { paddingBottom: inTabs ? 0 : insets.bottom }]} testID="bottom-bar">
-        <Pressable accessibilityRole="button" accessibilityLabel="Phone: call a number" onPress={() => { tap(); setTyped(''); openDialer(); }} testID="voice-launch"
-          style={({ pressed }) => [s.launchRow, pressed && { opacity: 0.85 }]}>
-          <View style={s.launchDot}><Ic d={PHONE} c={color.white} size={18} /></View>
-          <Text style={s.launchText}>Call a number</Text>
-          <Ic d={PAD} size={24} w={3.4} c="#6E6E73" />
-        </Pressable>
-      </View>
-    );
-  }
+  // no call: the dialer opens from the phone button of the screen's bar (REQ-1323: ui/bar-items.tsx)
+  if (st.phase === 'idle') return null;
   const pad = st.phase === 'in_call' && padFor === st.since;
   const audio = st.phase === 'in_call' && audioFor && audioFor.at === st.since ? audioFor.a : null;
   const setPad = (on: boolean) => setPadFor(on ? (st.since ?? null) : null);
@@ -104,7 +92,7 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
   if (st.min && (st.phase === 'starting' || st.phase === 'calling' || st.phase === 'in_call')) {
     const mutedNow = !!st.muted && !st.held;
     return (
-      <View style={[s.bar, { top: insets.top + space.sm }]} accessibilityLabel="Call in progress" testID="voice-bar">
+      <View style={[s.bar, { top: (barTop || insets.top) + space.sm }]} accessibilityLabel="Call in progress" testID="voice-bar">
         <Pressable accessibilityRole="button" accessibilityLabel={`Open the call with ${who}`} onPress={() => setMinimized(false)} style={s.barOpen} testID="voice-expand">
           <View style={s.barDot} /><Text style={s.barWho} numberOfLines={1}>{who}</Text><Text style={s.barSt}>{status}</Text>
         </Pressable>
@@ -331,10 +319,6 @@ const s = StyleSheet.create({
   listHead: { fontFamily: font.semi, fontSize: 13, lineHeight: 18, color: '#6E6E73', marginTop: 4, marginBottom: 2 },
   contactIn: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66 },
   contactLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E3E3E8' },
-  launchBar: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 60, backgroundColor: color.white, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#D1D1D6' },
-  launchRow: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg },
-  launchDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#34C759', alignItems: 'center', justifyContent: 'center' },
-  launchText: { flex: 1, color: color.ink, fontFamily: font.semi, fontSize: 16 },
   bar: { position: 'absolute', left: space.sm, right: space.sm, zIndex: 61, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs, paddingHorizontal: space.md,
     borderRadius: radius.pill, backgroundColor: color.black, ...shadow, elevation: 8 },
   barOpen: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TOUCH },

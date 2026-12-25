@@ -96,7 +96,8 @@ export default function JobScreen() {
     const r = await run(j.report_kind === 'pickup' ? 'complete_handover' : 'complete_return', { report: reportPayload(facts, d) });
     if (r.ok) { dropKept(); forgetLoaded('field.'); setFinished(j.report_kind === 'pickup' ? 'The car is handed over. The renter\'s trip has started.' : 'The car is back. The return is recorded.'); }
   };
-  const stop = async () => { const r = await run('block_handover', { reason: block ?? '' }); if (r.ok) { forgetLoaded('field.'); router.back(); } };
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/' as never));
+  const stop = async () => { const r = await run('block_handover', { reason: block ?? '' }); if (r.ok) { forgetLoaded('field.'); leave(); } };
   const parts = d ? sections(facts, d) : [];
   const partDone = (k: string) => parts.find((s) => s.key === k)?.done ?? false;
   const head = (k: string, t: string) => <Row style={{ justifyContent: 'space-between', marginTop: space.lg, marginBottom: space.sm }}><Text style={[type.h2, { flexShrink: 1 }]}>{t}</Text><View style={{ flexShrink: 0 }}><Badge label={partDone(k) ? 'Done' : 'To do'} tone={partDone(k) ? 'ok' : 'red'} /></View></Row>;
@@ -138,7 +139,7 @@ export default function JobScreen() {
       ) : null}
       {j.job.instructions ? <Notice title="Instructions">{j.job.instructions}</Notice> : null}
 
-      {done ? <Button label="Back to today" onPress={() => router.back()} /> : !started ? (
+      {done ? <Button label="Back to today" onPress={leave} /> : !started ? (
         <Button label="Start this job" onPress={() => void start()} busy={busy === 'start' || busy === 'acknowledge'} testID="start" />
       ) : j.report_kind !== 'pickup' && j.report_kind !== 'return' ? (
         <Notice tone="warn" title="This job's checklist is on carmacars.ca"><Button label="Open it" onPress={() => void openSite(`/staff/field/jobs/${id}`, config?.site_url)} /></Notice>

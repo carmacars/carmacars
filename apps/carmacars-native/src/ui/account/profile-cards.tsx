@@ -3,7 +3,6 @@ import { Text, View } from 'react-native';
 import { useApp } from '@/app-state';
 import { CHANNEL_HINT, CHANNEL_LABEL, cleanCode, formatPhone, identityMode, nowWords, quietWords, REACH_CHANNELS, whyNotWords, type AccReach, type AccSelf, type AccSignIn, type ReachChannel } from '@/logic/account/shared';
 import { dateOnly } from '@/logic/account/words';
-import { openSite } from '@/native';
 import { color, font, space, type } from '@/theme';
 import { Badge, Button, Field, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
@@ -25,7 +24,7 @@ const Line = ({ m }: { m: Msg }) => (m ? <View style={{ marginBottom: space.sm }
 
 // ---------------------------------------------------------------- Your name and password
 export function SelfProfileCard({ data, onSaved, delay }: { data: AccSelf; onSaved: () => void; delay?: number }) {
-  const { config } = useApp();
+  const { open } = useApp();
   const act = useProfileAct();
   const [busy, setBusy] = useState<string | null>(null);
   const [display, setDisplay] = useState(data.display_name ?? '');
@@ -69,7 +68,7 @@ export function SelfProfileCard({ data, onSaved, delay }: { data: AccSelf; onSav
           <Button variant="ghost" label="Cancel" onPress={() => { setAsking(false); setMsg(null); }} />
         </>)}
       {msg?.ok && msg.where === 'name' ? <Line m={msg} /> : null}
-      <Button variant="outline" label="Change my password" onPress={() => void openSite('/reset-password', config?.site_url)} testID="sp-password" />
+      <Button variant="outline" label="Change my password" onPress={() => open('/reset-password')} testID="sp-password" />
     </Section>
   );
 }
@@ -172,7 +171,7 @@ export function SignInCard({ state, onSaved, delay }: { state: AccSignIn; onSave
         ['Phone', state.phone_verified && state.phone
           ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}><Text style={[type.body, { color: color.ink }]}>{formatPhone(state.phone)}</Text><Badge label="Verified" tone="ok" /></View>
           : state.phone_on_file ? `${formatPhone(state.phone_on_file)} (contact number, not verified)` : 'Not added']]} />
-      {state.email ? <ChangeEmail p={{ current: state.email }} ctx={{ open: (h) => void openSite(h), reload: onSaved, path: '/account/profile' }} /> : null}
+      {state.email ? <ChangeEmail p={{ current: state.email }} ctx={{ open, reload: onSaved, path: '/account/profile' }} /> : null}
       {msg && !msg.where ? <Line m={msg} /> : null}
 
       {state.enabled && !adding ? <Button variant="outline" label={state.phone_verified ? 'Change my phone number' : 'Add and verify my phone number'} onPress={() => { setAdding(true); setMsg(null); }} testID="phone-add" /> : null}

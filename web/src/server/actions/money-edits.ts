@@ -1,12 +1,13 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@/features/forms/schemas';
+import { DbError } from '@/lib/db/repo';
 import { door } from '@/server/door';
 import { fakeOnly, payments } from '@/integrations/payments';
-import { cardOffMessage } from '@/server/card-provider';
+import { cardOffMessage, cardStartFailed } from '@/server/card-provider';
 import { storeUpload, unstoreUploads, type UploadStored } from '@/server/upload-store';
 import { generalInvoiceIntent, invoiceByToken, invoicePayTrouble, settleGeneralInvoiceIntent } from '@/server/general-invoice';
-import { payRefusal } from '@/server/portal/intent-key';
+import { cardStarted, payRefusal } from '@/server/portal/intent-key';
 import { PAY_TROUBLE, type PayTrouble } from '@/features/money/pay-trouble';
 import type { CardPaySettle, CardPayStarted } from '@/features/money/CardPayForm';
 import { fail, me } from './common';
@@ -70,7 +71,7 @@ export async function claimItem(form: FormData): Promise<R<Record<string, unknow
 // the link is the key, as the PDF link of a partner invoice)
 async function openInvoice(token: string) {
   const inv = await invoiceByToken(token);
-  if (!inv) throw new Error('This invoice link is not valid.');
+  if (!inv) throw new DbError('This invoice link is not valid.', 'P0002');
   return inv;
 }
 
@@ -93,9 +94,10 @@ export async function startInvoiceCardPay(token: string): Promise<R<CardPayStart
       i = await generalInvoiceIntent(now, i.id);
     }
     const p = await payments();
-    if (!i.clientSecret) throw new Error(`The payment did not open (${i.status})`);
-    return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret, amountCents: i.amountCents } };
-  } catch (e) { await invoicePayTrouble(token, payRefusal(e)); return fail(e); }
+    const s = cardStarted(p.name, i);
+    if (!s.ok) await invoicePayTrouble(token, `The payment did not open (${i.status})`);
+    return s;
+  } catch (e) { await invoicePayTrouble(token, payRefusal(e)); return { ok: false, code: 'refused', message: await cardStartFailed(e, `/pay/invoice/${token}`, 'startInvoiceCardPay') }; }
 }
 
 /** REQ-1309: the card form on an invoice link reports that it did not open or refused the card (fixed reasons only). */
@@ -127,5 +129,5 @@ export async function finishInvoiceCardPay(token: string, intentId: string): Pro
     revalidatePath(`/pay/invoice/${token}`);
     for (const x of PAGES) revalidatePath(x);
     return { ok: true, data: r.ok ? { ok: true, status: r.status, message: r.message ?? null } : { ok: false, message: r.message } };
-  } catch (e) { return fail(e); }
+  } catch (e) { return { ok: false, code: 'refused', message: e instanceof DbError ? e.message : 'We could not record the payment. Call us.' }; }
 }

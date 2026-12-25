@@ -33,6 +33,7 @@ export function PageProblem({ error, retry }: ErrorBoundaryProps) {
     <ScrollView style={{ backgroundColor: color.white }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: space.xl, gap: space.md }} testID="page-problem">
       <Text accessibilityRole="header" style={type.h2}>This page did not open</Text>
       <Text style={type.body}>Something went wrong and we have been told. Try again, or go back to your home page.</Text>
+      {REAL_PHONE ? null : <Text style={type.small} testID="problem-why">{`${error.message}\n${(error.stack ?? '').slice(0, 900)}`}</Text>}
       <Button label="Try again" onPress={() => void retry()} testID="problem-retry" />
       <Button label="Go to my home" variant="outline" onPress={() => { router.replace('/' as never); void retry(); }} testID="problem-home" />
     </ScrollView>

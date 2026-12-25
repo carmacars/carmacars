@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Check, Failed, Field, H2, Notice, Pair, Row, Screen, Small } from '@/ui/kit';
@@ -17,7 +17,7 @@ import { ACCOUNT, ADDRESS, NOTICES, OWNER_PROFILE as W, PHONE_CARDS } from '../.
 // Account (web app/owner/account/page.tsx): the Profile and Notifications tabs, with the website's words and its server
 // actions through the mobile API. /owner/profile and /owner/notifications open this screen on their tab, as the site
 // redirects them. Banking is the owner money screens' (owner-money area): its tab opens /owner/banking.
-type Tab = 'profile' | 'banking' | 'notifications';
+type Tab = 'profile' | 'notifications';
 interface AccountData { owner: OwnerProfile; unread: number; banking: number; sign_in: Record<string, unknown> | null; reach: Reach | null; self: Record<string, unknown> | null; marketing: boolean; marketing_text: string }
 type Load<T> = Promise<{ ok: true; data: T } | { ok: false; code: string; message: string }>;
 const KEYS = ['email', 'phone', 'address_line1', 'address_line2', 'city', 'province', 'postal_code', 'hst_number'] as const;
@@ -26,11 +26,13 @@ type Form = Record<(typeof KEYS)[number], string>;
 export function OwnerAccountScreen({ initial }: { initial?: Tab }) {
   const { api, open } = useApp();
   const q = useLocalSearchParams<{ tab?: string }>();
-  const [tab, setTab] = useState<Tab>(initial ?? (q.tab === 'notifications' || q.tab === 'banking' ? q.tab : 'profile'));
+  const [tab, setTab] = useState<Tab>(initial ?? (q.tab === 'notifications' ? q.tab : 'profile'));
   const [version, setVersion] = useState(0);
+  const banking = q.tab === 'banking' && !initial;
   const acc = useLoad<AccountData>('owner.account', () => api.call('owner.account') as Load<AccountData>);
   const notes = useLoad<SiteNotice[]>(tab === 'notifications' ? 'notices' : null, () => api.call('notices') as Load<SiteNotice[]>);
   const reload = () => { acc.reload(); if (tab === 'notifications') { notes.reload(); setVersion((v) => v + 1); } };
+  if (banking) return <Redirect href={'/owner/banking' as never} />;
   const title = <Stack.Screen options={{ title: ACCOUNT.title }} />;
   if (acc.loading) return <>{title}<Screen grouped><Busy label={ACCOUNT.title} /></Screen></>;
   if (!acc.data) return <>{title}<Failed message={acc.error ?? 'Your account could not be loaded.'} onRetry={acc.reload} /></>;
@@ -39,7 +41,7 @@ export function OwnerAccountScreen({ initial }: { initial?: Tab }) {
   return (
     <Screen grouped onRefresh={reload} refreshing={acc.refreshing} testID="owner-account">
       {title}
-      {tab !== 'notifications' ? <Text style={[type.lead, { marginBottom: space.md }]}>{tab === 'banking' ? ACCOUNT.purposeBanking : ACCOUNT.purposeProfile}</Text> : null}
+      {tab !== 'notifications' ? <Text style={[type.lead, { marginBottom: space.md }]}>{ACCOUNT.purposeProfile}</Text> : null}
       <AccountTabs current={tab} counts={counts} onPick={(k) => { if (k === 'banking') open('/owner/banking'); else setTab(k as Tab); }} />
       {tab === 'notifications' ? (
         <Appear>

@@ -18,6 +18,8 @@ name: vps-ops
 #   db-load              read only (REQ-561): why the database API runs out of connections. Aggregates only, no rows,
 #                        no query values (public logs): the slowest functions, connections by role and state, PostgREST
 #                        and Postgres errors per hour, slow statements by function, requests per minute and crawler share
+#   sign-in-lock         (REQ-1359; confirm: LOCK) customer logins let in after a burst of refusals: signed out, a new
+#                        password asked for by email, one private Admin To do. Without LOCK it only reads. Yes or no only.
 #   load-test            (REQ-561, REQ-247; confirm: LOAD) 90 s of load on the live database API from inside the website's
 #                        container: 20 staff gate readers alone, then with 60 crawler-style readers; counts and milliseconds
 #                        only; PASS when no staff call is refused and the staff p95 is under 3 s. Reads only.
@@ -54,6 +56,10 @@ name: vps-ops
 #                        Counts only.
 #   call-volume          read only (REQ-546): phone calls and minutes per month, by direction and missed, the staff lines and
 #                        outside numbers used in the last 90 days. Totals only: no numbers, names or call details (public logs).
+#   api-answers          read only (REQ-1359): are the sign-in routes closed from outside, and do the server's logs and the open
+#                        sessions show signs of guessing. Yes, no or unknown only: no count, address, name or email.
+#   etransfer-audit      read only: how each bank e-Transfer email reached the site, and e-Transfers counted twice. Booking and
+#                        receipt numbers, amounts and yes/no checks only: no names or addresses (public logs).
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -61,7 +67,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check]
+        options: [backup-report, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check, etransfer-audit]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -437,15 +443,18 @@ jobs:
           docker exec -i carmacars-web node - <<'JS'
           const key = process.env.AI_API_KEY, acct = process.env.CLOUDFLARE_ACCOUNT_ID;
           const base = (process.env.AI_API_BASE || (acct ? `https://api.cloudflare.com/client/v4/accounts/${acct}/ai/v1` : '')).replace(/\/$/, '');
-          const model = process.env.AI_TEXT_MODEL || '@cf/deepseek-ai/deepseek-v4.1-flash-1017';
           if (!key || !base) { console.log('test call: SKIPPED, key or base missing'); process.exit(0); }
-          const t0 = Date.now();
-          try {
-            const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-              body: JSON.stringify({ model, max_tokens: 5, reasoning_effort: 'none', messages: [{ role: 'user', content: 'Say OK' }] }), signal: AbortSignal.timeout(60000) });
-            const b = await r.text();
-            console.log(`test call: HTTP ${r.status} in ${Date.now() - t0} ms; model ${model}; body ${b.replace(/\s+/g, ' ').slice(0, 300)}`);
-          } catch (e) { console.log(`test call: FAILED in ${Date.now() - t0} ms: ${String(e?.cause?.code || e?.message || e).slice(0, 200)}`); }
+          // the second line is the stand-in that answers text while the account is on the Workers Free plan (api.ts, freeStandIn)
+          for (const [name, model, off] of [['test call', process.env.AI_TEXT_MODEL || '@cf/deepseek-ai/deepseek-v4.1-flash-1017', { reasoning_effort: 'none' }],
+            ['stand-in text call', process.env.AI_VISION_MODEL || '@cf/qwen/qwen3.8-27b', { chat_template_kwargs: { enable_thinking: false } }]]) {
+            const t0 = Date.now();
+            try {
+              const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+                body: JSON.stringify({ model, max_tokens: 5, ...off, messages: [{ role: 'user', content: 'Say OK' }] }), signal: AbortSignal.timeout(60000) });
+              const b = await r.text();
+              console.log(`${name}: HTTP ${r.status} in ${Date.now() - t0} ms; model ${model}; body ${b.replace(/\s+/g, ' ').slice(0, 300)}`);
+            } catch (e) { console.log(`${name}: FAILED in ${Date.now() - t0} ms: ${String(e?.cause?.code || e?.message || e).slice(0, 200)}`); }
+          }
           JS
           echo "== image test (a plain red square, never a person's photo): as the site asked until REQ-931's photo fix, then with thinking off"
           docker exec -i carmacars-web node - <<'JS'
@@ -473,7 +482,7 @@ jobs:
           })();
           JS
           REMOTE
-          echo "::notice title=ai-check::$(grep -m1 '^test call' /tmp/ai.txt); AI_API_KEY $(grep -m1 '^AI_API_KEY' /tmp/ai.txt | cut -d' ' -f2-); last call $(sed -n '/== last AI call/{n;p}' /tmp/ai.txt)"
+          echo "::notice title=ai-check::$(grep -m1 '^test call' /tmp/ai.txt); $(grep -m1 '^stand-in' /tmp/ai.txt | cut -d';' -f1); AI_API_KEY $(grep -m1 '^AI_API_KEY' /tmp/ai.txt | cut -d' ' -f2-); last call $(sed -n '/== last AI call/{n;p}' /tmp/ai.txt)"
 
   field-route-check:
     # REQ-1224: why the hourly routing left a job with nobody. Counts, times and id prefixes only (public logs).
@@ -561,6 +570,46 @@ jobs:
           echo "== offers made since Dec 18 by actor kind (status changed to offered)"
           P "select $K, count(*), string_agg(distinct b.booking_number, ' ') from audit_log a join bookings b on a.entity_table = 'bookings' and a.entity_id = b.id::text where a.at >= '2026-12-18' and a.after ->> 'status' = 'offered' and coalesce(a.before ->> 'status', '') <> 'offered' group by 1 order by 2 desc"
           REMOTE
+
+  etransfer-audit:
+    # Dec 24 2026: is each bank e-Transfer email really Interac's, does it say the money is deposited, and is any e-Transfer
+    # recorded twice. No names, addresses or bank references (public logs).
+    if: inputs.action == 'etransfer-audit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bank e-Transfer emails and the payments recorded from them (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | grep -vE '^(BEGIN|SET|ROLLBACK)$' | head -n 100; }
+          # yes or no only (CLAUDE.md, Process rule 6: this log is public)
+          echo "== every Interac email kept since Dec 12 became a receipt"
+          P "select not exists (select 1 from inbound_emails e where (e.from_address ilike '%interac.ca' or e.body ilike '%interac e-transfer%') and e.received_at >= '2026-12-12' and e.body ~* 'deposited|sent you|received' and not exists (select 1 from etransfer_receipts r where r.source = 'bank_email' and (r.ref = left(e.message_id, 200) or (r.bank_reference is not null and position(r.bank_reference in e.body) > 0))))"
+          echo "== an email from someone else reads like an e-Transfer notice and is no receipt"
+          P "select exists (select 1 from inbound_emails e where e.from_address not ilike '%interac.ca' and e.subject ~* 'e-?transfer' and e.subject ~* 'deposited|sent you|received' and not exists (select 1 from etransfer_receipts r where r.bank_reference is not null and position(r.bank_reference in e.body) > 0))"
+          for b in CC-10867 CC-10985; do
+            echo "== $b: more than one e-Transfer whose sender shares a word of the renter's name or email since Dec 1"
+            P "select count(*) > 1 from etransfer_receipts r, bookings b join renters rr on rr.id = b.renter_id left join users u on u.id = rr.user_id where b.booking_number = '$b' and r.sent_at >= '2026-12-01' and exists (select 1 from unnest(app.name_words(r.sender_name)) w where length(w) >= 3 and (w = any (app.name_words(rr.legal_name)) or w = any (app.name_words(u.full_name)) or u.email ilike '%' || w || '%'))"
+            echo "== $b: any kept email about an e-Transfer names the renter or the booking and is no receipt"
+            P "select exists (select 1 from inbound_emails e, bookings b join renters rr on rr.id = b.renter_id left join users u on u.id = rr.user_id where b.booking_number = '$b' and e.received_at >= '2026-12-01' and e.body ~* 'e-?transfer|interac' and (e.body ilike '%' || b.booking_number || '%' or e.body ilike '%' || rr.legal_name || '%' or e.from_address = u.email) and not exists (select 1 from etransfer_receipts r where r.bank_reference is not null and position(r.bank_reference in e.body) > 0))"
+          done
+          echo "== an Interac email that is no receipt says money was received"
+          P "select exists (select 1 from inbound_emails e where e.received_at >= '2026-12-12' and e.from_address ilike '%interac.ca' and not exists (select 1 from etransfer_receipts r where r.source = 'bank_email' and (r.ref = left(e.message_id, 200) or (r.bank_reference is not null and position(r.bank_reference in e.body) > 0))) and e.subject ~* 'received|deposited' and e.subject !~* 'you sent|your transfer to|accepted|request')"
+          echo "== an Interac email that is no receipt waits for a person to deposit it"
+          P "select exists (select 1 from inbound_emails e where e.received_at >= '2026-12-12' and e.from_address ilike '%interac.ca' and not exists (select 1 from etransfer_receipts r where r.source = 'bank_email' and (r.ref = left(e.message_id, 200) or (r.bank_reference is not null and position(r.bank_reference in e.body) > 0))) and e.subject ~* 'sent you' and e.body !~* 'automatically deposited')"
+          echo "== an Interac email that is no receipt is a money request, a reminder or about money we sent"
+          P "select exists (select 1 from inbound_emails e where e.received_at >= '2026-12-12' and e.from_address ilike '%interac.ca' and not exists (select 1 from etransfer_receipts r where r.source = 'bank_email' and (r.ref = left(e.message_id, 200) or (r.bank_reference is not null and position(r.bank_reference in e.body) > 0))) and (e.subject ~* 'request|reminder|you sent|accepted|cancel|declin|expire|your transfer' or e.body ~* 'you sent|money request'))"
+          echo "== CC-10864: the deposit was recorded twice from one bank reference (its receipt's report was confirmed after the same amount was recorded by hand)"
+          P "select exists (select 1 from etransfer_reports t join bookings b on b.id = t.booking_id join etransfer_receipts r on r.id = t.receipt_id join manual_payments h on h.booking_id = b.id and h.reference = r.bank_reference and h.amount_cents = r.amount_cents and h.voided_at is null and not (h.payment_id = any (t.payment_ids)) join manual_payments c on c.payment_id = any (t.payment_ids) and c.voided_at is null where b.booking_number = 'CC-10864' and t.status = 'confirmed')"
+          echo "== any other booking has that same double record"
+          P "select exists (select 1 from etransfer_reports t join bookings b on b.id = t.booking_id join etransfer_receipts r on r.id = t.receipt_id join manual_payments h on h.booking_id = b.id and h.reference = r.bank_reference and h.voided_at is null and not (h.payment_id = any (t.payment_ids)) join manual_payments c on c.payment_id = any (t.payment_ids) and c.voided_at is null where b.booking_number <> 'CC-10864' and t.status = 'confirmed')"
+          echo "== every receipt set aside or recorded has its bank reference on a payment not voided"
+          P "select not exists (select 1 from etransfer_receipts r where r.status = 'recorded' and not exists (select 1 from manual_payments m where m.voided_at is null and m.reference like r.bank_reference || '%'))"
+          REMOTE
+          echo "::notice title=etransfer-audit::done"
 
   charges-check:
     # REQ-1219: is anything not billed in silence? Counts only (public logs): no name, plate, booking or amount.
@@ -677,6 +726,143 @@ jobs:
           REMOTE
           echo "::notice title=call-volume::$(sed -n '/^== last 90 days/{n;n;n;p}' /tmp/cv.txt) (calls | numbers | staff lines)"
 
+  api-answers:
+    # REQ-1359: yes, no or unknown only (public logs): never a count, an address or a person.
+    if: inputs.action == 'api-answers'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: The sign-in routes asked once each from outside, with an empty body
+        run: |
+          for p in 'token?grant_type=password' otp verify signup factors; do
+            c=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{}' "https://api.carmacars.ca/auth/v1/$p" || true)
+            [ "$c" = 403 ] && echo "closed from outside, $p: yes" || echo "closed from outside, $p: no"
+          done
+          c=$(curl -s -m 20 -o /dev/null -w '%{http_code}' https://carmacars.ca/sign-in || true); [ "$c" = 200 ] && echo "the sign-in page opens: yes" || echo "the sign-in page opens: no"
+      - name: Signs of guessing in the server's logs and open sessions (read only, yes or no)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          export T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; chmod 700 "$T"
+          for c in auth kong; do docker logs --timestamps supabase-$c > "$T/$c" 2>&1 || true; done
+          python3 - 2>/dev/null <<'PY' || echo "logs: unknown"
+          import json, os, re, collections, ipaddress, datetime
+          C = collections.Counter; yn = lambda b: 'yes' if b else 'no'
+          def own(ip):
+              try: return ipaddress.ip_address(ip).is_private
+              except ValueError: return False
+          def kind(path, q=''):
+              k = path.split('/auth/v1/')[-1].strip('/').split('/')[0]
+              if k == 'token': k = 'password' if 'password' in q else 'other'
+              return k if k in ('password', 'verify', 'otp', 'signup', 'factors') else None
+          def lines(f):
+              for line in open(os.environ['T'] + '/' + f, errors='ignore'):
+                  if re.match(r'\d{4}-\d\d-\d\dT\d\d', line): yield line
+          def auth(line):
+              try: j = json.loads(line[line.index('{'):]); st = int(j['status'])
+              except Exception: return None
+              k = kind(j.get('path', ''), str(j.get('grant_type', ''))) if j.get('method') == 'POST' else None
+              return (j.get('remote_addr') or '', k, st) if k else None
+          def kong(line):
+              m = re.search(r'(\S+) - \S+ \[[^]]*\] "POST (/auth/v1/[^ ?"]*)\??([^ "]*) [^"]*" (\d{3})', line)
+              k = m and kind(m[2], m[3])
+              return (m[1], k, int(m[4])) if k else None
+          now = datetime.datetime.now(datetime.timezone.utc)
+          for name, parse in (('auth', auth), ('kong', kong)):
+              first = None; seen = False; hour = C(); per = C(); every = C(); ok = False
+              for line in lines(name):
+                  first = first or line[:13]; r = parse(line)
+                  if not r: continue
+                  seen = True; ip, k, st = r
+                  if 400 <= st < 500:
+                      every[line[:13]] += 1
+                      if not own(ip): hour[(ip, line[:13])] += 1; per[ip] += 1
+                  elif 200 <= st < 300 and not own(ip) and k in ('password', 'verify'): ok = True
+              age = (now - datetime.datetime.strptime(first, '%Y-%m-%dT%H').replace(tzinfo=datetime.timezone.utc)).days if first else -1
+              print(f'{name} log goes back 1 day: {yn(age >= 1)}, 7 days: {yn(age >= 7)}, 30 days: {yn(age >= 30)}; holds sign-in answers: {yn(seen)}')
+              print(f'{name}: one address with 20 or more refusals in an hour: {yn(max(hour.values(), default=0) >= 20)}; with 100 or more in all: {yn(max(per.values(), default=0) >= 100)}')
+              print(f'{name}: an hour with 100 or more refusals from everywhere: {yn(max(every.values(), default=0) >= 100)}; a sign-in accepted that did not come through our server: {yn(ok)}')
+          PY
+          Q() { local r; r=$(docker exec supabase-db psql -U supabase_admin -d postgres -XAtq -v ON_ERROR_STOP=1 -c "begin transaction read only; set local statement_timeout = '30s'; $2; rollback;" 2>/dev/null | head -1)
+            case "$r" in t) echo "$1: yes" ;; f) echo "$1: no" ;; *) echo "$1: unknown" ;; esac; }
+          echo '== the bursts of refusals'
+          python3 - 2>/dev/null <<'PY' || echo "bursts: unknown"
+          import json, os, re, collections, ipaddress, subprocess
+          C = collections.Counter; yn = lambda b: 'yes' if b else 'no'
+          CF = [ipaddress.ip_network(n) for n in '173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32'.split()]
+          mine = set(subprocess.run(['hostname', '-I'], capture_output=True, text=True).stdout.split())
+          def kindof(ip):
+              try: a = ipaddress.ip_address(ip)
+              except ValueError: return 'unread'
+              return 'ours' if a.is_private or ip in mine else 'cloudflare' if any(a in n for n in CF if n.version == a.version) else 'out'
+          hour = C(); total = C(); byk = collections.defaultdict(C); okips = collections.defaultdict(set); every = C(); own = C(); who = collections.defaultdict(set); st429 = C()
+          for line in open(os.environ['T'] + '/auth', errors='ignore'):
+              if not re.match(r'\d{4}-\d\d-\d\dT\d\d', line): continue
+              try: j = json.loads(line[line.index('{'):])
+              except Exception: continue
+              ip = str(j.get('remote_addr') or ''); h = line[:13]
+              e = j.get('auth_event')
+              if isinstance(e, dict) and e.get('action') == 'login' and e.get('actor_id'): who[ip].add(str(e['actor_id']))
+              if j.get('method') != 'POST' or 'status' not in j: continue
+              k = str(j.get('path', '')).strip('/').split('/')[0]
+              if k == 'token': k = 'password' if j.get('grant_type') == 'password' else 'refresh'
+              if k not in ('password', 'verify', 'otp', 'signup', 'factors', 'refresh'): continue
+              try: s = int(j['status'])
+              except ValueError: continue
+              if 400 <= s < 500 and k != 'refresh':
+                  every[h] += 1; byk[ip][k] += 1; total[ip] += 1; st429[ip] += s == 429
+                  if kindof(ip) == 'ours': own[h] += 1
+                  else: hour[(ip, h)] += 1
+              elif 200 <= s < 300 and k in ('password', 'verify'): okips[ip].add(k)
+          bad = {ip for (ip, h), n in hour.items() if n >= 20}
+          print('addresses with 20 or more refusals in an hour: more than one:', yn(len(bad) > 1), '; more than five:', yn(len(bad) > 5))
+          print('their refusals are mostly passwords:', yn(sum(byk[i]['password'] for i in bad) * 2 > sum(total[i] for i in bad)), '; mostly "too many tries":', yn(sum(st429[i] for i in bad) * 2 > sum(total[i] for i in bad)))
+          print('one of them was also let in:', yn(any(okips[i] for i in bad)), '; by password:', yn(any('password' in okips[i] for i in bad)))
+          b = [h for h, n in every.items() if n >= 100]
+          print('the busiest hours came mostly from our own server:', yn(bool(b) and all(own[h] * 2 > every[h] for h in b)))
+          print('all of them are Cloudflare addresses:', yn(bool(bad) and all(kindof(i) == 'cloudflare' for i in bad)))
+          print('the busiest hours came mostly from those addresses:', yn(bool(b) and all(sum(n for (i, x), n in hour.items() if x == h and i in bad) * 2 > every[h] for h in b)))
+          print('their refusals are mostly text or email codes:', yn(sum(byk[i]['otp'] + byk[i]['verify'] for i in bad) * 2 > sum(total[i] for i in bad)), '; mostly sign-ups:', yn(sum(byk[i]['signup'] for i in bad) * 2 > sum(total[i] for i in bad)))
+          out = {i for i in okips if kindof(i) != 'ours'}
+          print('five or more outside addresses were let in:', yn(len(out) >= 5), '; one of those had 5 or more refusals:', yn(any(total[i] >= 5 for i in out)))
+          last = max((h for (i, h) in hour if i in bad), default='')
+          import datetime
+          print('their refusals went on in the last 3 days:', yn(last >= (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=3)).strftime('%Y-%m-%dT%H')))
+          ids = sorted({w for i in bad for w in who[i] if re.fullmatch(r'[0-9a-f-]{36}', w)})
+          open(os.environ['T'] + '/ids', 'w').write(','.join("'%s'" % i for i in ids))
+          print('people let in from those addresses are named in the log:', yn(ids), '; more than two:', yn(len(ids) > 2))
+          open(os.environ['T'] + '/ips', 'w').write(','.join("'%s'" % i for i in sorted(bad) if kindof(i) != 'unread'))
+          PY
+          Q "an open session made by a script (curl, python and the like)" "select exists (select 1 from auth.sessions where user_agent ~* '(curl|python|go-http|postman|wget|httpie|hydra|okhttp)')"
+          Q "an open session without a program name" "select exists (select 1 from auth.sessions where coalesce(user_agent, '') = '')"
+          Q "one person with 50 or more sessions opened in one day" "select exists (select 1 from auth.sessions group by user_id, created_at::date having count(*) >= 50)"
+          ids=$(cat "$T/ids" 2>/dev/null); ips=$(cat "$T/ips" 2>/dev/null)
+          [[ "$ids" =~ ^[0-9a-f\',-]*$ && "$ips" =~ ^[0-9a-fA-F.:\',]*$ ]] || { ids=; ips=; echo "lists: unknown"; }
+          if [ -n "$ids" ]; then
+            Q "a person let in from those addresses is an Admin" "select exists (select 1 from public.user_roles where role = 'admin' and user_id in ($ids))"
+            Q "a person let in from those addresses is staff" "select exists (select 1 from public.user_roles where role in ('va', 'field') and user_id in ($ids))"
+          fi
+          if [ -n "$ips" ]; then
+            Q "an open session from those addresses" "select exists (select 1 from auth.sessions where ip in ($ips))"
+            Q "an open session of an Admin from those addresses" "select exists (select 1 from auth.sessions s join public.user_roles r on r.user_id = s.user_id and r.role = 'admin' where s.ip in ($ips))"
+            Q "an open session of staff from those addresses" "select exists (select 1 from auth.sessions s join public.user_roles r on r.user_id = s.user_id and r.role in ('va', 'field') where s.ip in ($ips))"
+          fi
+          REMOTE
+          echo "::notice title=api-answers::done"
+
+  sign-in-lock:
+    # REQ-1359: scripts/diag/sign-in-lock.sh says what it does; without confirm it only reads
+    if: inputs.action == 'sign-in-lock'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          source scripts/deploy/vps.sh
+          m=check; [ "${{ inputs.confirm }}" = LOCK ] && m=lock
+          vps_ssh "sudo MODE=$m bash -s" < scripts/diag/sign-in-lock.sh
   id-check:
     # REQ-1282: is the face comparison proven, and what did the ID check decide. Counts only (public logs).
     if: inputs.action == 'id-check'

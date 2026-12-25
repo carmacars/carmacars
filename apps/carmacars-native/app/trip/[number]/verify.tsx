@@ -145,7 +145,7 @@ export default function Verify() {
         <Card testID="coverage">{v.data.coverage ? <Coverage number={number} v={v.data} onDone={() => { v.reload(); trip.reload(); }} onChange={() => router.push(`/trip/${number}` as never)} />
           : <P>Tell us how you will cover damage to the car: call or message us.</P>}</Card>
       </>) : null}
-      <Button label="Done" onPress={() => router.back()} testID="done" />
+      <Button label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/trip/${number}` as never))} testID="done" />
     </Screen>
   );
 }

@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import type { ReactNode } from 'react';
 import './sales-leads.css';
 import { Card, Kv, PageHead, t, $ } from '@/features/admin/ui';
 import { LeadActions, NextLead } from './LeadActions';
@@ -15,14 +16,15 @@ const FORM_LABEL: Record<string, string> = { topic: 'Topic', booking_number: 'Bo
 
 /** One lead (the page every new-lead alert opens): who, the source in plain words, the form text or the chat transcript, the
  *  calls, every contact logged, the claim history, and the buttons. `base` is the list on this portal. */
-export function LeadPage({ d, base, chatHref, context, renterLink = true }: { d: LeadDetail; base: string; chatHref: string | null; /** 2411: the whole person behind the lead */ context?: LeadContext | null; renterLink?: boolean }) {
+export function LeadPage({ d, base, chatHref, context, renterLink = true, intent }: { d: LeadDetail; base: string; chatHref: string | null; /** 2411: the whole person behind the lead */ context?: LeadContext | null; renterLink?: boolean; /** the intent card, under the person's name */ intent?: ReactNode }) {
   const form = Object.entries(d.form ?? {}).filter(([, v]) => v);
   return (
     <>
-      <PageHead title={d.name ?? d.phone ?? d.email ?? 'Lead'} kicker={<>{TYPE_LABEL[d.type]} lead · {d.source}</>} purpose={`${stateOf(d)}. Received ${t(d.created_at)}.`}>
+      <PageHead record title={d.name ?? d.phone ?? d.email ?? 'Lead'} kicker={<>{TYPE_LABEL[d.type]} lead · {d.source}</>} purpose={`${stateOf(d)}. Received ${t(d.created_at)}.`}>
         <Link prefetch={false} className="btn btn--ghost btn--sm" href={base}>All leads</Link>
         <NextLead base={base} />
       </PageHead>
+      {intent}
       <div className="stack" data-testid="lead-page" data-lead={d.id}>
         {(d.duplicates?.length ?? 0) > 0 && <Card title={`Possible duplicate${d.duplicates!.length === 1 ? '' : 's'} (${d.duplicates!.length})`} testId="lead-duplicates-card"><LeadDuplicates lead={d.id} rows={d.duplicates!} base={base} /></Card>}
         <Card title="Contact">

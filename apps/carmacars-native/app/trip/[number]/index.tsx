@@ -8,7 +8,7 @@ import { RenterTop } from '@/ui/account/top';
 import { openSite } from '@/native';
 import { color, font, space, type } from '@/theme';
 import { Appear, Busy, Button, Failed, Notice, P, Pair, Row, Screen, Small } from '@/ui/kit';
-import { CheckinLine, Docs, HeroCard, MoneyCard, NextPanel, PickupCountdown, PriceLines, QuickTiles, Section, Todos, Tracker, Vh, useGo } from '@/ui/renter/parts';
+import { CheckinLine, Docs, HeroCard, MoneyCard, NextPanel, OwedList, PickupCountdown, PriceLines, QuickTiles, Section, Todos, Tracker, Vh, useGo } from '@/ui/renter/parts';
 import { EtransferBox, TipPicker } from '@/ui/renter/money';
 import { InfoReply, RequestNotes, Withdraw } from '@/ui/renter/forms';
 import { forgetTrip, useView } from '@/ui/renter/load';
@@ -55,8 +55,10 @@ export default function TripScreen() {
     if (r.ok) await Linking.openURL(r.data.url).catch(() => undefined);
   };
   const changeAct = async (id: string) => { const r = await act(`chg-${id}`, () => api.call('renter.changeWithdraw', { params: { number, id } })); if (r.ok) again(); };
+  const laterPay = async () => { const r = await act('later', () => api.call('renter.laterPay', { params: { number } })); if (r.ok) { if (r.next) go(r.next); again(); } };
   const balancePay = async () => { const r = await act('balance', () => api.call('renter.balancePay', { params: { number } })); if (r.ok) { if (r.next) go(r.next); again(); } };
   const showPrice = priceOpen ?? b.money.price_open;
+  const calendar = b.pickup_countdown ? <AddToCalendar number={b.number} c={b.pickup_countdown.calendar} site={config?.site_url ?? 'https://carmacars.ca'} /> : null;
 
   return (
     <Screen onRefresh={again} refreshing={v.refreshing} testID="trip" grouped>
@@ -79,8 +81,9 @@ export default function TripScreen() {
       <NextPanel a={b.next} car={b.hero} />
       {b.pickup_countdown ? (
         <View testID="pickup-block">
-          {b.pickup_countdown.on ? <PickupCountdown until={b.pickup_countdown.until} place={b.pickup_countdown.place} map={b.hero.tiles.find((t) => t.key === 'pickup')?.href} /> : null}
-          <AddToCalendar number={b.number} c={b.pickup_countdown.calendar} site={config?.site_url ?? 'https://carmacars.ca'} />
+          {b.pickup_countdown.on ? (
+            <PickupCountdown until={b.pickup_countdown.until} place={b.pickup_countdown.place} map={b.hero.tiles.find((t) => t.key === 'pickup')?.href}>{calendar}</PickupCountdown>
+          ) : <View style={{ alignItems: 'flex-start', marginBottom: space.md }}>{calendar}</View>}
         </View>
       ) : null}
       {b.track ? <Tracker t={b.track}>{b.track.details ? <DetailsBox d={b.track.details} number={b.number} onDone={again} /> : null}</Tracker> : null}
@@ -113,6 +116,9 @@ export default function TripScreen() {
             </>)}
         </Section>
       ) : null}
+      {b.owed ? <OwedList rows={b.owed.rows} go={go} busy={busy === 'later'} onLater={() => void laterPay()}
+        etransfer={b.owed.card_off ? `by Interac e-Transfer to ${b.owed.e_transfer_email ?? 'our e-Transfer email'} with ${b.number} as the message` : null} /> : null}
+      {b.credit ? <View testID="renter-credit"><Notice tone="ok">{b.credit}</Notice></View> : null}
       {b.change_waiting ? (
         <Section title={b.change_waiting.title} next testID="change-waiting">
           <P>{b.change_waiting.note}</P>

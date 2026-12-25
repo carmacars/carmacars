@@ -14,6 +14,7 @@ import type { RenterProfile } from '@/features/booking/profile-fill';
 import { typedReferralCode } from '@/features/referral/model';
 import { addonsPayload } from '@/features/addons/model';
 import type { ActionResult } from '@/features/forms/schemas';
+import { fullName } from '@/features/booking/request-options';
 import { addonsNote, refusalResult, transient, uniqueDrivers, type Refusal } from '@/features/booking/refusal';
 import { requestMeta } from '@/server/request';
 import { captureDone, pendingAddBooking, visitorCookie } from '@/server/capture';
@@ -110,7 +111,7 @@ export async function submitBookingRequest(input: SubmitInput): Promise<SubmitRe
     const lic = v.licClass === 'other' ? 'OTHER' : v.licClass;
     const user = signedIn;
     const cookieRef = (await cookies()).get('cc-ref')?.value?.toUpperCase() ?? null;
-    const renter = { email: v.email, full_name: `${v.first} ${v.last}`, mobile: v.phone, date_of_birth: dobIso(v.dobY, v.dobM, v.dobD), licence_class: lic, licence_issuer: v.licClass === 'other' ? v.licIssuer : 'ON' };
+    const renter = { email: v.email, full_name: fullName(v), mobile: v.phone, date_of_birth: dobIso(v.dobY, v.dobM, v.dobD), licence_class: lic, licence_issuer: v.licClass === 'other' ? v.licIssuer : 'ON' };
 
     request = {
       request_key: input.requestKey,
@@ -134,7 +135,7 @@ export async function submitBookingRequest(input: SubmitInput): Promise<SubmitRe
       addons: addonsPayload(migrateExtras(v).addons),
       renter,
       // 2670: the renter or the same driver listed twice is sent once (the database refuses the whole request for a copy)
-      additional_drivers: uniqueDrivers(renter, v.drivers.map((d) => ({ full_name: `${d.first} ${d.last}`, date_of_birth: dobIso(d.dobY, d.dobM, d.dobD), email: d.email, licence_class: d.licClass || null }))),
+      additional_drivers: uniqueDrivers(renter, v.drivers.map((d) => ({ full_name: fullName(d), date_of_birth: dobIso(d.dobY, d.dobM, d.dobD), email: d.email, licence_class: d.licClass || null }))),
       consents: {
         terms: { accepted: v.agree, version: consent.terms.version, text: consent.agreeLine(r.minAge) },
         privacy: { accepted: v.agree, version: consent.privacy.version, text: consent.agreeLine(r.minAge) },
@@ -280,7 +281,8 @@ export async function instantOffer(): Promise<{ canBookNow: boolean; cardsOn: bo
 }
 
 // ---------------------------------------------------------------- 2541: the card checker in the request form
-export interface CoverageCardCheck { result: 'covered' | 'not_covered' | 'review'; card_id: string | null; card_label?: string; message: string; problem: string | null }
+export interface CoverageCardCheck { result: 'covered' | 'not_covered' | 'review'; card_id: string | null; card_label?: string; message: string; problem: string | null;
+  /** 7527 (REQ-1344): does the card include rental cover, up to what car value and how many days */ has_cover?: 'yes' | 'no' | 'unknown'; max_msrp_cents?: number | null; max_days?: number | null; vehicle_value_cents?: number | null; rental_days?: number }
 /** The cards on our list (for the form's picker) and, with a card, whether it covers this car for these dates. */
 export async function coverageCards(): Promise<Array<{ id: string; label: string }>> {
   const list = (await rpc('card_coverage_public', {}).catch(() => null)) as unknown as { cards?: Array<{ id: string; issuer: string; card: string; is_active: boolean; coverage: string }> } | null;

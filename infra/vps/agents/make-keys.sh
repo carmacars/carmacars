@@ -3,6 +3,7 @@
 # secret per role; only its SHA-256 goes to the database, which revokes the earlier "office agent" keys and makes any missing agent
 # account. The secrets are written only to $APP/agents.env (root, mode 600). Acting Admin: the one who last set up the agents.
 # Usage (root, on the server): APP=/opt/carmacars/agents ROLES="cs sales ..." make-keys.sh   Prints nothing secret.
+# Only the roles named are touched, in the database and in agents.env.
 set -euo pipefail
 : "${APP:?}" "${ROLES:?}"
 PSQL="${PSQL:-docker exec -i supabase-db psql -U supabase_admin -d postgres -XAtq -v ON_ERROR_STOP=1}"
@@ -29,6 +30,8 @@ select public.server_agent_setup_make(:'admin'::uuid, :'h'::jsonb);
 SQL
 touch "$APP/agents.env"
 umask 077
-{ grep -v '^CARMA_KEY_' "$APP/agents.env" || true; printf %s "$lines"; } > "$APP/agents.env.new"
+# only the lines of these roles are replaced: the other agents keep the keys the database still knows (REQ-1330)
+mine="$(tr ' ' '|' <<<"${ROLES^^}")"
+{ grep -vE "^CARMA_KEY_($mine)=" "$APP/agents.env" || true; printf %s "$lines"; } > "$APP/agents.env.new"
 install -m 600 "$APP/agents.env.new" "$APP/agents.env"; rm -f "$APP/agents.env.new"
-echo "[agents] new site keys made for: $ROLES (earlier office agent keys revoked)"
+echo "[agents] new site keys made for: $ROLES (their earlier office agent keys revoked)"

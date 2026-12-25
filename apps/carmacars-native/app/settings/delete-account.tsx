@@ -38,7 +38,7 @@ export default function DeleteAccount() {
         <Button label="Delete my account" variant="danger" onPress={ask} busy={busy === 'ask'} testID="confirm-delete" />
         <Small style={{ textAlign: 'center' }}>You can change your mind until the deletion is done.</Small>
       </>)}
-      <Button label="Back" variant="ghost" onPress={() => router.back()} />
+      <Button label="Back" variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
     </Screen>
   );
 }

@@ -22,10 +22,10 @@ export async function CarEarnings({ userId, aal, va, sp, base, bookingBase }: {
   const bar = (cars: Array<{ vehicle_id: string; name: string; plate: string | null }> | null) => (
     <form className="row" method="get" action={path} data-testid="ce-pick">
       {Object.entries(keep).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      <Link prefetch={false} className="btn btn--ghost btn--sm" href={href({ month: shiftMonth(month, -1) })} aria-label="Month before">‹</Link>
+      <Link prefetch={false} className="btn btn--ghost btn--sm" href={href({ month: shiftMonth(month, -1) })} aria-label="Earlier month">Earlier</Link>
       <div className="field"><label className="label" htmlFor="ce-month">Month</label><select className="input" id="ce-month" name="month" defaultValue={month}>
         {[...Array(24).keys()].map((n) => shiftMonth(monthOf(undefined, torontoToday()), -n)).concat(month).filter((m, i, a) => a.indexOf(m) === i).map((m) => <option key={m} value={m}>{monthName(m)}</option>)}</select></div>
-      <Link prefetch={false} className="btn btn--ghost btn--sm" href={href({ month: shiftMonth(month, 1) })} aria-label="Month after">›</Link>
+      <Link prefetch={false} className="btn btn--ghost btn--sm" href={href({ month: shiftMonth(month, 1) })} aria-label="Later month">Later</Link>
       {cars && <div className="field"><label className="label" htmlFor="ce-car">Car</label>
         <select className="input" id="ce-car" name="car" defaultValue={car ?? ''}><option value="">All cars</option>
           {cars.map((c) => <option key={c.vehicle_id} value={c.vehicle_id}>{c.name}{c.plate ? ` (${c.plate})` : ''}</option>)}</select></div>}

@@ -580,6 +580,52 @@ select public.server_missed_call_due(50);
 select test.eq('REQ-1357: nothing goes out when a person called them back', (select status || ': ' || reason from missed_call_replies where activity_id = test.rq6mid('ACrq6m4')), 'skipped: a person answered them already');
 insert into phone_activity (thread_id, kind, direction, started_at) select id, 'call', 'out', now() from phone_threads where number = '+19055550181';
 select test.eq('REQ-1357: a reply still waiting is dropped once a person called back', (select app.text_drop_reason(o) from phone_outbox o join missed_call_replies m on m.outbox_id = o.id where m.activity_id = test.rq6mid('ACrq6m1')), 'not sent: a person answered them already');
+-- 7574: picked up, and nobody on our side spoke: a missed call, never one a person answered
+create function test.rq6silent(p_id text, p_from text, p_secs integer, p_transcript jsonb) returns text language plpgsql as $$ begin
+  insert into phone_threads (number, match_kind) values (p_from, 'unknown') on conflict (number) do nothing;
+  insert into phone_activity (thread_id, kind, direction, quo_id, started_at, answered_at, duration_seconds)
+  select id, 'call', 'in', p_id, now() - interval '3 minutes', now() - interval '3 minutes', p_secs from phone_threads where number = p_from;
+  update phone_activity set transcript = p_transcript where quo_id = p_id;
+  return coalesce((select status from missed_call_replies where activity_id = test.rq6mid(p_id)), 'none');
+end $$;
+select test.eq('REQ-1357: a short call where only the caller spoke waits for a reply; not one we talked in, a long one, one whose speaker is unknown or one with no transcript yet',
+  concat_ws('/', test.rq6silent('ACrq6s1', '+16475558191', 5, '[{"who":"them","text":"Hello?"},{"who":"them","text":"Hello?"}]'),
+    test.rq6silent('ACrq6s2', '+16475558192', 5, '[{"who":"them","text":"Hello?"},{"who":"us","text":"Hi, CarmaCars"}]'),
+    test.rq6silent('ACrq6s3', '+16475558193', 90, '[{"who":"them","text":"Hello?"}]'),
+    test.rq6silent('ACrq6s4', '+16475558194', 5, '[{"who":"call","text":"Hello?"}]'),
+    test.rq6silent('ACrq6s5', '+16475558195', 5, null)), 'waiting/none/none/none/none');
+-- the missed call before it is still answered: a silent pick-up is nobody; three tries reach a person
+select test.rq6miss('ACrq6s6', '+16475558191', null);
+select test.rq6silent('ACrq6s7', '+16475558191', 4, '[{"who":"them","text":"Hello?"}]');
+update missed_call_replies set due_at = now() where activity_id in (test.rq6mid('ACrq6s1'), test.rq6mid('ACrq6s6'), test.rq6mid('ACrq6s7'));
+create temp table rq6_s as select e from jsonb_array_elements(public.server_missed_call_due(50)) e;
+select test.eq('REQ-1358: silent pick-ups count as tries, and a burst of calls gets one reply',
+  (select count(*) || '/' || max((e ->> 'calls')::int) from rq6_s where e ->> 'id' in (test.rq6mid('ACrq6s1')::text, test.rq6mid('ACrq6s6')::text, test.rq6mid('ACrq6s7')::text)), '1/3');
+-- what was said on a silent pick-up is read as a voicemail is: an insurer we do not know gets nothing
+select test.rq6silent('ACrq6s8', '+16475558196', 20, '[{"who":"them","text":"This is Jane"},{"who":"them","text":"from Economical about a file"}]');
+update missed_call_replies set due_at = now() where activity_id = test.rq6mid('ACrq6s8');
+select test.eq('REQ-1357: the words of a silent pick-up are handed over, and an insurer they name is written nothing',
+  (select concat_ws('|', e ->> 'heard', e ->> 'hold', e ->> 'voicemail') from jsonb_array_elements(public.server_missed_call_due(50)) e where e ->> 'id' = test.rq6mid('ACrq6s8')::text),
+  'This is Jane from Economical about a file|they name an insurance company');
+-- 7575: a silent pick-up, or Quo's own fixed text, is nobody getting back to them: the To do stays; a call we talked in closes it
+create function test.rq6todo(p_from text) returns boolean language sql as $$
+  select exists (select 1 from app.dh_resolved_tasks() d join tasks k on k.id = d.task_id join phone_threads t on t.id = k.related_id where t.number = p_from and k.task_type = 'phone_missed_call') $$;
+insert into phone_threads (number, match_kind) values ('+16475558197', 'unknown'), ('+16475558198', 'unknown');
+insert into tasks (task_type, queue, title, status, priority, related_table, related_id, created_at)
+select 'phone_missed_call', 'cs', 'rq6 missed ' || number, 'open', 'normal', 'phone_threads', id, now() - interval '1 hour' from phone_threads where number in ('+16475558197', '+16475558198');
+select test.rq6silent('ACrq6s9', '+16475558197', 5, '[{"who":"them","text":"Hello?"}]');
+select test.rq6silent('ACrq6s10', '+16475558198', 5, '[{"who":"us","text":"Hi, CarmaCars"}]');
+select test.eq('REQ-1357: the call-back To do stays after a silent pick-up and closes after a call we talked in',
+  test.rq6todo('+16475558197')::text || '/' || test.rq6todo('+16475558198')::text, 'false/true');
+insert into phone_activity (thread_id, kind, direction, quo_user_id, body, started_at)
+select id, 'text', 'out', 'USrq6', 'Hey! Thanks for messaging CarmaCars, we''ll get back to you shortly.', now() from phone_threads where number = '+16475558197';
+select test.eq('REQ-1357: the phone line''s own greeting is not a person', (select app.missed_call_person_since(id, now() - interval '1 hour') from phone_threads where number = '+16475558197'), false);
 select test.ok('REQ-1357: the replies are read by the server only', not has_table_privilege('authenticated', 'missed_call_replies', 'select') and not has_function_privilege('anon', 'public.server_missed_call_due(integer)', 'execute'));
 update program_settings s set auto_reply_sms = x.r, auto_reply_quiet_from_hour = x.f, auto_reply_quiet_until_hour = x.u from rq6_mc x where s.id = x.id;
 update program_settings s set phone_enabled = x.e from rq6_ps2 x where s.id = x.id;
+
+-- leave nothing for the files that run after this one: its insurers would claim every @example.test sender, and its calls
+-- would crowd the caller pop-up, which lists only the newest
+update insurers set is_active = false where name like 'Rq6%';
+update phone_activity set started_at = started_at - interval '3 days', ended_at = coalesce(ended_at, started_at) - interval '3 days'
+ where kind = 'call' and started_at > now() - interval '1 day';

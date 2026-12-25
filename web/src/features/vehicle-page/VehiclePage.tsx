@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { Act } from '@/features/admin/Act';
 import { GeminiRedoCar } from '@/features/listing/Showroom';
+import { PhotoViews } from '@/features/listing/PhotoViews';
 import { MoreActions } from '@/features/admin/NextStep';
 import { TiresForm } from '@/features/vehicles/TiresForm';
 import { Registration, type RegistrationData } from '@/features/vehicles/Registration';
@@ -316,6 +317,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
           </Card>
           <ListingWarnings w={ls} vehicleId={id} name={v.name} ownerId={v.owner?.id ?? null} intakeId={v.intake ? String(v.intake.id) : null} refresh={refresh} />
           <CarCopyPanel d={await ops<CarCopyData>('car_copy', { vehicle: id }).catch(() => null)} slug={slug} />
+          <div className="adm-span-2"><PhotoViews vehicle={id} /></div>
         </div>
       )}
       {/* 0237: the registration and the car's documents */}
@@ -404,7 +406,7 @@ async function StaffVehicle({ ctx, id, sp }: { ctx: PageCtx; id: string; sp: Rec
   if (can.maintenanceOnly) {
     const m = await ops<CarMaintenance>('maint_vehicle', { vehicle_id: id }).catch(() => null);
     if (!m) notFound();
-    return (<><PageHead title={m.name} kicker={m.plate ?? ''} /><CarMaintenancePanel m={m} base="/staff" autoRecord={sp.record === '1'} />
+    return (<><PageHead record title={m.name} kicker={m.plate ?? ''} /><CarMaintenancePanel m={m} base="/staff" autoRecord={sp.record === '1'} />
       {/* r29 (0581): the car's kickbacks and repair costs */}
       <h2 className="d4 mt-h">Kickbacks and repairs</h2><ProfitExtras userId={user.id} aal={aal} level="vehicle" id={id} sp={sp} base={base} /></>);
   }
@@ -427,7 +429,7 @@ async function StaffVehicle({ ctx, id, sp }: { ctx: PageCtx; id: string; sp: Rec
   const at = new Date().getTime();
   return (
     <>
-      <PageHead title={`${String(c.year ?? '')} ${String(c.make ?? '')} ${String(c.model ?? '')}`} kicker={String(c.plate ?? '')}>
+      <PageHead record title={`${String(c.year ?? '')} ${String(c.make ?? '')} ${String(c.model ?? '')}`} kicker={String(c.plate ?? '')}>
         {viewer.role === 'staff' && viewer.fn === 'fleet' && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/staff/vehicles/incident-cards`} data-testid="incident-card-link">Incident card</Link>}
       </PageHead>
       <Tabs current={`${base}?tab=${tab}`} items={tabs.map(([k, l]) => [`${base}?tab=${k}`, l] as [string, string])} />
@@ -449,6 +451,7 @@ async function StaffVehicle({ ctx, id, sp }: { ctx: PageCtx; id: string; sp: Rec
         {!ls.missing.length && !ls.checklist.length && <p className="small muted">Nothing open.</p>}
         {can.publish && ls.can_publish && ls.can_act && <Act ops action="listing_publish_now" payload={{ vehicle_id: id }} label="Publish now" variant="primary" refresh={[base]} testId="va-publish" done="Published." />}
       </Card>}
+      {tab === 'listing' && can.publish && <PhotoViews vehicle={id} />}
       {tab === 'maintenance' && maint && <CarMaintenancePanel m={maint} base="/staff" autoRecord={sp.record === '1'} />}
       {tab === 'profit' && <ProfitExtras userId={user.id} aal={aal} level="vehicle" id={id} sp={sp} base={`${base}?tab=profit`} />}
       {tab === 'records' && (c.supply_type ?? 'program_owner') === 'program_owner' && <GovernmentForms data={await own<GovData>('government_forms', { vehicle_id: id }).catch(() => null)} viewer="staff" refresh={[base]} only={id} />}

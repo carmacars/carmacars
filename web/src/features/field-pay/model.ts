@@ -22,10 +22,10 @@ export const plainMoney = (cents: unknown): string => ((Number(cents ?? 0) || 0)
 /** Whole minutes as decimal hours for a spreadsheet: 510 is 8.50. */
 export const decimalHours = (minutes: unknown): string => ((Number(minutes ?? 0) || 0) / 60).toFixed(2);
 
-/** One CSV field: quoted when it holds a comma, a quote or a line break; a leading =, +, - or @ is defused so a spreadsheet never runs it as a formula. */
+/** One CSV field: quoted when it holds a comma, a quote or a line break; a leading =, +, -, @, tab or line start is defused so a spreadsheet never runs it as a formula. */
 export function csvCell(v: unknown): string {
   let t = v === null || v === undefined ? '' : String(v);
-  if (/^[=+@]/.test(t) || (/^-/.test(t) && !/^-?\d+(\.\d+)?$/.test(t))) t = `'${t}`;
+  if (/^[=+@\t\r]/.test(t) || (/^-/.test(t) && !/^-?\d+(\.\d+)?$/.test(t))) t = `'${t}`;
   return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 }
 

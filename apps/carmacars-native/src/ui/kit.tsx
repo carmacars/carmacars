@@ -1,4 +1,5 @@
 import Svg, { Defs, LinearGradient, Path as SvgPath, RadialGradient, Rect as SvgRect, Stop, SvgXml } from 'react-native-svg';
+import { InPage } from '@/ui/head';
 import { Children, cloneElement, createContext, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -232,12 +233,18 @@ function CardPress({ children, onPress, style, label, testID }: { children: Reac
 /** The red glow in the corner of the website's dark hero panels (admin-ui.css .adm-today::before, the renter's Now panel):
  *  radial-gradient(90% 120% at 100% 0%, rgb(208 17 27 / 0.28), transparent 60%). Put it first inside a dark View with
  *  overflow hidden; it draws behind the rest and takes no touches. */
-export function Glow({ id = 'glow', tone = 'corner' }: { id?: string; tone?: 'corner' | 'red' }) {
+export function Glow({ id = 'glow', tone = 'corner' }: { id?: string; tone?: 'corner' | 'red' | 'shade' }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
-          {tone === 'red' ? (
+          {tone === 'shade' ? (
+            // over the top of a photo, so the bar's white buttons are read on a white wall too
+            <LinearGradient id={id} x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+              <Stop offset="0" stopColor="#000000" stopOpacity={0.62} />
+              <Stop offset="1" stopColor="#000000" stopOpacity={0} />
+            </LinearGradient>
+          ) : tone === 'red' ? (
             // the brand's red panel (the pull to refresh band, the site's red hero buttons): deep red to red, corner to corner
             <LinearGradient id={id} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
               <Stop offset="0" stopColor="#8E0A12" stopOpacity={1} />
@@ -344,10 +351,12 @@ export const Badge = ({ label, tone = 'dark', mid }: { label: string; tone?: 'da
 );
 /** r49 (reel 10): loading is a skeleton in the shape of what is coming: raised rows (a picture, two lines, a figure), car
  *  cards with their photo, or a form; it shimmers, and holds still with Reduce Motion. The label is what VoiceOver says. */
+/** A waiting or failed state with no page around it is the screen: it gets the screen's colour, edges and large title. */
+function Whole({ children }: { children: ReactNode }) { return useContext(InPage) ? <>{children}</> : <Screen grouped>{children}</Screen>; }
 export function Busy({ label = 'Loading', rows = 3, shape = 'lines' }: { label?: string; rows?: number; shape?: 'lines' | 'cards' | 'form' }) {
   useCountBusy();
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityState={{ busy: true }} style={{ paddingVertical: space.sm, gap: 10 }} testID="busy">
+    <Whole><View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityState={{ busy: true }} style={{ paddingVertical: space.sm, gap: 10 }} testID="busy">
       {Array.from({ length: shape === 'lines' ? Math.max(rows, 4) : rows }, (_, i) => shape === 'cards' ? (
         <View key={i} style={[RAISED, { overflow: 'hidden' }]}><Shimmer h={170} r={0} /><View style={{ padding: 14, gap: 10 }}><Shimmer w="56%" h={18} r={9} /><Shimmer w="82%" h={12} /></View></View>
       ) : shape === 'form' ? (
@@ -357,7 +366,7 @@ export function Busy({ label = 'Loading', rows = 3, shape = 'lines' }: { label?:
           <Shimmer w={56} h={44} r={12} /><View style={{ flex: 1, gap: 9 }}><Shimmer w={i % 2 ? '52%' : '64%'} h={15} r={8} /><Shimmer w={i % 2 ? '78%' : '70%'} h={11} /></View><Shimmer w={44} h={15} r={8} />
         </View>
       ))}
-    </View>
+    </View></Whole>
   );
 }
 /** The picture an empty list shows, by what it is a list of. */
@@ -371,11 +380,11 @@ export function Empty({ title, body, action, icon }: { title: string; body?: str
 /** A list that failed to load: the server's sentence and Try again (the offline banner says when there is no connection). */
 export function Failed({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <View accessibilityLiveRegion="assertive" style={{ alignItems: 'center', gap: 14, paddingVertical: 36, paddingHorizontal: space.lg }}>
+    <Whole><View accessibilityLiveRegion="assertive" style={{ alignItems: 'center', gap: 14, paddingVertical: 36, paddingHorizontal: space.lg }}>
       <IconTile icon="alert" size={56} />
       <Text accessibilityRole="alert" style={[type.body, { color: color.ink, textAlign: 'center', maxWidth: 320 }]}>{kept(message)}</Text>
       <Button label="Try again" variant="dark" onPress={onRetry} style={{ paddingHorizontal: space.xl, marginBottom: 0 }} />
-    </View>
+    </View></Whole>
   );
 }
 

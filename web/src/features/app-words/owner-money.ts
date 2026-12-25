@@ -282,6 +282,7 @@ export const BANKING = {
   status: 'Status',
   paused: 'Paused by CarmaCars. Pay your invoices from their page.',
   missing: 'No pre-authorized debit is set up. Until it is, an invoice due by debit comes off your next payout, or you pay it by card from its page.',
+  refused: 'Bank debit is not available right now: Airwallex, our payment processor, does not offer it on our account yet. You have nothing to do. A fee due by debit comes off your next payout, or you pay it by card from its page.',
   inForce: 'The pre-authorized debit agreement you accepted',
   emailed: 'Airwallex emailed you a copy of it when your bank account was confirmed.',
   methodsTitle: 'Saved payment methods',

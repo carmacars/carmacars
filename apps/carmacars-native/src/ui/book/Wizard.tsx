@@ -195,7 +195,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
     if (Object.keys(e).length) { void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error); return false; }
     return true;
   };
-  const go = async (n: number) => { if (await check(n)) show(n + 1); };
+  const go = async (n: number) => { setFailure(''); if (await check(n)) show(n + 1); };
   // REQ-1171: an insurance replacement is never booked at the website price
   const instant = how === 'instant' && !!pre?.canBookNow && d.coverage !== '5';
   const send = async () => {
@@ -277,9 +277,14 @@ export function RequestWizard({ params }: { params: WizardParams }) {
     </View>
   );
   const nav = (back: number | null, label: string, onNext: () => void, testID?: string) => (
-    <View style={s.nav}>
-      {back ? <Button label={WIZ.back} variant="ghost" onPress={() => show(back)} /> : null}
-      <Button label={label} onPress={onNext} busy={checking || sending} testID={testID} style={{ flex: 1 }} />
+    <View>
+      {/* why it did not go on, at the button: the field itself can be above the screen */}
+      {failure ? <Notice tone="bad" title={WIZ.notSent}>{failure}</Notice>
+        : Object.keys(errors).length ? <View testID="rq-missing" accessibilityRole="alert">{[...new Set(Object.values(errors).filter(Boolean))].slice(0, 4).map((x) => <ErrorText key={x} text={x!} />)}</View> : null}
+      <View style={s.nav}>
+        {back ? <Button label={WIZ.back} variant="ghost" onPress={() => show(back)} /> : null}
+        <Button label={label} onPress={onNext} busy={checking || sending} testID={testID} style={{ flex: 1 }} />
+      </View>
     </View>
   );
   // REQ-1171: what the renter knows of the claim, when the coverage is an insurance replacement (both coverage layouts)
@@ -327,7 +332,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       <Stack.Screen options={{ title: WIZ.title }} />
       {bot.sheet}
       {game.popup}
-      <PullActions grouped onRefresh={reloadAllLoaded} refreshing={wiz.refreshing} list={(pl) => (
+      <PullActions grouped flush onRefresh={reloadAllLoaded} refreshing={wiz.refreshing} list={(pl) => (
       <ScrollView {...pl} ref={scroll} contentContainerStyle={{ padding: EDGE, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
         {/* REQ-1323: where they are in one line over five bars; a done bar goes back to its step */}
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm, flexWrap: 'wrap' }}>
@@ -348,7 +353,6 @@ export function RequestWizard({ params }: { params: WizardParams }) {
           })}
         </View>
         {restored ? <Notice tone="ok" title={WIZ.kept}>{WIZ.keptBody}</Notice> : null}
-        {failure ? <Notice tone="bad" title={WIZ.notSent}>{failure}</Notice> : null}
 
         <Animated.View style={{ transform: [{ translateX: slide }], marginTop: space.xs }}>
           {step === 1 ? (<>
@@ -479,7 +483,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                   <Sheet open={sheet === 'card'} onClose={() => setSheet('')} title={WIZ.whichCard}>
                     {(cards.data ?? []).map((c) => <Choice key={c.id} label={c.label} on={d.coverageCard === c.id} onPress={() => { set('coverageCard', c.id); setSheet(''); }} />)}
                   </Sheet>
-                  {cardCheck.data ? <Notice tone={cardCheck.data.result === 'covered' ? 'ok' : 'bad'}>{cardCheck.data.result === 'covered' ? cardCheck.data.message : WIZ.cardNo(cardCheck.data.message)}</Notice> : null}
+                  {cardCheck.data ? <Notice tone={cardCheck.data.result === 'covered' ? 'ok' : 'bad'}>{cardCheck.data.result === 'covered' ? cardCheck.data.message : WIZ.cardNo(cardCheck.data.message)}{(cardCheck.data.lines ?? []).map((l) => `\n${l}`).join('')}</Notice> : null}
                   <Check label={w.acks.card} on={d.coverageCardAck} onChange={(v) => set('coverageCardAck', v)} error={err('coverageCardAck')} testID="coverage-card-ack" />
                 </>) : null}
                 {insurerFields}

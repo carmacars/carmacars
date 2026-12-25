@@ -30,7 +30,7 @@ export default async function Visit({ params, searchParams }: { params: Promise<
   const pages = v.timeline.filter((x) => x.is_page);
   return (
     <>
-      <PageHead title={v.who} kicker={<Link prefetch={false} className="link" href="/admin/live/history">Visitor history</Link>}>
+      <PageHead record title={v.who} kicker={<Link prefetch={false} className="link" href="/admin/live/history">Visitor history</Link>}>
         {v.renter && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/renters/${v.renter.id}`}>Renter page</Link>}
       </PageHead>
       <Tabs label="Visit" current={`${P}?tab=${tab}`} items={[[`${P}?tab=visit`, 'Visit'], [`${P}?tab=pages`, 'Pages', pages.length || undefined], [`${P}?tab=activity`, 'Games, chats and forms']]} />

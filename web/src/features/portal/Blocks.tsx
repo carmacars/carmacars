@@ -35,7 +35,7 @@ export function PriceBreakdown({ lines, hst, total, totalLabel = 'Total due now'
         <div><dt><b>{totalLabel}</b></dt><dd className="pt-total" data-testid="total-due">{money(total, { cents: true })}</dd></div>
       </dl>
       {depositNote ? <p className="small muted">{depositNote}</p>
-        : deposit !== undefined && <p className="small muted">Refundable deposit of {money(deposit)} is a hold on the day of pickup, not today.</p>}
+        : deposit ? <p className="small muted">Refundable deposit of {money(deposit)} is a hold on the day of pickup, not today.</p> : null}
     </div>
   );
 }

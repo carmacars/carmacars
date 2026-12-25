@@ -1,9 +1,11 @@
-import { BarButton } from '@/ui/bar';
+import { useBarAct } from '@/ui/head';
+import { useCarList } from '@/ui/book/lists';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, LayoutAnimation, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { useWindow } from '@/ui/layout';
 import { Modal } from '@/ui/modal';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from '@/ui/safe';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -12,7 +14,7 @@ import { money, torontoDay } from '@/logic/format';
 import { BOOKING as W, photoLocked, type BookHow, type BookResponses } from '@/logic/book/web';
 import { COLOR } from '@/shared';
 import { color, font, radius, space, type } from '@/theme';
-import { Badge, Busy, Button, Chip, Failed, Notice, Wrap } from '@/ui/kit';
+import { Badge, Busy, Button, Chip, Failed, Glow, Notice, Wrap } from '@/ui/kit';
 import { CarCard } from '@/ui/book/CarCard';
 import { rememberCar } from '@/ui/book/lists';
 import { img } from '@/ui/book/img';
@@ -32,6 +34,14 @@ type Quote = BookResponses['book.quote'];
 type Age = '26_plus' | '21_to_25' | '18_to_20';
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Share and Save, in the bar over the photo. */
+function CarBar({ slug, onShare }: { slug: string; onShare: () => void }) {
+  const saved = useCarList('saved'); const on = saved.list.includes(slug);
+  useBarAct('share', { label: 'Share', onPress: onShare });
+  useBarAct('save', { label: on ? 'Saved, take it out' : 'Save', sf: on ? 'heart.fill' : 'heart', icon: on ? 'heartOn' : 'heart', on, onPress: () => void saved.flip(slug) });
+  return null;
+}
 
 export default function CarScreen() {
   const p = useLocalSearchParams<{ slug: string; from?: string; to?: string; tf?: string; tt?: string; deliver?: string; collect?: string }>();
@@ -133,8 +143,9 @@ export default function CarScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.taking_requests && !barOn ? color.black : color.white }} edges={['left', 'right']} testID="car">
-      <Stack.Screen options={{ title: w.name, headerRight: () => <BarButton icon="share" label="Share" onPress={share} testID="car-share" /> }} />
-      <PullActions onRefresh={page.reload} refreshing={page.refreshing} testID="car-pull" padded={false} dark={darkH} photo={topH} list={(pl) => (
+      <Stack.Screen options={{ title: w.name }} />
+      <CarBar slug={c.slug} onShare={share} />
+      <PullActions onRefresh={page.reload} refreshing={page.refreshing} testID="car-pull" flush padded={false} dark={darkH} photo={topH} list={(pl) => (
       <ScrollView ref={scroll} {...pl} contentContainerStyle={{ paddingBottom: space.xxl + foot }} keyboardShouldPersistTaps="handled" onScroll={(e) => { pl.onScroll(e); onScroll(e); }} scrollEventThrottle={64}>
         {/* the gallery: swipe, a counter, thumbnails, a tap opens it full screen */}
         <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; setDarkH(e.nativeEvent.layout.height); }}>
@@ -146,6 +157,7 @@ export default function CarScreen() {
                   <Pressable onPress={() => setFull(index)} accessibilityRole="imagebutton" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`}>
                     <Image source={{ uri: img(item.url) }} style={{ width, aspectRatio: 3 / 2, backgroundColor: color.ink }} contentFit="cover" transition={150} />
                   </Pressable>)} />
+              <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: Math.round(topH * 0.42) }}><Glow id="car-shade" tone="shade" /></View>
               <PhotoMark size={28} />
             </View>
           ) : <View style={{ width, aspectRatio: 3 / 2, backgroundColor: color.ink }} />}

@@ -26,7 +26,7 @@ export default function AddonPay() {
       <Text accessibilityRole="header" style={[type.h1, { marginTop: space.xs }]}>Pay for your add-ons</Text>
       <P style={{ color: color.muted }}>{u.car}, {u.dates}</P>
       {u.total_cents <= 0 ? (
-        <Section title="Nothing to pay" next testID="addon-pay-nothing">
+        <Section title="Nothing to pay" testID="addon-pay-nothing">
           <P>Every add-on on this booking is paid.</P>
           <Button label="Back to the booking" onPress={() => router.replace(`/trip/${number}` as never)} />
         </Section>

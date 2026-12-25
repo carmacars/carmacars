@@ -29,10 +29,13 @@ export const COPY = {
     terms: ['collision-repair', 'car-repair', 'dent-repair', 'paintless-dent-repair', 'bumper-repair', 'scratch-repair', 'car-painting', 'windshield-repair'] }
 } as const;
 
+/** "Window tint" in the middle of a sentence; PPF stays PPF. */
+const midName = (s: string) => (/^[A-Z]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
+
 export async function serviceMeta(v: 'detailing' | 'bodyshop') {
   const d = await getShopServices(v);
   const c = COPY[v];
-  const names = d.services.map((x) => x.name.toLowerCase()).join(', ');
+  const names = d.services.map((x) => midName(x.name)).join(', ');
   return seoMeta({ title: c.title, path: c.path, description: `${c.h1} by CarmaCars: ${names}. Price on request, and a rental car delivered while yours is with us.`.slice(0, 165) });
 }
 
@@ -64,7 +67,7 @@ export async function ServicePage({ v }: { v: 'detailing' | 'bodyshop' }) {
       {(() => {
         const priced = d.services.map((x) => x.from_price_cents).filter((x): x is number => !!x);
         const price = priced.length ? `From ${money(Math.min(...priced))}; other work priced on request` : 'Price on request, for your car and the work';
-        const names = d.services.map((x) => x.name.toLowerCase());
+        const names = d.services.map((x) => midName(x.name));
         return <AnswerBlock lead={`${s.brand_name} offers ${c.label.toLowerCase()} in Toronto: ${names.join(', ')}. ${price}. We work within about ${d.reach_km} km of ${d.origin.label === 'our location' ? 'our location' : 'central Toronto'}, and can deliver a rental car while yours is with us. Send a request below${s.phone_display ? ` or call ${s.phone_display}` : ''}.`}
           rows={[['Services', d.services.map((x) => x.name).join(', ')], ['Price', price], ['Where', `The Toronto area, within about ${d.reach_km} km`], ['How to book', 'Send a request with your car and the work. We reply with a price before any work.'],
             ...(s.phone_display ? [['Phone', s.phone_display] as [string, string]] : [])]} />;

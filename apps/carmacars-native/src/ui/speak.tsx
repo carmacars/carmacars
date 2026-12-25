@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import { useAppOrNull } from '@/app-state';
-import { extractSpoken, spokenFinds, type Spoken } from '@/shared';
+import { extractSpoken, invoiceFinds, noticeFinds, spokenFinds, spokenInvoice, spokenNotice, type Spoken, type SpokenInvoice, type SpokenNotice } from '@/shared';
 import { color, space, type } from '@/theme';
 import { Button, Card, Pair, Row } from '@/ui/kit';
 import { joinSpoken } from '@/ui/speak-core';
@@ -63,21 +63,27 @@ export function SpeakButton({ value, onText, max }: { value: string; onText: (t:
 }
 
 /** "Fill by voice": what was heard is shown for review, and goes into the form only when the person says so. */
-export function VoiceFill({ onApply, testID = 'voice-fill' }: { onApply: (s: Spoken) => void; testID?: string }) {
-  const [heard, setHeard] = useState<Spoken | null>(null);
-  const m = useSpeech((t) => setHeard(extractSpoken(t)));
+type Read<T> = { read: (t: string) => T; finds: (h: T) => Array<[string, string]>; say: string };
+const QUOTE: Read<Spoken> = { read: (t) => extractSpoken(t), finds: spokenFinds, say: 'Say who, which car, the dates and the price.' };
+export const INVOICE_VOICE: Read<SpokenInvoice> = { read: (t) => spokenInvoice(t), finds: invoiceFinds, say: 'Say who it is for, each line with its price, and the due date.' };
+export const NOTICE_VOICE: Read<SpokenNotice> = { read: (t) => spokenNotice(t), finds: noticeFinds, say: 'Say who issued it, the plate, when, where, the amount and the due date.' };
+export const VoiceFill = ({ onApply, testID }: { onApply: (s: Spoken) => void; testID?: string }) => <VoiceFillAs as={QUOTE} onApply={onApply} testID={testID} />;
+
+export function VoiceFillAs<T extends { text: string }>({ as, onApply, testID = 'voice-fill' }: { as: Read<T>; onApply: (s: T) => void; testID?: string }) {
+  const [heard, setHeard] = useState<T | null>(null);
+  const m = useSpeech((t) => setHeard(as.read(t)));
   if (!m.on) return null;
-  const finds = heard ? spokenFinds(heard) : [];
+  const finds = heard ? as.finds(heard) : [];
   return (
     <View style={{ gap: space.sm, marginBottom: space.md }} testID={testID}>
       <Button size="sm" variant="outline" testID={`${testID}-start`} label={m.state === 'listening' ? 'Stop and read it' : m.state === 'working' ? 'Turning your voice into text' : 'Fill by voice'}
         busy={m.state === 'working'} disabled={m.state === 'working'} onPress={() => { void m.go(); }} style={{ alignSelf: 'flex-start' }} />
-      {m.state === 'listening' ? <Text accessibilityLiveRegion="polite" style={type.small}>Listening. Say who, which car, the dates and the price. Press Stop when done.</Text> : null}
+      {m.state === 'listening' ? <Text accessibilityLiveRegion="polite" style={type.small}>{`Listening. ${as.say} Press Stop when done.`}</Text> : null}
       <Note text={m.note} />
       {heard ? (
         <Card testID={`${testID}-review`}>
           <Text style={type.small}>{`Heard: ${heard.text}`}</Text>
-          {finds.length ? finds.map(([k, v]) => <Pair key={k} k={k} v={v} />) : <Text style={type.small}>No fields found. The words can still go in the note.</Text>}
+          {finds.length ? finds.map(([k, v]) => <Pair key={k} k={k} v={v} />) : <Text style={type.small}>No fields found. Discard it and say it again, or type it.</Text>}
           <Row>
             <Button size="sm" label="Fill the form" testID={`${testID}-apply`} onPress={() => { onApply(heard); setHeard(null); }} />
             <Button size="sm" variant="outline" label="Discard" testID={`${testID}-discard`} onPress={() => setHeard(null)} />

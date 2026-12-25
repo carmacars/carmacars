@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { usePathname, useRouter } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import { useApp } from '@/app-state';
 import { Button, Empty, Screen } from '@/ui/kit';
 
@@ -12,5 +12,5 @@ export default function NotFound() {
   const { open } = useApp();
   // a path of the site typed or linked inside the app: the same rule as a link from outside
   useEffect(() => { if (path && path !== '/' && !path.startsWith('/web')) open(path); }, [path, open]);
-  return <Screen><Empty title="This page opens on carmacars.ca" body="We opened it in the browser inside the app." action={<Button label="Back to the app" onPress={() => router.replace('/')} />} /></Screen>;
+  return <Screen grouped><Stack.Screen options={{ title: '' }} /><Empty title="This page opens on carmacars.ca" body="We opened it in the browser inside the app." action={<Button label="Back to the app" onPress={() => router.replace('/')} />} /></Screen>;
 }

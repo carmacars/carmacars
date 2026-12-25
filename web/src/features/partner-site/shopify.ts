@@ -69,8 +69,11 @@ export function nameTokens(name: string): string[] {
 
 export interface Plan { matches: Array<{ vehicle_id: string; urls: string[] }>; create: SiteCar[]; ambiguous: string[] }
 
+const sameTitle = (sheet: string | null, title: string): boolean => (sheet ?? '').replace(/\s+/g, ' ').trim().toLowerCase() === title.toLowerCase();
+
 /** Each site car goes to the one car on file whose words it contains or is contained in (the most alike wins). Two cars as alike as
- *  each other (the same model in two colours) get nothing, so a photo of a blue car never goes on the grey one. No match: a new car. */
+ *  each other (the same model in two colours) get nothing, so a photo of a blue car never goes on the grey one. The one car on file under
+ *  the site's exact title is that car, whatever else looks alike (REQ-737: "C43 AMG (Black)" tied with "C43 AMG"). No match: a new car. */
 export function planSite(site: readonly SiteCar[], fleet: readonly FleetCar[], maxNew = 80): Plan {
   const ft = fleet.map((f) => ({ f, t: nameTokens(f.sheet ?? f.name) }));
   const matches: Plan['matches'] = [];
@@ -81,6 +84,11 @@ export function planSite(site: readonly SiteCar[], fleet: readonly FleetCar[], m
     const hotel = isHotelListing(c.title);
     const st = nameTokens(hotel ? c.title.replace(HOTEL, '') : c.title);
     if (st.length === 0) continue;
+    const named = fleet.filter((f) => sameTitle(f.sheet, c.title));
+    if (named.length === 1 && named[0]) {
+      if (c.photos.length) matches.push({ vehicle_id: named[0].id, urls: c.photos });
+      continue;
+    }
     const scored = ft.map(({ f, t }) => {
       const inter = t.filter((w) => st.includes(w)).length;
       const contained = t.length > 0 && (inter === t.length || inter === st.length);

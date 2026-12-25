@@ -1,4 +1,4 @@
-import { BarButton } from '@/ui/bar';
+import { useBarAct } from '@/ui/head';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -11,6 +11,8 @@ import { as, CarCardView, CARS, LimitsForm, LinkText, useGo, type OwnerCarsPage 
 
 // Cars (/owner/vehicles, web app/owner/vehicles/page.tsx): each car right now, its terms and the price limits; the
 // Bookings tab is its own screen (/owner/bookings), the cars of owners you referred a third tab.
+function AddCar({ onPress }: { onPress: () => void }) { useBarAct('add', { label: CARS.addVehicle, onPress }); return null; }
+
 export default function OwnerCars() {
   const { api } = useApp();
   const router = useRouter();
@@ -25,7 +27,8 @@ export default function OwnerCars() {
   const shown = tab === 'referred' && d.referred.length ? 'referred' : 'cars';
   return (
     <Screen grouped onRefresh={p.reload} refreshing={p.refreshing} testID="owner-cars">
-      <Stack.Screen options={{ title: CARS.title, headerRight: d.partner ? undefined : () => <BarButton icon="plus" label={CARS.addVehicle} onPress={() => router.push('/list-your-car/apply' as never)} /> }} />
+      <Stack.Screen options={{ title: CARS.title }} />
+      {d.partner ? null : <AddCar onPress={() => router.push('/list-your-car/apply' as never)} />}
       <Wrap style={{ marginBottom: space.md }}>
         {d.tabs.map((t) => <Chip key={t.key} label={t.label} on={t.key === shown} onPress={() => (t.key === 'bookings' ? router.push('/owner/bookings' as never) : setTab(t.key))} testID={`owner-cars-tab-${t.key}`} />)}
       </Wrap>

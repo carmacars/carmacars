@@ -52,6 +52,7 @@ const people = await Promise.all(who.map(async (w) => {
       && d.contains(document.elementFromPoint(innerWidth / 3, innerHeight / 2))).map((d) => d.scrollHeight - d.clientHeight)));
     const one = { path: p, more, pull: await page.getByTestId('ptr').filter({ visible: true }).count() > 0 };
     const row = page.getByTestId('msg-row').filter({ visible: true }).first();
+    if (/messages/.test(p)) await row.waitFor({ timeout: 10000 }).catch(() => {});
     if (/messages/.test(p) && await row.count()) { one.row = mid(await row.boundingBox()); await row.click(); await page.waitForTimeout(3000); }
     screens.push(one);
     if (p === '/more') {

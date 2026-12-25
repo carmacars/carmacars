@@ -69,7 +69,7 @@ export async function TeamMemberPage({ userId, aal, id }: { userId: string; aal:
   const score = m.scorecard as Score | null;
   return (
     <>
-      <PageHead title={m.name} kicker={<><Link prefetch={false} className="link" href="/staff/team">My team</Link> · read only</>} purpose={m.functions.map(label).join(', ')} />
+      <PageHead record title={m.name} kicker={<><Link prefetch={false} className="link" href="/staff/team">My team</Link> · read only</>} purpose={m.functions.map(label).join(', ')} />
       <Card title="At a glance" testId="team-member-facts">
         <ul className="adm-list">
           <li><span>Hours, last 7 days</span><span className="num">{hoursWords(m.minutes_7d)}</span></li>

@@ -101,7 +101,7 @@ export function nowParts(): { day: string; time: string } {
 }
 
 /** The site's PhotoPicker: photos added (camera or camera roll), each with an optional angle and Remove, then the
- *  suggested angles (the shared ANGLES list) as a plain list (REQ-1033). */
+ *  suggested angles (the shared ANGLES list) in one line (REQ-1033). */
 export function PhotoPicker({ label, photos, onChange, onAdd, busy, testID }: { label: string; photos: Picked[]; onChange: (p: Picked[]) => void; onAdd: (library: boolean) => void; busy: boolean; testID: string }) {
   const setPhotos = (f: (x: Picked[]) => Picked[]) => onChange(f(photos));
   const add = onAdd;
@@ -121,10 +121,7 @@ export function PhotoPicker({ label, photos, onChange, onAdd, busy, testID }: { 
           </View>
           <Button label="Remove" variant="outline" onPress={() => setPhotos((x) => x.filter((_, j) => j !== i))} style={{ marginBottom: 0 }} />
         </Row>))}
-      <View style={{ padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, marginBottom: space.md }} testID={`${testID}-angles`}>
-        <Text style={[type.small, { marginBottom: space.xs }]}><Text style={{ fontFamily: font.semi }}>Suggested angles</Text></Text>
-        <View accessibilityRole="list">{ANGLES.map(([k, l]) => <Text key={k} accessibilityRole="text" style={type.small}>{l}</Text>)}</View>
-      </View>
+      <Small style={{ marginBottom: space.md }} testID={`${testID}-angles`}><Text style={{ fontFamily: font.semi }}>Suggested angles: </Text>{ANGLES.map(([, l], i) => (i ? l.toLowerCase() : l)).join(', ')}.</Small>
 
   </View>);
 }

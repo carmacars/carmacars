@@ -193,7 +193,20 @@ for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]
   const rel = path.relative(APP, f); const src = readFileSync(f, 'utf8');
   const rn = [...src.matchAll(/^import \{([^}]*)\} from 'react-native';/gm)].map((m) => m[1]).join(',');
   ok(rel === 'src/ui/modal.tsx' || !/(^|[\s,])Modal\b/.test(rn), `${rel} takes Modal from react-native: use @/ui/modal`);
+  ok(!/width: `\$\{ ?100 \/ \w+ ?\}%/.test(src), `${rel}: a column of 100 / n % can be a hair wider than its row and wrap (a calendar's Saturday did): use WEEKDAY or 99.9 / n`);
+  ok(!/SafeAreaView[^']*from 'react-native-safe-area-context'/.test(src), `${rel} takes SafeAreaView from the library: use @/ui/safe`);
   ok(['src/ui/layout.tsx', 'src/ui/loader.tsx'].includes(rel) || !/\{[^}]*\bwidth\b[^}]*\} = useWindowDimensions\(|useWindowDimensions\(\)\.width|Dimensions\.get\('window'\)\.width/.test(src), `${rel} reads the window's width from react-native: use useWindow of @/ui/layout`);
+}
+
+// REQ-1323: on an iPhone './x' in x.ios.tsx is that file itself, so what it takes from there is undefined and every screen
+// fails, which neither the types nor the web preview show (Dec 25). What both need stands in a third file.
+for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]) {
+  const own = /^(.*)\.(ios|android|native|web)\.tsx?$/.exec(f);
+  if (!own) continue;
+  for (const m of readFileSync(f, 'utf8').matchAll(/from\s+'((?:\.|@\/)[^']*)'/g)) {
+    const at = m[1].startsWith('@/') ? path.join(APP, 'src', m[1].slice(2)) : path.resolve(path.dirname(f), m[1]);
+    ok(at !== own[1], `${path.relative(APP, f)} imports itself: '${m[1]}' is this file on that phone`);
+  }
 }
 
 // REQ-844: the app's portal pages wear the site's CSS (scripts/css-native.mjs); a changed style sheet needs the table made again

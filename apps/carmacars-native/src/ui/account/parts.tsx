@@ -23,6 +23,19 @@ export function Head({ title, purpose, kicker, action }: { title?: string; purpo
   );
 }
 
+/** The head of a guide (renter, owner, investor): the dark panel with the red line under the title. */
+export function GuideHead({ kicker, title, promise, foot }: { kicker: string; title: string; promise?: string | null; foot?: string | null }) {
+  return (
+    <Appear style={{ backgroundColor: color.black, borderRadius: radius.lg, padding: space.lg, marginBottom: space.lg }}>
+      <Text style={[type.eyebrow, { marginBottom: space.xs }]}>{kicker}</Text>
+      <Text accessibilityRole="header" style={[type.h1, { color: color.white }]}>{title}</Text>
+      <View style={{ width: 48, height: 3, backgroundColor: color.red, marginVertical: space.sm }} />
+      {promise ? <Text style={[type.body, { color: color.white }]}>{promise}</Text> : null}
+      {foot ? <Text style={[type.small, { color: color.quiet, marginTop: space.md }]}>{foot}</Text> : null}
+    </Appear>
+  );
+}
+
 /** A portal card with its title (display face) and an optional aside. */
 export function Section({ title, aside, children, testID, delay = 0, tint, icon, fold }: { title?: string | null; aside?: ReactNode; children?: ReactNode; testID?: string; delay?: number; tint?: boolean; /** a raised tile before the title */ icon?: IconName; /** closed until its title is tapped */ fold?: boolean }) {
   const [open, setOpen] = useState(!fold);

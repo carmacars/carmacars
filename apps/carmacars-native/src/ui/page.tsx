@@ -2,10 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Parade, SlotScene, Turns } from '@/ui/slot-scene';
 import { EDGE, FoldCard, GAP, IconTile, RAISED, SectionHead } from '@/ui/look';
 import type { IconName } from '@/ui/icons';
+import { useBarTop } from '@/ui/bar-top';
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Linking, Platform, Pressable, Settings, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from '@/ui/safe';
 import { Image } from 'expo-image';
 import { reloadAllLoaded, useApp } from '@/app-state';
 import type { AppScene, PageBlock, PageDoc, PageLink, Rich } from '@/shared';
@@ -125,6 +127,8 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
   const base = useRef(0);
   const [query, setQuery] = useState('');
   const [headH, setHeadH] = useState(1);
+  // under an iPhone's own bar the page starts at the top of the screen; a page with no dark top is kept clear of it by its frame
+  const barTop = useBarTop() * (darkTop(doc) ? 1 : 0);
   const scrollTo = useCallback((id: string) => {
     const y = at.current.get(id);
     if (y === undefined) return false;
@@ -135,6 +139,7 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
   const bar = doc.blocks.find((b): b is Extract<PageBlock, { t: 'sticky' }> => b.t === 'sticky');
   const view = useViewport();
   const inTabs = useInTabs();
+  const low = useSafeAreaInsets().bottom;
   // REQ-777: the layout pictures of a real iOS build (scripts/sim-shots.sh) start the app with `-shotScroll 1600`: the page
   // scrolls that far once drawn, so every stretch of a long page is seen, not only its top
   useEffect(() => {
@@ -145,12 +150,12 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
   }, []);
   return (
     <PageCtx.Provider value={ctx}>
-      <SafeAreaView style={s.screen} edges={inTabs ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID}>
+      <SafeAreaView style={s.screen} edges={inTabs || !bar ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID}>
         {/* REQ-1251: the public pages take the same branded pull-down as every other screen */}
-        <PullActions onRefresh={onRefresh ?? reloadAllLoaded} refreshing={refreshing} onScrollTick={view.onScroll} grouped dark={darkTop(doc) ? headH : 0} list={(pl) => (
-        <ScrollView {...pl} ref={ref} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        <PullActions onRefresh={onRefresh ?? reloadAllLoaded} refreshing={refreshing} onScrollTick={view.onScroll} grouped flush dark={darkTop(doc) ? headH : 0} list={(pl) => (
+        <ScrollView {...pl} ref={ref} contentContainerStyle={{ flexGrow: 1, paddingBottom: inTabs || bar ? 0 : low }} keyboardShouldPersistTaps="handled">
           <view.Provider value={view.vp}>
-          <View onLayout={(e) => setHeadH(e.nativeEvent.layout.height)}><PageHead doc={doc} /></View>
+          <View onLayout={(e) => setHeadH(e.nativeEvent.layout.height)} style={darkTop(doc) ? { backgroundColor: color.black, paddingTop: barTop } : { paddingTop: barTop }}><PageHead doc={doc} /></View>
           <View onLayout={(e) => { base.current = e.nativeEvent.layout.y; }}><PageBlocks doc={doc} slots={slots} /></View>
           </view.Provider>
         </ScrollView>)}>{null}</PullActions>
@@ -383,13 +388,30 @@ function Facts({ rows, dark, title, plain }: { rows: Array<[string, Rich]>; dark
   );
 }
 
-/** A data table as on the site at 375 px: a head row and its rows; a table of three or more columns scrolls sideways. */
+/** A data table: two columns, or three short ones, stand side by side. A wider one is a card per row on a phone (its first
+ *  cell the title, each other cell under its column's name), and keeps its columns on a tablet. */
 function Table({ head, rows, caption }: { head: string[]; rows: Rich[][]; caption?: string }) {
   const n = Math.max(head.length, ...rows.map((r) => r.length));
-  // three short columns fit the phone; more, or long ones, scroll sideways
-  const fits = n === 3 && rows.every((r) => r.every((c) => JSON.stringify(c).length <= 60));
+  const { width } = useWindow();
+  // three short columns, or four very short ones, fit the phone
+  const upTo = (len: number) => rows.every((r) => r.every((c) => JSON.stringify(c).length <= len));
+  const fits = (n === 3 && upTo(60)) || (n === 4 && upTo(16));
   const wide = n > 2 && !fits;
-  const cell = (j: number) => (wide ? { width: rows.every((r) => JSON.stringify(r[j] ?? '').length <= 24) ? 112 : j === 0 ? 140 : 180 } : j === 0 ? { width: fits ? '30%' as const : '34%' as const } : { flex: 1 });
+  if (wide && width < n * 180 + 2 * EDGE) return (
+    <View style={[RAISED, { marginHorizontal: EDGE, marginVertical: GAP, paddingHorizontal: space.lg, paddingVertical: space.xs, overflow: 'hidden' }]} accessibilityLabel={caption}>
+      {caption ? <Text style={[type.label, { marginTop: space.sm }]}>{caption}</Text> : null}
+      {rows.map((r, i) => (
+        <View key={i} style={{ paddingVertical: space.md, gap: space.sm, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: color.line }}>
+          {r.map((c, j) => {
+            const ls = linkList(c);
+            const value = ls ? <LinkPills links={ls} /> : <RichText text={c} style={j === 0 ? type.h3 : [type.body, { color: color.ink }]} />;
+            return j === 0 || !head[j] ? <View key={j}>{value}</View> : <View key={j} style={{ gap: 1 }}><Text style={[type.label, { color: color.muted, fontFamily: font.text }]}>{head[j]}</Text>{value}</View>;
+          })}
+        </View>
+      ))}
+    </View>
+  );
+  const cell = (j: number) => (wide ? { width: rows.every((r) => JSON.stringify(r[j] ?? '').length <= 24) ? 112 : j === 0 ? 140 : 180 } : j === 0 ? { width: n === 4 ? '26%' as const : fits ? '30%' as const : '34%' as const } : { flex: 1 });
   const grid = (
     <View style={wide ? undefined : { width: '100%' }}>
       {head.some(Boolean) ? (

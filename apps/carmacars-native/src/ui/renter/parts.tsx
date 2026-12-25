@@ -7,7 +7,7 @@ import { moneyOf } from '@/logic/renter/shared';
 
 // the site's money on the booking pages: always with cents ($0.00), a minus as the site writes it
 const money = (c: number | null | undefined) => moneyOf(c ?? 0, { cents: true });
-import { span, type ClockView, type DocRow, type Hero, type MoneyPart, type NextActionView, type Price, type QuickTile, type StatusView, type TodoView, type TrackView } from '@/logic/renter/shared';
+import { span, type ClockView, type DocRow, type Hero, type MoneyPart, type NextActionView, type OweRow, type Price, type QuickTile, type StatusView, type TodoView, type TrackView } from '@/logic/renter/shared';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Button, Card, Glow, Pair, Row, Small, StepBar } from '@/ui/kit';
 import { IconTile, Pill, RAISED } from '@/ui/look';
@@ -58,7 +58,7 @@ export function Timer({ until, label }: { until: string; label: string }) {
 }
 
 /** The pickup countdown (the site's PickupCountdown): days, hours, minutes and seconds, then "It's pickup time". */
-export function PickupCountdown({ until, place, map }: { until: string; place: string | null; /** the place on the map */ map?: string | null }) {
+export function PickupCountdown({ until, place, map, children }: { until: string; place: string | null; /** the place on the map */ map?: string | null; /** beside Directions */ children?: ReactNode }) {
   const go = useGo();
   const [left, setLeft] = useState(new Date(until).getTime() - Date.now());
   useEffect(() => { const t = setInterval(() => setLeft(new Date(until).getTime() - Date.now()), 1000); return () => clearInterval(t); }, [until]);
@@ -73,7 +73,10 @@ export function PickupCountdown({ until, place, map }: { until: string; place: s
           <View key={w} style={s.cd}><Text style={[type.h2, { fontVariant: ['tabular-nums'] }]}>{v}</Text><Text style={type.small}>{w}</Text></View>))}
       </Row> : null}
       {place ? <Text style={[type.body, { color: color.ink, marginTop: space.sm }]}>{place}</Text> : null}
-      {map ? <Button label="Directions" variant="outline" size="sm" flat onPress={() => go(map)} testID="directions-pickup" style={{ marginBottom: 0, marginTop: space.sm, alignSelf: 'flex-start' }} /> : null}
+      <Row style={{ flexWrap: 'wrap', gap: space.sm, marginTop: space.sm }}>
+        {map ? <Button label="Directions" variant="outline" size="sm" flat onPress={() => go(map)} testID="directions-pickup" style={{ marginBottom: 0 }} /> : null}
+        {children}
+      </Row>
     </View>
   );
 }
@@ -385,3 +388,19 @@ const s = StyleSheet.create({
   doc: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, minHeight: 48 },
   docBadge: { width: 36, height: 36, borderRadius: radius.badge, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' }
 });
+
+/** Still to pay (the site's OwedList, REQ-1346): what a renter owes beside the booking's price, one line each with its Pay. */
+export function OwedList({ rows, go, busy, onLater, etransfer }: { rows: OweRow[]; go: (href: string) => void; busy?: boolean; onLater?: () => void; etransfer?: string | null }) {
+  if (!rows.length) return null;
+  return (
+    <Section title="Still to pay" next testID="renter-owed">
+      {rows.map((r) => (
+        <View key={r.key} testID={`owed-${r.key}`} style={{ gap: space.xs, marginBottom: space.md }}>
+          <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{r.title}</Text>
+          <Small>{r.note}</Small>
+          {r.href === null && etransfer ? <Text selectable style={type.body}>{`Send ${money(r.cents)} ${etransfer}.`}</Text>
+            : <Button label={r.pay} busy={r.href === null && busy} onPress={() => (r.href === null ? onLater?.() : go(r.href))} testID={r.href === null ? 'renter-pay-later' : undefined} />}
+        </View>))}
+    </Section>
+  );
+}

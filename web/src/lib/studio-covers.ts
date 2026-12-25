@@ -1,5 +1,6 @@
 import type { CarRow, Photo } from './types.ts';
 import { SAMPLE_SLOT_SHOT } from './slot-cars.ts';
+import { carShown } from '../features/vin/car-identity.ts';
 
 // Release 48 (3040). The owner (Nov 15): "on the CarmaCars homepage and stuff, wherever there's a sample photo, we're going
 // to be rotating through real photos in all of the exact same angles as the sample photo so that it looks really clean."
@@ -42,10 +43,12 @@ export function studioPool(c: CarRow, covers: readonly StudioCover[], byId: Read
   }));
 }
 
-/** The cars with `studio` filled where their photo is a sample photo; the rows themselves are not changed. `fleet`: the
+/** Every list of cars the site shows passes here: the cars as a visitor reads them (carShown, REQ-1317), with `studio` filled where
+ *  their photo is a sample photo; the rows given are not changed. `fleet`: the
  *  real cars the covers belong to (the site's fleet read). */
-export function withStudio<T extends CarRow>(rows: readonly T[], covers: readonly StudioCover[], fleet: readonly CarRow[] = rows): T[] {
-  if (!covers.length) return [...rows];
+export function withStudio<T extends CarRow>(given: readonly T[], covers: readonly StudioCover[], of?: readonly CarRow[]): T[] {
+  const rows = given.map(carShown), fleet: readonly CarRow[] = of ? of.map(carShown) : rows;
+  if (!covers.length) return rows;
   const byId = new Map(fleet.filter((x) => !x.is_sample).map((x) => [x.vehicle_id, x] as const));
   return rows.map((c) => { const studio = studioPool(c, covers, byId); return studio.length ? { ...c, studio } : c; });
 }

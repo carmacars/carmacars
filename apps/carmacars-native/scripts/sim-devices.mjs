@@ -85,6 +85,8 @@ async function look(who, n, s, gestures) {
     check(await where() === at, `${who} ${s.path}: the screen stays after a scroll`);
     if (s.pull) { let again = false; for (let i = 0; i < 5 && !again; i++) again = readAgain(page, await drag(0.3, 0.85), true); check(again, `${who} ${s.path}: a pull at the top refreshes`); }
   } else if (gestures && s.pull && page.length) { let again = false; for (let i = 0; i < 3 && !again; i++) again = readAgain(page, await drag(0.3, 0.85), true); check(again, `${who} ${s.path}: a pull at the top refreshes`); }
+  // the bar over a page that is not at its top
+  if (!gestures && s.more > LONG) { await drag(0.8, 0.3); await hand.shot(`${out}/${name}-down.jpg`); }
   // scrolled part of the way, then turned, opened and folded: the same screen, no new start, no new sign-in
   if (gestures && s.more > LONG) await drag(0.7, 0.4);
   const t1 = Date.now();
@@ -106,6 +108,8 @@ async function begin(p) {
   const { note } = await answer(first); await hand.allow?.(); say(`${p.who}: ${note}`);
   if (p.email && note !== 'signed in') throw new Error(note);
 }
+// Apple's own Settings on the same device, to hold our bars against
+if (kind !== 'web') { sim('launch', udid, 'com.apple.Preferences'); await sleep(8000); await hand.shot(`${out}/apple-settings.jpg`); sim('terminate', udid, 'com.apple.Preferences'); }
 const until = Date.now() + MINUTES * 60000;
 /** one person's screens; when the app closes it is recorded and started again at the next screen */
 async function tour1(p, tag, screens, end, pictures) {
@@ -125,6 +129,8 @@ async function tour1(p, tag, screens, end, pictures) {
       await sleep(4000); const c = { who: p.who, path: screens[i]?.path ?? 'at start', kind: String(e.message), ...(kind === 'web' ? {} : crashSince(before)) };
       crashes.push(c); say(`CRASH ${JSON.stringify(c)}`); going = false; i++;
       await hand.shot(`${out}/${p.who}${tag}-problem-${crashes.length}.jpg`).catch(() => {});
+      // the app cannot open at all: no use holding the Mac for an hour
+      if (crashes.length === 2 && i === 2 && p === people[0] && await hand.seen('page-problem').catch(() => false)) { say('STOPPED: the app opens to "This page did not open"; the picture says why'); process.exit(1); }
     }
   }
   for (const s of screens.slice(i)) missed.push(`${p.who}${tag} ${s.path}`);
