@@ -1,6 +1,8 @@
 import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 import './unfinished.css';
 import Link from '@/components/Link';
+import { PhoneWork } from '@/features/phone/Work';
+import { carRefs } from '@/features/car-picker/model';
 import type { DraftRow } from '@/server/actions/supply';
 import { draftHref, draftLine, draftMissing, split, type DraftBase } from './unfinished';
 
@@ -26,6 +28,8 @@ export function UnfinishedRentals({ rows, base, title = 'Unfinished rentals' }: 
       <Link prefetch={false} className="btn btn--primary btn--sm unf__go" href={draftHref(r, base)}>{r.kind === 'offer' ? 'Open the offer' : 'Finish it'}</Link>
     </li>);
   return (
+    <PhoneWork title={title} count={rows.length} testId="unfinished-rentals" cars={carRefs(rows)} rows={rows.map((r) => ({ id: r.id, href: draftHref(r, base), title: r.title || r.vehicle || 'Not named yet', sub: draftLine(r), icon: 'pencil', testId: 'unfinished-row',
+      pills: r.missing.length ? [...draftMissing(r).shown.map((m) => ({ label: m, tone: 'warn' as const })), ...(draftMissing(r).more > 0 ? [{ label: `+${draftMissing(r).more} more` }] : [])] : [{ label: 'Ready to add', tone: 'ok' as const }] }))}>
     <section className="unf" aria-labelledby="unfinished-h" data-testid="unfinished-rentals">
       <header className="unf__head">
         <h2 className="unf__h" id="unfinished-h">{title} <span className="unf__count" aria-label={`${rows.length} unfinished`}>{rows.length}</span></h2>
@@ -34,7 +38,7 @@ export function UnfinishedRentals({ rows, base, title = 'Unfinished rentals' }: 
       <CarBar rows={rows} />
       <ul className="unf__list"><CarItems rows={first}>{row}</CarItems></ul>
       {rest.length > 0 && <details className="unf__more"><summary data-testid="unfinished-more">Show {rest.length} older</summary><ul className="unf__list"><CarItems rows={rest}>{row}</CarItems></ul></details>}
-    </section>
+    </section></PhoneWork>
   );
 }
 

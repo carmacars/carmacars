@@ -6,9 +6,10 @@ const s = (v: unknown) => String(v ?? '');
 export const FNS: Record<string, PortalFn> = {
   'sself.homeAddress': async (p) => (await import('@/server/actions/home-address')).saveHomeAddress(p.portal as never, s(p.address), s(p.postal)),
   'sself.payDetails': async (p) => (await import('@/server/actions/staff-pay')).savePayDetails(p.portal as never, p.input as never),
-  'sself.signNow': async () => (await import('@/server/actions/onboarding-now')).agreementSignNow(),
+  // the app gets only `data` of an answer (features/mobile-api/respond.ts): an action that answers beside it is wrapped here
+  'sself.signNow': async () => { const r = await (await import('@/server/actions/onboarding-now')).agreementSignNow(); return r.ok ? { ok: true, data: { href: r.href } } : r; },
   'sself.taskDone': async (p) => (await import('@/server/actions/welcome')).welcomeTaskDone(s(p.id)),
-  'sself.restore': async (p) => (await import('@/server/actions/staff-restore')).requestStaffRestore(s(p.token)),
+  'sself.restore': async (p) => { const r = await (await import('@/server/actions/staff-restore')).requestStaffRestore(s(p.token)); return r.ok ? { ok: true, data: { message: r.message } } : r; },
   'sself.dataFix': async (p) => (await import('@/server/actions/data-checks')).saveDataFix(s(p.kind), s(p.audience), p.values as never),
   'sself.dataAnswer': async (p) => (await import('@/server/actions/data-checks')).answerDataCheck(s(p.key), p.action as never, p.reason as never),
   'sself.primarySwap': async (p) => (await import('@/server/actions/guided')).guidedAct('primary_swap_decide', { booking: p.booking, action: p.action, reason: p.reason }),

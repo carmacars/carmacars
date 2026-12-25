@@ -18,6 +18,8 @@ import { pickMedia } from '@/ui/account/media';
 // and videos. The draft is kept on this phone as it is typed, like the site keeps it in the browser.
 const tel = (p: string) => `tel:${p.replace(/[^\d+]/g, '')}`;
 const call = (p: string) => void Linking.openURL(tel(p));
+/** A number that never breaks at its hyphens (U+2011), for the eye only. */
+const whole = (p: string) => p.replace(/-/g, '\u2011');
 const BOOKING = /^[A-Z]{1,4}-[0-9A-Z]{1,12}$/;
 
 export default function Incident() {
@@ -25,21 +27,20 @@ export default function Incident() {
   const { b: raw } = useLocalSearchParams<{ b?: string }>();
   const b = raw && BOOKING.test(raw) ? raw : '';
   const r = useLoad<{ digital: unknown; site: string }>(`account:incident:${b}`, () => api.call('account.incident', { query: b ? { b } : {} }));
-  if (r.loading) return <Screen><Busy label="Loading your incident card" /></Screen>;
-  if (!r.data) return <Screen><Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /></Screen>;
+  if (r.loading) return <Screen grouped><Busy label="Loading your incident card" /></Screen>;
+  if (!r.data) return <Screen grouped><Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /></Screen>;
   const d = r.data.digital as IncidentDigital;
   const v = digitalView(d);
   const phone = d.company.support_phone;
   const road = d.company.roadside_phone;
   const pick = (n: string) => open(`/account/incident?b=${encodeURIComponent(n)}`);
   return (
-    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="incident-digital">
+    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="incident-digital" grouped>
       <Stack.Screen options={{ title: 'Incident card' }} />
-      <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.md }]}>Incident card</Text>
       <Section title="Call us" testID="incident-numbers">
         <Button label="Someone is hurt: 911" onPress={() => call('911')} />
-        {phone ? <Button variant="outline" label={`Support: ${phone}`} onPress={() => call(phone)} testID="incident-support" /> : null}
-        {road && road !== phone ? <Button variant="outline" label={`Roadside: ${road}`} onPress={() => call(road)} testID="incident-roadside" /> : null}
+        {phone ? <Button variant="outline" label={`Support: ${whole(phone)}`} say={`Support: ${phone}`} onPress={() => call(phone)} testID="incident-support" /> : null}
+        {road && road !== phone ? <Button variant="outline" label={`Roadside: ${whole(road)}`} say={`Roadside: ${road}`} onPress={() => call(road)} testID="incident-roadside" /> : null}
       </Section>
 
       {v.mode === 'pick' ? (
@@ -75,7 +76,7 @@ function CardParts({ c, others, phone, site, onPick }: { c: DigitalCard; others:
       aside={c.role === 'renter' ? <Button variant="outline" label="Open the booking" style={{ marginBottom: 0, minHeight: 40 }} onPress={() => open(`/account/bookings/${encodeURIComponent(c.booking_number)}`)} /> : undefined}>
       <Dl rows={[['Car', car], ['Plate', c.car.plate ?? 'n/a'], ['Booking', c.booking_number], ['Pickup', when(c.pickup_at)], ['Return', when(c.return_at)],
         ['Drivers', c.drivers.map((x) => `${x.name}${x.role === 'renter' ? ' (renter)' : ''}`).join(', ') || 'n/a']]} />
-      {others.length > 0 ? <Small>Another booking in progress: {others.map((n, i) => <Text key={n} accessibilityRole="link" style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => onPick(n)}>{i ? ', ' : ''}{n}</Text>)}</Small> : null}
+      {others.length > 0 ? <Small>Another booking in progress: {others.map((n, i) => <Text key={n} accessibilityRole="link" style={{ color: color.red }} onPress={() => onPick(n)}>{i ? ', ' : ''}{n}</Text>)}</Small> : null}
     </Section>
     <Section title="Your coverage and what to show" testID="incident-coverage" delay={120}>
       <Text style={[type.body, { marginBottom: space.sm }]} testID="incident-show">{proofWords(c)}</Text>

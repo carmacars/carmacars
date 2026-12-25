@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useApp, useAct, useLoad } from '@/app-state';
 import type { AccProfile } from '@/logic/account/shared';
-import { space } from '@/theme';
+import { space, textSize, type } from '@/theme';
+import { Avatar, Pill } from '@/ui/look';
 import { Busy, Button, Failed, Field, Screen, Small } from '@/ui/kit';
-import { AccountTabs, Dl, Head, Say, Section } from '@/ui/account/parts';
+import { AccountTabs, breakable, Dl, Say, Section } from '@/ui/account/parts';
 import { AddressFields, type AddressValue } from '@/ui/account/address';
 import { BirthdayForm } from '@/ui/account/birthday';
 import { ProfileChecklistCard } from '@/ui/account/profile-checklist';
@@ -23,38 +24,44 @@ export default function Profile() {
   const p = r.data;
   const rn = p?.renter;
   return (
-    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-profile">
+    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-profile" grouped>
       <Stack.Screen options={{ title: 'Account' }} />
-      <Head title="Account" purpose="Your details, sign-in, card on file and drivers." />
       <AccountTabs on="profile" />
-      {r.loading ? <Busy label="Loading your account" shape="cards" /> : !p ? <Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /> : (<>
+      {r.loading ? <Busy label="Loading your account" shape="form" /> : !p ? <Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /> : (<>
         {p.missing ? <ProfileChecklistCard m={p.missing} /> : null}
-        <Section title="You">
-          <Dl rows={[['Legal name', rn?.legal_name ?? p.user?.full_name ?? ''], ['Email', p.user?.email ?? p.email ?? ''], ['Identity', rn ? STATUS[rn.identity_status] ?? rn.identity_status : 'Checked with your first booking']]} />
+        <Section>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.md }}>
+            <Avatar name={rn?.legal_name ?? p.user?.full_name ?? ''} size={56} tone="ink" />
+            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              <Text style={type.h3} accessibilityLabel={`Legal name: ${rn?.legal_name ?? p.user?.full_name ?? ''}`}>{rn?.legal_name ?? p.user?.full_name ?? ''}</Text>
+              <Text style={[type.small, { fontSize: textSize.sub, lineHeight: 20 }]}>{breakable(p.user?.email ?? p.email ?? '')}</Text>
+              <Pill label={rn ? STATUS[rn.identity_status] ?? rn.identity_status : 'Checked with your first booking'} tone={rn?.identity_status === 'verified' ? 'ok' : rn?.identity_status === 'rejected' ? 'red' : 'grey'} />
+            </View>
+          </View>
           {/* REQ-852: a complete profile with a verified ID is Rewards Gold and books instantly */}
-          <Small style={{ marginBottom: 6 }}>With a complete profile and a verified ID you are Rewards Gold, you can book instantly, and an open request turns into an instant booking when the car is still free at the same price.</Small>
+          {rn?.identity_status !== 'verified' ? <Small style={{ marginBottom: 6 }}>With a complete profile and a verified ID you are Rewards Gold, you can book instantly, and an open request turns into an instant booking when the car is still free at the same price.</Small> : null}
           <Small>Your legal name is locked once you are verified: ask for a change under Your name and password. You change your email under Sign-in below.</Small>
         </Section>
-        <Section title="Contact details" delay={40}>
+        <Section title="Contact details" icon="home" fold={!!(rn?.mobile && rn.address_line1)} delay={40}>
           {rn ? <ContactForm initial={{ mobile: rn.mobile ?? p.user?.phone ?? '', address_line1: rn.address_line1 ?? '', address_line2: rn.address_line2 ?? '', city: rn.city ?? '', province: rn.province ?? '',
             postal_code: rn.postal_code ?? '', country: rn.country ?? 'Canada' }} onSaved={saved} />
             : <Small>Your contact details are saved with your first booking request.</Small>}
         </Section>
-        {rn ? <Section title="Secondary contact (optional)" testID="profile-secondary-contact" delay={80}>
+        {rn ? <Section title="Secondary contact (optional)" icon="users" fold testID="profile-secondary-contact" delay={80}>
           <Small style={{ marginBottom: space.sm }}>Someone we may call if we cannot reach you during a rental.</Small>
           <SecondaryContact initial={p.secondary} onSaved={saved} />
         </Section> : null}
-        {rn && p.birthday ? <Section title="Birthday (optional)" testID="profile-birthday" delay={120}>
+        {rn && p.birthday ? <Section title="Birthday (optional)" icon="gift" fold testID="profile-birthday" delay={120}>
           <Small style={{ marginBottom: space.sm }}>For your Rewards birthday reward: a discount on a rental near your birthday from the Gold tier up.</Small>
           <BirthdayForm b={p.birthday as never} idp="profile-birthday" onSaved={r.reload} />
         </Section> : null}
         {p.self ? <SelfProfileCard data={p.self} onSaved={saved} delay={160} /> : null}
         {p.sign_in ? <SignInCard state={p.sign_in} onSaved={saved} delay={200} /> : null}
-        <Section title="Card on File" delay={240}>
+        <Section title="Card on File" icon="wallet" delay={240}>
           {p.cards.length ? <Dl rows={p.cards.map((c) => [`${c.brand.toUpperCase()} ending ${c.last4}`, `Expires ${String(c.exp_month).padStart(2, '0')}/${c.exp_year}`])} />
             : <Small>Saved when you pay for your first booking.</Small>}
         </Section>
-        <Section title="Drivers" delay={280}>
+        <Section title="Drivers" icon="car" delay={280}>
           {p.drivers.length ? <Dl rows={p.drivers.map((d) => [d.full_name, `${d.is_account_holder ? 'You' : 'Additional driver'}, ${STATUS[d.identity_status] ?? d.identity_status}`])} />
             : <Small>None yet. Add a driver from a booking: Manage your trip, Add a driver.</Small>}
         </Section>

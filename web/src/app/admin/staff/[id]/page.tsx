@@ -27,7 +27,7 @@ export default async function StaffPerson({ params, searchParams }: { params: Pr
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { read, list, user } = await page(`/admin/staff/${id}`);
   const none = { rows: [] as R[], count: 0 };
-  const [settings, access, teams, sales, tasks, spent, gates, agreements] = await Promise.all([
+  const [settings, access, teams, sales, tasks, spent, gates, agreements, academy] = await Promise.all([
     read<{ staff: R[] }>('settings'),
     door<Record<string, { last_active_at: string | null; locked_at: string | null; preferred_name: string | null; location?: string | null; ended_on?: string | null; end_reason?: string | null }>>(user.id, 'admin_read', 'staff_access_facts', {}).catch(() => null),
     door<{ people: Record<string, { is_manager?: boolean; manager?: string | null; team?: number }> }>(user.id, 'admin_read', 'staff_teams', {}).catch(() => null),
@@ -35,7 +35,8 @@ export default async function StaffPerson({ params, searchParams }: { params: Pr
     list('tasks', { eq: { assigned_to: id, status: ['open', 'in_progress', 'waiting'] }, order: 'due_at', asc: true, limit: 100 }).catch(() => none),
     list('company_expenses', { eq: { staff_user_id: id }, ...(await listOrder((await searchParams).sort, 'expenses')), limit: 50 }).catch(() => none),
     door<AgreementGateRow[]>(user.id, 'ops_read', 'staff_agreements_status', {}).catch(() => [] as AgreementGateRow[]),
-    door<StaffAgreementRow[]>(user.id, 'ops_read', 'staff_agreements', {}).catch(() => [] as StaffAgreementRow[])]);
+    door<StaffAgreementRow[]>(user.id, 'ops_read', 'staff_agreements', {}).catch(() => [] as StaffAgreementRow[]),
+    door<{ staff: Array<{ id: string; passed: number; sections: number; done: boolean }> }>(user.id, 'admin_read', 'academy_progress').catch(() => null)]);
   const p = settings.staff.find((r) => String(r.id) === id);
   if (!p) notFound();
   const profile = p.profile as R | null;
@@ -48,10 +49,11 @@ export default async function StaffPerson({ params, searchParams }: { params: Pr
   const pay = sales?.commissions;
   const agreement = agreements.find((r) => r.user_id === id);
   const gate = gates.find((r) => r.user_id === id);
+  const ac = academy?.staff.find((x) => x.id === id);
   const agreementDoc = agreement?.signed?.document_id ?? agreement?.agreement_document_id ?? null;
   return (
     <>
-      <PageHead title={<>{name} <Badge s={active ? 'active' : 'ended'}>{active ? 'Active' : 'Access ended'}</Badge></>}
+      <PageHead record title={<>{name} <Badge s={active ? 'active' : 'ended'}>{active ? 'Active' : 'Access ended'}</Badge></>}
         kicker={<><Link prefetch={false} className="link" href="/admin/settings/staff">Staff</Link> · {fns.length ? fns.map((f) => STAFF_FN_LABEL[f]).join(', ') : accountRoleWords(p.roles as string[] | null, profile as StaffKindFacts | null)}</>}>
         <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/settings/staff?q=${encodeURIComponent(String(p.email ?? name))}${active ? '' : '&all=1'}`} data-testid="person-change">Change functions, limits or access</Link>
         {active && id !== user.id && fns.map((f) => <ViewAsButton key={f} user={id} portal={f === 'field' ? 'field' : 'va'} fn={f === 'field' ? undefined : f} label={`View as (${STAFF_FN_LABEL[f]})`} testId={`person-view-as-${f}`} />)}
@@ -78,7 +80,7 @@ export default async function StaffPerson({ params, searchParams }: { params: Pr
         <Kv rows={[['Earned', $(pay.totals.earned)], ['Waiting for approval', $(pay.totals.pending)], ['Approved, to pay', $(pay.totals.approved)], ['Paid', $(pay.totals.paid)],
           ['Own commission rate', sales?.staff.commission_bps ? pctBps(sales.staff.commission_bps) : null]]} />
       </Card>}
-      <Card title="Documents" testId="person-documents" aside={<span className="row"><Link prefetch={false} className="link small" href={`/admin/academy/staff/${id}`}>Academy</Link><Link prefetch={false} className="link small" href="/admin/settings/staff#c-staff-agreements">Staff agreements</Link></span>}>
+      <Card title="Documents" testId="person-documents" aside={<span className="row"><Link prefetch={false} className="link small" href={`/admin/academy/staff/${id}`}>{ac?.sections ? `Academy (${ac.done ? 'passed' : `${ac.passed} of ${ac.sections}`})` : 'Academy'}</Link><Link prefetch={false} className="link small" href={active ? `/admin/settings/staff#staff-agr-${id}` : '/admin/settings/staff#c-staff-agreements'}>Staff agreements</Link></span>}>
         <Kv rows={[['Staff agreement', gate ? stateWords(gate) : agreement?.signed ? `Signed ${d(agreement.signed.on)}` : agreement?.open ? `Sent ${d(agreement.open.sent_at)}, not signed` : 'Not signed'],
           ['Copy', agreementDoc ? <a className="link" href={`/admin/documents/${agreementDoc}`} target="_blank" rel="noreferrer">Open the agreement</a> : null]]} />
       </Card>

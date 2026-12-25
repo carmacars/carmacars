@@ -36,6 +36,8 @@ const route = async (h: (r: Request) => Promise<Response>, path: string, init: R
 const paths = (p: Record<string, unknown>) => (p.paths ?? []) as string[];
 
 export const FNS: Record<string, PortalFn> = {
+  // the payout account an Admin types for an owner (features/owner/OwnerForms.tsx PayoutForm)
+  'owners.savePayoutAccount': async (p) => (await import('@/server/actions/owner')).adminSavePayoutAccount(p.ownerId as string, p.p as never),
   'owners.sendPasswordLink': (p) => sendPasswordLink(p.userId as string),
   'owners.inviteAccount': (p) => inviteAccount(p.i as never),
   'owners.addCosigner': (p) => addCosigner(p.ownerId as string, form(p)),

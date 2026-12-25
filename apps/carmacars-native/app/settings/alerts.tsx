@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { useApp } from '@/app-state';
 import { TOPICS } from '@/shared';
-import { Button, Check, Notice, P, Screen } from '@/ui/kit';
+import { Button, Notice, Screen } from '@/ui/kit';
+import type { IconName } from '@/ui/icons';
+import { ListGroup, ListRow } from '@/ui/list';
 
 // What alerts this account: the site's nine topics. The site decides which notices belong to which topic.
 const WORDS: Record<string, string> = { requests: 'Requests and offers', bookings: 'Booking changes', payments: 'Payments', handovers: 'Pickups and returns', messages: 'Messages', alerts: 'Urgent alerts',
   documents: 'Documents and statements', leads: 'New leads', visitors: 'Hot visitors' };
+const ICON: Record<string, IconName> = { requests: 'mail', bookings: 'calendar', payments: 'wallet', handovers: 'key', messages: 'chat', alerts: 'alert', documents: 'file', leads: 'phone', visitors: 'eye' };
 const STAFF_ONLY = new Set(['leads', 'visitors']);
 
 export default function Alerts() {
@@ -22,13 +25,12 @@ export default function Alerts() {
     if (r.ok) void reloadMe();
   };
   return (
-    <Screen footer={<Button label="Save" onPress={() => void save()} busy={state === 'saving'} />} testID="alerts">
+    <Screen footer={<Button label="Save" onPress={() => void save()} busy={state === 'saving'} />} testID="alerts" grouped>
       <Stack.Screen options={{ title: 'Alerts' }} />
-      <P>Choose what sends an alert to your phones.</P>
       {state === 'saved' ? <Notice tone="ok">Saved.</Notice> : state !== 'idle' && state !== 'saving' ? <Notice tone="bad">{state}</Notice> : null}
-      {TOPICS.filter((t) => staff || !STAFF_ONLY.has(t)).map((t) => (
-        <Check key={t} label={WORDS[t] ?? t} on={topics.includes(t)} onChange={(v) => { setState('idle'); setTopics((p) => (v ? [...new Set([...p, t])] : p.filter((x) => x !== t))); }} />
-      ))}
+      <ListGroup foot="Choose what sends an alert to your phones.">{TOPICS.filter((t) => staff || !STAFF_ONLY.has(t)).map((t) => (
+        <ListRow key={t} icon={ICON[t] ?? 'bell'} label={WORDS[t] ?? t} on={topics.includes(t)} onToggle={(v) => { setState('idle'); setTopics((p) => (v ? [...new Set([...p, t])] : p.filter((x) => x !== t))); }} />
+      ))}</ListGroup>
     </Screen>
   );
 }

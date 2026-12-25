@@ -108,7 +108,7 @@ function Shot({ u, pending, reject }: { u: Upload; pending: boolean; reject: (re
         : <Image source={{ uri: u.url }} style={s.img} contentFit="contain" cachePolicy="none" accessibilityLabel={kindOf(u.kind)} />) : null}
       {u.status !== 'submitted' || u.purged_at ? <DocView upload={u.id} label={kindOf(u.kind)} purgedAt={u.purged_at} testId={`licence-${u.kind}-view`} /> : null}
       {u.status === 'rejected' && u.reject_reason ? <Small>Rejected: {u.reject_reason}</Small> : null}
-      {u.status === 'submitted' && !u.purged_at ? <Reject kind={u.kind} pending={pending} onReject={reject} /> : null}
+      {(u.status === 'submitted' || u.by_site) && !u.purged_at ? <Reject kind={u.kind} pending={pending} onReject={reject} /> : null}
     </View>
   );
 }

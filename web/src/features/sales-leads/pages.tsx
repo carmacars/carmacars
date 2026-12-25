@@ -9,6 +9,7 @@ import { clock, longDate, torontoParts } from '@/lib/dates';
 import { isBusy, keptReader } from './busy';
 import { RefreshIn } from '@/features/live/realtime/LiveRefresh';
 import { LeadList } from './LeadList';
+import { PhoneOrder, PhoneSlot, PhoneWork } from '@/features/phone/Work';
 import { LeadPage } from './LeadPage';
 import { LeadFollowUps, LeadsNotOpen, SalesDashboard, SalesTeam } from './SalesDashboard';
 import { listSort } from '@/server/list-sorts';
@@ -29,6 +30,9 @@ export function RequestFailuresCard({ d }: { d: RequestFailures | null }) {
   if (!d || !d.count) return null;
   const rows = d.rows.map((r) => ({ ...r, car_ref: wordsRef(r.car) }));
   return (
+    <PhoneWork fold title="Requests that did not go through" icon="alert" count={d.count} hint="Last 14 days" testId="request-failures" rows={d.rows.map((r) => ({ id: r.id, name: r.name ?? '?', title: r.name ?? 'No name', sub: `${r.car || 'No car chosen'} · ${when(r.pickup_at)} to ${when(r.return_at)}`,
+      note: [r.phone, r.email].filter(Boolean).join(' · ') || null, quote: r.reason, pills: [{ label: `${r.tries} ${r.tries === 1 ? 'try' : 'tries'}` }, { label: `Last ${when(r.last_at)}` }],
+      act: <>{r.phone && <a className="btn btn--sm btn--ghost" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>Call</a>}</> }))}>
     <details className="panel" data-testid="request-failures">
       <summary><b>Requests that did not go through: <span className="num" data-testid="request-failures-count">{d.count}</span></b> <span className="small muted">last 14 days, not sent since. Each one is a Sales To-do.</span></summary>
       <ul className="small" style={{ margin: 'var(--s-2) 0' }}>{d.reasons.map((r) => <li key={r.code}><b className="num">{r.n}</b> {r.reason}</li>)}</ul>
@@ -38,7 +42,7 @@ export function RequestFailuresCard({ d }: { d: RequestFailures | null }) {
         { key: 'reason', label: 'Reason shown to them', className: 'wrap', render: (r) => <span>{r.reason}{r.unexpected && r.raw ? <><br /><span className="muted">The system said: {r.raw}</span></> : null}</span> },
         { key: 'tries', label: 'Tries', num: true }, { key: 'last_at', label: 'Last try', render: (r) => when(r.last_at) },
       ]} />
-    </details>
+    </details></PhoneWork>
   );
 }
 
@@ -71,11 +75,11 @@ export async function SalesLeadsPage({ ctx, sp, base, listBase, type, title, pur
     <>
       <PageHead title={title} purpose={purpose} />
       <div className="stack">
-        <LeadFollowUps rows={dash?.follow_ups} base={base} />
-        {keptAt !== null && <p className="panel small" role="status" data-testid="leads-kept">The list is from {timeOf(keptAt)}. The system was busy, so this page tries again in {KEPT_RETRY_MS / 1000} seconds.<RefreshIn ms={KEPT_RETRY_MS} /></p>}
-        <RequestFailuresCard d={failures} />
-        <LeadList d={d} base={base} listBase={listBase ?? base} sp={sp} type={type} renterLink={canOpenRenter(ctx)} />
-        {dash && <SalesDashboard d={dash} />}
+        <PhoneOrder><PhoneSlot at={1.5}><LeadFollowUps rows={dash?.follow_ups} base={base} /></PhoneSlot>
+        <PhoneSlot at={0}>{keptAt !== null && <p className="panel small" role="status" data-testid="leads-kept">The list is from {timeOf(keptAt)}. The system was busy, so this page tries again in {KEPT_RETRY_MS / 1000} seconds.<RefreshIn ms={KEPT_RETRY_MS} /></p>}</PhoneSlot>
+        <PhoneSlot at={4}><RequestFailuresCard d={failures} /></PhoneSlot>
+        <LeadList d={d} base={base} listBase={listBase ?? base} sp={sp} type={type} sort={q.sort} renterLink={canOpenRenter(ctx)} />
+        <PhoneSlot at={5}>{dash && <SalesDashboard d={dash} />}</PhoneSlot></PhoneOrder>
       </div>
     </>
   );

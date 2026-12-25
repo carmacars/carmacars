@@ -5,6 +5,7 @@ import { torontoToday } from '@/lib/nav/range';
 import { GetForm } from '@/components/GetForm';
 import { page } from '@/server/admin/api';
 import { $, Card, PageHead, Table, Tiles } from '@/features/admin/ui';
+import { monthWord } from '@/features/admin/words';
 import { More } from '@/features/portal/Chrome';
 import { ChannelChart, type ChannelRow } from '@/features/ads/ChannelChart';
 import { DateRangePicker } from '@/components/DateRangePicker';
@@ -39,14 +40,14 @@ export default async function ChannelReport({ searchParams }: { searchParams: Pr
       <Tiles items={[{ k: 'Live ads', v: r.postings.live, sub: r.postings.needs_update ? `${r.postings.needs_update} to update` : undefined, href: '/admin/marketing/ads', warn: r.postings.needs_update > 0 }]} />
     </More>
     <Card title="By channel" testId="ads-report-channels">
-      <ChannelChart rows={r.channels} money={(c) => $(c)} />
+      <ChannelChart rows={r.channels} />
       <Table<ChannelRow & Record<string, unknown>> order="totals by channel" rows={r.channels as Array<ChannelRow & Record<string, unknown>>} rowKey={(x) => x.channel} empty="No requests in these dates." cols={[
         { key: 'label', label: 'Channel' }, { key: 'requests', label: 'Requests', num: true }, { key: 'bookings', label: 'Bookings', num: true },
         { key: 'conversion_bps', label: 'Conversion', num: true, render: (x) => pct(x.conversion_bps) }, { key: 'revenue_cents', label: 'Revenue', num: true, render: (x) => $(x.revenue_cents) }]} />
     </Card>
     <Card title="By month" testId="ads-report-months">
       <Table<MonthRow & Record<string, unknown>> list="marketing-months" rows={r.months as Array<MonthRow & Record<string, unknown>>} rowKey={(x) => `${x.month}-${x.channel}`} empty="No requests in these dates." cols={[
-        { key: 'month', label: 'Month' }, { key: 'label', label: 'Channel' }, { key: 'requests', label: 'Requests', num: true }, { key: 'bookings', label: 'Bookings', num: true },
+        { key: 'month', label: 'Month', render: (x) => monthWord(x.month) }, { key: 'label', label: 'Channel' }, { key: 'requests', label: 'Requests', num: true }, { key: 'bookings', label: 'Bookings', num: true },
         { key: 'revenue_cents', label: 'Revenue', num: true, render: (x) => $(x.revenue_cents) }]} />
     </Card>
     

@@ -4,12 +4,10 @@ import { Alert, View } from 'react-native';
 import { Button, Card, Check, Field, H2, H3, Notice, Pair, Row, Small } from '@/ui/kit';
 import { Pick, Status, useCall, type Say } from './_ui';
 import type { ClientComp } from '../types';
+import { ruleThen, ruleWhen } from '../../../../../../web/src/features/field-pay/model.ts';
 
 interface Rule { id: string; rank: number; make_key: string | null; model_re: string | null; trim_re: string | null; body_re: string | null; class: string; class_label: string; aged_years: number | null; aged_class: string | null; aged_class_label: string | null; note: string; is_active: boolean }
 interface Data { rules: Rule[]; classes: Array<{ code: string; label: string }> }
-// the website's ruleWhen and ruleThen (features/field-pay/model.ts)
-const ruleWhen = (r: Rule) => { const parts = [r.make_key && `make ${r.make_key}`, r.model_re && `model ${r.model_re}`, r.trim_re && `trim ${r.trim_re}`, r.body_re && `body ${r.body_re}`].filter(Boolean); return parts.length ? parts.join(', ') : 'any car'; };
-const ruleThen = (r: Rule) => (r.aged_years && r.aged_class_label ? `${r.class_label}, ${r.aged_class_label} once ${r.aged_years} years old` : r.class_label);
 
 function RuleForm({ r, classes, onDone, onSaved, title, doneText }: { r?: Rule; classes: Data['classes']; onDone: () => void; onSaved: () => void; title: string; doneText: string }) {
   const { busy, call } = useCall();
@@ -93,7 +91,7 @@ export const ClassRules: ClientComp<{ data: Data }> = ({ p, ctx }) => {
                 <Pair k="Class" v={ruleThen(r)} />
                 <Pair k="Note" v={r.note} />
                 <Pair k="On" v={r.is_active ? 'Yes' : 'Off'} />
-                <Row>
+                <Row style={{ marginTop: 8 }}>
                   <Button label="Change" variant="outline" onPress={() => setForm(r.id)} testID={`rule-edit-${r.id}`} />
                   <Button label="Delete" variant="danger" testID={`rule-delete-${r.id}`}
                     onPress={() => Alert.alert(`Delete the rule "${r.note}"?`, 'Switch it off instead to keep it.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => void del(r) }])} />

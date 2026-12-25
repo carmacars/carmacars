@@ -37,10 +37,9 @@ export function CoverageStrip({ c, ownerTrip, last = null }: { c: CoverageCard |
   return (
     <section className={`alert ${PROOF_TONE[c.proof] === 'ok' ? 'alert--ok' : PROOF_TONE[c.proof] === 'red' ? 'alert--warn' : 'alert--info'}`} aria-label="Coverage" data-testid="coverage-strip">
       <span className="alert__title">Coverage: {ownerTrip ? 'not needed (owner\'s own trip)' : c.short ?? 'not chosen yet'}</span>
-      <span>
+      <span className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
         <Chip tone={PROOF_TONE[c.proof]} testId="coverage-proof">{c.proof_words}</Chip>
-        {c.detail ? <> · {c.detail}</> : null}
-        {changed && last && <> · {changeSentence(last)}</>}
+        {(c.detail || (changed && last)) && <span>{[c.detail, changed && last ? changeSentence(last) : ''].filter(Boolean).join(' · ')}</span>}
       </span>
     </section>
   );

@@ -50,7 +50,7 @@ const imgOf = (p: CarPhoto | null | undefined, w = 640): string | null => {
   const v = (p.variants ?? []).filter((x) => x?.path && x.width >= w).sort((a, b) => a.width - b.width)[0];
   return photoUrl(v?.path ?? p.path);
 };
-const colourOf = (p: Pin) => STAGE[stageOf(p.type)].colour;
+const colourOf = (p: Pin) => STAGE[stageOf(p)].colour;
 /** What the view keeps clear: on a TV the header (its words, not its fade) and the filmstrip; on the page the layer chips. */
 function padOf(box: HTMLElement | null, top: HTMLElement | null, foot: HTMLElement | null, tv: boolean): Pad {
   const edge = tv ? 28 : 16;
@@ -228,7 +228,7 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
   const old = behind(now - good);
   const counts = useMemo(() => (view ? tally(view, inArea) : null), [view]);
   const placed = useMemo(() => {
-    const on = pins.filter((p) => p.lat !== null && p.lng !== null && inArea(p.lng, p.lat) && !hidden.has(stageOf(p.type)));
+    const on = pins.filter((p) => p.lat !== null && p.lng !== null && inArea(p.lng, p.lat) && !hidden.has(stageOf(p)));
     const at = new Map(spread(on.map((p) => ({ id: p.id, lng: p.lng!, lat: p.lat! }))).map((x) => [x.id, x]));
     return on.map((p) => ({ p, at: at.get(p.id)! }));
   }, [pins, hidden]);
@@ -239,7 +239,7 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
     const e = engine.current;
     if (!e || mode !== 'map') return;
     e.setPins(layers.leads ? placed.map(({ p, at }): PinSpec => ({
-      id: p.id, lng: at.lng, lat: at.lat, colour: colourOf(p), stage: stageOf(p.type), hot: p.band === 'hot' && isLead(p), live: p.online && !old,
+      id: p.id, lng: at.lng, lat: at.lat, colour: colourOf(p), stage: stageOf(p), hot: p.band === 'hot' && isLead(p), live: p.online && !old,
       fresh: isNew(p.at, NEW_MS, now), label: `${TYPE[p.type].label}: ${p.who}${p.car ? `, ${p.car.name}` : ''}`, who: p.who, known: !p.anonymous, lead: isLead(p), score: p.score,
       photo: withPhoto.has(p.id) ? { src: imgOf(p.car?.photo, 96), initial: carLabel(p.car).initial ?? '', route: p.type === 'on_rent' || p.type === 'booking' } : undefined
     })) : []);
@@ -303,7 +303,7 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
     const on = (e: Event) => {
       const d = (e as CustomEvent<FocusAsk>).detail;
       const p = pins.find((x) => (d.session_id && x.session_id === d.session_id) || (d.renter_id && x.renter_id === d.renter_id) || (d.booking_number && x.booking_number === d.booking_number));
-      if (!p || p.lat === null || p.lng === null || !inArea(p.lng, p.lat) || hidden.has(stageOf(p.type))) return;
+      if (!p || p.lat === null || p.lng === null || !inArea(p.lng, p.lat) || hidden.has(stageOf(p))) return;
       d.found = true;
       boxRef.current?.scrollIntoView({ behavior: scrollMotion(), block: 'center' });
       engine.current?.focus(p.id);
@@ -431,7 +431,7 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
       </div>
       {legend}
       {!trouble && partNote && <p className="lm-err lm-err--part" role="status" data-testid="lm-failed">{partNote}</p>}
-      {!embedded && <LeadTable pins={pins.filter((p) => !hidden.has(stageOf(p.type)))} now={now} cap={view && view.pins.length >= view.cap ? view.cap : null}
+      {!embedded && <LeadTable pins={pins.filter((p) => !hidden.has(stageOf(p)))} now={now} cap={view && view.pins.length >= view.cap ? view.cap : null}
         onLocate={(id) => { boxRef.current?.scrollIntoView({ behavior: scrollMotion(), block: 'center' }); engine.current?.focus(id); }} />}
       <p className="lm-foot">Score: the points of the signals added up, at most 100 (60 or more is hot).</p>
     </div>
@@ -468,7 +468,7 @@ function Kpis({ k }: { k: Kpi | undefined }) {
   const d = k && typeof k.requests_yesterday === 'number' ? k.requests_today - k.requests_yesterday : null;
   const delta = d === null ? null : <span className={`lm-delta${d > 0 ? ' is-up' : d < 0 ? ' is-down' : ''}`}>{d > 0 ? `+${d}` : d < 0 ? `${d}` : 'same as'} vs yesterday</span>;
   const items: Array<[string, string, boolean?, React.ReactNode?]> = [
-    ['On site now', String(k?.active_now ?? 0), true], ['Requests today', String(k?.requests_today ?? 0), false, delta], ['On rent now', String(k?.on_rent_now ?? 0)],
+    ['On site now', String(k?.active_now ?? 0), true], ['Requests today', String(k?.requests_today ?? 0), false, delta], ['On rent now', String(k?.on_rent_now ?? 0), false, k?.not_recorded ? <span className="lm-delta">{k.not_recorded} more, no check-in recorded</span> : null],
     ['Collected this month', k?.collected_month_cents === null || k?.collected_month_cents === undefined ? '' : compactMoney(k.collected_month_cents)]
   ];
   return (
@@ -585,14 +585,14 @@ function PinCard({ p, now, contact, onClose, tv, portal = 'admin', onLeave }: { 
 }
 
 type SortKey = 'stage' | 'who' | 'city' | 'score' | 'reason' | 'car' | 'at';
-const STAGE_ORDER: Record<Stage, number> = { booked: 0, progress: 1, site: 2, past: 3 };
+const STAGE_ORDER: Record<Stage, number> = { booked: 0, progress: 1, site: 2, played: 3, past: 4 };
 function LeadTable({ pins, now, cap, onLocate }: { pins: Pin[]; now: number; cap: number | null; onLocate: (id: string) => void }) {
   const [sort, setSort] = useState<{ k: SortKey; desc: boolean }>({ k: 'at', desc: true });
   const [open, setOpen] = useState<string | null>(null);
   const rows = useMemo(() => {
     const val = (p: Pin): string | number => {
       switch (sort.k) {
-        case 'stage': return STAGE_ORDER[stageOf(p.type)] * 10 + Object.keys(TYPE).indexOf(p.type);
+        case 'stage': return STAGE_ORDER[stageOf(p)] * 10 + Object.keys(TYPE).indexOf(p.type);
         case 'who': return (p.name ?? p.who).toLowerCase();
         case 'city': return (p.city ?? '~').toLowerCase();
         case 'score': return p.score;

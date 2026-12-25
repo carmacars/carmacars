@@ -73,7 +73,7 @@ export default function OfferScreen() {
     return (
       <Screen testID="offer-sent">
         <Notice tone="ok" title="Offer sent">{sent.booking_number} · {money(sent.total_cents)}{sent.notified ? ' · the renter has the link to accept, sign and pay.' : ' · saved; the renter was not notified.'}</Notice>
-        <Button label="Done" onPress={() => router.back()} />
+        <Button label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as never))} />
         <Button label="Open it on carmacars.ca" variant="outline" onPress={() => void openSite('/staff/offers', config?.site_url)} />
       </Screen>
     );

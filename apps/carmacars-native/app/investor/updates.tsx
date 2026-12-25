@@ -4,6 +4,7 @@ import { Stack, useRouter } from 'expo-router';
 import { AREAS, UPDATES, filterUpdates, type Area, type Update } from '@/logic/investor';
 import { color, font, space, type } from '@/theme';
 import { Appear, Chip, Field, Screen, Small, Wrap } from '@/ui/kit';
+import { FoldCard } from '@/ui/look';
 import { Gate, Panel, WhatsNew, useInvestor, type FeedItem } from '@/ui/investor';
 
 // Updates (app/investor/updates/page.tsx): What's new for investors, then every release by area, with a search and
@@ -19,7 +20,7 @@ export default function InvestorUpdates() {
   if (!l.data) return <><Stack.Screen options={{ title: UPDATES.title }} /><Gate l={l} label="Loading the updates" failed={UPDATES.loadFailed} /></>;
   const count = shown.reduce((n, u) => n + u.areas.reduce((m, a) => m + a.items.length, 0), 0);
   return (
-    <Screen testID="investor-updates" onRefresh={l.reload} refreshing={l.refreshing}>
+    <Screen grouped testID="investor-updates" onRefresh={l.reload} refreshing={l.refreshing}>
       <Stack.Screen options={{ title: UPDATES.title }} />
       <WhatsNew feed={l.data.feed} />
       <Panel title={UPDATES.title}>
@@ -35,17 +36,15 @@ export default function InvestorUpdates() {
       </Panel>
       {shown.map((u, i) => (
         <Appear key={u.release} delay={Math.min(i, 6) * 40}>
-          <Panel testID={`release-${u.release}`}>
-            <Text accessibilityRole="header" style={type.h3}>{u.title}</Text>
-            <Small>{UPDATES.live(longDay(u.date))}</Small>
+          <FoldCard key={`${q}${area}`} icon="spark" title={u.title} sub={UPDATES.live(longDay(u.date))} start={!!q || !!area} testID={`release-${u.release}`}>
             <Text style={[type.body, { marginVertical: space.sm }]}>{u.summary}</Text>
             {u.areas.map((a) => (
               <View key={a.area} style={{ marginBottom: space.sm }}>
                 <Text style={[type.label, { color: color.ink, fontFamily: font.semi }]}>{a.area}</Text>
-                {a.items.map((it) => <Small key={it}>• {it}</Small>)}
+                {a.items.map((it) => <Small key={it}>• {it.replaceAll('**', '')}</Small>)}
               </View>
             ))}
-          </Panel>
+          </FoldCard>
         </Appear>
       ))}
       {!shown.length ? <Panel testID="updates-none"><Small>{UPDATES.none}</Small></Panel> : null}

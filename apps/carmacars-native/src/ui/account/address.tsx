@@ -54,12 +54,12 @@ export function AddressFields({ value, onChange, errors = {}, streetLabel = 'Str
     onChange(patch);
   };
   const line = (k: keyof AddressValue, label: string, auto: 'address-line1' | 'address-line2' | 'postal-code' | 'country' | 'off', opt = false) => (
-    <Field label={opt ? `${label} (optional)` : label} value={value[k] ?? ''} onChangeText={(t) => onChange({ [k]: t })} error={errors[k]} autoComplete={auto} testID={`${idp}-${k}`}
+    <Field label={opt ? `${label} (optional)` : label} value={k === 'country' && value[k] === 'CA' ? 'Canada' : value[k] ?? ''} onChangeText={(t) => onChange({ [k]: t })} error={errors[k]} autoComplete={auto} testID={`${idp}-${k}`}
       autoCapitalize={k === 'postal_code' || k === 'province' ? 'characters' : 'words'} />
   );
   return (
     <View testID={`${idp}-address`}>
-      <Field label={lookupLabel} value={q} onChangeText={search} placeholder="Start typing the street address" autoComplete="off" autoCorrect={false} testID={`${idp}-lookup`}
+      <Field label={lookupLabel} value={q} onChangeText={search} placeholder="Street address" autoComplete="off" autoCorrect={false} testID={`${idp}-lookup`}
         help="Start typing and choose it: the lines below fill in. Check them, or type them yourself." />
       {items.length > 0 ? (
         <View accessibilityLabel="Address suggestions" style={{ borderWidth: 1, borderColor: color.line, borderRadius: radius.md, marginTop: -space.sm, marginBottom: space.md, overflow: 'hidden' }}>

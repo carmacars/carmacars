@@ -6,7 +6,7 @@
 - An owner's answer and an account without a car go to Sales. A corrected address or plate before signing raises no To do. Publishing a car that is ready goes to Fleet.
 
 ## Guides
-`admin/owners-and-onboarding` and `va/sales` (published by migration 7710).
+`admin/owners-and-onboarding` and `va/sales` (published by migration 7725).
 
 ## For Admin
 - A normal owner application is approved by the website. You see only the ones with other terms, and the To do says why.

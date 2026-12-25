@@ -20,7 +20,7 @@ import { CarList } from '../common/car-filter';
 // (?tv=1): a spotlight on the hottest lead and a one-line live feed. In the admin frame: the numbers, then a sortable
 // table of the leads. Fresh data every 30 seconds, changed in place.
 const inArea = (lng: number, lat: number) => inBounds(lng, lat, MAX_BOUNDS);
-const colourOf = (p: Pin) => STAGE[stageOf(p.type)].colour;
+const colourOf = (p: Pin) => STAGE[stageOf(p)].colour;
 
 export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: number; embedded?: boolean; portal?: 'admin' | 'staff' }> = ({ p, ctx }) => {
   const { liveMap, livePeople } = useOps();
@@ -85,7 +85,7 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
   const pins = useMemo(() => view?.pins ?? [], [view]);
   useEffect(() => onFocus((d) => {
     const f = pins.find((x) => (d.session_id && x.session_id === d.session_id) || (d.renter_id && x.renter_id === d.renter_id) || (d.booking_number && x.booking_number === d.booking_number));
-    if (!f || f.lat === null || f.lng === null || !inArea(f.lng, f.lat) || hidden.has(stageOf(f.type))) return false;
+    if (!f || f.lat === null || f.lng === null || !inArea(f.lng, f.lat) || hidden.has(stageOf(f))) return false;
     setCard(f.id); setFocus({ id: f.id, lng: f.lng, lat: f.lat }); return true;
   }), [pins, hidden]);
   const counts = useMemo(() => (view ? tally(view, inArea) : null), [view]);
@@ -105,7 +105,7 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
   const peopleFilters = filtersFor(people?.scope), peopleCounts = countPeople(people);
   const partNote = failedNote(view?.failed);
   const toggleStage = (s: Stage) => setHidden((h) => { const n = new Set(h); if (n.has(s)) n.delete(s); else n.add(s); return n; });
-  const shownPins = pins.filter((x) => !hidden.has(stageOf(x.type)));
+  const shownPins = pins.filter((x) => !hidden.has(stageOf(x)));
   // where each dot goes: spread a little when several share a spot (the website's spread), in the area only
   const placed = useMemo(() => {
     const on = shownPins.filter((x) => x.lat !== null && x.lng !== null && inArea(x.lng, x.lat));
@@ -194,7 +194,7 @@ function Kpis({ k }: { k: Kpi | undefined }) {
     ['Collected this month', k?.collected_month_cents === null || k?.collected_month_cents === undefined ? '' : compactMoney(k.collected_month_cents), null]
   ];
   return (
-    <Group testID="lm-kpis" label="Today at a glance">
+    <Group testID="lm-kpis" label="Today at a glance" style={{ alignItems: 'stretch' }}>
       {items.filter(([, v]) => v !== '').map(([label, v, sub]) => (
         <View key={label} style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: color.field, borderRadius: 12, padding: space.md }}>
           <Text style={[type.h2, { marginTop: 0, marginBottom: 0 }]}>{v}</Text><Text style={type.small}>{label}</Text>{sub ? <Text style={[type.small, { color: sub.startsWith('+') ? color.ok : sub.startsWith('-') ? color.red : color.muted }]}>{sub}</Text> : null}
@@ -264,7 +264,7 @@ function PinCard({ p, now, contact, onClose, tv, portal, open }: { p: Pin; now: 
 }
 
 type SortKey = 'stage' | 'who' | 'city' | 'score' | 'reason' | 'car' | 'at';
-const STAGE_ORDER: Record<Stage, number> = { booked: 0, progress: 1, site: 2, past: 3 };
+const STAGE_ORDER: Record<Stage, number> = { booked: 0, progress: 1, site: 2, played: 3, past: 4 };
 const SORTS: Array<[SortKey, string]> = [['stage', 'Stage'], ['who', 'Name'], ['city', 'City'], ['score', 'Score'], ['reason', 'Top reason'], ['car', 'Car'], ['at', 'Last seen']];
 function LeadTable({ pins, now, cap, open }: { pins: Pin[]; now: number; cap: number | null; open: (h: string) => void }) {
   const [sort, setSort] = useState<{ k: SortKey; desc: boolean }>({ k: 'at', desc: true });
@@ -272,7 +272,7 @@ function LeadTable({ pins, now, cap, open }: { pins: Pin[]; now: number; cap: nu
   const rows = useMemo(() => {
     const val = (p: Pin): string | number => {
       switch (sort.k) {
-        case 'stage': return STAGE_ORDER[stageOf(p.type)] * 10 + Object.keys(TYPE).indexOf(p.type);
+        case 'stage': return STAGE_ORDER[stageOf(p)] * 10 + Object.keys(TYPE).indexOf(p.type);
         case 'who': return (p.name ?? p.who).toLowerCase();
         case 'city': return (p.city ?? '~').toLowerCase();
         case 'score': return p.score;

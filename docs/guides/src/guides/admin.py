@@ -260,7 +260,7 @@ def build():
         f'Type why, tick {B("Tell the renter what changed")} if you like, and press {B("Restore version")} with its number. The dates, the car, the rental charge and every fee go back exactly as they were in that version.',
         'It is one more change in the history, with your name and the reason. Payments are never touched: a difference is a balance to collect or a credit to settle, as with any edit.',
     ])
-    g.tip('The same checks as Edit: the car must be free for those dates, and customer service and Sales restore only while Program settings let staff change bookings (and fees). A version kept before Release 45 has no fees with it: its dates, car and rental charge go back and the fees stay as they are; the preview says so.', label='Good to know')
+    g.tip('The same checks as Edit: the car must be free for those dates, and customer service and Sales restore only while Program settings let staff change bookings (and fees). An older version may have no fees with it: its dates, car and rental charge go back and the fees stay as they are; the preview says so.', label='Good to know')
 
     g.task('Fees, a forgotten fee and the balance', f'On the booking\'s Money tab, Fees lists each fee. Press {B("Change or add a fee")}.')
     g.steps([
@@ -376,7 +376,7 @@ def build():
     g.steps([
         'The renter\'s empty licence fields are filled from the read; the renter confirms them. A blurry or cut-off photo is taken again at once.',
         f'{B("Review documents")} shows what was read and one line per check, Pass or Flag: photos, valid to the return, class accepted, age at pickup, name and date of birth, the Ontario number, front and back, and the main driver\'s Ontario licence. Staff still approve.',
-        f'{P("Settings", "Program")}, Driver\'s licence reader: {B("Approve automatically when every check passes")} (off). On: a driver whose front and back both read sharp and every check passes is approved in your name; anything flagged waits for a person.',
+        f'{P("Settings", "Program")}, Driver\'s licence reader: {B("Approve automatically when every check passes")} (on). The website approves the front and back of an Ontario licence when both read sharp and every check passes. It never approves the selfie: the person at the handover compares the face. A licence that may not drive within a day of the pickup goes to customer service. You get a To do only for a face that does not match.',
         f'{B("Primary driver must hold an Ontario licence")} (on): a main driver with a licence from elsewhere becomes an additional driver, the booking needs "Primary driver: Ontario licence needed" and pickup is blocked. The renter adds a main driver, who signs on their own link. On the document review, {B("Let it go (staff) or undo (Admin)")}: undo puts the first main driver back; let it go needs a reason.',
     ])
     g.tip('What was read is staff only and is deleted with the licence image. The licence number is never written to the logs.')
@@ -389,7 +389,7 @@ def build():
         f'Then press {B("Approve all")}: every image, the proof of coverage and the Protection Plan still waiting are approved in one step. Anything the system refuses is named with the reason.',
         f'The same pop-up is on the booking: the card Renter documents ({B("Review documents")}) on Overview and on Drivers and documents.',
     ])
-    g.tip('The site checks each licence by itself: the photos, the name, the date of birth, the expiry, the class and the province. It asks the renter for what is missing, and the person at the handover compares the face. You get a To do, "allow this licence or not?", only when the renter was asked and the licence still may not drive within a day of the pickup, or when the face does not match.', label='Good to know')
+    g.tip('The site checks each licence by itself: the photos, the name, the date of birth, the expiry, the class and the province. It asks the renter for what is missing, and the person at the handover compares the face. A licence that still may not drive within a day of the pickup goes to customer service, who call the renter. You get a To do only when the face does not match.', label='Good to know')
     g.tip('Each opening of a renter\'s documents is logged. The links to the images last one minute. Field staff can also check a licence in person at the check-in (photos and four checks): the history says "checked in person". Field staff also review the licence images (not the coverage) of bookings on their own jobs in the next 7 days from My jobs, with the same Approve all or a reason to reject: the history says the reviewer\'s role, field. Sales review the licence images (not the coverage) of any booking being arranged or under way from their To do or the booking, with the same Approve all or a reason to reject: the history says the role, sales.')
 
     g.task('Payments by day', f'{P("Money", "Payments by day")}: every payment and refund of a day or a range, by method, the cash drawer and the refunds waiting. Finance has the same screen.')
@@ -808,7 +808,7 @@ def build():
     g.bullets([
         f'{B("Record a payment")} on the rental never emails the insurer: no insurer ever gets a payment receipt. An insurer or adjuster gets an email only when you press Send yourself (the invoice or estimate with email on, or Email the adjuster); nothing goes to them by itself.',
         f'The insurer paid before the invoice was sent (it is still a draft): press {B("Paid without the invoice: record it")}. The draft becomes the invoice, marked as sent another way, the payment is recorded, and nothing is emailed.',
-        f'Settings, Insurers, {B("Never email this insurer (invoices go another way; REQ-1009)")}: nothing is ever emailed to it or its adjusters. Sending its invoice by email and Email the adjuster are refused, and any email already queued to it is stopped. CAA is set this way.',
+        f'Settings, Insurers, {B("Never email this insurer (invoices go another way)")}: nothing is ever emailed to it or its adjusters. Sending its invoice by email and Email the adjuster are refused, and any email already queued to it is stopped. CAA is set this way.',
     ])
     g.task('Billing history', f'{P("Money", "Insurer rates")}, then the insurer\'s name.')
     g.steps([
@@ -1308,8 +1308,11 @@ def build():
     ])
     g.task('Unknown callers', f'Press {B("Unknown callers")}. For a number nobody on file has, type the name if you know it and press {B("Create lead")}, or find the renter and press {B("Link to")} the name. The calls and texts so far follow the link. {B("Match automatically again")} undoes a link made by hand.')
     g.task('Unmatched calls, texts and emails', f'Open {P("Renters", "Unmatched")} (customer service has it under Renters too): calls and texts from numbers nobody knows, and emails to rent@ from addresses on no renter or owner, '
-           f'from the last 30 days. Press {B("Tie to a booking")} and type the booking number, {B("Tie to a renter")} with their email or phone, or {B("Not a customer")} with the reason. '
-           'A booking chosen for a number also takes its calls and texts. Emails that name a booking number, or come from a renter\'s or owner\'s email, are tied by themselves. The connector has list_unmatched_comms and link_comms.')
+           f'from the last 30 days. Press {B("Tie to a booking")} and type the booking number, {B("Tie to a renter")} with their email or phone, {B("A supplier")} with the shop\'s name, or {B("Not a customer")} with the reason. '
+           'A booking chosen for a number also takes its calls and texts. The connector has list_unmatched_comms and link_comms.')
+    g.task('Emails that file themselves', 'Every email is filed when it arrives: by the sender\'s address, else by the one booking or claim number it names. A new person becomes a lead, and their next emails stay on that lead. '
+           f'A known supplier\'s receipt waits in {P("Expenses")}, Vendor invoices to sort. A failed or overdue company payment is one Finance To do: check it on the company\'s own website, never through the email. '
+           f'{B("Filed by themselves")}, under the Unmatched lists, shows these. Whatever has no certain match is one customer service To do that closes by itself when the list is empty.')
     g.task('Missed calls', 'A missed call raises the task "Missed call from ..." for the person on duty in customer service (whoever has Live chat or Texts and calls open), otherwise the customer service queue, and the Admins when nobody holds that function. In the quiet hours (11 pm to 7 am) the task is due at 7 am. One open task per number.')
     g.tip('Quo itself texts back missed callers (its own auto-reply). The platform can do it instead (Program settings, "Missed call: text the caller back"), once per number in 12 hours: turn off Quo\'s own auto-reply first, or callers get two texts.')
     g.task('Calls and texts on records', 'A booking\'s History tab, a renter\'s page and an owner\'s page have "Calls and texts": the texts, calls, missed calls, voicemails and summaries with that person. Calls are not recorded on the line for now, so there is no transcript or recording to show.')

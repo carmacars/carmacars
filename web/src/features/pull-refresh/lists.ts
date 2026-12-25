@@ -17,11 +17,11 @@ export const PULL_LISTS: Readonly<Record<string, PullList>> = {
     { key: 'new', label: 'Add a rental', glyph: '+', to: '/admin/bookings/new' },
     { key: 'offer', label: 'Send an offer', glyph: '✉', to: '/admin/offers/new' },
     { key: 'now', label: 'Now', glyph: '◷', to: '/admin/bookings' }] },
-  '/admin/bookings': { search: { placeholder: 'CC-1042, name, email, phone, plate or car code' }, actions: [
+  '/admin/bookings': { search: { placeholder: 'Number, name, phone or plate' }, actions: [
     { key: 'new', label: 'Add a rental', glyph: '+', to: '/admin/bookings/new' },
     { key: 'now', label: 'Now', glyph: '◷', to: '/admin/bookings' },
     { key: 'all', label: 'Every booking', glyph: '▤', to: '/admin/bookings?view=all' }] },
-  '/admin/vehicles': { search: { placeholder: 'Plate, model, owner, fleet number, supplier or mode' }, actions: [
+  '/admin/vehicles': { search: { placeholder: 'Plate, model, owner or supplier' }, actions: [
     { key: 'new', label: 'Add a car', glyph: '+', to: '/admin/vehicles/new' },
     { key: 'listings', label: 'Listings', glyph: '▣', to: '/admin/listings' },
     { key: 'calendar', label: 'Calendar', glyph: '▦', to: '/admin/calendar' }] },
@@ -34,7 +34,7 @@ export const PULL_LISTS: Readonly<Record<string, PullList>> = {
     { key: 'now', label: 'Now', glyph: '◷', to: '/staff/bookings' },
     { key: 'messages', label: 'Messages', glyph: '✉', to: '/staff/messages' },
     { key: 'leads', label: 'Leads', glyph: '☆', to: '/staff/sales-leads' }] },
-  '/staff/bookings': { search: { placeholder: 'CC-1042, name, email, phone, plate or car code' }, actions: [
+  '/staff/bookings': { search: { placeholder: 'Number, name, phone or plate' }, actions: [
     { key: 'now', label: 'Now', glyph: '◷', to: '/staff/bookings' },
     { key: 'all', label: 'Every booking', glyph: '▤', to: '/staff/bookings?view=all' }] },
   '/staff/cars': { search: { placeholder: 'Plate, model, owner or car code' }, actions: [

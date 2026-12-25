@@ -13,6 +13,7 @@ const sent = new Set<string>();
 let here = '/';
 /** The screen in front, for the reports (app/_layout.tsx keeps it). */
 export const setHere = (path: string) => { here = path; };
+export const hereNow = () => here;
 export function report(e: unknown, part?: string): void {
   const body = errorReport(e, { path: here, version: APP_VERSION, platform: PLATFORM, part }, sent);
   if (body && !__DEV__ && REAL_PHONE) void fetch(`${API_URL}/api/client-error`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => undefined);
@@ -32,6 +33,7 @@ export function PageProblem({ error, retry }: ErrorBoundaryProps) {
     <ScrollView style={{ backgroundColor: color.white }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: space.xl, gap: space.md }} testID="page-problem">
       <Text accessibilityRole="header" style={type.h2}>This page did not open</Text>
       <Text style={type.body}>Something went wrong and we have been told. Try again, or go back to your home page.</Text>
+      {REAL_PHONE ? null : <Text style={type.small} testID="problem-why">{`${error.message}\n${(error.stack ?? '').slice(0, 900)}`}</Text>}
       <Button label="Try again" onPress={() => void retry()} testID="problem-retry" />
       <Button label="Go to my home" variant="outline" onPress={() => { router.replace('/' as never); void retry(); }} testID="problem-home" />
     </ScrollView>

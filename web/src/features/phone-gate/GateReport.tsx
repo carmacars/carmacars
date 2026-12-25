@@ -14,7 +14,7 @@ export interface GateReportData {
 const BOXES: Array<[keyof GateRules & ('gallery' | 'dates' | 'request' | 'verify'), string]> = [
   ['gallery', 'More photos'], ['dates', 'Full availability'], ['request', 'Booking request'], ['verify', 'Code by text']
 ];
-const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '');
+const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '0%');
 
 export function GateSwitches({ r }: { r: GateRules }) {
   return (

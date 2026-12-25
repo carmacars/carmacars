@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, type, TITLE } from '@/theme';
 import { Appear, Busy, Button, Check, Chip, Failed, Field, Notice, P, Screen, Small, Wrap } from '@/ui/kit';
 import { Section, Vh } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
@@ -63,7 +63,7 @@ function Helper({ number, r, onDone }: { number: string; r: ReviewView; onDone: 
         <Notice title="Something wasn’t right?">
           <Text style={type.body}>Tell us directly and a person will make it right.</Text>
           <Button variant="outline" label="Write to us about this booking" testID="review-direct-link" onPress={() => { void act('unhappy'); router.push(`/trip/${number}/chat` as never); }} />
-          {r.phone ? <Text style={type.body}>or call <Text accessibilityRole="link" style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => void Linking.openURL(`tel:${r.phone!.replace(/[^0-9+]/g, '')}`)}>{r.phone}</Text></Text> : null}
+          {r.phone ? <Text style={type.body}>or call <Text accessibilityRole="link" style={{ color: color.red }} onPress={() => void Linking.openURL(`tel:${r.phone!.replace(/[^0-9+]/g, '')}`)}>{r.phone}</Text></Text> : null}
         </Notice>) : null}
       <Text accessibilityRole="header" style={[type.h3, { marginTop: space.md, marginBottom: space.xs }]}>Your review</Text>
       {!ready ? <Small>Tap what you liked or write a sentence, and your draft appears here. We only use what you tell us and the facts of your booking.</Small> : (<>
@@ -116,14 +116,14 @@ function ReviewForm({ number, google }: { number: string; google: string | null 
 export default function Review() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.review', number);
-  if (v.loading) return <Busy />;
+  if (v.loading) return <Screen grouped><Busy /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
   const r = v.data;
   return (
-    <Screen testID="review" onRefresh={v.reload} refreshing={v.refreshing}>
+    <Screen grouped testID="review" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <RenterTop />
-      <Text accessibilityRole="header" style={type.h1}>Review your rental</Text>
+      <Text accessibilityRole="header" style={TITLE}>Review your rental</Text>
       {r.helper ? <Section title="Review us on Google" testID="review-helper-card"><Helper number={number} r={r} onDone={forgetTrip} /></Section> : null}
       {r.helper ? <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>Or review on our site</Text> : null}
       <Section testID="review-mine">

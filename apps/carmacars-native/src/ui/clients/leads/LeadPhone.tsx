@@ -15,7 +15,7 @@ export function PhoneValue({ phone, testId = 'lead-phone' }: { phone: string | n
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={`Call ${phone}`} accessibilityHint="Press and hold the number to copy it" onPress={() => void Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => undefined)}
       style={{ minHeight: TOUCH, justifyContent: 'center' }} testID={testId}>
-      <Text selectable style={[type.body, { color: color.red, textDecorationLine: 'underline', fontVariant: ['tabular-nums'] }]}>{phone}</Text>
+      <Text selectable style={[type.body, { color: color.red, fontVariant: ['tabular-nums'] }]}>{phone}</Text>
     </Pressable>
   );
 }

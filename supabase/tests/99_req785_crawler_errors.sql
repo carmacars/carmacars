@@ -282,17 +282,18 @@ select test.eq('12 the priority sitemap lists a town inside the ring and not one
   (select format('%s|%s', count(*) filter (where path like '%/req1176-in-on') > 0, count(*) filter (where path like '%/req1176-out-on')) from app.sitemap_priority_cache), 't|0');
 -- REQ-1153 (7702): a page with a click in search is in search too, and only that page of the place; it stays after a quiet month
 insert into app.gsc_page_query (kind, key, clicks, impressions, position, window_end) values
-  ('page', '/car-rental/suv-rental/req1176-out-on', 1, 3, 30, date '2030-01-28'), ('page', '/car-rental/van-rental/req1176-out-on', 0, 4, 2, date '2030-01-28');
+  ('page', '/car-rental/suv-rental/req1176-out-on', 1, 3, 30, date '2030-01-28'), ('page', '/car-rental/van-rental/req1176-out-on', 0, 4, 2, date '2030-01-28'),
+  ('page', '/car-rental/moving-day-car-rental/req1176-out-on', 1, 2, 30, date '2030-01-28');  -- 7713: forwards to truck-rental
 select app.sitemap_priority_refresh();
 delete from app.gsc_page_query where key like '%req1176-out-on';
 select app.sitemap_priority_refresh();
-select test.eq('12 the clicked page of a town outside the ring is indexable and in both sitemaps; its other pages are not',
+select test.eq('12 the clicked page of a town outside the ring, and the page a clicked synonym forwards to, is indexable and in both sitemaps; its other pages are not',
   (select string_agg(format('%s|%s|%s|%s', t.slug, app.place_hub_indexable(p, t, false, 0),
       exists (select 1 from app.sitemap_priority_cache c where c.path = '/car-rental/' || t.slug || '/' || p.slug),
       exists (select 1 from generate_series(1, 1 + p.id / (select place_sitemap_file_urls from app.settings())) g, jsonb_array_elements(public.place_sitemap('rental', t.slug, g)) x
                where x ->> 'path' = '/car-rental/' || t.slug || '/' || p.slug)), ' ' order by t.slug)
-     from places p, place_terms t where p.slug = 'req1176-out-on' and t.vertical = 'rental' and t.slug in ('suv-rental', 'van-rental')),
-  'suv-rental|t|t|t van-rental|f|f|f');
+     from places p, place_terms t where p.slug = 'req1176-out-on' and t.vertical = 'rental' and t.slug in ('suv-rental', 'truck-rental', 'van-rental')),
+  'suv-rental|t|t|t truck-rental|t|t|t van-rental|f|f|f');
 create temp table _t1176 as select tracker_product_enabled v from program_settings limit 1;
 update program_settings set tracker_product_enabled = true where not tracker_product_enabled;
 select set_config('app.settings_gen', gen_random_uuid()::text, true);
@@ -392,7 +393,7 @@ select test.throws('14 a listing that is not live cannot be checked', $$select t
 select test.wp('{"outcome": "live", "live_url": "https://example.test/carma"}');
 select test.throws('14 a problem needs its reason', $$select test.wp('{"outcome": "differs"}')$$);
 select test.wp('{"outcome": "differs", "note": "The old phone number"}');
-select test.eq('14 a wrong listing is an Admin To do', (select queue || '|' || status from tasks where dedupe_key = 'web_presence_fix:' || (select id from web_presence_targets where name = 'Req1334 page')), 'admin|open');
+select test.eq('14 a wrong listing is a To do on the website list', (select queue || '|' || status from tasks where dedupe_key = 'web_presence_fix:' || (select id from web_presence_targets where name = 'Req1334 page')), 'tech|open');
 update web_presence_targets set checked_at = now() - interval '8 days' where name = 'Req1334 page';
 select test.ok('14 the page is due again after a week', app.presence_check_due() -> 'pages' @> '[{"url": "https://example.test/carma"}]');
 select app.presence_check_store(jsonb_build_array(jsonb_build_object('id', (select id from web_presence_targets where name = 'Req1334 page'), 'result', 'unreadable')));

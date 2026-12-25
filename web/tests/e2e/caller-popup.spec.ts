@@ -23,6 +23,14 @@ async function check(page: Page, where: string) {
   const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(bad.map((v) => `${where} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
 }
+// REQ-1178: Safari's engine repaints a page switched to dark or light over several frames (for a moment black words stand on the
+// dark panel), so the contrast is read once every colour of the panel has stopped changing. A colour that stays wrong still fails.
+async function setScheme(page: Page, colorScheme: 'dark' | 'light') {
+  await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+  await expect(page.locator('.cpop-card').first()).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(17, 17, 17)' : 'rgb(255, 255, 255)');
+  const colours = () => page.evaluate(() => [...document.querySelectorAll('.cpop, .cpop *')].map((e) => { const c = getComputedStyle(e); return `${c.color} ${c.backgroundColor}`; }).join());
+  await expect.poll(async () => { const before = await colours(); await page.waitForTimeout(300); return before === await colours(); }, { message: `the panel's colours settle in ${colorScheme} mode` }).toBe(true);
+}
 async function mkUser(sql: Sql, role: 'admin' | 'va', fn?: 'cs') {
   const id = randomUUID(); const email = `${role}.cp.${Date.now()}.${tag()}@example.test`;
   await sql`insert into local_auth.users (id, email, password_hash) values (${id}, ${email}, ${hash(PW)})`;
@@ -149,9 +157,9 @@ test('Customer service: a renter calls, the pop-up shows who it is, a note from 
   await expect(card.getByTestId('call-faq-none')).toBeVisible();
   await card.getByTestId('call-faq-search').fill('');
   // the device in dark mode: the panel turns dark and still passes the contrast checks
-  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await setScheme(page, 'dark');
   await check(page, 'staff caller pop-up, dark');
-  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await setScheme(page, 'light');
   // Hide puts the helper away (remembered in the browser), Show brings it back
   await card.getByTestId('call-helper-toggle').click();
   await expect(card.getByTestId('call-greeting')).toHaveCount(0);

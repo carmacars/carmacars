@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { clockProblem, elapsed, emptyDraft, firstProblem, reportPayload, sections, type Draft, type JobFacts } from './field.ts';
+import { createPhotoQueue, type QueuedPhoto, type Sent } from './photo-queue.ts';
+import { createSaved, mayKeep, type Cipher, type SavedFiles } from './saved.ts';
+import { mapsTo, parkedOf } from './trip.ts';
 import { heldMessage, holdsSales, homeTab, portalPath, tabsFor, staffTabs } from './roles.ts';
 import type { Roles } from '../shared.ts';
 
@@ -76,7 +79,7 @@ test('tabs: one app for every role, each person sees what their account holds', 
   assert.deepEqual(tabsFor(roles({ owner: true })), ['owner', 'ocars', 'inbox', 'rewards', 'profile']);
   // REQ-844: staff tabs are the website staff top bar of their function (features/top-bar/links.ts), then More
   assert.deepEqual(tabsFor(roles({ field: true, staff: true })), ['w1', 'w2', 'w3', 'w4', 'more']);
-  assert.deepEqual(staffTabs(roles({ field: true, staff: true })).map((l) => l.href), ['/staff/field', '/staff/field/camera', '/staff/field/shifts', '/staff/field/pay']);
+  assert.deepEqual(staffTabs(roles({ field: true, staff: true })).map((l) => l.href), ['/staff/field', '/staff/field/camera', '/staff/field/check-in', '/staff/field/shifts']);
   assert.deepEqual(tabsFor(roles({ va: 'sales', staff: true, va_functions: ['sales'] })), ['w1', 'w2', 'w3', 'w4', 'more']);
   assert.deepEqual(staffTabs(roles({ va: 'finance', staff: true, va_functions: ['finance'] })).map((l) => l.label), ['To do', 'Money', 'Insurance', 'Owners']);
   assert.deepEqual(tabsFor(roles({ owner: true, renter: true })), ['owner', 'ocars', 'trips', 'rewards', 'profile']);
@@ -104,4 +107,89 @@ test('the long tail opens on the site: the Admin portal for an Admin, the staff 
   assert.equal(portalPath(roles({ va: 'finance', staff: true })), '/staff');
   assert.equal(portalPath(roles({ investor: true })), null);
   assert.equal(portalPath(roles({ renter: true })), null);
+});
+
+// ---------------------------------------------------------------- no signal (REQ-1321)
+const flush = () => new Promise((r) => setTimeout(r, 0));
+const until = async (ok: () => boolean) => { for (let i = 0; i < 50 && !ok(); i++) await flush(); assert.ok(ok()); };
+
+test('REQ-1321: a photo taken with no signal waits, survives a restart and is sent once; a retake replaces it', async () => {
+  const disk: { list: QueuedPhoto[]; gone: string[] } = { list: [], gone: [] };
+  const sent: string[] = []; let online = false;
+  const make = () => createPhotoQueue({ load: async () => structuredClone(disk.list), save: (x) => { disk.list = structuredClone(x); }, drop: (f) => { disk.gone.push(f); },
+    send: async (x): Promise<Sent> => { if (!online) return { ok: false, code: 'offline', message: 'No connection.' }; sent.push(x.file); return { ok: true, key: `k/${x.file}` }; } });
+  const photo = (file: string, shot = 'front', seq = 1) => ({ job: 'j1', seq, shot, mode: 'photo' as const, file, type: 'image/jpeg', fields: {} });
+  const a = make(); a.as('u1');
+  a.add(photo('one.jpg')); await until(() => a.waiting('j1')[0]?.state === 'failed');
+  a.add(photo('two.jpg')); a.add(photo('three.jpg', 'rear', 2));
+  assert.deepEqual(disk.gone, ['one.jpg'], 'the photo that was taken again is dropped');
+  assert.equal(a.has('j1', 'front', 1), true); assert.equal(a.arrived('j1', 'front', 1), false);
+  // the app is closed and opened again, first by somebody else on the same phone
+  const b = make(); b.as('u2'); await b.load(); online = true; await b.run();
+  assert.deepEqual(sent, [], 'never sent as another person'); assert.equal(b.waiting().length, 0);
+  b.as('u1'); await until(() => sent.length === 2);
+  await until(() => disk.list.length === 0);
+  assert.deepEqual(sent, ['two.jpg', 'three.jpg']); assert.equal(b.arrived('j1', 'front', 1), true);
+});
+
+test('REQ-1321: a refused photo stops with the reason and does not hold the others; a signature answers when it arrives', async () => {
+  let online = false; let saves: QueuedPhoto[] = [];
+  const q = createPhotoQueue({ load: async () => [], save: (x) => { saves = x; }, drop: () => undefined,
+    send: async (x): Promise<Sent> => (!online ? { ok: false, code: 'offline', message: '' } : x.shot === 'front' ? { ok: false, code: 'invalid', message: 'This job is closed.' } : { ok: true, key: `k/${x.shot}` }) });
+  const p = (shot: string, seq: number) => ({ job: 'j', seq, shot, file: `${shot}.jpg`, type: 'image/jpeg', fields: {} });
+  assert.equal((await q.addAndWait(p('signature_staff', 901))).ok, false, 'nobody signed in');
+  q.as('u'); q.add({ ...p('front', 1), mode: 'photo' });
+  const sig = q.addAndWait(p('signature_staff', 901));
+  await until(() => q.waiting().some((x) => x.state === 'failed'));
+  assert.equal(saves.some((x) => x.shot === 'signature_staff'), false, 'a signature nobody waits for is not kept');
+  online = true; await q.run();
+  assert.deepEqual(await sig, { ok: true, key: 'k/signature_staff' });
+  assert.equal(q.waiting()[0]!.error, 'This job is closed.'); assert.equal(q.has('j', 'front', 1), false, 'it must be taken again');
+  const again = q.addAndWait(p('signature_staff', 901)); q.as('other'); assert.equal((await again).ok, false, 'never waits for ever after a change of person');
+  q.as('u'); q.remove(q.waiting()[0]!.id); assert.equal(q.waiting().length, 0);
+});
+
+test('REQ-1321: kept reads are sealed, one person\'s, a week old at most, and never the Admin\'s or money pages', async () => {
+  const disk = new Map<string, Uint8Array>(); let key = 1; let t = 1_000_000;
+  const files: SavedFiles = { read: async (n) => disk.get(n) ?? null, write: (n, b) => { disk.set(n, b); }, wipe: () => disk.clear() };
+  const cipher: Cipher = { seal: async (x) => new TextEncoder().encode(`${key}|${Buffer.from(x).toString('base64')}`), forget: async () => { key++; },
+    open: async (b) => { const [k, x] = new TextDecoder().decode(b).split('|'); if (Number(k) !== key) throw new Error('key'); return Buffer.from(x!, 'base64').toString(); } };
+  const s = createSaved({ files, cipher, version: '1', now: () => t });
+  s.as(null); await s.put('renter.home', { a: 1 }, s.turn()); assert.equal(disk.size, 0, 'nobody signed in, or previewing: nothing is kept');
+  s.as('u1'); await s.put('renter.booking:CC-1', { n: 1 }, s.turn()); await s.put('screen:/admin/money', { n: 2 }, s.turn()); await s.put('screen:/staff/pay', { n: 3 }, s.turn());
+  assert.equal(disk.size, 1); assert.deepEqual(await s.get('renter.booking:CC-1'), { at: 1_000_000, data: { n: 1 } });
+  const asked = s.turn(); s.as('u2'); assert.equal(await s.get('renter.booking:CC-1'), null, 'another person');
+  await s.put('renter.home', { a: 1 }, asked); assert.equal(disk.size, 1, 'an answer the last person asked for is not kept as the next one\'s');
+  s.as('u1'); const newer = createSaved({ files, cipher, version: '2', now: () => t }); newer.as('u1'); assert.equal(await newer.get('renter.booking:CC-1'), null);
+  t += 8 * 86_400_000; assert.equal(await s.get('renter.booking:CC-1'), null, 'a week old');
+  const late = s.put('renter.home', { a: 1 }, s.turn()); await s.wipe(); await late; assert.equal(disk.size, 0, 'signed out while it was being sealed');
+  for (const k of ['account:incident:', 'field.job:x', 'screen:/staff/field/jobs/a-1', 'screen:/staff/schedule?d=1']) assert.ok(mayKeep(k), k);
+  for (const k of ['screen:/staff/fieldpay', 'screen:/staff', 'owner.money', 'link:pay:t', 'renter.pay:CC-1']) assert.equal(mayKeep(k), false, k);
+});
+
+test('REQ-1322: the parked spot: walking directions, and nothing from a broken note', () => {
+  assert.equal(parkedOf(null), null); assert.equal(parkedOf('{"lat":"x"}'), null);
+  const p = parkedOf('{"lat":43.65,"lng":-79.38,"at":"2026-12-24T15:00:00Z"}')!;
+  assert.match(mapsTo(p, true), /^https:\/\/maps\.apple\.com\/\?daddr=43\.65,-79\.38/); assert.match(mapsTo(p, false), /destination=43\.65,-79\.38&travelmode=walking/);
+});
+
+test('REQ-1323: every native counterpart is kept under the name its website part has today', async () => {
+  // Dec 24: the site renamed eight parts (REQ-1234) and the app drew nothing in their place: the owner invoice form, Sign my
+  // agreement now, the countdown on Requests, Print, the recruit link
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const { join } = await import('node:path');
+  const ui = fileURLToPath(new URL('../ui', import.meta.url).href), web = fileURLToPath(new URL('../../../../web/src', import.meta.url).href);
+  const gone: string[] = [];
+  let seen = 0;
+  for (const f of readdirSync(ui, { recursive: true }).map(String).filter((x) => /\.tsx?$/.test(x))) {
+    for (const [, file, name] of readFileSync(join(ui, f), 'utf8').matchAll(/'((?:features|components|app)\/[^'#]+\.tsx?)#(\w+)'/g)) {
+      seen++;
+      let src = '';
+      try { src = readFileSync(join(web, file!), 'utf8'); } catch { /* no such file: gone */ }
+      if (!src || (name !== 'default' && !new RegExp(`export (async )?(function|const|class) ${name}\\b|export \\{[^}]*\\b${name}\\b`).test(src))) gone.push(`${file}#${name}`);
+    }
+  }
+  assert.ok(seen > 300);
+  assert.deepEqual(gone, []);
 });

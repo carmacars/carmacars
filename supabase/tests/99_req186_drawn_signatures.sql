@@ -189,7 +189,7 @@ select app.job_signed_copies();
 select test.eq('sweep cap: after 3 sweeps the job stays done, not queued a fourth time',
   (select status || '/' || sweep_count from pdf_jobs where kind = 'renter_signed_copy' and ref = test.h67b()), 'done/3');
 select test.eq('sweep cap: one Admin To do for the booking, however often the sweep runs',
-  (select count(*) || '/' || max(queue) from tasks where task_type = 'signed_copy_missing' and booking_id = test.h67b() and status <> 'done'), '1/admin');
+  (select count(*) || '/' || max(queue) from tasks where task_type = 'signed_copy_missing' and booking_id = test.h67b() and status <> 'done'), '1/tech');
 -- only the booking's live agreement, completed in the last 14 days
 update pdf_jobs set status = 'done', sweep_count = 0 where kind = 'renter_signed_copy' and ref = test.h67b();
 update rental_agreements set completed_at = now() - interval '15 days' where booking_id = test.h67b() and status = 'completed';

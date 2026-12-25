@@ -1,4 +1,9 @@
 -- 99: the fleet supplier route (migration 0710, docs/changes/2026-11-07-r33-fleet-supplier.md). Fixtures "q33".
+-- 99_r33f_signatures_terms.sql runs this file itself when it comes first (reverse order): not a second time
+select to_regprocedure('test.q33owner()') is not null as q33_there \gset
+\if :q33_there
+\quit
+\endif
 select test.suite('99 r33 fleet supplier route: signup, lease structure, tier lock, no fees, portal signing');
 -- 0720 refuses new paper signatures; this file's fixtures signed on paper before it (a superuser session only)
 select set_config('app.paper_fixture', 'on', false);

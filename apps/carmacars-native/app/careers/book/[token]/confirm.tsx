@@ -4,7 +4,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useAct } from '@/app-state';
 import { CAREER } from '@/logic/auth/shared-auth';
 import { space, type } from '@/theme';
-import { Appear, Button, H1, Notice, Screen } from '@/ui/kit';
+import { Appear, Button, Notice, Screen } from '@/ui/kit';
 import { LinkLine } from '@/ui/auth/parts';
 
 // /careers/book/[token]/confirm, as the website (REQ-844): the link of the email a remote role's candidate gets 24 hours
@@ -22,7 +22,6 @@ export default function ConfirmCall() {
     <Screen testID="careers-confirm">
       <Stack.Screen options={{ title: CAREER.confirmTitle }} />
       <Appear>
-        <H1>{CAREER.confirmTitle}</H1>
         {done ? <Appear><Notice tone="ok">{CAREER.confirmed}</Notice></Appear> : (
           <>
             <Text style={[type.body, { marginBottom: space.md }]}>{CAREER.confirmBody}</Text>

@@ -60,10 +60,11 @@ for (const { ast } of sheets) walkRules(ast, (r) => {
 // custom properties some rule sets on an element (not :root): their value depends on where the element is, so a
 // declaration that reads one is kept as written ($raw) and worked out in the app against what the ancestors set ($set)
 const scoped = new Set();
+const firstSet = {}; // a scoped property's first value: a drawing's fill or stroke is worked out here, not in the app
 for (const { ast } of sheets) walkRules(ast, (r) => {
   const sel = csstree.generate(r.prelude).trim();
   if (/^(:root|html)$/.test(sel)) return;
-  r.block.children.forEach((d) => { if (d.type === 'Declaration' && d.property.startsWith('--')) scoped.add(d.property); });
+  r.block.children.forEach((d) => { if (d.type === 'Declaration' && d.property.startsWith('--')) { scoped.add(d.property); firstSet[d.property] ??= csstree.generate(d.value).trim(); } });
 });
 /** Root tokens worked out, custom properties set in place left as they are (the app resolves them where it draws). */
 const partial = (v, depth = 0) => (depth > 12 ? v : v.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*(?:\([^()]*\))*[^()]*))?\)/g, (all, k, fb) => (scoped.has(k) ? all : partial(vars[k] ?? fb ?? '', depth + 1))));
@@ -90,8 +91,8 @@ function len(raw) {
   if (v === '0') return 0;
   if (/^-?[\d.]+%$/.test(v)) return v;
   let s = v.replace(/\bcalc\(/g, '(');
-  const unit = (t) => t.replace(/(-?[\d.]+)(px|rem|em|vw|vh|dvh|svh|ch|ex)?\b/g, (m, n, u) => String(+n * ({ px: 1, rem: REM, em: REM, vw: VW / 100, vh: VH / 100, dvh: VH / 100, svh: VH / 100, ch: 8, ex: 8 }[u] ?? 1)));
-  if (/[a-z%](?<!\d)/i.test(s.replace(/\b(clamp|min|max)\(/g, '').replace(/(-?[\d.]+)(px|rem|em|vw|vh|dvh|svh|ch|ex)\b/g, '0'))) return null;
+  const unit = (t) => t.replace(/(-?[\d.]+)(px|rem|em|vw|vh|dvh|svh|ch|ex|in|pt)?\b/g, (m, n, u) => String(+n * ({ px: 1, rem: REM, em: REM, vw: VW / 100, vh: VH / 100, dvh: VH / 100, svh: VH / 100, ch: 8, ex: 8, in: 96, pt: 4 / 3 }[u] ?? 1)));
+  if (/[a-z%](?<!\d)/i.test(s.replace(/\b(clamp|min|max)\(/g, '').replace(/(-?[\d.]+)(px|rem|em|vw|vh|dvh|svh|ch|ex|in|pt)\b/g, '0'))) return null;
   s = unit(s).replace(/\bclamp\(/g, 'Math_clamp(').replace(/\bmin\(/g, 'Math.min(').replace(/\bmax\(/g, 'Math.max(');
   if (!/^[\d\s.+\-*/(),Mathclmpinax_]+$/.test(s)) return null;
   try { const n = Function('Math_clamp', `return (${s});`)((a, b, c) => Math.min(Math.max(a, b), c)); return Number.isFinite(n) ? Math.round(n * 100) / 100 : null; } catch { return null; }
@@ -104,6 +105,13 @@ function col(raw) {
   if (/^#[0-9a-f]{3,8}$/i.test(v)) return v.toUpperCase();
   const m = v.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i);
   if (m) { const a = m[4] === undefined ? 1 : m[4].endsWith('%') ? +m[4].slice(0, -1) / 100 : +m[4]; return `rgba(${+m[1]},${+m[2]},${+m[3]},${a})`; }
+  // a grey of the design kit (oklch with no chroma: --k-border and its kin): lightness cubed, then the sRGB curve
+  const grey = v.match(/^oklch\(\s*([\d.]+)(%?)\s+0\s+[\d.]+(?:\s*\/\s*([\d.]+%?))?\s*\)$/i);
+  if (grey) {
+    const y = (+grey[1] / (grey[2] ? 100 : 1)) ** 3; const n = Math.round(255 * Math.min(1, y <= 0.0031308 ? 12.92 * y : 1.055 * y ** (1 / 2.4) - 0.055));
+    const a = grey[3] === undefined ? 1 : grey[3].endsWith('%') ? +grey[3].slice(0, -1) / 100 : +grey[3];
+    return `rgba(${n},${n},${n},${a})`;
+  }
   const mix = v.match(/^color-mix\(in \w+,\s*(#[0-9a-f]{3,8}|[a-z]+)\s+([\d.]+)%,\s*(#[0-9a-f]{3,8}|transparent|white|black)\s*\)$/i);
   if (mix) return blend(col(mix[1]), col(mix[3]), +mix[2] / 100);
   return null;
@@ -179,6 +187,14 @@ function decl(p, raw, v, t) {
       if (typeof n === 'string' || (n >= 0 && n <= 2000)) v[k] = n; break;
     }
     case 'aspect-ratio': { const m = val.match(/^([\d.]+)\s*\/\s*([\d.]+)$/); if (m) v.aspectRatio = +m[1] / +m[2]; else if (/^[\d.]+$/.test(val)) v.aspectRatio = +val; break; }
+    // REQ-1322: the site's charts are SVG shapes coloured by CSS; a gradient fill (the area under a line) is a light red
+    case 'fill': case 'stroke': {
+      const x = /^var\(/.test(raw) && !val ? subst(firstSet[raw.match(/--[\w-]+/)[0]] ?? '') : val;
+      const c = x === 'none' ? 'none' : /^currentcolor$/i.test(x) ? 'currentColor' : /^url\(/.test(x) ? 'rgba(208,17,27,0.12)' : col(x);
+      if (c) v['$' + p] = c; break;
+    }
+    case 'stroke-width': { const n = len(val); if (typeof n === 'number') v.$strokeWidth = n; break; }
+    case 'stroke-dasharray': if (/^[\d.\s,]+$/.test(val)) v.$dash = val; break;
     case 'opacity': if (/^[\d.]+$/.test(val)) v.opacity = +val; break;
     case 'overflow': if (val === 'hidden' || val === 'clip') v.overflow = 'hidden'; break;
     case 'position': if (val === 'relative') v.position = 'relative'; break;
@@ -274,7 +290,7 @@ const body = [...uniq.keys()].map(esc).join(',\n');
 const sets = runs.map((r) => JSON.stringify(r.lines.map((l) => uniq.get(l))));
 const text = `// Generated by scripts/css-native.mjs from web/src/styles/*.css at ${WIDTHS.join(', ')} px. Do not edit: change the website's CSS and run it again.
 // Each rule: [selector chain (ancestors first, last is the element), box style, text style]. Keys starting with $ are hints
-// for the renderer ($flex, $grid, $cols, $tracks, $span, $block, $nolist, $autocol, $set custom properties set here, $raw declarations that read them, $gradient, $lh line height factor, $nowrap).
+// for the renderer ($flex, $grid, $cols, $tracks, $span, $block, $nolist, $autocol, $set custom properties set here, $raw declarations that read them, $gradient, $fill $stroke $strokeWidth $dash of an SVG shape, $lh line height factor, $nowrap).
 export type CssRule = [string[], Record<string, unknown>, Record<string, unknown>];
 // :root values of the custom properties that rules also set in place (the fallback when no ancestor sets one)
 export const ROOT_VARS: Record<string, string> = ${JSON.stringify(Object.fromEntries([...scoped].filter((k) => k in vars).map((k) => [k, subst(vars[k])])))};

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { cleanBeacon, cleanBeat, isBeat, maskLinks, storedPage, storedPath, within } from './shared.ts';
 import { cleanLens, createRage, lensSkip, maskText, pinVh, sanitizeCopy, signedInCookie } from '../../features/lens/model.ts';
-import { behind, mergeNow, toView } from '../../features/live-map/model.ts';
+import { behind, mergeNow, tally, toView } from '../../features/live-map/model.ts';
 import { locationLine } from '../../features/tracking/location.ts';
 import { pollDue } from '../poll/poll.ts';
 
@@ -88,6 +88,7 @@ test('REQ-1096 Lens copy is a picture: no script, no event attributes, and a bad
   assert.equal(sanitizeCopy('<p>a</p><me<base>ta http-equiv="refresh" content="0;url=//e"><p>b</p>'), '<p>a</p><p>b</p>');
   // the numbers of an icon stay, a phone number in any other attribute does not
   assert.equal(sanitizeCopy('<svg><path d="M7 0 0 0 5 9.5C5 14.250 416 555 0199z"></path></svg><b title="416 555 0199">x</b>'), '<svg><path d="M7 0 0 0 5 9.5C5 14.250 416 555 0199z"></path></svg><b title="•••-•••-••••">x</b>');
+  assert.equal(sanitizeCopy('<rect x="12.3456789012" height="4.1234567890" data-n="4165550199"></rect>'), '<rect x="12.3456789012" height="4.1234567890" data-n="•••-•••-••••"></rect>');
   // a heat map's tall frame: screen heights become pixels of the visitor's screen, or every click is drawn beside its place
   assert.equal(pinVh('min-height: calc(100svh - 4rem); height: 62.5vh', 800), 'min-height: calc(800px - 4rem); height: 500px');
   assert.equal(cleanLens({ sid: 'nope' }), null);
@@ -166,6 +167,10 @@ test('an on-rent pin takes the tracker position of its car', () => {
   assert.equal(v.pins[0]?.lat, 43.7);
   assert.equal(v.pins[0]?.lng, -79.4);
   assert.equal(v.pins[0]?.precision, 'tracker');
+  // REQ-1086 (Dec 25): a player of the last 30 days is not on the website now, one playing at this moment is
+  const play = (id: string, online: boolean) => ({ ...raw.pins[0], id, type: 'game', types: ['game'], online, car: null });
+  const t = tally(toView({ ...raw, totals: { session: 1, game: 9 }, pins: [play('p', false), play('q', true)] } as never, false), () => true);
+  assert.deepEqual([t.byStage.site, t.byStage.played], [2, 8]);
 });
 
 // REQ-1059 (Dec 16): the staff Visitors page read the whole live map in one call next to the map's own refresh; three
