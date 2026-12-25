@@ -17,9 +17,9 @@ select test.eq('J a run that succeeded cannot be claimed again', app.job_claim('
 select app.job_claim('test-job', 'k2');
 select app.job_fail((select id from job_runs where job_name = 'test-job' and run_key = 'k2'), 'it broke');
 select app.job_fail((select id from job_runs where job_name = 'test-job' and run_key = 'k2'), 'it broke again');
-select test.eq('J a failed run records the error and raises one urgent admin task, not one per failure',
+select test.eq('J a failed run records the error and raises one urgent task on the website list, not one per failure',
   (select j.status || '/' || j.error || '/' || (select count(*) from tasks t where t.related_id = j.id and t.task_type = 'job_failed'
-                                                    and t.queue = 'admin' and t.priority = 'urgent')
+                                                    and t.queue = 'tech' and t.priority = 'urgent')
      from job_runs j where job_name = 'test-job' and run_key = 'k2'), 'failed/it broke again/1');
 select test.ok('J a failed run may be claimed again', app.job_claim('test-job', 'k2') is not null);
 select test.eq('J under the same row, running again with the error cleared',

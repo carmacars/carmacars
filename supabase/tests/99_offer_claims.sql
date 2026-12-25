@@ -361,8 +361,8 @@ select test.eq('tie_toll: the connector maps it to the Admin action', app.api_ac
 create temp table r1149 (k int, r jsonb);
 insert into r1149 select 1, app.req_live_audit_report('{"results": [], "stale": [{"id": "REQ-999911", "title": "A", "status": "not started", "age_days": 3, "idle_days": null}, {"id": "REQ-999912", "title": "B", "status": "in progress", "age_days": 9, "idle_days": 2}]}');
 insert into r1149 select 2, app.req_live_audit_report('{"results": [], "stale": [{"id": "REQ-999911", "title": "A", "status": "not started", "age_days": 4, "idle_days": null}]}');
-select test.eq('REQ-1149 one open To do in the Admin queue whatever the number of stale REQs, its list refreshed',
-  (select format('%s %s %s', count(*), min(queue), min(title)) from tasks where dedupe_key = 'req_stale' and status = 'open'), '1 admin 1 owner requests are not started or not moving');
+select test.eq('REQ-1149 one open To do on the website list (REQ-1377) whatever the number of stale REQs, its list refreshed',
+  (select format('%s %s %s', count(*), min(queue), min(title)) from tasks where dedupe_key = 'req_stale' and status = 'open'), '1 tech 1 owner requests are not started or not moving');
 select test.ok('REQ-1149 the To do lists each stale REQ with its age',
   (select detail like '%REQ-999911 4d%' and detail not like '%REQ-999912%' from tasks where dedupe_key = 'req_stale' and status = 'open'));
 select test.eq('REQ-1149 the Admins get one alert a day',

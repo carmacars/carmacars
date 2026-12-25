@@ -9296,7 +9296,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 15:15 UTC",
   "done_when": "both lists match, with Abbas approving the removal list.",
-  "reason": "Dec 24 2026: the inactive accounts of the Dec 12 list are ended; live, all 11 active staff are in the Team group with their member tag. Left: two people with ended access are still in the group; the owner removes them in WhatsApp (Group info).",
+  "reason": "Dec 25 2026: the five active staff locked for inactivity were unlocked once in Admin > Settings > Staff (page read again after: their locks are gone); the 5-day lock stays. Team group read the same day in WhatsApp: 19 members. Of the 11 active staff, 7 are in it with a member ...",
   "test": ""
  },
  {
@@ -12768,6 +12768,16 @@
   "done_when": "on the live site get_owner for an owner with a waiting application returns that application's id.",
   "reason": "",
   "test": "supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)"
+ },
+ {
+  "id": "REQ-1377",
+  "title": "Nothing the website or staff can do lands on Abbas (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 03:13 UTC and 03:23 UTC (Abbas)",
+  "done_when": "on the live site a clear Ontario licence is approved with no person, no open Admin To do is of a kind without a reason, an unpaid booking within a day of its pickup has a handover job, and the daily check of the website list has run once.",
+  "reason": "migrations/7669_req1377_site_approves_clear_licence.sql, migrations/7671_req1377_todos_reach_who_does_them.sql, migrations/7672_req1377_unpaid_close_to_pickup.sql, migrations/7674_req1377_money_closes_insurer_days.sql, migrations/76...",
+  "test": "supabase/tests/99_licence_reader.sql (REQ-1377)"
  },
  {
   "id": "REQ-1374",

@@ -45,7 +45,7 @@ export interface Todo {
   late: number;
 }
 
-export interface DocUpload { id: string; kind: string; driver_id: string | null; status: string; uploaded_at: string; reject_reason: string | null; mime_type: string | null;
+export interface DocUpload { id: string; kind: string; driver_id: string | null; status: string; /** 7669: approved by the website, a person may still reject it */ by_site?: boolean; uploaded_at: string; reject_reason: string | null; mime_type: string | null;
   bucket?: string | null; path?: string | null; url?: string | null;
   /** r48 (3071): set when the 90-day purge removed the file (listed with no file: "Removed on <date>") */
   purged_at?: string | null }
