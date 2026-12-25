@@ -20969,14 +20969,16 @@
     "id": "REQ-1387",
     "title": "The checks before a release are always clean and quick (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 25 2026 05:14 and 05:15 UTC (the owner)",
     "owner_quote": "\"Don't add new tests for flashing, jumping, and reload loops. That's not the point. The point is to make sure that it doesn't become buggy ever again, right?\" and \"The CI/DC has to always be good, has to always be clean and work quickly, right?\"",
     "rule": "one build of the website, the one that goes live, is tested and then shipped. A check that repeats another goes; a check that fails by the clock or an outside host is fixed. Every test that guards money, sign-in, private data and migrations stays.",
     "done_when": "a release takes under 20 minutes from merge to live, three releases in a row pass without a rerun, and the before and after are reported.",
-    "proof": ".github/workflows/ci.yml; scripts/test.sh; .github/actions/full-stack/action.yml; web/scripts/site-pack.sh. Run 51818213553 (Dec 25, the first): the same tests in 14 minutes instead of 27, red for faults in the checks, corrected in the next head. From start to live: 55 minutes before, 25 with fa6a6969f, 20.4 with 4eea8deea and 20.3 with c0c1dfb70 (Dec 25; one download from GitHub hung for 5 minutes in it)",
+    "proof": ".github/workflows/ci.yml; scripts/test.sh; .github/actions/full-stack/action.yml; web/scripts/site-pack.sh. Run 51818213553 (Dec 25, the first): the same tests in 14 minutes instead of 27, red for faults in the checks, corrected in the next head. From start to live: 55 minutes before, 25 with fa6a6969f, 20.4 with 4eea8deea and 20.3 with c0c1dfb70 (Dec 25; one download from GitHub hung for 5 minutes in it), 17.9 with bbc24e0f7, about 21 with 977599631 (fonts from apt, taken out next) and about 17.7 with a65dffcee (run 51859600727). The last four passed one after another without a rerun",
     "test": "web/src/lib/deploy-scripts.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "ci scripts/test.sh"
+    ]
   },
   {
     "id": "REQ-1378",

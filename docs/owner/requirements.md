@@ -15509,13 +15509,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7654')
 
 ### REQ-1387 The checks before a release are always clean and quick (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 05:14 and 05:15 UTC (the owner)
 - Owner: "Don't add new tests for flashing, jumping, and reload loops. That's not the point. The point is to make sure that it doesn't become buggy ever again, right?" and "The CI/DC has to always be good, has to always be clean and work quickly, right?"
 - Found: run 51725178577 and deploy 51719742238 (Dec 25): 36 minutes of checks, then 18 to 20 of deploy. The website is built six times for one release (four browser jobs, the Node smoke, the image), each after applying every migration; the browser jobs wait 10 minutes for the fast job; and they test the Cloudflare Worker build, which visitors no longer get.
 - Rule: one build of the website, the one that goes live, is tested and then shipped. A check that repeats another goes; a check that fails by the clock or an outside host is fixed. Every test that guards money, sign-in, private data and migrations stays.
-- Proof: .github/workflows/ci.yml; scripts/test.sh; .github/actions/full-stack/action.yml; web/scripts/site-pack.sh. Run 51818213553 (Dec 25, the first): the same tests in 14 minutes instead of 27, red for faults in the checks, corrected in the next head. From start to live: 55 minutes before, 25 with fa6a6969f, 20.4 with 4eea8deea and 20.3 with c0c1dfb70 (Dec 25; one download from GitHub hung for 5 minutes in it)
+- Proof: .github/workflows/ci.yml; scripts/test.sh; .github/actions/full-stack/action.yml; web/scripts/site-pack.sh. Run 51818213553 (Dec 25, the first): the same tests in 14 minutes instead of 27, red for faults in the checks, corrected in the next head. From start to live: 55 minutes before, 25 with fa6a6969f, 20.4 with 4eea8deea and 20.3 with c0c1dfb70 (Dec 25; one download from GitHub hung for 5 minutes in it), 17.9 with bbc24e0f7, about 21 with 977599631 (fonts from apt, taken out next) and about 17.7 with a65dffcee (run 51859600727). The last four passed one after another without a rerun
 - Test: web/src/lib/deploy-scripts.test.ts
+- Live check: ci scripts/test.sh
 - Done when: a release takes under 20 minutes from merge to live, three releases in a row pass without a rerun, and the before and after are reported.
 
 ### REQ-1378 The code base is about half its size, with nothing lost (Dec 25 2026)
