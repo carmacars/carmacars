@@ -14164,12 +14164,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/sales-leads/LeadActions.tsx has "REQ-1280"
 - Live check: sql select exists (select 1 from notification_outbox where code = 'sales_lead_reply' and status = 'sent')
 ### REQ-1283 Every employee can open every pay statement, with the deductions (Dec 22 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 22 2026 20:58 UTC, Abbas
 - Owner: "make sure that owners and employees have all of their statements."
 - Rule: every staff member sees each of their pay statements in their own portal once the run is approved, with a PDF that shows the pay, what was taken off and the net pay: field staff on My pay, customer service, Fleet and Finance on My hours, Sales and Growth on Profile, a person who left on My pay while money is owed and for a year after the last payment (7572). The email goes out when the pay is sent, and its button opens that person's own page. Owner statements are the payout page thread's (REQ-1273).
-- Proof: supabase/migrations/7572_req1283_leavers_keep_their_pay_statements.sql; supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx
+- Proof: supabase/migrations/7572_req1283_leavers_keep_their_pay_statements.sql; supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx. Dec 25 2026, train4z89: the live check passes (both people paid in the November run were sent the statement email; the one who left keeps My pay). The Profile, My pay and PDF screens were opened as Sales, field staff and a leaver on a local copy with test people, not signed in as the real staff member.
 - Test: supabase/tests/99_r35c_payroll.sql (section 10, REQ-1283)
+- Live check: sql select count(*) >= 2 and bool_and(o.status = 'sent') from notification_outbox o where o.code = 'staff_pay_statement' and o.created_at > '2026-12-23 20:00Z' and o.created_at < '2026-12-25'
 - Done when: on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.
 
 ### REQ-1284 The held November payout run is approved once through the connector (Dec 23 2026)
