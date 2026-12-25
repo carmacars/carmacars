@@ -38,18 +38,18 @@ export async function RentalHistory({ user, q }: { user: SessionUser; q: History
       </form>
       {h.rows.length ? <>
         <p className="small muted" aria-live="polite">Showing {first} to {last} of {h.count}, {q.newest ? 'newest' : 'oldest'} first.</p>
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="Rental history">
-          <table className="adm-table adm-table--dense">
-            <thead><tr><th scope="col">Booking</th><th scope="col">Car</th><th scope="col">Pickup</th><th scope="col">Return</th><th scope="col">Days</th><th scope="col">Status</th><th scope="col">Your earnings</th></tr></thead>
+        <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Rental history">
+          <table className="adm-table adm-table--dense adm-table--cards ow-rh">
+            <thead><tr><th scope="col">Booking</th><th scope="col">Car</th><th scope="col">Pickup</th><th scope="col">Return</th><th scope="col" className="num">Days</th><th scope="col">Status</th><th scope="col" className="num">Your earnings</th></tr></thead>
             <tbody>{h.rows.map((r) => (
               <tr key={`${r.booking_id}-${r.vehicle_id}`} data-testid="owner-rental-history-row" data-state={r.state}>
-                <td>{r.booking_number ?? ''}</td>
-                <td>{carText(r)}</td>
-                <td>{torontoWhen(r.pickup_at)}</td>
-                <td>{torontoWhen(r.return_at)}</td>
-                <td className="num">{r.days}</td>
-                <td>{stateLabel(r.state)}</td>
-                <td className={r.earned_cents === null ? 'muted' : 'num'}>{earnedText(r)}</td>
+                <td data-label="Booking">{r.booking_number ?? ''}</td>
+                <td data-label="Car">{carText(r)}</td>
+                <td data-label="Pickup">{torontoWhen(r.pickup_at)}</td>
+                <td data-label="Return">{torontoWhen(r.return_at)}</td>
+                <td className="num" data-label="Days">{r.days}</td>
+                <td data-label="Status">{stateLabel(r.state)}</td>
+                <td className={r.earned_cents === null ? 'muted' : 'num'} data-label="Your earnings">{earnedText(r)}</td>
               </tr>))}
             </tbody>
           </table>

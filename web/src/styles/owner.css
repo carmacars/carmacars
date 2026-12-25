@@ -10,7 +10,7 @@
 
 /* vehicle cards */
 .ow-cars { display: grid; gap: var(--s-4); list-style: none; margin: 0; padding: 0; }
-@media (min-width: 64rem) { .ow-cars { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 40rem) { .ow-cars { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ow-car { background: var(--white); border: 1px solid var(--grey-200); padding: var(--s-4); display: grid; gap: var(--s-3); align-content: start; min-width: 0; }
 .ow-car__head { display: flex; justify-content: space-between; align-items: start; gap: var(--s-3); flex-wrap: wrap; }
 .ow-car__name { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-d4); line-height: var(--lh-tight); margin: 0; overflow-wrap: break-word; }
@@ -79,6 +79,7 @@
 /* admin */
 .adm-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); background: var(--white); }
 .adm-table th, .adm-table td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--grey-200); vertical-align: top; }
+@media (max-width: 47.99rem) { .adm-table--cards :is(td, tbody th):not(:first-child) { border-bottom: 0; } } /* card rows: no line under each value */
 .adm-table th { font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-2); }
 .adm-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .adm-grid { display: grid; gap: var(--s-4); }
@@ -96,7 +97,7 @@
 .ow-cal__b { display: block; background: var(--black); color: var(--white); padding: 1px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.625rem; }
 .ow-cal__b.is-owner { background: var(--red-600); }
 /* on the owner home the vehicles share a column with money: one card per row */
-.pt-home .ow-cars { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 64rem) { .pt-home .ow-cars { grid-template-columns: minmax(0, 1fr); } }
 
 /* owner terms and invoices (migration 0067): line editor, totals, terms grids, signed text; admin, assistant and owner portals */
 .ob-terms { display: grid; gap: var(--s-2) var(--s-3); grid-template-columns: minmax(0, 1fr); }
@@ -190,6 +191,7 @@
    (docs/changes/2026-11-20-r48-ops-screens.md): a timeline of the cars, a filter by car, three lists (on a trip,
    upcoming, past), one card a booking with its money. Tokens only; borders in alpha. */
 .ob-buckets { display: grid; gap: var(--s-3); min-width: 0; }
+.ob-cars__pick { max-width: 26rem; }
 .ob-cars { display: flex; flex-wrap: wrap; gap: var(--s-2); min-width: 0; }
 .ob-chip { display: inline-flex; align-items: center; min-height: 40px; max-width: 100%; padding: 0 var(--s-3); border: 1px solid rgb(0 0 0 / 0.16); border-radius: var(--ui-r-pill); background: var(--white);
   color: var(--text); font-size: var(--fs-xs); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -250,7 +252,7 @@
   .ob-card__mnote { grid-column: 1; grid-row: 2; max-width: none; }
 }
 .ob-empty { text-align: left; }
-.ob-explain { margin: 0; max-width: 70ch; }
+.ob-explain { margin-block: var(--s-3) 0; max-width: 70ch; }
 
 /* the timeline: a row a car, a bar a booking */
 .ob-tl { display: grid; gap: var(--s-3); padding: var(--s-4); border: 1px solid rgb(0 0 0 / 0.1); border-radius: var(--ui-r-card); background: var(--white); min-width: 0; }
@@ -263,7 +265,8 @@
 .ob-tl__weeks { position: relative; height: 1.1rem; margin-left: 9.5rem; font-size: 0.6875rem; color: var(--text-2); font-variant-numeric: tabular-nums; overflow: hidden; }
 .ob-tl__weeks span { position: absolute; top: 0; white-space: nowrap; padding-left: 4px; border-left: 1px solid rgb(0 0 0 / 0.18); }
 .ob-tl__row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); align-items: center; min-width: 0; }
-.ob-tl__car { padding-right: var(--s-2); font-size: var(--fs-xs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* two lines before the dots: cars of one model differ at the end of the name (REQ-1307) */
+.ob-tl__car { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-right: var(--s-2); font-size: var(--fs-xs); line-height: 1.2; font-weight: 600; overflow: hidden; overflow-wrap: break-word; }
 .ob-tl__lane { position: relative; height: 26px; border-radius: var(--r-2); background: var(--grey-50); overflow: hidden;
   background-image: repeating-linear-gradient(90deg, transparent 0 calc(100% / 6 - 1px), rgb(0 0 0 / 0.08) calc(100% / 6 - 1px) calc(100% / 6)); }
 .ob-tl__today { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--red-600); z-index: 2; }
@@ -304,12 +307,13 @@
 .ow-fee-sum .ow-meta { grid-column: 1 / -1; font-size: var(--fs-xs); color: var(--text-2); display: flex; flex-wrap: wrap; gap: 0.2rem var(--s-3); }
 
 /* the choices of a form an owner signs (OwnerForms), as on the field pages */
-.fd-choices { border: 0; padding: 0; margin: 0; display: grid; gap: var(--s-2); }
+.fd-choices { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: var(--s-2); }
+.stack > .fd-choices { margin-top: var(--s-4); }
 
 /* REQ-1301: on a phone the home hero is the figures (the cars are listed below it), and a car card is a small picture beside
    its name, not a full-width picture */
 @media (max-width: 63.99rem) { .pu-hero__media:has(> .ow-hero-cars) { display: none; } }
-@media (max-width: 39.99rem) {
+@media (max-width: 63.99rem) {
   .pu-car.ow-car { grid-template-columns: 6.5rem minmax(0, 1fr); grid-template-rows: none; column-gap: var(--s-3); padding: var(--s-3); }
   .ow-car .pu-car__body { display: contents; }
   .ow-car .pu-car__media { aspect-ratio: 4 / 3; border-radius: var(--pu-radius-sm); align-self: start; }
@@ -320,4 +324,12 @@
   .ow-car .pu-car__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ow-car .pu-car__stats > div:nth-child(3):last-child { grid-column: auto; }
   .ow-car .pu-car__stats dd { font-size: var(--fs-body); }
+}
+
+/* REQ-1307: Rental history between a phone's cards and a wide screen (the open iPhone Duo, an iPad): the car keeps its room and
+   the short columns give theirs, so your earnings are in view and a car's name is not one word a line */
+@media (min-width: 48rem) {
+  .ow-rh :is(td, th):not(#\#) { min-width: 0; padding-inline: 0.5rem; }
+  .ow-rh :is(td, th):nth-child(2):not(#\#) { min-width: 7.5rem; }
+  .ow-rh :is(td, th):is(:nth-child(3), :nth-child(4)):not(#\#) { min-width: 5.6rem; }
 }

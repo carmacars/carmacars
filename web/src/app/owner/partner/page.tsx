@@ -69,7 +69,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
           ))}
           {d.requests.length > 0 && (
             <section className="pt-card stack-sm"><h2 className="d4">Price requests</h2>
-              <ul className="adm-list">{d.requests.map((r) => <li key={r.id}>{r.vehicle}: {money(r.base_cents)} a day, {r.status}{r.decision_note ? ` (${r.decision_note})` : ''}, {whenTo(r.created_at, false)}</li>)}</ul></section>
+              <ul className="pt-list">{d.requests.map((r) => <li key={r.id}>{r.vehicle}: {money(r.base_cents)} a day, {PARTNER_PORTAL.priceStatus[r.status] ?? r.status}{r.decision_note ? ` (${r.decision_note})` : ''}, {whenTo(r.created_at, false)}</li>)}</ul></section>
           )}
         </section>
       )}
@@ -78,7 +78,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
         <section className="stack" data-testid="partner-availability">
           {!viewing && <section className="pt-card stack"><h2 className="d4">Block days</h2><BlockForm cars={approved} /></section>}
           <section className="pt-card stack-sm"><h2 className="d4">Days not free</h2>
-            {d.blocks.length === 0 ? <p className="muted">None.</p> : <ul className="adm-list">{d.blocks.map((b) => (
+            {d.blocks.length === 0 ? <p className="muted">None.</p> : <ul className="pt-list">{d.blocks.map((b) => (
               <li key={b.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                 <span>{b.vehicle}: {whenTo(b.starts_at, false)} to {b.ends_at ? whenTo(lastBlockedDay(b.ends_at), false) : 'further notice'}{blockNoteOf(b)}{b.mine ? '' : ', set by CarmaCars'}</span>
                 {b.mine && !viewing && <UnblockButton id={b.id} />}</li>))}</ul>}
@@ -132,8 +132,10 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
             <p className="small muted">They show on the renter&apos;s page only for your cars, and only the rules that apply.</p>
           </section>
           <section className="pt-card stack-sm" data-testid="partner-policies"><h2 className="d4">Insurance</h2>
-            {d.policies.length === 0 ? <p className="muted">No policy on file.</p> : <ul className="adm-list">{d.policies.map((p) => (
-              <li key={p.id}>{p.insurer} {p.policy_number}, {p.vehicle ?? 'every car'}, held by {p.holder}, ends {whenTo(p.ends_on, false)}: {STATE[p.state] ?? p.state}{p.verified ? ', verified' : ', waiting for our check'}{p.covers_renters ? ', covers renters' : ''}</li>))}</ul>}
+            {d.policies.length === 0 ? <p className="muted">No policy on file.</p> : <ul className="pt-list">{d.policies.map((p) => (
+              <li key={p.id} style={{ overflowWrap: 'anywhere' }}><b>{p.insurer} {p.policy_number}</b>
+                <span className="small" style={{ display: 'block' }}>{p.vehicle ?? 'Every car'}, held by {p.holder}</span>
+                <span className="small muted" style={{ display: 'block' }}>{STATE[p.state] ?? p.state}{p.state === 'expired' ? '' : ', ends'} {whenTo(p.ends_on, false)}{p.verified ? ', verified' : ', waiting for our check'}{p.covers_renters ? ', covers renters' : ''}</span></li>))}</ul>}
             <p className="small muted">We warn you {d.warn_days} days before a policy ends.</p>
           </section>
           {!viewing && <section className="pt-card stack"><h2 className="d4">Send a policy</h2><PolicyForm cars={d.cars.filter((c) => c.review !== 'retired').map((c) => ({ id: c.id, name: c.name }))} /></section>}

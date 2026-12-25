@@ -64,7 +64,7 @@ export function LineChart({ labels, series, title, fmt, testId, height = 240 }: 
     vals.forEach((v, i) => { if (v === null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)} `; pen = true; });
     return d.trim();
   };
-  const every = Math.max(1, Math.ceil(labels.length / 6));
+  const every = Math.max(1, Math.ceil(labels.length / 5));
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((p) => p * nice);
   return (
     <figure className="pu-chart" data-testid={testId}>

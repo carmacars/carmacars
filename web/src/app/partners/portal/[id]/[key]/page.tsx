@@ -63,7 +63,7 @@ export default async function PartnerPortal({ params, searchParams }: { params: 
         <ul className="rp__rows">{invoices.map((v) => (
           <li key={v.invoice_number} className="rp__row"><b><a className="link" href={`/api/partner-invoice/${v.view_token}`} target="_blank" rel="noreferrer">{v.invoice_number}</a></b>
             <span className="rp__amt">{dollars(v.balance_cents)} due</span>
-            <span className="rp__meta">{invoiceMeta(v)}<span className={`rp-chip ${chip(v.state)}`}>{v.state.replace('_', ' ')}</span></span></li>))}</ul>
+            <span className="rp__meta">{invoiceMeta(v)}<span className={`rp-chip ${chip(v.state)}`}>{(v.state[0]?.toUpperCase() ?? '') + v.state.slice(1).replace('_', ' ')}</span></span></li>))}</ul>
         <p className="small muted">{W.invoicesNote}</p>
       </section>}
       <section className="stack" aria-labelledby="pp-rows">

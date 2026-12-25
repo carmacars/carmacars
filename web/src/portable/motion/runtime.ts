@@ -63,6 +63,7 @@ let later: (el: Element) => void = () => undefined;
 
 // ---------------------------------------------------------------- tabs
 const CURRENT = ':scope > :is([aria-current="page"],[aria-current="true"],[aria-selected="true"],[aria-pressed="true"],.is-on,.is-active)';
+let tabSizes: ResizeObserver | null = null;
 function placeTabs(bar: HTMLElement, target?: HTMLElement | null) {
   const cur = target ?? bar.querySelector<HTMLElement>(CURRENT);
   if (bar.dataset.moTabs === 'none') return;
@@ -84,6 +85,7 @@ function placeTabs(bar: HTMLElement, target?: HTMLElement | null) {
   bar.style.setProperty('--mo-tab-x', `${x}px`); bar.style.setProperty('--mo-tab-y', `${y}px`);
   bar.style.setProperty('--mo-tab-w', `${r.width}px`); bar.style.setProperty('--mo-tab-h', `${r.height}px`);
   bar.dataset.moTabs = 'on';
+  for (const t of bar.children) tabSizes?.observe(t); // observing one again does nothing
   if (first) { void bar.offsetWidth; delete bar.dataset.moTabsStill; }
 }
 
@@ -148,6 +150,10 @@ export function startMotion(hooks: MotionHooks = {}): () => void {
   document.addEventListener('click', onTabClick, true); off.push(() => document.removeEventListener('click', onTabClick, true));
   const onResize = () => scanTabs();
   window.addEventListener('resize', onResize, { passive: true }); off.push(() => window.removeEventListener('resize', onResize));
+  // REQ-1307: a tab that changes width by itself (the brand's font arrives after the pill was placed, a count badge comes in)
+  // moves the tabs after it: the pill stayed where the tab had been and the current tab was white words on white
+  tabSizes = 'ResizeObserver' in window ? new ResizeObserver((es) => new Set(es.map((e) => e.target.parentElement)).forEach((b) => { if (b?.dataset.moTabs === 'on') placeTabs(b); })) : null;
+  off.push(() => { tabSizes?.disconnect(); tabSizes = null; });
 
   // counters: once, when in view
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => {

@@ -41,12 +41,12 @@ export default async function OwnerEarningsPage({ searchParams }: { searchParams
             <MoneySummary label={monthName(month)} rows={[
               { label: `${monthName(month)}: bookings`, value: c.month.bookings },
               ...(x.shareholder ? [{ label: 'Charged to renters, before HST', value: $(c.month.charged_cents) }] : []),
-              { label: 'Your revenue', value: $(c.month.owner_revenue_cents) }, { label: 'Management fee', value: `−${$(c.month.management_fee_cents)}` }]}
+              { label: 'Your revenue', value: $(c.month.owner_revenue_cents) }, { label: 'Management fee', value: $(-(c.month.management_fee_cents ?? 0)) }]}
               total={{ label: 'Your share', value: $(c.month.owner_payout_cents), testId: 'oe-month-share' }} />
             <MoneySummary label={`Since ${when(`${c.added_on}T12:00:00Z`, false)}`} rows={[
               { label: `Since ${when(`${c.added_on}T12:00:00Z`, false)}: bookings`, value: c.since.bookings },
               ...(x.shareholder ? [{ label: 'Charged to renters, before HST', value: $(c.since.charged_cents) }] : []),
-              { label: 'Your revenue', value: $(c.since.owner_revenue_cents) }, { label: 'Management fees', value: `−${$(c.since.management_fee_cents)}` }]}
+              { label: 'Your revenue', value: $(c.since.owner_revenue_cents) }, { label: 'Management fees', value: $(-(c.since.management_fee_cents ?? 0)) }]}
               total={{ label: 'Your share', value: $(c.since.owner_payout_cents), testId: 'oe-since-share' }} />
           </div>
           {c.bookings.length > 0 ? (
