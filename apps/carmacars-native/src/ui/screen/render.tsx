@@ -769,7 +769,18 @@ const firstHref = (nodes: SNode[]): string | null => {
   }
   return null;
 };
-const linkWords = (ns: SNode[]): string => { for (const k of ns) { const h = asHost(k); if (h.t === 'el' && h.tag === 'a') return textOf(h.kids); if (h.t !== 'text') { const t = linkWords(h.kids ?? []); if (t) return t; } } return ''; };
+/** Words of a link: its parts apart (a car's name and its plate stood as one word). */
+const partsOf = (ns: SNode[]): string => {
+  let said = '', last: SNode[] | null = null;
+  const walk = (list: SNode[]) => list.forEach((k) => {
+    if (k.t !== 'text') { walk(k.kids ?? []); return; }
+    if (last && last !== list && said.trim() && !/\s$/.test(said) && /^[^\s,.:;·)]/.test(k.v)) said += ' · ';
+    said += k.v; if (k.v) last = list;
+  });
+  walk(ns);
+  return said.replace(/\s+/g, ' ').trim();
+};
+const linkWords = (ns: SNode[]): string => { for (const k of ns) { const h = asHost(k); if (h.t === 'el' && h.tag === 'a') return partsOf(h.kids); if (h.t !== 'text') { const t = linkWords(h.kids ?? []); if (t) return t; } } return ''; };
 /** The nodes with the first link's words left out, a space between the parts. */
 const noLink = (n: SNode): SNode => { const h = asHost(n); return h.t === 'text' ? h : h.t === 'el' && h.tag === 'a' ? { t: 'text', v: ' ' } : h.t === 'el' ? { ...h, kids: [...h.kids.map(noLink), { t: 'text', v: ' ' }] } : h; };
 /** REQ-1253 (Abbas, Dec 16: "the admin car tab and bookings tab look like shit"): a row of a table is an iOS list card: its
