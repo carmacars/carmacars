@@ -10,13 +10,13 @@ import type { IconName } from '@/ui/icons';
 export interface BarItem { label: string; icon?: IconName; /** the SF Symbol on an iPhone */ sf?: string; onPress?: () => void; items?: BarItem[]; badge?: number; on?: boolean; danger?: boolean; disabled?: boolean }
 export interface BarSearch { placeholder: string; value: string; onChange: (v: string) => void; onSubmit?: () => void }
 interface Kept { key: BarKey; id: string; item: BarItem; /** every screen's own (ui/bar-items.tsx), shown when the page has none of that name */ base: boolean }
-export interface Head { y: Animated.Value; at: number; /** the large title, or the dark top, has scrolled away */ past: boolean; bg: string; big: boolean; /** where the dark top ends, 0 when there is none */ dark: number; /** where the photo at the top of a dark top ends: the bar lies clear over it until then */ photo: number; search: (() => void) | null; /** the search field of the list */ field: BarSearch | null; /** the portal page shown, which decides its buttons */ path: string | null; acts: Map<string, Kept>; /** the page's list runs on under the bar */ under: boolean; v: number; subs: Set<() => void> }
+export interface Head { y: Animated.Value; at: number; /** the large title, or the dark top, has scrolled away */ past: boolean; bg: string; big: boolean; /** where the dark top ends, 0 when there is none */ dark: number; /** where the photo at the top of a dark top ends: the bar lies clear over it until then */ photo: number; search: (() => void) | null; /** the search field of the list */ field: BarSearch | null; /** the portal page shown, which decides its buttons */ path: string | null; acts: Map<string, Kept>; /** the page's list runs on under the bar */ under: boolean; /** how far down the system's bar reaches now (an iPhone's gets lower as its large title goes into it) */ bar: number; v: number; subs: Set<() => void> }
 const heads = new Map<string, Head>();
 /** How far the large title moves before the small one stands in the bar. */
 export const BIG_EDGE = 34;
 export function headOf(key: string): Head {
   let h = heads.get(key);
-  if (!h) { h = { y: new Animated.Value(0), at: 0, past: false, bg: '#FFFFFF', big: false, dark: 0, photo: 0, search: null, field: null, path: null, acts: new Map(), under: false, v: 0, subs: new Set() }; heads.set(key, h); }
+  if (!h) { h = { y: new Animated.Value(0), at: 0, past: false, bg: '#FFFFFF', big: false, dark: 0, photo: 0, search: null, field: null, path: null, acts: new Map(), under: false, bar: 0, v: 0, subs: new Set() }; heads.set(key, h); }
   return h;
 }
 export const forgetHead = (key: string) => { heads.delete(key); };

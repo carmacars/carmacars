@@ -8,7 +8,7 @@ import { cssWidthFor } from '@/ui/screen/css';
 import { BigTitle } from '@/ui/bar';
 import { BigTitleCtx, HeadOff, headOf, InPage, scrollHead, setHead, UnderBig, useBarSearch } from '@/ui/head';
 import { useBarTop } from '@/ui/bar-top';
-import { SYSTEM_BAR } from '@/ui/system-bar';
+import { PageScroll, SYSTEM_BAR } from '@/ui/system-bar';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
 import * as Haptics from 'expo-haptics';
@@ -89,9 +89,10 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   const rest = useRef(0); const restFor = useRef(-1);
   if (restFor.current !== turned) { restFor.current = turned; rest.current = under ? -(insets.top + 32) : 0; }
   const onY = (raw: number) => {
-    if (under && raw < rest.current) rest.current = raw;
+    // at the bar's lower edge the page is at its top, also when the bar was higher a moment ago (its title or search went away)
+    if (under && (raw < rest.current || (head.bar > 0 && raw <= 2 - head.bar))) rest.current = raw;
     const y = under ? raw - rest.current : raw;
-    top.current = y <= 0; if (!inner) scrollHead(head, y); onScrollTick?.();
+    top.current = y <= 1; if (!inner) scrollHead(head, y); onScrollTick?.();
   };
   /** to a place on the page, clear of the small bar; 0 is the very top */
   const goTo = (y: number, animated: boolean) => scroller.current?.scrollTo({ y: !under ? Math.max(0, y) : y <= 0 ? -barTop : y - insets.top - 54, animated });
@@ -241,7 +242,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
         }}>
         {/* moved as a whole, a list under the iPhone's bar would lose its place there: its content moves inside it instead */}
         {list ? <Animated.View collapsable={false} style={{ flex: 1, transform: under ? undefined : [{ translateY: shift }] }}>{list({ onScroll: (e) => { onY(e.nativeEvent.contentOffset.y); }, scrollEventThrottle: 16, bounces: false, overScrollMode: 'never',
-          ...(under ? { contentInsetAdjustmentBehavior: 'automatic' as const, renderScrollComponent: (q: ScrollViewProps) => <ScrollView {...q}><Animated.View style={{ transform: [{ translateY: shift }] }}>{q.children}</Animated.View></ScrollView> } : {}) })}</Animated.View> : <ScrollView ref={scroller} contentContainerStyle={[contentStyle ?? (padded && s.pad), { flexGrow: 1 }, runs && low > 0 && !under && { paddingBottom: low + Number(box?.paddingBottom ?? box?.padding ?? (contentStyle || !padded ? 0 : space.xxl)) }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never" contentInsetAdjustmentBehavior={under ? 'automatic' : 'never'}
+          ...(under ? { contentInsetAdjustmentBehavior: 'automatic' as const, renderScrollComponent: (q: ScrollViewProps) => <PageScroll><ScrollView {...q}><Animated.View style={{ transform: [{ translateY: shift }] }}>{q.children}</Animated.View></ScrollView></PageScroll> } : {}) })}</Animated.View> : <PageScroll on={!inner}><ScrollView ref={scroller} contentContainerStyle={[contentStyle ?? (padded && s.pad), { flexGrow: 1 }, runs && low > 0 && !under && { paddingBottom: low + Number(box?.paddingBottom ?? box?.padding ?? (contentStyle || !padded ? 0 : space.xxl)) }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never" contentInsetAdjustmentBehavior={under ? 'automatic' : 'never'}
           scrollEventThrottle={16} onScroll={(e) => { onY(e.nativeEvent.contentOffset.y); }} testID={testID ? `${testID}-list` : undefined}>
           {big ? <Animated.View style={{ transform: [{ translateY: shift }] }}><BigTitle gutter={padded || !tablet ? undefined : gutterAt(cssWidthFor(winW))} style={{ marginHorizontal: -pad, width: 'auto', alignSelf: 'stretch', marginTop: 2 - padTop, marginBottom: padTop ? 12 : 0 }} /></Animated.View> : null}
           {search && searchOpen ? (
@@ -254,7 +255,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
             </View>
           ) : null}
           <Animated.View ref={content} collapsable={false} style={{ flexGrow: 1, transform: [{ translateY: shift }] }}><AnchorCtx.Provider value={anchors}><HeadOff.Provider value={true}><UnderBig.Provider value={!!big}><BigTitleCtx.Provider value={null}>{children}</BigTitleCtx.Provider></UnderBig.Provider></HeadOff.Provider></AnchorCtx.Provider></Animated.View>
-        </ScrollView>}
+        </ScrollView></PageScroll>}
 
         {/* what the pull opens starts at the bar's lower edge, and is cut off there */}
         <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { top: under || (SYSTEM_BAR && dark > 0) ? barTop : 0, overflow: 'hidden' }]}>
