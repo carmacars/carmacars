@@ -14,6 +14,8 @@ export const NEED_STATUS: Record<NeedStatus, { word: string; tone: 'todo' | 'wai
   review: { word: 'Under review', tone: 'wait' },
   done: { word: 'Done', tone: 'ok' }
 };
+/** The line under an item: its status and reason. The deposit on a saved card is not being reviewed: it waits for its day. */
+export const needWord = (i: NeedItem) => (i.key === 'deposit' && i.status === 'review' ? 'Nothing to do' : NEED_STATUS[i.status].word);
 const ORDER: Record<NeedStatus, number> = { rejected: 0, missing: 1, review: 2, done: 3 };
 
 /** The list as the database sent it, or null when there is none (an old read, or a booking with nothing to do). */
@@ -24,10 +26,17 @@ export function stillNeededOf(b: { still_needed?: Partial<StillNeeded> | null; s
   if (!s || !Array.isArray(s.items) || s.items.length === 0) return null;
   const items = s.items.filter((i): i is NeedItem => !!i && typeof i.key === 'string' && typeof i.label === 'string' && i.status in NEED_STATUS)
     .map((i) => (payAfter && i.key === 'payment' && i.status === 'done' ? { ...i, status: 'missing' as const, action: { label: 'Pay', path: 'checkout' } } : i))
-    .map((i) => ({ ...i, reason: i.reason ?? null, action: i.action && typeof i.action.path === 'string' ? i.action : null }));
+    // "Needed: Still needed: X" under the label "X": the label says it. What is with us needs no button.
+    .map((i) => ({ ...i, reason: i.reason?.replace(/\s*Still needed: .*$/, '') || null, action: i.status !== 'review' && i.action && typeof i.action.path === 'string' ? i.action : null }));
   const done = items.filter((i) => i.status === 'done').length;
   return { items, done, total: items.length, complete: done === items.length };
 }
+
+/** The renter sent every licence photo and selfie, and our team is checking them. */
+export const licenceInReview = (s: StillNeeded | null): boolean => {
+  const l = (s?.items ?? []).filter((i) => /^(licence|selfie):/.test(i.key));
+  return l.some((i) => i.status === 'review') && l.every((i) => i.status === 'review' || i.status === 'done');
+};
 
 /** Rejected first (it needs sending again), then needed, then under review, then done; the database's order within each. */
 export function orderNeeds(items: NeedItem[]): NeedItem[] {

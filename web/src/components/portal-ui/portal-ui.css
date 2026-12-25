@@ -514,7 +514,7 @@ a.pu-trip:hover { border-color: var(--pu-hair-strong); box-shadow: var(--pu-shad
   .pu-disclosure::details-content { block-size: 0; overflow: hidden; transition: block-size 300ms var(--pu-ease), content-visibility 300ms allow-discrete; }
   .pu-disclosure[open]::details-content { block-size: auto; }
 }
-@keyframes pu-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes pu-rise { from { transform: translateY(12px); } }
 @keyframes pu-zoom { from { transform: scale(1.06); } }
 @keyframes pu-tick { from { opacity: 0; transform: translateY(6px); } }
 

@@ -279,7 +279,7 @@ select test.ok('REQ-1207: the new functions are for the server only', not has_fu
 
 -- ================================================================ REQ-1171 (7264): the renter asks for an insurance replacement
 create function test.rq6req(p_ins jsonb) returns jsonb language sql security definer as $$
-  select app.submit_booking_request(jsonb_build_object('vehicle_id', (select v.id from vehicles v where v.status = 'available' and not v.outside_fleet and not coalesce(v.is_sample, false)
+  select app.submit_booking_request(jsonb_build_object('vehicle_id', (select v.id from vehicles v join public_vehicle_listings l on l.vehicle_id = v.id where v.status = 'available' and not v.outside_fleet and not coalesce(v.is_sample, false)
       and app.vehicle_is_available(v.id, date_trunc('hour', now()) + interval '140 days', date_trunc('hour', now()) + interval '143 days', null) order by v.created_at limit 1),
     'pickup_at', date_trunc('hour', now()) + interval '140 days', 'return_at', date_trunc('hour', now()) + interval '143 days',
     'booking_type', 'standard', 'request_key', gen_random_uuid(),

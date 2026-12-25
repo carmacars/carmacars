@@ -30,7 +30,7 @@ import { depositOwnLine } from '@/features/money/deposit-own-line';
 import { PUSH_BACK } from '@/server/portal/payment';
 import { accountGate, GATE_MESSAGE } from '@/server/sign-in-settings';
 import { renterDetails, renterSignStop } from '@/server/portal/renter-details';
-import { depositChoiceText, type DepositState } from '@/features/money/deposit-state';
+import { depositPayLine, type DepositState } from '@/features/money/deposit-state';
 import { TipPicker } from '@/features/portal/TipPicker';
 import { EtransferPay } from '@/features/money/EtransferPay';
 import { PayChoice } from '@/features/money/PayChoice';
@@ -138,8 +138,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   const ownDeposit = await depositOwnLine(b.id);
   const depositLine = ownDeposit ?? (cardOff || et
     ? `The refundable deposit of ${money(et?.deposit_cents || depState?.offline_cents || b.deposit_cents)} is paid by e-Transfer (or in cash at pickup) and given back the same way after the trip.`
-    : `The refundable deposit of ${money(b.deposit_cents)} is held on your card on the day of pickup${debitDeposit ? ` (${money(debitDeposit)} on a debit or prepaid card)` : ''}.`
-    + (depositChoiceText(depState, (c) => money(c, { cents: true })) ? ` ${depositChoiceText(depState, (c) => money(c, { cents: true }))}` : ''));
+    : depositPayLine(depState, b.deposit_cents, debitDeposit, (c) => money(c, { cents: true })));
   const details = (country: string) => ({ address_line1: r?.address_line1 ?? '', address_line2: r?.address_line2 ?? '', city: r?.city ?? '', province: r?.province ?? country, postal_code: r?.postal_code ?? '', country: r?.country ?? (country ? 'Canada' : ''), licence_number: me?.licence_number ?? '', licence_class: me?.licence_class ?? 'G', licence_issuer: me?.licence_issuer ?? 'ON', licence_expiry: me?.licence_expiry ?? '' });
 
   return (

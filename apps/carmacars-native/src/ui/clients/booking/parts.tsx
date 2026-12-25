@@ -84,7 +84,7 @@ export function Toggle({ label, on, onChange, hint, disabled, testID }: { label:
     <View style={{ marginBottom: space.sm }}>
       <Pressable testID={testID} disabled={disabled} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on, disabled: !!disabled }} onPress={() => onChange(!on)} style={st.toggle}>
         <Text style={[type.body, { color: color.ink, flex: 1 }]}>{label}</Text>
-        <Switch value={on} disabled={disabled} onValueChange={onChange} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} importantForAccessibility="no" />
+        <Switch style={{ alignSelf: 'center' }} value={on} disabled={disabled} onValueChange={onChange} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} importantForAccessibility="no" />
       </Pressable>
       {hint ? <Small>{hint}</Small> : null}
     </View>

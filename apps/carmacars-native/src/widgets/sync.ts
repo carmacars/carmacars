@@ -7,7 +7,7 @@ import Glance, { newWidget } from './glance';
 import { onBackgroundAlert } from '@/push';
 import { forgetChoices, onWidgetChoice, widgetChoices } from './choice';
 import { forgetPictures, widgetPictures } from './pictures';
-import { callProps, choicesOf, glanceProps, glanceTimeline, keepWidget, type CallLive, type GlanceProps } from './props';
+import { callProps, choicesOf, glanceProps, glanceTimeline, keepWidget, sheetOf, type CallLive, type GlanceProps } from './props';
 import { subscribeVoice, voiceState } from '@/ui/clients/sphone/voice';
 import Trip, { type TripProps } from './trip';
 import Work, { type WorkProps } from './work';
@@ -123,7 +123,7 @@ async function hand(p: GlanceProps) {
 
 /** REQ-1369: the list of Edit Widget > Show: the signed-in person's own choices; none leaves only Automatic. iPhone only. */
 function offer(options?: Array<{ name: string; value: string }>) {
-  if (Platform.OS === 'ios') try { Glance.setConfigurationParameterEnum('show', options); } catch { /* only Automatic in the list */ }
+  if (Platform.OS === 'ios') try { Glance.setConfigurationParameterEnum('show', options && sheetOf(options)); } catch { /* only Automatic in the list */ }
 }
 
 export function useWidgetSync() {

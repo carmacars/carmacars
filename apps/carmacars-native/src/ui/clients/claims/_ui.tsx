@@ -21,14 +21,14 @@ export interface Pic { name: string; type: string; b64: string; uri: string }
 /** Runs a portal action with a busy flag; a thrown error becomes a failed result. */
 export function useCall() {
   const act = useAct();
-  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(0);   // calls under way: one that ends does not free the button of another
   const call = async <T = unknown>(kind: ActKind, action: string, p: Record<string, unknown> = {}, o: { key?: string; extra?: Record<string, unknown> } = {}): Promise<ActResult<T>> => {
-    setBusy(true);
+    setOpen((x) => x + 1);
     try { return await act<T>(kind, action, p, o); }
     catch { return { ok: false, code: 'network', message: 'That did not work. Check the connection and try again.' }; }
-    finally { setBusy(false); }
+    finally { setOpen((x) => x - 1); }
   };
-  return { busy, call, fn: <T = unknown>(name: string, p: Record<string, unknown> = {}) => call<T>('fn', name, p) };
+  return { busy: open > 0, call, fn: <T = unknown>(name: string, p: Record<string, unknown> = {}) => call<T>('fn', name, p) };
 }
 
 export function Status({ s }: { s: Say }) {

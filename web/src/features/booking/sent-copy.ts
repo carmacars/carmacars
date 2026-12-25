@@ -13,7 +13,7 @@ export const SENT = {
   turnOffer: 'Turn your request into an instant booking', turnOfferBody: ' Complete your profile and verify your ID. The moment it is complete, your request becomes an instant booking by itself if the car can be booked instantly, is still free and has the same price: we send you the offer to approve, sign and pay. Your profile page shows exactly what is missing.',
   turnOfferLink: 'See what is missing',
   licence: 'Optional: upload your driver’s licence now',
-  licenceBody: 'You can send the request without it. If you send it now, we check it with your request and you can accept the offer at once: the front and back of your licence and a selfie holding it. It is needed before you can accept the offer. A licence already on file from an earlier rental counts while it is valid.',
+  licenceBody: 'Your request is in without it. Send the front and back of your licence and a selfie holding it now, and you can accept the offer the moment it arrives. A licence on file from an earlier rental counts while it is valid.',
   licenceButton: 'Upload your licence', licenceNote: 'Not signed in on this device? Open the link in the email we just sent you: it signs you in and brings you here.',
   next: 'What happens next',
   replyLine: (t: SentTokens) => ` ${t.reply}, day or night.`,

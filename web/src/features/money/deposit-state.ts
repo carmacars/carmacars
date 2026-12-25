@@ -22,6 +22,13 @@ export function depositStateLine(s: DepositState | null, fmt: (c: number) => str
     + (s.debit_cents !== s.card_cents && s.debit_cents !== s.offline_cents ? `; debit or prepaid card ${fmt(s.debit_cents)}` : '');
 }
 
+/** The deposit on Sign and pay, said once: each way when they differ, else the card hold (and the debit card's amount). */
+export function depositPayLine(s: DepositState | null, deposit: number, debit: number | null, fmt: (c: number) => string): string {
+  const each = depositChoiceText(s, fmt);
+  if (each) return `${each} A card hold is placed on the day of pickup.`;
+  return `The refundable deposit of ${fmt(deposit)} is held on your card on the day of pickup${debit && debit !== deposit ? ` (${fmt(debit)} on a debit or prepaid card)` : ''}.`;
+}
+
 /** For the renter, before they pay: what each way costs, in one sentence. */
 export function depositChoiceText(s: DepositState | null, fmt: (c: number) => string): string | null {
   if (!s || s.offline_cents === s.card_cents) return null;

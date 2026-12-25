@@ -80,6 +80,10 @@ test('REQ-1302: a hydration report says where the page differs, with shapes and 
     assert.equal(diff(el('p', mark, 'x'), el('p', mark, 'xy z')), `p[${said}]: server "a", browser "a a"`);
   const lost = el('p', 'note', 'x');
   assert.equal(hydrationDiff([{ target: el('footer', 'site'), removedNodes: [lost], addedNodes: [] }]), 'footer[site]: only on the server p[note]');
+  // REQ-542: an element nobody sees, in the part that holds the page's title and description, is named; Next's own moves are not
+  const unseen = (target: DiffNode) => ({ target, removedNodes: [el('link', '')], addedNodes: [] });
+  assert.equal(hydrationDiff([unseen(el('div', '')), unseen(el('body', ''))]), 'div: only on the server link (unseen)');
+  assert.equal(hydrationDiff([unseen(el('head', '')), unseen(el('body', ''))]), null);
   // #419: without a digest the answer was cut off, with one the server failed
   assert.deepEqual([cutOff('Minified React error #419; visit', undefined), cutOff('Minified React error #419; visit', '385313'), cutOff('Minified React error #418; visit')], [true, false, false]);
 });
