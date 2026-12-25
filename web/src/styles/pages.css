@@ -352,6 +352,8 @@
 .specs-feat { margin-top: var(--s-4); }
 .bookbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--white); box-shadow: var(--shadow-bar); padding-block: var(--s-3) calc(var(--s-3) + env(safe-area-inset-bottom)); transform: translateY(110%); visibility: hidden; transition: transform var(--t-3) var(--ease), visibility 0s var(--t-3); }
 .bookbar.is-on { transform: none; visibility: visible; transition-delay: 0s; }
+/* the chat button is above the bar at once; keepClear() moved it only after a moment on "Request to book" */
+body:has(.bookbar.is-on) .ccw { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
 .bookbar__in { display: grid; grid-template-columns: 1fr auto; gap: var(--s-3); align-items: center; }
 .bookbar__car, .bookbar__dates { display: none; }
 .bookbar__price { display: grid; line-height: 1.15; min-width: 0; }

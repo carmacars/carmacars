@@ -291,6 +291,8 @@ fieldset.field-row + fieldset.field-row { margin-top: var(--s-4) !important; }
 .pt__hello { align-items: center; }
 .pt__hello > p { flex: 1 1 auto; min-width: 9rem; overflow-wrap: break-word; }
 .pt__hello .gd-frame-links { flex: none; flex-wrap: nowrap; }
+/* phones: who is signed in and the menu share one line (REQ-1318: they took two or three, half of a folded iPhone Duo with the tabs) */
+@media (max-width: 47.99rem) { .pt__hello { flex-wrap: nowrap; } .pt__hello > p { flex: 1 1 0; } .pt__hello [data-testid="account-email"] { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 .pt__nav { gap: var(--s-4); }
 /* a tab's own pages (Money: invoices, statements, payouts) as a row of chips under the tabs */
 .pt__subnav { display: flex; gap: var(--s-2); overflow-x: auto; scrollbar-width: none; padding-bottom: var(--s-1); }

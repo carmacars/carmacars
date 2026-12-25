@@ -925,9 +925,9 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 /* phones, same pages: a table fits the screen instead of scrolling sideways (a scrolled table reads as text cut off at the
    edge). Its columns share the width and wrap at spaces (a word breaks only when it cannot fit a line, never "$109.2 8"); the 8rem column floor below is for portal tables. */
 @media (max-width: 47.99rem) {
-  :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text) .table-scroll:not(#\#) :is(td, th) { min-width: 0; overflow-wrap: break-word; padding-inline: 0.4rem; }
-  :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text) .table-scroll:not(#\#) td { overflow-wrap: anywhere; } /* a value cell may hold a web address or a code (live: the photo note) */
-  :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text) .table-scroll:not(#\#) table { width: 100%; min-width: 0; font-size: var(--fs-sm); }
+  :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text, .p-legal) .table-scroll:not(#\#) :is(td, th) { min-width: 0; overflow-wrap: break-word; padding-inline: 0.4rem; }
+  :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text, .p-legal) .table-scroll:not(#\#) td { overflow-wrap: anywhere; } /* a value cell may hold a web address or a code (live: the photo note) */
+  :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text, .p-legal) .table-scroll:not(#\#) table { width: 100%; min-width: 0; font-size: var(--fs-sm); }
   /* a table of three or more columns whose cells carry their column name (data-label) stacks: one small card per row, its
      first cell the title, every other cell "Column: value" */
   .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) { overflow: visible; }
@@ -975,3 +975,6 @@ dialog.pgate--live { position: fixed; inset: auto 0 0 0; margin: 0 auto; z-index
 body:has(.menu-panel.is-open, .popover[role="dialog"]:not([hidden])) :is(.cookie-chip, .cookie) { display: none; } /* it sat on the menu and on the open calendar; the filters lie over it */
 body:has(.cookie-chip) .site-footer { padding-bottom: 4rem; } /* the last footer line stays clear of it */
 .cookie-chip { position: fixed; z-index: 60; left: var(--s-3); bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); background: var(--black); color: var(--white); border: 0; border-radius: var(--ui-r-pill); padding: 0.35rem 0.8rem; min-height: 32px; font: inherit; font-size: 0.75rem; cursor: pointer; box-shadow: var(--shadow-float); }
+/* above the page's own bottom bar, never on its price or title (REQ-1318: it covered "From $119" on car pages) */
+@media (max-width: 63.99rem) { body:has(.sk-sticky) .cookie-chip { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); } }
+body:has(.bookbar.is-on) .cookie-chip { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }

@@ -187,7 +187,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
   // points so the page moving up when the bar folds never opens it again. Only crossing a point acts, so the arrow wins
   // in between.
   useEffect(() => {
-    const phone = window.matchMedia('(max-width: 39.99rem)');
+    const phone = window.matchMedia('(max-width: 39.99rem), (max-width: 63.99rem) and (max-height: 45rem)'); // and a phone on its side or an open iPhone Duo: the bar took half the screen
     let past = false; let raf = 0;
     const check = () => {
       raf = 0;
