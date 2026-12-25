@@ -32,8 +32,8 @@ export function useCarFacts(refs: Refs): Array<CarFacts | undefined> | null {
     let on = true;
     void loadIndex(act).then(async (index) => {
       const open = [...new Set(key.split(','))].filter((r) => r && !index.has(r) && !known.has(r));
-      for (let i = 0; index.size && i < open.length; i += 1000) {
-        const part = open.slice(i, i + 1000);
+      for (let i = 0; index.size && i < open.length; i += 100) {
+        const part = open.slice(i, i + 100);
         const r = await act<{ status: number; body: { cars?: Record<string, string> } }>('fn', 'common.carRefs', { refs: part }).catch(() => null);
         if (r?.ok && r.data.body.cars) for (const x of part) known.set(x, r.data.body.cars[x] ?? null);
       }

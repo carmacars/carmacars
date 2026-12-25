@@ -1,30 +1,21 @@
 import { realUser } from '@/server/portal/data';
 import { door } from '@/server/door';
 import { rpc } from '@/lib/db/repo';
-import { foreignOrigin } from '@/lib/security/same-origin';
 
 // REQ-1078: every real car with its make, model, year, plate, car code, fleet number and who owns it, for the staff car
 // pickers (the database allows Admin, assistants and field staff only). Read only.
+// REQ-1356: with ?refs= (booking numbers or record ids, at most 100) the car of each: {ref: car id} (public.car_refs, staff
+// only). A GET, so it also works while an Admin views as a person (src/lib/security/view-as-guard.ts refuses every write).
 export const dynamic = 'force-dynamic';
-export async function GET() {
+export async function GET(req: Request) {
+  const asked = new URL(req.url).searchParams.get('refs');
+  const refs = asked?.split(',') ?? [];
+  if (refs.length > 100 || !refs.every((r) => /^[\w-]{1,40}$/.test(r))) return new Response('Bad request', { status: 400 });
   const user = await realUser();
   if (!user) return new Response('Not found', { status: 404 });
   try {
+    if (asked !== null) return Response.json({ ok: true, cars: await rpc('car_refs', { p_user: user.id, p_refs: refs }, { role: 'service_role', skipViewAs: true }) }, { headers: { 'cache-control': 'private, no-store' } });
     const cars = await door<unknown[]>(user.id, 'ops_read', 'car_index', {});
     return Response.json({ ok: true, cars }, { headers: { 'cache-control': 'private, max-age=60' } });
   } catch { return new Response('Not found', { status: 404 }); }
-}
-
-/** REQ-1356: the car of each row of a staff list: {refs: booking numbers or record ids} gives {ref: car id} (public.car_refs, staff only). */
-export async function POST(req: Request) {
-  const none = () => new Response('Not found', { status: 404 });
-  if (foreignOrigin(req.headers.get('origin'), req.headers.get('host'), req.headers.get('sec-fetch-site'))) return none();
-  const user = await realUser();
-  if (!user) return none();
-  const refs = ((await req.json().catch(() => null)) as { refs?: unknown } | null)?.refs;
-  if (!Array.isArray(refs) || refs.length > 1000 || !refs.every((r) => typeof r === 'string' && r.length <= 40)) return new Response('Bad request', { status: 400 });
-  try {
-    const cars = await rpc('car_refs', { p_user: user.id, p_refs: refs as string[] }, { role: 'service_role', skipViewAs: true });
-    return Response.json({ ok: true, cars }, { headers: { 'cache-control': 'private, no-store' } });
-  } catch { return none(); }
 }
