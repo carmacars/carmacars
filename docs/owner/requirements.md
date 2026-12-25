@@ -12573,6 +12573,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r33i_sign_pay.sql
 - Done when: 6715 is live and a renter at Sign and pay can pick credit, debit or e-Transfer; CC-10879 pays rental and the 2x deposit by e-Transfer.
 - Amended Dec 24 2026 (a thread found the guide "What you need to rent a car in Toronto" refusing debit while car pages take it): every public page and guide gives the checkout's answer, debit works with a higher deposit and a fee (7577).
+- Amended Dec 25 2026 (Program settings, saved Dec 24 about 11:55 pm Toronto): the debit deposit fee is 0%. A debit card takes the 2x deposit and no processing fee. The pages, the checkout, the chat, the guides and the lessons name no fee while the setting is 0; if an Admin sets one again, the pages, the checkout and the chat name it by themselves, and it goes on the rental, never on the deposit. This replaces the 3% in the rule above. Proof: web/src/lib/pay-words.ts (debitFeeWords); supabase/migrations/7700_req1107_debit_no_fee_guides.sql. Test: web/src/features/fleet/quiz.test.ts; web/src/features/chat/reply-path.test.ts
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'renter_pay_choice')
 - Live check: sql select exists (select 1 from pg_constraint where conrelid = 'public.bookings'::regclass and pg_get_constraintdef(oid) like '%renter_pay_choice%' and pg_get_constraintdef(oid) like '%e_transfer%')
 

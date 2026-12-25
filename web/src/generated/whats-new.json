@@ -1421,6 +1421,7 @@
     "renters": [
      "The What's new note no longer opens on top of your offer, signing or payment page. It waits for your next page.",
      "Pick a make, such as Chevrolet, and you see our cars and the lowest daily price first.",
+     "Paying with a debit card has no processing fee. The deposit is higher than on a credit card, and you get it back after the return.",
      "Coming back to the pay page after a first visit always gives a card form that opens.",
      "When a card payment is still being checked, the add-ons, gift card and pay link pages say so instead of showing a card form that does not open.",
      "A gift card you started to buy earlier can be paid for when you come back to it.",
@@ -1439,6 +1440,7 @@
     ],
     "staff": [
      "Missed call tasks stay open until you call or text back; unanswered ones of the last two days are back on your list",
+     "A debit deposit has no processing fee. The guides and the lessons say so.",
      "Changing one fee on a booking no longer changes the Protection Plan's price.",
      "Owner leads can now come from a partner site. The lead's message names the site and the car.",
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."

@@ -1,3 +1,4 @@
+import { withArticle } from '@/lib/article';
 import 'server-only';
 import { SERVICE_WORDS as SW } from './service-words';
 import Link from '@/components/Link';
@@ -210,7 +211,7 @@ export function RentFirst({ rentPath, name, title, text, request, testId, linkTe
 
 function buyFaq(name: string, x: BuyExtras, sp: Spec[]): Array<{ question: string; answer: string }> {
   const q = [{ question: `Does {{brand}} sell the ${name}?`, answer: x.for_sale.length ? `Yes: ${x.for_sale.length === 1 ? 'one is' : `${x.for_sale.length} are`} for sale by us now, listed at the top of this page with the asking price.` : `{{brand}} rents cars and sells one now and then. Tell us what you want and we look for one, or rent one for a week first.` },
-    { question: `Can I rent a ${name} before I buy one?`, answer: 'Yes. Request it for a week (or longer, up to {{maxDays}} days) and drive it as your own; nothing is charged until we confirm and you approve.' }];
+    { question: `Can I rent ${withArticle(name)} before I buy one?`, answer: 'Yes. Request it for a week (or longer, up to {{maxDays}} days) and drive it as your own; nothing is charged until we confirm and you approve.' }];
   if (x.recalls) q.push({ question: `Does the ${name} have recalls?`, answer: x.recalls.length ? `NHTSA lists ${x.recalls.length} recall campaign${x.recalls.length === 1 ? '' : 's'} for it, in the table on this page. Ask for proof each was fixed.` : 'NHTSA lists no recall campaign for this model year.' });
   const fc = sp.find((s) => s.fuel_cost_usd);
   if (fc) q.push({ question: `What does the ${name} cost in fuel a year?`, answer: `EPA puts it at US$${fc.fuel_cost_usd!.toLocaleString('en-US')} a year for 15,000 miles at its fuel prices${fc.cost100 !== null ? `; at our price setting, 20,000 km cost about ${dollars(fc.cost100 * 200)}` : ''}.` });

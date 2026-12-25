@@ -1,3 +1,4 @@
+import { withArticle } from '@/lib/article';
 import Link from '@/components/Link';
 import type { Metadata } from 'next';
 import { JsonLd } from '@/components/JsonLd';
@@ -63,7 +64,7 @@ export async function MakeView({ p }: { p: MakePage }) {
     <div className="p-vehicle" data-page="vehicle-make">
       <JsonLd graph={[breadcrumbLd(trail, p.path), faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))),
         { '@type': 'ItemList', name: `${name} models`, itemListElement: p.models.slice(0, 100).map((m, i) => ({ '@type': 'ListItem', position: i + 1, url: siteUrl() + m.path, name: `${name} ${m.name}` })) }]} />
-      <VehicleHead trail={trail} h1={`Rent a ${name} in ${t.city}`} lead={rentLead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also}
+      <VehicleHead trail={trail} h1={`Rent ${withArticle(name)} in ${t.city}`} lead={rentLead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also}
         facts={[['Our cars', ours ? String(ours) : ''], ['From', from ? `${from} a day` : ''], ['Models', p.models.length ? String(p.models.length) : '']].filter(([, v]) => v) as Array<[string, string]>} />
       <InventoryBlock inv={p.inventory} labels={labels} name={name} exactLabel={`Our ${name} cars`} sameLabel="" first={9} lead={false} />
       <div className="wrap vp-body">
@@ -80,7 +81,7 @@ export async function MakeView({ p }: { p: MakePage }) {
         <Kit p={p} sp={[]} t={t} />
       </div>
       <div className="wrap vp-body"><p className="small" data-testid="vp-buy-link"><Link prefetch={false} className="link" href={`/buy${p.path.slice(5)}`}>Buying a {name}? Specs, recalls and what to check</Link></p></div>
-      <div className="wrap vp-body"><Questions items={faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))} title={`Renting a ${name} in ${t.city}`} /></div>
+      <div className="wrap vp-body"><Questions items={faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))} title={`Renting ${withArticle(name)} in ${t.city}`} /></div>
     </div>
   );
 }
@@ -132,7 +133,7 @@ export async function ModelView({ p }: { p: ModelPage }) {
     <div className="p-vehicle" data-page="vehicle-model">
       <JsonLd graph={[breadcrumbLd(trail, p.path), productLd({ name, make: p.make.name, model: p.model.name, path: p.path, image: img, description: lead, inv: p.inventory, photo }),
         faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })))]} />
-      <VehicleHead trail={trail} h1={`Rent a ${name} in ${t.city}`} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also}
+      <VehicleHead trail={trail} h1={`Rent ${withArticle(name)} in ${t.city}`} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also}
         facts={[['Years', ys.length ? `${Math.min(...ys)} to ${Math.max(...ys)}` : ''], ['Our cars', String(p.inventory.exact.length)], ...(price ? [['From', `${price} a day`]] : [])].filter(([, v]) => v) as Array<[string, string]>} />
       <div className="wrap vp-body">
         {p.years.length > 0 && <section className="vp-sec" aria-labelledby="h-years">
@@ -147,7 +148,7 @@ export async function ModelView({ p }: { p: ModelPage }) {
       </div>
       <div className="wrap vp-body"><p className="small" data-testid="vp-buy-link"><Link prefetch={false} className="link" href={`/buy${p.path.slice(5)}`}>Buying a {name}? Specs, recalls and what to check</Link></p></div>
       <InventoryBlock inv={p.inventory} labels={labels} name={name} exactLabel={`Our ${name} cars`} sameLabel="" />
-      <div className="wrap vp-body"><Questions items={faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))} title={`Renting a ${name}`} /></div>
+      <div className="wrap vp-body"><Questions items={faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))} title={`Renting ${withArticle(name)}`} /></div>
     </div>
   );
 }
@@ -197,7 +198,7 @@ export async function YearView({ p }: { p: YearPage }) {
     <div className="p-vehicle" data-page="vehicle-year">
       <JsonLd graph={[breadcrumbLd(trail, p.path), productLd({ name, make: p.make.name, model: p.model.name, year: p.year, path: p.path, image: img, description: lead, inv: p.inventory,
         fuel: sp[0] ? fuelWord(sp[0].fuel) : undefined, body: p.vclass, photo }), faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })))]} />
-      <VehicleHead trail={trail} h1={`Rent a ${name} in ${t.city}`} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also}
+      <VehicleHead trail={trail} h1={`Rent ${withArticle(name)} in ${t.city}`} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also}
         facts={[['Powertrains', String(sp.length || '')], ['Combined', sp.length ? ratingRange(sp).split(', or')[0]! : ''], ['Trims', String(p.trims.length || '')], ['Our cars', String(p.inventory.exact.length)]].filter(([, v]) => v) as Array<[string, string]>} />
       <div className="wrap vp-body">
         {inRun && <section className="vp-sec" aria-labelledby="h-gen" data-testid="vp-generation">

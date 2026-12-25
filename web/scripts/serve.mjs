@@ -12,23 +12,16 @@ import zlib from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { StringDecoder } from 'node:string_decoder';
+import { callPage, cspHeader, embeddable, mediaOrigins, securityHeaders, voicePage } from '../src/lib/security/csp.ts';
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 3000);
 const INNER = PORT + 100;
 
-// Same policy as src/lib/security/csp.ts (kept in step by tests/e2e/security.spec.ts).
-// the partner widget (0136, csp.ts embeddable) is the one page other sites may frame
-const embeddable = (p) => /^\/partner-widget\/[0-9a-f-]{36}$/.test(p);
-const csp = (nonce, framed = false) => [
-  "default-src 'self'", `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com`, "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:", "font-src 'self'", "media-src 'self' blob: https://*.supabase.co", "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://link.com https://*.link.com https://*.r2.cloudflarestorage.com https://tiles.openfreemap.org https://challenges.cloudflare.com",
-  'frame-src blob: https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://link.com https://*.link.com', framed ? 'frame-ancestors https:' : "frame-ancestors 'none'", "worker-src 'self'", "manifest-src 'self'", "form-action 'self'", "base-uri 'none'", "object-src 'none'"
-].join('; ');
-const security = {
-  'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin',
-  'permissions-policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(self \"https://js.stripe.com\" \"https://*.js.stripe.com\"), usb=(), interest-cohort=()', 'cross-origin-opener-policy': 'same-origin'
-};
+// the policy and the headers of the live site itself (src/lib/security/csp.ts), so a page is tested under the rules it ships with
+const dbOrigin = () => { try { return [new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || '').origin]; } catch { return []; } };
+const csp = (nonce, pathname) => cspHeader(nonce, { turnstile: true, connectOrigins: dbOrigin(), frameAncestors: embeddable(pathname) ? 'https:' : undefined, upgrade: false, voice: voicePage(pathname), calls: callPage(pathname) ? mediaOrigins(process.env.LIVEKIT_URL) : undefined });
+const security = Object.fromEntries(Object.entries(securityHeaders()).filter(([k]) => k !== 'Strict-Transport-Security').map(([k, v]) => [k.toLowerCase(), v]));
 
 const next = spawn(process.execPath, [path.join(WEB, 'node_modules/next/dist/bin/next'), 'start', '-p', String(INNER), '-H', '127.0.0.1'], { cwd: WEB, stdio: 'inherit', env: process.env });
 process.on('SIGTERM', () => { next.kill('SIGTERM'); process.exit(0); });
@@ -140,7 +133,7 @@ async function sendResponse(req, res, out) {
     const nonce = randomBytes(16).toString('base64');
     const o = once();
     body = Buffer.from((o.push(body.toString('utf8')) + o.end()).replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`));
-    h['content-security-policy'] = csp(nonce);
+    h['content-security-policy'] = csp(nonce, (req.url || '/').split('?')[0]);
   }
   const accept = String(req.headers['accept-encoding'] || '');
   const enc = body.length && /\b(text|javascript|json|xml|svg|css|x-component)\b/.test(type) && !h['content-encoding'] ? (accept.includes('br') ? 'br' : accept.includes('gzip') ? 'gzip' : '') : '';
@@ -230,7 +223,7 @@ http.createServer(async (req, res) => {
       const o = once();
       const dec = new StringDecoder('utf8');
       delete h['content-length']; delete h['transfer-encoding'];
-      h['content-security-policy'] = csp(nonce, embeddable(pathname));
+      h['content-security-policy'] = csp(nonce, pathname);
       if (embeddable(pathname)) delete h['x-frame-options'];
       res.writeHead(r.statusCode, h);
       const z = enc ? squeeze() : null;
@@ -248,7 +241,7 @@ http.createServer(async (req, res) => {
       const nonce = randomBytes(16).toString('base64');
       const body = Buffer.from(Buffer.concat(chunks).toString('utf8').replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`));
       delete h['content-length']; delete h['transfer-encoding'];
-      h['content-security-policy'] = csp(nonce, embeddable(pathname));
+      h['content-security-policy'] = csp(nonce, pathname);
       if (embeddable(pathname)) delete h['x-frame-options'];
       const out = enc === 'br' ? zlib.brotliCompressSync(body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } }) : enc === 'gzip' ? zlib.gzipSync(body) : body;
       h['content-length'] = out.length;

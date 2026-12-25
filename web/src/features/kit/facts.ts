@@ -2,6 +2,7 @@
 // Every value comes from the page's own read (the hub of migration 0095, the vehicle pages of 0097) or from a fixed,
 // public fact below (road distances from Toronto, rounded and said as "about"). A value the read does not have is left
 // out, and every sentence that needs it is skipped. Relative imports only (the unit tests run it in Node).
+import { withArticle } from '../../lib/article.ts';
 import type { KitValues } from './engine.ts';
 
 export type PageKind =
@@ -15,14 +16,7 @@ const money = (cents: number | null | undefined) => (typeof cents === 'number' &
 const n1 = (x: number | null | undefined) => (typeof x === 'number' && Number.isFinite(x) ? x.toLocaleString('en-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : undefined);
 const int = (x: number | null | undefined) => (typeof x === 'number' && Number.isFinite(x) ? Math.round(x) : undefined);
 export const listOf = (xs: string[], join = 'and') => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${join} ${xs[xs.length - 1]}`);
-function an(w: string): 'a' | 'an' {
-  if (/^(8|11|18)\b|^8\d/.test(w)) return 'an';
-  if (/^[A-Z]{2,}\b/.test(w)) return /^[AEFHILMNORSX]/.test(w) ? 'an' : 'a';
-  if (/^(uni|use|usu|uber|one|euro)/i.test(w)) return 'a';
-  if (/^(hour|honest|heir)/i.test(w)) return 'an';
-  return /^[aeiou]/i.test(w) ? 'an' : 'a';
-}
-export const withArticle = (w: string) => `${an(w)} ${w}`;
+export { withArticle };
 
 // ---------------------------------------------------------------- places
 /** Day trips from Toronto with the rounded road distance (km), for the pages of places we deliver to. */

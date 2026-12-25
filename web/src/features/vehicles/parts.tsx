@@ -1,3 +1,4 @@
+import { withArticle } from '@/lib/article';
 import { carShown } from '@/features/vin/car-identity';
 import Link from '@/components/Link';
 import { ServicePromo } from '@/features/services/ServicePromo';
@@ -163,8 +164,8 @@ function Cards({ cars, labels }: { cars: CarRow[]; labels: Record<string, string
 }
 
 export const INVENTORY = {
-  none: (name: string) => `Rent a ${name} in Toronto`,
-  noneP: (name: string) => `Request a ${name} below and we look for one for your dates, or book one of the similar cars ready now.`,
+  none: (name: string) => `Rent ${withArticle(name)} in Toronto`,
+  noneP: (name: string) => `Request ${withArticle(name)} below and we look for one for your dates, or book one of the similar cars ready now.`,
   all: (n: number, name: string) => `See all ${n} ${name} cars`,
   similar: 'Similar cars available now'
 };
@@ -182,7 +183,7 @@ export function InventoryBlock({ inv, labels, name, exactLabel, sameLabel, first
         {inv.same_model.length > 0 && <><h3 className="d3 vp-inv__h">{sameLabel}</h3><Cards cars={inv.same_model} labels={labels} /></>}
         {inv.similar.length > 0 && <><h3 className="d3 vp-inv__h">{INVENTORY.similar}</h3><Cards cars={inv.similar} labels={labels} /></>}
         <div className="vp-request" data-testid="vp-request">
-          <div><h3 className="d4">{W.requestH}</h3><p className="small muted">{W.requestP(`a ${name}`)}</p></div>
+          <div><h3 className="d4">{W.requestH}</h3><p className="small muted">{W.requestP(`${withArticle(name)}`)}</p></div>
           <Link prefetch={false} className="btn btn--primary" href={requestHref(name)} rel="nofollow">{W.requestBtn}</Link>
         </div>
       </div>
