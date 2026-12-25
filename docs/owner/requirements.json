@@ -17801,7 +17801,7 @@
     "owner_quote": "Abbas",
     "rule": "Google is asked to index only the strong pages. Every page stays live, linked, open to crawlers and keeps all its data (never discarded); a page outside the strong set is noindex, names its base page as canonical and is in no sitemap. Strong set: fixed pages, the fleet's cars, landing pages, guides, the vehicle pages down to the trim, place pages of countries, provinces and the places inside the ring (REQ-1045, grows by itself once half the place family is indexed), and the vehicle year-in-a-place pages inside the ring. Out: the search term (/t/), for-sale (/buy/), detailing and body shop car trees and the colour pages (7200); an Admin switches a tier back in Settings > Vehicle pages.",
     "done_when": "live, a /t/ and a colour page answer 200 with noindex and are in no sitemap, a town outside the ring answers 200 with noindex, Search Console validation is started on \"Crawled - currently not indexed\", and the indexed share by page family (search_console_issues \"families\") rises week over week.",
-    "proof": "supabase/migrations/7200_req1153_index_strong_pages.sql; with REQ-1045 6580/6581 (branch claude/project-thread-5dacty, merged here). LIVE Dec 14 (train 4z9, web 73ff3f860): settings term, buy, detailing, body shop and colour index off; /t/limo-service/audi 200 noindex, canonical /cars/audi; /cars/audi and /cars/audi/a4 indexable; /sitemap.xml lists only model and year vehicle files; place file car-rental.1 has 510 addresses (ring 500); towns outside the ring (wawa-on, tobermory-on) 200 noindex, follow. Search Console validation of \"Crawled - currently not indexed\" started Dec 14 (3,538,940 pending); gsc workflow submit=true run 49289372978. Left: the weekly family share rise. Dec 23: a colour page now redirects to its year page (308) instead of answering noindex, and /t/limo-service/audi still answers noindex with canonical /cars/audi. Waits on Google. Dec 25: 14 of 40 pages that Google showed people said noindex because the ring counts population only; supabase/migrations/7702_req1153_earned_place_pages.sql lets a page with a click, or 5 showings at place 20 or better, into search for good (built, not live). Bing had zero showings Nov 17 to Dec 18, the same start as Google's drop; the cause is likely, not proven.",
+    "proof": "supabase/migrations/7200_req1153_index_strong_pages.sql; with REQ-1045 6580/6581 (branch claude/project-thread-5dacty, merged here). LIVE Dec 14 (train 4z9, web 73ff3f860): settings term, buy, detailing, body shop and colour index off; /t/limo-service/audi 200 noindex, canonical /cars/audi; /cars/audi and /cars/audi/a4 indexable; /sitemap.xml lists only model and year vehicle files; place file car-rental.1 has 510 addresses (ring 500); towns outside the ring (wawa-on, tobermory-on) 200 noindex, follow. Search Console validation of \"Crawled - currently not indexed\" started Dec 14 (3,538,940 pending); gsc workflow submit=true run 49289372978. Left: the weekly family share rise. Dec 23: a colour page now redirects to its year page (308) instead of answering noindex, and /t/limo-service/audi still answers noindex with canonical /cars/audi. Waits on Google. Dec 25: 14 of 40 pages that Google showed people said noindex because the ring counts population only; supabase/migrations/7702_req1153_earned_place_pages.sql lets a page with a click, or 5 showings at place 20 or better, into search for good. LIVE Dec 25 (train 4z95): all 118 earned addresses that answer directly say index, other terms of the same places still say noindex. 7713 adds the pages that earned synonym addresses forward to (built, not live). Bing had zero showings Nov 17 to Dec 18, the same start as Google's drop; the cause is likely, not proven.",
     "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-1153 section)",
     "live_checks": [
       "sql select not (s.vpage_term_index or s.vpage_colour_index) from app.settings() s"
@@ -20850,6 +20850,21 @@
     ]
   },
   {
+    "id": "REQ-1374",
+    "title": "Car owners get through onboarding without a salesperson (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 01:02 UTC and 01:24 UTC (Abbas)",
+    "owner_quote": "\"Car owners shouldn't need so much salespeople involvement. Ai agents and very clear emails and pages should help guide them through what they need to do and all of their questions\" ... on two owners waiting for approval: \"Approve them but we don’t have the trackers yet right and lower their insurance to 350\"",
+    "rule": "one list of steps feeds the owner's pages, emails, automatic answers and the agents (app.owner_stage_track, owner_next_step). One card: what to do now, why, how long, what comes after. A step that waits on the owner is reminded after 2, 5 and 10 days, never at night, one email a day; a person steps in only after that, with what is already done. A step that waits on us alerts the team once it is later than promised. Written answers first (web/src/features/owner-help/answers.json), then a person. No payout amounts, no terms outside the signed agreement, nothing asked that we already hold. An owner whose lead was closed or who stopped our emails gets nothing automatic. Someone who only lists a car gets no renter marketing. A car with no tracker fee has no tracker line in its emails.",
+    "done_when": "on the live site an owner in onboarding sees one card with their next step, a step that waits on them is reminded without a person, and \"what is next\" in Messages is answered at once.",
+    "proof": "supabase/migrations/7651_req1374_owner_steps.sql; supabase/migrations/7649_req1374_owner_emails.sql; web/src/features/owner-help/help.ts; web/src/features/owner-stages/StageTracker.tsx (built Dec 25, not live yet: it ships with the next release; the two approvals waited for the application id in the Admin connector)",
+    "test": "supabase/tests/99_r50h2_referral_credits.sql (REQ-1374 block); web/src/features/owner-stages/model.test.ts; web/src/features/auto-reply/faq.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7651')"
+    ]
+  },
+  {
     "id": "REQ-1381",
     "title": "Missing pickup and return records are chased by the system, with no step for an Admin (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -20929,10 +20944,10 @@
     "status": "in progress",
     "asked": "Dec 24 2026 21:20 UTC (Abbas; found by the live check of REQ-1330)",
     "owner_quote": "\"Make sure every single agent is live and working\"",
-    "rule": "the check reads the agents' history once. The limits of REQ-1276 stay: no To do type that agents never finish, at most 20 To dos a role a day. The field agent is switched on by the rule of 7567, now that it has passed its training.",
-    "done_when": "on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on.",
-    "proof": "supabase/migrations/7711_req1391_agent_check_todo_speed.sql (measured live, read only, with vps-ops agent-sweep-time: 40.1 s before, 0.2 s after, the same 41 To dos in the same order)",
-    "test": "supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs)",
+    "rule": "an agent looks a discount or prize code up itself (connector tool find_promo_code) and answers the lead in full, instead of a holding reply and a To do for a person.",
+    "done_when": "on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on; a lead with a prize code gets a full answer from an agent.",
+    "proof": "supabase/migrations/7712_req1391_find_promo_code.sql; supabase/migrations/7711_req1391_agent_check_todo_speed.sql (measured live, read only, with vps-ops agent-sweep-time: 40.1 s before, 0.2 s after, the same 41 To dos in the same order)",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 block); office-agent/agent.test.mjs",
     "live_checks": [
       "sql select exists (select 1 from agent_roles where role = 'field' and enabled) and exists (select 1 from agent_escalations where created_at > now() - interval '24 hours')"
     ]

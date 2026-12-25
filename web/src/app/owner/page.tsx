@@ -26,7 +26,7 @@ import { OwnerPathCard } from '@/features/owner-path/OwnerPath';
 import { ownerPath, type SignStatus } from '@/features/owner-path/path';
 import { StageTracker } from '@/features/owner-stages/StageTracker';
 import { plateMissing } from '@/features/vehicles/plate';
-import type { Stages } from '@/features/owner-stages/model';
+import { ownerNow, type Stages } from '@/features/owner-stages/model';
 import { ActionTiles, PortalHero, Sparkline, StatCard, Timeline, TimelineItem, type ActionTileItem } from '@/components/portal-ui';
 
 export const dynamic = 'force-dynamic';
@@ -62,9 +62,10 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
   const path = sign ? ownerPath(sign) : null;
   const handsOff = !!home.owner.is_shareholder; // REQ-1262: nothing to do by hand
   const guided = !!path?.current;
-  // r50: the tracker carries the sign step only when a car's current stage is Agreements; before that (3800: sign first,
-  // before approval) the owner still gets the sign-first card
-  const trackedSign = (stages?.cars ?? []).some((c) => c.stage === 'agreements');
+  // REQ-1374: with a car on its way there is one card, the tracker: it also carries the sign-first step while we set the terms
+  const untracked = (onboarding?.cars ?? []).filter((c) => !(stages?.cars ?? []).some((t) => t.vehicle_id === c.vehicle_id));
+  const offered = (stages?.cars ?? []).map((c) => ownerNow(c)?.action?.href);
+  const signOnCard = tracked ? offered.includes('/owner/sign') : guided;
   const checklist = checklistRaw as unknown as { items: Array<{ status: string; how: string; label: string; preview?: boolean }>; done: number; total: number } | null;
   const appTask = appTaskRaw as unknown as AppTask | null;
   const onScreen = (checklist?.items ?? []).filter((i) => i.status === 'open' && (i.how === 'screen' || i.how === 'registry'));
@@ -155,10 +156,9 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
       {heroFirst && hero}
       <PayoutWaiting steps={waiting} />
       {/* r50 (4511): with a car on its way, the stage tracker is the guided path (its Agreements step opens /owner/sign) */}
-      {!handsOff && tracked && guided && !trackedSign && <OwnerPathCard status={sign} />}
       {!handsOff && (tracked ? <StageTracker data={stages} base="/owner" refresh={['/owner']} title="Your next step" /> : <OwnerPathCard status={sign} />)}
       {/* the guided path's button opens /owner/sign itself; an updated Vehicle Schedule or a government form to sign is its own next step */}
-      {next && !((guided || tracked) && next.href === '/owner/sign' && (!tracked || trackedSign || guided)) && !(tracked && next.href.startsWith('/owner/sign/forms/')) && (
+      {next && !(signOnCard && next.href === '/owner/sign') && !(tracked && next.href.startsWith('/owner/sign/forms/')) && (
         <section className="pt-card pt-card--next pu-next" aria-labelledby="ow-next" data-testid="owner-next-step" data-guide="owner-next-step">
           <p className="pt-kicker">{HOME.nextKicker}</p>
           <h2 className="d3" id="ow-next">{next.title}</h2>
@@ -190,7 +190,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
       </div>
       <More summary="Earnings by month and forecast" testId="owner-months-more"><OwnerMonths months={months} />{forecast && <ForecastPanel f={forecast} />}</More>
       {pending.length > 0 && <section className="stack" aria-labelledby="ow-open"><div className="row" style={{ justifyContent: 'space-between' }}><h2 className="pt-section-title" id="ow-open">{HOME.invoicesPaid}</h2><Link prefetch={false} className="link small" href="/owner/money?tab=invoices">{HOME.allInvoices}</Link></div><InvoiceRows items={pending.slice(0, 3)} /></section>}
-      {onboarding && onboarding.cars.length > 0 && <OnboardingChecklist data={onboarding} />}
+      {onboarding && untracked.length > 0 && <OnboardingChecklist data={{ ...onboarding, cars: untracked }} />}
       <section className="stack" aria-labelledby="ow-cars">
         <div className="row" style={{ justifyContent: 'space-between' }}><h2 className="pt-section-title" id="ow-cars">{HOME.yourCars(home.vehicles.length)}</h2>{!partner && <Link prefetch={false} className="btn btn--ghost btn--sm" href="/list-your-car/apply">{HOME.addVehicle}</Link>}</div>
         <ul className="ow-cars">{home.vehicles.slice(0, 4).map((v) => <VehicleCard key={v.vehicle_id} v={v} compact trackers={home.trackers_available} photo={photo[v.vehicle_id]} live={live[v.vehicle_id]} month={carThisMonth(months, v.vehicle_id)} next={nextOf(v.vehicle_id)} service={service[v.vehicle_id] ?? null} />)}</ul>

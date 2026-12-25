@@ -106,7 +106,7 @@ export default async function OwnerVehicle({ params, searchParams }: { params: P
             </section>
           )}
           {track && <StageTracker data={stages} only={id} base="/owner" refresh={[`/owner/vehicles/${id}`]} title="Your car's steps" />}
-          {v.checklist && ob && <OnboardingChecklist data={ob.overview} only={id} title="Onboarding" />}
+          {!track && v.checklist && ob && <OnboardingChecklist data={ob.overview} only={id} title="Onboarding" />}
           {track && kinds.length > 0 && (
             <section className="pt-card stack" id="documents" aria-labelledby="ow-docs" data-testid="owner-stage-uploads" data-guide="owner-stage-uploads"><h2 className="d4" id="ow-docs">Your documents</h2>
               <p className="small muted">What your car&apos;s route asks for. Take photos with your phone or choose a PDF; we check each one.</p>
