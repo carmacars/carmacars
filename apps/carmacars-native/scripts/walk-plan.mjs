@@ -33,6 +33,8 @@ const wrong = /something went wrong|try again in a|page could not|not found|unde
 async function walk(browser, who) {
   const email = who === 'public' ? null : await account(who);
   const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', locale: 'en-CA', timezoneId: 'America/Toronto' });
+  // the chat writes to the site's own address, which a browser refuses from here: it goes by the recorder like the rest
+  const site = arg('up', 'http://localhost:3000'); await ctx.route(`${site}/**`, async (r) => { const a = await r.fetch({ url: r.request().url().replace(site, APP) }); await r.fulfill({ response: a, headers: { ...a.headers(), 'access-control-allow-origin': '*' } }); });
   const page = await ctx.newPage(); page.setDefaultTimeout(5000);
   await page.addInitScript(() => { window.__out = 0; window.open = () => { window.__out++; return null; }; navigator.share = () => { window.__out++; return Promise.resolve(); }; });
   let errors = []; let refused = []; let calls = 0;
@@ -52,7 +54,9 @@ async function walk(browser, who) {
   const queue = [...(who === 'public' ? ['/', '/more', '/cars', '/saved'] : ['/more', `/s?path=${encodeURIComponent(start)}`]), ...(await tabs()), ...(await ownScreens(who)).map((p) => p.replace(/^app:/, '')), '/chat'];
   // the same page with another id or filter is one kind of page; the portal's own pages, not the public site again
   const mine = (h) => (who === 'public' ? !/^\/(s\?path=%2F(admin|staff|owner|investor|account)|owner|investor|account|trip|field|sales|settings)/.test(h) : !/^\/(info|p|deal|car|book)\//.test(h)) && !/sign-?in|sign-?out|logout|auth\//.test(h);
-  const kind = (h) => pattern(decodeURIComponent(h)).replace(/^\/(car|info|deal|p)\/.*/, (m, k) => (k === 'info' ? m : `/${k}/:x`));
+  // a website page inside the app is its own page, and so is each tab of a page
+  const inner = (h) => { const u = new URL(h, APP); return u.pathname === '/s' && u.searchParams.get('path') ? u.searchParams.get('path') : h; };
+  const kind = (h) => (pattern(decodeURIComponent(inner(h))) + (/[?&](?:tab|view)=[^&]*/.exec(inner(h))?.[0] ?? '')).replace(/^\/(car|info|deal|p)\/.*/, (m, k) => (k === 'info' ? m : `/${k}/:x`));
   const add = (h) => { if (h && h.startsWith('/') && mine(h)) queue.push(h); };
   while (queue.length && screens.length < MAX && Date.now() < until) {
     const path = queue.shift(); if (seen.has(kind(path))) continue; seen.add(kind(path));
@@ -65,7 +69,8 @@ async function walk(browser, who) {
       const s = { path, presses: [], pages }; screens.push(s);
       if (errors.length) bad(`error: ${errors[0]}`); if (refused.length) bad(`answered ${refused[0]}`); const w = wrong.exec(was.text); if (w) bad(`says "${was.text.slice(Math.max(0, w.index - 40), w.index + 60).replace(/\s+/g, ' ')}"`);
       if (shots) await page.screenshot({ path: `${shots}/${who}-${String(screens.length).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 60 });
-      for (const h of await page.evaluate(() => [...document.querySelectorAll('a[href]')].filter((a) => a.checkVisibility()).map((a) => a.getAttribute('href')))) add(h);
+      const links = () => page.evaluate(() => [...document.querySelectorAll('a[href]')].filter((a) => a.checkVisibility()).map((a) => a.getAttribute('href')));
+      for (const h of await links()) add(h);
       const list = (await controls(page)).filter((c) => !c.on && !NEVER.test(c.label) && !CLOSE.test(c.label)); const here = new Set();
       for (const c of list) {
         if (s.presses.length >= PER || Date.now() > until) break;
@@ -77,6 +82,7 @@ async function walk(browser, who) {
         if (errors.length) { bad(`error: ${errors[0]}`, c.label); await go('/more'); await go(path); continue; }
         if (refused.length) bad(`answered ${refused[0]}`, c.label);
         const m = wrong.exec(after.text); if (m && !wrong.test(before.text)) bad(`says "${after.text.slice(Math.max(0, m.index - 40), m.index + 60).replace(/\s+/g, ' ')}"`, c.label);
+        if (after.url === before.url && after.text !== before.text) for (const h of await links()) add(h); // a section that opened
         if (after.url !== before.url) { add(after.url); s.presses.push({ label: c.label, goes: after.url }); await go(path); continue; }
         if (after.dialogs > before.dialogs || after.text.length - before.text.length > 40) {
           const shut = (await controls(page)).find((x) => CLOSE.test(x.label) && (after.dialogs > before.dialogs ? x.dialog : true));
