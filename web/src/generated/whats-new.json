@@ -1728,6 +1728,7 @@
      "Our emails and your deposit link now show the exact deposit for the card you use, credit or debit.",
      "Extending a rental and the incident card are clearer on a phone.",
      "Coming back to the pay page after a first visit always gives a card form that opens.",
+     "If the card form is slow to open, the pay page says so and tells you what to do. Nothing is charged while you wait.",
      "When a card payment is still being checked, the add-ons, gift card and pay link pages say so instead of showing a card form that does not open.",
      "A gift card you started to buy earlier can be paid for when you come back to it.",
      "A pay link that stopped working after a refused card gives a new card form.",
