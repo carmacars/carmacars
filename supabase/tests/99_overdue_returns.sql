@@ -266,3 +266,67 @@ select app.notify_reminders(timestamptz '2027-03-02 10:00 America/Toronto');
 select test.eq('a same-day return gets no "ends tomorrow"; a return the next day does',
   (select string_agg(b.booking_number, ',' order by b.booking_number) from app_events e join bookings b on e.entity_id = b.id
     where e.code = 'renter_return_reminder' and b.booking_number in ('OR-11', 'OR-12')), 'OR-12');
+-- ---------------------------------------------------------------- 10. a new version of the agreement after an edit the renter is not told of (7705)
+create function test.or_open(p_sha text) returns uuid language sql as $$
+  select app.open_rental_agreement(test.id('booking:OR-Q'), test.id('or_admin'), 'rental-v2-2026-10', repeat(p_sha, 64), 'bookings/or-q/agreement-' || p_sha || '.pdf') $$;
+create function test.or_edit(p_told boolean) returns void language sql as $$
+  insert into booking_staff_edits (booking_id, edited_by, edited_at, booking_status, told_renter, before, after)
+  values (test.id('booking:OR-Q'), test.id('or_admin'), clock_timestamp(), 'on_rent', p_told, '{}', '{}') $$;
+create function test.or_mails() returns bigint language sql stable as $$
+  select count(*) from app_events where code = 'renter_agreement_ready' and payload ->> 'booking_id' = test.id('booking:OR-Q')::text $$;
+select test.mk_vehicle('ORQ', 'or_o');
+select test.mk_booking('OR-Q', 'ORQ', 'or_r', test.or_t(- interval '5 days'), test.or_t(interval '2 days'), 'on_rent');
+update bookings set added_by_staff = true, added_mode = 'in_progress' where id = test.id('booking:OR-Q');
+select test.or_open('a');
+select test.or_edit(false);
+select test.or_open('b');
+select test.eq('quiet edit: the new version of the agreement is not emailed', test.or_mails(), 0::bigint);
+select test.eq('quiet edit: the history says it waits and was not emailed',
+  (select count(*) from booking_events where booking_id = test.id('booking:OR-Q') and details ->> 'kept_quiet' = 'true'), 1::bigint);
+select server_agreement_auto_done(test.id('booking:OR-Q'), true, null, 'job');
+select test.eq('quiet edit: the site making it by itself does not email it either, and says it once',
+  test.or_mails() || '|' || (select count(*) from booking_events where booking_id = test.id('booking:OR-Q') and details ->> 'kept_quiet' = 'true'), '0|1');
+select test.or_edit(false);
+select test.or_edit(true);
+select test.or_open('c');
+select test.eq('an edit the renter is told of: the new version is emailed', test.or_mails(), 1::bigint);
+select app.emit_event('renter_agreement_ready', 'rental_agreement', test.id('booking:OR-Q'),
+  jsonb_build_object('booking_id', test.id('booking:OR-Q'), 'signer_role', 'renter', 'offer_expires_at', 'Fri, Nov 13'), 'or-sign-by-past');
+select test.eq('sign by: the day an old offer ran out is never the day to sign by',
+  (select app.notification_payload('renter_agreement_ready', e, jsonb_build_object('offer_expires_at', 'Fri, Nov 13')) ->> 'sign_by' from app_events e where e.dedupe_key = 'or-sign-by-past'), 'today');
+-- ---------------------------------------------------------------- 11. a rental paid weekly: this week first, then the next (7705)
+create function test.or_week() returns text language sql stable as $$
+  select (select count(*) from booking_extensions where booking_id = test.id('booking:OR-W') and status = 'approved' and previous_return_at = (select return_at from bookings where id = test.id('booking:OR-W')))
+    || '|' || (select link_due from rolling_rentals where booking_id = test.id('booking:OR-W'))
+    || '|' || (select count(*) from tasks where booking_id = test.id('booking:OR-W') and task_type = 'rolling_week_due' and status = 'open' and title like 'Collect%')
+    || '|' || (select count(*) from tasks where booking_id = test.id('booking:OR-W') and task_type = 'rolling_week_due' and status = 'open' and title like 'Next week%') $$;
+select test.mk_vehicle('ORWK', 'or_o');
+select test.mk_booking('OR-W', 'ORWK', 'or_r', test.or_t(- interval '6 days'), test.or_t(interval '1 day'), 'on_rent');
+insert into rolling_rentals (booking_id) values (test.id('booking:OR-W'));
+update payments set status = 'failed' where booking_id = test.id('booking:OR-W');
+select app.rolling_sweep();
+select app.rolling_sweep();
+select test.eq('weekly: this week is unpaid, so no next week, no link, one To do to collect', test.or_week(), '0|false|1|0');
+update tasks set status = 'done', completed_at = now(), completed_by = test.id('or_admin') where booking_id = test.id('booking:OR-W') and task_type = 'rolling_week_due';
+select app.rolling_sweep();
+select test.eq('weekly: closed by a person, the To do does not come back for this week', test.or_week(), '0|false|0|0');
+update payments set status = 'succeeded' where booking_id = test.id('booking:OR-W');
+select app.rolling_sweep();
+select test.eq('weekly: paid, so the next week is offered and the first To do closes', test.or_week(), '1|true|0|1');
+insert into payment_requests (id, booking_id, extension_id, kind, covers, amount_cents, token_sha256, channel, expires_at, created_by)
+select test.id('or:q1'), e.booking_id, e.id, 'charge', 'extension', e.total_cents, 'or-q1', 'text', now() + interval '1 day', test.id('or_admin')
+  from booking_extensions e where e.booking_id = test.id('booking:OR-W') and e.status = 'approved';
+select app.rolling_sweep();
+select test.eq('weekly: the link of the week that follows the return stays open', (select status from payment_requests where id = test.id('or:q1')), 'open');
+update booking_extensions set previous_return_at = previous_return_at - interval '1 hour' where booking_id = test.id('booking:OR-W') and status = 'approved';
+select app.rolling_sweep();
+select test.eq('weekly: the return moved without it, so that link is closed', (select status from payment_requests where id = test.id('or:q1')), 'cancelled');
+select test.eq('weekly: and a page still open on that link charges nothing', server_payreq_still_owed(test.id('or:q1')) ->> 'ok', 'false');
+-- a quiet edit does not silence a version made for another reason (a paid week)
+select test.or_edit(false);
+update booking_extensions set status = 'lapsed' where booking_id = test.id('booking:OR-Q');
+delete from app_events where code = 'renter_agreement_ready' and payload ->> 'booking_id' = test.id('booking:OR-Q')::text;
+insert into booking_extensions (booking_id, seq, status, previous_return_at, new_return_at, previous_days, new_days, previous_rental_charge_cents, new_rental_charge_cents, rental_difference_cents, paid_at, confirmed_in_writing_at)
+select id, 9, 'confirmed', return_at, return_at + interval '1 day', 7, 8, 0, 0, 0, clock_timestamp(), clock_timestamp() from bookings where id = test.id('booking:OR-Q');
+select test.or_open('d');
+select test.eq('a quiet edit and a paid extension: the new version is emailed', test.or_mails(), 1::bigint);

@@ -422,8 +422,8 @@ TOOLS.push(...OWNER_CAR_TOOLS);
 // Release 48 (2923): one open pay link cancelled by its payment intent id, and that intent cancelled at the processor (never
 // captured: no money moves). An Admin only; a paid link is refused (giving money back is a refund).
 export const PAY_LINK_TOOLS: Tool[] = [
-  write('cancel_pay_link', 'Cancel a pay link', 'Cancel one open pay link (a link texted or emailed to a renter, for the rental, the fees, the balance, a later charge or a deposit hold) by its payment intent id (int_..., as airwallex_find_payments lists it), or by its booking (with amount_cents when the booking has more than one open link), and cancel its payment intent at Airwallex when it has one. No money moves: an open link was never paid. A paid link is refused (that is a refund), and so is one already cancelled or expired. An Admin only.',
-    [], { payment_intent: str('The payment intent id (int_...) of the pay link'), booking: str('The booking number, for example CC-10482 (instead of payment_intent)'), amount_cents: cents('With booking: the amount of the link, when it has more than one open link') }, true)
+  write('cancel_pay_link', 'Cancel a pay link', 'Cancel one open pay link (a link texted or emailed to a renter, for the rental, the fees, the balance, a later charge or a deposit hold) by its payment intent id (int_..., as airwallex_find_payments lists it), or by its booking (with amount_cents when the booking has more than one open link; when several are open the answer lists each with its id), and cancel its payment intent at Airwallex when it has one. No money moves: an open link was never paid. A paid link is refused (that is a refund), and so is one already cancelled or expired. An Admin only.',
+    [], { payment_intent: str('The payment intent id (int_...) of the pay link, or the link\'s own id as the "open pay links" answer lists it'), booking: str('The booking number, for example CC-10482 (instead of payment_intent)'), amount_cents: cents('With booking: the amount of the link, when it has more than one open link') }, true)
 ];
 TOOLS.push(...PAY_LINK_TOOLS);
 
