@@ -35,7 +35,7 @@ export function PullToRefresh() {
   const list = pullListFor(path);
   const inShell = useSyncExternalStore(noop, shell, () => false);
   const touch = useSyncExternalStore(noop, () => touchy(), () => false);
-  const on = pullOn({ shell: inShell, touch });
+  const on = pullOn({ shell: inShell, touch }) && !path.startsWith('/kiosk');
   const reduce = useSyncExternalStore(noop, () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true || document.documentElement.dataset.motion === 'paused', () => true);
   const [pull, setPull] = useState(0);
   const [busy, setBusy] = useState(false);

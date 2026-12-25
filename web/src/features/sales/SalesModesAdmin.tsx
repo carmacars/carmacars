@@ -26,7 +26,7 @@ export function SalesModesCard({ data }: { data: SalesModes }) {
   return (
     <Card title="Sales staff: in person or remote" testId="sales-modes">
       <p className="small muted">In person: {s.in_person.map(pctBps).join(', ')} at under {s.mid_days}, from {s.mid_days} and from {s.high_days} rental days a month; credit for walk-ins, handovers, partner visits and the rentals they source.</p>
-      <Table<Row> testId="sales-modes-table" caption="Sales staff and their work mode" rows={data.people as Row[]} rowKey={(r) => r.id} empty="No Sales staff yet." cols={[
+      <Table<Row> order="one row a person" testId="sales-modes-table" caption="Sales staff and their work mode" rows={data.people as Row[]} rowKey={(r) => r.id} empty="No Sales staff yet." cols={[
         { key: 'name', label: 'Name', render: (r) => <Link prefetch={false} className="link" href={`/admin/staff/${r.id}/sales`}>{r.name}</Link> },
         { key: 'mode', label: 'Mode', render: (r) => <span data-testid={`sales-mode-${r.email}`}>{MODE_LABEL[r.mode]}</span> },
         { key: 'rate', label: 'Rate now', num: true, render: (r) => `${pctBps(r.progress.rate_bps)} (${r.progress.days} days)` },

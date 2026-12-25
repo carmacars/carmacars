@@ -31,7 +31,8 @@ test('the entry pages and a candidate\'s links are screens; only their own token
   assert.equal(screen(`${H}/careers/book/short`), 'web');
   assert.equal(screen(`${H}/call/i/${T}`), `/careers/call/${T}`);
   assert.equal(screen(`${H}/careers/sales-yes/abcdefghij123456`), '/careers/sales-yes/abcdefghij123456');
-  assert.equal(screen(`${H}/kiosk`), '/cars');
+  // REQ-1306: the customer tablet is its own screen (it was the cars list, with every tab around it)
+  assert.equal(screen(`${H}/kiosk`), '/kiosk');
   assert.equal(screen(`${H}/oauth/authorize?client_id=x`), 'web');
 });
 

@@ -100,7 +100,7 @@ export default async function PartnerCrm({ params }: { params: Promise<{ id: str
           <div className="adm-actions">{save('Partner price', 'crm-price', [
             { name: 'price_mode', label: 'They see', type: 'select', required: true, value: l.price_mode, options: [['site', 'The site\'s rates'], ['percent', 'The site\'s rates adjusted by a percentage']] },
             { name: 'price_adjust_bps', label: 'Adjustment (negative: below the site, for example -10)', type: 'percent', value: l.price_adjust_bps, hint: 'Between -50% and 50%. Rounded to the nearest dollar.' }])}</div>
-          {d.sample.length > 0 && <Table rows={d.sample} rowKey={(x) => String(x.vehicle_id)} caption="First cars they see" testId="crm-sample" cols={[
+          {d.sample.length > 0 && <Table order="cars as the partner sees them" rows={d.sample} rowKey={(x) => String(x.vehicle_id)} caption="First cars they see" testId="crm-sample" cols={[
             { key: 'name', label: 'Car', render: (x) => <>{String(x.name)}<span className="adm-sub">{String(x.car_code ?? '')} · {x.supply_type === 'company' ? 'CarmaCars' : 'program owner'}</span></> },
             { key: 'daily_cents', label: 'A day', num: true, render: (x) => (x.daily_cents == null ? 'Not shared' : $(x.daily_cents)) },
             { key: 'availability', label: 'Next free', render: (x) => { const a = x.availability as { next_free_date?: string | null; available_today?: boolean } | null; return !a ? 'Not shared' : a.available_today ? 'Today' : a.next_free_date ?? 'None in 60 days'; } }]} />}
@@ -117,7 +117,7 @@ export default async function PartnerCrm({ params }: { params: Promise<{ id: str
             { name: 'inbound_photos', label: 'Copy their photos to a car with none of its own', type: 'bool', value: l.inbound_photos },
             { name: 'inbound_blocks', label: 'Their booked dates block our calendar', type: 'bool', value: l.inbound_blocks }])}>
           <p className="small muted">Their rates become the car&apos;s listed rates, less the partner discount, then our own pricing rules. {d.partner_cars} of their cars are here now.{l.last_inbound_at ? ` Last read ${t(l.last_inbound_at)}.` : ''}</p>
-          <Table rows={d.inbound} rowKey={(x) => String(x.id)} empty={l.inbound_enabled ? 'Nothing read yet. Name their object or feed, then Run sync now.' : 'Off.'} testId="crm-inbound-items" cols={[
+          <Table order="cars read from the partner" rows={d.inbound} rowKey={(x) => String(x.id)} empty={l.inbound_enabled ? 'Nothing read yet. Name their object or feed, then Run sync now.' : 'Off.'} testId="crm-inbound-items" cols={[
             { key: 'name', label: 'Their car', render: (x) => <>{String(x.name ?? x.remote_id)}<span className="adm-sub">{String(x.remote_kind).replace('_', ' ')}{Number(x.photos) ? `, ${String(x.photos)} photos` : ''}</span></> },
             { key: 'base_cents', label: 'A day', num: true, render: (x) => (x.base_cents ? $(Number(x.base_cents)) : '') },
             { key: 'status', label: 'Here', render: (x) => <>{x.vehicle_id ? <Link prefetch={false} className="link" href={`/admin/vehicles/${String(x.vehicle_id)}`}>{String(x.vehicle_name ?? 'Car')}</Link> : <Badge s={String(x.status)}>{String(x.status)}</Badge>}{x.message ? <span className="adm-sub">{String(x.message)}</span> : null}</> },
@@ -138,7 +138,7 @@ export default async function PartnerCrm({ params }: { params: Promise<{ id: str
             { name: 'pipeline_stage_id', label: 'Stage for the leads we send', type: stages.length ? 'select' : 'text', value: l.pipeline_stage_id, options: stages },
             { name: 'inbound_stage_id', label: 'Stage that sends leads to us (empty: none)', type: stages.length ? 'select' : 'text', value: l.inbound_stage_id, options: stages, hint: 'An opportunity they move to this stage becomes a lead in Admin > Leads.' }])}>
           <p className="small muted">{l.leads_enabled ? 'On.' : 'Off. Turn it on once they agree to receive renters\' contact details (they are the renter\'s rental company for their own cars).'} {pipelines.length ? '' : 'Press Test connection to list their pipelines.'}</p>
-          <Table rows={d.leads} rowKey={(x) => `${String(x.created_at)}-${String(x.booking_number ?? x.lead_id)}`} empty="No leads yet." cols={[
+          <Table list="partner-crm-leads" rows={d.leads} rowKey={(x) => `${String(x.created_at)}-${String(x.booking_number ?? x.lead_id)}`} empty="No leads yet." cols={[
             { key: 'direction', label: 'Way', render: (x) => (x.direction === 'to_partner' ? `To ${name}` : `From ${name}`) },
             { key: 'booking_number', label: 'Booking or lead', render: (x) => (x.booking_number ? <Link prefetch={false} className="link" href={`/admin/bookings/${encodeURIComponent(String(x.booking_number))}`}>{String(x.booking_number)}</Link> : x.lead_id ? <Link prefetch={false} className="link" href="/admin/renters?tab=leads">Lead</Link> : '') },
             { key: 'status', label: 'Status', render: (x) => <>{String(x.status)}{x.error ? <span className="adm-sub">{String(x.error)}</span> : null}</> },
@@ -158,7 +158,7 @@ export default async function PartnerCrm({ params }: { params: Promise<{ id: str
         </Card>
 
         <Card title="Recent runs" testId="crm-runs">
-          <Table rows={d.runs} rowKey={(x) => String(x.started_at)} empty="No runs yet." cols={[
+          <Table list="partner-crm-runs" rows={d.runs} rowKey={(x) => String(x.started_at)} empty="No runs yet." cols={[
             { key: 'kind', label: 'Run', render: (x) => <>{x.kind === 'test' ? 'Test' : 'Sync'}{x.by ? <span className="adm-sub">by {String(x.by)}</span> : null}</> },
             { key: 'started_at', label: 'When', render: (x) => t(x.started_at) },
             { key: 'ok', label: 'Result', render: (x) => (x.ok == null ? 'Running' : x.ok ? 'Done' : <span className="adm-err">{String(x.error ?? 'Failed')}</span>) },

@@ -4,6 +4,8 @@ export const INVOICE_STATUS: Record<string, string> = {
   draft: 'Draft', issued: 'Issued', processing: 'Processing', paid: 'Paid', failed: 'Failed', retry_processing: 'Retrying',
   in_arrears: 'In arrears', partially_deducted: 'Partly deducted', deducted: 'Deducted from payout', void: 'Void'
 };
+/** The statuses of an owner invoice still owed (the Admin list's Open filter, app.owner_invoices_admin, reads the same). */
+export const OPEN_INVOICE = ['issued', 'processing', 'retry_processing', 'failed', 'in_arrears', 'partially_deducted'];
 export const INVOICE_BADGE: Record<string, string> = { draft: 'draft', issued: 'sent', processing: 'sent', paid: 'paid', failed: 'failed', in_arrears: 'failed', void: 'cancelled' };
 /** 0204: an invoice taken from the owner's revenue statement. */
 const FROM_STATEMENT: Record<string, string> = { issued: 'From next statement', partially_deducted: 'Part paid from statement', deducted: 'Paid from statement' };

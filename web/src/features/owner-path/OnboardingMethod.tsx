@@ -13,7 +13,7 @@ export function OnboardingMethod({ cars, refresh }: { cars: SignCar[]; refresh: 
     <section className="pt-card stack" aria-labelledby="om-h" data-testid="onboarding-method">
       <h2 className="d4" id="om-h">Onboarding Method</h2>
       <p className="small muted">Wrong method on a Vehicle Schedule not signed yet? Change it here: the schedule, the plan and the government forms follow, and the owner signs the corrected documents.</p>
-      <ul className="adm-list small">{open.map((c) => (
+      <ul className="adm-list small">{/* cars: one owner's cars */ open.map((c) => (
         <li key={c.vehicle_id}><span><b>{c.name}</b>{c.schedule_number ? ` · ${c.schedule_number}` : ''}</span>
           <Act action="set_onboarding_method" payload={{ vehicle_id: c.vehicle_id }} label="Change the method" title={`Onboarding Method: ${c.name}`} submitLabel="Change it" refresh={refresh}
             done="Changed. The owner signs the corrected documents." testId={`onboarding-method-${c.vehicle_id}`}

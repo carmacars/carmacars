@@ -37,7 +37,7 @@ export function ledgerFilters(sp: Record<string, string | string[] | undefined>,
 
 /** Today in Toronto as YYYY-MM-DD. */
 export function torontoToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
 const cell = (v: unknown) => {

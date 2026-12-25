@@ -31,14 +31,14 @@ They are not copied here, so this page cannot go stale. Read the living lists:
 - `CLAUDE.md`: how work is run, tested and released. `docs/owner/services.md`: what may and may not be used.
 - `docs/style-guide.md`: design. `docs/runbooks/release.md`: releases, and the urgent hotfix rule for a live fault.
 
-Three never change: money is never moved by a session (money out is prepared as an Admin To do), a secret is never pasted
+Three never change: money is never moved by a session (money out is prepared as an Admin To do; the one exception is `issue_payout` with a key an Admin allowed to send payouts, REQ-1363), a secret is never pasted
 into a chat, an email or a document, and nothing private goes into the repository.
 
 ## 3. Tools your session can use
 
 - The repository and its tests (`web/` is the app, `supabase/` the database).
 - The CarmaCars Admin connector: bookings, offers, cars, owners, statements, claims, tolls, staff, and the rest. Writes are
-  previewed first. Money out is a To do.
+  previewed first. Money out is a To do, except `issue_payout` with a key an Admin allowed to send payouts.
 - The site's Admin portal at carmacars.ca/admin for what the connector does not cover.
 
 ## 4. Work in hand

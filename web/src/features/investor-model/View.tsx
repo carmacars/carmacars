@@ -65,7 +65,7 @@ export function InvestorModelView({ m, tab, reinvest }: { m: InvestorModel; tab:
             <div className="im-scroll" tabIndex={0} role="region" aria-label="Your schedule">
               <table className="im-table im-table--mine" data-testid="mine-schedule">
                 <thead><tr><th scope="col">{MODEL.colMonth}</th><th scope="col">{MODEL.colPaidOn(mine.reinvest)}</th><th scope="col" className="num">{MODEL.colOpening}</th><th scope="col" className="num">{MODEL.colReturn}</th><th scope="col">{MODEL.colStatus}</th></tr></thead>
-                <tbody>{mine.rows.map((x) => {
+                <tbody>{/* order: a projection month by month */ mine.rows.map((x) => {
                   const lbl = MINE_STATE[x.state] ?? x.state; const cls = STATE_CLASS[x.state] ?? '';
                   return <tr key={x.month} className={x.recorded ? 'is-rec' : undefined}><td>{monthLabel(x.month)}</td><td>{longDate(x.date)}</td><td className="num">{c(x.openingCents)}</td><td className="num">{c(x.returnCents)}</td>
                     <td><span className={`im-pill ${cls}`}>{x.mode === 'reinvest' && x.state === 'projected' ? MODEL.projectedReinvested : lbl}</span></td></tr>;

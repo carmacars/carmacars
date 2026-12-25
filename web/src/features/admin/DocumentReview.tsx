@@ -119,7 +119,7 @@ export function DocumentReview({ booking, label = 'Review documents', variant = 
             {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'} data-testid="doc-review-msg"><span>{msg.text}</span></p>}
             {d.primary_swap && <PrimarySwapPanel booking={d.booking_id} swap={d.primary_swap} onDone={async (m) => { await reload(); setMsg(m); changed.current = true; }} />}
             {d.licence_auto_approve && <p className="small muted" data-testid="licence-auto-on">Licences are approved automatically when every check passes (Admin setting). Anything flagged waits here.</p>}
-            {d.drivers.map((dr) => {
+            {/* order: the renter first, then the other drivers */ d.drivers.map((dr) => {
               const ups = d.uploads.filter((u) => u.driver_id === dr.driver_id);
               return (
                 <section key={dr.driver_id} className="gd-driver" aria-label={dr.full_name}>

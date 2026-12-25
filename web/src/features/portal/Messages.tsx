@@ -18,7 +18,7 @@ export function Messages({ number, thread, prefill }: { number: string; thread: 
   return (
     <section className="pt-card pu-panel" id="messages" aria-labelledby="pt-msgs" data-testid="booking-messages">
       <h2 className="pu-title" id="pt-msgs">Messages</h2>
-      {thread.length ? <ol className="pt-thread">{thread.map((m) => (
+      {thread.length ? <ol className="pt-thread">{/* order: a chat reads oldest first */ thread.map((m) => (
         <li key={m.id} className={`pt-msg${m.direction === 'inbound' ? ' pt-msg--me' : ''}`}>
           <p className="xs muted">{m.direction === 'inbound' ? 'You' : m.from === 'CarmaCars' ? 'CarmaCars' : `${m.from}, CarmaCars`} · {when(m.at)}</p>
           <p className="pt-msg__body">{m.body}</p>

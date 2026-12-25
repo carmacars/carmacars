@@ -16,7 +16,7 @@ export default async function ContactBlocks() {
   return (<>
     <PageHead title="Blocked contacts" purpose="Phone numbers and emails refused or removed. Values are masked." />
     <Card title={`${v.blocked_30d} refused and ${v.removed_30d} removed in the last 30 days`} testId="contact-blocks">
-      <Table<Row> rows={v.rows} rowKey={(r) => `${r.at}${r.masked}${r.channel}${r.who}`} empty="Nothing blocked yet." cols={[
+      <Table<Row> list="contact-blocks" rows={v.rows} rowKey={(r) => `${r.at}${r.masked}${r.channel}${r.who}`} empty="Nothing blocked yet." cols={[
         { key: 'at', label: 'When', render: (r) => t(r.at) },
         { key: 'action', label: 'What', render: (r) => (r.action === 'blocked' ? 'Refused (staff)' : 'Removed (AI)') },
         { key: 'kind', label: 'Kind', render: (r) => (r.kind === 'email' ? 'Email address' : r.kind === 'phone' ? 'Phone number' : 'Contact') },

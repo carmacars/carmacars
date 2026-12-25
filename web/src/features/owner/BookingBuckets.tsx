@@ -1,5 +1,6 @@
 'use client';
 import { useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { BUCKETS, bookingsHref, type Bucket } from './bookings';
 
@@ -9,6 +10,7 @@ import { BUCKETS, bookingsHref, type Bucket } from './bookings';
 // which keeps the list you are on.
 export function BookingBuckets({ initial, counts, panels, cars, car }: { initial: Bucket; counts: Record<Bucket, number>; panels: Record<Bucket, ReactNode>;
   cars: Array<{ vehicle_id: string; name: string }>; car: string | null }) {
+  const router = useRouter();
   const [at, setAt] = useState<Bucket>(initial);
   const pick = (b: Bucket) => {
     setAt(b);
@@ -23,7 +25,14 @@ export function BookingBuckets({ initial, counts, panels, cars, car }: { initial
   };
   return (
     <div className="ob-buckets" data-testid="owner-bookings">
-      {cars.length > 1 && (
+      {/* REQ-1307: many cars are a list to pick from (25 chips were a wall of them above the bookings) */}
+      {cars.length > 6 && (
+        <div className="field ob-cars__pick"><label className="label" htmlFor="ob-car">Filter by car</label>
+          <select className="select" id="ob-car" value={car ?? ''} onChange={(e) => router.push(bookingsHref({ when: at, car: e.target.value || null }), { scroll: false })} data-testid="owner-bookings-cars">
+            <option value="">All cars</option>
+            {cars.map((c) => <option key={c.vehicle_id} value={c.vehicle_id}>{c.name}</option>)}
+          </select></div>)}
+      {cars.length > 1 && cars.length <= 6 && (
         <nav className="ob-cars" aria-label="Filter by car" data-testid="owner-bookings-cars">
           <Link prefetch={false} scroll={false} className="ob-chip" href={bookingsHref({ when: at })} aria-current={!car ? 'true' : undefined}>All cars</Link>
           {cars.map((c) => <Link prefetch={false} scroll={false} key={c.vehicle_id} className="ob-chip" href={bookingsHref({ when: at, car: c.vehicle_id })} aria-current={car === c.vehicle_id ? 'true' : undefined} data-testid="owner-bookings-car">{c.name}</Link>)}

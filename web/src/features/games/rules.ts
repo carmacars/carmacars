@@ -52,7 +52,7 @@ export function claimMemory(againAfter: string | null | undefined, now: number):
 }
 
 /** The browser's day (Toronto), for the most games in one day (0094). */
-export const gameDay = (now: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
+export const gameDay = (now: number) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
 /** How many games this browser showed today (0094). */
 export const shownToday = (m: GameMemory, now: number) => (m.day === gameDay(now) ? m.dayShows ?? 0 : 0);
 /** The memory after one more game shown today. */

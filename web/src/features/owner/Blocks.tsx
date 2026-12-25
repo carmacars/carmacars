@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { money, pct } from '@/lib/format';
 import { when } from '@/features/agreement/model';
@@ -7,7 +8,8 @@ import type { Photo } from '@/lib/types';
 import { OwnerKm } from '@/features/maintenance/OwnerKm';
 import type { OwnerHistory } from '@/features/maintenance/model';
 import { amountText, viewOf, type Live, type MonthCar } from './insights';
-import { debitLine, invoiceStatus, invoiceTitle, MODE_LABEL, ONBOARDING_STATUS, type ChecklistItem, type OwnerBooking, type OwnerInvoiceRow, type OwnerVehicle } from './types';
+import { statusOf } from './bookings';
+import { debitLine, invoiceStatus, invoiceTitle, carMeta, ONBOARDING_STATUS, type ChecklistItem, type OwnerBooking, type OwnerInvoiceRow, type OwnerVehicle } from './types';
 import { INVOICES } from '@/features/app-words/owner-money';
 
 // Server-rendered pieces of the owner portal. Money is shown exactly as the database stored it.
@@ -23,7 +25,7 @@ export function BlocksChecklist({ items: all, trackers = true, intake = false }:
   const firstOpen = items.findIndex((c) => c.status === 'open');
   return (
     <ol className="pt-steps" aria-label="Onboarding checklist">
-      {items.map((c, i) => (
+      {/* order: the steps to join */ items.map((c, i) => (
         <li key={c.code} className={c.status === 'done' ? 'is-done' : c.status === 'not_applicable' ? 'is-na' : ''}>
           <span>{c.label}{i === firstOpen && c.waits_on && <small>{WAITS[c.waits_on] ?? c.waits_on}</small>}{c.status === 'not_applicable' && <span className="vh"> (not needed)</span>}
             {c.code === 'signatures' && c.status === 'open' && <small><Link prefetch={false} className="link" href="/owner/sign" data-testid="checklist-agreements">{intake ? 'Read them now, filled in' : 'Check and sign'}</Link></small>}</span>
@@ -53,10 +55,10 @@ export function VehicleCard({ v, compact = false, trackers = true, photo, live, 
       <div className="pu-car__body">
         <div className="ow-car__head">
           <h3 className="ow-car__name"><Link href={`/owner/vehicles/${v.vehicle_id}`} className="pu-car__link">{v.name}</Link></h3>
-          {live?.key === 'onboarding' && <span className="badge badge--outline">{status}</span>}
+          {live?.key === 'onboarding' && status !== 'onboarding' && <span className="badge badge--outline">{status}</span>}
           {live?.schedulePending && <span className="badge badge--outline" data-testid="schedule-pending">Schedule pending</span>}
         </div>
-        <p className="small muted">{[v.plate, MODE_LABEL[v.management_mode] ?? v.management_mode, v.insurance_fee_cents !== null ? (trackers ? `${money(v.insurance_fee_cents)} insurance, ${money(v.tracker_fee_cents)} tracker a month` : `${money(v.insurance_fee_cents)} insurance a month`) : null, v.revenue_share_bps !== null && v.management_mode !== 'self_managed' ? `${pct(v.revenue_share_bps)} Revenue Share` : null].filter(Boolean).join(' · ')}</p>
+        <p className="small muted">{carMeta(v, trackers)}</p>
         {enrolled && month && (
           <dl className="pu-car__stats" aria-label="This month">
             <div><dt>Days rented</dt><dd>{month.days}</dd></div>
@@ -84,7 +86,7 @@ export function InvoiceRows({ items, empty = 'No invoices yet.' }: { items: Owne
   if (!items.length) return <p className="pt-empty muted">{empty}</p>;
   return (
     <DocumentList testId="invoice-rows" label={INVOICES.listLabel}>
-      {items.map((i) => {
+      {newestFirst(items, 'billing_date').map((i) => {
         const s = invoiceStatus(i);
         const debit = debitLine(i.debit, day, (c) => money(c, { cents: true }));
         return (
@@ -101,7 +103,6 @@ export function InvoiceRows({ items, empty = 'No invoices yet.' }: { items: Owne
 }
 
 const EXPENSE: Record<string, string> = { cleaning: 'Cleaning', repair: 'Repair', fuel: 'Fuel', platform_fee: 'Platform fee', other: 'Other' };
-const bookingStatus = (b: OwnerBooking) => (viewOf(b) === 'unavailable' ? 'Booked' : b.status === 'on_rent' ? 'On rent now' : b.status.replace(/_/g, ' '));
 /** A booking's title for the owner: its number (none for a booking not shown to the owner). */
 export const bookingTitle = (b: OwnerBooking, withCar = true) => (viewOf(b) === 'unavailable' ? `${withCar ? `${b.vehicle_name} · ` : ''}Booked`
   : [b.booking_number, withCar ? b.vehicle_name : null].filter(Boolean).join(' · ') + (b.booking_type === 'owner' && !withCar ? ' · Your booking' : ''));
@@ -116,7 +117,7 @@ export function OwnerBookingRow({ b, withCar = true }: { b: OwnerBooking; withCa
     <li data-testid="owner-booking-row" data-view={v}>
       <span>{bookingTitle(b, withCar)}</span>
       <span className="ow-amount">{amountText(b, (c) => money(c, { cents: true }))}</span>
-      <span className="ow-meta"><span>{when(b.pickup_at)} to {when(b.return_at)}</span><span>{bookingStatus(b)}</span>
+      <span className="ow-meta"><span>{when(b.pickup_at)} to {when(b.return_at)}</span><span>{statusOf(b).label}</span>
         {v !== 'unavailable' && b.renter_name && <span>{b.renter_name}{b.renter_mobile ? `, ${b.renter_mobile}` : ''}</span>}
         {v === 'booked' && <span>Amounts on your statement once approved</span>}
         {(b.owner_expenses ?? []).map((e, i) => <span key={i} data-testid="owner-booking-expense">Booking expense: {EXPENSE[e.category] ?? e.category} {money(-e.amount_cents, { cents: true })}, {e.reason}{e.receipt ? ' (receipt on file)' : ''}</span>)}

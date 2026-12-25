@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { SkeletonLines } from '@/components/Skeleton';
 import './live.css';
 import Link from '@/components/Link';
@@ -12,6 +13,7 @@ import { poller } from '@/lib/poll/poll';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { WatchLive } from '@/features/lens/WatchLive';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 // Admin > Today > Live visitors and the assistants' My work > Live visitors (migration 0060): who is on the site now,
 // what they look at, the buying signals, the most viewed cars; start a chat with a visitor. Refreshed every 15 seconds
 // while the page is visible, and at once when it is shown again (one small read; nothing stays open; 0103: was 5
@@ -33,11 +35,11 @@ export function liveKind(v: Visitor): { key: 'chat' | 'form' | 'draft' | 'known'
 }
 const sourceOf = (v: Visitor) => v.utm_source || v.referrer || (v.from_ad ? 'an ad' : 'direct');
 
-export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { initial: LiveData; portal: 'admin' | 'va';
+export function LiveVisitors({ initial, portal, inVisitors = false, openId, openChat = false }: { initial: LiveData; portal: 'admin' | 'va';
   /** Release 26: on the Visitors page, under the map: Show contact decides the phones and emails, rows find their lead on the map, filters */
   inVisitors?: boolean;
   /** r48 (2960): the visit an alert named (?id=): opened and scrolled into view */
-  openId?: string }) {
+  openId?: string; /** REQ-1305: ... and start writing to them */ openChat?: boolean }) {
   const contactOn = useContact();
   // off the Visitors page (the assistants' Live visitors) nothing changes: contact details as before
   const contact = inVisitors ? contactOn : true;
@@ -47,6 +49,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
   const [source, setSource] = useState('');
   const [err, setErr] = useState('');
   const [open, setOpen] = useState<string | null>(openId ?? null);
+  const [writeTo, setWriteTo] = useState<{ id: string; n: number } | null>(openId && openChat ? { id: openId, n: 0 } : null);
   useEffect(() => { if (openId) document.getElementById(`lv-${openId}`)?.scrollIntoView({ block: 'start' }); }, [openId]);
   const [sort, setSort] = useState<'score' | 'recent'>('score');
   const [only, setOnly] = useState(false);
@@ -59,7 +62,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
       const d = (e as CustomEvent<OpenVisitorAsk>).detail;
       if (!d?.session_id || !live.current.now.some((v) => v.id === d.session_id)) return;
       d.found = true;
-      setOpen(d.session_id);
+      if (d.chat) setWriteTo((w) => ({ id: d.session_id, n: (w?.n ?? 0) + 1 })); else setOpen(d.session_id);
       setKind(''); setCity(''); setSource(''); setOnly(false);
       // a filter may have hidden the row: look for it after the list is drawn again
       setTimeout(() => {
@@ -183,7 +186,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
           </div></div>
         {!rows.length ? <p className="small muted">{data.now.length ? (only && !kind && !city && !source ? 'No hot or warm visitor right now.' : 'Nobody matches these filters right now.') : 'Nobody right now. Visitors who accepted analytics, known customers on their booking pages and anyone in a chat appear here.'}</p> : (
           <ul className="lv-list">
-            {rows.map((v) => <VisitorRow key={v.id} v={v} cfg={cfg} portal={portal} open={open === v.id} onToggle={() => setOpen(open === v.id ? null : v.id)} onChat={refresh}
+            {rows.map((v) => <VisitorRow key={writeTo?.id === v.id ? `${v.id}:${writeTo.n}` : v.id} write={writeTo?.id === v.id} v={v} cfg={cfg} portal={portal} open={open === v.id} onToggle={() => setOpen(open === v.id ? null : v.id)} onChat={refresh}
               inVisitors={inVisitors} contact={contact} />)}
           </ul>)}
       </section>
@@ -191,7 +194,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
         <section className="pt-card adm-card" aria-labelledby="lv-hot" data-testid="hot-today">
           <div className="pt-card__head"><h2 className="d4" id="lv-hot">Hot visitors today</h2></div>
           {!data.hot?.length ? <p className="small muted">No hot visitor yet today.</p> : (
-            <ul className="lv-sigs">{data.hot.map((h) => (
+            <ul className="lv-sigs">{/* order: the hottest visitor first */ data.hot.map((h) => (
               <li key={h.id}><span className="lv-score lv-score--hot" aria-label={`Likelihood ${h.score}`}>{h.score}</span> <span className="small">{portal === 'admin' && personPages(h)[0] ? <Link prefetch={false} className="link" href={personPages(h)[0]!.href}>{h.who}</Link> : h.who}</span>
                 {' '}<span className="small muted" suppressHydrationWarning>{agoWords(h.hot_at)}{h.online ? ', on the site now' : ''}{h.acted ? ', acted on' : ''}</span>
                 <br /><span className="small muted">{h.reasons.map((r) => r.label).join(', ')}</span></li>))}</ul>)}
@@ -199,7 +202,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
         <section className="pt-card adm-card" aria-labelledby="lv-sig" data-testid="live-signals">
           <div className="pt-card__head"><h2 className="d4" id="lv-sig">Signals in the last 24 hours</h2></div>
           {!data.signals.length ? <p className="small muted">No signals yet.</p> : (
-            <ul className="lv-sigs">{data.signals.map((s, i) => (
+            <ul className="lv-sigs">{newestFirst(data.signals, 'at').map((s, i) => (
               <li key={`${s.kind}-${i}`}><SignalBadge s={s} /> <span className="small">{s.who}</span> <span className="small muted" suppressHydrationWarning>{agoWords(s.at)}</span>
                 {s.why && s.why !== s.label ? <span className="small muted"> · {s.why}</span> : null}
                 {s.task_id ? <span className="small muted"> · follow-up task raised</span> : null}</li>))}</ul>)}
@@ -208,11 +211,11 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
       <section className="pt-card adm-card" aria-labelledby="lv-cars" data-testid="most-viewed">
         <div className="pt-card__head"><h2 className="d4" id="lv-cars">Most viewed cars (7 days)</h2></div>
         {!data.most_viewed.length ? <p className="small muted">No car views yet.</p> : (
-          <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Most viewed cars"><table className="adm-table adm-table--dense"><caption className="vh">Most viewed cars</caption>
+          <><CarBar rows={data.most_viewed} /><div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Most viewed cars"><table className="adm-table adm-table--dense"><caption className="vh">Most viewed cars</caption>
             <thead><tr><th scope="col">Car</th><th scope="col">Today</th><th scope="col">7 days</th><th scope="col">Looking now</th><th scope="col">Prices shown</th><th scope="col">Requests</th><th scope="col">Most compared with</th></tr></thead>
-            <tbody>{data.most_viewed.map((c) => (
+            <tbody>{<CarItems rows={data.most_viewed}>{(c) => (
               <tr key={c.vehicle_id}><td>{portal === 'admin' ? <Link prefetch={false} className="link" href={`/admin/vehicles/${c.vehicle_id}`}>{c.car}</Link> : c.car}</td>
-                <td>{c.views_today}</td><td>{c.views_7d}</td><td>{c.looking_now}</td><td>{c.quotes_7d ?? 0}</td><td>{c.requests_7d}</td><td>{c.compared?.car ?? ''}</td></tr>))}</tbody></table></div>)}
+                <td data-label="Today">{c.views_today}</td><td data-label="7 days">{c.views_7d}</td><td data-label="Looking now">{c.looking_now}</td><td data-label="Prices shown">{c.quotes_7d ?? 0}</td><td data-label="Requests">{c.requests_7d}</td><td data-label="Most compared with">{c.compared?.car ?? ''}</td></tr>)}</CarItems>}</tbody></table></div></>)}
       </section>
     </div>
   );
@@ -269,13 +272,13 @@ function SignalBadge({ s }: { s: Signal }) {
   );
 }
 
-function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false, contact = true }: { v: Visitor; cfg: LiveCfg; portal: 'admin' | 'va'; open: boolean; onToggle: () => void; onChat: () => void;
-  inVisitors?: boolean; contact?: boolean }) {
+function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false, contact = true, write = false }: { v: Visitor; cfg: LiveCfg; portal: 'admin' | 'va'; open: boolean; onToggle: () => void; onChat: () => void;
+  inVisitors?: boolean; contact?: boolean; /** opens with the message box */ write?: boolean }) {
   const [detail, setDetail] = useState<SessionDetail | null>(null);
-  const [composing, setComposing] = useState(false);
+  const [composing, setComposing] = useState(write && !v.chat);
   const [naming, setNaming] = useState(false);
   const [watching, setWatching] = useState(false);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => (write ? (v.suggested?.message ?? '').replaceAll('{staff}', cfg.me ?? '') : ''));
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -376,7 +379,7 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
               {v.signals.length > 0 && (
                 <ul className="lv-sigdetail">{v.signals.map((s, i) => (
                   <li key={i}><b>{s.label}</b> <span className="muted">{GROUP_WORDS[s.grp ?? ''] ?? ''}{typeof s.weight === 'number' ? `, ${s.weight} points` : ''}</span>{s.why && s.why !== s.label ? `: ${s.why}` : ''}</li>))}</ul>)}
-              <ol className="lv-events">{detail.events.filter((e) => e.kind !== 'page_leave').map((e, i) => (
+              <ol className="lv-events">{/* cars: one visitor's steps */ newestFirst(detail.events.filter((e) => e.kind !== 'page_leave'), 'at').map((e, i) => (
                 <li key={i}><span className="muted">{clock(e.at)}</span> {EVENT_WORDS[e.kind] ?? e.kind}{e.kind === 'page_view' ? ` ${e.page ?? e.path}` : ''}{e.car ? `: ${e.car}` : ''}
                   {e.booking_number ? ` (${e.booking_number})` : ''}{e.pickup ? ` ${e.pickup} to ${e.return}` : ''}{e.detail ? `: ${e.detail}` : ''}</li>))}</ol>
             </>)}

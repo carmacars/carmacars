@@ -24,7 +24,7 @@ export function PlanWeek({ p, base }: { p: Plan; base: '/admin' | '/staff' }) {
     </PageHead>
 
     <Card title="Pickups and returns that need field staff" testId="plan-jobs">
-      <Table<PlanJob & Record<string, unknown>> testId="plan-jobs-table" sort={false} empty="No pickup or return planned for this week yet."
+      <Table<PlanJob & Record<string, unknown>> order="the week's jobs by time" testId="plan-jobs-table" empty="No pickup or return planned for this week yet."
         cols={[
           { key: 'at', label: 'When', render: (j) => t(j.at) },
           { key: 'kind', label: 'Job', render: (j) => jobKindWords(j.kind) },
@@ -40,7 +40,7 @@ export function PlanWeek({ p, base }: { p: Plan; base: '/admin' | '/staff' }) {
           { name: 'capacity', label: 'How many people', type: 'number', min: 1, max: 50, value: 1, required: true }, { name: 'note', label: 'Note (optional)', type: 'text' }]} />}>
       <p className="small" data-testid="plan-state">{publishWords(p.state)}</p>
       {!p.slots.length ? <p className="adm-empty" data-testid="plan-slots-empty">No shift yet. Add the first one.</p> : (
-        <ul className="stack" aria-label="Shifts of the week">{p.slots.map((s: PlanSlot) => (
+        <ul className="stack" aria-label="Shifts of the week">{/* order: the week's shifts by time */ p.slots.map((s: PlanSlot) => (
           <li key={s.id} className="adm-card pt-card stack" data-testid={`plan-slot-${s.id}`} data-published={s.published ? 'yes' : 'no'}>
             <div className="row"><b>{d(s.starts_at)}, {hours(s.starts_at)} to {hours(s.ends_at)}</b>
               <Badge s={s.published ? 'published' : 'draft'}>{s.published ? 'Published' : 'Not published'}</Badge>
@@ -58,7 +58,7 @@ export function PlanWeek({ p, base }: { p: Plan; base: '/admin' | '/staff' }) {
     <Card title="Publish" testId="plan-publish" tone={p.state.published ? undefined : 'next'}>
       <p className="small">{p.state.slots === 0 ? 'Nothing planned for this week.' : p.state.published ? 'Everything planned for this week is published.' : 'Publishing shows the shifts to staff and sends each person one notice listing their shifts. People who already know their shifts are not told again.'}</p>
       {skipped.length > 0 && <div data-testid="plan-skipped"><p className="small"><b>Not booked at the last Publish.</b> Fix the reason or take them off, then publish again.</p>
-        <ul aria-label="People not booked">{skipped.map((x) => (
+        <ul aria-label="People not booked">{/* order: the week's shifts by time */ skipped.map((x) => (
           <li key={`${x.slot.id}-${x.person.staff_id}`} className="small">{x.person.name}, {d(x.slot.starts_at)} {hours(x.slot.starts_at)} to {hours(x.slot.ends_at)}: {x.why}</li>))}</ul></div>}
       <Act ops={ops} action="shift_plan_publish" payload={{ week_start: p.week_start }} label="Publish the week" variant="primary" refresh={refresh} done="Published. Anyone not booked is listed here." testId="plan-publish-btn"
         disabled={p.state.published || p.state.slots === 0} disabledWhy={p.state.slots === 0 ? 'Nothing planned: add a shift first.' : 'Nothing is waiting to be published.'}

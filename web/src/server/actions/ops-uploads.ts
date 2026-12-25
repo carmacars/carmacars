@@ -35,8 +35,10 @@ export async function logExpense(form: FormData): Promise<R<{ id: string; payer:
   } catch (e) { await unstore(stored.map((s) => s.path)); return fail(e); }
 }
 
+/** on_file (7561): this same file is on its car already; already: it is not stored again. */
+type PermitFiled = { upload?: string; status: 'filed' | 'unmatched' | 'on_file'; already?: boolean; vehicle_name?: string; matched_by?: string; note?: string | null; suggested_vehicle_id?: string | null };
 /** One ownership permit file with what the permit reader read from it (vin, plate, read as JSON). */
-export async function filePermit(form: FormData): Promise<R<{ upload: string; status: 'filed' | 'unmatched'; vehicle_name?: string; matched_by?: string; note?: string | null; suggested_vehicle_id?: string | null }>> {
+export async function filePermit(form: FormData): Promise<R<PermitFiled>> {
   let stored: Stored | null = null;
   try {
     const { user, aal } = await me();
@@ -44,9 +46,10 @@ export async function filePermit(form: FormData): Promise<R<{ upload: string; st
     stored = await store(file, 'permits');
     let read: unknown = {};
     try { read = JSON.parse(String(form.get('read') ?? '{}')); } catch { read = {}; }
-    const data = await door<{ upload: string; status: 'filed' | 'unmatched'; vehicle_name?: string; matched_by?: string; note?: string | null; suggested_vehicle_id?: string | null }>(user.id, 'ops_do', 'permit_file', {
+    const data = await door<PermitFiled>(user.id, 'ops_do', 'permit_file', {
       path: stored.path, mime: stored.mime, sha256: stored.sha256, file_name: file instanceof File ? file.name.slice(0, 200) : null,
       vin: String(form.get('vin') ?? '') || null, plate: String(form.get('plate') ?? '') || null, read }, aal);
+    if (data.already) await unstore([stored.path]);
     for (const p of ['/admin/ownership-documents', '/staff/ownership-documents']) revalidatePath(p);
     return { ok: true, data };
   } catch (e) { if (stored) await unstore([stored.path]); return fail(e); }
@@ -88,4 +91,20 @@ export async function markRideshareReady(request: string, booking: string): Prom
     for (const p of ['/admin/bookings', '/staff/bookings']) revalidatePath(`${p}/${booking}/rideshare`);
     return { ok: true, data: null };
   } catch (e) { return fail(e); }
+}
+
+/** REQ-1340 (7555): a supplier's quote from the form (JSON in "quote"), with the PDF or photo it was read from. It is saved unverified. */
+export async function saveSupplierQuote(form: FormData): Promise<R<{ id: string; item_id: string }>> {
+  let stored: Stored | null = null;
+  try {
+    const { user, aal } = await me();
+    let quote: Record<string, unknown>;
+    try { quote = JSON.parse(String(form.get('quote') ?? '{}')) as Record<string, unknown>; } catch { return { ok: false, code: 'invalid', message: 'The quote could not be read.' }; }
+    const file = form.get('file');
+    if (file) stored = await store(file, 'quotes', user.id);
+    const source = String(form.get('source') ?? 'manual');
+    const data = await door<{ id: string; item_id: string }>(user.id, 'admin_do', 'supplier_quote_save', { ...quote, _source: source, file: stored }, aal);
+    revalidatePath('/admin/supplier-quotes');
+    return { ok: true, data };
+  } catch (e) { if (stored) await unstore([stored.path]); return fail(e); }
 }

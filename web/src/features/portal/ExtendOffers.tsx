@@ -23,7 +23,8 @@ const late = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` :
 export function ExtendOffers({ data, children }: { data: ExtOffers; children?: ReactNode }) {
   const router = useRouter();
   // a few hours that would cost more than a day are not shown: the day is the better price
-  const shown = data.options.filter((o) => !o.fallback_to);
+  // an option without a price is never sold for $0.00: it is asked for with another date below
+  const shown = data.options.filter((o) => !o.fallback_to && (!o.available || (o.total_cents ?? 0) > 0));
   const cheaperThan = data.options.filter((o) => o.fallback_to).map((o) => o.label);
   const first = shown.find((o) => o.available)?.code ?? '';
   const [pick, setPick] = useState(first);
@@ -56,7 +57,7 @@ export function ExtendOffers({ data, children }: { data: ExtOffers; children?: R
         {data.available_until_text && <p className="small muted ext__until" data-testid="extend-until" data-guide="extend-until">{data.available_until_text}</p>}
         {data.per_day_cents ? <p className="small ext__perday" data-testid="extend-per-day">Each added day: <b>{$(data.per_day_cents)}</b>, your booking&apos;s price a day with its fees and HST included. A few hours cost the hourly rate, never more than a day.</p> : null}
         <div className="ext__grid">
-          {shown.map((x) => {
+          {/* order: the shortest extension first */ shown.map((x) => {
             const id = `ext-${x.code}`;
             const save = x.available && x.save_pct > 0 && (x.regular_total_cents ?? 0) > (x.total_cents ?? 0);
             return (

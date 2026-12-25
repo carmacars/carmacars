@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { activityBadge, activityWords, changeLines, type ActivityRow } from './activity.ts';
 import { AGENT_ROLES, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, canUndo, type AgentItem, type AgentRole } from './model.ts';
 
 const role = (o: Partial<AgentRole> = {}): AgentRole => ({ role: 'cs', label: 'Customer service', enabled: true, user_id: 'u', agent: 'Agent CS', note: null, max_per_hour: 12, academy: { path: 'cs', sections: 30, passed: 30 }, queued: 1, running: 0, done_7d: 0, handed_back_7d: 0, failed_7d: 0, last_seen: null, ...o });
@@ -59,4 +60,20 @@ test('REQ-1173: a channel is off, not connected, has customers waiting, failed i
   assert.equal(channelState(ch({ probe: { ok: false, by: null, ms: 0, note: 'x', at: '' } })), 'check_failed');
   assert.equal(channelState(ch({ probe: { ok: true, by: 'code', ms: 3, note: null, at: '' } })), 'ok');
   assert.equal(needsPerson([ch(), ch({ unanswered: 1 }), ch({ connected: false })]), 1);
+});
+
+test('REQ-1341: an activity row says what happened in plain words, and a new tool needs no words of its own', () => {
+  const title = (n: string) => ({ set_car_status: "Change a car's status", new_tool: 'Wash a car' })[n];
+  assert.equal(activityWords({ kind: 'did', tool: 'set_car_status' }, title), "Changed a car's status");
+  assert.equal(activityWords({ kind: 'failed', tool: 'set_car_status' }, title), "Could not change a car's status");
+  assert.equal(activityWords({ kind: 'did', tool: 'gone_tool' }, title), 'gone tool');
+  assert.equal(activityWords({ kind: 'person', number: 'AG-12' }, title), 'Handed over AG-12');
+  const row = (o: Partial<ActivityRow>): ActivityRow => ({ key: 'k', at: '', kind: 'person', role: 'cs', agent: 'A', what: '', ...o });
+  assert.equal(activityBadge(row({ todo: 'open' }))[1], 'Needs a person');
+  assert.equal(activityBadge(row({ todo: 'done' }))[1], 'Handled');
+  assert.equal(activityBadge(row({ kind: 'did', undone: { by: 'A', at: '' } }))[1], 'Undone');
+});
+test('REQ-1341: what an undo changes, one line a field, without ids', () => {
+  assert.deepEqual(changeLines({ status: { before: 'out_of_service', after: 'available' }, assigned_to: { before: null, after: '0960e22e-8947-92b0-4cb3-71f8823d36fc' }, notes: { before: null, after: 'x' }, at: { before: '2026-03-10T14:00:00+00:00', after: null } }, () => 'Mar 10'),
+    ['Status: out of service to available', 'Notes: empty to x', 'At: Mar 10 to empty']);
 });

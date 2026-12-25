@@ -79,6 +79,7 @@ const STAFF_RULES: Array<[RegExp, StaffRule]> = [
   [/^\/staff\/vehicles\/[^/]+\/?$/, { kind: 'va', only: STAFF_ONLY.vehicle }],
   [/^\/staff\/listings\/[^/]+\/?$/, { kind: 'va', only: STAFF_ONLY.listing }],
   [/^\/staff\/requests\/?$/, { kind: 'va', only: STAFF_ONLY.requests }],
+  [/^\/staff\/in-person\/?$/, { kind: 'va', only: STAFF_ONLY.requests }],
   [/^\/staff\/renters\/?$/, { kind: 'va', only: STAFF_ONLY.renters }],
   [/^\/staff\/owners\/add-car\/?$/, { kind: 'va', only: STAFF_ONLY.addCar }],
   // r49 (3480): the Finance dashboard and bank lines, Finance only (app/staff/finance/page.tsx passes the same list)

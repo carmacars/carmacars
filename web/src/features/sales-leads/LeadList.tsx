@@ -6,18 +6,21 @@ import { $ } from '@/features/admin/ui';
 import { LeadActions, NextLead } from './LeadActions';
 import { PhoneValue } from './LeadPhone';
 import { ClaimPace } from './ClaimPace';
-import { age, BULK_FORM, bulkFilter, holdWords, leadHref, stateOf, TYPE_LABEL, STATUS_CHIPS, type LeadList as Data, type LeadRow, type LeadType } from './model';
+import { LEAD_SORTS, age, BULK_FORM, bulkFilter, holdWords, leadHref, stateOf, TYPE_LABEL, STATUS_CHIPS, type LeadList as Data, type LeadRow, type LeadType } from './model';
 import { BulkAssign } from './BulkAssign';
 import { RenterToggle } from './RenterToggle';
 import { SourceBadge } from './LeadSource';
+import { LeadHeat } from './LeadHeat';
+import { CarFilterBar } from '@/features/car-picker/CarFilter';
 
 /** The lead cards (phone-friendly: one column at 375, two or three on wider screens). */
 export function LeadCards({ rows, base, admin, people, testId = 'lead-cards', pick = false, renterLink = true }: { renterLink?: boolean; rows: LeadRow[]; base: string; admin: boolean; people: Data['people']; testId?: string; /** 2411: a tick box for the bulk bar */ pick?: boolean }) {
   const portal = base.startsWith('/admin') ? '/admin' : '/staff';
+  const now = new Date().getTime();
   if (!rows.length) return <p className="small muted" data-testid={`${testId}-empty`}>No leads here.</p>;
   return (
     <ul className="sl-cards" data-testid={testId}>
-      {rows.map((r) => (
+      {/* order: sorted in SQL by the chosen sort (leads) */ /* cars: the server read only the leads the car filter keeps (server/lead-cars.ts) */ rows.map((r) => (
         <li key={r.id} className={`sl-card pu-panel${r.hot ? ' sl-card--hot' : ''}`} data-testid="lead-card" data-lead={r.id}>
           <div className="sl-card__head">
             <span className="row" style={{ gap: 'var(--s-1)', minWidth: 0 }}>
@@ -27,10 +30,10 @@ export function LeadCards({ rows, base, admin, people, testId = 'lead-cards', pi
             <span className="row" style={{ gap: 'var(--s-1)', flexWrap: 'wrap' }}>
               <span className="badge badge--outline">{TYPE_LABEL[r.type]}</span>
               <span className={`badge ${r.new ? 'badge--red' : 'badge--outline'}`}>{stateOf(r)}</span>
-              {r.hot && <span className="badge badge--outline" title="New and not answered yet">Hot</span>}
             </span>
           </div>
-          <p className="small sl-card__src"><b data-testid="lead-source">{r.source}</b> · {age(r.created_at)}{r.vehicle ? ` · ${r.vehicle}` : ''}{r.value_cents ? ` · ${$(r.value_cents)}` : ''}</p>
+          <LeadHeat hot={r.hot} live={r.live ?? false} reasons={r.reasons ?? []} />
+          <p className="small sl-card__src"><b data-testid="lead-source">{r.source}</b> · {age(r.created_at)}{r.vehicle ? ` · ${r.vehicle}` : ''}{r.fits && <span data-testid="lead-fits"> (fits: {r.fits})</span>}{r.value_cents ? ` · ${$(r.value_cents)}` : ''}</p>
           {/* 3230: where they came from (ChatGPT, Google search and its terms ...) and a duplicate to merge */}
           {(r.traffic || (r.dups ?? 0) > 0) && <p className="small sl-card__src row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap' }}><SourceBadge t={r.traffic} />{r.traffic?.landing && <span className="muted sl-card__landing" data-testid="lead-landing">First page {r.traffic.landing}</span>}
             {(r.dups ?? 0) > 0 && <Link prefetch={false} className="sl-src sl-src--dup" href={`${base}/${r.id}`} data-testid="lead-dups">{r.dups} possible duplicate{r.dups === 1 ? '' : 's'}: merge</Link>}</p>}
@@ -38,12 +41,15 @@ export function LeadCards({ rows, base, admin, people, testId = 'lead-cards', pi
           {r.excerpt && <p className="small muted sl-card__text">{r.excerpt}</p>}
           {holdWords(r.hold).text && <p className="small" data-testid="lead-hold">{holdWords(r.hold).text}</p>}
           {r.assigned_name && <p className="small" data-testid="lead-assigned">Assigned to {r.assigned_name}{r.admin_assigned ? ' by an Admin' : ''}</p>}
-          <LeadActions lead={r} admin={admin} people={people} compact />
+          <LeadActions lead={r} admin={admin} people={people} compact base={base} now={now} />
           <RenterToggle lead={r.id} portal={portal} renterLink={renterLink} />
         </li>))}
     </ul>
   );
 }
+
+/** The car filter over every lead of the list (REQ-1356): the cars they ask about, and the ones whose car is not recognized. */
+const LeadCarBar = ({ d }: { d: Data }) => (d.car_refs ? <div className="adm-sortbar"><CarFilterBar refs={d.car_refs} /></div> : null);
 
 /** The one Sales lead list (Admin, Sales and customer service; the same on the staff portal): filters, search, priority sort,
  *  Next lead, and the lead cards. `type` fixes the lead type (Owners > Leads). */
@@ -62,8 +68,9 @@ export function LeadList({ d, base, listBase, sp, type, renterLink = true }: { d
         <Link prefetch={false} scroll={false} key={v || 'all'} href={chipHref(listBase, sp, 'type', v)} aria-current={(sp.type ?? '') === v ? 'page' : undefined}>{l}</Link>)}</nav>}
       <ListFilters id={`sales-leads${type ? `-${type}` : ''}`} base={listBase} sp={sp} search={{ placeholder: 'Name, phone, email or words' }}
         chips={{ name: 'status', label: 'Status', options: STATUS_CHIPS }}
-        sort={{ name: 'sort', label: 'Sort', options: [['', 'Newest first'], ['priority', 'Hottest first'], ['oldest', 'Oldest first']] }} kept={['type', 'source', 'age', 'assigned', 'mine']} />
-      {d.admin && <BulkAssign people={d.assignees ?? []} filter={bulkFilter(sp, type)} count={d.count} />}
+        sort={{ list: 'leads', options: LEAD_SORTS }} kept={['type', 'source', 'age', 'assigned', 'mine']} />
+      <LeadCarBar d={d} />
+      {d.admin && <BulkAssign people={d.assignees ?? []} filter={{ ...bulkFilter(sp, type), ...(d.car_ids ? { ids: d.car_ids } : {}) }} count={d.count} />}
       <LeadCards rows={d.rows} base={base} admin={d.admin} people={d.people} pick={d.admin} renterLink={renterLink} />
       {pages > 1 && <nav className="row small" style={{ gap: 'var(--s-2)' }} aria-label="Pages">
         {page > 1 && <Link prefetch={false} className="link" href={pageHref(page - 1)}>Newer page</Link>}<span>Page {page} of {pages}</span>
@@ -72,16 +79,19 @@ export function LeadList({ d, base, listBase, sp, type, renterLink = true }: { d
   );
 }
 
+/** The sources the Renter leads page shows in their own lists. */
+export const SHOWN_BELOW = ['Expired offer', 'Discount game claim'];
 /** Renter leads, new first (r35): the open renter leads from every source except the expired offers and the game leads,
  *  which the page shows below, folded. */
 export function NewRenterLeads({ d, base, listHref }: { d: Data; base: string; listHref: string }) {
-  const rows = d.rows.filter((r) => r.source !== 'Expired offer' && r.source !== 'Discount game claim');
+  const rows = d.rows.filter((r) => !SHOWN_BELOW.includes(r.source));
   return (
     <section className="stack" aria-labelledby="nrl-h" data-testid="new-renter-leads">
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--s-2)' }}>
         <h2 className="d4" id="nrl-h">New leads ({rows.length})</h2>
         <span className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap' }}><NextLead base={base} type="renter" /><Link prefetch={false} className="btn btn--ghost btn--sm" href={listHref}>Every lead</Link></span>
       </div>
+      <LeadCarBar d={d} />
       <LeadCards rows={rows} base={base} admin={d.admin} people={d.people} testId="new-renter-lead-cards" />
     </section>
   );

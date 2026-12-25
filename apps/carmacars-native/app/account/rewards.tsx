@@ -11,6 +11,7 @@ import { CopyButton, Head, Moment, Say, Section } from '@/ui/account/parts';
 import { BirthdayForm } from '@/ui/account/birthday';
 import { Icon } from '@/ui/icons';
 import { RewardsGameClient } from '@/ui/clients/smisc/RewardsGameClient';
+import { SortedList } from '@/ui/sorted-list';
 
 // CarmaCars Rewards (/account/rewards, web app/account/rewards/page.tsx): the tier with its progress and perks, the
 // points and what they are worth, today's game, the saved discounts, points to a code, ways to earn, the tiers, the
@@ -150,8 +151,8 @@ export default function Rewards() {
         </Section>) : null}
 
       <Section title="History" testID="rewards-history" delay={280}>
-        {w.ledger.length ? w.ledger.map((x, i) => (
-          <Text key={i} style={[type.body, { marginBottom: space.xs }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>{x.points > 0 ? '+' : ''}{num(x.points)}</Text> {x.reason}{x.reversed ? ' (reversed)' : ''} <Text style={type.small}>{day(x.at)}</Text></Text>))
+        {w.ledger.length ? <SortedList list="renter-points" rows={w.ledger}>{(x, i) => (
+          <Text key={i} style={[type.body, { marginBottom: space.xs }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>{x.points > 0 ? '+' : ''}{num(x.points)}</Text> {x.reason}{x.reversed ? ' (reversed)' : ''} <Text style={type.small}>{day(x.at)}</Text></Text>)}</SortedList>
           : <Small>Nothing yet. Your first rental earns points when it closes.</Small>}
       </Section>
     </Screen>

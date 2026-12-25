@@ -16,7 +16,7 @@ export const SEVERITY_LABEL: Record<string, string> = { blocks_work: 'Blocks wor
 
 export function BugTable({ rows, href, who }: { rows: BugRow[]; href: (r: BugRow) => string; who: boolean }) {
   return (
-    <Table<BugRow & Record<string, unknown>> testId="bug-reports" rowKey={(r) => r.id} empty="No bug reports." rows={rows as Array<BugRow & Record<string, unknown>>} cols={[
+    <Table<BugRow & Record<string, unknown>> list="bug-reports" testId="bug-reports" rowKey={(r) => r.id} empty="No bug reports." rows={rows as Array<BugRow & Record<string, unknown>>} cols={[
       { key: 'number', label: 'Report', render: (r) => <Link prefetch={false} className="link" href={href(r)}>{r.number}</Link> },
       { key: 'created_at', label: 'Sent', render: (r) => t(r.created_at) },
       ...(who ? [{ key: 'reporter', label: 'From', render: (r: BugRow) => r.reporter?.name ?? '' }] : []),
@@ -57,7 +57,7 @@ export function BugDetail({ r, admin }: { r: BugFull; admin: boolean }) {
     <Card title={`Errors in the browser (${r.client_logs.length}, newest last)`}>
       {r.client_logs.length ? (
         <table className="br-logs" data-testid="bug-logs"><thead><tr><th>When</th><th>Kind</th><th>What</th></tr></thead>
-          <tbody>{r.client_logs.map((l, i) => (
+          <tbody>{/* order: a log step by step */ r.client_logs.map((l, i) => (
             <tr key={i}><td>{t(l.at)}</td><td>{l.kind}{l.status !== undefined ? ` ${l.status}` : ''}</td><td>{l.method ? `${l.method} ` : ''}{l.url ? <code>{l.url}</code> : null} {l.msg}{l.ray ? <span className="small muted"> (ray {l.ray})</span> : null}</td></tr>
           ))}</tbody></table>
       ) : <p className="muted">No errors or failed calls before the report.</p>}

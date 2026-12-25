@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { driveImportCancel, driveImportCars, driveImportConfirm, driveImportGet, driveImportList, driveImportRetry, driveImportStart } from '@/server/actions/drive-import';
@@ -127,7 +128,7 @@ export function DriveImport({ vehicle, runs: initialRuns = [], refresh = [] }: {
         <section className="pt-card adm-card" aria-labelledby="di-runs" data-testid="drive-import-runs">
           <h2 className="d5" id="di-runs">Earlier imports</h2>
           <ul className="stack small">
-            {runs.map((r) => (
+            {/* cars: imports, not cars */ newestFirst(runs, 'created_at').map((r) => (
               <li key={r.id}><button type="button" className="link" onClick={() => open(r.id)}>{new Date(r.created_at).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' })}</button>
                 {' '}{STATUS[r.status] ?? r.status}{r.vehicle ? `, ${r.vehicle}` : r.kind === 'bulk' ? ', many cars' : ''}{r.started_by ? `, by ${r.started_by}` : ''}
                 {' '}<span className="muted">{summaryLines(r.totals).join(', ')}</span></li>))}
@@ -192,7 +193,7 @@ function ReviewTable({ folders, choice, setChoice, cars }: { folders: FolderRow[
       <table className="adm-table adm-table--dense" data-testid="drive-import-table">
         <thead><tr><th scope="col">Import</th><th scope="col">Folder</th><th scope="col" className="num">Photos</th><th scope="col">Car</th><th scope="col">Why</th></tr></thead>
         <tbody>
-          {withPhotos.map((f) => {
+          {/* cars: every folder that will be imported, so none is hidden */ withPhotos.map((f) => {
             const c = choice[f.id] ?? { vehicle: '', include: false };
             const likely = f.candidates.map((x) => byId.get(x.vehicle_id)).filter((x): x is CarOption => !!x);
             const likelyIds = new Set(likely.map((x) => x.id));

@@ -47,7 +47,7 @@ export interface TipOptionsView {
 }
 export interface CoverageView { title: string; lead: string; rows: Array<[string, string]>; waiting: boolean }
 
-export interface TripRow { number: string; car: string; status: StatusView; meta: string; photo: { url: string; alt: string } | null; total: string; slug: string | null; past: boolean }
+export interface TripRow { number: string; car: string; status: StatusView; meta: string; photo: { url: string; alt: string } | null; total: string; slug: string | null; past: boolean; /** REQ-1336: the date the past trips sort by */ pickup_at: string }
 /** One thing still to pay beside the booking's price (7526, REQ-1346). href null: renter.laterPay makes the pay link. */
 export interface OweRow { key: string; title: string; note: string; cents: number; href: string | null; pay: string }
 

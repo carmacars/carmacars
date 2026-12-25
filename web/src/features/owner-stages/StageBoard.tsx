@@ -3,6 +3,7 @@ import { Act } from '@/features/admin/Act';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 import './owner-stages.css';
 import { ACTOR_WORDS, columns, daysWords, fillScript, type Board } from './model';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // The Owner pipeline board (r50, 4511) for Sales (the owners they brought in), customer service, Fleet and the Admins:
 // every owner and car by stage, days in stage, the next action and whose it is, a one-tap nudge (branded email and text)
@@ -14,11 +15,11 @@ export function StageBoard({ b, base, refresh }: { b: Board; base: '/admin' | '/
     <section className="stack" aria-labelledby="osb-h" data-testid="os-board" data-guide="os-board">
       <h2 className="d4" id="osb-h">Owners onboarding <span className="small muted">({b.cars.length})</span></h2>
       <p className="small muted">Every owner&apos;s car by step, how long it has waited and whose turn it is. A car waiting {b.stall_days} days or more is marked stalled; the Admins are alerted and the salesperson gets a To do.</p>
-      {b.cars.length === 0 ? <p className="small" data-testid="os-board-empty">No owner is onboarding a car right now.</p> : <div className="osb">
-        {cols.map((c) => (
+      {b.cars.length === 0 ? <p className="small" data-testid="os-board-empty">No owner is onboarding a car right now.</p> : <><CarBar rows={b.cars} /><div className="osb">
+        {/* order: the stages in turn */ cols.map((c) => (
           <section key={c.code} className="pt-card osb-col" aria-labelledby={`osb-${c.code}`} data-testid={`os-col-${c.code}`}>
             <h3 className="d5" id={`osb-${c.code}`}>{c.label} <span className="small muted">({c.cars.length})</span></h3>
-            {c.cars.length ? <ul className="osb-list">{c.cars.map((x) => (
+            {c.cars.length ? <ul className="osb-list">{/* order: the car waiting longest first */ <CarItems rows={c.cars}>{(x) => (
               <li key={x.vehicle_id} className={`osb-card ${x.stalled ? 'osb-card--stalled' : ''}`} data-testid="os-board-car" data-guide="os-board-car" data-vehicle={x.vehicle_id} data-stalled={x.stalled ? 'yes' : 'no'}> 
                 <b><Link prefetch={false} className="link" href={`${base}/owners/${x.owner_id}`}>{x.owner_name}</Link></b>
                 <span className="small">{x.car}{x.plate ? `, ${x.plate}` : ''}</span>
@@ -33,9 +34,9 @@ export function StageBoard({ b, base, refresh }: { b: Board; base: '/admin' | '/
                 </span>
                 <details className="os-script" data-guide="os-script"><summary className="xs">Call script</summary>
                   <p className="small">{fillScript(script[x.stage] ?? '', { first_name: x.first_name, car: x.car, agent: b.agent })}</p></details>
-              </li>))}</ul> : <p className="small muted">None.</p>}
+              </li>)}</CarItems>}</ul> : <p className="small muted">None.</p>}
           </section>))}
-      </div>}
+      </div></>}
     </section>
   );
 }

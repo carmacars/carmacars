@@ -4,7 +4,7 @@
 // from different angles merged into one page with a row of tabs (`?tab=<key>`), the old addresses redirecting to their
 // tab with their query kept. Pure: the menus (renter, owner, investor) and the unit tests import it.
 
-export type MenuIcon = 'home' | 'car' | 'doc' | 'star' | 'user' | 'card' | 'chart' | 'play' | 'search' | 'chat' | 'help';
+export type MenuIcon = 'home' | 'car' | 'doc' | 'star' | 'user' | 'card' | 'chart' | 'play' | 'search' | 'chat' | 'help' | 'edit';
 /** A menu link. `exact`: current only on its own address. `also`: other addresses where it is current (its merged
  *  pages and their detail pages). `when`: shown only when the portal frame says so (a flag of the person). `count`: a
  *  number shown on the link (`unread`: the unread notifications; `messages`: the unread conversations, REQ-982). An
