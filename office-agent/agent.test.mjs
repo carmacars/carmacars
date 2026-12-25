@@ -176,6 +176,20 @@ test('REQ-1217: the connector relay answers the handshake itself and forwards to
   assert.match(down.error.message, /did not answer/);
 });
 
+test('REQ-1409: after a stopped promise the run sends the customer nothing more, whatever the words', async () => {
+  const { handle } = await import('./mcp-relay.mjs');
+  const calls = [];
+  const f = async (url, init) => { const m = JSON.parse(init.body); calls.push(m.params.name);
+    return { text: async () => JSON.stringify(m.params.arguments.body === 'free day' ? { jsonrpc: '2.0', id: 1, error: { code: -32001, message: 'REQ-1409: this message was not sent. It promises' } } : { jsonrpc: '2.0', id: 1, result: {} }) }; };
+  const opts = { site: 'https://x.test', key: 'k', f, waits: [], run: { held: false } };
+  const call = (name, body) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { body } } }, opts);
+  assert.ok((await call('reply_message', 'hello')).result);
+  assert.match((await call('reply_message', 'free day')).error.message, /not sent/);
+  for (const t of ['reply_message', 'send_text', 'send_offer']) assert.match((await call(t, 'other words')).error.message, /hand back to a person now/);
+  assert.ok((await call('get_booking', '')).result, 'reading still works');
+  assert.deepEqual(calls, ['reply_message', 'reply_message', 'get_booking']);
+});
+
 test('REQ-1230: the browser is the installed Chromium, and a downloaded 407 file reaches read_toll_notice as bytes, never a path', async () => {
   const { browserCommand } = await import('./agent.mjs');
   const fin = browserCommand('finance', '/s', '/pw.js', () => true);
