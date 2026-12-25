@@ -12,12 +12,15 @@ const BOUNCES = 'https://carmacars.ca/api/inbound/bounce';
 const ETRANSFERS = 'https://carmacars.ca/api/inbound/etransfer';
 // REQ-999 (6394): every email to rent@ is kept on the site and tied to its booking.
 // REQ-1051 (Dec 12): rent@ has no forwarding to in.carmacars.ca (Gmail showed it off, and no email was stored for 90 days),
-// so this script sends every new inbox email to the site itself every 5 minutes (Turo and bounces are left out; the site
+// so this script sends every new email to the site itself every 5 minutes (Turo and bounces are left out; the site
 // keeps each message once, and an e-Transfer notice in them is matched for Finance too). Run "backfillEmails" once to send
 // the last 90 days. After updating, Run "setup" once again.
 const STORE = 'https://carmacars.ca/api/inbound/store';
 const TOKEN = 'PASTE_TOKEN_HERE';
 const MAILBOX = 'rent@carmacars.ca';
+// REQ-1380 (Dec 25): not only the inbox. Gmail filters move Google, Apple, Cloudflare and AWS emails straight to a label, so
+// "in:inbox" never saw them. Left out: our own alert digests and job applicants.
+const EVERY_MAIL = '-in:sent -in:drafts -in:chats -subject:"CarmaCars alerts" -from:(indeed.com OR indeedemail.com)';
 
 function setup() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'syncTuro') ScriptApp.deleteTrigger(t); });
@@ -29,7 +32,7 @@ function syncTuro() {
   sync_('from:turo.com newer_than:3d');
   sync_('from:(mailer-daemon OR postmaster) newer_than:3d', BOUNCES, /mailer-daemon|postmaster/i);
   sync_('"e-Transfer" ("sent you" OR deposited) newer_than:3d', ETRANSFERS, /interac|e-?transfer|bank|rbc|td|cibc|bmo|scotia|tangerine|desjardins|simplii|eq/i);
-  sync_('in:inbox newer_than:2d -from:turo.com -from:(mailer-daemon OR postmaster) -from:me', STORE, /@/, 'seen_store');
+  sync_(EVERY_MAIL + ' newer_than:2d -from:turo.com -from:(mailer-daemon OR postmaster) -from:me', STORE, /@/, 'seen_store');
 }
 
 // Runs a day at a time and picks up where it stopped (Apps Script stops a run at 6 minutes), so it may take several runs:
@@ -43,7 +46,7 @@ function backfillEmails() {
   while (day.getTime() < Date.now() + 864e5) {
     const next = new Date(day.getTime() + 864e5);
     // e-Transfer notices are left out: an old one would raise a Match e-Transfer To do and a staff email (Dec 12: 13 did).
-    const q = 'in:inbox after:' + Utilities.formatDate(day, tz, 'yyyy/MM/dd') + ' before:' + Utilities.formatDate(next, tz, 'yyyy/MM/dd') +
+    const q = EVERY_MAIL + ' after:' + Utilities.formatDate(day, tz, 'yyyy/MM/dd') + ' before:' + Utilities.formatDate(next, tz, 'yyyy/MM/dd') +
       ' -from:turo.com -from:(mailer-daemon OR postmaster) -from:me -from:interac.ca';
     for (let start = 0; start < 1000; start += 100) {
       const threads = GmailApp.search(q, start, 100);
