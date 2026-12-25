@@ -12119,7 +12119,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Dec 23: a load test on 4z53 (08:11 UTC) cost no page. Two server faults were left: the staff Leads page (Dec 22 22:13 UTC, fixed by 7405, REQ-938) and one connector call at Dec 23 20:07 UTC, the one-time payout_run_release_once, which passed the 8 s limit, changed nothing and went through on the next try. Googlebot got one 502 (10:05 UTC, see REQ-785): web/src/lib/platform/app-link.ts, test in runtime.test.ts.
 - Dec 23 21:46 UTC: 3 public pages "database is busy" (5 log rows) while two trains migrated at once: the database API's reload took 5.5 to 8.6 s and ran three times. 4.6 s of it was the column defaults of program_settings: the deploy clears them on the live table (scripts/deploy/settings-defaults.sql), keeps the API's listener, and runs one at a time (ci.yml). The next deploy, alone, cost 15 more at 22:32 UTC the same way (its second reload was cut off at 8 s three times). Test: supabase/tests/99_req288_no_blip_rollback.sql, web/src/lib/db/postgrest.test.ts.
 - Dec 24 01:14 UTC: in the first deploy with that fix the reload took about 1.6 s and refused nothing, but one page timed out behind 7414, which altered program_settings and then ran 6 s of updates. From 7440 on a migration takes its table locks last (scripts/check-migrations.mjs, which tests itself).
-- Live check: sql select now() > timestamptz '2026-12-25 06:00+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2026-12-24 06:00+00')
+- Dec 24: 8 connector timeouts (20:18 UTC: every call of one key waited for the one before it) and 13 public pages (22:33 UTC: three heavy jobs started together while a new website version was starting). Fixed by 7626. Test: supabase/tests/99_req288_no_blip_rollback.sql.
+- Live check: sql select now() > timestamptz '2026-12-26 12:00+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2026-12-25 12:00+00')
 - Live check: sql select not exists (select 1 from client_errors where kind = 'crash' and path like '/cars%' and created_at > timestamptz '2026-12-14 02:05+00')
 
 ### REQ-1056 Owners choose: invoices off the payout, or pay them first and get the full payout
@@ -14399,6 +14400,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req785_crawler_errors.sql (section 14); web/src/lib/car-fit.test.ts
 - Done when: a monthly report and a weekly check run on their own and reach Admin.
 - Live check: sql select to_regprocedure('app.job_web_presence_month(timestamptz)') is not null
+
 ### REQ-1329 Think of improvements for every build, test each thoroughly and build them (Dec 24 2026)
 - Status: in progress
 - Asked: Dec 24 2026 20:14 UTC (Abbas)
@@ -14418,12 +14420,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: each role in each business has an agent that takes a real item, and each business has a live site and a working app build.
 
 ### REQ-1335 A changed charge on a booking updates the offer (Dec 24 2026)
-- Status: not started
+- Status: in progress
+- Reason: built Dec 24, waits for its release and the live check
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 23 (screenshot). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: the offer and the booking never show different amounts.
-- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
-- Test: GAP
+- Proof: supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx
+- Test: supabase/tests/99_req570_offer_edit_fees.sql (sections 7 and 8)
 - Done when: changing a charge makes a new offer version, tells the renter and shows the balance or credit.
 
 ### REQ-1336 Every list shows newest first and remembers the chosen sort (Dec 24 2026)
@@ -14499,12 +14502,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.
 
 ### REQ-1344 Tell a renter whether their card covers them and for how much (Dec 24 2026)
-- Status: not started
+- Status: in progress
+- Reason: built Dec 24, waits for its release and the live check
 - Asked: Dec 4 2026 20:27 UTC (Abbas)
 - Owner: "When somebody submits their card and says they have a protection plan, you could just cross-check it to see if they actually have it or not, and tell them if they have it or not, and tell them how much they're covered for."
 - Rule: the card check answers with the covered amount.
-- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
-- Test: GAP
+- Proof: supabase/migrations/7527_req1344_card_cover_amount.sql; web/src/features/coverage/cards.ts (coverAmountLines); web/src/features/booking/RequestWizard.tsx; apps/carmacars-native/src/ui/book/Wizard.tsx; the booking page already did (REQ-761)
+- Test: web/src/features/coverage/cards.test.ts
 - Done when: after a card is submitted the renter sees whether it includes rental cover and the amount.
 
 ### REQ-1345 Upload many car registrations at once (Dec 24 2026)
@@ -14517,21 +14521,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Admin drops many registration files and each is matched to its car, with the unmatched ones listed.
 
 ### REQ-1346 Renters can pay what they owe, including separate invoices (Dec 24 2026)
-- Status: not started
+- Status: in progress
+- Reason: built Dec 24, waits for its release and the live check
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: anything owed has a way to pay it.
-- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
-- Test: GAP
+- Proof: supabase/migrations/7526_req1346_pay_the_balance_and_invoices.sql; web/src/features/portal/owed.ts; web/src/features/portal/OwedList.tsx; web/src/server/actions/balance.ts; web/src/features/booking-page/BookingPage.tsx (Charge with an invoice); web/src/features/api-access/tools.ts (create_invoice); apps/carmacars-native/src/ui/renter/parts.tsx (OwedList)
+- Test: supabase/tests/99_req467_portal_balance.sql (REQ-1346); web/src/features/portal/trip-model.test.ts
 - Done when: a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.
 
 ### REQ-1347 The message typed on an offer reaches the offer email (Dec 24 2026)
-- Status: not started
+- Status: in progress
+- Reason: built Dec 24, waits for its release and the live check
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: what staff type is what the renter reads.
-- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
-- Test: GAP
+- Proof: supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql (has_note); emails/src/emails/renter_offer_ready.mjs
+- Test: supabase/tests/99_req570_offer_edit_fees.sql (section 6)
 - Done when: an offer sent with a message shows that message in the email.
 
 ### REQ-1348 Cancel or unassign a field job from the Admin connector (Dec 24 2026)
@@ -14542,6 +14548,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: the connector can cancel and unassign a field job with a preview first.
+
 ### REQ-1355 Instagram reel DhEDCSFoWnw: implement it
 - Status: not started
 - Asked: Dec 18 2026 10:20 UTC (Abbas)
@@ -14555,6 +14562,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 21:07 UTC (Abbas)
 - Owner: "they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working"
 - Rule: the server's settings follow the repository on every deploy, and a change that stops the site's own sign-in goes back by itself.
-- Proof: scripts/deploy/web-vps-remote.sh caddyfile_sync; waiting for its deploy
-- Test: scripts/deploy/cf-site.test.mjs (caddyfile_sync)
+- Rule: a signed-in session writes only through functions, and the authenticator code is asked at most 10 times in 15 minutes.
+- Proof: scripts/deploy/web-vps-remote.sh caddyfile_sync; supabase/migrations/7595_req1359_database_permissions.sql, web/src/server/sign-in-ip.ts twoStepPaused, web/src/features/handover/angles.ts reportPhotoKey; waiting for its deploy
+- Test: scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts
 - Done when: a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.
+
+### REQ-1354 Every incoming e-Transfer is paired to its booking by itself, and never counted twice (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:19 UTC and 20:28 UTC (Abbas)
+- Owner: "You're supposed to pair all incoming e-transfers to bookings yourself. So just do it for me right now and make sure that in the future, every single time it gets done automatically," ... "We have a recurring problem with recording e-transfers. Fix it. Don't make me have to go through this again. So fix it permanently."
+- Found: matching ran once, on arrival, before the renter's "Done" text or screenshot; then only after 3 days. It knew only the exact amounts owed, not the amount agreed by text; a good match still waited for a person; a second transfer on an open report was not added to it; a transfer recorded by hand could be recorded again from its receipt (two bookings held a doubled deposit).
+- Rule: an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental.
+- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; web/src/features/money/interac-dkim.ts
+- Test: supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts
+- Done when: on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.
