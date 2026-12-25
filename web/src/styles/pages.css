@@ -760,6 +760,21 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
   .slot-cars__turn { animation: none !important; }
   .slot-cars__turn:first-of-type { opacity: 1; }
 }
+/* REQ-1318: a car never stands behind the words. A tablet keeps the words on the left; the fleet band's car and the owners'
+   page's last car stand on the right; on a phone the car has its own room under the button */
+@media (max-width: 47.99rem) {
+  .band--short:not([aria-hidden]) .band__inner { padding-bottom: 56vw; }
+  .band--short [data-slot="fleet.band"] .slot-cars__pos { bottom: 16%; }
+  .p-home .band:not(.band--short) .band__inner { padding-bottom: 62vw; }
+  .p-owners .band--hero .band__inner { padding-bottom: 68vw; }
+  .band--short:not([aria-hidden]) .band__media::after { background: linear-gradient(180deg, rgb(0 0 0 / 0.8) 0 50%, rgb(0 0 0 / 0) 78%); }
+}
+@media (min-width: 48rem) {
+  .band__media [data-slot="fleet.band"] .slot-cars__pos, .band__media [data-slot="owners.hero"] .slot-cars__pos { left: 56%; }
+  .band__media [data-slot="owners.hero"] .slot-cars__pos:not(:last-child) { display: none; }
+  .band--short:not([aria-hidden]) .band__media::after { background: linear-gradient(90deg, rgb(0 0 0 / 0.8) 0 40%, rgb(0 0 0 / 0) 70%); }
+}
+@media (min-width: 48rem) and (max-width: 63.99rem) { .band__copy { max-width: 43vw; } }
 /* the hero's focus is the photo's (60% 60% on a phone, the centre from 64rem); the frame stays still while the page scrolls (REQ-1343: zooming and dimming it over cars that move all the time made a phone draw everything again at each step) */
 .hero__media .slot-cars { --px: 0.6; --py: 0.6; }
 @media (min-width: 64rem) { .hero__media .slot-cars { --px: 0.5; --py: 0.5; } }

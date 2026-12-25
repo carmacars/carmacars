@@ -47,7 +47,7 @@ export function NewVersion() {
   if (!failed && !(stale && portal)) return null;
   return (
     <div className="new-version" role="status" data-testid="new-version">
-      <span>{failed ? 'The site was just updated. Refresh to continue.' : 'A new version is ready.'}</span>
+      <span>{failed ? 'The site was just updated.' : 'A new version is ready.'}</span>
       <button type="button" className="btn btn--primary btn--sm" onClick={() => { keepInputs(); window.location.reload(); }}>Refresh</button>
     </div>
   );
