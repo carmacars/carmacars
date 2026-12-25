@@ -96,11 +96,11 @@ Investors have their own portal: the account month by month, the payment schedul
 
 ## For our team (group)
 
-One staff portal for every function: queues with live timers, offers and rentals added fast, tickets disputed first and then charged, and handovers guided on a phone. Every payment on its booking, insurer billing, and a training academy for every role.
+One staff portal for every function: queues with live timers, offers and rentals added fast, tickets disputed first and then charged, and handovers guided on a phone. Every payment on its booking, insurer billing, hiring and pay that check themselves, and a training academy for every role.
 
 ## Admin and automation (group)
 
-The platform does the busywork: an Admin home that says what needs you, one calendar, listings that write themselves, calendar sync, a staff assistant and automated emails. Every signature has an audit trail, alerts reach every phone, and a live map shows demand as it happens.
+The platform does the busywork: an Admin home that says what needs you, one calendar, listings that write themselves, calendar sync, a staff assistant, agents that pick up waiting messages, and automated emails. Every signature has an audit trail, alerts reach every phone, and a live map shows demand as it happens.
 
 ## Growth and marketing (group)
 
@@ -116,7 +116,7 @@ A lean, founder-led team in one staff portal, trained in our own academy, with a
 
 ## Roadmap
 
-Next: native apps, GPS trackers with their dashboard, our cars on every rental site, and more partner fleets. Plans, not promises.
+Next: the app in the stores, GPS trackers with their dashboard, fewer jobs by hand, our cars on every rental site, and more partner fleets. Plans, not promises.
 
 ## The investment offer
 
