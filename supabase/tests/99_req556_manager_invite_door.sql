@@ -958,6 +958,27 @@ select app.api_call(test.ag1217_h('ag1330-field'), 'schedule_detail', (select a 
 select test.eq('REQ-1330: the field agent schedules a detail, with nobody on it yet',
   (select count(*)::text || '/' || count(assigned_to)::text from field_jobs where vehicle_id = (select id from test.ag1330_car) and kind = 'detail' and status = 'scheduled'), '1/0');
 select test.throws('REQ-1330: a car has one open detail job', format($$select app.schedule_detail(%L, (select a from test.ag1330_a))$$, test.id('ag1330_field')), '%already has an open detail%');
+-- 7730 (REQ-1391): with nobody on shift the item lists the field people who may take a job, and the job goes to the first one
+begin;
+update field_shift_plans set cancelled_at = now() where cancelled_at is null;
+update field_shift_slots set cancelled_at = now() where cancelled_at is null;
+create temp table ag7728_first as select (regexp_match(app.agent_shift_lines(now()), 'the first one first: [^(]*\(([0-9a-f-]{36})\)'))[1]::uuid as id;
+select app.assign_field_job((select id from field_jobs where vehicle_id = (select id from test.ag1330_car) and kind = 'detail'), (select id from ag7728_first), test.id('ag1330_field'));
+select test.ok('7730: with nobody on shift the detail goes to the first field person the item names', (select j.assigned_to = f.id and app.is_field_person(f.id) from field_jobs j, ag7728_first f where j.vehicle_id = (select id from test.ag1330_car) and j.kind = 'detail'));
+rollback;
+-- 7730: the site's own line on a lead is not the person's words: it never waits, and it does not hide a real question before it
+alter table leads disable trigger leads_zzz_auto_merge;
+insert into leads (id, kind, name, email, source, status, message, created_at) values
+  (test.id('ag1330_prize'), 'other', 'Pri Ze', 'pri.ze@ag1330mail.test', 'discount_game', 'new', 'ag1330 claimed a prize', now() - interval '3 hours'),   -- date-safe: inside the 14-day window
+  (test.id('ag1330_ask'), 'contact', 'As King', 'as.king@ag1330mail.test', 'web', 'new', 'ag1330 can I bring a dog', now() - interval '3 hours'),   -- date-safe: same
+  (test.id('ag1330_ask2'), 'contact', 'As King', 'as.king@ag1330mail.test', 'unfinished_form', 'new', 'ag1330 typed and not sent', now() - interval '2 hours');   -- date-safe: same
+alter table leads enable trigger leads_zzz_auto_merge;
+select test.eq('7730: a prize claim waits for nobody, a question before an unfinished form still waits, with its own words',
+  (select string_agg(w.said, '|') from app.agent_waits(test.id('ag1217_admin'), now()) w where w.convo in ('l:' || test.id('ag1330_prize'), 'l:' || test.id('ag1330_ask'), 'l:' || test.id('ag1330_ask2'))), 'ag1330 can I bring a dog');
+select test.eq('7730: the Messages list shows the question as waiting, the prize claim not',
+  (select string_agg(x.convo, ',') from app.msg_list_rows(test.id('ag1217_admin')) x where x.waiting_since is not null and x.convo in ('l:' || test.id('ag1330_prize'), 'l:' || test.id('ag1330_ask2'))), 'l:' || test.id('ag1330_ask2'));
+select test.eq('7730: the conversation shows the site''s line as a system line',
+  (select string_agg(i.dir || ' ' || i.body, '|' order by i.at) from app.msg_items('l:' || test.id('ag1330_ask2'), 80) i), 'in ag1330 can I bring a dog|sys ag1330 typed and not sent');
 update agent_roles set enabled = false where role = 'field';
 update agent_escalations set status = 'cancelled' where status = 'queued' and (role = 'field' or detail like '%ag1330%' or title like '%ag1330%');
 -- 7339: an agent answers a WhatsApp message the auto reply handed to staff: queued for Meta, the To do closes

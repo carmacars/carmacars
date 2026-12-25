@@ -1,9 +1,13 @@
 'use server';
+import { after } from 'next/server';
+import { sortHandover } from '@/server/handover-sort';
 import { revalidatePath } from 'next/cache';
 import { DbError, rpc } from '@/lib/db/repo';
 import { bookingPath } from '@/features/portal/status';
 import { findBooking, requireUser } from '@/server/portal/data';
 import { cookies } from 'next/headers';
+import { fieldAct } from '@/server/actions/field';
+import { staffDo } from '@/server/actions/staff-tools';
 import { currentUser } from '@/server/portal/data';
 import { door, sessionAal, VA_FN_COOKIE } from '@/server/door';
 import { serverReadingProblem } from '@/features/handover/reading';
@@ -24,8 +28,33 @@ async function me() {
 }
 const msg = (e: unknown) => (e instanceof DbError ? e.message : e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong. Please try again or call us.');
 
+// REQ-1370: a queued save whose answer was lost is sent again with the same key; it answers as before, never twice
+const seen = async (user: string, key?: string) => (key ? ((await rpc('server_save_seen' as never, { p_user: user, p_key: key } as never, SR)) as unknown as { result: unknown } | null) : null);
+const record = async (user: string, key: string | undefined, result: unknown) => {
+  if (key) await rpc('server_save_record' as never, { p_user: user, p_key: key, p_result: result ?? {} } as never, SR);
+};
+
+export async function ownerHandoffOnce(payload: Record<string, unknown>, refresh: string[], key: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { user } = await me();
+  if (await seen(user.id, key)) return { ok: true };
+  const r = await staffDo('owner_handoff_save', payload, refresh);
+  if (!r.ok) return { ok: false, message: r.message };
+  await record(user.id, key, {});
+  return { ok: true };
+}
+
+/** The field checklist's completion, queued behind its photos (REQ-1370): sent twice, it completes once. */
+export async function fieldCompleteOnce(action: 'complete_handover' | 'complete_return', payload: Record<string, unknown>, key: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { user } = await me();
+  if (await seen(user.id, key)) return { ok: true };
+  const r = await fieldAct(action, payload);
+  if (!r.ok) return { ok: false, message: r.message };
+  await record(user.id, key, {});
+  return { ok: true };
+}
+
 export async function selfPickup(p: { number: string; at?: string; odometer_km?: string; fuel_pct?: string; note?: string; photos: Array<{ bucket: string; path: string; angle: string | null }>;
-  reading?: Record<string, unknown> }): Promise<R<{ status: string; reason?: string }>> {
+  reading?: Record<string, unknown>; save_key?: string }): Promise<R<{ status: string; reason?: string }>> {
   try {
     // 0910: the dashboard photo, the odometer, the fuel in eighths and the live selfie are required
     const problem = serverReadingProblem(p);
@@ -33,11 +62,15 @@ export async function selfPickup(p: { number: string; at?: string; odometer_km?:
     const user = await requireUser(bookingPath(p.number));
     const b = await findBooking(user, p.number);
     if (!b) return { ok: false, message: 'Booking not found.' };
+    const before = await seen(user.id, p.save_key);
+    if (before) return { ok: true, data: before.result as { status: string; reason?: string } };
     const km = (p.odometer_km ?? '').replace(/[\s,]/g, '');
     if (km && !/^\d{1,7}$/.test(km)) return { ok: false, message: 'Enter the odometer in whole kilometres.' };
     const out = (await rpc('server_self_handover_submit' as never, { p_user: user.id, p: { booking: b.id, kind: 'pickup', at: p.at || null, odometer_km: km || null,
       fuel_pct: p.fuel_pct || null, note: p.note ?? '', photos: p.photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), reading: p.reading ?? null } } as never, SR)) as unknown as { status: string; reason?: string };
+    await record(user.id, p.save_key, out);
     revalidatePath(bookingPath(p.number));
+    after(() => sortHandover(b.id));
     return { ok: true, data: out };
   } catch (e) { return { ok: false, message: msg(e) }; }
 }
@@ -49,11 +82,13 @@ export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | '
   /** REQ-1300: a check-out reading far above the check-in's, checked on the dash */
   odometer_confirmed?: boolean;
   /** 6415: what the staff member found at a check-out */
-  condition?: { dirt?: boolean; scent?: boolean; smoke?: boolean; pet?: boolean; note?: string } }): Promise<R<{ report_id?: string; booking_status?: string }>> {
+  condition?: { dirt?: boolean; scent?: boolean; smoke?: boolean; pet?: boolean; note?: string }; save_key?: string }): Promise<R<{ report_id?: string; booking_status?: string }>> {
   try {
     const problem = serverReadingProblem({ ...p, reused: !!p.reused });
     if (problem) return { ok: false, message: problem };
     const { user, aal, va } = await me();
+    const before = await seen(user.id, p.save_key);
+    if (before) return { ok: true, data: before.result as { report_id?: string; booking_status?: string } };
     // REQ-684: the selfie is waived only when the database has a report to reuse; the audit line is written here from it
     let reused = '';
     if (p.reused) {
@@ -66,7 +101,9 @@ export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | '
       booking: p.booking, kind: p.kind, at: p.at ? new Date(p.at).toISOString() : null, odometer_km: km || null, fuel_pct: p.fuel_pct || null, note: [reused, p.note ?? ''].filter(Boolean).join(' ').slice(0, 1000),
       photos: p.photos, reading: p.reading ?? null, odometer_confirmed: p.odometer_confirmed || null, deposit_waiver_reason: p.deposit_waiver_reason || null, deposit_pending_reason: p.deposit_pending_reason || null, signature_override_reason: p.signature_override_reason || null, on_behalf_of: p.on_behalf_of || null, condition: p.kind === 'return' ? p.condition ?? null : null, ...(va ? { _va: va } : {})
     }, aal);
+    await record(user.id, p.save_key, r);
     for (const x of p.refresh ?? []) revalidatePath(x);
+    after(() => sortHandover(p.booking));
     return { ok: true, data: r };
   } catch (e) { return { ok: false, message: msg(e) }; }
 }

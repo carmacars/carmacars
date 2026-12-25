@@ -1,6 +1,7 @@
 'use client';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { sendEach } from '@/features/uploads/outbox';
 import { feeEvidenceUpload } from '@/server/actions/fee-evidence';
 
 // r48 FE (3190): attach a receipt, an invoice, a notice or a photo (or a note) to one fee line. The database checks the
@@ -11,7 +12,7 @@ export function EvidenceUpload({ bookingId, lineId, testId }: { bookingId: strin
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState('receipt');
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, run] = useTransition();
@@ -19,11 +20,16 @@ export function EvidenceUpload({ bookingId, lineId, testId }: { bookingId: strin
     setMsg(null);
     const form = new FormData();
     form.set('booking', bookingId); form.set('line', lineId); form.set('kind', kind); form.set('note', note);
-    if (file) form.set('file', file);
+    // several files go behind the person, one piece of evidence each
+    if (files.length) {
+      sendEach('evidence', `evidence:${lineId}`, files, { booking: bookingId, line: lineId, kind, note }, 'Evidence');
+      setMsg({ ok: true, text: `Sending ${files.length}: you can carry on.` }); setFiles([]); setNote(''); setOpen(false);
+      return;
+    }
     const r = await feeEvidenceUpload(form);
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
     setMsg({ ok: true, text: r.data.evidence_status === 'ok' ? 'Attached: the evidence is complete.' : 'Attached. Something is still missing (see the line).' });
-    setFile(null); setNote(''); setOpen(false);
+    setNote(''); setOpen(false);
     router.refresh();
   });
   if (!open) return <><button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(true)} data-testid={testId}>Attach evidence</button>{msg && <span className={`small ${msg.ok ? '' : 'error'}`} role="status">{msg.text}</span>}</>;
@@ -31,8 +37,8 @@ export function EvidenceUpload({ bookingId, lineId, testId }: { bookingId: strin
     <div className="stack" data-testid={testId ? `${testId}-form` : undefined}>
       <label className="field"><span className="label">What it is</span>
         <select className="select" value={kind} onChange={(e) => setKind(e.target.value)}>{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-      <label className="field"><span className="label">The file (photo or PDF, under 15 MB)</span>
-        <input className="input" type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+      <label className="field"><span className="label">The file (photos or PDFs, many at once, under 15 MB each)</span>
+        <input className="input" type="file" accept="image/jpeg,image/png,application/pdf" multiple onChange={(e) => setFiles([...(e.target.files ?? [])])} /></label>
       <label className="field"><span className="label">A note or description (the renter may see it)</span>
         <textarea className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What it shows: where, when, how bad" /></label>
       <p className="adm-actions"><button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={send}>{pending ? 'Sending' : 'Attach'}</button>
