@@ -478,7 +478,7 @@ A pile of photos from many bookings: tap **A pile of photos**, then **Choose all
 -- GUIDES 7707 END
 -- Short reminders in sections people already passed: a new lesson never asks them to pass again.
 insert into academy_lessons (section_id, sort, title, scenes)
-select s.id, coalesce((select max(l.sort) from academy_lessons l where l.section_id = s.id), 0) + 1, v.title, v.scenes::jsonb
+select s.id, coalesce((select max(l.sort) from academy_lessons l where l.section_id = s.id), 0) + row_number() over (partition by s.id order by v.title), v.title, v.scenes::jsonb
 from (values
   ('sales-requests-and-quotes', 'Call back now', '[{"caption":"Call back now","say":"A Call back now To do is urgent. A chat reply is not a call, so phone the person.","visual":{"kind":"rule","heading":"Call back now","text":"Phone them.","tone":"warn"}}]'),
   ('sales-requests-and-quotes', 'One To do for each visitor', '[{"caption":"One To do","say":"One To do for each visitor names every car they looked at. Settle each car before you close it.","visual":{"kind":"rule","heading":"Visitors","text":"Settle every car it names."}}]'),
