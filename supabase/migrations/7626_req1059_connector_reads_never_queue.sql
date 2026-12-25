@@ -1,4 +1,4 @@
--- 7594 (REQ-1059, Dec 24): two causes of the day's server errors.
+-- 7626 (REQ-1059, Dec 24): two causes of the day's server errors.
 -- 1. Every connector call wrote its key's "last used" time first and kept that row locked until the call ended, so all calls
 --    of one key ran one at a time. Every Claude thread shares one key: at 20:18 UTC calls of 2 to 3 s queued up and 8 passed
 --    the 8 s limit. A call that only reads now notes the time at most once a minute and never waits for it. A call that
@@ -24,7 +24,7 @@ begin
   for r in select * from (values ('app.api_call_pre0732(text, text, jsonb, text)', 'v_scope'), ('app.api_call_pre1156(text, text, jsonb, text)', 'v_scope'),
                                  ('app.api_key_check(text, text, text, jsonb, text)', 'p_scope')) x(sig, scope) loop
     d := pg_get_functiondef(r.sig::regprocedure);
-    if position(v_old in d) = 0 then raise exception '7594: the text to change was not found in %', r.sig; end if;
+    if position(v_old in d) = 0 then raise exception '7626: the text to change was not found in %', r.sig; end if;
     execute replace(d, v_old, format('perform app.api_key_touch(k.id, %s, a);', r.scope));
   end loop;
 end $$;
