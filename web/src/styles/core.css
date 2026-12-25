@@ -819,7 +819,7 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .cookie--compact .cookie__line { margin: 0; color: var(--grey-300); }
 .cookie--compact .cookie__accept { width: 100%; min-height: 48px; font-size: 1rem; }
 .cookie--compact .cookie__more { margin: 0; text-align: center; color: var(--grey-300); }
-.cookie__link { background: none; border: 0; padding: 0.35rem 0.5rem; min-height: 44px; color: var(--grey-300); font: inherit; font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.cookie__link { display: inline-flex; align-items: center; /* a link among buttons: its word stood higher than theirs */ background: none; border: 0; padding: 0.35rem 0.5rem; min-height: 44px; color: var(--grey-300); font: inherit; font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .cookie__link:hover { color: var(--white); }
 .cookie__link:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 @media (min-width: 48rem) { .cookie--compact { left: auto; right: var(--s-5); margin: 0; grid-template-columns: 1fr auto; align-items: center; } .cookie--compact .cookie__accept { width: auto; padding-inline: var(--s-6); } .cookie--compact .cookie__more { grid-column: 1 / -1; text-align: left; } }
