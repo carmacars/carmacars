@@ -24,3 +24,55 @@ PID    COMMAND         %CPU MEM
 15025  MobileCal       0.0  32M 
 123    mds             0.0  32M 
 741    sirittsd        0.0  31M 
+Fri Dec 25 03:49:11 UTC 2026
+ 3:49  up 21 mins, 1 user, load averages: 246.83 280.98 239.20
+Load Avg: 250.04, 281.08, 239.48 
+CPU usage: 73.33% user, 26.66% sys, 0.0% idle 
+SharedLibs: 178M resident, 38M data, 33M linkedit.
+MemRegions: 96461 total, 1094M resident, 146M private, 1165M shared.
+PhysMem: 6893M used (2174M wired, 1799M compressor), 264M unused.
+VM: 417T vsize, 57G framework vsize, 3248(0) swapins, 8984(0) swapouts.
+Networks: packets: 917210/1186M in, 118218/27M out.
+Disks: 983117/70G read, 254630/10G written.
+
+PID    COMMAND          %CPU MEM 
+22276  CarmaCars        0.0  462M
+2091   SimRenderServer  0.0  275M
+2094   SimMetalHost     0.0  185M
+2103   SpringBoard      0.0  111M
+1087   Runner.Worker    0.0  99M 
+2095   SimMetalHost     0.0  96M 
+2124   backboardd       0.0  81M 
+20485  Gestures-Runner  0.0  81M 
+1076   Runner.Listener  0.0  80M 
+20029  xcodebuild       0.0  65M 
+173    WindowServer     0.0  64M 
+444    Siri AI          0.0  54M 
+2353   amsengagementd   0.0  39M 
+2441   WidgetRenderer_D 0.0  36M 
+Fri Dec 25 03:52:25 UTC 2026
+ 3:52  up 24 mins, 1 user, load averages: 166.66 240.12 231.71
+Load Avg: 166.66, 240.12, 231.71 
+CPU usage: 45.45% user, 54.54% sys, 0.0% idle 
+SharedLibs: 178M resident, 25M data, 18M linkedit.
+MemRegions: 96175 total, 1195M resident, 190M private, 1243M shared.
+PhysMem: 6993M used (2137M wired, 1789M compressor), 164M unused.
+VM: 417T vsize, 57G framework vsize, 3260(0) swapins, 8984(0) swapouts.
+Networks: packets: 1220693/1591M in, 144893/38M out.
+Disks: 1082974/80G read, 263324/11G written.
+
+PID    COMMAND          %CPU MEM 
+31014  CarmaCars        0.0  484M
+2091   SimRenderServer  0.0  245M
+2094   SimMetalHost     0.0  185M
+2103   SpringBoard      0.0  112M
+20485  Gestures-Runner  0.0  110M
+1087   Runner.Worker    0.0  99M 
+2124   backboardd       0.0  97M 
+2095   SimMetalHost     0.0  95M 
+1076   Runner.Listener  0.0  80M 
+20029  xcodebuild       0.0  65M 
+173    WindowServer     0.0  64M 
+444    Siri AI          0.0  54M 
+2353   amsengagementd   0.0  35M 
+2441   WidgetRenderer_D 0.0  33M 
