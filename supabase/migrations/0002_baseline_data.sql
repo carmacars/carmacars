@@ -3902,7 +3902,7 @@ INSERT INTO public.owner_stage_defs VALUES
 INSERT INTO public.owners VALUES
 	('fa630c8e-3291-4c2d-801a-bbcaaaed242b', NULL, 'corporation', '01 Motors', '01 Motors', NULL, NULL, false, NULL, NULL, NULL, 'ON', NULL, 'CA', NULL, NULL, NULL, 'OAE97B2F', false, 'bank_transfer', 0, 'active', NULL, '2026-12-25 03:08:32.972774+00', '2026-12-25 03:10:01.138526+00', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, false, NULL, NULL, NULL, false, 'partner', NULL, 'debit', NULL, NULL, NULL, NULL, NULL, NULL, false, NULL, NULL, NULL, true, 'request', NULL, NULL, 'deduct', NULL, NULL),
 	('100c09c9-2fc0-467c-9e4e-cb36c102165e', NULL, 'corporation', 'Sauga City Rentals', 'Sauga City Rentals', NULL, NULL, false, NULL, NULL, NULL, 'ON', NULL, 'CA', NULL, NULL, NULL, 'O5CF728F', false, 'bank_transfer', 0, 'active', NULL, '2026-12-25 03:10:19.844369+00', '2026-12-25 03:10:19.844369+00', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, false, NULL, NULL, NULL, false, 'partner', NULL, 'debit', NULL, NULL, NULL, NULL, NULL, NULL, false, NULL, NULL, NULL, false, 'request', NULL, NULL, 'deduct', NULL, NULL),
-	('a706d73d-cfd3-43f9-a06c-96f504acd1b0', NULL, 'individual', 'Bassam Warda', NULL, NULL, NULL, false, NULL, NULL, NULL, 'ON', NULL, 'CA', 'basam.warda26@gmail.com', '+16478326221', NULL, 'OD49F945', false, 'bank_transfer', 0, 'active', NULL, '2026-12-25 03:10:57.446692+00', '2026-12-25 03:10:57.446692+00', 'Bassam', NULL, 'Warda', NULL, NULL, NULL, NULL, NULL, NULL, NULL, false, NULL, NULL, NULL, false, 'program', NULL, 'debit', NULL, NULL, NULL, NULL, NULL, NULL, false, NULL, NULL, NULL, false, 'request', NULL, NULL, 'deduct', NULL, NULL);
+	('a706d73d-cfd3-43f9-a06c-96f504acd1b0', NULL, 'individual', 'Owner Example', NULL, NULL, NULL, false, NULL, NULL, NULL, 'ON', NULL, 'CA', 'owner-1026@example.test', '+14165550126', NULL, 'OD49F945', false, 'bank_transfer', 0, 'active', NULL, '2026-12-25 03:10:57.446692+00', '2026-12-25 03:10:57.446692+00', 'Owner', NULL, 'Example', NULL, NULL, NULL, NULL, NULL, NULL, NULL, false, NULL, NULL, NULL, false, 'program', NULL, 'debit', NULL, NULL, NULL, NULL, NULL, NULL, false, NULL, NULL, NULL, false, 'request', NULL, NULL, 'deduct', NULL, NULL);
 INSERT INTO public.ownership_costs OVERRIDING SYSTEM VALUE VALUES
 	(1, 'registration', '', 0, 'Ontario removed the licence plate sticker renewal fee for passenger vehicles in 2022.', 'Ontario.ca', 'https://www.ontario.ca/page/renew-your-licence-plate-sticker', '2026-12-25 03:09:16.401108+00');
 INSERT INTO public.partner_crm_connections VALUES
@@ -4753,7 +4753,7 @@ INSERT INTO public.promo_calendar VALUES
 INSERT INTO public.quo_config VALUES
 	(true, NULL, NULL, NULL, NULL);
 INSERT INTO public.quo_contacts VALUES
-	('+16478326221', NULL, 'pending', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-25 03:10:57.446692+00', '2026-12-25 03:10:57.446692+00', NULL, 0, NULL, NULL, NULL, '2026-12-25 03:10:57.446692+00', '2026-12-25 03:10:57.446692+00');
+	('+14165550126', NULL, 'pending', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-25 03:10:57.446692+00', '2026-12-25 03:10:57.446692+00', NULL, 0, NULL, NULL, NULL, '2026-12-25 03:10:57.446692+00', '2026-12-25 03:10:57.446692+00');
 INSERT INTO public.quo_contacts_state VALUES
 	(true, 'pending', NULL, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 INSERT INTO public.rate_cards VALUES

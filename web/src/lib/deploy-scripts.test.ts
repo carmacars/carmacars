@@ -176,3 +176,18 @@ migrate`], { encoding: 'utf8', env: { ...process.env, ROOT, HISTORY: history(app
   assert.match(out, new RegExp(`^applying ${files.at(-1)}_`));
   assert.equal(out.match(/^applying /gm)?.length, 1, 'only the one new migration runs');
 });
+
+test('our CI runner takes no job from a pull request or a fork (REQ-088)', () => {
+  const ours = { repository: { full_name: 'carmacars/carmacars' } };
+  const takes = (event: string, payload: object, repo = 'carmacars/carmacars') => {
+    const file = join(mkdtempSync(join(tmpdir(), 'guard-')), 'event.json');
+    writeFileSync(file, JSON.stringify(payload));
+    try { run('infra/vps/scripts/ci-runner-job-guard.sh', [], { GITHUB_REPOSITORY: repo, GITHUB_EVENT_NAME: event, GITHUB_EVENT_PATH: file }); return true; } catch { return false; }
+  };
+  for (const event of ['push', 'schedule', 'workflow_dispatch']) assert.equal(takes(event, ours), true, event);
+  assert.equal(takes('workflow_run', { ...ours, workflow_run: { head_repository: { full_name: 'carmacars/carmacars' } } }), true);
+  assert.equal(takes('workflow_run', { ...ours, workflow_run: { head_repository: { full_name: 'someone/carmacars' } } }), false);
+  for (const event of ['pull_request', 'pull_request_target', 'issue_comment', '']) assert.equal(takes(event, ours), false, event);
+  assert.equal(takes('push', { ...ours, pull_request: {} }), false);
+  assert.equal(takes('push', ours, 'someone/carmacars'), false);
+});

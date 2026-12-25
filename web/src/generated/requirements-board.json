@@ -75,7 +75,7 @@
   "area": "2. Bookings, offers, calendar",
   "status": "done",
   "asked": "Nov 25 22:02, Nov 27 01:11",
-  "done_when": "no ended or returned booking competes for dates (CC-10597 and the Yusuf Abbas booking closed).",
+  "done_when": "no ended or returned booking competes for dates (CC-10597 and the second booking closed).",
   "reason": "",
   "test": "supabase/tests/99_r50h2_hotfix.sql"
  },
@@ -315,7 +315,7 @@
   "area": "4. Payments, money",
   "status": "done",
   "asked": "Nov 25 22:13",
-  "done_when": "the Tibirica case pays no commission.",
+  "done_when": "the [person 8] case pays no commission.",
   "reason": "",
   "test": "retired by REQ-789 (99_r50s_sales.sql)"
  },
@@ -671,7 +671,7 @@
  },
  {
   "id": "REQ-064",
-  "title": "Rushaan off Sales",
+  "title": "[person 12] off Sales",
   "area": "9. Sales, leads, hiring",
   "status": "done",
   "asked": "Nov 25 19:15",
@@ -765,7 +765,7 @@
   "area": "10. Staff portals and academy",
   "status": "done",
   "asked": "Nov 27 17:45",
-  "done_when": "a staff member in Jamal's state (Sales and Field, academy waived, no agreement made, availability not set, WhatsApp not confirmed) sees a big button for each step left on Welcome, Sign now makes and opens the agreement, and every blocking screen links to its next step.",
+  "done_when": "a staff member in [person 67]'s state (Sales and Field, academy waived, no agreement made, availability not set, WhatsApp not confirmed) sees a big button for each step left on Welcome, Sign now makes and opens the agreement, and every blocking screen links to its next step.",
   "reason": "",
   "test": ""
  },
@@ -1044,8 +1044,8 @@
   "title": "Social sign-in fails for an existing account",
   "area": "10. Staff portals and academy",
   "status": "done",
-  "asked": "Nov 28 16:16 (owner forwarded owner Francis T.'s WhatsApp: \"We could not finish signing you in with a social account\", \"The forgot password feature isn't working either\")",
-  "done_when": "the cause of the refusal is found and fixed; a refused provider sign-in shows in site_errors with the auth server's reason; an e2e or unit test covers the refused-with-reason path. Nov 29: the deploy's auth check passes (search engine on, secret accepted, recover 200) and Frank signs in with a social account and receives the reset email.",
+  "asked": "Nov 28 16:16 (owner forwarded owner [person 17] T.'s WhatsApp: \"We could not finish signing you in with a social account\", \"The forgot password feature isn't working either\")",
+  "done_when": "the cause of the refusal is found and fixed; a refused provider sign-in shows in site_errors with the auth server's reason; an e2e or unit test covers the refused-with-reason path. Nov 29: the deploy's auth check passes (search engine on, secret accepted, recover 200) and [person 66] signs in with a social account and receives the reset email.",
   "reason": "",
   "test": "web/src/lib/auth-check.test.ts; web/src/lib/auth/oauth.test.ts (REQ-165 tests)"
  },
@@ -1054,7 +1054,7 @@
   "title": "One \"Not opened\" alert per request, not one per salesperson",
   "area": "10. Staff portals and academy",
   "status": "done",
-  "asked": "Nov 28 19:57 (screenshot: three \"Not opened: New request CC-10675\" alerts, one each for Jomar Montoya, Syed Ahmed and Rushaan Thayalan)",
+  "asked": "Nov 28 19:57 (screenshot: three \"Not opened: New request CC-10675\" alerts, one each for [person 33], [person 69] and [person 12])",
   "done_when": "a request sent to three people that nobody opens gives the Admin exactly one \"Not opened\" alert naming all three; one opened by anyone gives none; a 99_ test proves both.",
   "reason": "",
   "test": "supabase/tests/99_req556_manager_invite_door.sql"
@@ -1377,7 +1377,7 @@
   "asked": "Nov 25 21:58",
   "done_when": "tests and builds run on GitHub runners.",
   "reason": "infra/vps/scripts/install-ci-runner.sh (runner on our server); .github/workflows/ci.yml:99 (CI jobs on vars.CI_RUNNER), nightly.yml:23 and every scheduled workflow on vars.OPS_RUNNER (scripts/check-scheduled-runner.mjs); docs/runbooks/ci-runner.md; docs/ci-failure-roots.md:33....",
-  "test": ""
+  "test": "web/src/lib/deploy-scripts.test.ts (the job guard); a full run on our runner is still to come"
  },
  {
   "id": "REQ-089",
@@ -1925,7 +1925,7 @@
   "area": "Added by the Nov 29 full chat audit",
   "status": "done",
   "asked": "early Nov (chat turn 3002)",
-  "done_when": "max's cars carry the 40% and $350 terms, the 10% appears as a payout line to the referrer, and the referrer's portal shows max's cars' performance, read only.",
+  "done_when": "[person 71]'s cars carry the 40% and $350 terms, the 10% appears as a payout line to the referrer, and the referrer's portal shows [person 71]'s cars' performance, read only.",
   "reason": "",
   "test": "supabase/tests/99_r50h2_referral_credits.sql"
  },
@@ -5541,7 +5541,7 @@
  },
  {
   "id": "REQ-550",
-  "title": "Owner agreement and lease summary match the rest (Karan edits)",
+  "title": "Owner agreement and lease summary match the rest ([person 4] edits)",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
   "status": "done",
   "asked": "Dec 2 14:22",
@@ -5561,11 +5561,11 @@
  },
  {
   "id": "REQ-552",
-  "title": "Darren sees commissions on Boshi's rentals; CAA rentals attributed",
+  "title": "[person 68] sees commissions on Boshi's rentals; CAA rentals attributed",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
   "status": "done",
   "asked": "Dec 4 01:17",
-  "done_when": "Darren's view lists every Boshi rental with its commission; CAA rentals carry the partner.",
+  "done_when": "[person 68]'s view lists every Boshi rental with its commission; CAA rentals carry the partner.",
   "reason": "",
   "test": "retired by REQ-789 (99_req552_sourcer.sql); web/src/features/va/tasks.test.ts"
  },
@@ -5821,7 +5821,7 @@
  },
  {
   "id": "REQ-578",
-  "title": "Abdulghany GLA250 and RAV4 booking",
+  "title": "[person 24] GLA250 and RAV4 booking",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
   "status": "in progress",
   "asked": "Dec 3 16:20",
@@ -5861,11 +5861,11 @@
  },
  {
   "id": "REQ-582",
-  "title": "Syed is sales only",
+  "title": "[person 69] is sales only",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
   "status": "done",
   "asked": "Dec 3 16:20",
-  "done_when": "Syed's profile shows sales only.",
+  "done_when": "[person 69]'s profile shows sales only.",
   "reason": "",
   "test": ""
  },
@@ -6011,11 +6011,11 @@
  },
  {
   "id": "REQ-597",
-  "title": "Kevin gets Academy access under Darren",
+  "title": "[person 63] gets Academy access under [person 68]",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
   "status": "done",
   "asked": "Dec 4 01:17",
-  "done_when": "Kevin is in the Academy and shows under Darren.",
+  "done_when": "[person 63] is in the Academy and shows under [person 68].",
   "reason": "",
   "test": ""
  },
@@ -6305,17 +6305,17 @@
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
   "status": "done",
   "asked": "Nov 8, Nov 12 and Nov 13 (recorded Dec 4 from the chat audit)",
-  "done_when": "The staff list shows no in-person salesperson as remote; Shubham has no Customer service function.",
+  "done_when": "The staff list shows no in-person salesperson as remote; [person 64] has no Customer service function.",
   "reason": "",
   "test": "retired by REQ-789 (99_sales_work_modes.sql)"
  },
  {
   "id": "REQ-627",
-  "title": "Boshi referral partner: 60% of the insurer rentals he refers; Darren 10% as sourcer",
+  "title": "Boshi referral partner: 60% of the insurer rentals he refers; [person 68] 10% as sourcer",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
   "status": "done",
   "asked": "Nov 12 (recorded Dec 4 from the chat audit)",
-  "done_when": "Admin > Partners lists Boshi at 60% and Darren at 10% as sourcer; a 99_ test with a CAA rental of a known amount shows both commissions before tax.",
+  "done_when": "Admin > Partners lists Boshi at 60% and [person 68] at 10% as sourcer; a 99_ test with a CAA rental of a known amount shows both commissions before tax.",
   "reason": "",
   "test": "retired by REQ-789 (99_req552_sourcer.sql); retired by REQ-789 (99_r40_partner_sourced.sql)"
  },
@@ -8074,7 +8074,7 @@
   "title": "Crawler traffic can never take the database from staff (Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
-  "asked": "staff bug BR-486, Dec 10 2026 23:29 UTC, Jamal (Sales): \"server going down every 5 minutes while trying to close a lead.\" Expected: \"for server not to be shutting off.\" Coordinator Dec 11 07:03 UTC: Admin shows about 2,970 server errors in 24 h, mostly \"database is busy\" on /, /cars and the SEO pages; React #441 on /staff/sales-leads; find the real cause and fix it so public crawl traffic cannot starve staff. Follows REQ-561 and REQ-829.",
+  "asked": "staff bug BR-486, Dec 10 2026 23:29 UTC, [person 67] (Sales): \"server going down every 5 minutes while trying to close a lead.\" Expected: \"for server not to be shutting off.\" Coordinator Dec 11 07:03 UTC: Admin shows about 2,970 server errors in 24 h, mostly \"database is busy\" on /, /cars and the SEO pages; React #441 on /staff/sales-leads; find the real cause and fix it so public crawl traffic cannot starve staff. Follows REQ-561 and REQ-829.",
   "done_when": "live, the Admin site errors show no \"database is busy\" spike for 24 h, heal_status shows no db_pool_timeouts, staff lead pages load, and no restart_web runs for a busy spike.",
   "reason": "",
   "test": "web/src/lib/db/postgrest.test.ts; supabase/tests/99_req288_no_blip_rollback.sql"
@@ -8265,7 +8265,7 @@
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 11 2026 19:03 UTC",
-  "done_when": "no car has a monthly Insurance Fee invoice for its first month without the \"Prepaid first month\" credit while its upfront invoice is live; the monthly invoices already issued without it (Karan's Jetta, Jetta SEL and Forte, max's CTS, Macan and Jetta S, Celeste's Beetle, Salah's Yukon) carry the credit, and the owner statements are rebuilt.",
+  "done_when": "no car has a monthly Insurance Fee invoice for its first month without the \"Prepaid first month\" credit while its upfront invoice is live; the monthly invoices already issued without it ([person 4]'s Jetta, Jetta SEL and Forte, [person 71]'s CTS, Macan and Jetta S, [person 15]'s Beetle, [person 56]'s Yukon) carry the credit, and the owner statements are rebuilt.",
   "reason": "",
   "test": "supabase/tests/99_r48rw_owner_money.sql"
  },
@@ -8335,7 +8335,7 @@
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 11 2026 16:08 UTC",
-  "done_when": "Salah's owner sign-in (auth user bd5a6bb7) is on the new address, the set-password link was sent, and he signs in to the owner portal. Open: the rental check of Salah's cars is a separate task for the threads that record rentals.",
+  "done_when": "[person 56]'s owner sign-in (auth user bd5a6bb7) is on the new address, the set-password link was sent, and he signs in to the owner portal. Open: the rental check of [person 56]'s cars is a separate task for the threads that record rentals.",
   "reason": "",
   "test": "supabase/tests/99_owner_visibility_insurance_only.sql (REQ-863: only an Admin; the same sign-in user and owner, the new email on users and owners)"
  },
@@ -8444,8 +8444,8 @@
   "title": "An owner's referral share is paid each statement period on collected revenue, not only when the rental ends (Dec 13 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
-  "asked": "Dec 13 2026 03:47 UTC (coordinator decision under the founder rule, after Karan asked why his 10% on max's cars was low: max's Jetta CC-10048 runs to Dec 19, so its share waited).",
-  "done_when": "6747 is live and Karan's December statement carries his share of max's cars by period.",
+  "asked": "Dec 13 2026 03:47 UTC (coordinator decision under the founder rule, after [person 4] asked why his 10% on [person 71]'s cars was low: [person 71]'s Jetta CC-10048 runs to Dec 19, so its share waited).",
+  "done_when": "6747 is live and [person 4]'s December statement carries his share of [person 71]'s cars by period.",
   "reason": "",
   "test": "supabase/tests/99_r48_money_rules.sql (statements recomputed: a rental under way pays 3 of 10 days)."
  },
@@ -8454,8 +8454,8 @@
   "title": "An extension entered as a fee is rental: the owner gets their share (Dec 13 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
-  "asked": "Dec 13 2026 03:39 UTC (coordinator, after Karan disputed his November statement): an extension recorded on a fee line left the owner's share out (CC-10008 young driver line, CC-10293 \"Rate adjustment\" Other charge).",
-  "done_when": "6746 is live and CC-10293's rate adjustment shows in Aditya's December statement.",
+  "asked": "Dec 13 2026 03:39 UTC (coordinator, after [person 4] disputed his November statement): an extension recorded on a fee line left the owner's share out (CC-10008 young driver line, CC-10293 \"Rate adjustment\" Other charge).",
+  "done_when": "6746 is live and CC-10293's rate adjustment shows in [person 13]'s December statement.",
   "reason": "",
   "test": "supabase/tests/99_r48rw_owner_money.sql section N."
  },
@@ -8474,8 +8474,8 @@
   "title": "No manual taps for any owner: statements approve and payouts go out without an Admin click (Dec 13 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
-  "asked": "Dec 13 2026 01:17 UTC (Abbas, relayed by the coordinator), after Karan's November statement ST-1024 was held on his Sonata (still onboarding, no fee terms) and his payout on a bank \"verify\" tap.",
-  "done_when": "6750 and 6627 are live, Karan's ST-1024 approves itself within 10 minutes with no click, and no owner payout waits on an Admin verify.",
+  "asked": "Dec 13 2026 01:17 UTC (Abbas, relayed by the coordinator), after [person 4]'s November statement ST-1024 was held on his Sonata (still onboarding, no fee terms) and his payout on a bank \"verify\" tap.",
+  "done_when": "6750 and 6627 are live, [person 4]'s ST-1024 approves itself within 10 minutes with no click, and no owner payout waits on an Admin verify.",
   "reason": "",
   "test": "supabase/tests/99_r48rw_owner_money.sql section M (6750 lines); supabase/tests/99_airwallex_payouts.sql (7597: which To dos close, no payout changes)"
  },
@@ -8491,11 +8491,11 @@
  },
  {
   "id": "REQ-1060",
-  "title": "Goodwill 20% management fee for Salah and Aditya, and every owner told their statements are updated (Dec 12 2026)",
+  "title": "Goodwill 20% management fee for [person 56] and [person 13], and every owner told their statements are updated (Dec 12 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 12 2026 09:26 UTC (Abbas, relayed by the coordinator)",
-  "done_when": "6625 is live, Salah's and Aditya's December statements show the goodwill lines, and every active owner has the message in their WhatsApp group (Abbas Dec 12 09:37 UTC: \"I meant WhatsApp messages in the groupchats\").",
+  "done_when": "6625 is live, [person 56]'s and [person 13]'s December statements show the goodwill lines, and every active owner has the message in their WhatsApp group (Abbas Dec 12 09:37 UTC: \"I meant WhatsApp messages in the groupchats\").",
   "reason": "",
   "test": "none (data repair and messages; the credit path is covered by section L)"
  },
@@ -8505,7 +8505,7 @@
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 12 2026 04:20 UTC (Abbas), 04:26, 04:36 and 04:38 UTC (CC-10004 cash, decision card), 04:36 UTC (September insurer rentals: \"Leave those off.\")",
-  "done_when": "6606 is live and the November drafts show Mahad's $1,400 deduction, no one-day leftover invoices and Salah's Yukon December in full.",
+  "done_when": "6606 is live and the November drafts show Mahad's $1,400 deduction, no one-day leftover invoices and [person 56]'s Yukon December in full.",
   "reason": "",
   "test": "supabase/tests/99_r48rw_owner_money.sql (section L)"
  },
@@ -8535,7 +8535,7 @@
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 12 2026 02:02 UTC (coordinator, from \"Record every rental\") and 02:13 UTC (Abbas, CC-10867 ET-1002)",
-  "done_when": "6575 is live, CC-10036 is returned, CC-10850's deposit is linked, Mike Samis's $684 void, $1,000 deposit move and $80.62 credit are done with the tools, and ET-1002 on CC-10867 shows as received.",
+  "done_when": "6575 is live, CC-10036 is returned, CC-10850's deposit is linked, [person 23]'s $684 void, $1,000 deposit move and $80.62 credit are done with the tools, and ET-1002 on CC-10867 shows as received.",
   "reason": "",
   "test": "supabase/tests/99_req814_automated_senders.sql"
  },
@@ -8574,7 +8574,7 @@
   "title": "Silent back-entries contact no renter, owner or insurer (Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
-  "asked": "Dec 11 2026 23:47 UTC (coordinator, from the owner's report of CC-10842 and Karan's emails at 21:56 and 21:57 UTC)",
+  "asked": "Dec 11 2026 23:47 UTC (coordinator, from the owner's report of CC-10842 and [person 4]'s emails at 21:56 and 21:57 UTC)",
   "done_when": "the 6397 train is live and a silent record_payment on a live booking sends nothing to the renter or owner (outbox checked).",
   "reason": "",
   "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1011 section, and 7315: an email queued before do_not_email is suppressed when sent)"
@@ -8595,7 +8595,7 @@
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 11 2026 15:17 UTC",
-  "done_when": "the 6390 train is live, the Taurus shows on Moosa's Today, and each of the 29 reports is marked fixed or triaged with a note.",
+  "done_when": "the 6390 train is live, the Taurus shows on [person 9]'s Today, and each of the 29 reports is marked fixed or triaged with a note.",
   "reason": "Live: migrations/6390_req864_staff_bug_reports.sql, 6391_req864_no_deposit_owed_handover.sql; web/src/lib/nav/same-page.ts; booking-page/BookingPage.tsx. Left: the reports marked in Admin Dec 24: read live: no report of Dec 11 or earlier is open (the one open report i...",
   "test": "supabase/tests/99_r35t_field_assign_gate.sql (REQ-864); supabase/tests/99_req575_waive_deposit.sql; web/src/lib/nav/nav.test.ts"
  },
@@ -8851,11 +8851,11 @@
  },
  {
   "id": "REQ-888",
-  "title": "Jamal sees all check-outs, not 4 (Dec 7 2026)",
+  "title": "[person 67] sees all check-outs, not 4 (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 7 2026 23:08 UTC",
-  "done_when": "Jamal sees every check-out he should.",
+  "done_when": "[person 67] sees every check-out he should.",
   "reason": "",
   "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql"
  },
@@ -9151,11 +9151,11 @@
  },
  {
   "id": "REQ-918",
-  "title": "Kevin cannot sign in with the right email (Dec 7 2026)",
+  "title": "[person 63] cannot sign in with the right email (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 7 2026 22:43 UTC",
-  "done_when": "Kevin signs in.",
+  "done_when": "[person 63] signs in.",
   "reason": "",
   "test": ""
  },
@@ -9665,7 +9665,7 @@
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 11 2026 23:10 UTC",
-  "done_when": "on the 10th last month's pay of every staff member is in one run with an Admin To do, approving it sends payment account provider payouts to Canadian bank accounts and lists the rest to pay by hand, and Darren's CAA sourcer commissions are payable once CAA's payments are recorded.",
+  "done_when": "on the 10th last month's pay of every staff member is in one run with an Admin To do, approving it sends payment account provider payouts to Canadian bank accounts and lists the rest to pay by hand, and [person 68]'s CAA sourcer commissions are payable once CAA's payments are recorded.",
   "reason": "",
   "test": "supabase/tests/99_r35c_payroll.sql (monthly run, the 10th tick, Airwallex or by hand, no double pay)"
  },
@@ -9685,7 +9685,7 @@
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 2026 19:02 UTC",
-  "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and once the final pay is paid sees only the pay statements.",
+  "done_when": "[person 12] signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and once the final pay is paid sees only the pay statements.",
   "reason": "",
   "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, statements only for a year once paid, then closed); web/src/features/staff/pay-details.test.ts (payeeState)"
  },
@@ -9955,7 +9955,7 @@
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 2026 06:16 UTC (coordinator for \"Finish payment fixes with new tools\"; Abbas 06:2x: \"Merge whatever and do whatever u need to\")",
-  "done_when": "live, CC-10036 returns; CC-10481, CC-10580 and CC-10600's phantom card rows are voided; CC-10132's deposit after return and CC-10023 and CC-10048's card deposits are recorded; Drew's $600 is linked to CC-10837; Omaree's US$1,000 is on CC-10833 as CA$1,000; Shaniya's $70 Oct 21 extension is on CC-10874 and paid.",
+  "done_when": "live, CC-10036 returns; CC-10481, CC-10580 and CC-10600's phantom card rows are voided; CC-10132's deposit after return and CC-10023 and CC-10048's card deposits are recorded; Drew's $600 is linked to CC-10837; [person 18]'s US$1,000 is on CC-10833 as CA$1,000; [person 53]'s $70 Oct 21 extension is on CC-10874 and paid.",
   "reason": "",
   "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1057 section)"
  },
@@ -10554,7 +10554,7 @@
   "title": "A paid booking's lines read paid everywhere, and what is owed comes from one figure (Dec 13 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
-  "asked": "Dec 13 2026 03:05 UTC (coordinator for Abbas, after a thread texted a fully paid renter a bill: CC-10856 Geovanni, also CC-10293 and CC-10023)",
+  "asked": "Dec 13 2026 03:05 UTC (coordinator for Abbas, after a thread texted a fully paid renter a bill: CC-10856 [person 7], also CC-10293 and CC-10023)",
   "done_when": "6770 is live, get_booking_invoice on CC-10856 shows every line paid with owed_cents 0, and cancel_pay_link by booking cancels an open payment account provider link.",
   "reason": "",
   "test": "supabase/tests/99_r48_money_fixes.sql; web/src/features/api-access/tools.test.ts"
@@ -10604,7 +10604,7 @@
   "title": "An Admin removes a fee or the short-notice upcharge from a confirmed booking (Dec 13 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
-  "asked": "Dec 13 2026 21:21 UTC (coordinator for Abbas, root cause of CC-10293 Junaid: staff could not take the +10% short-notice line or a 1-cent \"Other charge\" off an on-trip booking, so they bent the rental charge and the Protection Plan to reach the agreed $1,850)",
+  "asked": "Dec 13 2026 21:21 UTC (coordinator for Abbas, root cause of CC-10293 [person 10]: staff could not take the +10% short-notice line or a 1-cent \"Other charge\" off an on-trip booking, so they bent the rental charge and the Protection Plan to reach the agreed $1,850)",
   "done_when": "6790 is live and CC-10293 is cleaned through change_booking_fees ({\"lead_time\": 0, \"custom_fee\": 0} with the reason) to $1,850 with the Protection Plan at its price.",
   "reason": "",
   "test": "supabase/tests/99_r38_short_notice_waiver.sql (REQ-1146 section); web/src/features/money/money-panels.test.ts (REQ-1146)."
@@ -10874,7 +10874,7 @@
   "title": "A staff member still held after the townhall unlock; suspended field staff not told of jobs",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
-  "asked": "Dec 19 2026 05:42 UTC (Abbas): \"Jamal is still locked out / Staff still haven't been paid. / Are all of the agents working? Like, for example, customer service and finance and fleet? Well, the fleet is definitely not working because my field staff have not been getting notified of tasks.\"",
+  "asked": "Dec 19 2026 05:42 UTC (Abbas): \"[person 67] is still locked out / Staff still haven't been paid. / Are all of the agents working? Like, for example, customer service and finance and fleet? Well, the fleet is definitely not working because my field staff have not been getting notified of tasks.\"",
   "done_when": "no active staff member is suspended for inactivity right after the deploy; no open academy hold for a lesson the person passed; a field job alert to a suspended person is sent, not suppressed.",
   "reason": "",
   "test": "supabase/tests/99_req786_academy_practice.sql (REQ-1226 lines)"
@@ -11854,7 +11854,7 @@
   "title": "Never trust only a renter's word on dates, prices, payments or promises (Dec 22 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
-  "asked": "Dec 22 2026 18:21 UTC, Abbas (on CC-10856): \"Geovanni should be dec24 I think idk. Check the dates urself don't just trust what renters say ever. Make sure that rule is followed.\"",
+  "asked": "Dec 22 2026 18:21 UTC, Abbas (on CC-10856): \"[person 7] should be dec24 I think idk. Check the dates urself don't just trust what renters say ever. Make sure that rule is followed.\"",
   "done_when": "a live agent run that tries to confirm a renter's date without reading the booking and our messages is refused by the guard, and staff see the rule in the guide and the academy.",
   "reason": "office-agent/guardrails.mjs (runGuard), office-agent/briefs/common.md, docs/guides/content/va.json, migrations/7393_req1276_agent_spend_cuts.sql (academy section r1277-check-the-records)",
   "test": "office-agent/agent.test.mjs (REQ-1277)"
@@ -11884,7 +11884,7 @@
   "title": "The agents approve renter IDs; doubtful ones go to a person (Dec 22 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
-  "asked": "Dec 22 2026 20:33 UTC, Abbas: \"Go ahead and approve Renat's ID as well, by the way. And make sure the agents are approving IDs.\"",
+  "asked": "Dec 22 2026 20:33 UTC, Abbas: \"Go ahead and approve [person 30]'s ID as well, by the way. And make sure the agents are approving IDs.\"",
   "done_when": "on the live site a clear ID is approved within 20 minutes of the last photo, a doubtful one has its To do with the reason, and no confirmed booking reaches its pickup with an undecided ID and no alert.",
   "reason": "migrations/7401_req1282_id_review_agent.sql, migrations/7408_req1282_person_compares_the_face.sql, migrations/7409_req1282_read_missed_licences.sql, web/src/server/id-review.ts, web/src/features/api-access/tools.ts (review_document), office-agent/bri...",
   "test": "supabase/tests/99_licence_reader.sql (REQ-1282), web/src/features/pickup-identity/model.test.ts, web/src/features/api-access/tools.test.ts"
@@ -11894,7 +11894,7 @@
   "title": "Staff email people from CarmaCars, never from their own mailbox (Dec 22 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "done",
-  "asked": "Dec 22 2026 20:17 UTC (Abbas, with a screenshot of texts from Darren)",
+  "asked": "Dec 22 2026 20:17 UTC (Abbas, with a screenshot of texts from [person 68])",
   "done_when": "on the live site a salesperson presses Email on a lead, writes, sends, and the person gets it from CarmaCars.",
   "reason": "",
   "test": "web/src/features/sales-leads/model.test.ts; supabase/tests/99_r46_lead_phone_unlock.sql (7400)"
@@ -12536,7 +12536,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 05:14 and 05:15 UTC (Abbas)",
   "done_when": "a release takes under 20 minutes from merge to live, three releases in a row pass without a rerun, and the before and after are reported.",
-  "reason": "",
+  "reason": ".github/workflows/ci.yml, scripts/test.sh and .github/actions/full-stack/action.yml are being rewritten on a branch of their own; it ships after the release that carries REQ-1378",
   "test": ""
  },
  {
@@ -12568,5 +12568,15 @@
   "done_when": "on the live site email_staff previews a message to a staff member with the address of their record.",
   "reason": "migrations/7676_req1379_email_staff.sql (app.staff_admin_message); web/src/features/api-access/tools.ts (email_staff); emails/src/emails/staff_admin_message.mjs",
   "test": "supabase/tests/99_r34o_book_now_connector.sql (7676 block); web/src/features/api-access/tools.test.ts"
+ },
+ {
+  "id": "REQ-1382",
+  "title": "Repository clean-up: made-up people in code, tests and notes (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 03:46 UTC (the coordinator, for the owner's rule in REQ-181 and the project's privacy rules)",
+  "done_when": "the check passes in CI on the release that carries it, and a database built from every migration is the same as before.",
+  "reason": "scripts/check-personal-details.mjs (ci.yml fast, preflight, train-precheck); scripts/migrations-wording.json pins the migrations whose wording changed, with the same result on a new database",
+  "test": "scripts/check-personal-details.mjs --self-test"
  }
 ]

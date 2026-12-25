@@ -2,15 +2,15 @@
 -- he owes a full month. Don't make me repeat that every month"; 21:46 UTC: "I need you to send the actual numbers yourself
 -- from the website").
 -- The live payout page (7357) showed, after 7361:
---  a. October insurance bills of Karan's, Max's and Kartik's cars at the full month less a day's credit: the prepaid
+--  a. October insurance bills of [person 4]'s, [person 71]'s and [person 5]'s cars at the full month less a day's credit: the prepaid
 --     first month's applied_cents still counted credits on November invoices voided since, so 7355's function found
 --     almost nothing left of it. Now what the prepaid paid is read from the credit lines of live invoices.
---  b. Karan's 2.5 months up front was split 1.5 first and 1 last; it is 1 first and 1.5 last.
+--  b. [person 4]'s 2.5 months up front was split 1.5 first and 1 last; it is 1 first and 1.5 last.
 --  c. ST-1021 and ST-1022 were not reissued by 7361: each held an invoice another statement had taken part of, and the
 --     status flow had no deducted to partially_deducted. That change is allowed now, the two are reissued, and any
 --     refusal is written to audit_log (action req1260_repair_skip).
 --  d. The held Dec 10 drafts are rebuilt on the corrected invoices and held again for the Admin's approval.
---  e. A reissue no longer brings an unpaid earlier payout forward twice (Karan, Max and Kartik had October twice).
+--  e. A reissue no longer brings an unpaid earlier payout forward twice ([person 4], [person 71] and [person 5] had October twice).
 -- SCHEMA_MARKER 7369. No applied migration is edited.
 
 create or replace function app.owner_invoice_first_month(p_invoice uuid) returns bigint
@@ -118,7 +118,7 @@ select 'owner_invoice', 'deducted', 'partially_deducted', 'the statement that to
 -- reissue_owner_statement (0021) puts the voided statement's balance_brought_forward_cents back on the owner as the
 -- balance carried. Since 6483 that figure also holds the unpaid earlier payouts it brought forward, so the rebuilt draft
 -- showed them twice: once as "Balance brought forward" (the owner's carried balance) and once as "Unpaid payout from
--- ST-xxxx, brought forward" (6483). Live Dec 22: Karan ST-1035, Max ST-1034 and Kartik ST-1036 each counted October twice.
+-- ST-xxxx, brought forward" (6483). Live Dec 22: [person 4] ST-1035, [person 71] ST-1034 and [person 5] ST-1036 each counted October twice.
 -- Now only the carried balance goes back. Patched on the live definition, so later patches are kept.
 do $$
 declare
@@ -153,7 +153,7 @@ begin
     update vehicle_prepaids set amount_cents = r.small, hst_cents = r.small_hst, applied_cents = least(applied_cents, r.small) where id = r.first_id;
     update vehicle_prepaids set amount_cents = r.big, hst_cents = r.big_hst where id = r.last_id;
   end loop;
-  -- a. every open monthly bill of the period, the latest month first: a later month's stray first-month credit (Karan's
+  -- a. every open monthly bill of the period, the latest month first: a later month's stray first-month credit ([person 4]'s
   --    December bills held what 1.5 months left after October) is taken off before the first month is credited in full
   perform set_config('app.owner_line_correction', 'on', true);
   for r in select i.id, i.invoice_number from owner_invoices i join vehicles v on v.id = i.vehicle_id
