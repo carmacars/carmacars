@@ -148,7 +148,7 @@ select test.eq('Thanksgiving greets a renter, and a customer without a login', t
 select test.ok('never one who unsubscribed, is marked do not email, or rented through an insurer only',
   test.hg_send('thanksgiving', 'hg_left') is null and test.hg_send('thanksgiving', 'hg_quiet') is null and test.hg_send('thanksgiving', 'hg_insurer') is null);
 select test.eq('the points are added once, to a renter with a login', array[test.hg_points('hg_amy'), test.hg_points('hg_guest')], array[100, 0]);
-select test.eq('and never count toward a tier', app.rewards_points_12m(test.id('renter:hg_amy')), 0);
+select test.ok('and never count toward a tier, nor keep old points from lapsing', app.rewards_points_12m(test.id('renter:hg_amy')) = 0 and app.rewards_last_activity(test.id('renter:hg_amy')) is null);
 select test.eq('the email says so only to the one who got them',
   array[test.hg_payload('thanksgiving', 'hg_amy') ->> 'points_text', test.hg_payload('thanksgiving', 'hg_guest') ->> 'has_points'], array['100 points', 'false']);
 select test.ok('a small code of its own: 5%, capped, once a renter, 14 days',
@@ -156,12 +156,12 @@ select test.ok('a small code of its own: 5%, capped, once a renter, 14 days',
              and valid_until = test.hg_at('2030-10-29 00:00')) and test.hg_payload('thanksgiving', 'hg_amy') ->> 'promo_code' = 'THANKSGIVINGGIFT30');
 
 -- a holiday whose promo code is running: that code is told, no second one is made
-insert into promo_codes (code, description, percent_bps, valid_from, valid_until, is_active) values ('HGBOXING30', 'test', 1000, test.hg_at('2030-12-16 00:00'), test.hg_at('2031-01-05 00:00'), true);
+insert into promo_codes (code, description, percent_bps, valid_from, valid_until, is_active) values ('HGBOXING30', 'test', 1000, test.hg_at('2030-12-16 00:00'), test.hg_at('2030-12-27 00:00'), true);
 update promo_calendar set is_active = true, discount_bps = 1000, promo_code_id = (select id from promo_codes where code = 'HGBOXING30') where holiday_code = 'boxing_day';
 update holiday_greetings set enabled = false where code = 'ramadan';
 select app.job_holiday_greetings(test.hg_at('2030-12-26 10:16'));
 select app.job_marketing(test.hg_at('2030-12-26 15:48'));
-select test.eq('the running promo code is the offer', test.hg_payload('boxing_day', 'hg_amy') ->> 'promo_code', 'HGBOXING30');
+select test.eq('the running promo code is the offer, also on its last day', test.hg_payload('boxing_day', 'hg_amy') ->> 'promo_code', 'HGBOXING30');
 select test.ok('and no second code is made', not exists (select 1 from promo_codes where code like 'BOXINGDAYGIFT%'));
 
 -- a day of remembrance: the words only
@@ -169,6 +169,14 @@ select app.job_holiday_greetings(test.hg_at('2030-11-11 10:16'));
 select app.job_marketing(test.hg_at('2030-11-11 15:48'));
 select test.eq('Remembrance Day has no code and no points', array[test.hg_payload('remembrance_day', 'hg_amy') ->> 'has_offer', test.hg_payload('remembrance_day', 'hg_amy') ->> 'has_points'], array['false', 'false']);
 select test.eq('and adds none', test.hg_points('hg_amy'), 200);
+
+-- switched off in the middle of the day: the rest are not sent
+update marketing_campaign_sends set status = 'waiting', event_id = null, queued_at = null where email = 'hg_guest@example.test'
+   and campaign_id = (select id from marketing_campaigns where greeting_code = 'remembrance_day');
+update holiday_greeting_settings set enabled = false;
+select app.job_holiday_greetings(test.hg_at('2030-11-11 11:01'));
+select test.eq('greetings switched off: the waiting ones stop', test.hg_send('remembrance_day', 'hg_guest'), 'skipped');
+update holiday_greeting_settings set enabled = true;
 
 -- after the day's hours nothing more goes
 update marketing_campaign_sends set status = 'waiting', event_id = null, queued_at = null where email = 'hg_guest@example.test'

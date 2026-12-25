@@ -118,7 +118,8 @@ on conflict (code) do nothing;
 -- whose rentals were all an insurer's, or one with a booking marked do_not_email
 create function app.greeting_may_email(p_email text) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select app.marketing_can_email(p_email) and not exists (
+  select app.marketing_can_email(p_email) and not app.is_test_email(p_email)
+    and not exists (select 1 from users u where lower(u.email) = lower(btrim(p_email)) and u.is_test) and not exists (
     select 1 from renters r left join users u on u.id = r.user_id join bookings b on b.renter_id = r.id
      where lower(btrim(p_email)) in (lower(btrim(r.email)), lower(btrim(u.email)))
     having coalesce(bool_or(b.do_not_email), false) or coalesce(bool_and(app.booking_bills_insurer(b)), false))
@@ -137,16 +138,18 @@ begin
     -- the promo calendar's code of this holiday, while it runs past today
     select pc.code, app.promo_discount_text(c), app.promo_last_day(pc) into v_code, v_offer, v_ends
       from promo_calendar c join promo_codes pc on pc.id = c.promo_code_id
-     where c.holiday_code = g.code and c.is_active and pc.is_active and pc.valid_from <= p_now and pc.valid_until > app.local_midnight(p_on + 1);
+     where c.holiday_code = g.code and c.is_active and pc.is_active and pc.valid_from <= p_now and pc.valid_until >= app.local_midnight(p_on + 1);
     if v_code is null and s.discount_bps > 0 then
       v_code := upper(replace(g.code, '_', '')) || 'GIFT' || to_char(p_on, 'YY');
+      -- a holiday that falls twice in one year (Eid in 2033): the second one's code carries its month
+      if exists (select 1 from promo_codes where code = v_code) then v_code := v_code || to_char(p_on, 'MM'); end if;
       v_ends := p_on + s.valid_days;
       v_offer := app.fmt_pct(s.discount_bps) || ' off the rental charge, up to ' || app.marketing_price(s.max_discount_cents);
       if p_make then
         insert into promo_codes (code, description, percent_bps, max_discount_cents, valid_from, valid_until, source, once_per_renter, is_active)
         values (v_code, g.name || ' greeting', s.discount_bps, s.max_discount_cents, p_now, app.local_midnight(v_ends + 1), 'holiday_greeting', true, true)
         on conflict (code) do nothing;
-        -- a code that is there already (a holiday that falls twice in one year, or one made by hand) is used only as it is
+        -- a code made by hand under this name is not ours to offer: the greeting goes with the points alone
         if not found then v_code := null; end if;
       end if;
     end if;
@@ -191,6 +194,12 @@ begin
   update marketing_campaign_sends w set status = 'skipped', reason = 'the holiday was over before its turn'
     from marketing_campaigns m
    where m.id = w.campaign_id and m.kind = 'greeting' and w.status = 'waiting' and (m.greeting_on < v_today or v_time >= s.notify_marketing_until);
+  -- switched off during the day (all greetings, this holiday or its email): the rest are not sent
+  update marketing_campaign_sends w set status = 'skipped', reason = 'the greeting was switched off'
+    from marketing_campaigns m join holiday_greetings h on h.code = m.greeting_code
+   where m.id = w.campaign_id and m.kind = 'greeting' and w.status = 'waiting'
+     and (not h.enabled or not (select x.enabled from holiday_greeting_settings x)
+          or not coalesce((select c.is_enabled from notification_catalogue c where c.code = 'marketing_greeting'), false));
   update notification_outbox set status = 'skipped', status_reason = 'the holiday was over before it was sent'
    where code = 'marketing_greeting' and status in ('queued', 'delayed') and created_at < app.local_midnight(v_today);
   if not (select x.enabled from holiday_greeting_settings x) then return 'off'; end if;
@@ -255,8 +264,8 @@ begin
       select u.email into v_email from users u where u.id = p_by;
       perform app.emit_event('marketing_greeting', 'marketing_campaign', gen_random_uuid(),
         app.greeting_payload(g, coalesce(v_next, app.today()), now(), false)
-          || case when g.is_solemn then '{}'::jsonb else (select jsonb_build_object('has_points', a.points > 0, 'points_text', app.rewards_fmt_points(a.points) || ' points')
-                                                             from reward_actions a where a.code = 'holiday' and a.enabled) end
+          || case when g.is_solemn then '{}'::jsonb else coalesce((select jsonb_build_object('has_points', a.points > 0, 'points_text', app.rewards_fmt_points(a.points) || ' points')
+                                                             from reward_actions a where a.code = 'holiday' and a.enabled), '{}'::jsonb) end
           || jsonb_build_object('_to_email', v_email, '_to_name', coalesce((select nullif(split_part(btrim(u.full_name), ' ', 1), '') from users u where u.id = p_by), 'there')),
         'greeting_test:' || gen_random_uuid());
       return jsonb_build_object('ok', true, 'to', v_email);
@@ -305,7 +314,9 @@ select pg_temp.patch_fn('public.server_marketing_emails(uuid)'::regprocedure, $o
   $n$                                   when 'greeting' then coalesce((select g.name from holiday_greetings g where g.code = m.greeting_code), 'Holiday') || ' greeting, ' || app.fmt_day(m.greeting_on)
                                    when 'promo' then$n$);
 
--- the points: not toward a tier, and told in the greeting itself
+-- the points: not toward a tier, no sign of activity (or a greeting a month would keep every balance from lapsing), and
+-- told in the greeting itself
+select pg_temp.patch_fn('app.rewards_last_activity(uuid)'::regprocedure, $o$and points <> 0$o$, $n$and points <> 0 and action is distinct from 'holiday'$n$);
 select pg_temp.patch_fn('app.rewards_points_12m(uuid)'::regprocedure, $o$and kind = 'earn' and points > 0$o$, $n$and kind = 'earn' and action is distinct from 'holiday' and points > 0$n$);
 select pg_temp.patch_fn('app.rewards_ledger_notice()'::regprocedure, $o$coalesce(new.action, '') not like 'social\_%'$o$,
   $n$coalesce(new.action, '') not like 'social\_%' and new.action is distinct from 'holiday'$n$);
