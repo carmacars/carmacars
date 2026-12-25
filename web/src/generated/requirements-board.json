@@ -11796,7 +11796,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:47 UTC (Abbas)",
   "done_when": "a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.",
-  "reason": "migrations/7573_req1357_missed_call_replies.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
+  "reason": "migrations/7573_req1357_missed_call_replies.sql; migrations/7574_req1357_silent_calls.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts"
  },
  {
@@ -11943,10 +11943,10 @@
   "id": "REQ-1335",
   "title": "A changed charge on a booking updates the offer (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
-  "reason": "migrations/7525_req1335_1347_price_changes_and_offer_message.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx",
+  "reason": "",
   "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7 and 8)"
  },
  {
@@ -12033,10 +12033,10 @@
   "id": "REQ-1344",
   "title": "Tell a renter whether their card covers them and for how much (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 4 2026 20:27 UTC (Abbas)",
   "done_when": "after a card is submitted the renter sees whether it includes rental cover and the amount.",
-  "reason": "migrations/7527_req1344_card_cover_amount.sql; web/src/features/coverage/cards.ts (coverAmountLines); web/src/features/booking/RequestWizard.tsx; apps/carmacars-native/src/ui/book/Wizard.tsx; the booking page already did (REQ-761)",
+  "reason": "",
   "test": "web/src/features/coverage/cards.test.ts"
  },
  {
@@ -12053,20 +12053,20 @@
   "id": "REQ-1346",
   "title": "Renters can pay what they owe, including separate invoices (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.",
-  "reason": "migrations/7526_req1346_pay_the_balance_and_invoices.sql; web/src/features/portal/owed.ts; web/src/features/portal/OwedList.tsx; web/src/server/actions/balance.ts; web/src/features/booking-page/BookingPage.tsx (Charge with an invoice); web/src/features/api-access/tool...",
+  "reason": "",
   "test": "supabase/tests/99_req467_portal_balance.sql (REQ-1346); web/src/features/portal/trip-model.test.ts"
  },
  {
   "id": "REQ-1347",
   "title": "The message typed on an offer reaches the offer email (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "an offer sent with a message shows that message in the email.",
-  "reason": "migrations/7525_req1335_1347_price_changes_and_offer_message.sql (has_note); emails/src/emails/renter_offer_ready.mjs",
+  "reason": "",
   "test": "supabase/tests/99_req570_offer_edit_fees.sql (section 6)"
  },
  {
