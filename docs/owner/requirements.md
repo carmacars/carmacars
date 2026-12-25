@@ -14618,3 +14618,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; web/src/features/money/interac-dkim.ts
 - Test: supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts
 - Done when: on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.
+
+### REQ-1373 A bug report is not closed while its problem is still there
+- Status: in progress
+- Asked: Dec 25 2026 00:47 UTC (Abbas)
+- Owner: "And fix all bug reports"
+- Rule: self-healing closes by itself only a report about a state it reads directly (a queue, a job, a site check). A report about an error someone must hit again stays open when it only went quiet, and a report closed that way opens again when the problem comes back.
+- Proof: supabase/migrations/7641_req1373_heal_reports_stay_open.sql (app.heal_close_reports)
+- Test: supabase/tests/99_r50_heal.sql (REQ-1373 lines)
+- Done when: 7641 is live and BR-357, BR-480 and BR-489 show as open.
+- Live check: sql select pg_get_functiondef('app.heal_close_reports(timestamptz)'::regprocedure) like '%crawler_app_error%'

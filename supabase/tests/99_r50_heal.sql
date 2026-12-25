@@ -285,3 +285,23 @@ select test.ok('the model names are read',
   and app.car_model_family('BMW', 'X5M', null) ->> 'model' = 'X5 M' and app.car_model_family('BMW', 'X4M40', null) ->> 'trim' = 'M40'
   and app.car_model_family('Mercedes-Benz', 'GTS', null) ->> 'trim' = 'GT S' and app.car_model_family('Mercedes-Benz', 'Maybach', 'Sedan') ->> 'model' = 'S-Class'
   and app.car_model_family('BMW', 'M440i', 'Gran Coupe') ->> 'model' = '4 Series');
+
+-- ================================================================ REQ-1373: a page error that only paused keeps its report open
+select test.heal_errors('/heal-quiet', 15);
+select app.job_heal(now());
+delete from client_errors where path = '/heal-quiet';
+select app.job_heal(now() + interval '20 minutes');
+select app.heal_close_reports(now() + interval '3 hours');
+select test.eq('REQ-1373 an escalated page error that went quiet by itself leaves its report open',
+  (select format('%s|%s|%s', i.status, i.healed_by, b.status) from heal_incidents i join bug_reports b on b.id = i.bug_report_id where i.fingerprint = 'site_error:/heal-quiet'),
+  'healed|itself|new');
+update bug_reports set status = 'fixed', fixed_in = 'self-healing', status_changed_at = now() - interval '1 day'
+ where id = (test.heal_inc('site_error:/heal-quiet')).bug_report_id;
+select app.heal_close_reports(now() + interval '3 hours');
+select test.eq('REQ-1373 a report closed by itself opens again when the problem was seen after the close',
+  (select status from bug_reports where id = (test.heal_inc('site_error:/heal-quiet')).bug_report_id), 'triaged');
+update heal_incidents set healed_by = 'playbook' where fingerprint = 'site_error:/heal-quiet';
+update bug_reports set context = context || '{"kept_open": true}' where id = (test.heal_inc('site_error:/heal-quiet')).bug_report_id;
+select app.heal_close_reports(now() + interval '5 hours');
+select test.eq('REQ-1373 a report a person or a migration kept open is never closed by the sweep',
+  (select status from bug_reports where id = (test.heal_inc('site_error:/heal-quiet')).bug_report_id), 'triaged');
