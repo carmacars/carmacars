@@ -27,6 +27,7 @@ import { CONTACT_OPTIONAL_NOTE, DOB_OPTIONAL_HINT, contactOptional, dobOptional,
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { VoiceFill } from '@/features/dictation/VoiceFill';
 // Add a rental by hand (migration 0046): Admin > Bookings > Add a rental, the same screen for every assistant function
 // and for field staff (0058). The database decides what each may do (staff: the rate sheet or a price typed with its
 // reason, the promo codes and ways of payment the settings allow, never over a clash, never a past rental; field staff:
@@ -503,6 +504,14 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
         {draftId && <button className="btn btn--quiet btn--sm" type="button" onClick={() => start(async () => { if (!window.confirm('Discard this unfinished rental? You can restore it from its link afterwards.')) return; await draftClose(draftId, 'discarded'); try { localStorage.removeItem(localKey); } catch { /* none */ } window.location.href = base === '/staff/field' ? '/staff/field/rentals/new' : `${base}/bookings/new`; })} data-testid="mr-discard-draft">Discard</button>}
         {localDraft && !draftId && <button className="btn btn--quiet btn--sm" type="button" onClick={() => { const d = localDraft.data; if (d.f) setF((x) => ({ ...x, ...d.f })); if (d.renter) setRenter(d.renter); if (d.fees) setFees(d.fees); if (d.parts) setParts(d.parts); if (d.paid_by) setPaidBy(d.paid_by); if (d.deposit_by) setDepositBy(d.deposit_by); if (d.customs) setCustoms(d.customs); setTaxMode(d.tax_mode ?? (d.f?.price_tax === 'included' ? 'after' : 'before')); if (d.total) setTotalTyped(d.total); setLocalDraft(null); /* 5120: never adopts the device copy's draft id: that draft may be finished, discarded or open elsewhere; this saves as a new draft */ }} data-testid="mr-restore-local">Restore what you were typing on this device</button>}
       </div>
+      {/* REQ-1190: say the rental; each find is reviewed before it goes into the form (as the offer) */}
+      <VoiceFill testId="mr-voice" onApply={(v) => {
+        if (v.name && !renter && !flags.new_renter) setQ(v.phone ?? v.name);
+        setF((x) => ({ ...x, ...(renter ? {} : { full_name: v.name ?? x.full_name ?? '', email: v.email ?? x.email ?? '', mobile: v.phone ?? x.mobile ?? '' }),
+          pickup_at: v.pickup ?? x.pickup_at ?? '', return_at: v.ret ?? x.return_at ?? '', note: [x.note, v.text].filter(Boolean).join('\n').slice(0, 2000) }));
+        if (v.pickup || v.ret) setQuote(null);
+        if (v.amount !== null) setTotalTyped(v.amount.toFixed(2));
+      }} />
       <section className={`pt-card adm-card stack${quick ? ' pt-card--next' : ''}`} aria-labelledby="mr-quick-h" data-testid="mr-quick">
         <div className="pt-card__head"><h2 className="d4" id="mr-quick-h">Quick start at pickup</h2>
           {!quick && <button className="btn btn--ghost btn--sm" type="button" onClick={() => { setQuick(true); setFlags((x) => ({ ...x, new_renter: true })); const n = new Date(); n.setSeconds(0, 0); setF((x) => ({ ...x, pickup_at: local(n), return_at: local(new Date(n.getTime() + 86_400_000)), source: 'walk_in' })); setQuote(null); }} data-testid="mr-quick-open">Start at pickup</button>}</div>

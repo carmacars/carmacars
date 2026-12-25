@@ -446,6 +446,8 @@ def build():
         f'Open {B("Listings")}. A draft waiting shows Needs review. Open it.',
         'The copy is written by itself (change a line only if you must: it is then kept). Check the photos: on each public photo, cover the plate or mark it not visible.',
     ], shot=S('va-fleet/05-listings-desktop', 210, 60, 1440, 400, pins=[(1, 880, 227)]))
+    g.para(f'A car whose page starts with an inside photo: open the car, then the {B("Listing")} tab. Under {B("What each photo shows")}, choose the view each photo shows. '
+           'The side and front views come first.')
     g.steps([
         f'Press {B("Cover the plate")}. Check the suggested box; {B("Suggest the plate")} asks again.',
         'Drag over a plate to draw a box; drag a box to move it, its corner to resize it.',

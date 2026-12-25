@@ -176,6 +176,17 @@ select app.field_route_run();
 select test.eq('shift over: the person chosen by hand keeps the job, the other job goes to the next shift''s person',
   (select (k.assigned_to = test.id('r35t_ok'))::text || '/' || (m.assigned_to = test.id('r35t_ok2'))::text
      from field_jobs k, field_jobs m where k.id = (select id from r35t_kept) and m.id = (select id from r35t_moves)), 'true/true');
+-- REQ-864 (6390): a car in onboarding with no listing photos is on every field person's Today, and off it once it is not onboarding
+select test.mk_vehicle('R35TT', 'r35t_o', 'managed', 45000, 2500, 3500, date '2026-08-01');
+set session_replication_role = replica;
+update vehicles set status = 'onboarding' where id = test.id('vehicle:R35TT');
+set session_replication_role = default;
+create function pg_temp.r35t_cards(p_who text) returns text language sql as $$
+  select count(*) || '/' || coalesce(max(c ->> 'type'), 'none') from jsonb_array_elements(app.fx_today(test.id(p_who)) -> 'cards') c where c #>> '{vehicle,id}' = test.id('vehicle:R35TT')::text $$;
+select test.eq('REQ-864 the onboarding car asks for its photos once, on a shift or not', pg_temp.r35t_cards('r35t_ok') || ' ' || pg_temp.r35t_cards('r35t_none'), '1/photos 1/photos');
+set session_replication_role = replica;
+update vehicles set status = 'available' where id = test.id('vehicle:R35TT');
+set session_replication_role = default;
 -- REQ-1075: leave the settings as found: with auto assignment on, a field job another file makes is assigned at once (99_fleet_on_behalf_handover failed in reverse order)
 update program_settings s set field_shifts_manual = x.m, field_jobs_auto_assign = x.a, academy_gate = x.g from r35t_ps x where s.id = x.id;
 delete from field_shift_offers; delete from field_shift_plans where staff_id in (select id from users where full_name like 'R35t %'); delete from field_shift_slots; -- REQ-1075: open slots left behind also take the next file's job (a field job at that time is given to the slot's pick) -- shifts left behind make the next file's field jobs auto-assign to these people

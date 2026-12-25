@@ -3,7 +3,8 @@
 # job and by .github/workflows/wa-relay.yml. Nothing here needs the owner's laptop or Chrome.
 #   wa-relay.sh install           the poster's files to the server, its image built, the container started (idempotent)
 #   wa-relay.sh announce          the updates not yet posted (docs/changes "## For staff", dated WA_ANNOUNCE_SINCE or later,
-#                                 default 2026-12-12) put in the poster's outbox; a failure here never fails a deploy
+#                                 default 2026-12-12) put in the poster's outbox, with lines that ship later the same day; a failure
+#                                 here never fails a deploy
 #   wa-relay.sh pair <phone>      link the CarmaCars Business number: prints an 8-letter code to type in WhatsApp Business >
 #                                 Linked devices > Link with phone number (waits up to 10 minutes)
 #   wa-relay.sh status            what the poster is doing, and how many posts wait, were sent, failed
@@ -53,25 +54,26 @@ REMOTE
 }
 
 announce() {
-  local since="${WA_ANNOUNCE_SINCE:-2026-12-12}" done_ids out n=0 stage
-  done_ids="$(vps_ssh "sudo sh -c 'cd $ST 2>/dev/null && ls outbox sent failed 2>/dev/null'" | sed -n 's/^\(u[0-9]\{8\}\)\.json$/\1/p' | tr '\n' ' ')" || { warn "the server's outbox could not be read: no update was posted this time"; return 0; }
+  local since="${WA_ANNOUNCE_SINCE:-2026-12-12}" posts n=0 stage
+  posts="$(vps_ssh "sudo sh -c 'cd $ST || exit 1; grep -H \"\" outbox/u*.json sent/u*.json failed/u*.json 2>/dev/null; true'")" || { warn "the server's outbox could not be read: no update was posted this time"; return 0; }
   stage="$(mktemp -d)"
-  ANNOUNCE_DONE="$done_ids" ANNOUNCE_SINCE="$since" ANNOUNCE_OUT="$stage" node --input-type=module -e "
+  printf '%s\n' "$posts" > "$stage/posts"
+  ANNOUNCE_SINCE="$since" ANNOUNCE_OUT="$stage" node --input-type=module -e "
     import { readFileSync, writeFileSync } from 'node:fs';
-    import { owed } from '$SRC/compose.mjs';
+    import { owed, postsFrom } from '$SRC/compose.mjs';
     const data = JSON.parse(readFileSync('$ROOT/web/src/generated/whats-new.json', 'utf8'));
-    const todo = owed(data, process.env.ANNOUNCE_SINCE, process.env.ANNOUNCE_DONE.split(/\s+/).filter(Boolean));
+    const todo = owed(data, process.env.ANNOUNCE_SINCE, postsFrom(readFileSync(process.env.ANNOUNCE_OUT + '/posts', 'utf8')));
     for (const m of todo) writeFileSync(process.env.ANNOUNCE_OUT + '/' + m.id + '.json', JSON.stringify(m) + '\n');
     console.log(todo.length);
   " > "$stage/count"
-  n="$(cat "$stage/count")"; rm -f "$stage/count"
+  n="$(cat "$stage/count")"; rm -f "$stage/count" "$stage/posts"
   if [ "$n" = 0 ]; then say "nothing new to post (since $since)"; rm -rf "$stage"; return 0; fi
   local t="/tmp/carmacars-wa-outbox"
   vps_ssh "rm -rf $t && install -d -m 700 $t" && vps_scp "$stage"/*.json "$t/" \
     && vps_ssh "sudo sh -c 'install -m 600 -o 1000 -g 1000 $t/*.json $ST/outbox/ && rm -rf $t'" \
     || { warn "the updates could not be handed to the poster: run wa-relay.yml (announce) again"; rm -rf "$stage"; return 0; }
   rm -rf "$stage"
-  say "$n update(s) handed to the poster: $(echo "$done_ids" | wc -w) were already there"
+  say "$n update(s) handed to the poster: $(grep -c . <<<"$posts" || true) were already there"
 }
 
 status() {
