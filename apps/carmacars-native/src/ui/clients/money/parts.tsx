@@ -1,7 +1,7 @@
 import { isValidElement, useContext, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Modal } from '@/ui/modal';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView } from '@/ui/safe';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { useAnchor } from '@/ui/screen/anchors';

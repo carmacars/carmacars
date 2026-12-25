@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Modal } from '@/ui/modal';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView } from '@/ui/safe';
 import type { ClientComp } from '../types';
 import { color, space, type } from '@/theme';
 import { Appear, Button, Card, Check, Field, Notice, Wrap } from '@/ui/kit';

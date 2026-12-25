@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Linking, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView } from '@/ui/safe';
 import { Stack } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import type { AccGuide } from '@/logic/account/shared';

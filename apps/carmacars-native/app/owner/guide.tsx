@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView } from '@/ui/safe';
 import { Stack } from 'expo-router';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { guideBlocks, guideSearch, type GBlock } from '@/logic/owner-account';

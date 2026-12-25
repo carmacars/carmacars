@@ -5,7 +5,7 @@ The app no longer opens on a lock screen. The lock is a choice under Account; Fa
 On an iPhone and iPad the header of every screen is now the phone's own: a large title that shrinks as you scroll, the search field under it, and the buttons that screen needs. Call is always in it.
 
 ## Guides
-Release and request numbers are gone from 53 chapters (migration 7633). No button or page changes its name.
+No guide change to a button or a step. Release and request numbers are gone from 53 chapters (migration 7633).
 
 ## For staff
 - The top of every screen has the buttons that screen needs. Call is always there: on a booking it calls that renter through the CarmaCars line. The rest is under the three dots.
