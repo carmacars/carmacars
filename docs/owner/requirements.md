@@ -14852,3 +14852,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Watch it in the Chrome that is signed in to Instagram, record here what it says, then build it. It is not watched yet (Dec 24): the Chrome extension is not connected and Instagram refuses a fetch. Do not build from a guess.
 - Done when: What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.
 - Proof: not built: the reel has not been watched yet (mockups thread)
+
+### REQ-1359 Bring every site and app to full, tested quality: server upkeep (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:07 UTC (Abbas)
+- Owner: "they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working"
+- Rule: the server's settings follow the repository on every deploy, and a change that stops the site's own sign-in goes back by itself.
+- Proof: scripts/deploy/web-vps-remote.sh caddyfile_sync; waiting for its deploy
+- Test: scripts/deploy/cf-site.test.mjs (caddyfile_sync)
+- Done when: a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.
