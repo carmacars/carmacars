@@ -1,0 +1,24 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-25 15:40:34.533 E  CarmaCars[65479:27b80] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 15:40:34.556 E  CarmaCars[65479:27b80] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 15:40:34.674 E  CarmaCars[65479:27b80] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 15:40:35.236 E  CarmaCars[65479:27d33] [dev.expo.modules:expo] 🟠 Invalid state - currentState[6] validStates[0]
+2026-12-25 15:40:35.853 E  CarmaCars[65479:27cfb] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 15:40:35.853 F  CarmaCars[65479:27cfb] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 15:40:35.947 E  CarmaCars[65479:27b80] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 15:40:36.108 E  CarmaCars[65479:27b80] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 15:40:36.368 E  CarmaCars[65479:27e3a] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 15:40:36.368 E  CarmaCars[65479:27e3a] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 15:40:36.779 E  CarmaCars[65479:27b80] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 15:40:36.779 E  CarmaCars[65479:27b80] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 15:40:36.779 E  CarmaCars[65479:27b80] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 15:40:36.779 E  CarmaCars[65479:27b80] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 15:40:36.779 E  CarmaCars[65479:27b80] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 15:40:36.790 E  CarmaCars[65479:27b80] [com.apple.BoardServices:XPCErrors] <compose failure [shared UUID]>
+2026-12-25 15:40:41.607 E  CarmaCars[65479:27b80] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 15:40:41.607 E  CarmaCars[65479:27b80] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 15:40:41.607 E  CarmaCars[65479:27b80] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 15:40:41.607 E  CarmaCars[65479:27b80] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 15:40:41.607 E  CarmaCars[65479:27b80] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 15:40:41.620 E  CarmaCars[65479:27b80] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>

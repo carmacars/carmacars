@@ -1,0 +1,21 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-25 16:09:03.549 E  CarmaCars[1615:414f9] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 16:09:03.559 E  CarmaCars[1615:414f9] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 16:09:03.620 E  CarmaCars[1615:414f9] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 16:09:03.963 E  CarmaCars[1615:417c0] [dev.expo.modules:expo] 🟠 Invalid state - currentState[6] validStates[0]
+2026-12-25 16:09:04.053 E  CarmaCars[1615:417b6] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 16:09:04.054 F  CarmaCars[1615:417b6] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 16:09:04.084 E  CarmaCars[1615:41800] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 16:09:04.084 E  CarmaCars[1615:41800] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 16:09:04.109 E  CarmaCars[1615:41800] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 16:09:04.110 E  CarmaCars[1615:41800] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 16:09:04.139 E  CarmaCars[1615:414f9] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 16:09:04.166 E  CarmaCars[1615:414f9] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 16:09:04.351 E  CarmaCars[1615:417b6] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 16:09:04.351 E  CarmaCars[1615:417b6] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 16:09:04.577 E  CarmaCars[1615:414f9] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 16:09:04.704 E  CarmaCars[1615:414f9] [com.apple.BoardServices:XPCErrors] <compose failure [shared UUID]>
+2026-12-25 16:09:23.390 E  CarmaCars[1615:417cc] [com.apple.foundation:general] <compose failure [shared UUID]>
+2026-12-25 16:09:34.410 E  CarmaCars[1615:417b2] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000003] The default Firebase app has not yet been configured. Add `FirebaseApp.configure()` to your application initialization. This can be done in in the App Delegate's application(_:didFinishLaunchingWithOptions:)` (or the `@main` struct's initializer in SwiftUI). Read more: https://firebase.google.com/docs/ios/setup#initialize_firebase_in_your_app
+2026-12-25 16:09:34.410 E  CarmaCars[1615:417b2] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000005] No app has been configured yet.

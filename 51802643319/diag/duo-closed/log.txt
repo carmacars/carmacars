@@ -1,0 +1,14 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-25 16:06:11.201 E  CarmaCars[94646:3ce50] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 16:06:11.220 E  CarmaCars[94646:3ce50] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 16:06:11.385 E  CarmaCars[94646:3ce50] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 16:06:12.017 E  CarmaCars[94646:3cec2] [dev.expo.modules:expo] 🟠 Invalid state - currentState[6] validStates[0]
+2026-12-25 16:06:13.017 E  CarmaCars[94646:3cec4] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 16:06:13.017 F  CarmaCars[94646:3cec4] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 16:06:13.133 E  CarmaCars[94646:3ce50] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 16:06:13.247 E  CarmaCars[94646:3ce50] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 16:06:13.958 E  CarmaCars[94646:3ce50] [com.apple.BoardServices:XPCErrors] <compose failure [shared UUID]>
+2026-12-25 16:06:19.721 E  CarmaCars[94646:3ce50] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 16:06:28.616 E  CarmaCars[94646:3cec5] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000003] The default Firebase app has not yet been configured. Add `FirebaseApp.configure()` to your application initialization. This can be done in in the App Delegate's application(_:didFinishLaunchingWithOptions:)` (or the `@main` struct's initializer in SwiftUI). Read more: https://firebase.google.com/docs/ios/setup#initialize_firebase_in_your_app
+2026-12-25 16:06:28.618 E  CarmaCars[94646:3cec5] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000005] No app has been configured yet.
