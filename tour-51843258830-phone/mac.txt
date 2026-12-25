@@ -24,3 +24,55 @@ PID    COMMAND         %CPU MEM
 9472   MobileCal       0.0  33M 
 567    sirittsd        0.0  31M 
 234    syspolicyd      0.0  31M 
+Fri Dec 25 21:14:15 UTC 2026
+21:14  up 23 mins, 1 user, load averages: 273.80 308.44 261.90
+Load Avg: 273.80, 308.44, 261.90 
+CPU usage: 45.70% user, 54.29% sys, 0.0% idle 
+SharedLibs: 261M resident, 45M data, 30M linkedit.
+MemRegions: 93673 total, 1258M resident, 174M private, 600M shared.
+PhysMem: 7052M used (1934M wired, 1743M compressor), 105M unused.
+VM: 406T vsize, 57G framework vsize, 5366(0) swapins, 11900(0) swapouts.
+Networks: packets: 1957682/2640M in, 130937/29M out.
+Disks: 1000652/73G read, 289720/11G written.
+
+PID    COMMAND          %CPU MEM 
+20788  CarmaCars        0.0  355M
+1900   SimRenderServer  0.0  150M
+1904   SimMetalHost     0.0  117M
+1914   SpringBoard      0.0  96M 
+1084   Runner.Worker    0.0  94M 
+18517  Gestures-Runner  0.0  82M 
+1072   Runner.Listener  0.0  80M 
+17691  xcodebuild       0.0  67M 
+1905   SimMetalHost     0.0  59M 
+166    WindowServer     0.0  58M 
+430    Siri AI          0.0  52M 
+1935   backboardd       0.0  50M 
+2313   WidgetRenderer_D 0.0  34M 
+19839  ExpoWidgetsTarge 0.0  34M 
+Fri Dec 25 21:15:53 UTC 2026
+21:15  up 25 mins, 1 user, load averages: 229.39 285.15 258.16
+Load Avg: 229.39, 285.15, 258.16 
+CPU usage: 55.12% user, 44.87% sys, 0.0% idle 
+SharedLibs: 241M resident, 42M data, 48M linkedit.
+MemRegions: 91271 total, 954M resident, 203M private, 635M shared.
+PhysMem: 6938M used (1910M wired, 1528M compressor), 219M unused.
+VM: 406T vsize, 57G framework vsize, 5370(0) swapins, 11900(0) swapouts.
+Networks: packets: 2542904/3408M in, 152233/33M out.
+Disks: 1051943/78G read, 295178/12G written.
+
+PID    COMMAND          %CPU MEM 
+37737  CarmaCars        0.0  218M
+1900   SimRenderServer  0.0  129M
+1904   SimMetalHost     0.0  117M
+1914   SpringBoard      0.0  99M 
+1084   Runner.Worker    0.0  94M 
+1072   Runner.Listener  0.0  80M 
+1905   SimMetalHost     0.0  61M 
+166    WindowServer     0.0  58M 
+430    Siri AI          0.0  52M 
+1935   backboardd       0.0  49M 
+19839  ExpoWidgetsTarge 0.0  34M 
+9472   MobileCal        0.0  33M 
+567    sirittsd         0.0  31M 
+234    syspolicyd       0.0  31M 

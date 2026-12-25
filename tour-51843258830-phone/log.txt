@@ -5,3 +5,23 @@ renter: signed in
 21:11:17 renter 3/12 /trip/S-00001/chat
 21:11:40 renter 4/12 /chat
 21:12:03 renter 5/12 /trip/S-00001
+21:12:19 renter 6/12 /cars
+21:13:02 renter 7/12 /account/profile
+21:13:22 renter 8/12 /account/rewards
+21:13:42 renter 9/12 /trip/S-00001/pay
+21:13:55 renter 10/12 /trip/S-00001/sign
+21:14:10 renter 11/12 /trip/S-00001/check-in
+21:14:25 renter 12/12 /account/documents
+renter: signed in
+21:15:03 renter-text 1/5 /trips
+21:15:06 renter-text 2/5 /trip/S-00001/chat
+21:15:08 renter-text 3/5 /chat
+21:15:11 renter-text 4/5 /trip/S-00001
+21:15:13 renter-text 5/5 /cars
+renter: signed in
+21:15:35 renter-dark 1/5 /trips
+21:15:37 renter-dark 2/5 /trip/S-00001/chat
+21:15:40 renter-dark 3/5 /chat
+21:15:43 renter-dark 4/5 /trip/S-00001
+21:15:45 renter-dark 5/5 /cars
+phone: 61 checks, 0 failed, 0 close(s), 0 screen(s) not reached
