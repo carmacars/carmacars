@@ -5905,8 +5905,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_activity')
 
 ### REQ-478 The investor portal shows the terms and numbers of the shorter pitch deck, and the deck itself
-- Status: in progress
-- Proof: Dec 24: two options, Option 1 as docs/source/v2_investment.md states it, Option 2 marked not open yet (web/src/features/app-words/investor-pitch.ts, migration 7568). Earlier: web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents. Dec 19 (second pass): the live check asked for an uploaded pitch_deck row, but the deck is shown from code (withPortalDeck, library.test.ts, 243 unit tests pass), so the check now reads LibraryTab.tsx. The audit passed the other checks on train 4z18.
+- Status: done
+- Proof: Live Dec 25 2026: the site runs 6e65820ee (train 4z89) with both option texts and the new deck slide, guide text by 7568 and 7594. Dec 24: two options, Option 1 as docs/source/v2_investment.md states it, Option 2 marked not open yet (web/src/features/app-words/investor-pitch.ts, migration 7568). Earlier: web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents. Dec 19 (second pass): the live check asked for an uploaded pitch_deck row, but the deck is shown from code (withPortalDeck, library.test.ts, 243 unit tests pass), so the check now reads LibraryTab.tsx. The audit passed the other checks on train 4z18.
 - Test: web/src/features/investor/library.test.ts
 - Live check: code web/src/features/app-words/investor-library.ts has "PORTAL_DECK"
 - Asked: Nov 8 (chat turn 3358; date inferred)
@@ -5917,6 +5917,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: Option 1 matches the Investment Agreement and Option 2 says it is not open yet, live; each portal number matches the deck; the deck opens from the investor portal.
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'investor_library_items')
 - Live check: code web/src/app/investor/documents/LibraryTab.tsx has "PORTAL_DECK.href"
+- Live check: code web/src/features/app-words/investor-pitch.ts has "Not open yet: it needs its own agreement first."
+- Live check: code web/src/features/app-words/investor-pitch.ts has "minimum: 20_000"
+- Live check: sql select count(*) = 2 from supabase_migrations.schema_migrations where version in ('7568', '7594')
 
 ### REQ-479 Host fees are charged on the 15th; the first fees are requested from the owner, not taken from a payout; a missed payment comes out of the next month's revenue; new owners default to bank debit
 - Status: done
