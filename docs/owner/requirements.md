@@ -15825,7 +15825,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 25 2026 20:18 UTC (the owner), with only the link https://www.instagram.com/reel/DhUZ49IRRj7/ (nuhushaik)
 - Owner: link only; read as "apply the useful tips", as with earlier reels.
 - Rule: nine tips. Already in place: phone numbers formatted when the field is left (REQ-1003), work shown during a wait (REQ-1003), less used actions closed by default, skeletons, pressed and busy states. Added: a mistyped email says what is wrong under the field; the header search lists the last five pages picked (pages only, never records); a sent message shows at once, marked Sending, and comes back to the box if it fails. Not taken: a "Most popular" badge (no such claim without real figures, REQ-1093) and a preselected paid option. Almash: REQ-131, built in the kit.
-- Proof: web/src/portable/motion/interact.ts, web/src/features/search/SiteSearch.tsx, web/src/features/messenger/Messenger.tsx, apps/carmacars-native/src/ui/renter/messages.tsx
+- Proof: web/src/portable/motion/interact.ts, web/src/features/search/SiteSearch.tsx, web/src/features/messenger/Messenger.tsx, apps/carmacars-native/src/ui/renter/messages.tsx. Live Dec 25 2026 (5z18), checked at 375 px: the email hint on /contact and the Recent pages in the site search. The Sending bubble is not checked live yet (it needs a signed-in account); the app part comes with the next app build
 - Test: web/src/features/home/hero-extras.test.ts
 - Done when: on the live site "name@gmailcom" says "Missing a dot after the @", the search shows Recent pages, and a message shows while it sends.
 - Live check: code web/src/portable/motion/feedback.ts has "Missing a dot after the @"

@@ -13026,7 +13026,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 20:18 UTC (the owner), with only the link https://www.instagram.com/reel/DhUZ49IRRj7/ (nuhushaik)",
   "done_when": "on the live site \"name@gmailcom\" says \"Missing a dot after the @\", the search shows Recent pages, and a message shows while it sends.",
-  "reason": "web/src/portable/motion/interact.ts, web/src/features/search/SiteSearch.tsx, web/src/features/messenger/Messenger.tsx, apps/carmacars-native/src/ui/renter/messages.tsx",
+  "reason": "web/src/portable/motion/interact.ts, web/src/features/search/SiteSearch.tsx, web/src/features/messenger/Messenger.tsx, apps/carmacars-native/src/ui/renter/messages.tsx. Live Dec 25 2026 (5z18), checked at 375 px: the email hint on /contact and the Recent pages in the site sear...",
   "test": "web/src/features/home/hero-extras.test.ts"
  },
  {
