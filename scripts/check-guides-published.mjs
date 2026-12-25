@@ -8,9 +8,17 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 const a = process.argv.slice(2);
 const base = a.includes('--base') ? a[a.indexOf('--base') + 1] : 'origin/main';
-const git = (...x) => execFileSync('git', x, { encoding: 'utf8', maxBuffer: 1 << 28 });
+const git = (...x) => execFileSync('git', x, { encoding: 'utf8', maxBuffer: 1 << 29 });
 const added = git('diff', '--name-only', '--diff-filter=A', `${base}...HEAD`, '--', 'supabase/migrations').split('\n').filter((f) => f.endsWith('.sql'));
-const sql = added.map((f) => readFileSync(f, 'utf8')).join('\n');
+let sql = added.map((f) => readFileSync(f, 'utf8')).join('\n');
+// a base older than a fold (REQ-1378): the migrations folded since then are read from the commit before the fold
+const DIR = 'supabase/migrations';
+const had = new Set(git('ls-tree', '--name-only', base, `${DIR}/`).split('\n'));
+const last = readFileSync('supabase/migrations-folded.txt', 'utf8').trim().split('\n').at(-1);
+if (!had.has(`${DIR}/${last}`) && !had.has(`${DIR}/0001_baseline_schema.sql`)) {
+  const fold = git('log', '-1', '--format=%H', '--diff-filter=A', '--', `${DIR}/0001_baseline_schema.sql`).trim();
+  sql += git('diff', '--diff-filter=A', base, `${fold}^1`, '--', DIR);
+}
 const missing = [];
 for (const portal of ['renter', 'owner', 'admin', 'va', 'field', 'investor']) {
   const f = `docs/guides/content/${portal}.json`;

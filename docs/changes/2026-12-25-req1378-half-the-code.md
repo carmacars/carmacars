@@ -12,3 +12,6 @@ REQ-1378. No screen, email or price changes, but one link: the jobs in a staff c
 - The next fold: `node scripts/squash-migrations.mjs <database url> <NNNN> --apply`, with a number that is live, and compare a database built each way.
 - A test reads the baseline with `web/src/lib/db/baseline-sql.ts` (`baselineFn`, `baselineRows`).
 - The 134 one-off generators in `supabase/seed` are gone; `gen-guides.mjs` and `gen-catalogue.mjs` stay.
+
+## Guides
+No guide change: nothing a person does on a screen is different.
