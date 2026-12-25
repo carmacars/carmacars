@@ -492,10 +492,11 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          echo "-- website requests per 10 s 16:39:30 to 16:41:30: all, page families, slowest answer in s, 5xx"
-          docker logs --since 2026-12-25T16:39:30Z --until 2026-12-25T16:41:30Z supabase-caddy 2>&1 | grep -oE '"ts":[0-9.]+|"uri":"/[a-z-]*|"status":[0-9]+|"duration":[0-9.]+' | awk -F: '/^"ts"/{t=int($2/10)*10;next}/^"uri"/{u=$2;next}/^"duration"/{d=$2;next}/^"status"/{n[t]++;if(u~/car-rental|body-shop|detailing|cars|"\/t$|buy|places/)p[t]++;if(d>m[t])m[t]=d;if($2>=500)e[t]++;s[t]+=d}END{for(k in n)print strftime("%H:%M:%S",k,1),n[k],p[k]+0,m[k],e[k]+0,s[k]}' | sort
-          echo "-- mean of place_hub since 16:46 from pg_stat_statements is not split; one timed read, rolled back"
-          P "select count(*) filter (where kind='server') as server_errors from client_errors where created_at > '2026-12-25 16:41+00'"
+          echo "-- key names in one caddy access line"; docker logs --since 2026-12-25T16:39:30Z --until 2026-12-25T16:41:30Z supabase-caddy 2>&1 | wc -l
+          docker logs --since 3m supabase-caddy 2>&1 | wc -l
+          docker logs --since 3m supabase-caddy 2>&1 | grep -oE '"(ts|status|duration|logger|level)":' | sort | uniq -c
+          echo "-- website log line kinds, 16:39 to 16:42 of any container named web"
+          docker logs --since 3m carmacars-web 2>&1 | grep -oE '^\[[a-z]+\] [a-z]+' | sort | uniq -c | head
           echo "== done"
           REMOTE
   db-explain:
