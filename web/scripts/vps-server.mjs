@@ -24,6 +24,7 @@
 //   ENV_FILE=.env.local                          optional: NAME=value lines read into the environment (names already set win)
 import fs from 'node:fs';
 import http from 'node:http';
+import { Readable } from 'node:stream';
 import dns from 'node:dns/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -40,7 +41,7 @@ import { crossSiteRefusal, crossSiteWriteRefused, unusedFrameworkPath } from '..
 import { refreshSession } from '../src/lib/auth/edge-refresh.ts';
 import { emailLinkCookie } from '../src/lib/track/shared.ts';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '../src/lib/schema-marker.ts';
-import { EDGE_HEADER, FIXED_PAGES, FRONT_PAGES, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, hasSession, isCarPage, isProbe, keptCopyFresh, keptSitemap, readyRefreshMs, readyTtl, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
+import { EDGE_HEADER, FIXED_PAGES, FRONT_PAGES, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, busyPage, hasSession, isCarPage, isProbe, keptCopyFresh, keptSitemap, readyRefreshMs, readyTtl, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
 import { checkPage, deletedPlace, fromEngine, listedPlaceNames, liveTermKeys, longTail, marketOf, marketStored, movedTo, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, removedPageTarget, scraperGuard, unlistedSitemap, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
 import { RATE_LIMITED_BOT, keptToScope, shield, shieldResponse } from '../src/lib/edge/bot-shield.ts';
 import { hostAction } from '../src/lib/edge/canonical-host.ts';
@@ -352,6 +353,22 @@ function startCron() {
 }
 
 // ------------------------------------------------------------------ requests
+// REQ-1387: a test (never the live site: only with E2E_FAULTS=1, which scripts/site-pack.sh sets, and from this machine) makes the
+// app's answer for one path a 5xx: tests/e2e/stale-on-error.spec.ts. Status 0 clears it.
+const faults = process.env.E2E_FAULTS === '1' ? new Map() : null;
+function setFault(req, res) {
+  let body = '';
+  req.on('data', (c) => { body += c; });
+  req.on('end', () => {
+    let f = null;
+    try { f = JSON.parse(body); } catch { /* refused below */ }
+    if (typeof f?.path !== 'string') { res.writeHead(400); res.end(); return; }
+    if (f.status) faults.set(f.path, Number(f.status)); else faults.delete(f.path);
+    res.writeHead(200, { 'content-type': 'application/json' }); res.end('{"ok":true}');
+  });
+}
+const failedAnswer = (status) => Object.assign(Readable.from([Buffer.from('Internal Server Error')]), { statusCode: status, headers: { 'content-type': 'text/html; charset=utf-8' } });
+
 const HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'proxy-connection', 'te', 'trailer']);
 
 async function handle(req, res) {
@@ -368,6 +385,7 @@ async function handle(req, res) {
     const body = JSON.stringify({ ok: ready, target: 'node', version: env.DEPLOY_VERSION || null, schema: SCHEMA_MARKER, cron: cronEnabled(env) });
     res.writeHead(ready ? 200 : 503, { 'content-type': 'application/json', 'cache-control': 'no-store', ...secHeaders() }); res.end(body); return;
   }
+  if (faults && pathname === '/__test/fault' && method === 'POST' && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) return setFault(req, res);
   if (isProbe(pathname) || unusedFrameworkPath(pathname)) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600', ...secHeaders() }); res.end('Not found'); req.resume(); return;
   }
@@ -454,7 +472,7 @@ async function handle(req, res) {
       return;
     }
     const c = await copies.get(sKey);
-    if (c && head('x-cc-warm') !== WARM && keptCopyFresh(pathname, c.storedAt, STARTED_AT, Date.now(), publicChangedAt)) {
+    if (c && !faults?.has(pathname) && head('x-cc-warm') !== WARM && keptCopyFresh(pathname, c.storedAt, STARTED_AT, Date.now(), publicChangedAt)) {
       req.resume();
       const h = copyHeaders('fresh'); delete h[STALE_HEADER]; h[EDGE_HEADER] = 'HIT';
       return htmlOut(200, h, c.body);
@@ -523,7 +541,8 @@ async function handle(req, res) {
     return readyTtl(pathname) ? copies.put(sKey, raw, askedAt, readyRefreshMs(pathname, askedAt - publicChangedAt)) : copies.put(sKey, raw);
   };
   const slow = sKey ? setTimeout(() => { serveCopy('slow').catch(() => undefined); }, ORIGIN_WAIT_MS) : null;
-  askApp({ port: INNER, method, path: req.url, headers, body: req, log: (why) => log(`app link: ${why} ${method} ${safePath(pathname).slice(0, 120)}`) }, (r) => {
+  const ask = faults?.has(pathname) ? (_a, answer) => answer(failedAnswer(faults.get(pathname))) : askApp;
+  ask({ port: INNER, method, path: req.url, headers, body: req, log: (why) => log(`app link: ${why} ${method} ${safePath(pathname).slice(0, 120)}`) }, (r) => {
     if (slow) clearTimeout(slow);
     const status = r.statusCode || 502;
     const html = String(r.headers['content-type'] || '').includes('text/html');
@@ -544,10 +563,16 @@ async function handle(req, res) {
     if (sKey && !cookies.length) keptRedirects.put(sKey, status, r.headers.location, Date.now());
     if (method === 'POST' && status < 500 && jobToken) notifyKick(pathname, env, background, (p) => runJob(p));
     const asIs = (raw) => { if (answered || res.headersSent) return; answered = true; h['content-length'] = String(raw.length); res.writeHead(status, h); res.end(method === 'HEAD' ? undefined : raw); };
-    // a failed render of a public page: its last good copy when there is one, else the app's own answer
+    // a failed render of a public page: its last good copy when there is one, else the page that says busy and tries again by itself
     if (sKey && status >= 500) {
       collect((raw) => {
-        const own = () => { if (answered || res.headersSent) return; if (raw && html) { answered = true; htmlOut(status, h, raw); } else asIs(raw ?? Buffer.alloc(0)); };
+        const own = async () => {
+          if (answered || res.headersSent) return;
+          if (!html) return asIs(raw ?? Buffer.alloc(0));
+          answered = true;
+          const busy = busyPage(); busy.headers.delete(STALE_HEADER);   // no copy was sent
+          htmlOut(503, { ...h, ...Object.fromEntries(busy.headers) }, Buffer.from(await busy.arrayBuffer()));
+        };
         serveCopy('error').then((ok) => { if (!ok) own(); }, own);
       });
       return;
