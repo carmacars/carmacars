@@ -2,6 +2,7 @@
 import { Info } from '@/features/forms/Info';
 import { useNow } from '@/lib/use-toronto-now';
 import { PICKUP_PASSED, pickupPassed } from '@/features/offers/pickup-passed';
+import { ClaimOff } from '@/features/offers/RequestClaim';
 import { infoText } from '@/features/info/text';
 import { lineHelp } from '@/features/offers/help';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useTransition } from 'react';
@@ -651,6 +652,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
                 onClick={(e) => { ovrOn.current = true; setProblem(null); const el = e.currentTarget; queueMicrotask(() => { void primary({ currentTarget: el }); }); }}>Send anyway</button><WhyDisabled id="why-override-go" why={ovr.trim().length < 3 ? 'Write why you are sending it anyway first' : null} /></p>
             </div>)}
           {sendable && warnings && <p className="alert alert--warn small" data-testid="review-warnings"><a className="link" href="#send-checks">Check the warnings above before you send</a></p>}
+          <ClaimOff />
           <div className="oc-actions">
             {sendable && <><button className="btn btn--primary" type="button" disabled={pending || !fresh || passed || !!doneLabel} onClick={primary} data-testid="review-send" data-guide="review-send" aria-describedby="why-bookingreview-554">{primaryLabel}</button><WhyDisabled id="why-bookingreview-554" why={((!fresh) || (passed)) ? (passed ? 'The pickup time has passed: choose a later pickup first' : 'Refresh the price first') : null} /></>}
             <><button className={sendable ? 'btn btn--quiet' : 'btn btn--primary'} type="submit" disabled={pending || !fresh} data-testid="review-save" aria-describedby="why-bookingreview-555">{pending && !sendable ? 'Saving' : doneLabel && !sendable ? `${doneLabel} ✓` : 'Save without sending'}</button><WhyDisabled id="why-bookingreview-555" why={((!fresh)) ? 'Refresh the reading first' : null} /></>

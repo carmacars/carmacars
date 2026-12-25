@@ -438,6 +438,7 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
    with the words shown. The open Account menu takes its own row under them. */
 .adm .adm__who .gd-frame-links:has(.hd-go) { display: flex; flex-wrap: wrap; align-items: stretch; gap: 2px; width: 100%; min-width: 0; }
 .adm .adm__who .gd-frame-links:has(.hd-go) > :is(.hd-act, .hd-more) { flex: 1 1 0; min-width: 0; max-width: none; }
+@media (min-width: 64rem) { .adm .adm__who .hd-act:has(> .al-bell__n) { overflow: visible; } } /* the number is wider than what is left of a 30px icon */
 /* open: the button keeps its place in the row (its box steps aside) and the list takes its own row under the bar */
 .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open { display: contents; }
 .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open > .hd-more__btn { flex: 1 1 0; width: auto; }

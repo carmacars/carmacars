@@ -242,6 +242,12 @@ export const ClaimGate: ClientComp<{ testId?: string; explain?: boolean }> = ({ 
   );
 };
 
+/** REQ-1307 (BR-478): the short reason beside a send button that a ClaimGate has off. */
+export const ClaimOff = () => {
+  const off = claimView(useContext(C)?.state ?? null).off;
+  return off ? <View testID="claim-off"><Notice tone="warn">{off}</Notice></View> : null;
+};
+
 /** 6400 (REQ-869; REQ-1131 on the phone): the renter's email address opens the booking's email form (REQ-1299), off until the person has tried to call. */
 const CALL_FIRST_TEXT = 'Call them first. An attempt counts, even if they do not answer. Then you can text or email.';
 export const RequestMail: ClientComp<{ email: string; href: string; testId?: string }> = ({ p, ctx }) => {
