@@ -696,6 +696,20 @@ select test.eq('7711: a type agents never finish is still skipped, another To do
   (select count(*) from agent_escalations e join tasks t on t.id::text = e.source_ref where e.source = 'todo' and e.status = 'queued' and t.title like 'ag7711 %' and t.task_type = 'ag7393_never')::text
   || '/' || (select count(*) from agent_escalations where source = 'todo' and status = 'queued' and source_ref = test.id('ag7711_fine')::text)::text, '0/1');
 delete from agent_escalations where source_ref = test.id('ag7711_fine')::text;
+
+-- 7712 (REQ-1391): an agent looks up a prize code; the answer is the site's own, with no contact detail in it.
+insert into promo_codes (code, percent_bps, max_discount_cents, max_uses, source, valid_from, valid_until, is_active) values
+  ('WIN-AG77-GOOD', 500, 7500, 1, 'manual', now() - interval '2 days', now() + interval '5 days', true),   -- date-safe: relative
+  ('WIN-AG77-OFFF', 500, 7500, 1, 'manual', now() - interval '2 days', now() + interval '5 days', false);   -- date-safe: relative
+create temp table ag7712 as select c, app.api_call(test.ag1217_h('ag1217-sales'), 'find_promo_code', jsonb_build_object('code', c), 'test') as j
+  from unnest(array[' win-ag77-good', 'WIN-AG77-OFFF', 'WIN-AG77-NONE']) c;
+select test.eq('7712: a good code, one switched off and an unknown one', (select string_agg((j #>> '{result,found}') || ' ' || (j #>> '{result,usable}') || ' ' || coalesce(j #>> '{result,problem}', j #>> '{result,gives}'), '; ' order by c) from ag7712),
+  'true true 5% off; false false This code is not known; true false This code is no longer active');
+update promo_codes set renter_id = (select id from renters order by created_at, id limit 1) where code = 'WIN-AG77-GOOD';
+select test.eq('7712: a code made for one renter is refused for another', app.api_call(test.ag1217_h('ag1217-sales'), 'find_promo_code',
+  jsonb_build_object('code', 'WIN-AG77-GOOD', 'renter', (select id from renters where merged_into is null order by created_at desc, id desc limit 1)), 'test') #>> '{result,problem}', 'This code was issued to another customer');
+select test.ok('7712: each lookup is in the audit log', (select count(*) = 4 from api_calls where tool = 'find_promo_code' and ok));
+select test.throws('7712: a renter cannot look a code up', format('select app.find_promo_code(%L, ''{"code":"WIN-AG77-GOOD"}'')', (select user_id from renters where user_id is not null and not exists (select 1 from staff_profiles s where s.user_id = renters.user_id) limit 1)), '');
 update agent_escalations set created_at = now() where source_ref in (select test.id('ag7711_t' || i)::text from generate_series(1, 20) i);   -- date-safe: today's count
 select app.agent_sweep();
 select test.eq('7711: after 20 To dos in a day the role gets no more', (select count(*) from agent_escalations where source_ref = test.id('ag7711_fine')::text)::integer, 0);
