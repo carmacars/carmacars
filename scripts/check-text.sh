@@ -43,7 +43,8 @@ node scripts/check-checkin-wording.mjs
 # a server page passes only server actions to client components (Dec 11, /owner/sign/forms)
 node scripts/check-server-props.mjs
 # no placeholder label ships in a public asset (Dec 12: "STAND-IN HOME HERO CAR ON LOCATION" showed on the live home hero)
-if grep -rIl "STAND-IN" web/public 2>/dev/null | grep .; then
+# REQ-1320 (Dec 25: the copies in storage still had it on /how-it-works and /contact): the drawings they are made from too
+if git grep -Il "STAND-IN" -- web/public prototype/assets apps | grep -v "\.mjs$" | grep .; then
   echo "TEXT CHECK FAILED: a public asset carries the placeholder label STAND-IN (remove it or use the real photo)"
   exit 1
 fi
