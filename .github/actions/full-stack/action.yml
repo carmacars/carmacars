@@ -46,15 +46,15 @@ runs:
       shell: bash
       working-directory: web
       run: |
-        # Nov 11: apt on the runners kept failing, so the system libraries are best effort (the ubuntu-24.04 image already has
-        # what Chromium needs); the browser itself comes from Playwright's own download, retried
+        # the browser comes from Playwright's own download, retried; the runner image has the libraries it needs
         if [ "${{ steps.pw.outputs.cache-hit }}" != true ]; then
           for i in 1 2 3; do npx playwright install chromium && break; echo "::warning title=full-stack::browser download try $i failed"; sleep 20; done
           ls ~/.cache/ms-playwright/chromium* >/dev/null 2>&1 || { echo "::error title=full-stack::Chromium download failed"; exit 1; }
         fi
-        # the job that only builds the site starts no browser: its libraries and fonts took four minutes there on Dec 25
+        # apt only when the browser does not start: it took one to five minutes of every browser job (Dec 25), and the tests
+        # passed without it. The job that only builds the site starts no browser.
         [ "${{ inputs.build }}" != only ] || exit 0
-        timeout 300 npx playwright install-deps chromium || echo "::warning title=full-stack::system libraries for Chromium not installed (apt); using the runner image's"
+        node -e "require('playwright').chromium.launch().then((b) => b.close())" || timeout 300 npx playwright install-deps chromium
     - name: Save the browser cache
       if: inputs.save-caches == 'true' && steps.pw.outputs.cache-hit != 'true'
       uses: actions/cache/save@v4
