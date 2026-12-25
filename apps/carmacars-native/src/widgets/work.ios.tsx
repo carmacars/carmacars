@@ -38,7 +38,7 @@ const Work = (p: WorkProps, env: LiveActivityEnvironment) => {
         {late ? <Text modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle('#FFFFFF'), monospacedDigit()]}>{past}</Text> : clock ? <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle('#FFFFFF'), monospacedDigit(), multilineTextAlignment('trailing'), frame({ width: wide, alignment: 'trailing' })]} /> : <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3')]}>{none}</Text>}
       </HStack>),
     compactLeading: <Image systemName={icon} color={tint} modifiers={[open]} />,
-    compactTrailing: late ? <Text modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' })]}>{past}</Text> : clock ? <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' }), multilineTextAlignment('trailing'), frame({ width: 62, alignment: 'trailing' })]} /> : <Text modifiers={[font({ size: 12 })]}>{none}</Text>,
+    compactTrailing: late ? <Text modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' })]}>{past}</Text> : clock ? <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' }), multilineTextAlignment('trailing'), frame({ width: wide === 104 ? 78 : 62, alignment: 'trailing' })]} /> : <Text modifiers={[font({ size: 12 })]}>{none}</Text>,
     minimal: <Image systemName={icon} color={tint} modifiers={[open]} />,
     expandedLeading: (
       <VStack alignment="leading" modifiers={[padding({ all: 8 })]}>
