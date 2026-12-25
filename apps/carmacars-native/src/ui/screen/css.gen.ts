@@ -6302,7 +6302,7 @@ const RAW: string[] = [
 '[[".bk-filters__row",".adm-filters"],{"minWidth":0},{}]',
 '[[".bn-tile.is-current"],{"backgroundColor":"#1A1A1A"},{}]',
 '[[".fd__frame",".bn-grid"],{"$tracks":null,"$cols":1},{}]',
-'[[".fd__frame",".bn-sum"],{"$tracks":null,"$cols":3},{}]',
+'[[".fd__frame",".bn-sum"],{"$tracks":null,"$cols":2},{}]',
 '[[".fd__frame",".bn-cars"],{"$tracks":null,"$cols":1},{}]',
 '[[".is-live",".cpop-dot"],{"$raw":{"background":"var(--cp-live)"}},{}]',
 '[[".cpop",".rn-err"],{"$raw":{"color":"var(--cp-warn)"}},{"fontFamily":"inter-600"}]',

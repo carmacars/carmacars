@@ -48,10 +48,10 @@ select test.mk_user('ps7742', 'admin') as ps7742 \gset
 begin;
 update vehicles set is_sample = false where id in (select id from vehicles where retired_at is null order by id limit 5);
 insert into vehicle_photos (vehicle_id, angle, original_path) select id, 'front', 'vehicles/' || id || '/original/ps7742.jpg' from vehicles where not is_sample and retired_at is null order by id limit 5;
-insert into api_keys (user_id, name, prefix, key_hash, scopes) values (:'ps7742', 'ps7742', 'ccak_ps7742', repeat('7', 64), array['admin:read']);
+insert into api_keys (user_id, name, prefix, key_hash, scopes) values (:'ps7742', 'ps7742', 'ccak_ps7742', md5('ps7742') || md5('ps7742 b'), array['admin:read']);
 create temp table ps7742_all as select app.photo_standard_read(:'ps7742', '{"limit": 500}') j;
 create temp table ps7742_a as select app.photo_standard_read(:'ps7742', '{"limit": 2}') j;
-create temp table ps7742_b as select app.api_call(repeat('7', 64), 'photo_standard', jsonb_build_object('limit', 500, 'offset', (select (j ->> 'next_offset')::integer from ps7742_a)), 'test') -> 'result' j;
+create temp table ps7742_b as select app.api_call(md5('ps7742') || md5('ps7742 b'), 'photo_standard', jsonb_build_object('limit', 500, 'offset', (select (j ->> 'next_offset')::integer from ps7742_a)), 'test') -> 'result' j;
 -- the values are kept, then checked after the rollback: a result written before it would be rolled back too
 select (a.j ->> 'next_offset') || '/' || (jsonb_array_length(x.j -> 'cars') - 2 - (a.j ->> 'cars_left')::integer) || '/' || (b.j ? 'next_offset')::text as ps7742_next,
   jsonb_array_length(x.j -> 'cars') >= 5 and (a.j -> 'cars') || (b.j -> 'cars') = x.j -> 'cars' and not (x.j -> 'cars' -> 0 ? 'cover_generated') as ps7742_whole
