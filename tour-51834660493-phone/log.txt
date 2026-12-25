@@ -48,3 +48,19 @@ cs: signed in
 20:03:46 cs 10/12 /s?path=%2Fstaff%2Foffers%2Fnew
 20:04:05 cs 11/12 /s?path=%2Fstaff%2Fcars
 20:04:34 cs 12/12 /s?path=%2Fstaff%2Fscorecard
+owner: signed in
+20:05:05 owner 1/12 /more
+20:05:45 owner 2/12 /owner
+20:06:03 owner 3/12 /owner/bookings
+20:06:18 owner 4/12 /owner/money
+20:06:33 owner 5/12 /chat
+20:06:53 owner 6/12 /owner/vehicles
+20:07:35 owner 7/12 /owner/statements
+20:07:51 owner 8/12 /owner/invoices
+20:08:05 owner 9/12 /owner/documents
+20:08:19 owner 10/12 /owner/payouts
+20:08:33 owner 11/12 /owner/vehicles/add
+20:08:46 owner 12/12 /owner/guide
+field: signed in
+20:09:32 field 1/12 /more
+20:10:10 field 2/12 /s?path=%2Fstaff%2Ffield
