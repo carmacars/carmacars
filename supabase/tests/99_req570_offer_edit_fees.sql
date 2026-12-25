@@ -330,6 +330,10 @@ select test.ok('put back 5 days with a refund of 3 days waiting: 2 are owed, alm
   (select abs(split_part(v, '|', 2)::bigint - ext * 2 / 10) <= 2 and split_part(v, '|', 4)::bigint <= 2 and abs(split_part(v, '|', 5)::bigint - ext * 3 / 10) <= 2 from q5_l, test.q5_long_is('Q5-16') v), test.q5_long_is('Q5-16') || (select ' of ' || own || '|' || ext from q5_l));
 update refunds set status = 'processing', approved_by = test.id('q5_admin'), approved_at = now() where booking_id = test.id('booking:Q5-15') and status = 'pending_approval';
 select test.ok('a cancellation counts a credit on its way out once', (app.preview_cancellation(b.id) ->> 'total_paid_cents')::bigint < app.booking_paid_cents(b.id)) from bookings b where booking_number = 'Q5-15';
+select test.q5_long('Q5-17', 280, true);
+select test.q5_edit('Q5-17', jsonb_build_object('return_at', (select pickup_at + interval '5 days' from bookings where booking_number = 'Q5-17')));
+select test.eq('the plan, days going back to a cut extension: the first 4 days'' price stays', app.trip_fee_ratio(b.id, 'coverage_sold', 14), 1::numeric)
+  from bookings b where booking_number = 'Q5-17';
 -- a non-refundable rental keeps its fixed discount: its extension is confirmed, cut and loses its plan without an error
 select test.q5_long('Q5-14', 200, true, 'non_refundable');
 select test.ok('non-refundable: the extension is paid', exists (select 1 from booking_extensions where booking_id = test.id('booking:Q5-14') and status = 'confirmed' and rental_part_cents is null));

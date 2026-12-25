@@ -338,3 +338,9 @@ select id, 2, return_at, return_at + interval '7 days', 7, 'issued', clock_times
 select test.or_edit(false);
 select test.or_open('e');
 select test.eq('a quiet edit after a period''s agreement: not emailed', test.or_mails(), 0::bigint);
+-- a mail in the last day: the next quiet version is still noted as quiet
+select app.emit_event('renter_agreement_ready', 'rental_agreement', test.id('booking:OR-Q'), jsonb_build_object('booking_id', test.id('booking:OR-Q'), 'signer_role', 'renter'), 'or-q-mailed');
+select test.or_edit(false);
+select test.or_open('f');
+select test.ok('a mail in the last day: the quiet version is noted, so drivers get no second link',
+  exists (select 1 from booking_events e join rental_agreements a on a.id::text = e.details ->> 'agreement_id' where a.booking_id = test.id('booking:OR-Q') and a.status = 'open' and e.details ->> 'kept_quiet' = 'true'));

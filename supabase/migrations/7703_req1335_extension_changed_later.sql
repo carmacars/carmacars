@@ -239,7 +239,11 @@ select pg_temp.patch_fn('app.ext_staff_solve(text, uuid, uuid, jsonb, bigint, js
 create function app.trip_fee_ratio(p_booking uuid, p_code text, p_days integer) returns numeric
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select case when bool_and(e.rental_part_cents is not null and app.extension_holds(p_booking, t.extension_id, t.sold_at, t.all_in, p_code, null, null))
-              then case when p_days < max(b.billable_days) then least(p_days, app.booking_own_days(p_booking)) else p_days - max(b.billable_days) + app.booking_own_days(p_booking) end::numeric
+              then case when p_days < max(b.billable_days) then least(p_days, app.booking_own_days(p_booking)) else p_days - max(b.billable_days) + app.booking_own_days(p_booking)
+                          -- days that go back to a cut extension are its own
+                          - least(p_days - max(b.billable_days), coalesce((select sum((x.sold_lines ->> 'days')::integer - (x.kept_days - x.previous_days)) from booking_extensions x
+                              where x.booking_id = p_booking and x.status = 'confirmed' and x.sold_lines is not null and x.kept_days is not null
+                                and exists (select 1 from refunds rf where rf.payment_id = x.payment_id and rf.refund_of = 'booking_change' and rf.status = 'pending_approval')), 0)) end::numeric
                    / app.booking_own_days(p_booking)
               else p_days::numeric / max(b.billable_days) end
     from bookings b left join app.extensions_billed(b.id) t on true left join booking_extensions e on e.id = t.extension_id where b.id = p_booking $$;
