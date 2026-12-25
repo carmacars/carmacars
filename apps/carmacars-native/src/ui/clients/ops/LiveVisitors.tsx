@@ -197,7 +197,7 @@ function NameForm({ v, onDone, contact = true }: { v: Visitor; onDone: (msg: str
 
 function SignalBadge({ s }: { s: Signal }) {
   const st = s.strength ?? 0;
-  return <View testID="signal-badge" accessibilityLabel={st > 0 ? `${s.label}, ${STRENGTH_WORDS[st]} signal` : s.label}><Tag tone={st >= 3 ? 'red' : st === 2 ? 'amber' : 'light'} label={`${st > 0 ? `${'●'.repeat(st)}${'○'.repeat(3 - st)} ` : ''}${s.label}`} /></View>;
+  return <View testID="signal-badge" style={{ maxWidth: '100%' }} accessibilityLabel={st > 0 ? `${s.label}, ${STRENGTH_WORDS[st]} signal` : s.label}><Tag tone={st >= 3 ? 'red' : st === 2 ? 'amber' : 'light'} label={`${st > 0 ? `${'●'.repeat(st)}${'○'.repeat(3 - st)} ` : ''}${s.label}`} /></View>;
 }
 
 function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false, contact = true, openHref, write = false }: { v: Visitor; cfg: LiveCfg; portal: 'admin' | 'va'; open: boolean; onToggle: () => void; onChat: () => void;
