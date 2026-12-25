@@ -1,8 +1,8 @@
 // The release files (99_*) of one database slice, balanced by the seconds each took in the last run.
 //   ls 99_*.sql | node scripts/test-slices.mjs <timings.json> <i> <n>     prints slice i of n, one file a line
 //   node scripts/test-slices.mjs --merge <timings.json> <timings.tsv>...  prints timings.json updated with the tsv rows
-// timings.json: { "99_x.sql": seconds, ... } (supabase/tests/timings.json, committed, so the split is the same on every
-// run). A file with no timing yet counts as the median. Longest first, each to the lightest slice (ties: the
+// timings.json: { "99_x.sql": seconds, ... } (supabase/tests/timings.json, refreshed in CI by db-suite through the
+// Actions cache). A file with no timing yet counts as the median. Longest first, each to the lightest slice (ties: the
 // lower slice), so every slice computes the same split from the same input.
 import { readFileSync } from 'node:fs';
 

@@ -456,8 +456,7 @@ select pg_temp.patch_fn('app.pdf_job_already_done(pdf_jobs)', $a$    else false 
     else false end$b$);
 
 -- ================================================================ 6. the emails: who gets them, the attached copy, its 7-day link
--- at the start of the function: which later change wrapped it last differs between the live database and a fresh one
-select pg_temp.patch_fn('app.notification_recipients(app_events, notification_catalogue)', E'\nbegin\n', E'\nbegin\n' || $b$  if p_c.code = 'pdf_sign_request' then
+select pg_temp.patch_fn('app.notification_recipients(app_events, notification_catalogue)', $a$  if p_c.code = 'insurer_car_registration' then$a$, $b$  if p_c.code = 'pdf_sign_request' then
     return query select 'partner'::text, null::uuid, p_event.payload ->> 'to_email', p_event.payload ->> 'to_name', null::uuid, null::uuid, true;
     return;
   end if;
@@ -468,7 +467,7 @@ select pg_temp.patch_fn('app.notification_recipients(app_events, notification_ca
       union all select u.email::text, u.full_name, 99 from pdf_sign_documents d join users u on u.id = d.sender_user_id where d.id = p_event.entity_id and u.email is not null) x order by lower(x.email), x.o;
     return;
   end if;
-$b$);
+  if p_c.code = 'insurer_car_registration' then$b$);
 select pg_temp.patch_fn('app.outbox_attachments(uuid)', $a$  if o.id is null or o.entity is distinct from 'rental_agreement'$a$, $b$  if o.code = 'pdf_sign_completed' then
     return coalesce((select jsonb_build_array(jsonb_build_object('k', 'document', 'key', d.signed_document_id::text, 'filename', d.title || ', signed.pdf')) from pdf_sign_documents d where d.id = o.entity_id and d.signed_document_id is not null), '[]'::jsonb);
   end if;
