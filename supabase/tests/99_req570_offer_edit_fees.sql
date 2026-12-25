@@ -130,7 +130,7 @@ select app.sync_booking_price(test.id('booking:Q5-6'));
 create function test.q5_plan() returns bigint language sql stable as $$ select app.booking_line_key_cents(test.id('booking:Q5-6'), 'coverage_sold') $$;
 create temp table q5_plan_was as select test.q5_plan() as cents;
 select test.eq('the booking has a plan with a price', (select cents > 0 from q5_plan_was), true);
-insert into coverage_prices (vehicle_id, amount_cents, per_day, effective_from) values (test.id('Q5V'), 9900, true, app.today());
+insert into coverage_prices (vehicle_id, amount_cents, per_day, effective_from) select vehicle_id, 9900, true, app.today() from bookings where booking_number = 'Q5-6';
 select test.eq('the price table asks more today', (app.coverage_plan_line(test.id('booking:Q5-6')) ->> 'amount_cents')::bigint > (select cents from q5_plan_was), true);
 select app.booking_custom_fee(test.id('q5_admin'), '{"booking": "Q5-6", "label": "Map", "amount_cents": 1000, "hst": false}');
 select app.booking_fees_change(test.id('q5_admin'), '{"booking": "Q5-6", "lines": {"custom_fee": 0}, "reason": "Not needed", "tell_renter": false}');
