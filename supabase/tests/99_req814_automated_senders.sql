@@ -283,7 +283,7 @@ select test.ok('verified, with the currency it was paid in', (select m.stripe_ve
 
 -- REQ-044 (6637): the auto-reply gate does not wait on an AI allowance (the answer is plain code)
 select test.ok('REQ-044 the gate no longer asks the AI allowance', pg_get_functiondef('public.server_auto_reply_gate(jsonb)'::regprocedure) not like '%ai_allow(''faq_reply''%');
-select test.ok('REQ-044 an email question is allowed through the gate', coalesce((public.server_auto_reply_gate('{"channel":"email","sender":"asker@example.test"}'::jsonb) ->> 'allowed')::boolean, false));
+select test.ok('REQ-044 an email question is allowed through the gate', coalesce((public.server_auto_reply_gate('{"channel":"email","sender":"asker@asker-mail.test"}'::jsonb) ->> 'allowed')::boolean, false));
 
 -- REQ-1102 (6695): the new-car email only for a ready car (on the site, terms signed, studio photos made), never a test account
 select test.mk_owner('nce_o');
@@ -313,9 +313,9 @@ select test.ok('REQ-1102 a test account address gets no marketing email', not ap
 -- REQ-1051 (7317): mail from known systems and vendors is not a customer: flagged, off the Unmatched list; a person's mail stays
 insert into inbound_emails (message_id, from_address, subject, body) values
   ('<v7307a@test>', 'support@info.airwallex.com', 'Your CAD available balance is low', 'x'),
-  ('<v7307b@test>', 'asker@example.test', 'Quote request', 'Is the Civic free on Friday?');
+  ('<v7307b@test>', 'asker@asker-mail.test', 'Quote request', 'Is the Civic free on Friday?');
 select test.ok('REQ-1051 a vendor email is flagged automated', (select automated from inbound_emails where message_id = '<v7307a@test>'));
 select test.ok('REQ-1051 a person''s email is not', not (select automated from inbound_emails where message_id = '<v7307b@test>'));
 select test.ok('REQ-1051 the Unmatched list leaves the vendor out and keeps the person',
   not exists (select 1 from jsonb_array_elements(app.comms_unmatched(test.id('c999_admin'), '{}'::jsonb) -> 'emails') x where x ->> 'from' = 'support@info.airwallex.com')
-  and exists (select 1 from jsonb_array_elements(app.comms_unmatched(test.id('c999_admin'), '{}'::jsonb) -> 'emails') x where x ->> 'from' = 'asker@example.test'));
+  and exists (select 1 from jsonb_array_elements(app.comms_unmatched(test.id('c999_admin'), '{}'::jsonb) -> 'emails') x where x ->> 'from' = 'asker@asker-mail.test'));

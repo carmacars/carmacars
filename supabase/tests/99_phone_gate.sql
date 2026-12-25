@@ -172,9 +172,9 @@ select test.eq('Quo or a person texted them a moment ago: ours is not sent, the 
   (select (r ->> 'sent') || '/' || (r ->> 'answer') from (select app.inbound_ack('{"channel": "sms", "sender": "+16475550195", "body": "What cars do you have?"}') r) x), 'false/true');
 select test.eq('a code text gets nothing (REQ-814)', app.inbound_ack('{"channel": "sms", "sender": "+16475550196", "body": "482913"}')::text, '{"why": "staff, owner, opted out or a machine", "sent": false, "answer": false}');
 select test.eq('an Interac notice to rent@ gets nothing', app.inbound_ack('{"channel": "email", "sender": "notify@payments.interac.ca", "body": "INTERAC e-Transfer"}') ->> 'why', 'a machine sender');
-select test.pg_do('a2', 'server_inbound_ack', '{"channel": "email", "sender": "PG_Mail@Example.test", "name": "Mary Hawk", "body": "A partnership"}');
+select test.pg_do('a2', 'server_inbound_ack', '{"channel": "email", "sender": "PG_Mail@Pg-Mail.test", "name": "Mary Hawk", "body": "A partnership"}');
 select test.eq('an email to contact@: the confirmation email, "your email"',
-  (test.pgv('a2') ->> 'sent') || '/' || (select max(payload ->> 'what') || '/' || max(payload ->> 'first_name') from notification_outbox where code = 'contact_confirm' and to_address = 'pg_mail@example.test'),
+  (test.pgv('a2') ->> 'sent') || '/' || (select max(payload ->> 'what') || '/' || max(payload ->> 'first_name') from notification_outbox where code = 'contact_confirm' and to_address = 'pg_mail@pg-mail.test'),
   'true/your email/Mary');
 select test.eq('Messenger: the fixed line comes back once a day, with no phone number or address',
   (select (r ->> 'sent') || '/' || ((r ->> 'text') !~ '@' and (r ->> 'text') !~ '[0-9]{3}[ -.]?[0-9]{4}')::text from (select app.inbound_ack('{"channel": "messenger", "sender": "psid-pg-1", "body": "hi do you rent vans"}') r) x)
