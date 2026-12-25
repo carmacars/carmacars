@@ -117,7 +117,7 @@ export default function Pay() {
         {!c.paying ? (
           <Section testID="sign-pay-pay-locked"><P>The {c.card_off ? 'e-Transfer details open' : 'card form opens'} here as soon as {c.step === 'drivers' ? 'every driver has signed' : 'you sign'}. {c.deposit_line}</P></Section>
         ) : c.pushed_back ? (
-          <Section title="Nothing to pay" next testID="pay-pushed-back"><P>{c.pushed_back}</P></Section>
+          <Section title="Nothing to pay" testID="pay-pushed-back"><P>{c.pushed_back}</P></Section>
         ) : (<>
           {c.pay_choice ? (
             <Section title="How you pay" testID="pay-choice">

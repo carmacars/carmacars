@@ -24,9 +24,11 @@ export function ProfileChecklistCard({ m }: { m: ProfileMissing }) {
               <View style={{ width: 24, height: 24, borderRadius: radius.pill, borderWidth: 2, borderColor: i.done ? color.black : color.quiet, backgroundColor: i.done ? color.black : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                 {i.done ? <Text style={{ color: color.white, fontSize: 13 }}>✓</Text> : null}
               </View>
-              <Text style={[type.body, { flex: 1, minWidth: 140, color: i.done ? color.muted : color.ink }]}>{i.label}</Text>
-              {i.done ? null : verify ? <Button label={a.text} size="sm" variant="ghost" flat onPress={() => router.push(verify as never)} />
-                : <Small>{a.href ? 'Add it in Contact details below' : a.text}</Small>}
+              <View style={{ flex: 1, minWidth: 140 }}>
+                <Text style={[type.body, { color: i.done ? color.muted : color.ink }]}>{i.label}</Text>
+                {i.done || verify ? null : <Small>{a.href ? 'Add it in Contact details below' : a.text}</Small>}
+              </View>
+              {!i.done && verify ? <Button label={a.text} size="sm" variant="ghost" flat onPress={() => router.push(verify as never)} /> : null}
             </View>
           );
         })}

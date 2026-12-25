@@ -441,7 +441,7 @@ export function OneDocSign({ d, signTitle, onReload, testID }: { d: OneDoc; sign
   const { open } = useApp();
   return (
     <>
-      <Card style={{ backgroundColor: color.field }}><AgreementBlocks blocks={d.blocks} /></Card>
+      <Card><AgreementBlocks blocks={d.blocks} /></Card>
       {d.sign ? (
         <Card testID={testID}>
           <Text style={[type.h3, { marginBottom: space.sm }]}>{signTitle}</Text>
@@ -490,7 +490,7 @@ export function WitnessFormScreen({ form, vehicle }: { form: 'C' | 'D'; vehicle?
   const d = q.data;
   const pageTitle = form === 'C' ? WITNESS_FORM.pageTitleC : WITNESS_FORM.pageTitleD;
   if (d.done) return (
-    <Screen testID={`form-${form.toLowerCase()}-done`}>
+    <Screen grouped testID={`form-${form.toLowerCase()}-done`}>
       <Stack.Screen options={{ title: pageTitle }} />
       <Text accessibilityRole="header" style={TITLE}>{d.title}</Text>
       <DoneBox title={d.done === 'approved' ? COMMON.signed : COMMON.waitingReview} body={form === 'C' ? WITNESS_FORM.doneVehicle(d.vehicle_name) : COMMON.nothingElseForm} />
@@ -514,11 +514,11 @@ export function WitnessFormScreen({ form, vehicle }: { form: 'C' | 'D'; vehicle?
   };
   const hint = form === 'C' ? WITNESS_FORM.hintC : WITNESS_FORM.hintD;
   return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID={`form-${form.toLowerCase()}-screen`}>
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID={`form-${form.toLowerCase()}-screen`}>
       <Stack.Screen options={{ title: pageTitle }} />
       {form === 'C' && d.vehicle_name ? <Kicker>{d.vehicle_name}</Kicker> : null}
       <Text style={[type.body, { marginBottom: space.md }]}>{form === 'C' ? WITNESS_FORM.leadC : WITNESS_FORM.leadD}</Text>
-      <Card style={{ backgroundColor: color.field }}><AgreementBlocks blocks={d.blocks ?? []} /></Card>
+      <Card><AgreementBlocks blocks={d.blocks ?? []} /></Card>
       {d.open && d.sign ? (
         <Card testID={`form-${form.toLowerCase()}-sign`}>
           <Text style={[type.h3, { marginBottom: space.sm }]}>{WITNESS_FORM.signTitle(form)}</Text>

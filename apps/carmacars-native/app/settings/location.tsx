@@ -34,13 +34,13 @@ export default function LocationSettings() {
   const on = s.sharing_on !== false;
   const offLocked = on && !canSwitchOff(s);
 
-  const run = async (what: 'policy' | 'switch', body: ReturnType<typeof prefsBody>, ok: string) => {
+  const run = async (what: 'policy' | 'switch', body: ReturnType<typeof prefsBody>, ok: string | null) => {
     setBusy(what); setMsg(null);
     const r = await api.call('me.locationAct', { body });
     setBusy('');
     if (!r.ok) { setMsg({ ok: false, text: r.message }); void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined); return; }
     const next = { ...s, ...r.data };
-    setS(next); setMsg({ ok: true, text: ok }); void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    setS(next); if (ok) setMsg({ ok: true, text: ok }); void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     // accepted, or turned back on: the phone's question now, then start (or stop) at once
     if ((what === 'policy' || (what === 'switch' && body.sharing_on === true)) && p.foreground === 'undetermined') setP(await ask(next));
     const fresh = await sync();
@@ -75,7 +75,7 @@ export default function LocationSettings() {
 
       <ListGroup foot={permLine ? undefined : 'We keep only where you are now, plus the points of each job, pickup or return for 30 days. No history.'}>
         <ListRow icon="pin" label="Share my location" hint={switchLine(s)} on={on} busy={!!busy || offLocked} still testID="location-switch"
-          onToggle={(v) => void run('switch', prefsBody(v), v ? 'On.' : 'Off. Nothing is shared.')} />
+          onToggle={(v) => void run('switch', prefsBody(v), null /* the card above says it */)} />
       </ListGroup>
         {permLine ? (
           <Card>

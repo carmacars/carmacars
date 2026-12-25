@@ -26,15 +26,15 @@ export default function Incident() {
   const { b: raw } = useLocalSearchParams<{ b?: string }>();
   const b = raw && BOOKING.test(raw) ? raw : '';
   const r = useLoad<{ digital: unknown; site: string }>(`account:incident:${b}`, () => api.call('account.incident', { query: b ? { b } : {} }));
-  if (r.loading) return <Screen><Busy label="Loading your incident card" /></Screen>;
-  if (!r.data) return <Screen><Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /></Screen>;
+  if (r.loading) return <Screen grouped><Busy label="Loading your incident card" /></Screen>;
+  if (!r.data) return <Screen grouped><Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /></Screen>;
   const d = r.data.digital as IncidentDigital;
   const v = digitalView(d);
   const phone = d.company.support_phone;
   const road = d.company.roadside_phone;
   const pick = (n: string) => open(`/account/incident?b=${encodeURIComponent(n)}`);
   return (
-    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="incident-digital">
+    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="incident-digital" grouped>
       <Stack.Screen options={{ title: 'Incident card' }} />
       <Section title="Call us" testID="incident-numbers">
         <Button label="Someone is hurt: 911" onPress={() => call('911')} />

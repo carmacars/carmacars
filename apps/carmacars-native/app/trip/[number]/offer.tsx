@@ -38,7 +38,7 @@ export default function Offer() {
     <Screen grouped testID="offer-closed">
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <Text accessibilityRole="header" style={TITLE}>{o.closed.title}</Text>
-      <Section next>
+      <Section>
         <P>{o.closed.text}</P>
         {o.closed.reopen ? (reopened ? <Notice tone="ok">We’ve asked the team to reopen it. We’ll text you.</Notice> : (<>
           <Row style={{ alignItems: 'flex-start' }}>
