@@ -16,14 +16,14 @@ const MOVE: Array<[string, string]> = [['', 'Move'], ...SORT_ANGLES.map((a): [st
 export const HandoverCompare: ClientComp<P> = ({ p, ctx }) => {
   const rows = compareRows(p.before, p.after);
   const [found, setFound] = useState<Record<string, string>>({});
-  const [refused, setRefused] = useState(false);
+  const [refused, setRefused] = useState('');
   const [pending, run] = useRun();
   const { fn } = useCall();
   if (!rows.length) return null;
   const move = (path: string, angle: string) => { if (angle) run(async () => {
     const r = await fn<{ ok: boolean }>('booking.moveHandoverPhoto', { number: p.number, path, angle, refresh: p.refresh });
     const ok = r.ok && r.data.ok;
-    setRefused(!ok);
+    setRefused(ok ? '' : r.ok ? 'Not moved: your role cannot change this report.' : 'Not moved. Try again in a moment.');
     if (ok) ctx.reload();
   }); };
   const look = (angle: string, a: string, b: string) => run(async () => {
@@ -46,7 +46,7 @@ export const HandoverCompare: ClientComp<P> = ({ p, ctx }) => {
   return (
     <Card testID="report-compare">
       <Head title="Compare by angle" />
-      {refused && <Notice tone="warn">Not moved: your role cannot change this report.</Notice>}
+      {refused ? <Notice tone="warn">{refused}</Notice> : null}
       {missing.map(([k, v]) => <Small key={k} testID="compare-missing">{`${k}: ${v}`}</Small>)}
       {rows.map((r) => (
         <View key={r.angle} testID={`compare-${r.angle}`} style={{ gap: space.sm, marginTop: space.md }}>
