@@ -44,8 +44,8 @@ select test.eq('queuing again adds nothing (one open job a photo)', app.plate_au
 -- 7754 (REQ-1393): the claim of production (4) with more studio steps due than a run takes, all of them due for longer: live, no
 -- plate check was ever handed out
 begin;
-insert into listing_jobs (intake_id, vehicle_id, vehicle_photo_id, kind, status, next_attempt_at)
-select (select i from rpai), test.id('vehicle:rpa_car'), null, 'photo_r45', 'queued', now() - interval '2 days' from generate_series(1, 30);
+insert into listing_jobs (intake_id, vehicle_id, vehicle_photo_id, kind, status, max_attempts, next_attempt_at)
+select (select i from rpai), test.id('vehicle:rpa_car'), test.rpa_up('other'), 'photo_r45', 'queued', 3, now() - interval '2 days' from generate_series(1, 20);
 update listing_jobs set next_attempt_at = now() + interval '1 hour' where status = 'queued' and kind <> 'photo_r45' and vehicle_photo_id is distinct from (select fl from rpap);
 update listing_jobs set next_attempt_at = now() where id = (test.rpa_job((select fl from rpap))).id;
 select concat_ws('/', count(*), bool_or(e ->> 'id' = (test.rpa_job((select fl from rpap))).id::text), count(*) filter (where e ->> 'kind' = 'photo_r45') >= 2) as rpa_turn
