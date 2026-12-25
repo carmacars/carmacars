@@ -175,7 +175,7 @@ export function Tabs<K extends string>({ tabs, current, onChange, counts = {} }:
       {tabs.map((t) => {
         const on = t.key === current; const n = counts[t.key];
         return (
-          <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(t.key)} style={[s.tab, on && { backgroundColor: color.black, borderColor: color.black }]} testID={`tab-${t.key}`}>
+          <Pressable key={t.key} hitSlop={4} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(t.key)} style={[s.tab, on && { backgroundColor: color.black, borderColor: color.black }]} testID={`tab-${t.key}`}>
             <Text style={[type.label, { color: on ? color.white : color.ink }]}>{t.label}{n ? `  ${n}` : ''}</Text>
           </Pressable>
         );

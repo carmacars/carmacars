@@ -92,7 +92,7 @@ export default async function Owners() {
         </div>
       </section>
       <section className="section" aria-labelledby="oh-faq">
-        <div className="wrap grid"><div className="c-4"><h2 className="d2" id="oh-faq">Owner questions</h2></div><div className="c-8"><Faq items={faq} /></div></div>
+        <div className="wrap grid"><div className="c-4"><h2 className="d2" id="oh-faq">Owner questions</h2></div><div className="c-8"><Faq items={faq} compact /></div></div>
       </section>
       {/* r48: the other services (the tracker first), and the phone's sticky action */}
       <ServicePromo exclude="owner" pageKey="/list-your-car" />

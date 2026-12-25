@@ -67,9 +67,10 @@ export const FROM = {
   blindspot: 'Blind Spot Car Rental <blindspotcarrental@carmacars.ca>',
 };
 
-// Values every email receives. The application sets these once, from program settings.
+// Values every email receives. The application sets these once, from program settings. These are build and preview samples:
+// the real phone number is never typed here (REQ-104).
 export const GLOBALS = {
-  support_phone: '289-312-5991',
+  support_phone: '647-555-0100',
   contact_email: 'contact@carmacars.ca',
   opening_hours: 'Open 24 hours, every day',
   reply_time: 'within 2 hours',

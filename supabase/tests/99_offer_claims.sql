@@ -404,12 +404,25 @@ insert into phone_outbox (id, thread_id, to_number, body, kind) values (test.id(
 insert into phone_activity (thread_id, kind, direction, outbox_id, created_at) values
   (test.id('thread:tp20a'), 'text', 'out', test.id('out:tp20a'), '2026-10-10 11:00+00'),
   (test.id('thread:tp20b'), 'text', 'out', test.id('out:tp20b'), '2026-10-10 10:01+00');
+-- 7524 (REQ-1083): c: Quo's own fixed text, which has no outbox row; d: a person's text typed in the Quo app
+insert into phone_threads (id, number) values (test.id('thread:tp20d'), '+14165550204');
+insert into tasks (id, task_type, queue, title, status, priority, related_table, related_id, created_at) values
+  (test.id('task:tp20d'), 'phone_missed_call', 'cs', 'tp20 missed d', 'open', 'normal', 'phone_threads', test.id('thread:tp20d'), '2026-10-10 10:00+00');
+insert into phone_activity (thread_id, kind, direction, body, created_at) values
+  (test.id('thread:tp20c'), 'text', 'out', 'Sorry we missed your call! Thanks for leaving a message.', '2026-10-10 10:02+00'),
+  (test.id('thread:tp20d'), 'text', 'out', 'Hi, yes we are open tomorrow', '2026-10-10 10:02+00');
 select pg_temp.mk('booking_request', 'TP2003', '2026-10-01 10:00+00');
 select pg_temp.mk('booking_request', 'TP2004', '2026-10-10 10:00+00');
 select app.job_todo_sweep('2026-10-11 12:00+00');
 select test.eq('callback: staff texted back, so it is closed', (select status::text from tasks where title = 'tp20 missed a'), 'cancelled');
 select test.eq('callback: only the automatic text, so it stays', (select status::text from tasks where title = 'tp20 missed b'), 'open');
-select test.eq('callback: nobody reached out, so it stays', (select status::text from tasks where title = 'tp20 missed c'), 'open');
+select test.eq('callback: only Quo''s own fixed text, so it stays; a text typed in the Quo app closes it',
+  (select string_agg(status::text, ',' order by title) from tasks where title in ('tp20 missed c', 'tp20 missed d')), 'open,cancelled');
+-- the ones closed by mistake open again, the answered ones do not
+update tasks set status = 'cancelled', completed_at = now(), completion_note = 'Staff already called or texted back (Oct 10 06:02): closed by itself' where title = 'tp20 missed c';
+select app.missed_call_todos_reopen('2026-10-09 00:00+00');
+select test.eq('callback: a To do closed by Quo''s own text is open again, an answered one is not',
+  (select string_agg(status::text, ',' order by title) from tasks where title in ('tp20 missed a', 'tp20 missed c', 'tp20 missed d')), 'cancelled,open,cancelled');
 select test.eq('booking request of a cancelled booking is closed, a live one stays',
   (select string_agg(t.status::text, ',' order by b.booking_number) from tasks t join bookings b on b.id = t.booking_id where t.task_type = 'booking_request' and b.booking_number in ('TP2004', 'TP2003')), 'cancelled,open');
 -- 6676 (REQ-1091): every To do type has an auto-close rule; a type without one cannot be added; chat requests close after a day.

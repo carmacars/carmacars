@@ -161,4 +161,4 @@ update tasks set queue = 'cs' where queue = 'admin' and status in ('open', 'in_p
 revoke all on function app.todo_site_settles(text), app.task_route_admin() from public, anon, authenticated;
 grant execute on function app.todo_site_settles(text), app.task_route_admin() to service_role;
 
-alter table task_rules add constraint task_rules_admin_says_why check (queue <> 'admin' or length(btrim(coalesce(admin_only, ''))) >= 5);
+-- the check that every Admin kind has its reason comes with 7699, after the kinds that other releases add

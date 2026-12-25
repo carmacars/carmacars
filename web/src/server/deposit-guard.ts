@@ -2,12 +2,13 @@ import 'server-only';
 import { checkCardProcessor } from '@/server/card-provider';
 import { rpc } from '@/lib/db/repo';
 import { payments } from '@/integrations/payments';
+import type { OffSessionChargeRequest, PaymentsAdapter } from '@/integrations/payments/types';
 import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { airwallexSweep } from '@/server/airwallex-sweep';
 import { siteUrl } from '@/lib/site';
 import { newPayToken, payTokenHash } from '@/server/pay-token';
 import { outcomeOf, settlementOrder, stepFor, type MoneyFacts, type MoneyOutcome } from '@/server/money-steps';
-import { autoHoldStep } from '@/server/deposit-auto';
+import { autoHoldStep, releaseHold, replaceHold, type HoldReplaced, type ReleaseIo } from '@/server/deposit-auto';
 import { reopenSavedLink, settlePayreq, trySavedHold, type SavedHoldTry } from '@/server/paylink';
 import { plainProcessorError } from '@/features/money/charge-reasons';
 
@@ -293,36 +294,51 @@ export async function sendRollingWeekLinks(limit = 20): Promise<{ sent: number; 
   return out;
 }
 
+/** What the database answers when a new hold may replace the old one (app.hold_reauth_begin, server_deposit_reauth_begin). */
+export interface HoldTry { ok: boolean; skip?: boolean; try: string; deposit_id: string; booking_id: string; booking_number: string; amount_cents: number; customer_id: string | null; method_id: string | null;
+  extended: boolean; idempotency_key: string; again?: boolean; asks: number }
+
+/** The release of one replaced hold. The key carries the number of the ask: a request id the bank refused once stays used. */
+const releaseIo = (pay: PaymentsAdapter, b: { try: string; asks: number }): ReleaseIo => ({
+  cancel: (id) => pay.cancelIntent(id, `hold-reauth-release:${id}:${b.asks}`), read: (id) => pay.retrieveIntent(id),
+  released: (status) => call('server_deposit_hold_released', { p_try: b.try, p_status: status })
+});
+
+/** One new hold on the saved card in place of the old one, for a person (record: the staff door) and for the job. */
+export async function placeNewHold(b: HoldTry, record: (fin: Record<string, unknown>) => Promise<unknown>): Promise<HoldReplaced> {
+  const pay = await payments();
+  const ask: OffSessionChargeRequest = { customerId: b.customer_id ?? '', paymentMethodId: b.method_id ?? '', amountCents: b.amount_cents, capture: 'manual', extendedHold: b.extended,
+    description: `CarmaCars booking ${b.booking_number}: deposit hold (re-authorized)`, metadata: { booking_id: b.booking_id, booking_number: b.booking_number, purpose: 'deposit_reauth', deposit_id: b.deposit_id },
+    idempotencyKey: b.idempotency_key };
+  return replaceHold({
+    ...releaseIo(pay, b), charge: () => pay.chargeOffSession(ask), earlier: b.again ? () => pay.findOffSession(ask) : undefined,
+    record: (a) => record({ deposit: b.deposit_id, try: b.try, ...('intent' in a
+      ? { ok: true, intent_id: a.intent.id, charge_id: a.intent.chargeId, capture_before: a.intent.captureBefore ?? null, extended: Boolean(a.intent.extendedAuth) }
+      : { ok: false, error: plainProcessorError(a.reason, 'hold') }) }) as Promise<{ ok: boolean; message?: string; hold_expires_at?: string; release?: string | null }>
+  });
+}
+
 /** r33 (0750): the deposit holds of bookings not settled, about 24 hours before they expire: a new hold on the saved card
  *  for what is still held (off-session, extended if Program settings allow), then the old hold released, exactly as Re-
  *  authorize the hold does for a person; run as the system. One try per hold every 6 hours; a failure is recorded on
- *  the booking in plain words and alerts Finance and an Admin (deposit_reauth_failed). */
+ *  the booking in plain words and alerts Finance and an Admin (deposit_reauth_failed). 7592 (REQ-946): a try of a person or of
+ *  the job whose answer was lost is asked again under its key; the releases the bank has not confirmed are asked again on their own. */
 export async function reauthorizeDueHolds(limit = 10): Promise<{ renewed: number; failed: number; errors: string[] }> {
   const due = ((await call('server_deposit_reauth_due', { p_limit: limit })) as Array<{ deposit_id: string; booking_number: string }> | null) ?? [];
   const out = { renewed: 0, failed: 0, errors: [] as string[] };
   for (const d of due) {
     try {
-      const b = (await call('server_deposit_reauth_begin', { p_deposit: d.deposit_id })) as
-        { ok: boolean; skip?: boolean; deposit_id: string; booking_id: string; booking_number: string; amount_cents: number; customer_id: string; method_id: string; old_intent: string | null; extended: boolean; idempotency_key: string } | null;
+      const b = (await call('server_deposit_reauth_begin', { p_deposit: d.deposit_id })) as HoldTry | null;
       if (!b?.ok) { if (b && !b.skip) out.failed++; continue; }
-      const pay = await payments();
-      let fin: Record<string, unknown> = { deposit: b.deposit_id, amount_cents: b.amount_cents, ok: false };
-      try {
-        const i = await pay.chargeOffSession({ customerId: b.customer_id, paymentMethodId: b.method_id, amountCents: b.amount_cents, capture: 'manual', extendedHold: b.extended,
-          description: `CarmaCars booking ${b.booking_number}: deposit hold (re-authorized)`, metadata: { booking_id: b.booking_id, booking_number: b.booking_number, purpose: 'deposit_reauth', deposit_id: b.deposit_id },
-          idempotencyKey: b.idempotency_key });
-        if (i.status === 'requires_capture') fin = { ...fin, ok: true, intent_id: i.id, charge_id: i.chargeId, capture_before: i.captureBefore ?? null, extended: Boolean(i.extendedAuth) };
-        else {
-          if (i.status !== 'canceled') await pay.cancelIntent(i.id, `void:${i.id}`).catch(() => undefined);
-          fin = { ...fin, error: plainProcessorError(i.lastError ?? `status ${i.status}`, 'hold') };
-        }
-      } catch (e) { fin = { ...fin, error: plainProcessorError(e instanceof Error ? e.message : null, 'hold') }; }
-      const r = (await call('server_deposit_reauth_finish', { p: fin })) as { ok: boolean } | null;
-      if (r?.ok) {
-        out.renewed++;
-        if (b.old_intent) await pay.cancelIntent(b.old_intent, `hold-reauth-release:${b.old_intent}`).catch(() => undefined);
-      } else out.failed++;
+      const r = await placeNewHold(b, (fin) => call('server_deposit_reauth_finish', { p: fin }));
+      if (r.release_waiting) out.errors.push(`${d.booking_number}: the bank has not confirmed the release of a replaced deposit hold`);
+      if (r.unclear) out.errors.push(`${d.booking_number}: the bank has not answered a new deposit hold`);
+      else if (r.ok) out.renewed++; else out.failed++;
     } catch (e) { out.errors.push(`${d.booking_number}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 200)); }
+  }
+  const releases = ((await call('server_deposit_releases_claim', { p_limit: limit })) as Array<{ try: string; release: string; asks: number; booking_number: string }> | null) ?? [];
+  for (const t of releases) {
+    if (!await releaseHold(releaseIo(await payments(), t), t.release)) out.errors.push(`${t.booking_number}: the bank has not confirmed the release of a replaced deposit hold`);
   }
   return out;
 }

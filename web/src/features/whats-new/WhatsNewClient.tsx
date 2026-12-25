@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { markReleaseSeen } from '@/server/actions/whats-new';
 import { prettyDate } from '@/lib/whats-new';
 
@@ -14,11 +15,13 @@ export function WhatsNewClient({ portal, release, date, summary, items, autoOpen
   const open = () => { const d = ref.current; if (d && !d.open) d.showModal(); };
   const close = () => ref.current?.close();
 
+  // a renter about to approve, sign or pay is never stopped by it: it waits for their next page (REQ-1042)
+  const busy = /\/(offer|checkout|sign|pay|verify|extend|addons|pickup|check-in)(\/|$)/.test(usePathname() ?? '');
   useEffect(() => {
-    if (!autoOpen) return;
+    if (!autoOpen || busy) return;
     open();
     void markReleaseSeen(portal, release);
-  }, [autoOpen, portal, release]);
+  }, [autoOpen, busy, portal, release]);
 
   return (
     <>
