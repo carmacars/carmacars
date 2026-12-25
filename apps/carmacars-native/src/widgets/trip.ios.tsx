@@ -1,5 +1,5 @@
 import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { activityBackgroundTint, background, font, foregroundStyle, frame, lineLimit, monospacedDigit, multilineTextAlignment, padding, shadow, shapes, strokeBorder } from '@expo/ui/swift-ui/modifiers';
+import { activityBackgroundTint, background, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, monospacedDigit, multilineTextAlignment, padding, shadow, shapes, strokeBorder } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
 
 // REQ-1123: the trip's Live Activity on the lock screen and in the Dynamic Island, from a day before the pickup or the
@@ -27,8 +27,8 @@ const Trip = (p: TripProps, env: LiveActivityEnvironment) => {
       <HStack spacing={12} modifiers={[padding({ all: 16 }), activityBackgroundTint('#1B1B1F')]}>
         <Image systemName={icon} modifiers={[font({ size: 20, weight: 'semibold' }), foregroundStyle('#FFFFFF'), frame({ width: 46, height: 46 }), ...(env.isLuminanceReduced ? [] : TILE)]} />
         <VStack alignment="leading" spacing={2}>
-          <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle('#B3B3B3'), lineLimit(1)]}>{p.label}</Text>
-          <Text modifiers={[font({ size: 17, weight: 'bold' }), foregroundStyle('#FFFFFF'), lineLimit(1)]}>{p.car}</Text>
+          <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle('#B3B3B3'), lineLimit(1), minimumScaleFactor(0.85)]}>{p.label}</Text>
+          <Text modifiers={[font({ size: 17, weight: 'bold' }), foregroundStyle('#FFFFFF'), lineLimit(1), minimumScaleFactor(0.75)]}>{p.car}</Text>
           <Text modifiers={[font({ size: 12 }), foregroundStyle('#B3B3B3')]}>{p.number}</Text>
         </VStack>
         <Spacer />
@@ -49,8 +49,8 @@ const Trip = (p: TripProps, env: LiveActivityEnvironment) => {
       late ? <Text modifiers={[padding({ all: 8 }), font({ size: 22, weight: 'bold' }), monospacedDigit()]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[padding({ all: 8 }), font({ size: 22, weight: 'bold' }), monospacedDigit(), multilineTextAlignment('trailing'), frame({ width: 120, alignment: 'trailing' })]} />),
     expandedBottom: (
       <VStack alignment="leading" modifiers={[padding({ all: 8 })]}>
-        <Text modifiers={[font({ size: 16, weight: 'bold' }), lineLimit(1)]}>{p.car}</Text>
-        <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3'), lineLimit(1)]}>{`${p.label} · ${p.number}`}</Text>
+        <Text modifiers={[font({ size: 16, weight: 'bold' }), lineLimit(1), minimumScaleFactor(0.75)]}>{p.car}</Text>
+        <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3'), lineLimit(1), minimumScaleFactor(0.85)]}>{`${p.label} · ${p.number}`}</Text>
       </VStack>),
   };
 };
