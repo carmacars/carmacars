@@ -47,3 +47,11 @@ export function callProps(phase: string, since: number | undefined, now: number)
   const connected = phase === 'in_call';
   return { title: connected ? 'On a call' : phase === 'ringing_in' ? 'Incoming call' : 'Calling', detail: 'CarmaCars line', since: new Date(connected && since ? since : now).toISOString(), connected };
 }
+
+/** Writes the widget's data. A phone that did not keep the widget's drawing (the app was started while it was still locked,
+ *  or the build has no shared storage) refuses it: the widget is then created again, once. False when it refuses that too,
+ *  which is no fault of the app and goes to nobody (Dec 24: 83 error reports from 3 Simulators). */
+export async function keepWidget<W>(write: (w: W) => Promise<boolean>, first: () => W, again: () => W): Promise<boolean> {
+  for (const make of [first, again]) try { if (await write(make())) return true; } catch { /* the next one, or none */ }
+  return false;
+}

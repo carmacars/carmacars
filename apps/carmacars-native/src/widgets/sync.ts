@@ -2,17 +2,16 @@ import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useApp } from '@/app-state';
 import { liveProps, type GlanceView } from '@/shared';
-import Glance from './glance';
+import Glance, { newWidget } from './glance';
 import { onBackgroundAlert } from '@/push';
 import { forgetChoices, onWidgetChoice, widgetChoices } from './choice';
 import { forgetPictures, widgetPictures } from './pictures';
-import { callProps, choicesOf, glanceProps, glanceTimeline, type CallLive, type GlanceProps } from './props';
+import { callProps, choicesOf, glanceProps, glanceTimeline, keepWidget, type CallLive, type GlanceProps } from './props';
 import { subscribeVoice, voiceState } from '@/ui/clients/sphone/voice';
 import Trip, { type TripProps } from './trip';
 import Work, { type WorkProps } from './work';
 import Call from './call';
 import * as ExpoWidgets from 'expo-widgets';
-import { report } from '@/ui/problem';
 
 // REQ-1123: keeps the home and lock screen widget and the trip's Live Activity up to date. The app reads the server's
 // glance (web server/mobile/glance.ts) when it opens, comes back to the front, the account changes, or an alert reaches the
@@ -110,17 +109,17 @@ function useCallActivity() {
  *  an empty black box on the Lock Screen (Abbas Dec 23), so none is started and any standing one is ended. */
 let drawable = true;
 async function hand(p: GlanceProps) {
-  try {
-    if (Platform.OS !== 'ios') { Glance.updateSnapshot(p); return; }
-    Glance.updateTimeline(glanceTimeline(p, Date.now()));
+  drawable = await keepWidget(async (w) => {
+    if (Platform.OS !== 'ios') { w.updateSnapshot(p); return true; }
+    w.updateTimeline(glanceTimeline(p, Date.now()));
     // the phone says nothing when it did not keep the data: read back what was just written
-    drawable = (await Glance.getTimeline()).length > 0;
-  } catch (e) { drawable = false; report(e, 'widget'); }
+    return (await w.getTimeline()).length > 0;
+  }, () => Glance, newWidget);
 }
 
 /** REQ-1369: the list of Edit Widget > Show: the signed-in person's own choices; none leaves only Automatic. iPhone only. */
 function offer(options?: Array<{ name: string; value: string }>) {
-  if (Platform.OS === 'ios') try { Glance.setConfigurationParameterEnum('show', options); } catch (e) { report(e, 'widget'); }
+  if (Platform.OS === 'ios') try { Glance.setConfigurationParameterEnum('show', options); } catch { /* only Automatic in the list */ }
 }
 
 export function useWidgetSync() {
