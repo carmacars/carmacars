@@ -1,3 +1,4 @@
+import { onPhone } from '@/server/on-phone';
 import { Suspense } from 'react';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
@@ -24,7 +25,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
     <>
       <PageHead title="Calendar" purpose="Tap a bar for its details. Drag it to move it, or its right edge to resize it." />
       <Suspense><AvailabilityView data={avail.d} error={avail.e} from={av.af} to={av.at} base="/admin" canOffer /></Suspense>
-      <Suspense><MasterCalendar initial={data} cars={cars} /></Suspense>
+      <Suspense><MasterCalendar initialAgenda={await onPhone()} initial={data} cars={cars} /></Suspense>
     </>
   );
 }
