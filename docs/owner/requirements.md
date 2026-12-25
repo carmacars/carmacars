@@ -12027,6 +12027,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7332_req1022_agent_handbacks_one_per_subject.sql; supabase/tests/99_req556_manager_invite_door.sql (7332 block).
 - Checked: Dec 23 2026 live count: 733 open, 328 of them on 96 bookings. 150 are of types only a person may close (money, documents, live rentals), and 36 were items the agents handed back unread while they were paused on Dec 22. 7423: those items go back to the agents and their empty To dos close. The pile stays over 400 until people work the money and booking To dos, so the status is back to in progress.
 - Proof: supabase/migrations/7423_req1022_paused_items_go_back.sql; supabase/tests/99_req556_manager_invite_door.sql (7423 block).
+- Checked: Dec 24 2026: 652 open, 95 of them agent hand-backs about conversations. 7565: the hourly sweep closes a hand-back once a person answered or a later agent run finished the conversation, or its own To do is closed; not when only the agent answered, a person has it, or it is about money. Status stays in progress until the live count is the real work only.
+- Proof: supabase/migrations/7565_req1022_answered_handbacks_close.sql; supabase/tests/99_req556_manager_invite_door.sql (7565 block).
 
 ### REQ-1023 A separate owner invoice for each charge, and one click to combine them into one master invoice
 - Status: done
@@ -13096,8 +13098,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test message on every channel gets a reply or a flag.
 
 ### REQ-1174 A clear way to tell the agents about a booking to enter (WhatsApp idea)
-- Test: supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request)
-- Proof: Dec 20 check: built Dec 18 (7224, live in 4z15): one Tell an agent box on web/src/app/admin/agents (AgentsPanel.tsx), app.agent_tell, Agent desk by state, WhatsApp from an Admin number becomes a request (7294). Open: the agent entering the booking itself is the agents thread's (REQ-1217/1218).
+- Test: supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request, 7564 block); office-agent/agent.test.mjs
+- Proof: Dec 20 check: built Dec 18 (7224, live in 4z15): one Tell an agent box on web/src/app/admin/agents (AgentsPanel.tsx), app.agent_tell, Agent desk by state, WhatsApp from an Admin number becomes a request (7294).
+- Proof: supabase/migrations/7564_req1174_agent_enters_booking.sql (Dec 24: the Sales agent enters the booking with add_rental, only while the item it runs was written by an active Admin; app.agent_guard, app.agent_rental_problem), office-agent/roles.json, office-agent/briefs/sales.md. Open: the deploy, the office runner with the new brief, and one real booking entered from one line. By WhatsApp it needs the owner's number as the phone of his Admin account.
 - Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "I have no idea how to interact with the agents, but every time there is a booking that has to be input, I don’t know where to message to tell the agents to get it done. It’s kind of annoying that I have no visuals on anything, but maybe we should be using the Karma Car’s WhatsApp as a way to speak to the agent. That’s just my suggestion."

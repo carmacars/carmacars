@@ -16251,7 +16251,7 @@
     "owner_quote": "\"The staff task stuff has to just get fixed by you. It's not an app issue. It's just actually you having to sort through everything and resolve that.\" (Admin To do showed 913 open, 466 overdue)",
     "rule": "the hourly To do sweep closes the live-rental checks, ID and signature reviews, renter replies, extension reviews and deposit notices of a booking that is returned, closed, cancelled, expired, declined or no show; it expires photo and reading records, owner document checks, sample car enquiries, phone checks and week-old detail schedules after 14 or 7 days, and field alerts after 1 to 3 days. Every closed To do keeps its reason. Money To do's (deposit release and review, payouts, refunds, prepared money, owner debit, statements) are never closed by it.",
     "done_when": "after the deploy the open To do count falls from 912 to the real work only, every leftover is a decision for a person, and the sweep keeps it there.",
-    "proof": "supabase/migrations/7423_req1022_paused_items_go_back.sql; supabase/tests/99_req556_manager_invite_door.sql (7423 block).",
+    "proof": "supabase/migrations/7565_req1022_answered_handbacks_close.sql; supabase/tests/99_req556_manager_invite_door.sql (7565 block).",
     "test": "supabase/tests/99_offer_claims.sql",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6535')",
@@ -17749,8 +17749,8 @@
     "owner_quote": "\"I have no idea how to interact with the agents, but every time there is a booking that has to be input, I don’t know where to message to tell the agents to get it done. It’s kind of annoying that I have no visuals on anything, but maybe we should be using the Karma Car’s WhatsApp as a way to speak to the agent. That’s just my suggestion.\"",
     "rule": "One Tell an agent box in Admin (and WhatsApp when credentials exist) creates an escalation; an Agent desk page shows queue, running, done and failed with links and undo where possible. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "He types one line, the agent enters the booking, the Agent desk shows it.",
-    "proof": "Dec 20 check: built Dec 18 (7224, live in 4z15): one Tell an agent box on web/src/app/admin/agents (AgentsPanel.tsx), app.agent_tell, Agent desk by state, WhatsApp from an Admin number becomes a request (7294). Open: the agent entering the booking itself is the agents thread's (REQ-1217/1218).",
-    "test": "supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request)",
+    "proof": "supabase/migrations/7564_req1174_agent_enters_booking.sql (Dec 24: the Sales agent enters the booking with add_rental, only while the item it runs was written by an active Admin; app.agent_guard, app.agent_rental_problem), office-agent/roles.json, office-agent/briefs/sales.md. Open: the deploy, the office runner with the new brief, and one real booking entered from one line. By WhatsApp it needs the owner's number as the phone of his Admin account.",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request, 7564 block); office-agent/agent.test.mjs",
     "live_checks": []
   },
   {

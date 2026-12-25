@@ -9666,7 +9666,7 @@
   "status": "in progress",
   "asked": "Dec 12 2026 00:27 UTC",
   "done_when": "after the deploy the open To do count falls from 912 to the real work only, every leftover is a decision for a person, and the sweep keeps it there.",
-  "reason": "migrations/7423_req1022_paused_items_go_back.sql; tests/99_req556_manager_invite_door.sql (7423 block).",
+  "reason": "migrations/7565_req1022_answered_handbacks_close.sql; tests/99_req556_manager_invite_door.sql (7565 block).",
   "test": "supabase/tests/99_offer_claims.sql"
  },
  {
@@ -10626,8 +10626,8 @@
   "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "He types one line, the agent enters the booking, the Agent desk shows it.",
-  "reason": "Dec 20 check: built Dec 18 (7224, live in 4z15): one Tell an agent box on web/src/app/admin/agents (AgentsPanel.tsx), app.agent_tell, Agent desk by state, WhatsApp from an Admin number becomes a request (7294). Open: the agent entering the booking itself is the agents thread's...",
-  "test": "supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request)"
+  "reason": "migrations/7564_req1174_agent_enters_booking.sql (Dec 24: the Sales agent enters the booking with add_rental, only while the item it runs was written by an active Admin; app.agent_guard, app.agent_rental_problem), office-agent/roles.json, office-agent/briefs/sales.md....",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request, 7564 block); office-agent/agent.test.mjs"
  },
  {
   "id": "REQ-1175",
