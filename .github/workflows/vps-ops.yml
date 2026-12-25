@@ -610,7 +610,7 @@ jobs:
           AGE="case when %s is null then 'never' when %s > now() - interval '1 hour' then 'within 1 h' when %s > now() - interval '1 day' then 'within 1 day' when %s > now() - interval '7 days' then 'within 7 days' else 'older' end"
           age() { printf '%s' "${AGE//%s/$1}"; }
           ERR="case when o.last_error is null then '-' else coalesce(substring(o.last_error from '^[0-9]{3} [A-Z_]+'), 'other') end"
-          ADM="(select user_id, chr(64 + row_number() over (order by min(created_at), user_id)::int) as who from user_roles where role = 'admin' group by user_id)"
+          ADM="(select user_id, chr(64 + row_number() over (order by user_id)::int) as who from user_roles where role = 'admin' group by user_id)"
           echo "== is the Firebase account in the website's container"
           docker exec carmacars-web sh -c '[ -n "${FCM_SERVICE_ACCOUNT:-}" ] && echo yes || echo no' 2>&1 | head -1
           echo "== Admin devices (admin, kind, platform, turned on, last sent, refused, last answer)"
@@ -625,8 +625,6 @@ jobs:
           P "select distinct coalesce(a.who, 'other'), coalesce(t.app, 'none'), $(age t.updated_at), $(age t.checked_at), t.work_hash is not null and t.work_hash <> '' or t.trip_hash is not null and t.trip_hash <> '' from live_activity_starts t left join $ADM a using (user_id) order by 1, 2"
           echo "== cards running now (admin or other, kind, app, sent)"
           P "select distinct coalesce(a.who, 'other'), t.kind, coalesce(t.app, 'none'), $(age t.sent_at) from live_activity_tokens t left join $ADM a using (user_id) order by 1, 2"
-          echo "== is a card due, by the job's own rule"
-          P "select app.server_jobs_due() ->> 'wallet'"
           REMOTE
           echo "::notice title=app-push-check::done (read only)"
 
