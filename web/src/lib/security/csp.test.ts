@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cspHeader, securityHeaders } from './csp.ts';
+import { callPage, cspHeader, securityHeaders, voicePage } from './csp.ts';
 
 // REQ-741: Airwallex.js (static.airwallex.com) runs its Drop-in (card, Apple Pay, Google Pay) in frames from
 // checkout.airwallex.com. REQ-689: Stripe and Helcim are off every live payment path, so the browser may not load them.
@@ -20,7 +20,7 @@ test('wallets (Apple Pay, Google Pay) may run in the Airwallex frame only', () =
 });
 
 test('r50 (5010): the media server is allowed on the call pages only', async () => {
-  const { callPage, cspHeader, mediaOrigins } = await import('./csp.ts');
+  const { mediaOrigins } = await import('./csp.ts');
   assert.deepEqual(mediaOrigins('wss://meet.carmacars.ca'), ['wss://meet.carmacars.ca', 'https://meet.carmacars.ca']);
   assert.deepEqual(mediaOrigins('ws://insecure.example'), []);
   assert.deepEqual(mediaOrigins(undefined), []);
@@ -35,6 +35,9 @@ test('r50 (5010): the media server is allowed on the call pages only', async () 
 
 test('5521: the Twilio Voice SDK may post its call reports to the region gateway (BR-446)', () => {
   assert.match(cspHeader('n', { voice: true }), /connect-src [^;]*https:\/\/eventgw\.us1\.twilio\.com/);
+  // REQ-1172: the portal opens from the sign-in page without a new document, so that page's policy allows the calls too
+  for (const p of ['/sign-in', '/staff', '/admin/calls']) assert.ok(voicePage(p) && callPage(p), p);
+  for (const p of ['/', '/sign-in-help', '/account', '/cars/sonata']) assert.ok(!voicePage(p), p);
 });
 
 // Francis, Dec 12: the owner's government form is a filled PDF shown in an iframe from a blob: link. frame-src had no
