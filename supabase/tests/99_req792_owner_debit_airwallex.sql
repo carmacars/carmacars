@@ -101,7 +101,7 @@ select test.ok('privileges: the service role only', has_function_privilege('serv
   and not has_function_privilege('authenticated', 'public.server_owner_debit_claim(integer)', 'execute')
   and not has_function_privilege('anon', 'public.server_owner_debit_to_payout(uuid,text,text)', 'execute'));
 
--- REQ-1152 (7663): Airwallex refuses bank debit on our account: one Admin To do, the option hidden with no set-up email, back once it is done
+-- REQ-1152 (7668): Airwallex refuses bank debit on our account: one Admin To do, the option hidden with no set-up email, back once it is done
 select test.eq('the option is shown before any refusal', (app.owner_debit_summary(test.id('owner:r792_n')) ->> 'setup_refused'), 'false');
 select public.server_owner_debit_refused('PAD set-up refused: Airwallex 403 unauthorized: no permission');
 select public.server_owner_debit_refused('PAD set-up refused: Airwallex 403 unauthorized: again');

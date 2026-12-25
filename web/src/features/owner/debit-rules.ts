@@ -44,7 +44,7 @@ export const debitNotOffered = (e: unknown): boolean => {
 /** REQ-1152: a failed set-up (Banking > Set up pre-authorized debit). `log` is what goes to the site's errors (Airwallex's status,
  *  code and message, every run of 4+ digits masked so no bank number is ever kept); `owner` is what the owner reads. A refusal of
  *  the bank details shows Airwallex's reason; a problem of ours (key, permission, 5xx) never asks the owner to retype anything.
- *  `notOffered`: bank debit is not open on our Airwallex account, so the option is hidden until an Admin finishes the To do (7663). */
+ *  `notOffered`: bank debit is not open on our Airwallex account, so the option is hidden until an Admin finishes the To do (7668). */
 export function debitSetupRefusal(e: unknown): { log: string; owner: string; notOffered: boolean } {
   const mask = (s: string) => s.replace(/\d{4,}/g, '****').replace(/\s+/g, ' ').trim().slice(0, 300);
   if (e instanceof AirwallexError) {
