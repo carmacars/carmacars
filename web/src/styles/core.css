@@ -755,7 +755,8 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .cookie__text p { margin-top: var(--s-2); color: var(--grey-300); }
 .cookie .link { color: var(--white); }
 /* Dec 12: a page of an older build (components/NewVersion) */
-.new-version { position: fixed; z-index: 95; left: 50%; top: calc(env(safe-area-inset-top, 0px) + var(--s-2)); transform: translateX(-50%); display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); background: var(--black); color: var(--white); border-radius: var(--ui-r-pill); box-shadow: var(--shadow-float); font-size: var(--fs-sm); white-space: nowrap; }
+.new-version { position: fixed; z-index: 95; left: var(--gutter); right: var(--gutter); top: calc(env(safe-area-inset-top, 0px) + var(--s-2)); width: fit-content; margin-inline: auto; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); background: var(--black); color: var(--white); border: 1px solid var(--grey-600); border-radius: var(--ui-r-pill); box-shadow: var(--shadow-float); font-size: var(--fs-sm); }
+.new-version .btn { flex: none; }
 .cookie__btns { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .cookie__btns .btn { flex: 1 1 auto; }
 .cookie__opt { padding: var(--s-3) 0; border-top: 1px solid var(--grey-200); align-items: start; }

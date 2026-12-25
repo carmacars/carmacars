@@ -102,8 +102,8 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
 
   // the full list below, filtered as before, and by lane
   const tab = sp.tab ?? 'all';
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date(now));
-  const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date(iso)) : '');
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date(now));
+  const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date(iso)) : '');
   const laneDef = sp.lane ? [...LANES[fn], OTHER].find((l) => l.key === sp.lane) ?? null : null;
   const rows = all.filter((r) => (tab === 'all' || r.bucket === tab)
     && (!sp.only || (sp.only === 'overdue' ? r.overdue : sp.only === 'escalated' ? r.escalated : sp.only === 'today' ? day(r.due_at) === today : true))

@@ -8,7 +8,7 @@ import { DateInput } from '@/components/DateInput';
 // Two prompts of Admin > Today about owners (migration 0078): the first and last month an owner really paid after their
 // invoices were voided (recorded as paid per car, so the two prepaid months count), and the terms agreed with an owner
 // whose cars still run on the standard grid. Each also has its "Not needed" / "These are correct".
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const dollars = (c: number | string | null | undefined) => (c === null || c === undefined || c === '' ? '' : (Number(c) / 100).toFixed(2));
 const cents = (s: string) => { const t = s.replace(/[$,\s]/g, ''); if (!t) return null; const n = Number(t); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
 const METHODS: Array<[string, string]> = [['e_transfer', 'e-Transfer'], ['cash', 'Cash'], ['cheque', 'Cheque'], ['bank_transfer', 'Bank transfer'], ['other', 'Other']];

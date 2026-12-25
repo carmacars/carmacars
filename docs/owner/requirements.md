@@ -12200,7 +12200,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/lib/slot-cars.ts, web/src/components/SlotCars.tsx, web/src/features/fleet/fleet-filter.ts, web/src/app/page.tsx. Dec 22: NOT met live: an unedited interior photo led /cars, because `rendered` counts any real photo since 6145. Fixed: fleet-filter.ts and rail-pool.ts read cover.generated; Dec 23, live after 4z51 at 375 and 1440 px: the first cars on /cars and in the home page row all show studio photos, and the home row came in another order on each visit
 - Test: web/src/features/fleet/quiz.test.ts; web/src/features/home/hero-extras.test.ts
 - Done when: the home page rotates its cars and the cars with edited photos lead on the home page and in All cars, checked live at 375 px.
-- Live check: code web/src/features/home/hero-keyframes.ts has "REQ-1017"
+- Live check: code web/src/components/SlotCars.tsx has "slot-parade"
 
 ### REQ-1014 A page in the sitemap never answers 410 after a restart
 - Status: done
@@ -14900,7 +14900,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 24 2026 20:14 UTC (Abbas)
 - Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."
-- Found: text ran together, gaps were missing, the cookie box lay on the filters and the calendar was cut off. At iPhone Duo and sideways sizes (Dec 25): the Cookies button on the car's price, Chat on Request to book, the refund column cut off, the filter bar over half the screen, a three line portal header.
+- Found: text ran together, gaps were missing, the cookie box lay on the filters and the calendar was cut off. At iPhone Duo and sideways sizes (Dec 25): the Cookies button on the car's price, Chat on Request to book, the refund column cut off, the filter bar over half the screen, a three line portal header. Dec 25: a car stood behind the words on the fleet, delivery and list your car pages.
 - Rule: every public and renter screen is looked at by eye on a phone, a tablet and a computer: no overlap, no cut text, no dead button.
 - Proof: built and tested on Dec 24, waiting for its release and a live check: web/src/styles/core.css; web/src/features/
 - Test: GAP: layout, looked at in a browser at 375, 768 and 1440
@@ -15063,10 +15063,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-1343 No white error page or missing refresh animation while browsing (Dec 24 2026)
 - Status: in progress
 - Asked: Dec 13 2026 21:25 UTC (Abbas)
-- Owner: "Someone is sharing their screen and showing me the website and it keeps refreshing and showing a white error page that says problem repeatedly occurred. And the refresh animation isn't showing up for them"
-- Rule: the site never reload loops on a phone.
-- Proof: built and tested on Dec 24, waiting for its release and a check on a real iPhone: at most one automatic reload in 10 minutes and none without a kept mark (web/src/lib/chunk-guard.ts, web/src/lib/client-error/recover.ts, web/src/lib/edge/page-cache.ts), and photos away from the screen on /cars are dropped from memory (873 MB to about 56 MB). Dec 25: an address that does not exist shows the finished page without scripts (web/src/lib/edge/drawn-404.ts), waiting for its release
-- Test: web/src/lib/chunk-guard.test.ts; web/src/lib/client-error/recover.test.ts; web/src/lib/edge/page-cache-stale.test.ts (REQ-1343)
+- Owner: "Someone is sharing their screen and showing me the website and it keeps refreshing and showing a white error page that says problem repeatedly occurred. And the refresh animation isn't showing up for them"; Dec 25 2026 05:14 UTC: "Someone told me that they opened up the website and it was like bugging on the homepage and everything was flashing and stuff. [...] And this can never happen again, right? So make sure it's good."; 05:14 UTC: "Don't add new tests for flashing, jumping, and reload loops. That's not the point. The point is to make sure that it doesn't become buggy ever again, right? Like, don't create a fucked up CI."
+- Rule: the site never reload loops on a phone. A page never reloads itself for a new version: it stays as it is, the next link opens the new version, and a line with a Refresh button shows when something on it needs the new version. A car picture never turns see-through while the next one arrives. A day in code is written with sv-SE, never en-CA (Chrome 110 to 112 write 12/25/2026), and an extra of the page frame that fails never takes the page down (web/src/components/Extra.tsx). No CI tests for flashing, jumping or reload loops.
+- Proof: built and tested on Dec 24, waiting for its release and a check on a real iPhone: at most one automatic reload in 10 minutes and none without a kept mark (web/src/lib/chunk-guard.ts, web/src/lib/client-error/recover.ts, web/src/lib/edge/page-cache.ts), and photos away from the screen on /cars are dropped from memory (873 MB to about 56 MB). Dec 25: an address that does not exist shows the finished page without scripts (web/src/lib/edge/drawn-404.ts), waiting for its release. Dec 25: the home page, /cars and /book open again in Chrome 99 to 103 and 110 to 112 (Samsung Internet 18 to 22), where a day in the wrong format and the chat button broke the page (web/src/features/calendar/Calendar.tsx, web/src/features/live/clear-of.ts), waiting for its release; the self-reload for a new version is gone (web/src/components/NewVersion.tsx, web/src/lib/new-version.ts), a missing server action shows the Refresh line (noticeIfStale), the cars cross-fade solid (web/src/features/home/hero-keyframes.ts)
+- Test: web/src/lib/chunk-guard.test.ts; web/src/lib/client-error/recover.test.ts; web/src/lib/edge/page-cache-stale.test.ts; web/src/features/calendar/ical.test.ts (REQ-1343)
 - Done when: the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.
 
 ### REQ-1344 Tell a renter whether their card covers them and for how much (Dec 24 2026)

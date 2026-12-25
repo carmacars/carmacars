@@ -71,7 +71,7 @@ export async function giftPage(): Promise<PageDoc | null> {
     currentUser().catch(() => null), cardPaymentsOn()]);
   if (!facts?.on) return null;
   const me = user ? ((await rpc('server_my_gift_cards', { p_user: user.id }, SR).catch(() => null)) as unknown as { balance_cents: number } | null) : null;
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   return { page: 'gift-cards', title: 'Gift cards', h1: W.h1, lead: W.lead(money(facts.min_cents), money(facts.max_cents)), dark: true, blocks: [
     { t: 'list', items: [...W.points] },
     ...(me && me.balance_cents > 0 ? [{ t: 'p', tone: 'small', text: W.balance(money(me.balance_cents, { cents: true })) } as PageBlock, { t: 'links', items: [{ label: W.seeThem, to: '/account/gift-cards' }] } as PageBlock] : []),

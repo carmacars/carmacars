@@ -15,7 +15,7 @@
 
 export const RELOAD_KEY = 'cc-stale-reload';
 export const RELOAD_GAP_MS = 10 * 60_000;
-export const CHUNK_ERROR_SOURCE = 'ChunkLoadError|Loading (CSS )?chunk|Failed to load chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Failed to find Server Action|Server Action .* was not found|UnrecognizedActionError|older or newer deployment';
+export const CHUNK_ERROR_SOURCE = 'ChunkLoadError|Loading (CSS )?chunk|Failed to load chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module';
 
 export const CHUNK_GUARD_SCRIPT = `(function(w){
 var done=false,K=${JSON.stringify(RELOAD_KEY)},RE=new RegExp(${JSON.stringify(CHUNK_ERROR_SOURCE)},'i');

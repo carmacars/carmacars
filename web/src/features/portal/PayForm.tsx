@@ -5,7 +5,7 @@ import { scrollOption } from '@/lib/nav/same-page';
 import { useRouter } from 'next/navigation';
 import { fakeConfirmCard, finalizePayment, startPayment, type StartedPayment } from '@/server/actions/portal';
 import { money } from '@/lib/format';
-import { reloadIfStale } from '@/lib/client-error/recover';
+import { noticeIfStale } from '@/lib/client-error/recover';
 import { reportClientError } from '@/lib/client-error/report';
 import { coverageNetworkNotice, coverageNetworkProblem, networkFromNumber } from '@/features/coverage/card';
 
@@ -54,7 +54,7 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
 
   useEffect(() => {
     let live = true;
-    open(() => live).catch((e) => { if (!reloadIfStale(e) && live) notLoaded(e); });
+    open(() => live).catch((e) => { if (!noticeIfStale(e) && live) notLoaded(e); });
     return () => { live = false; };
   }, [open, coverageOption]);
 

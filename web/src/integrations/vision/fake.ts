@@ -21,7 +21,7 @@ export function fakeVision(): VisionModel {
         plate: 'ZZZZ 123', vin: '3FAKEPRM5RT000042', year: 2024, make: 'TOYOT', model: 'CRL', body: '4DR', colour: 'GRY', permit_number: 'X0000001', sticker_expiry: '271130', confidence: 86 } };
       // a receipt (5143): an oil change on the synthetic car's plate, dated today; amounts that add up
       if (req.purpose === 'receipt_read') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: {
-        vendor: 'Example Quick Lube', date: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date()), subtotal: 85, tax: 11.05, total: 96.05,
+        vendor: 'Example Quick Lube', date: new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date()), subtotal: 85, tax: 11.05, total: 96.05,
         what: 'Synthetic oil change', plate: 'ZZZZ 123', vin: null, confidence: 90 } };
       // a scanned partner agreement (5280, REQ-157): one signature line low on the page
       if (req.purpose === 'agreement_fields') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: { fields: [{ kind: 'signature', label: 'Renter signature', x: 0.1, y: 0.8, w: 0.4, h: 0.05 }] } };

@@ -25,7 +25,7 @@ export function PickTime({ number, s }: { number: string; s: RenterState }) {
       {booked && v && (
         <section className="pt-card stack" data-testid="checkin-booked">
           <h2 className="d4">Booked</h2>
-          <p>{v.place === 'request' ? `By request: ${v.request_note ?? ''}. We will confirm the time with you.` : `${dayWords(v.slot_at ? new Date(v.slot_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) : v.due_on)}, ${v.slot_at ? timeWords(v.slot_at) : ''}. ${v.place_words}.`}</p>
+          <p>{v.place === 'request' ? `By request: ${v.request_note ?? ''}. We will confirm the time with you.` : `${dayWords(v.slot_at ? new Date(v.slot_at).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' }) : v.due_on)}, ${v.slot_at ? timeWords(v.slot_at) : ''}. ${v.place_words}.`}</p>
           <p><button type="button" className="btn btn--ghost btn--sm" disabled={a.pending} onClick={() => send({ cancel: true })} data-testid="checkin-cancel">Take the time back</button></p>
           <p className="small muted">To move it, pick another time below.</p>
         </section>

@@ -20,7 +20,7 @@ export interface CardToolsProps {
 }
 const fmt = (c: number | null | undefined) => money(Number(c ?? 0), { cents: true });
 const cents = (s: string) => { const t = s.replace(/[$,\s]/g, ''); return t ? Math.round(Number(t) * 100) : null; };
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const cardWords = (r: CardRule | null) => (r?.last4 ? `${(r.brand ?? 'card').replace(/^\w/, (c) => c.toUpperCase())} ending ${r.last4}` : 'the coverage card');
 
 export function CardTools(x: CardToolsProps) {

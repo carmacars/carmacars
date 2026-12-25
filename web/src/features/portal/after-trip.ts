@@ -23,7 +23,7 @@ export function dayWords(v: string): string {
   const only = /^\d{4}-\d{2}-\d{2}$/.test(v);
   return new Intl.DateTimeFormat('en-CA', { timeZone: only ? 'UTC' : TZ, weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(only ? `${v}T12:00:00Z` : v)).replace(/\./g, '');
 }
-const today = (now: number) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
+const today = (now: number) => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
 
 export type DepositState = 'waived' | 'to_come' | 'held' | 'checking' | 'late' | 'held_back' | 'sending' | 'returned' | 'kept' | 'moved';
 export interface DepositStep { label: string; done: boolean }

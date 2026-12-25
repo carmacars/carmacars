@@ -5,6 +5,7 @@
 // at most once in 10 minutes per tab (REQ-1343; one mark for every automatic reload, lib/chunk-guard.ts), so a real outage never loops.
 
 import { RELOAD_GAP_MS, RELOAD_KEY } from '../chunk-guard.ts';
+import { STALE_EVENT } from '../new-version.ts';
 export const RECOVER_KEY = RELOAD_KEY;
 /** A page of an older deploy: a server action, a script or a stylesheet the new build does not have. */
 export const STALE_BUILD = /Failed to find Server Action|Server Action .* was not found|UnrecognizedActionError|older or newer deployment|ChunkLoadError|Loading (CSS )?chunk|Failed to load chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|An unexpected response was received from the server/i;
@@ -32,11 +33,13 @@ export function recoverInBrowser(e: { message?: string; digest?: string }): bool
 }
 
 /** r46: a server action or chunk of an older deploy, met outside the error page (an event handler, an effect, a promise
- *  nobody awaited: the renter checkout's "Server Action ... was not found on the server"): the page reloads once instead
- *  of failing; true when it is reloading (the caller then shows nothing and reports nothing). */
-export function reloadIfStale(e: unknown): boolean {
+ *  nobody awaited: the renter checkout's "Server Action ... was not found on the server"): components/NewVersion then shows
+ *  its Refresh bar (REQ-1343: the page never reloads itself for it); true when it does, and the caller shows and reports nothing. */
+export function noticeIfStale(e: unknown): boolean {
   const m = e instanceof Error ? `${e.name} ${e.message}` : String(e ?? '');
-  return STALE_BUILD.test(m) && recoverInBrowser({ message: m });
+  if (typeof window === 'undefined' || !STALE_BUILD.test(m)) return false;
+  window.dispatchEvent(new Event(STALE_EVENT));
+  return true;
 }
 
 // ------------------------------------------------------------------ what the page says (r27b, the owner: "Try again and Reload

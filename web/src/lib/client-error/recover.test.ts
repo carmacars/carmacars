@@ -17,7 +17,7 @@ test('a bug in the page is shown, not reloaded', () => {
   assert.equal(recoveryFor(null, 0, now), 'none');
 });
 
-import { causeOf, dialable, readContact, rememberContact, reloadIfStale, retryDelayS, STALE_BUILD } from './recover.ts';
+import { causeOf, dialable, readContact, rememberContact, noticeIfStale, retryDelayS, STALE_BUILD } from './recover.ts';
 test('r27b: the page says whose problem it is, retries with backoff and shows the contact', () => {
   assert.equal(causeOf({ message: 'Minified React error #441; visit https://react.dev/errors/441' }), 'server');
   assert.equal(causeOf({ message: 'error code: 504' }), 'server');
@@ -37,13 +37,13 @@ test('r27b: the page says whose problem it is, retries with backoff and shows th
   assert.equal(dialable('289-312-5991'), '+12893125991');
 });
 
-test('r46: Next 16\'s missing server action after a deploy is a stale page (reloads once, not a crash)', () => {
+test('r46: Next 16\'s missing server action after a deploy is a stale page (not a crash)', () => {
   const m = 'Server Action "7f3a9c" was not found on the server. \nRead more: https://nextjs.org/docs/messages/failed-to-find-server-action';
   assert.equal(causeOf({ message: m }), 'stale');
   assert.equal(recoveryFor({ message: m }, 0, now), 'reload');
   assert.equal(recoveryFor({ message: m }, now - 10_000, now), 'none');
   assert.ok(STALE_BUILD.test('UnrecognizedActionError x'));
-  assert.equal(reloadIfStale(new Error(m)), false, 'outside a browser it never reloads');
+  assert.equal(noticeIfStale(new Error(m)), false, 'outside a browser it never reloads');
 });
 
 // REQ-248: a forced error on a public page and on each portal shows the same panel: whose fault, retry, phone and email.

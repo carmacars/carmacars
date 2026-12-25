@@ -13,7 +13,7 @@ export async function AddOwnerCarPage({ ctx, sp }: { ctx: PageCtx; sp: Record<st
   const admin = viewer.role === 'admin';
   const base = portalBase(viewer);
   if (viewer.role === 'staff' && viewer.fn === 'sales') {
-    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' });
     return (
       <>
         <PageHead title="Start an owner's application" />
