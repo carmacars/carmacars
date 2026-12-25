@@ -583,3 +583,9 @@ select test.eq('REQ-1357: a reply still waiting is dropped once a person called 
 select test.ok('REQ-1357: the replies are read by the server only', not has_table_privilege('authenticated', 'missed_call_replies', 'select') and not has_function_privilege('anon', 'public.server_missed_call_due(integer)', 'execute'));
 update program_settings s set auto_reply_sms = x.r, auto_reply_quiet_from_hour = x.f, auto_reply_quiet_until_hour = x.u from rq6_mc x where s.id = x.id;
 update program_settings s set phone_enabled = x.e from rq6_ps2 x where s.id = x.id;
+
+-- leave nothing for the files that run after this one: its insurers would claim every @example.test sender, and its calls
+-- would crowd the caller pop-up, which lists only the newest
+update insurers set is_active = false where name like 'Rq6%';
+update phone_activity a set started_at = a.started_at - interval '3 days' from phone_threads t
+ where t.id = a.thread_id and (t.number like '+190555501%' or t.number like '+1647555818%' or t.number = '+18005550187');
