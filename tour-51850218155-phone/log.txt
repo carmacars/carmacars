@@ -1,0 +1,11 @@
+renter: signed in
+typing-renter-1-upright: the box was at {"ok":false,"x":0,"y":0}, is at {"ok":false,"y":0,"x":0} of 874
+  FAIL typing-renter-1-upright: the box stands above the keyboard
+  the app heard: will show at 546, a field false; did show at 546, a field true
+typing-renter-2-upright: the box was at {"ok":false,"x":0,"y":0}, is at {"y":0,"x":0,"ok":false} of 874
+  FAIL typing-renter-2-upright: the box stands above the keyboard
+  the app heard: keyboard away; keyboard away; keyboard away; keyboard away; will show at 546, a field false; will show at 546, a field false; did show at 546, a field true; did show at 546, a field true
+typing-renter-3-upright: the box was at {"x":201,"y":580.3333161671957,"ok":true}, is at {"y":488.66664950052893,"ok":true,"x":201} of 874
+  the app heard: keyboard away; keyboard away; keyboard away; keyboard away; will show at 546, a field false; will show at 546, a field false; did show at 546, a field true; did show at 546, a field true
+renter: signed in
+22:16:43 renter 1/12 /more
