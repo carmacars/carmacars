@@ -13000,6 +13000,16 @@
   "test": "supabase/tests/99_r48_plates_present.sql (REQ-1388, hide, move and links). The draft sets: GAP"
  },
  {
+  "id": "REQ-1405",
+  "title": "The errors and false alarms the alerts showed (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 21:51 UTC (the owner)",
+  "done_when": "live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates.",
+  "reason": "built, waits for the release and the check on the live site: migrations/7766_req1405_alerts_and_reopened_price.sql, web/src/lib/client-error/noise.ts",
+  "test": "supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, web/src/lib/client-error/noise.test.ts"
+ },
+ {
   "id": "REQ-1402",
   "title": "A car the owner asks to see higher leads the lists (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

@@ -317,7 +317,12 @@ select pg_temp.mk('period_charge_failed', 'TP2001', '2026-10-02 10:00+00');     
 select pg_temp.mk('handover_details', 'TP2001', '2026-10-02 10:00+00');        -- 14 days old
 select pg_temp.mk('handover_details', 'TP2002', '2026-11-30 10:00+00');        -- young
 
+-- 7766 (REQ-1405): a renter with the Protection Plan has no proof to send
+select pg_temp.mk('live_rental_coverage', 'TP2002', '2026-10-06 10:00+00');
+update bookings set coverage_option = 3 where booking_number = 'TP2002';
+
 select app.job_todo_sweep('2026-12-01 12:00+00');
+select test.eq('Protection Plan: the coverage proof To do closes', (select status::text || '|' || (completion_note like '%No proof to send%') from tasks where title = 'live_rental_coverage TP2002'), 'cancelled|true');
 select test.eq('over rental: the live check is closed', (select status::text from tasks where title = 'live_rental_identity TP2001'), 'cancelled');
 select test.eq('live rental: the check stays', (select status::text from tasks where title = 'live_rental_identity TP2002'), 'open');
 select test.eq('money To do stays open', (select status::text from tasks where title = 'period_charge_failed TP2001'), 'open');

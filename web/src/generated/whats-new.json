@@ -1659,6 +1659,7 @@
      "New To do before every return: ask whether the renter keeps the car. The Customer service agent takes it first.",
      "A car confirmed coming back with nothing after it gets a To do to line up the next rental. The Sales agent takes it first.",
      "Search lists your last pages, and messages show the moment you press Send.",
+     "When you reopen an expired offer with new dates, the price now follows the new dates. A price you typed stays only when the number of days is the same. The offer goes out at once, so check its price on the booking.",
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
     ],
     "admins": [
@@ -1736,7 +1737,8 @@
      "Admin connector: list_comms now shows portal messages too.",
      "Bookings: extra days paid by link before you change the return date no longer show as owed.",
      "Owner invoices: a credit note on a paid invoice is now added to the owner's next payout by itself. Do not send the money by hand as well.",
-     "Pin to the top, on a car's page in Admin, now also puts the car first on the home page and its make's page."
+     "Pin to the top, on a car's page in Admin, now also puts the car first on the home page and its make's page.",
+     "Fewer false alarms: coverage proof To do's for renters with the Protection Plan close by themselves."
     ],
     "renters": [
      "The What's new note no longer opens on top of your offer, signing or payment page. It waits for your next page.",

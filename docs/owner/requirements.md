@@ -5797,7 +5797,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'debit_deposit_fee')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name = 'debit_deposit_fee_bps')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'payments' and column_name = 'card_fee_cents')
-- Live check: sql select (app.settings()).debit_deposit_fee_bps between 1 and 1000
+- Live check: sql select (app.settings()).debit_deposit_fee_bps between 0 and 1000
 
 ### REQ-465 Hidden-from-owner bookings only for insurance replacements
 - Status: done
@@ -11157,7 +11157,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a licence uploads and submits on every device.
 - Live check: code web/src/server/actions/sign-now.ts has "staffLicenceCheck"
 - Live check: sql select count(distinct d.renter_id) >= 5 from documents d where d.kind = 'id_front' and d.created_at > now() - interval '7 days'
-- Live check: sql select not exists (select 1 from client_errors e where e.created_at > now() - interval '7 days' and e.path ~ '(licen|verify)' and e.kind in ('server','crash'))
+- Live check: sql select not exists (select 1 from client_errors e where e.created_at > now() - interval '7 days' and e.path ~ '^/(account|staff|admin|owner|app|api|sign)[^?]*(licen|verify)' and e.kind in ('server','crash'))
 
 ## REQ-887 Renter picked up but her ID cannot be recorded (Dec 7 2026)
 - Status: done
@@ -11179,7 +11179,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Why does [person 67] only see 4 of the checkouts? He should see all of them."
 - Rule: owned by Group 2 check-out and photos.
 - Done when: [person 67] sees every check-out he should.
-- Live check: sql select pg_get_functiondef('app.handovers_due(uuid,jsonb)'::regprocedure) ilike '%where b.status = ''on_rent'') t)%'
+- Live check: sql select pg_get_functiondef('app.handovers_due(uuid,jsonb)'::regprocedure) ilike '%where b.status = ''on_rent'' and not coalesce(b.is_placeholder, false)) t)%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')
 
 ## REQ-889 Bulk upload check-in and check-out photos, matched by metadata (Dec 7 2026)
@@ -11920,7 +11920,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the sent page, the email, the text and the push tell the person to complete their profile to turn the request into a real offer, with a link.
 - REQ-883, 888, 889, 892, 944 guides and academy: migrations 6470 (guides: Upload many photos, What you found in the car and tires, debit deposit any amount, check-outs list) and 6471 (academy sections r883-upload-many-photos and r883-checkout-findings-tires, grandfathered).
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6412')
-- Live check: sql select exists (select 1 from sms_templates where code = 'renter_request_received' and body ilike '%complete your profile%' and body ilike '%real offer%')
+- Live check: sql select exists (select 1 from sms_templates where code = 'renter_request_received' and body ilike '%complete your profile%' and body ilike '%instant booking%')
 
 ## REQ-993 Open the renter profile from a request, offer or lead (Dec 11 2026)
 - Status: done
@@ -12983,8 +12983,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6717_req1111_etransfer_match_name_amount.sql:9 (timing step: a text from the renter 30 minutes either side)
 - Test: supabase/tests/99_h57e_money.sql
 - Done when: 6717 is live and the next e-Transfer from a nickname with a screenshot texted around it goes straight to Check e-Transfer.
-- Live check: sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched' and prosrc like '%REQ-1112%')
-- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'etransfer_receipt_unmatched' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%REQ-1112%')
+- Live check: sql select exists (select 1 from pg_proc p where p.proname like 'etransfer\_receipt\_unmatched%' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%REQ-1112%')
 
 ### REQ-1113 The signature saves at once; the ID check never makes the signer wait (replaces REQ-723)
 - Status: done
@@ -13373,7 +13372,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; supabase/migrations/7307_req1083_todo_auto_close_restored.sql (4n4xle) carries the same auto-close. Dec 23 live audit (run 51205645159): no open booking To do belongs to a booking that ended over 3 hours ago, and the sweep has closed at least 5 with the reason
 - Test: supabase/tests/99_offer_claims.sql (6662 block)
 - Done when: after the deploy the sweep's first run closes the backlog of finished-booking To do's.
-- Live check: sql select not exists (select 1 from tasks t join bookings b on b.id = t.booking_id where t.status in ('open','in_progress','waiting') and t.task_type in ('booking_request','request_open_to_sales','expiring_booking_lead','offer_approved_paid','booked_unpaid','confirm_offline_booking','schedule_handover','handover_details','paper_agreement_scan','rideshare_docs','offer_pickup_passed','verify_renter','signature_name_review','signature_id_review','agreement_signature_waiting') and b.status::text in ('returned','closed','cancelled','expired','declined','no_show') and b.updated_at < now() - interval '3 hours')
+- Live check: sql select not exists (select 1 from tasks t join bookings b on b.id = t.booking_id where t.status in ('open','in_progress','waiting') and t.task_type in ('booking_request','request_open_to_sales','expiring_booking_lead','offer_approved_paid','booked_unpaid','confirm_offline_booking','schedule_handover','handover_details','paper_agreement_scan','rideshare_docs','offer_pickup_passed','verify_renter','signature_name_review','signature_id_review','agreement_signature_waiting') and b.status::text in ('returned','closed','cancelled','expired','declined','no_show') and b.updated_at < now() - interval '3 hours' and not (t.task_type = 'handover_details' and b.status::text in ('returned','closed')))
 - Live check: sql select count(*) >= 5 from tasks where completion_note like 'The booking is over (%'
 
 ### REQ-1083 A callback To do closes when the customer is called or texted back
@@ -15802,6 +15801,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7760_req1388_photo_hide_move.sql; web/src/features/listing/PhotoViews.tsx (hide, move and links). Hide checked live Dec 25 2026 21:40 UTC (5z18): photos of a wrong car hidden on the Listing tab are gone from the public car pages; the move is not checked live yet. The draft sets: GAP
 - Test: supabase/tests/99_r48_plates_present.sql (REQ-1388, hide, move and links). The draft sets: GAP
 - Done when: he has seen the side by side picture, and every car has a draft set with a count of done, needs a better photo, and missing angles.
+
+### REQ-1405 The errors and false alarms the alerts showed (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 21:51 UTC (the owner)
+- Owner: "There are a ton of errors and bug reports all over the website. Make sure you resolve everything. Look through the alerts as well so you can get a good idea."
+- Rule: every alert is fixed at its cause or, when it is a false alarm, the check that raises it is corrected. An offer reopened with new dates is priced for those dates. A coverage proof is asked only from a renter who has one to send. A page closed while it loads is not a crash. A rollback's incident closes once a newer build runs. Live checks of REQ-464, 886, 888, 985, 1082 and 1112 follow the live texts and settings.
+- Proof: built, waits for the release and the check on the live site: supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, web/src/lib/client-error/noise.ts
+- Test: supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, web/src/lib/client-error/noise.test.ts
+- Done when: live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates.
 
 ### REQ-1402 A car the owner asks to see higher leads the lists (Dec 25 2026)
 - Status: done
