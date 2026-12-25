@@ -128,6 +128,9 @@ describe('answers from the facts (no model call)', () => {
     const on = depositWords({ ...base, pay: { card_on: true, offline_multiplier: 2, release_days: 5 } });
     assert.match(on, /hold on a credit card/);
     assert.match(on, /e-Transfer instead, it is 2 times/);
+    assert.match(on, /a fee is added, both shown before you pay/);
+    const noFee = depositWords({ ...base, pay: { card_on: true, offline_multiplier: 2, release_days: 5, debit_fee: false } });
+    assert.match(noFee, /With a debit card the deposit is higher, shown before you pay\./);
     assert.match(on, /within 5 business days/);
   });
 });
