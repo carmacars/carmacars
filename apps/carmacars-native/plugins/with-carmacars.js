@@ -120,11 +120,34 @@ const VEIL = [
     scrollView.overrideUserInterfaceStyle = [provider topScrollEdgeEffect] == RNSScrollEdgeEffectHidden ? UIUserInterfaceStyleDark : UIUserInterfaceStyleUnspecified;
 `]
 ];
+// The list's search field stands under the page's name. The library hands the field over first and says where it goes after, so
+// iOS 26 sometimes had put it at the foot of the screen already (staff Messages), or over the bar on a page that was already
+// open (Messages with large text, Dec 25): the place is said first, a field is handed over once, and the bar is laid out again.
+const FIELD = ['RNSScreenStackHeaderConfig.mm', '          navitem.searchController = searchBar.controller;\n', `          if (@available(iOS 16.0, *)) {
+            navitem.preferredSearchBarPlacement = [searchBar placementAsUINavigationItemSearchBarPlacement];
+#if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
+            if (@available(iOS 26.0, *)) {
+              if (navitem.preferredSearchBarPlacement == UINavigationItemSearchBarPlacementStacked) {
+                navitem.searchBarPlacementAllowsToolbarIntegration = NO;
+              }
+            }
+#endif
+          }
+          if (navitem.searchController != searchBar.controller) {
+            navitem.searchController = searchBar.controller;
+            __weak UINavigationController *fieldNav = navctr;
+            dispatch_async(dispatch_get_main_queue(), ^{
+              [fieldNav.navigationBar setNeedsLayout];
+              [fieldNav.view setNeedsLayout];
+              [fieldNav.view layoutIfNeeded];
+            });
+          }
+`];
 function barFollows(lib) {
-  for (const [f, from, to] of [SCREEN, ...VEIL]) {
+  for (const [f, from, to] of [SCREEN, FIELD, ...VEIL]) {
     const p = path.join(lib, f); const s = fs.readFileSync(p, 'utf8');
     if (s.includes(to)) continue;
-    if (s.split(from).length !== 2) throw new Error(`react-native-screens' ${f} changed: update SCREEN and VEIL in plugins/with-carmacars.js`);
+    if (s.split(from).length !== 2) throw new Error(`react-native-screens' ${f} changed: update SCREEN, FIELD and VEIL in plugins/with-carmacars.js`);
     fs.writeFileSync(p, s.replace(from, () => to));
   }
 }
