@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image, Platform, StyleSheet, View } from 'react-native';
 import { useIsFocused, useNavigation, useRoute, type NativeStackHeaderItem } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/build/react-navigation/elements/Header/HeaderHeightContext';
@@ -67,11 +67,15 @@ function useDark(h: Head): boolean {
 }
 /** The page's own scroll view: the bar is told which one it is (plugins/with-carmacars.js), as it does not find it by itself
  *  under a tab, and a large title it does not know the list of stays standing over it. */
-export const PageScroll = ({ on = true, children }: { on?: boolean; children: ReactNode }) => (on ? <ScrollViewMarker style={{ flex: 1 }}><>{children}</></ScrollViewMarker> : <>{children}</>);
-// over a page's dark top the system's veil under the bar is grey: none there
+export function PageScroll({ on = true, children }: { on?: boolean; children: ReactNode }) {
+  const dark = useContext(DarkTop);
+  return on ? <ScrollViewMarker style={{ flex: 1 }} scrollEdgeEffects={edges(dark)}><>{children}</></ScrollViewMarker> : <>{children}</>;
+}
+// over a page's dark top the system's veil under the bar is grey: none there. The scroll view's own word counts over its screen's
+const DarkTop = createContext(false);
 const edges = (dark: boolean) => ({ top: dark ? 'hidden' : 'automatic', bottom: 'automatic', left: 'automatic', right: 'automatic' } as const);
-const Page = ({ h, top, children }: { h: Head; top: number; children: ReactNode }) => (
-  <BarTop.Provider value={top}><View style={{ flex: 1, backgroundColor: h.bg, paddingTop: h.under ? 0 : top }}>{children}</View></BarTop.Provider>
+const Page = ({ h, top, dark, children }: { h: Head; top: number; dark: boolean; children: ReactNode }) => (
+  <BarTop.Provider value={top}><DarkTop.Provider value={dark}><View style={{ flex: 1, backgroundColor: h.bg, paddingTop: h.under ? 0 : top }}>{children}</View></DarkTop.Provider></BarTop.Provider>
 );
 
 /** A tab: a system bar of its own over the tab's page. */
@@ -117,7 +121,7 @@ export function TabFrame({ title, logo = false, children }: { title: string; /**
             {field ? <ScreenStackHeaderSearchBarView><SearchBar {...field} /></ScreenStackHeaderSearchBarView> : null}
           </>)
         }}>
-        <Page h={h} top={at.width === width ? at.h : guess}>{children}</Page>
+        <Page h={h} dark={dark} top={at.width === width ? at.h : guess}>{children}</Page>
       </ScreenStackItem>
     </ScreenStack>
   );
@@ -153,7 +157,7 @@ function Pushed({ children }: { children: ReactNode }) {
       headerSearchBarOptions: field ?? undefined
     } as never);
   }, [nav, bar, dark, field, sheet, back, home]);
-  return <Page h={h} top={top}>{children}</Page>;
+  return <Page h={h} dark={dark} top={top}>{children}</Page>;
 }
 /** The root stack's options for the system's bar. */
 export const SYSTEM_HEADER = { headerTransparent: true, headerBlurEffect: GLASS ? undefined : 'systemChromeMaterial', headerBackButtonDisplayMode: 'minimal', headerTintColor: color.ink } as const;

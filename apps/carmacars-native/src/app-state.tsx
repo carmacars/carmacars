@@ -139,9 +139,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
     return () => { net(); sub.remove(); };
   }, []);
-  // the settings again once the server is reachable (a cold start with no connection)
+  // the settings again until they came: a cold start with no connection, or a first request that failed
   useEffect(() => {
-    if (ready && !config && connected) void api.call('config').then((c) => { if (c.ok) setConfig(c.data); });
+    if (!ready || config || !connected) return;
+    let live = true; let timer: ReturnType<typeof setTimeout>;
+    const ask = (wait: number) => void api.call('config').then((c) => { if (!live) return; if (c.ok) setConfig(c.data); else timer = setTimeout(() => ask(Math.min(wait * 2, 60000)), wait); });
+    ask(3000);
+    return () => { live = false; clearTimeout(timer); };
   }, [ready, config, connected, api]);
 
   // REQ-1321: the connection is back: what could not be read is read again, and the photos that waited are sent
