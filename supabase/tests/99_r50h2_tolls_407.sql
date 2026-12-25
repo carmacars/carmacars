@@ -442,7 +442,7 @@ select test.eq('charge emails: every kind of event has its payment line (the sen
 
 update program_settings p set toll_dispute_first = r.d from test.rt7_df r where r.id = p.id;
 
--- REQ-1379: a missing reading is chased: the person who did the return for two days, then Fleet, never an Admin; then it ends with no charge
+-- REQ-1381: a missing reading is chased: the person who did the return for two days, then Fleet, never an Admin; then it ends with no charge
 update users set phone = '+14165550187' where id = test.id('rt7_fld');
 select test.mk_vehicle('DGCH', 'dgx_o');
 select test.mk_booking('A0-CH', 'DGCH', 'dgx_r', test.dgl(-3), test.dgl(0), 'returned', null, 'standard', null, null, test.dgl(0));

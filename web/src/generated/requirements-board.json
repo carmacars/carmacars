@@ -12210,13 +12210,13 @@
   "test": "supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)"
  },
  {
-  "id": "REQ-1379",
+  "id": "REQ-1381",
   "title": "Missing pickup and return records are chased by the system, with no step for an Admin (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 25 2026 03:23 UTC (Abbas)",
   "done_when": "on the live site a missing record has alerted the person who did the handover and then Fleet, no Admin got one of these alerts, and a To do with no reading after 7 days closed with no charge.",
-  "reason": "migrations/7676_req1379_handover_records_chased.sql (built, not live yet: it ships with the next release; app.handover_person, app.job_handover_chase, pg_cron carmacars-handover-chase)",
-  "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1379 block)"
+  "reason": "migrations/7683_req1381_handover_records_chased.sql (built, not live yet: it ships with the next release; app.handover_person, app.job_handover_chase, pg_cron carmacars-handover-chase)",
+  "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1381 block)"
  }
 ]

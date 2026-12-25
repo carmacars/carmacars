@@ -20105,7 +20105,7 @@
     ]
   },
   {
-    "id": "REQ-1379",
+    "id": "REQ-1381",
     "title": "Missing pickup and return records are chased by the system, with no step for an Admin (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -20113,10 +20113,10 @@
     "owner_quote": "\"Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself. You have access to my email, you have access to everything, just figure it out. Make sure that you never have to ask me stuff again, just automate it.\"",
     "rule": "the person who did the handover is told once a day for two days (alert and text, all of theirs in one), then Fleet once a day, never an Admin. After 7 days with a reading still missing the To do closes and nothing is charged for that reading; it can still be added. It stays open while only photos are missing, while the deposit is still held, or when the pickup or return was never recorded at all (the car still counts as out). Odometer and fuel stay optional when staff save (Dec 24 2026).",
     "done_when": "on the live site a missing record has alerted the person who did the handover and then Fleet, no Admin got one of these alerts, and a To do with no reading after 7 days closed with no charge.",
-    "proof": "supabase/migrations/7676_req1379_handover_records_chased.sql (built, not live yet: it ships with the next release; app.handover_person, app.job_handover_chase, pg_cron carmacars-handover-chase)",
-    "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1379 block)",
+    "proof": "supabase/migrations/7683_req1381_handover_records_chased.sql (built, not live yet: it ships with the next release; app.handover_person, app.job_handover_chase, pg_cron carmacars-handover-chase)",
+    "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1381 block)",
     "live_checks": [
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7676')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7683')"
     ]
   }
 ]

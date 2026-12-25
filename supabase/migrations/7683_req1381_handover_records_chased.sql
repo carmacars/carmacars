@@ -1,15 +1,15 @@
--- 7676 (REQ-1379): a pickup or return that is missing its record, photos or readings is chased by the system.
+-- 7683 (REQ-1381): a pickup or return that is missing its record, photos or readings is chased by the system.
 --   Days 0 and 1: the person who did the handover, one alert and one text a day with every booking of theirs in it.
 --   After that: Fleet, one alert a day. Nobody is told twice in a day, and no Admin is told or asked.
 --   After 7 days with a reading still missing the To do closes by itself and nothing is charged for that reading; it can
 --   still be added from the booking (7630). It stays open while only the photos are missing, while the deposit is still held
 --   (an unfinished return keeps the deposit from being given back), and when the pickup or return was never recorded at all.
--- The state is the To dos themselves, so there is no new table. No applied migration is edited. SCHEMA_MARKER 7676.
+-- The state is the To dos themselves, so there is no new table. No applied migration is edited. SCHEMA_MARKER 7683.
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7676: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
+  if position(p_old in d) = 0 then raise exception '7683: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
