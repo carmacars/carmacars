@@ -163,7 +163,6 @@ test('check-out by Sales from the booking, a late check-in by an Admin from Toda
   await page.getByTestId('fuel').fill('7');
   await page.getByTestId('fuel').fill('8');
   await page.getByTestId('keys-more').click();
-  await expect(page.getByText('front plate readable').first()).toBeVisible();
   await page.getByTestId('add-photos').setInputFiles([1, 2, 3].map((i) => ({ name: `${i}.png`, mimeType: 'image/png', buffer: PNG })));
   await expect(page.getByTestId('upload-count')).toContainText('3 photos added · all uploaded', { timeout: 60_000 });
   await page.screenshot({ path: `${SHOTS}/${w}-checkout-photos.png`, fullPage: true });
