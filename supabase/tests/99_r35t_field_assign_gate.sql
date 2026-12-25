@@ -213,7 +213,8 @@ update program_settings set field_default_person = null;
 -- REQ-864 (6390): a car in onboarding with no listing photos is on every field person's Today, and off it once it is not onboarding
 select test.mk_vehicle('R35TT', 'r35t_o', 'managed', 45000, 2500, 3500, date '2026-08-01');
 set session_replication_role = replica;
-update vehicles set status = 'onboarding' where id = test.id('vehicle:R35TT');
+-- the oldest: the list stops at 50 cars, and other files leave onboarding cars in the same database (Dec 25)
+update vehicles set status = 'onboarding', created_at = '2020-01-01' where id = test.id('vehicle:R35TT');
 set session_replication_role = default;
 create function pg_temp.r35t_cards(p_who text) returns text language sql as $$
   select count(*) || '/' || coalesce(max(c ->> 'type'), 'none') from jsonb_array_elements(app.fx_today(test.id(p_who)) -> 'cards') c where c #>> '{vehicle,id}' = test.id('vehicle:R35TT')::text $$;
