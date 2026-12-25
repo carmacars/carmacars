@@ -492,8 +492,11 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          echo "-- hydration reports of the last 3 hours: element and attribute names, kind, page age (no text, no person)"
-          P "select created_at::time(0), kind, substring(stack from ' kind=([a-zA-Z]+)') as what, substring(stack from ' age=([0-9]+)s') as page_age_s, substring(stack from 'html\\[([a-z -]*)\\]') as html, substring(stack from 'body\\[([a-z -]*)\\]') as body, substring(stack from 'foreign\\[([a-z -]*)[^\\]]*\\]') as foreign_tags, substring(stack from ' font=([0-9]+)') as font from client_errors where message ~ '#418' and created_at > now() - interval '3 hours'"
+          echo "-- cancelled since 10:00: time, reason, functions"
+          docker logs -t --since 2026-12-25T10:00:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|canceling statement due to (statement|lock) timeout|PL/pgSQL function [a-z_0-9.]+|SQL function "[a-z_0-9]+"|"public"\."[a-z_]+"' | awk '/^2026/{t=substr($0,12);on=0;next}/^cancel/{printf "\n%s %s ",t,$5;on=1;n=0;next}on&&n++<5{gsub(/PL\/pgSQL function|SQL function/,"");printf "%s ",$0}' | tail -30
+          echo
+          echo "-- agent calls over 2 s since 10:10"
+          docker logs -t --since 2026-12-25T10:10:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."server_agent[a-z_]*"' | awk '/^2026/{t=substr($0,12);d="";next}/^dur/{d=$2;next}d!=""{print t, int(d), $0;d=""}' | tail -8
           echo "== done"
           REMOTE
   db-explain:
