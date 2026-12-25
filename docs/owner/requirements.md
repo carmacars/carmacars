@@ -14447,7 +14447,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 24 2026 20:14 UTC (Abbas)
 - Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."
-- Found: text ran together, gaps were missing, the cookie box lay on the filters and the calendar was cut off.
+- Found: text ran together, gaps were missing, the cookie box lay on the filters and the calendar was cut off. At iPhone Duo and sideways sizes (Dec 25): the Cookies button on the car's price, Chat on Request to book, the refund column cut off, the filter bar over half the screen, a three line portal header.
 - Rule: every public and renter screen is looked at by eye on a phone, a tablet and a computer: no overlap, no cut text, no dead button.
 - Proof: built and tested on Dec 24, waiting for its release and a live check: web/src/styles/core.css; web/src/features/
 - Test: GAP: layout, looked at in a browser at 375, 768 and 1440
