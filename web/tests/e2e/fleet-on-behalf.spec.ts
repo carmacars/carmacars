@@ -105,7 +105,7 @@ test('Fleet checks a car out for a field person from the photos they sent', asyn
   await confirmBooking(sql, req.booking_id, admin.id);
   await sql.begin(async (tx) => {
     await tx`set local session_replication_role = replica`;
-    await tx`update bookings set status = 'on_rent', pickup_at = now() - interval '2 days', handed_over_at = now() - interval '2 days', return_at = now() + interval '1 hour', billable_days = calc_billable_days(now() - interval '2 days', now() + interval '1 hour'), km_allowance_total = km_allowance_per_day * calc_billable_days(now() - interval '2 days', now() + interval '1 hour'), odometer_out_km = 1000, fuel_out_pct = 100 where id = ${req.booking_id}`;
+    await tx`update bookings set status = 'on_rent', pickup_at = now() - interval '2 days', handed_over_at = now() - interval '2 days', return_at = now() + interval '1 hour', billable_days = calc_billable_days(now() - interval '2 days', now() + interval '1 hour'), km_allowance_total = km_allowance_per_day * calc_billable_days(now() - interval '2 days', now() + interval '1 hour'), odometer_out_km = 45000, fuel_out_pct = 100 where id = ${req.booking_id}`;
   });
   const page = await ctx(browser, phone);
   await signIn(page, fleet.email, '/staff');
