@@ -20896,9 +20896,9 @@
     "status": "in progress",
     "asked": "Dec 24 2026 20:19 UTC and 20:28 UTC (Abbas)",
     "owner_quote": "\"You're supposed to pair all incoming e-transfers to bookings yourself. So just do it for me right now and make sure that in the future, every single time it gets done automatically,\" ... \"We have a recurring problem with recording e-transfers. Fix it. Don't make me have to go through this again. So fix it permanently.\"",
-    "rule": "an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental.",
+    "rule": "an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental. A report that a deposit was sent is confirmed only by money recorded as the deposit, never by rental money (Dec 25: a reviewer's find, 7731).",
     "done_when": "on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.",
-    "proof": "supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; web/src/features/money/interac-dkim.ts",
+    "proof": "supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; supabase/migrations/7731_req1354_report_waits_for_its_part.sql; web/src/features/money/interac-dkim.ts",
     "test": "supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts",
     "live_checks": []
   },

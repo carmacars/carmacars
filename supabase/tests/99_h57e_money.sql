@@ -379,6 +379,31 @@ select app.job_etransfer_pair(now() + interval '11 minutes');
 select app.job_etransfer_pair(now() + interval '12 minutes');
 select test.eq('7548: a part recorded under its reference is not all of it', test.h57_rcpt('a7777777p') || '/' || (select match_how like 'Only $50.00 of it is recorded%' from etransfer_receipts where id = (test.h57v('a7777777p') ->> 'id')::uuid)::text, 'unmatched/-/true');
 
+-- a deposit is reported; the rental comes in parts that add up to more than it: the report waits for the deposit itself
+select test.h57_offer(k, n, k || '.h57@example.test', make_interval(days => d)) from (values ('c111111111', 'Ivo Brantwood', 108), ('c1111111111', 'Jonas Ketterby', 114)) v(k, n, d);
+insert into test.h57 select 'rent_' || k, to_jsonb(test.h57_rent(k)) from unnest(array['c111111111', 'c1111111111']) k;
+insert into etransfer_reports (booking_id, amount_cents, covers, reported_by, proof_document_id)
+select (test.h57b(k)).id, c, 'deposit', test.id('h57_admin'), (select min(id::text)::uuid from documents) from (values ('c111111111', 25000), ('c1111111111', 1500)) v(k, c);
+create function test.h57_report(p text) returns text language sql stable as $$
+  select q.status || '/' || coalesce((select sum(m.amount_cents) from manual_payments m where m.booking_id = q.booking_id and m.covers = 'deposit' and m.voided_at is null), 0)::text
+    from etransfer_reports q where q.booking_id = (test.h57b(p)).id $$;
+select test.h57_in('c10x', 'Ivo Brantwood', 16000);
+select test.h57_in('c10y', 'Ivo Brantwood', 16000);
+select test.eq('REQ-1354: rental money never confirms a report of the deposit', test.h57_rcpt('c10x') || '/' || test.h57_rcpt('c10y') || '/' || test.h57_report('c111111111'),
+  'recorded/' || (test.h57b('c111111111')).booking_number || '/recorded/' || (test.h57b('c111111111')).booking_number || '/open/0');
+select test.h57_in('c10z', 'Ivo Brantwood', 25000);
+select test.eq('REQ-1354: the reported amount arrives: it goes to the deposit, as reported, and the report is confirmed',
+  test.h57_report('c111111111') || '/' || (test.h57_rent('c111111111') = (test.h57v('rent_c111111111')::text)::bigint - 32000)::text, 'confirmed/25000/true');
+-- the deposit is held on a card by now, so nothing more is owed once the rental is in
+insert into deposits (booking_id, amount_cents, status, method) select (test.h57b('c1111111111')).id, 30000, 'held', 'card_hold'
+  on conflict (booking_id) do update set status = 'held', method = 'card_hold';
+select test.h57_in('c11x', 'Jonas Ketterby', (test.h57v('rent_c1111111111')::text)::bigint);
+select test.eq('REQ-1354: nor does the whole rental when the deposit is on a card', test.h57_rcpt('c11x') || '/' || test.h57_rent('c1111111111')::text || '/' || test.h57_report('c1111111111'),
+  'recorded/' || (test.h57b('c1111111111')).booking_number || '/0/open/0');
+update deposits set status = 'settled', released_cents = amount_cents, released_at = now(), release_approved_by = test.id('h57_admin') where booking_id = (test.h57b('c1111111111')).id;
+select test.h57_in('c11y', 'Jonas Ketterby', 1500);
+select test.eq('REQ-1354: the reported deposit arrives after the hold was released: recorded as the deposit, the report confirmed', test.h57_report('c1111111111'), 'confirmed/1500');
+
 -- voided: back on the list, and never placed there again by itself
 select app.void_manual_payment(test.id('h57_admin'), m.id, 'h57 wrong booking') from manual_payments m where m.booking_id = (test.h57b('a333')).id and m.voided_at is null;
 select app.job_etransfer_pair(date_trunc('hour', now()));
