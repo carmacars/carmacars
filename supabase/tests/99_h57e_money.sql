@@ -64,9 +64,9 @@ select test.eq('matched by the booking number in the message, into a Check e-Tra
   || '/' || (select (reported_by is null)::text || ':' || (receipt_id is not null)::text from etransfer_reports where report_number = test.h57v('r1') ->> 'report_number'),
   'matched/' || (test.h57b('b1')).booking_number || '/rental/true:true');
 select test.eq('nothing is recorded yet: still waiting for payment', (test.h57b('b1')).status::text || '/' || (select count(*) from manual_payments where booking_id = (test.h57b('b1')).id)::text, 'pending_payment/0');
-select test.eq('Finance and the Admins have the Check e-Transfer To do and the notice',
+select test.eq('Finance has the one Check e-Transfer To do (REQ-1377: no twin for an Admin) and the notice',
   (select count(*) from tasks where task_type = 'etransfer_check' and booking_id = (test.h57b('b1')).id and status = 'open')::text || '/'
-  || (select count(*) from app_events where code = 'staff_etransfer_reported' and entity_id = (test.h57b('b1')).id)::text, '2/1');
+  || (select count(*) from app_events where code = 'staff_etransfer_reported' and entity_id = (test.h57b('b1')).id)::text, '1/1');
 insert into test.h57 select 'r1dup', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-1@example.test>', 'amount_cents', 100));
 select test.eq('the same email again is taken once', test.h57v('r1dup') ->> 'duplicate', 'true');
 select test.eq('Finance may decide a report no person made', (app.door(test.id('h57_fin'), 'aal2', 'ops_read', 'etransfer_reports', jsonb_build_object('booking', (test.h57b('b1')).id)) ->> 'may_decide'), 'true');
@@ -91,14 +91,14 @@ select test.ok('the To do says an Interac text is unverified',
 select app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'etransfer_decide', jsonb_build_object('report', test.h57v('r2') ->> 'report_number', 'decision', 'decline', 'reason', 'Not in the bank account'));
 select test.eq('sent back: unmatched again, a Match e-Transfer To do',
   (select status from etransfer_receipts where receipt_number = test.h57v('r2') ->> 'receipt_number') || '/'
-  || (select count(*) from tasks where task_type = 'etransfer_match' and related_id = (test.h57v('r2') ->> 'id')::uuid and status = 'open')::text, 'unmatched/2');
+  || (select count(*) from tasks where task_type = 'etransfer_match' and related_id = (test.h57v('r2') ->> 'id')::uuid and status = 'open')::text, 'unmatched/1');
 
 -- ================================================================ 4. no match: Finance's To do and notice; Finance matches or ignores
 insert into test.h57 select 'r3', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-3@example.test>', 'sender_name', 'Someone Else',
   'amount_cents', 12345, 'memo', 'thanks'));
-select test.eq('no booking found: unmatched, a To do for Finance and the Admins, the notice',
+select test.eq('no booking found: unmatched, one To do for Finance, the notice',
   (test.h57v('r3') ->> 'status') || '/' || (select count(*) from tasks where task_type = 'etransfer_match' and related_id = (test.h57v('r3') ->> 'id')::uuid and status = 'open')::text
-  || '/' || (select count(*) from app_events where code = 'staff_etransfer_unmatched' and entity_id = (test.h57v('r3') ->> 'id')::uuid)::text, 'unmatched/2/1');
+  || '/' || (select count(*) from app_events where code = 'staff_etransfer_unmatched' and entity_id = (test.h57v('r3') ->> 'id')::uuid)::text, 'unmatched/1/1');
 select test.throws('Sales cannot match an e-Transfer', $$select app.door(test.id('h57_sales'), 'aal2', 'ops_do', 'etransfer_receipt_decide',
   jsonb_build_object('receipt', test.h57v('r3') ->> 'receipt_number', 'decision', 'match', 'booking', (test.h57b('b3')).booking_number))$$, 'Only Finance');
 insert into test.h57 select 'm3', app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'etransfer_receipt_decide',
@@ -119,7 +119,7 @@ select test.eq('both join the open report; the one from someone else says the se
 select app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'etransfer_decide', jsonb_build_object('report', test.h57v('m3') ->> 'report_number', 'decision', 'confirm', 'reference', 'CAH57REF0003'));
 select test.eq('on confirm: the report''s receipt and the same transfer recorded; the other amount open again with its To do',
   (select string_agg(status, ',' order by receipt_number) from etransfer_receipts where id in ((test.h57v('r3') ->> 'id')::uuid, (test.h57v('r5') ->> 'id')::uuid, (test.h57v('r6') ->> 'id')::uuid))
-  || '/' || (select count(*) from tasks where task_type = 'etransfer_match' and related_id = (test.h57v('r6') ->> 'id')::uuid and status = 'open')::text, 'recorded,recorded,unmatched/2');
+  || '/' || (select count(*) from tasks where task_type = 'etransfer_match' and related_id = (test.h57v('r6') ->> 'id')::uuid and status = 'open')::text, 'recorded,recorded,unmatched/1');
 insert into test.h57 select 'r7', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-7@example.test>', 'sender_name', 'RUI TAMBORLANE',
   'amount_cents', 4000, 'memo', (test.h57b('b4')).booking_number));
 insert into test.h57 select 'r8', public.server_etransfer_receive(jsonb_build_object('source', 'quo_sms', 'ref', 'quo-h57-8', 'sender_name', 'RUI TAMBORLANE',
@@ -219,7 +219,7 @@ select app.job_etransfer_overdue();
 select test.eq('over 3 days, the sender''s name and the amount owed: matched to the one booking, waiting for Finance (nothing recorded)',
   (select status || '/' || (booking_id = (test.h57b('b5')).id)::text from etransfer_receipts where id = (test.h57v('o1') ->> 'id')::uuid)
   || '/' || (select count(*) from tasks where task_type = 'etransfer_check' and booking_id = (test.h57b('b5')).id and status = 'open')::text
-  || '/' || (select count(*) from manual_payments where booking_id = (test.h57b('b5')).id)::text, 'matched/true/2/0');
+  || '/' || (select count(*) from manual_payments where booking_id = (test.h57b('b5')).id)::text, 'matched/true/1/0');
 select test.eq('its Match e-Transfer To dos are closed',
   (select count(*) from tasks where task_type = 'etransfer_match' and related_id = (test.h57v('o1') ->> 'id')::uuid and status = 'open'), 0::bigint);
 select test.eq('no name or amount match: stays unmatched with one Admin Overdue To do however often the job runs',
@@ -354,8 +354,8 @@ select test.eq('7548: the text came, the job recorded it', test.h57_rcpt('a66666
 select test.h57_in('zz', 'Nobody Atall', 98765);
 select app.job_etransfer_pair(now() + interval '11 minutes');
 select app.job_etransfer_pair(now() + interval '12 minutes');
-select test.eq('7548: still nothing after 10 minutes: one To do for each queue, once', test.h57_rcpt('zz') || '/'
-  || (select count(*) from tasks where task_type = 'etransfer_match' and related_id = (test.h57v('zz') ->> 'id')::uuid and status = 'open')::text, 'unmatched/-/2');
+select test.eq('7548: still nothing after 10 minutes: one To do for Finance, once', test.h57_rcpt('zz') || '/'
+  || (select count(*) from tasks where task_type = 'etransfer_match' and related_id = (test.h57v('zz') ->> 'id')::uuid and status = 'open')::text, 'unmatched/-/1');
 
 -- another renter of the same first name has the same amount written by hand: this one is not settled on it
 select app.record_booking_payment(test.id('h57_admin'), jsonb_build_object('booking', (test.h57b('a88888888')).id, 'covers', 'deposit', 'method', 'e_transfer', 'amount_cents', 12300, 'reference', 'by text'));
