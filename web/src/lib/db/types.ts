@@ -43757,6 +43757,7 @@ export type Database = {
       server_alert_prefs: { Args: { p_user: string }; Returns: Json };
       server_alert_read: { Args: { p_user: string; p_ids?: string[] }; Returns: number };
       server_alert_rules: { Args: { p_user: string }; Returns: Json };
+      server_alert_seen: { Args: { p_user: string; p_path: string }; Returns: number };
       server_alert_snooze: { Args: { p_user: string; p_id: string; p_minutes?: number }; Returns: string };
       server_alert_unread: { Args: { p_user: string }; Returns: number };
       server_alerts_ask: { Args: { p_user: string }; Returns: Json };
