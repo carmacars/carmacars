@@ -771,7 +771,7 @@ jobs:
   video-site:
     if: inputs.platform == 'sim-video' && inputs.apps_run == ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 130
     steps:
       - uses: actions/checkout@v4
       - run: node emails/build.mjs > /dev/null
@@ -784,7 +784,8 @@ jobs:
           npm i --no-save --legacy-peer-deps --no-audit --no-fund react-native-web@0.21.4 "react-dom@$(node -p "require('react/package.json').version")"
           npx expo export --platform web --output-dir build/web > /dev/null
           node scripts/real-photos.mjs || echo "::warning::sample pictures instead of car photos"
-          node scripts/walk-plan.mjs --who "$WHO" --minutes 45
+          node scripts/walk-day.mjs   # cars out, pickups, returns and requests today, or every staff list is empty
+          node scripts/walk-plan.mjs --who "$WHO" --minutes 75
           tar -czf build/answers.tgz -C build answers
       - uses: actions/upload-artifact@v4
         with: { name: devices-answers, path: apps/carmacars-native/build/answers.tgz, retention-days: 1 }

@@ -16,7 +16,7 @@ const until = Date.now() + Number(arg('minutes', '40')) * 60000;
 rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true }); if (shots) mkdirSync(shots, { recursive: true });
 const server = await record({ dir, up: arg('up', 'http://localhost:3000'), port, web: arg('web', 'build/web') });
 const NEVER = /\b(sign out|log out|delete|remove|cancel booking|back to admin|call|text|email|directions|share|print|download|open pdf|lock|view as|preview as|start shift|clock in|clock out)\b/i;
-const CLOSE = /^(close|cancel|done|dismiss|not now|hide|got it|back)$/i;
+const CLOSE = /^(close( .*)?|(end|exit) (the )?(guide|tour)|cancel|done|dismiss|not now|hide|got it|back)$/i;
 const PER = 8; // presses on one screen; a button that stands on every screen is pressed twice in all
 const problems = [];
 
@@ -51,14 +51,16 @@ async function walk(browser, who) {
   const go = async (to) => { await page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, to); await quiet(900); };
   const tabs = () => page.evaluate(() => [...document.querySelectorAll('[role=tablist] a[href], a[role=tab][href]')].map((a) => a.getAttribute('href')).filter((h) => h !== '/'));
   const pressed = new Map(); const seen = new Set(); const screens = [];
-  const queue = [...(who === 'public' ? ['/', '/more', '/cars', '/saved'] : ['/more']), ...(await tabs()), ...(await ownScreens(who)).map((p) => p.replace(/^app:/, '')), '/chat'];
+  const own = (await ownScreens(who)).map((p) => p.replace(/^app:/, '')).filter((p) => who === 'renter' || who === 'public' || !p.startsWith('/account')); const last = (p) => /^\/(settings|account)/.test(p);
+  const queue = [...(who === 'public' ? ['/', '/more', '/cars', '/saved'] : ['/more']), ...(await tabs()), ...own.filter((p) => !last(p))];
+  const after = [...own.filter(last), '/chat']; // the portal's work first, its settings at the end
   // the same page with another id or filter is one kind of page; the portal's own pages, not the public site again
   const mine = (h) => (who === 'public' ? !/^\/(s\?path=%2F(admin|staff|owner|investor|account)|owner|investor|account|trip|field|sales|settings)/.test(h) : !/^\/(info|p|deal|car|book)\//.test(h)) && !/sign-?in|sign-?out|logout|auth\//.test(h);
   // a website page inside the app is its own page, and so is each tab of a page
   const inner = (h) => { const u = new URL(h, APP); return u.pathname === '/s' && u.searchParams.get('path') ? u.searchParams.get('path') : h; };
   const kind = (h) => (pattern(decodeURIComponent(inner(h))) + (/[?&](?:tab|view)=[^&]*/.exec(inner(h))?.[0] ?? '')).replace(/^\/(car|info|deal|p)\/.*/, (m, k) => (k === 'info' ? m : `/${k}/:x`));
-  const add = (h) => { if (h && h.startsWith('/') && mine(h)) queue.push(h); };
-  while (queue.length && screens.length < MAX && Date.now() < until) {
+  const add = (h) => { if (h && h.startsWith('/') && mine(h)) (last(h) || h === '/chat' ? after : queue).push(h); };
+  while ((queue.length || (queue.push(...after.splice(0)), queue.length)) && screens.length < MAX && Date.now() < until) {
     const path = queue.shift(); if (seen.has(kind(path))) continue; seen.add(kind(path));
     errors = []; refused = [];
     const bad = (what, label) => { problems.push({ who, path, ...(label ? { label } : {}), what }); };
