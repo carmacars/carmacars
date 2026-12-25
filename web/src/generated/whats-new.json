@@ -1414,7 +1414,8 @@
    "summary": "What went live on December 25, 2026.",
    "sections": {
     "renters": [
-     "Coming back to the pay page after a first visit always gives a card form that opens."
+     "Coming back to the pay page after a first visit always gives a card form that opens.",
+     "A wrong or old link shows the page not found at once, with links to the cars, never a white page."
     ],
     "admins": [
      "In Settings > Channel partners a key has a new box: Send cars their visitors want to list with us. It is off until you tick it."
