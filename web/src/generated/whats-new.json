@@ -1714,6 +1714,8 @@
      "Returned cars whose deposit waits for a check now show in one notice a day.",
      "A normal owner application is approved by the website. You see only the ones with other terms, and the To do says why.",
      "Overdue payments: unpaid rent stays on the list when the renter only paid a charge added after the return.",
+     "Fixes reach the site sooner: one run checks a release and puts it live, without a second start by hand.",
+     "A public page that fails and has no saved copy says \"Busy for a moment\" and tries again by itself. Before, a visitor saw a raw server error.",
      "Agent desk: the agents pick up new messages and To dos again. The check that finds their work had stopped overnight.",
      "Agents answer questions about a discount or prize code by themselves. No To do for a person is needed.",
      "Messages: an unfinished form or a prize claimed no longer shows as a customer waiting for an answer.",

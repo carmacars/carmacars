@@ -10277,7 +10277,7 @@
   "asked": "Dec 12 2026 11:04 UTC",
   "done_when": "the train after this one has no red run from a class in docs/ci-failure-roots.md.",
   "reason": "scripts/check-definer-search-path.mjs (.github/workflows/ci.yml:180, scripts/preflight.sh:74, scripts/train-precheck.sh:27), docs/ci-failure-roots.md. Missing: a later train with no red run from a listed class is not shown",
-  "test": "scripts/check-definer-search-path.mjs; web/src/lib/platform/node-edge.test.ts; apps/carmacars-native/src/logic/gradle-heap.test.ts; scripts/check-order-leaks.mjs"
+  "test": "scripts/check-definer-search-path.mjs; web/src/lib/platform/node-edge.test.ts; apps/carmacars-native/src/logic/gradle-heap.test.ts; scripts/test.sh"
  },
  {
   "id": "REQ-1076",
@@ -12756,8 +12756,8 @@
   "status": "in progress",
   "asked": "Dec 25 2026 05:14 and 05:15 UTC (Abbas)",
   "done_when": "a release takes under 20 minutes from merge to live, three releases in a row pass without a rerun, and the before and after are reported.",
-  "reason": ".github/workflows/ci.yml, scripts/test.sh and .github/actions/full-stack/action.yml are being rewritten on a branch of their own; it ships after the release that carries REQ-1378",
-  "test": ""
+  "reason": ".github/workflows/ci.yml; scripts/test.sh; .github/actions/full-stack/action.yml; web/scripts/site-pack.sh. Run 51818213553 (Dec 25, the first): the same tests in 14 minutes instead of 27, red for faults in the checks, corrected in the next head",
+  "test": "web/src/lib/deploy-scripts.test.ts"
  },
  {
   "id": "REQ-1378",

@@ -115,8 +115,9 @@ values (test.id('inv:r792:refused'), test.id('owner:r792_n'), test.id('vehicle:R
 select app.owner_debit_schedule(test.id('owner:r792_n'), app.today() + 12);
 select test.eq('no email asks the owner to set it up',
   (select count(*) from app_events where code = 'owner_debit_setup_needed' and payload ->> 'owner_id' = test.id('owner:r792_n')::text), 0::bigint);
+select test.mk_user('r792_admin', 'admin');
 select test.throws('the sign-up link is refused with the reason',
-  format('select app.owner_debit_setup_link((select id from users u where app.user_is_admin(u.id) limit 1), %L)', jsonb_build_object('owner', test.id('owner:r792_n'))), '%Airwallex refused bank debit%');
+  format('select app.owner_debit_setup_link(%L, %L)', test.id('r792_admin'), jsonb_build_object('owner', test.id('owner:r792_n'))), '%Airwallex refused bank debit%');
 update tasks set status = 'done', completed_at = now() where task_type = 'owner_debit_refused';
 select test.eq('the To do finished: the option is back', (app.owner_debit_summary(test.id('owner:r792_n')) ->> 'setup_refused'), 'false');
 select test.ok('only the server reports a refusal', not has_function_privilege('authenticated', 'public.server_owner_debit_refused(text)', 'execute')

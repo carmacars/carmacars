@@ -12818,7 +12818,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "runs on GitHub are still failing. You need to make sure that permanently gets fixed and that doesn't happen again, and you fix it at its core so it gets fixed permanently. A lot of the things we've discussed about issues with the website, you seem to be doing band-aid fixes and fixing it temporarily just for it to come back later. Make sure you're not doing that anywhere on the website or anywhere on the app or just anywhere in general, on the server or database or anything."
 - Rule: every red run since Dec 5 has a named cause and a guard that fails in seconds. docs/ci-failure-roots.md lists each class, its cause, fix and guard; a new class is added there in the commit that fixes it.
 - Proof: scripts/check-definer-search-path.mjs (.github/workflows/ci.yml:180, scripts/preflight.sh:74, scripts/train-precheck.sh:27), docs/ci-failure-roots.md. Missing: a later train with no red run from a listed class is not shown
-- Test: scripts/check-definer-search-path.mjs; web/src/lib/platform/node-edge.test.ts; apps/carmacars-native/src/logic/gradle-heap.test.ts; scripts/check-order-leaks.mjs
+- Test: scripts/check-definer-search-path.mjs; web/src/lib/platform/node-edge.test.ts; apps/carmacars-native/src/logic/gradle-heap.test.ts; scripts/test.sh
 - Done when: the train after this one has no red run from a class in docs/ci-failure-roots.md.
 
 ### REQ-1076 A partner's photo is kept at most 1600 px, never the 8 MB original
@@ -15514,7 +15514,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Don't add new tests for flashing, jumping, and reload loops. That's not the point. The point is to make sure that it doesn't become buggy ever again, right?" and "The CI/DC has to always be good, has to always be clean and work quickly, right?"
 - Found: run 51725178577 and deploy 51719742238 (Dec 25): 36 minutes of checks, then 18 to 20 of deploy. The website is built six times for one release (four browser jobs, the Node smoke, the image), each after applying every migration; the browser jobs wait 10 minutes for the fast job; and they test the Cloudflare Worker build, which visitors no longer get.
 - Rule: one build of the website, the one that goes live, is tested and then shipped. A check that repeats another goes; a check that fails by the clock or an outside host is fixed. Every test that guards money, sign-in, private data and migrations stays.
-- Proof: .github/workflows/ci.yml, scripts/test.sh and .github/actions/full-stack/action.yml are being rewritten on a branch of their own; it ships after the release that carries REQ-1378
+- Proof: .github/workflows/ci.yml; scripts/test.sh; .github/actions/full-stack/action.yml; web/scripts/site-pack.sh. Run 51818213553 (Dec 25, the first): the same tests in 14 minutes instead of 27, red for faults in the checks, corrected in the next head
+- Test: web/src/lib/deploy-scripts.test.ts
 - Done when: a release takes under 20 minutes from merge to live, three releases in a row pass without a rerun, and the before and after are reported.
 
 ### REQ-1378 The code base is about half its size, with nothing lost (Dec 25 2026)

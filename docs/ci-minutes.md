@@ -15,12 +15,12 @@ and the audit job 13, in parallel). The workflows now spend minutes only where t
 
 | Workflow | Trigger | What runs | Billed minutes (estimate) |
 | --- | --- | --- | --- |
-| `ci` | push | `fast` (text check, lint, types, unit tests, generated types) and, beside it, the database suite in 3 slices (`db`: each builds a fresh database with every migration and runs the base test files `00_` to `98_`, then its share of the release files `99_*`; `db-suite`: the one summary, and every test file answered for exactly once). November 12, 2026: the suite had grown to 35 minutes in one job, so it was split | about 6 + 3 x 15 (not billed while public) |
+| `ci` | push | `fast` (text check, lint, types, unit tests, generated types) and, beside it, the database suite: `db-fresh` (every migration once), then `db-base` (files `00_` to `98_` and needs-base.txt) and 6 `db` slices of the release files `99_*`, and `db-suite`, the one summary (every file answered for exactly once) | about 45 (not billed while public) |
 | `ci` | push that changes only `docs/**`, `*.md`, email previews | Nothing (paths-ignore) | 0 |
 | `ci` | a newer push to the same branch | The older run is cancelled (concurrency) | only what ran |
-| `ci` | Run workflow, `deploy` | `fast`, the database suite (`db` x 3, `db-suite`), and the full suite in 16 parallel jobs (each: its own stack and Worker build, an eighth of the end-to-end tests at 375 or 1440 with axe, then against the data its tests left the emails with database values and one of: links, copy lint, SEO, the crawl as a role, one of the 6 parts of the Admin crawl), the gate job `full`, then `deploy`; 20 jobs at once, about 20 to 25 minutes until `deploy` starts (8 jobs took up to 43 minutes by November 12, 2026; one job in turn took 2.5 to 3.7 hours) | about 350 (not billed while public) |
+| `ci` | Run workflow, `deploy` | The same, and `site` (the website built once), 6 browser jobs on that build (375 and 1440 with axe, then the emails with database values), the AI review, the gate job `full`, then `deploy`, which starts deploy-vps.yml (REQ-1387; the minutes per job are in docs/release-process.md) | about 110 (not billed while public) |
 | `ci` | Run workflow, `deploy`, `checks` off | `deploy` only (a commit that already passed) | about 5 |
-| `ci` | Run workflow, `full` (no deploy) | `fast`, the database suite and the full suite (16 parallel jobs and `full`) | about 345 (not billed while public) |
+| `ci` | Run workflow, `full` (no deploy) | The same without the deploy, and the release files once more in reverse order | about 130 (not billed while public) |
 | `verify` | Run workflow | Slim: public pages, headers and nonce, console errors, statement emails job, Worker analytics | about 5 |
 | `verify` | Run workflow, `full` | Adds sign-in as every portal, view as, invitation, reset, live SEO audit | about 12 |
 | `backup` | nightly | Encrypted database and storage backup | about 2 |
@@ -33,8 +33,8 @@ and the audit job 13, in parallel). The workflows now spend minutes only where t
 The site check of migration 0062 (pages, emails, jobs, backup and Stripe every 5 minutes) runs inside Supabase with
 pg_cron and pg_net, and calendar sync in a Supabase Edge Function: neither uses Actions minutes.
 
-Caches keep the repeat cost down: npm (`actions/setup-node`), the Playwright browser (`~/.cache/ms-playwright`,
-keyed on the lock file) and the Next.js build cache (`web/.next/cache`). The database suite uses the PostgreSQL 16
+Caches keep the repeat cost down: npm (`actions/setup-node`) and the Playwright browser (`~/.cache/ms-playwright`,
+keyed on the lock file). The website is always built clean: old build files once took a build past 16 GB. The database suite uses the PostgreSQL 16
 that the runner image already has.
 
 ## A month's estimate

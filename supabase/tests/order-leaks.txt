@@ -1,3 +1,0 @@
-# 99_ files known to fail when the release tests run in reverse order (REQ-1075). EMPTY: every leak is fixed at its cause.
-# scripts/check-order-leaks.mjs (ci.yml db-order, ORDER_LEAKS_STRICT=1) fails on any file not listed here. Never add a file:
-# clean up what the file before it left instead.
