@@ -45,7 +45,15 @@ select pg_temp.patch_fn('public.server_deposit_pending_link(uuid, text)'::regpro
 
 -- the emails and texts
 select pg_temp.patch_fn('app.ntf_booking_pre0681(uuid)'::regprocedure, $o$'deposit_amount', app.fmt_money(b.deposit_cents)$o$, $n$'deposit_amount', app.fmt_money(app.deposit_amount_said(b))$n$);
-select pg_temp.patch_fn('app.ntf_payload_pre6441(text, app_events, jsonb)'::regprocedure, 'app.fmt_money(coalesce(b.deposit_cents, 0))', 'app.fmt_money(coalesce(app.deposit_amount_said(b), 0))');
+-- the live database wrapped this read in another order (6441 and 6552), so the text sits in another layer there: patch the one layer that has it
+do $$
+declare v_fn regprocedure[];
+begin
+  select array_agg(p.oid::regprocedure) into v_fn from pg_proc p
+   where p.pronamespace = 'app'::regnamespace and p.proname like 'ntf\_payload%' and position('app.fmt_money(coalesce(b.deposit_cents, 0))' in p.prosrc) > 0;
+  if coalesce(cardinality(v_fn), 0) <> 1 then raise exception '7739: the deposit amount is in % layers of ntf_payload, not 1', coalesce(cardinality(v_fn), 0); end if;
+  perform pg_temp.patch_fn(v_fn[1], 'app.fmt_money(coalesce(b.deposit_cents, 0))', 'app.fmt_money(coalesce(app.deposit_amount_said(b), 0))');
+end $$;
 select pg_temp.patch_fn('app.record_deposit_declined(uuid, uuid, text, uuid, timestamptz)'::regprocedure, $o$'deposit_amount_cents', b.deposit_cents$o$, $n$'deposit_amount_cents', app.deposit_amount_said(b)$n$);
 
 -- what is still needed: the renter's list, and the staff list at the handover
