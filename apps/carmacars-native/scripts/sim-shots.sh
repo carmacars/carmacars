@@ -49,6 +49,8 @@ for dev in ${DEVICES:-iphone ipad duo-closed duo-open}; do
   xcrun simctl boot "$id" 2>/dev/null || true # the iPhone Duo is still on from its closed round
   xcrun simctl bootstatus "$id" -b >/dev/null
   xcrun simctl status_bar "$id" override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3
+  # a fresh app: the opened Duo showed "We kept your place" from its closed round
+  xcrun simctl uninstall "$id" "$bundle" 2>/dev/null || true
   xcrun simctl install "$id" "$app"
   case $dev in duo-closed) duo close; duo rotate portrait;; duo-open) xcrun simctl launch "$id" "$bundle" >/dev/null; sleep 20; unfold; duo rotate landscape;; esac
   # the alert permission is asked at sign-in, never on these screens; location is not asked either
