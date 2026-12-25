@@ -608,6 +608,7 @@ def build():
     ])
     g.warn('The plate check never holds a car back: a real photo whose plate is not checked stays private (the other photos, or the sample photos, '
            'show instead) and goes public by itself once its plate is covered or marked not visible. Listings already live show "Plate not checked" on such photos.')
+    g.para('Each new photo is checked automatically within a few minutes and any plate found is blurred, a partner car\'s photos included. Check the ones that still show "Plate not checked". Covered where there is no plate? Press Undo.')
 
     g.task('A listing without photos yet: sample photos', 'A car can be listed before its photos are taken. Until then the site shows a sample photo.')
     g.steps([

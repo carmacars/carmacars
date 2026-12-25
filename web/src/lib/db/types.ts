@@ -45003,6 +45003,7 @@ export type Database = {
       server_partner_place: { Args: { p_slug: string }; Returns: Json };
       server_partner_place_count: { Args: never; Returns: number };
       server_partner_places: { Args: { p_page: number; p_size: number }; Returns: Json };
+      server_partner_plates_claim: { Args: { p_limit?: number }; Returns: Json };
       server_partner_portal: { Args: { p_by: string; p_action: string; p: Json }; Returns: Json };
       server_partner_portal_pre7365: { Args: { p_by: string; p_action: string; p: Json }; Returns: Json };
       server_partner_referral: { Args: { p: Json }; Returns: Json };

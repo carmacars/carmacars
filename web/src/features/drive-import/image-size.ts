@@ -32,7 +32,8 @@ export function imageSize(b: Uint8Array): Size | null {
   return null;
 }
 
-function exifOrientation(dv: DataView, tiff: number, end: number): number | null {
+/** How a photo must be turned to stand upright (EXIF 1 to 8, 1: as it is), from its TIFF block. */
+export function exifOrientation(dv: DataView, tiff: number, end: number): number | null {
   if (tiff + 8 > end) return null;
   const little = dv.getUint16(tiff) === 0x4949;
   if (!little && dv.getUint16(tiff) !== 0x4d4d) return null;

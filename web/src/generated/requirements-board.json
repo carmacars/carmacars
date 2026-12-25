@@ -8573,11 +8573,11 @@
   "id": "REQ-1011",
   "title": "Silent back-entries contact no renter, owner or insurer (Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 11 2026 23:47 UTC (coordinator, from the owner's report of CC-10842 and Karan's emails at 21:56 and 21:57 UTC)",
-  "done_when": "the 6397 train is live and a silent record_payment on a live booking sends nothing to the renter or owner (outbox checked).",
-  "reason": "",
-  "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1011 section, and 7315: an email queued before do_not_email is suppressed when sent)"
+  "done_when": "7740 is live, both reply boxes show the warning on a marked booking, and a reply without the choice sends no email (outbox checked); the 6397 train is live and a silent record_payment on a live booking sends nothing to the renter or owner (outbox checked).",
+  "reason": "migrations/6397_req1011_silent_back_entries.sql (app_events_silent marks every event written in a silent call; app.event_silent is that mark or the booking's do_not_email; notification_recipients keeps only staff audiences for such an event; phone_outbox_put drops eve...",
+  "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1011 section, and 7315: an email queued before do_not_email is suppressed when sent; and 7740: a typed reply is held and says so, the choice covers one reply, an agent cannot choose it, automatic emails stay held)"
  },
  {
   "id": "REQ-999",
@@ -11756,7 +11756,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 01:20 UTC (Abbas, with the renter at the car)",
   "done_when": "live, a confirmed booking with a saved card gets its hold on the pickup day with nobody pressing a button, and a deposit link of a renter with a saved card shows that card.",
-  "reason": "migrations/7435_req1293_deposit_hold_retry.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx. Dec 24: Left: one renter with a saved card opens a deposit link on the live site and sees that card.",
+  "reason": "migrations/7435_req1293_deposit_hold_retry.sql, migrations/7739_req1293_deposit_amount_for_the_card.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx. Dec 24: Left: one renter with a saved card opens a deposit l...",
   "test": "supabase/tests/99_deposit_pickup_day.sql, web/tests/e2e/offers-and-rentals.spec.ts"
  },
  {
@@ -12036,8 +12036,8 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:43, 21:01 and 21:07 UTC (Abbas)",
   "done_when": "a fresh install and an update both open with no lock screen, approving a payout asks for Face ID, and the picture round of every role shows no words over words, cut words or blank parts.",
-  "reason": "apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; migrations/7719_req1323_guides_plain_words.sql",
-  "test": "apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts"
+  "reason": "apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; migrations/7719_req1323_guides_plain_words.sql; web/src/lib/photo-now.ts; web/src/server/photo-now.ts; infra/vps/w...",
+  "test": "apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts; web/src/lib/car-fit.test.ts (REQ-1323)"
  },
  {
   "id": "REQ-1368",
@@ -12683,10 +12683,10 @@
   "id": "REQ-1307",
   "title": "Every portal looked at on iPhone, iPhone Duo and iPad, both directions (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 (Abbas)",
   "done_when": "every page of every portal has been opened at each of those sizes and looked at, nothing overlaps, is cut off or cannot be reached, and touch scrolling works.",
-  "reason": "docs/changes/2026-12-24-req1307-every-screen-size.md",
+  "reason": "",
   "test": "web/tests/lint/component-rules.mjs"
  },
  {
@@ -12823,10 +12823,10 @@
   "id": "REQ-1384",
   "title": "Deposit releases check themselves for damage, money and time (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 25 2026 03:23 UTC (Abbas)",
   "done_when": "on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.",
-  "reason": "",
+  "reason": "migrations/7744_req1384_admins_check_returns.sql (waiting for its deploy); migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; checked...",
   "test": "supabase/tests/99_r35r_deposit_review.sql (section 9b)"
  },
  {
@@ -12860,6 +12860,16 @@
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1386 lines)"
  },
  {
+  "id": "REQ-1395",
+  "title": "Every portal walked, pressed and filmed (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 21:07 UTC, with more on Dec 25 05:14 and 05:17 UTC",
+  "done_when": "every website portal and all 10 app portals are walked, pressed and filmed on the version that is live, the faults found are fixed, and the owner has the films.",
+  "reason": "the website is reviewed and its 20 films are with the owner; the app is filmed by apps-native.yml platform sim-video, films encrypted before upload.",
+  "test": ""
+ },
+ {
   "id": "REQ-1391",
   "title": "The agents' 5-minute check always finds new work, however many To dos are open (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -12888,6 +12898,16 @@
   "done_when": "everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.",
   "reason": "migration 7696, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts",
   "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts, web/src/features/access/roles.test.ts, apps/carmacars-native/src/logic/staff.test.ts"
+ },
+ {
+  "id": "REQ-1393",
+  "title": "Plates covered automatically on every new photo, by our own server (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 07:49 UTC (Abbas; the gap was found Dec 25 while the live photos were covered by hand)",
+  "done_when": "on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.",
+  "reason": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; migrations/7722_req1393_plates_on_our_server.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)",
+  "test": "web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block)"
  },
  {
   "id": "REQ-1370",

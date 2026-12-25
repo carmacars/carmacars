@@ -13,7 +13,7 @@
 //     made again (two more tries), then kept off the site and flagged, never published.
 // Pure: no I/O, so the unit tests cover the words, the plan of the angles, the check's verdict, the plate blur and the order.
 import type { Rgba } from './subject-frame.ts';
-import { plateMask, type NBox } from './plate-cover.ts';
+import { COVER_GRID, plateMask, type NBox } from './plate-cover.ts';
 export { plateMask };
 
 /** The photo standard (app.photo_spec() returns the same; keep the two equal). */
@@ -273,24 +273,29 @@ export function blurPlates(img: Rgba, boxes: readonly NBox[], o: { pad?: number;
     // the blur made on a copy of the area and its soft edge
     const buf = new Float32Array(w * h * 3);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((y0 + y) * W + x0 + x) * 4, t = (y * w + x) * 3; buf[t] = d[i]!; buf[t + 1] = d[i + 1]!; buf[t + 2] = d[i + 2]!; }
-    // a mosaic of blocks about a third of the plate's height: a character is never one block
-    const blk = Math.max(3, Math.round(r.h / 3));
+    // a mosaic at most COVER_GRID blocks across and down, whatever the plate's size: a character is never one block
+    const blk = Math.max(3, Math.ceil(Math.max(r.w / COVER_GRID.cols, r.h / COVER_GRID.rows)));
     for (let by = 0; by < h; by += blk) for (let bx = 0; bx < w; bx += blk) {
       let s0 = 0, s1 = 0, s2 = 0, n = 0;
       for (let y = by; y < Math.min(h, by + blk); y++) for (let x = bx; x < Math.min(w, bx + blk); x++) { const t = (y * w + x) * 3; s0 += buf[t]!; s1 += buf[t + 1]!; s2 += buf[t + 2]!; n++; }
       for (let y = by; y < Math.min(h, by + blk); y++) for (let x = bx; x < Math.min(w, bx + blk); x++) { const t = (y * w + x) * 3; buf[t] = s0 / n; buf[t + 1] = s1 / n; buf[t + 2] = s2 / n; }
     }
     // then smoothed so it reads as a blur, not as squares
-    const rad = Math.max(2, Math.round(blk * 0.8)), tmp = new Float32Array(Math.max(w, h) * 3);
-    for (let pass = 0; pass < 3; pass++) {
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) { let s0 = 0, s1 = 0, s2 = 0, n = 0; for (let k = Math.max(0, x - rad); k <= Math.min(w - 1, x + rad); k++) { const t = (y * w + k) * 3; s0 += buf[t]!; s1 += buf[t + 1]!; s2 += buf[t + 2]!; n++; } tmp[x * 3] = s0 / n; tmp[x * 3 + 1] = s1 / n; tmp[x * 3 + 2] = s2 / n; }
-        for (let x = 0; x < w; x++) { const t = (y * w + x) * 3; buf[t] = tmp[x * 3]!; buf[t + 1] = tmp[x * 3 + 1]!; buf[t + 2] = tmp[x * 3 + 2]!; }
+    // (a running sum along each row and column, so a plate that fills the photo costs no more a pixel than a small one)
+    const rad = Math.max(2, Math.round(blk * 0.8)), line = new Float32Array(Math.max(w, h));
+    const smooth = (start: number, step: number, len: number) => {
+      let sum = 0, n = 0;
+      for (let k = 0; k < Math.min(rad, len); k++) { sum += buf[start + k * step]!; n++; }
+      for (let x = 0; x < len; x++) {
+        if (x + rad < len) { sum += buf[start + (x + rad) * step]!; n++; }
+        if (x - rad > 0) { sum -= buf[start + (x - rad - 1) * step]!; n--; }
+        line[x] = sum / n;
       }
-      for (let x = 0; x < w; x++) {
-        for (let y = 0; y < h; y++) { let s0 = 0, s1 = 0, s2 = 0, n = 0; for (let k = Math.max(0, y - rad); k <= Math.min(h - 1, y + rad); k++) { const t = (k * w + x) * 3; s0 += buf[t]!; s1 += buf[t + 1]!; s2 += buf[t + 2]!; n++; } tmp[y * 3] = s0 / n; tmp[y * 3 + 1] = s1 / n; tmp[y * 3 + 2] = s2 / n; }
-        for (let y = 0; y < h; y++) { const t = (y * w + x) * 3; buf[t] = tmp[y * 3]!; buf[t + 1] = tmp[y * 3 + 1]!; buf[t + 2] = tmp[y * 3 + 2]!; }
-      }
+      for (let x = 0; x < len; x++) buf[start + x * step] = line[x]!;
+    };
+    for (let pass = 0; pass < 3; pass++) for (let c = 0; c < 3; c++) {
+      for (let y = 0; y < h; y++) smooth(y * w * 3 + c, 3, w);
+      for (let x = 0; x < w; x++) smooth(x * 3 + c, w * 3, h);
     }
     // laid over the photo through the rounded, soft-edged mask
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {

@@ -98,7 +98,7 @@ select test.eq('failure: a marketing email that fails tells nobody',
 select test.eq('usage: total, sign-in emails, cap, warning point and held count in one object',
   (select (u ->> 'auth') || '/' || (u ->> 'cap') || '/' || (u ->> 'warn_at') || '/' || ((u ->> 'held')::int >= 5) || '/' || ((u ->> 'total')::int = (u ->> 'outbox')::int + (u ->> 'auth')::int)
      from (select app.email_usage(test.ec_at('2032-03-02 12:10')) u) x), '2/10/8/true/true');
--- 7744: the meter reads small indexes, not the whole outbox (the sign-in page waited 1.5 seconds for it)
+-- 7745: the meter reads small indexes, not the whole outbox (the sign-in page waited 1.5 seconds for it)
 select test.eq('usage: the counts of the day equal the counts of the whole outbox, and the meter has its indexes',
   (select ((u ->> 'outbox')::int = (select count(*) from notification_outbox where status = 'sending' or (status = 'sent' and sent_at >= test.ec_at('2032-03-02 00:00'))))
           || '/' || ((u ->> 'failed_today')::int = (select count(*) from notification_outbox where status = 'failed' and updated_at >= test.ec_at('2032-03-02 00:00')))

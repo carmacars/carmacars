@@ -159,7 +159,7 @@ export function ListingReview({ l, plates, copy, exterior = [] }: { l: L; plates
                 {p.plate_status === 'unchecked' && <button className="btn btn--ghost btn--sm" type="button" disabled={pending} data-testid={`plate-none-${p.shot_type}`}
                   onClick={() => start(async () => { const r = await staffDo('photo_plate_record', { photo: p.id, status: 'not_visible' }); if (r.ok) router.refresh(); else setRes({ ok: false, text: r.message }); })}>No plate visible</button>}
                 {/* r41 (2530): a decision made by itself: shown, and undone in one click */}
-                {autoText(p.plate_auto) && (autoShown(p) || p.plate_auto?.decision === 'unsure' && p.plate_status === 'unchecked') && <span className="adm-b adm-b--light" data-testid={`plate-auto-${p.shot_type}`} data-auto={p.plate_auto?.decision}>{autoText(p.plate_auto)}</span>}
+                {autoText(p.plate_auto) && (autoShown(p) || p.plate_auto?.decision === 'unsure' && !p.plate_checked_by && p.plate_status !== 'covered') && <span className="adm-b adm-b--light" data-testid={`plate-auto-${p.shot_type}`} data-auto={p.plate_auto?.decision}>{autoText(p.plate_auto)}</span>}
                 {autoShown(p) && <button className="btn btn--ghost btn--sm" type="button" disabled={pending} data-testid={`plate-auto-undo-${p.shot_type}`}
                   onClick={() => undoAuto(p, 'unchecked')}>Undo</button>}
                 {autoShown(p) && p.plate_status === 'covered' && <button className="btn btn--ghost btn--sm" type="button" disabled={pending} data-testid={`plate-auto-none-${p.shot_type}`}

@@ -6,6 +6,7 @@ import { metaFor } from '@/features/photos-meta/build-meta';
 import { fileFacts } from '@/server/photo-meta';
 import { loadSharp } from '@/server/sharp';
 import { photoUrl } from '@/lib/photo';
+import { currentPhoto } from '@/server/photo-now';
 import { PHOTO_MAX_BYTES, type FitWidth } from '@/lib/photo-fit';
 
 // REQ-1059, REQ-1333 (src/lib/photo-fit.ts): a stored public photo at a set width, as WebP, made on our server with sharp. The
@@ -38,11 +39,14 @@ export async function photoCopy(params: Promise<{ w: string; p: string[] }>, par
   if (!sharp) return original(fit.path);
   try {
     return await inTurn(async () => {
-      const src = await (await storage()).get('vehicle-public', fit.path);
+      const store = await storage();
+      let src = await store.get('vehicle-public', fit.path);
+      const now = src ? null : await currentPhoto(fit.path).catch(() => null); // made again since: the one that took its place
+      if (now) src = await store.get('vehicle-public', now);
       if (!src) return new Response('Not found', { status: 404, headers: { 'cache-control': 'public, max-age=300' } });
       const sized = await sharp(src, { failOn: 'none' }).rotate().resize({ width: fit.w, height: fit.w * 2, fit: 'inside', withoutEnlargement: true }).raw().toBuffer({ resolveWithObject: true });
       // the title, creator and copyright of the stored file (REQ-595) go on the copy too: it is the address Google reads
-      const facts = await fileFacts(fit.path).catch(() => null);
+      const facts = await fileFacts(now ?? fit.path).catch(() => null);
       let out: Uint8Array | null = null;
       for (const [quality, part] of STEPS) {
         out = await sharp(sized.data, { raw: { width: sized.info.width, height: sized.info.height, channels: sized.info.channels } }).resize({ width: Math.round(sized.info.width * part) })
