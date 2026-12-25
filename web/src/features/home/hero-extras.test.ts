@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import { railPick, railPool } from './rail-pool.ts';
+import { pinnedFirst } from '../fleet/pinned.ts';
 import { firstFree, STEP } from '../live/clear-of.ts';
 import assert from 'node:assert/strict';
 import { PAGES, PORTALS, rankItems } from '../search/index-items.ts';
@@ -52,6 +53,13 @@ test('REQ-318: the home rail gets a short pool of cars, every car within a day, 
   // REQ-197, REQ-1317: no example car while there are real ones, and a car with a sample photo comes last
   const odd = fleet.slice(0, 8).map((c) => ({ ...c, is_sample: c.id === 2, cover: { placeholder: c.id === 0 } }));
   assert.deepEqual(railPool(odd, true, 3).map((c) => c.id), [1, 3, 4, 5, 6, 7, 0]);
+  // an Admin's pinned car stands first at every hour, and stays first when the pool is shuffled
+  const pins = fleet.map((c) => ({ ...c, pinned: c.id === 90 }));
+  for (const random of [true, false]) { const p = railPool(pins, random, 3); assert.equal(p[0]!.id, 90); assert.equal(p.length, 21); assert.equal(p.filter((c) => c.id === 90).length, 1); }
+  assert.deepEqual(railPick([4, 0, 3, 1, 2], (i) => i > 1, 3, (i) => i === 0), [0, 4, 3]);
+  const cars = ['a', 'b', 'c'].map((slug) => ({ slug }));
+  assert.deepEqual(pinnedFirst(cars, [{ slug: 'c', pinned: true }, { slug: 'b', pinned: true }, { slug: 'a' }]).map((c) => c.slug), ['c', 'b', 'a']);
+  assert.equal(pinnedFirst(cars, [{ slug: 'c' }]), cars);
 });
 
 test('REQ-1317: the chat button moves up to the first place with no control under it, or waits out of sight', () => {
