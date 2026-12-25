@@ -38,17 +38,19 @@ pick() {
 # the iPhone Duo, closed and open: its pictures put the iPhone Duo mark on the App Store page
 . scripts/duo-device.sh
 duo() { build/duoctl/bin/duoctl -d "$(cat build/duo.id)" "$@"; }
+# right after a boot the inner screen stays dark (Dec 25, run 51718776070): the app is opened first, then the phone, up to 5 times
+unfold() { for _ in 1 2 3 4 5; do duo open && return 0; duo close || true; xcrun simctl launch "$(cat build/duo.id)" "$bundle" >/dev/null || true; sleep 10; done; return 1; }
 
 # DEVICES: only some of them, for a trial
 for dev in ${DEVICES:-iphone ipad duo-closed duo-open}; do
   name=$dev
   case $dev in iphone) id=$(pick '^iPhone [0-9]+ Pro Max$');; ipad) id=$(pick '^iPad Pro 13-inch');; *) id=$(cat build/duo.id);; esac
   [ -n "$id" ] || { echo "::error::no available simulator for $dev"; xcrun simctl list devices available; exit 1; }
-  xcrun simctl boot "$id"
+  xcrun simctl boot "$id" 2>/dev/null || true # the iPhone Duo is still on from its closed round
   xcrun simctl bootstatus "$id" -b >/dev/null
   xcrun simctl status_bar "$id" override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3
   xcrun simctl install "$id" "$app"
-  case $dev in duo-closed) duo close; duo rotate portrait;; duo-open) duo open; duo rotate landscape;; esac
+  case $dev in duo-closed) duo close; duo rotate portrait;; duo-open) xcrun simctl launch "$id" "$bundle" >/dev/null; sleep 20; unfold; duo rotate landscape;; esac
   # the alert permission is asked at sign-in, never on these screens; location is not asked either
   pid=$(xcrun simctl launch "$id" "$bundle" | awk '{print $NF}')
   sleep 25
@@ -75,7 +77,7 @@ for dev in ${DEVICES:-iphone ipad duo-closed duo-open}; do
       xcrun simctl io "$id" screenshot --type=png "$OUT/diag/iphone/home/$(printf %05d "$y").png" >/dev/null
     done
   fi
-  xcrun simctl shutdown "$id"
+  [ "$dev" = duo-closed ] || xcrun simctl shutdown "$id"
 done
 # REQ-1006: a short headline band over each shot that says what the person gets (scripts/shot-bands.mjs)
 npm i --no-save --no-audit --no-fund sharp@0.34 >/dev/null

@@ -39,6 +39,10 @@ on:
         type: choice
         options: [xcode-27, macos-26]
         default: xcode-27
+      devices:
+        description: 'screenshots: only these devices, for a trial (iphone ipad duo-closed duo-open)'
+        required: false
+        default: ''
       apps_run:
         description: sim-widgets, sim-devices and android-test, the run whose built apps (and kept answers) to use again (one day), so a change to the check itself needs no new build; submit, the screenshots run whose pictures go to the App Store
         default: ''
@@ -378,6 +382,7 @@ jobs:
           npm ci --no-audit --no-fund
           npx expo prebuild --platform ios --clean
       - name: Screenshots
+        env: { DEVICES: "${{ inputs.devices }}" }
         run: scripts/sim-shots.sh
       - name: Pictures to the app-shots branch (to look at the real iOS layout)
         if: always()
