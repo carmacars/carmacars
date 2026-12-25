@@ -7,3 +7,8 @@ public: signed out
 19:12:55 public 6/10 /book
 19:13:45 public 7/10 /saved
 19:14:48 public 8/10 /list-your-car/apply
+19:15:35 public 9/10 /info/how-it-works
+19:16:17 public 10/10 /info/faq
+renter: signed in
+19:17:13 renter 1/12 /more
+19:18:32 renter 2/12 /trips
