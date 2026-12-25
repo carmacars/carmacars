@@ -6,6 +6,10 @@ import assert from 'node:assert/strict';
 import { mapLink, moneyParts, shortWhen, tripClock, type MoneyInput } from './trip-model.ts';
 import { span } from '../../components/portal-ui/time.ts';
 import { askNow, chargePaid, depositPriceNote, depositView, hereNow, onPlan, openChargesNote, planRows, refundWords, type AfterTrip } from './after-trip.ts';
+import { signPayOf, signPayOpen, type SignPayStep } from './sign-pay.ts';
+import { creditWords, homeOweRows, oweRows } from './owed.ts';
+import { billTo } from '../partner-invoices/model.ts';
+import { priceChangeWords } from '../money/price-change.ts';
 
 const NOW = Date.parse('2026-10-24T16:00:00Z'); // Saturday, noon in Toronto
 
@@ -143,10 +147,33 @@ test('REQ-1314 payment plan: a payment link rental asks once, for the part due',
   assert.equal(askNow(79100, plan), 20000);
   assert.equal(askNow(15000, plan), 15000);
   assert.equal(askNow(79100, null), 79100);
-  const b = { link_due: true, sign_pay: { step: 'pay', signed: true, pay_after: true, due_cents: 79100 } };
+  const b = { link_due: true, sign_pay: { step: 'pay' as SignPayStep, signed: true, pay_after: true, due_cents: 79100 } };
   const p = onPlan(b, plan);
   assert.deepEqual([p.link_due, p.sign_pay.step, p.sign_pay.due_cents], [false, 'none', 0]);
   assert.equal(moneyParts({ ...base, status: 'on_rent', link_due: p.link_due }).owingCents, 0);
   assert.equal(onPlan({ ...b, sign_pay: { ...b.sign_pay, step: 'sign' } }, plan).sign_pay.step, 'sign');
+  // so Sign and pay has nothing left once signed, and a second trip's card shows no whole price
+  assert.equal(signPayOpen(signPayOf(p)), false);
+  assert.equal(signPayOpen(signPayOf(b)), true);
   assert.equal(onPlan(b, null), b);
+});
+
+const inv = { invoice_number: 'INV-000001', booking_number: 'CC-1', balance_cents: 11300, due_on: '2026-12-31', overdue: false, what: 'Late cancellation', path: '/pay/invoice/abc' };
+test('REQ-1346: everything owed has a way to pay it, and nothing owed shows nothing', () => {
+  const rows = oweRows({ balance_cents: 0, later_cents: 5650, invoices: [inv] });
+  assert.deepEqual(rows.map((r) => [r.key, r.href, r.pay]), [['later', null, 'Pay $56.50'], ['INV-000001', '/pay/invoice/abc', 'Pay $113.00']]);
+  assert.deepEqual(homeOweRows({ trips: [{ booking_number: 'CC-1', cents: 5650 }], invoices: [inv] }).map((r) => r.href), ['/account/bookings/CC-1#pt-owed', '/pay/invoice/abc']);
+  assert.deepEqual([oweRows(null), homeOweRows(null), creditWords(0)], [[], [], null]);
+});
+test('REQ-1335: staff read the balance or the credit of a changed fee', () => {
+  const r = { total_before_cents: 10000, total_cents: 5000, open_cents: 0 };
+  assert.match(priceChangeWords({ ...r, credit_cents: 5000, told: true }), /credit of \$50\.00 waits in Finance.*emailed/);
+  assert.match(priceChangeWords({ ...r, open_cents: 700 }), /\$7\.00 to collect/);
+});
+test('REQ-1346: an invoice for another name leaves the renter\'s email and phone out', () => {
+  const renter = { to_name: 'Sam Doe', to_email: 's@example.test', to_phone: '1' };
+  const other = billTo({ ...renter }, renter, 'Some Insurer');
+  assert.deepEqual([other.to_email, other.to_phone], ['', '']);
+  assert.equal(billTo(other, renter, 'sam doe').to_email, 's@example.test');
+  assert.equal(billTo({ ...other, to_email: 'c@example.test' }, renter, 'Insurer').to_email, 'c@example.test');
 });

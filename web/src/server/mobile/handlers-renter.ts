@@ -70,6 +70,12 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
     // the action ends in redirect() to the pay page: the mobile API answers with that address as next (respond.ts)
     return (await import('@/server/actions/balance')).renterPayBalance(form);
   },
+  // 7526 (REQ-1346): the charges after the return, the same action
+  'renter.laterPay': async ({ params }) => {
+    const { b } = await mine(params.number!);
+    const form = new FormData(); form.set('booking', b.id); form.set('covers', 'later');
+    return (await import('@/server/actions/balance')).renterPayBalance(form);
+  },
   // by card: the payment link to open; options.card false (card payments off): the tip is pledged, paid by e-Transfer or cash (TipPicker)
   'renter.tipAdd': async ({ params, body }) => {
     const t = await import('@/server/actions/tips');

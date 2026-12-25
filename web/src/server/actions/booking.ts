@@ -280,7 +280,8 @@ export async function instantOffer(): Promise<{ canBookNow: boolean; cardsOn: bo
 }
 
 // ---------------------------------------------------------------- 2541: the card checker in the request form
-export interface CoverageCardCheck { result: 'covered' | 'not_covered' | 'review'; card_id: string | null; card_label?: string; message: string; problem: string | null }
+export interface CoverageCardCheck { result: 'covered' | 'not_covered' | 'review'; card_id: string | null; card_label?: string; message: string; problem: string | null;
+  /** 7527 (REQ-1344): does the card include rental cover, up to what car value and how many days */ has_cover?: 'yes' | 'no' | 'unknown'; max_msrp_cents?: number | null; max_days?: number | null; vehicle_value_cents?: number | null; rental_days?: number }
 /** The cards on our list (for the form's picker) and, with a card, whether it covers this car for these dates. */
 export async function coverageCards(): Promise<Array<{ id: string; label: string }>> {
   const list = (await rpc('card_coverage_public', {}).catch(() => null)) as unknown as { cards?: Array<{ id: string; issuer: string; card: string; is_active: boolean; coverage: string }> } | null;

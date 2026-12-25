@@ -175,7 +175,7 @@ begin
   perform test.eq('the new key works', public.server_agent_op(encode(sha256('rq856-sales-2'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
   perform test.eq('a second press makes no new accounts', (select count(*)::integer from users), n);
   -- 6343 (REQ-1071): the database holds an agent key to the agent limits
-  foreach x in array array['record_payment', 'cancel_booking', 'set_setting', 'set_staff_functions', 'end_staff_access', 'hire_applicant', 'send_owner_agreement_reminder', 'insurer_invoice_send', 'waive_deposit', 'void_payment', 'move_deposit', 'airwallex_payment_link', 'publish_car', 'change_owner_terms', 'set_car_rates'] loop
+  foreach x in array array['record_payment', 'cancel_booking', 'set_setting', 'set_staff_functions', 'end_staff_access', 'hire_applicant', 'send_owner_agreement_reminder', 'insurer_invoice_send', 'waive_deposit', 'void_payment', 'move_deposit', 'airwallex_payment_link', 'create_invoice', 'publish_car', 'change_owner_terms', 'set_car_rates'] loop
     perform test.ok('the sales agent is refused ' || x, public.server_agent_guard(encode(sha256('rq856-sales-2'::bytea), 'hex'), x, false) is not null);
     perform test.ok('the admin agent is refused ' || x, public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), x, false) is not null);
   end loop;

@@ -236,7 +236,7 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
   'book.cards': async () => ok(await (await import('@/server/actions/booking')).coverageCards()),
   'book.cardCheck': async ({ body }) => {
     const r = await (await import('@/server/actions/booking')).coverageCardCheck({ car: body.car, from: body.from, to: body.to, card: body.card, ack: true });
-    return ok(r ? { result: r.result, message: r.message } : null);
+    return ok(r ? { result: r.result, message: r.message, lines: (await import('@/features/coverage/cards')).coverAmountLines(r) } : null);
   },
   'book.draft': async () => {
     const r = await (await import('@/server/actions/booking')).loadRequestDraft(null);

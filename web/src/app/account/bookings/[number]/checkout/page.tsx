@@ -18,7 +18,8 @@ import { CompleteDetails } from '@/features/portal/CompleteDetails';
 import { StepHeader } from '@/features/portal/trip';
 import { sentence } from '@/features/portal/now';
 import { DEPOSIT_TITLE, depositBox, depositOnly, depositWords, etransferSent, payBoxPlan, signPayOf, signPaySteps, signPayWords } from '@/features/portal/sign-pay';
-import { myBooking, myCoverage, myTripPhotos } from '@/server/portal/data';
+import { onPlan } from '@/features/portal/after-trip';
+import { afterTrip, myBooking, myCoverage, myTripPhotos } from '@/server/portal/data';
 import { blocksFor, openAgreement, unsignedBundle } from '@/server/portal/agreement';
 import { keyTerms, loadBundle } from '@/server/agreements/bundle';
 import { viewAs } from '@/server/view-as';
@@ -54,7 +55,10 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   const { user, b } = await myBooking((await params).number, 'checkout');
   const sp0 = await searchParams;
   if (b.status === 'offered') redirect(bookingPath(b.booking_number, 'offer'));
-  let s = signPayOf(b);
+  // REQ-1314: a rental on a payment plan is only signed here; the part due now is asked for on the booking's page, never the whole rental
+  const plan = b.link_due && b.booking_type !== 'owner' ? (await afterTrip(user, b.id))?.plan ?? null : null;
+  const asked = onPlan(b, plan);
+  let s = signPayOf(asked);
   const va = await viewAs();
   // nothing left to sign or pay: the booking
   if (s.step === 'none' || s.step === 'offer') redirect(`${bookingPath(b.booking_number)}${sp0.signed ? '?signed=1' : ''}`);
@@ -113,7 +117,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   const detailsMissing = rd.missing;
   // 5921: staff or an Admin let this renter sign without the blanks (a reason on the booking): the form stays, the signature is not stopped
   const signStop = detailsMissing.length > 0 && !va ? await renterSignStop(b, user.id) : detailsMissing;
-  s = signPayOf(b);
+  s = signPayOf(asked);
   const { notices } = payBoxPlan({ detailsMissing: detailsMissing.length, gate });
   const words = deposit ? depositWords(deposit) : etransferSent(s, etAll) ?? signPayWords(s);
   const steps = signPaySteps(s);
@@ -127,7 +131,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   // a rental staff added with the saved card (0053): charged on "Accept and sign", never before; the note says so in the
   // reviewed words of the email (0053 legal review), with the amount and the card
   const charge = added && signing ? ((await rpc('server_manual_rental_sign_charge', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as { amount_cents: number; brand: string | null; last4: string | null } | null) : null;
-  const live = !!b.link_due;
+  const live = !!asked.link_due;
   const payOffline = !!offline && offline.rental_pay_method !== 'card' && b.status === 'pending_payment' && !live;
   const due = money(s.due_cents || b.renter_due_at_booking_cents, { cents: true });
   // REQ-1043: a deposit taken, waived, or set to e-Transfer or cash says so, never "held on your card"

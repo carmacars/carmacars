@@ -1296,6 +1296,9 @@
      "An unknown caller can be saved as an insurance company or adjuster",
      "The phone button has an Insurance tab: every company and adjuster, with Call and Claims",
      "Sales: Web presence has tabs now. The partners to ask for a link are under Links.",
+     "Change or add a fee: the renter is emailed what changed. Turn off Tell the renter by email to keep it quiet.",
+     "A lower price after payment makes a credit that waits in Finance for approval.",
+     "The message you type with an offer is now always in the renter's email.",
      "Missed callers get an automatic reply; the Missed call task shows the voicemail and what we answered",
      "An alert that a caller needs a person now means: call back first",
      "Fleet and Finance: list the parts a claimed car needs, add the prices you find and choose the best. Open Our claims, then Parts to find.",
@@ -1318,6 +1321,9 @@
      "The chat understands dates, seats and model names.",
      "Pages fit a folded or open iPhone Duo and a phone on its side: nothing covers the price or the booking button.",
      "About, FAQ, Delivery and the other fixed pages open faster.",
+     "Still to pay: charges after your trip and invoices show on Your trips with a Pay button.",
+     "Pick your credit card in a request and see up to what car value it covers you.",
+     "When the price of your booking changes, you get an email with the new total and what is left to pay or your credit.",
      "Your profile page lists what is missing, and a complete profile turns your open request into an instant booking when the car is still free"
     ],
     "admins": [
@@ -1344,6 +1350,7 @@
      "Adjusters can have a second phone",
      "Marketing > Web presence now has every business listing, the text to paste, 20 ready posts and a monthly backlink report.",
      "A business listing that is wrong or gone becomes a To do by itself.",
+     "Charge with an invoice on the Money tab bills a fee on a returned, cancelled or expired booking, with its pay link.",
      "Missed callers get a reply that fits their voicemail and their booking; the voicemail and the reply are on the Missed call task",
      "A pickup or return today, an accident, a stuck payment or a third call sends an alert at once",
      "The investor deck now covers the December features and marks what is not switched on yet.",

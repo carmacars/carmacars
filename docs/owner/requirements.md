@@ -14502,6 +14502,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req785_crawler_errors.sql (section 14); web/src/lib/car-fit.test.ts
 - Done when: a monthly report and a weekly check run on their own and reach Admin.
 - Live check: sql select to_regprocedure('app.job_web_presence_month(timestamptz)') is not null
+
 ### REQ-1329 Think of improvements for every build, test each thoroughly and build them (Dec 24 2026)
 - Status: in progress
 - Asked: Dec 24 2026 20:14 UTC (Abbas)
@@ -14521,12 +14522,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: each role in each business has an agent that takes a real item, and each business has a live site and a working app build.
 
 ### REQ-1335 A changed charge on a booking updates the offer (Dec 24 2026)
-- Status: not started
+- Status: in progress
+- Reason: built Dec 24, waits for its release and the live check
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 23 (screenshot). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: the offer and the booking never show different amounts.
-- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
-- Test: GAP
+- Proof: supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx
+- Test: supabase/tests/99_req570_offer_edit_fees.sql (sections 7 and 8)
 - Done when: changing a charge makes a new offer version, tells the renter and shows the balance or credit.
 
 ### REQ-1336 Every list shows newest first and remembers the chosen sort (Dec 24 2026)
@@ -14602,12 +14604,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.
 
 ### REQ-1344 Tell a renter whether their card covers them and for how much (Dec 24 2026)
-- Status: not started
+- Status: in progress
+- Reason: built Dec 24, waits for its release and the live check
 - Asked: Dec 4 2026 20:27 UTC (Abbas)
 - Owner: "When somebody submits their card and says they have a protection plan, you could just cross-check it to see if they actually have it or not, and tell them if they have it or not, and tell them how much they're covered for."
 - Rule: the card check answers with the covered amount.
-- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
-- Test: GAP
+- Proof: supabase/migrations/7527_req1344_card_cover_amount.sql; web/src/features/coverage/cards.ts (coverAmountLines); web/src/features/booking/RequestWizard.tsx; apps/carmacars-native/src/ui/book/Wizard.tsx; the booking page already did (REQ-761)
+- Test: web/src/features/coverage/cards.test.ts
 - Done when: after a card is submitted the renter sees whether it includes rental cover and the amount.
 
 ### REQ-1345 Upload many car registrations at once (Dec 24 2026)
@@ -14620,21 +14623,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Admin drops many registration files and each is matched to its car, with the unmatched ones listed.
 
 ### REQ-1346 Renters can pay what they owe, including separate invoices (Dec 24 2026)
-- Status: not started
+- Status: in progress
+- Reason: built Dec 24, waits for its release and the live check
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: anything owed has a way to pay it.
-- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
-- Test: GAP
+- Proof: supabase/migrations/7526_req1346_pay_the_balance_and_invoices.sql; web/src/features/portal/owed.ts; web/src/features/portal/OwedList.tsx; web/src/server/actions/balance.ts; web/src/features/booking-page/BookingPage.tsx (Charge with an invoice); web/src/features/api-access/tools.ts (create_invoice); apps/carmacars-native/src/ui/renter/parts.tsx (OwedList)
+- Test: supabase/tests/99_req467_portal_balance.sql (REQ-1346); web/src/features/portal/trip-model.test.ts
 - Done when: a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.
 
 ### REQ-1347 The message typed on an offer reaches the offer email (Dec 24 2026)
-- Status: not started
+- Status: in progress
+- Reason: built Dec 24, waits for its release and the live check
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: what staff type is what the renter reads.
-- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
-- Test: GAP
+- Proof: supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql (has_note); emails/src/emails/renter_offer_ready.mjs
+- Test: supabase/tests/99_req570_offer_edit_fees.sql (section 6)
 - Done when: an offer sent with a message shows that message in the email.
 
 ### REQ-1348 Cancel or unassign a field job from the Admin connector (Dec 24 2026)
@@ -14645,6 +14650,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: the connector can cancel and unassign a field job with a preview first.
+
 ### REQ-1355 Instagram reel DhEDCSFoWnw: implement it
 - Status: not started
 - Asked: Dec 18 2026 10:20 UTC (Abbas)

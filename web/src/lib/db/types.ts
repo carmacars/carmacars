@@ -23740,6 +23740,7 @@ export type Database = {
           extension_id: string | null;
           saved_hold_key: string | null;
           saved_hold_at: string | null;
+          on_statement: boolean | null;
         };
         Insert: {
           id?: string;
@@ -23768,6 +23769,7 @@ export type Database = {
           extension_id?: string | null;
           saved_hold_key?: string | null;
           saved_hold_at?: string | null;
+          on_statement?: boolean | null;
         };
         Update: {
           id?: string;
@@ -23796,6 +23798,7 @@ export type Database = {
           extension_id?: string | null;
           saved_hold_key?: string | null;
           saved_hold_at?: string | null;
+          on_statement?: boolean | null;
         };
         Relationships: [];
       };
@@ -43602,10 +43605,12 @@ export type Database = {
       renter_decline_booking_change: { Args: { p_request: string; p_by: string; p_reason?: string }; Returns: undefined };
       renter_extend_option: { Args: { p_booking: string; p_by: string; p_option: string }; Returns: Json };
       renter_extension_payreq: { Args: { p_extension: string; p_by: string; p_token_sha256: string }; Returns: Json };
+      renter_later_payreq: { Args: { p_booking: string; p_by: string; p_token_sha256: string }; Returns: Json };
       renter_licence_confirm: { Args: { p_booking: string; p_by: string; p_driver: string }; Returns: Json };
       renter_licence_read: { Args: { p_booking: string; p_by: string }; Returns: Json };
       renter_offline_pay_facts: { Args: { p_booking: string }; Returns: Json };
       renter_open_agreement: { Args: { p_booking: string; p_by: string; p_template_version: string; p_document_sha256: string; p_storage_path: string }; Returns: string };
+      renter_owed: { Args: { p_by: string }; Returns: Json };
       renter_prefill: { Args: { p_booking: string; p_by: string }; Returns: Json };
       renter_primary_driver_add: { Args: { p_booking: string; p_by: string; p: Json }; Returns: Json };
       renter_primary_swap: { Args: { p_booking: string; p_by: string }; Returns: Json };

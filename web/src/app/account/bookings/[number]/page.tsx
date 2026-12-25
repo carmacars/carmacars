@@ -35,6 +35,8 @@ import { DriverLink } from '@/features/portal/DriverLink';
 import { PushInvite } from '@/features/push/PushAlerts';
 import { PortalAddons, type MyAddons } from '@/features/addons/PortalAddons';
 import { renterPayBalance } from '@/server/actions/balance';
+import { OwedList } from '@/features/portal/OwedList';
+import { creditWords, OWED_STATUSES, oweRows, type RenterBalance } from '@/features/portal/owed';
 import { EtransferPay } from '@/features/money/EtransferPay';
 import { cardOn, type RenterEtransfer } from '@/features/money/card-pay';
 import { cardPayments } from '@/server/card-provider';
@@ -129,16 +131,20 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const nx = await renterStep(asked, user.id);
   const step = b.status === 'returned' && dep ? { ...nx, note: `Your deposit: ${dep.title.charAt(0).toLowerCase()}${dep.title.slice(1)}.` } : nx;
   // what is still owing after a change by our team (0132): the balance, with Pay
-  const balance = ['confirmed', 'on_rent', 'returned'].includes(b.status)
-    ? ((await rpc('renter_balance', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as { balance_cents: number } | null) : null;
+  const balance = OWED_STATUSES.includes(b.status)
+    ? ((await rpc('renter_balance', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as RenterBalance | null) : null;
   const balanceAll = balance && balance.balance_cents > 0 ? balance.balance_cents : 0;
   const balanceDue = askNow(balanceAll, plan);
+  // 7526 (REQ-1346): charges after the return and invoices of their own, each with its Pay; 7525: the credit that waits
+  const owed = oweRows(balance);
+  const owedCents = owed.reduce((n, r) => n + r.cents, 0);
+  const credit = creditWords(balance?.credit_cents ?? 0);
   // r48 (2970): the car went out with the deposit still owed: say what is owed and how it is asked for
   const depOwed = b.status === 'on_rent' && b.booking_type !== 'owner'
     ? ((await rpc('server_my_deposit_pending', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as { pending: boolean; amount_cents?: number } | null) : null;
   // hotfix 3650: card payments paused: a deposit still owed is sent by e-Transfer from here (the payment box always shows)
   const depositAlone = b.status === 'pending_payment' && depositOnly(signPayOf(b));   // REQ-1313: signed, nothing due for the rental
-  const cardState = (depositAlone || ['confirmed', 'on_rent', 'returned'].includes(b.status)) && b.booking_type !== 'owner' ? await cardPayments() : null;
+  const cardState = (depositAlone || owed.length > 0 || ['confirmed', 'on_rent', 'returned'].includes(b.status)) && b.booking_type !== 'owner' ? await cardPayments() : null;
   const cardOff = !!cardState && !cardOn(cardState);
   const etDep = cardOff && (depositAlone || ['confirmed', 'on_rent'].includes(b.status)) && (b.deposit_cents ?? 0) > 0 ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as RenterEtransfer | null) : null;
   const showEtDep = !!etDep && ((etDep.deposit_method === 'e_transfer' && etDep.deposit_cents > 0) || !!etDep.open);
@@ -187,7 +193,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     href: p.sub ? bookingPath(b.booking_number, p.sub) : undefined, cta: p.state === 'owing' || p.state === 'info' ? p.cta : undefined, testId: `money-${p.key}` }));
   // a rental with a payment link already shows its whole amount as owing
   if (balanceDue && !asked.link_due) parts.push({ key: 'owe-balance', label: 'Balance due', amount: money(balanceDue, { cents: true }), state: 'owing', note: plan ? 'due now on your payment plan' : 'after a change or a charge added', testId: 'money-owe-balance' });
-  const owingCents = m.owingCents + (asked.link_due ? 0 : balanceDue);
+  for (const r of owed) parts.push({ key: `owe-${r.key}`, label: r.title, amount: money(r.cents, { cents: true }), state: 'owing', testId: `money-owe-${r.key}` });
+  const owingCents = m.owingCents + (asked.link_due ? 0 : balanceDue) + owedCents;
   const firstOwing = m.parts.find((p) => p.state === 'owing');
   const receipts = [...b.documents.filter((d) => !d.purged && ['receipt', 'renter_statement'].includes(d.kind)).map((d) => ({ key: d.id, kind: d.kind, title: KIND[d.kind] ?? d.title ?? 'Receipt', at: d.created_at, href: `/account/documents/${d.id}` })),
     ...files.filter((f) => ['receipt', 'renter_statement', 'statement'].includes(f.kind)).map((f) => ({ key: `${f.kind}:${f.key}`, kind: f.kind, title: f.title, at: f.at, href: `/files/${f.kind}/${f.key}` }))];
@@ -248,6 +255,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <p>{plan ? 'This is the part of your payment plan due now.' : 'Your booking changed, or a charge was added: this is what is still owing.'} Pay it by card now, or pay our team by e-Transfer or cash.</p>
           <form action={renterPayBalance}><input type="hidden" name="booking" value={b.id} />{plan && <input type="hidden" name="part" value="due" />}<button className="btn btn--primary" type="submit" data-testid="renter-pay-balance">Pay {money(balanceDue, { cents: true })}</button></form></>}</section>
       )}
+      <OwedList rows={owed} bookingId={b.id} number={b.booking_number} etransfer={cardOff ? cardState?.e_transfer_email ?? 'our e-Transfer email' : null} />
+      {credit && <p className="alert alert--ok" role="status" data-testid="renter-credit"><span>{credit}</span></p>}
       {/* the licence is on the to-do list above while the steps show */}
       {['cancelled', 'declined', 'expired', 'closed'].includes(b.status) && <LicenceNotice number={b.booking_number} missing={licMissing} when={b.status === 'requested' ? 'request' : b.status === 'offered' ? 'offer' : 'pay'} />}
       {waiting && (
