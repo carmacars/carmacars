@@ -11,6 +11,7 @@
 //     "Copied", inline validation ticks, rolling prices, collapsing rows, skeleton fades, sheets dragged closed, haptics.
 // Nothing on screen at first paint is hidden or moved (no layout shift); everything stops under reduced motion.
 import { isSuccessText } from './feedback.ts';
+import { hydrated } from './hydrated.ts';
 import { startFeedback, type FeedbackHooks } from './interact.ts';
 export { moResult, nudge } from './interact.ts';
 
@@ -45,20 +46,8 @@ export const MOTION_PAUSE_SCRIPT = `try{if(localStorage.getItem('${PAUSE_KEY}')=
 // ---------------------------------------------------------------- hydration
 // r48: a part streamed in after the shell (a loading.tsx boundary) sits in the page before React hydrates it, and the
 // observer below sees it at once: a node added to it then (the tab pill, the burst) or a number counted up made React's
-// hydration fail (React #418 on most portal pages, CI 44884254738). React marks each element it owns with a fiber key, so
-// nothing is added or rewritten in an element without one; it is tried again a moment later.
-// REQ-1302: the key alone is too early. React hydrates a part in pieces, and starts it again from the top when a script of
-// the part is still on its way: its elements have their keys for as long as that takes (1.5 s with one slow script), and a
-// number counted up or a node added meanwhile fails the second try. React's own mark for "not finished yet" is the
-// Hydrating flag (4096) on a fiber above the element; it is taken off when the part is done.
-const HYDRATING = 4096;
-type Fiber = { flags?: number; return?: Fiber | null };
-export function hydrated(el: object): boolean {
-  const k = Object.keys(el).find((x) => x.startsWith('__reactFiber$'));
-  if (!k) return false;
-  for (let f = (el as Record<string, Fiber | null | undefined>)[k]; f; f = f.return) if ((f.flags ?? 0) & HYDRATING) return false;
-  return true;
-}
+// hydration fail (React #418 on most portal pages, CI 44884254738). Nothing is added or
+// rewritten in an element React has not finished hydrating (hydrated.ts); it is tried again a moment later.
 let later: (el: Element) => void = () => undefined;
 
 // ---------------------------------------------------------------- tabs

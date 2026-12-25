@@ -12,6 +12,9 @@ export async function GET(req: Request) {
   const f = await readFileLink(new URL(req.url).searchParams.get('t'));
   if (!f) return NextResponse.json({ error: 'This link is not valid or has expired: ask the connector again' }, { status: 403, headers: H });
   const { storage } = await import('@/integrations/storage');
-  const url = await (await storage()).signedDownloadUrl(f.bucket, f.key, 60, f.name);
+  const s = await storage();
+  // REQ-542 (Dec 25): a file no longer in storage is an answer, not a crash: 70 of them in an hour made self-healing restart the site
+  if (!(await s.exists(f.bucket, f.key))) return NextResponse.json({ error: 'This file is not in storage' }, { status: 404, headers: H });
+  const url = await s.signedDownloadUrl(f.bucket, f.key, 60, f.name);
   return NextResponse.redirect(url.startsWith('/') ? siteUrl() + url : url, { status: 302, headers: H });
 }
