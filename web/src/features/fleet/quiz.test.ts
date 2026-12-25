@@ -4,7 +4,7 @@ import { EMPTY, fits, fromParam, pick, toParam, type Quiz } from './quiz.ts';
 import type { CarRow } from '@/lib/types';
 import { fleetRows, type FleetCar } from './fleet-filter.ts';
 import { carWords, colourGroup, searchRule, type SearchCar } from './car-search.ts';
-import { payTokens, todaysPage, todaysRules } from '../../lib/pay-words.ts';
+import { debitFeeWords, payTokens, todaysPage, todaysRules } from '../../lib/pay-words.ts';
 
 const car = (o: Partial<CarRow>) => ({ daily_rate_cents: 6000, seats: 5, fuel: 'gasoline', transmission: 'Automatic', allows_18_to_20: false, classes: [], body_style: 'Sedan', is_featured: false, ...o }) as CarRow;
 const q = (o: Partial<Quiz>): Quiz => ({ ...EMPTY, ...o });
@@ -82,6 +82,12 @@ test('REQ-1317, REQ-412, REQ-1107: the public pages say the payment ways and the
   assert.equal(now.payWays, 'credit card, debit card or e-Transfer');
   assert.equal(now.depWhen, 'at 8 am on pickup day');
   assert.equal(now.depOther, 'With a debit card or by e-Transfer the deposit is twice the credit card amount. With debit, a 3% processing fee on that deposit is added to the rental.');
+  // the fee is named while Program settings charge it, and leaves every sentence at 0
+  const free = payTokens({ deposit_timing: 'pickup_day', debit_deposit_fee_bps: 0 });
+  assert.deepEqual([now.debitFee, free.debitFee, free.depOther], ['3%', '', 'With a debit card or by e-Transfer the deposit is twice the credit card amount.']);
+  const lines = ['The deposit is lowest with a credit card, and debit adds a fee. A card stays', 'The deposit is higher, and debit adds a fee, both shown before you pay.', 'The deposit is higher and a fee is added, both shown before you pay.', 'with a credit card, and a debit card adds a fee. If'];
+  assert.deepEqual(lines.map((x) => debitFeeWords(x, true)), lines);
+  assert.deepEqual(lines.map((x) => debitFeeWords(x, false)), ['The deposit is lowest with a credit card. A card stays', 'The deposit is higher, shown before you pay.', 'The deposit is higher, shown before you pay.', 'with a credit card. If']);
   const other = payTokens({ deposit_timing: 'handover', card_payments: false, offline_deposit_multiplier: 1 });
   assert.deepEqual([other.payWays, other.depWhen, other.depOther], ['e-Transfer', 'at the handover', '']);
   // the landing pages and guides kept in the database say today's rules too, whatever was written

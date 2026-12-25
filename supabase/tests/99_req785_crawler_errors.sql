@@ -143,6 +143,13 @@ select test.eq('9 site_errors groups after masking: one group, two people, both 
   (select format('%s|%s|%s|%s', x ->> 'count', x ->> 'people', x -> 'roles', x ->> 'message')
      from jsonb_array_elements(app.site_errors(test.id('crawl_admin'), '{"path": "/req910/a", "hours": 1}') -> 'items') x),
   '2|2|["staff:sales", "visitor"]|GET render /req910: boom for [email]');
+-- REQ-1059 (7667): the time no longer grows with the square of the different errors (8,000 did not finish in 5 s)
+insert into client_errors (path, message, ua, kind) select '/req910/many/' || md5(i::text), 'boom', 'u', 'server' from generate_series(1, 10) i;
+insert into client_errors (path, message, ua, kind)
+  select '/req910/many-' || translate(i::text, '0123456789', 'abcdefghij'), 'boom', 'u', 'server' from generate_series(1, 8000) i;
+set statement_timeout = '5s';
+select test.eq('9 site_errors reads 8,000 different errors well inside the limit', app.site_errors(test.id('crawl_admin'), '{"path": "/req910/many", "hours": 1}') ->> 'groups', '8001');
+reset statement_timeout;
 select test.throws('9 only an Admin reads the site errors', $$select app.site_errors(test.id('crawl_sales'), '{}')$$, 'Only an Admin');
 delete from client_errors where path like '/req910/%';
 -- REQ-542 (7600): a closed card window, a card the bank declined and another origin's frame are not a broken page; a card window that fails stays one
@@ -273,6 +280,19 @@ delete from app.sitemap_ring_place where place_id = (select id from places where
 select app.sitemap_priority_refresh();
 select test.eq('12 the priority sitemap lists a town inside the ring and not one outside it (its pages say noindex)',
   (select format('%s|%s', count(*) filter (where path like '%/req1176-in-on') > 0, count(*) filter (where path like '%/req1176-out-on')) from app.sitemap_priority_cache), 't|0');
+-- REQ-1153 (7702): a page with a click in search is in search too, and only that page of the place; it stays after a quiet month
+insert into app.gsc_page_query (kind, key, clicks, impressions, position, window_end) values
+  ('page', '/car-rental/suv-rental/req1176-out-on', 1, 3, 30, date '2030-01-28'), ('page', '/car-rental/van-rental/req1176-out-on', 0, 4, 2, date '2030-01-28');
+select app.sitemap_priority_refresh();
+delete from app.gsc_page_query where key like '%req1176-out-on';
+select app.sitemap_priority_refresh();
+select test.eq('12 the clicked page of a town outside the ring is indexable and in both sitemaps; its other pages are not',
+  (select string_agg(format('%s|%s|%s|%s', t.slug, app.place_hub_indexable(p, t, false, 0),
+      exists (select 1 from app.sitemap_priority_cache c where c.path = '/car-rental/' || t.slug || '/' || p.slug),
+      exists (select 1 from generate_series(1, 1 + p.id / (select place_sitemap_file_urls from app.settings())) g, jsonb_array_elements(public.place_sitemap('rental', t.slug, g)) x
+               where x ->> 'path' = '/car-rental/' || t.slug || '/' || p.slug)), ' ' order by t.slug)
+     from places p, place_terms t where p.slug = 'req1176-out-on' and t.vertical = 'rental' and t.slug in ('suv-rental', 'van-rental')),
+  'suv-rental|t|t|t van-rental|f|f|f');
 create temp table _t1176 as select tracker_product_enabled v from program_settings limit 1;
 update program_settings set tracker_product_enabled = true where not tracker_product_enabled;
 select set_config('app.settings_gen', gen_random_uuid()::text, true);

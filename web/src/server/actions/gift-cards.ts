@@ -85,8 +85,7 @@ export async function finishGiftPurchase(id: string, intentId: string): Promise<
   try {
     const mineOrder = (await rpc('server_gift_order_of', { p_id: id, p_by: user.id }, SR)) as unknown as { stripe_intent_id: string | null } | null;
     if (!mineOrder) return fail('This payment is not for this gift card.');
-    const r = await settleGiftIntent(intentId);
-    if (r.ok && r.id !== id) return fail('This payment is not for this gift card.');
+    const r = await settleGiftIntent(intentId, id);
     revalidatePath('/account/gift-cards');
     return { ok: true, data: r };
   } catch (e) { return fail(dbMessage(e)); }

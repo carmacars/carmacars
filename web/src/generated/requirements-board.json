@@ -12333,11 +12333,11 @@
   "id": "REQ-1335",
   "title": "A changed charge on a booking updates the offer (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
-  "reason": "",
-  "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7, 8 and 9)"
+  "reason": "migrations/7684_req1335_extension_not_billed_twice.sql; migrations/7525_req1335_1347_price_changes_and_offer_message.sql; migrations/7529_req1335_fee_change_keeps_the_plan_price.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/...",
+  "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7 to 10)"
  },
  {
   "id": "REQ-1336",
