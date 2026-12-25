@@ -13643,6 +13643,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Build attached, entitlements verified, screenshots done and the app submitted for review; Play AAB uploaded. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: ASC shows Waiting for review or In review.
 - Proof: apps/carmacars-native/fastlane and .github/workflows/apps-native.yml (platform listing, review-account, screenshots, submit); build 1.0.26 (6900) was submitted for App Review on Dec 15 15:48Z. The builds after it (1.0.27, Dec 18 23:33Z and Dec 19 05:52Z runs) failed at check-app: css.gen.ts was out of date with web/src/styles; regenerated Dec 20 (node scripts/css-native.mjs, check-app ok).
+- Dec 24 2026: Abbas chose "Yes, replace it" (card): 1.0.26 is taken out of the line and the newest build goes in with new pictures and texts (platform submit). Google Play waits for his developer account sign-up.
 - Live check: owner App Store Connect > CarmaCars > App Store tab shows 1.0.26 Waiting for review or In review (or Ready for Sale); then run apps-native (platform ios, version 1.0.32 or newer) for the widget build
 
 ### REQ-1185 Homepage cars driving by have shrunk (again)

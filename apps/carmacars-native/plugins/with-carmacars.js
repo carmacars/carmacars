@@ -9,6 +9,7 @@ const path = require('node:path');
 // loaded when a plugin runs, not when the file is read: the tests read neverEmpty without an installed app (the CI fast job)
 const lazy = (name) => (...args) => require('expo/config-plugins')[name](...args);
 const [withAndroidManifest, withAppBuildGradle, withDangerousMod, withEntitlementsPlist, withGradleProperties] = ['withAndroidManifest', 'withAppBuildGradle', 'withDangerousMod', 'withEntitlementsPlist', 'withGradleProperties'].map(lazy);
+const withMainActivity = lazy('withMainActivity');
 
 // REQ-1123: the app hands the widget and the Live Activities their data through a keychain group of the team, not an App
 // Group (WidgetsStorage.swift says why). The app's own group stays first: that is where the sign-in is kept, out of the
@@ -209,8 +210,34 @@ const withOneAudioSwitch = (config) => withAppBuildGradle(config, (c) => {
   return c;
 });
 
+// REQ-844: Twilio's onCreate asks everyone, renters too, for the microphone, Bluetooth and notifications as the app opens,
+// keeps every page visible over the lock screen and the screen always on. Here a call's own intent is handed on, and only a
+// call shows over the lock screen; the microphone is asked for when a staff line starts or a call is made (sphone/voice.ts).
+const CALL_ONLY = `  // with-carmacars: only a call
+  private fun callIntent(i: Intent?) {
+    val call = i?.action == "ACTION_PUSH_APP_TO_FOREGROUND" || i?.action == "ACTION_ACCEPT_CALL"
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) { setShowWhenLocked(call); setTurnScreenOn(call) }
+    if (call && i != null) voiceActivityProxy.onNewIntent(i)
+  }
+  override fun onResume() {
+    super.onResume()
+    val locked = (getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager).isKeyguardLocked
+    if (!locked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) { setShowWhenLocked(false); setTurnScreenOn(false) }
+  }
+`;
+function callOnly(src) {
+  if (src.includes('with-carmacars: only a call')) return src;
+  const swap = (s, from, to) => { if (s.split(from).length !== 2) throw new Error(`Twilio's MainActivity changed (${from}): update callOnly in plugins/with-carmacars.js`); return s.replace(from, to); };
+  if (/override\s+fun\s+onResume/.test(src)) throw new Error('MainActivity has an onResume already: update callOnly in plugins/with-carmacars.js');
+  let s = swap(src, 'voiceActivityProxy.onCreate(savedInstanceState)', 'callIntent(intent)');
+  s = swap(s, 'voiceActivityProxy.onNewIntent(intent)', 'callIntent(intent)');
+  const end = s.lastIndexOf('}');
+  return s.slice(0, end) + CALL_ONLY + s.slice(end);
+}
+const withCallOnly = (config) => withMainActivity(config, (c) => { c.modResults.contents = callOnly(c.modResults.contents); return c; });
+
 module.exports = function withCarmaCars(config) {
-  return withAndroidManifest(withBigHeap(withOneAudioSwitch(withQuickTile(withWidgetStorage(config)))), (c) => {
+  return withAndroidManifest(withCallOnly(withBigHeap(withOneAudioSwitch(withQuickTile(withWidgetStorage(config))))), (c) => {
     const manifest = c.modResults.manifest;
     const app = manifest.application?.[0];
     if (app) {
