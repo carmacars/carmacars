@@ -78,7 +78,7 @@ test('REQ-1240: field plus sales is one staff role, one top bar, one Create list
   const top = staffTop('sales', ['sales', 'field']).map((l) => l.href);
   assert.deepEqual(top, ['/staff', '/staff/requests', '/staff/visitors', '/staff/field', '/staff/field/shifts', '/staff/my-sales']);
   assert.equal(new Set(top).size, top.length, 'no page twice');
-  assert.deepEqual(staffTop(null, ['field']).map((l) => l.href), ['/staff/field', '/staff/field/shifts', '/staff/field/pay']);
+  assert.deepEqual(staffTop(null, ['field']).map((l) => l.href), ['/staff/field', '/staff/field/shifts', '/staff/field/camera', '/staff/field/pay']);
   const create = staffCreate(['sales', 'field']).map((l) => l.label);
   assert.ok(create.includes('Upload a receipt') && create.includes('Send an offer'));
   assert.equal(staffCreate(['field']).find((l) => l.label === 'Upload a receipt')?.href, '/staff/field?add=money');
