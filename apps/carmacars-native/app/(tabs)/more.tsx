@@ -181,7 +181,8 @@ export default function More() {
           <ListRow icon="gear" label="Account and settings" role="link" onPress={() => router.push('/profile' as never)} testID="more-account" />
         </ListGroup>
         {work ? null : <Links title="CarmaCars" items={COMPANY} open={open} />}
-        <Links title="Policies" items={POLICIES} open={open} />
+        {/* a renter's or a visitor's are in the footer below */}
+        {work ? <Links title="Policies" items={POLICIES} open={open} /> : null}
       </>)}
       </View>
       {/* the website's footer (accident help, talk to us, legal) is for renters and visitors, not a work app */}

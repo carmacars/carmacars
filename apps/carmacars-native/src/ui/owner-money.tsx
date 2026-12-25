@@ -397,5 +397,5 @@ const s = StyleSheet.create({
   rail: { flex: 1, width: 2, backgroundColor: color.line, marginTop: 2 },
   mrow: { paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, gap: 2 },
   mandate: { borderRadius: radius.md, backgroundColor: color.field, padding: space.md, marginVertical: space.sm },
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md }
+  card: { borderRadius: radius.lg, backgroundColor: color.white, padding: space.lg, marginBottom: space.md }
 });

@@ -1,3 +1,4 @@
+import { keep } from '@/logic/keep';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -145,7 +146,7 @@ export function SignSummary({ rows, title = PROGRESS.summaryTitle }: { rows: Sum
       {rows.map((r, n) => (
         <View key={`${r.label}-${n}`} style={{ paddingVertical: space.xs, borderTopWidth: n ? StyleSheet.hairlineWidth : 0, borderTopColor: color.line }}>
           <Text style={type.label}>{r.label}</Text>
-          <Text style={type.body}>{breakable(r.value || PROGRESS.notGiven)}</Text>
+          <Text style={type.body}>{keep(breakable(r.value || PROGRESS.notGiven))}</Text>
           {r.fix ? <Text accessibilityRole="link" style={[s.link, { paddingVertical: 12, minHeight: 44, alignSelf: 'flex-start' }]} onPress={() => open(r.fix!)} testID="sign-fix">{PROGRESS.fix}</Text> : null}
         </View>
       ))}

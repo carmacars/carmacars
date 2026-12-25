@@ -58,6 +58,7 @@ export default function TripScreen() {
   const laterPay = async () => { const r = await act('later', () => api.call('renter.laterPay', { params: { number } })); if (r.ok) { if (r.next) go(r.next); again(); } };
   const balancePay = async () => { const r = await act('balance', () => api.call('renter.balancePay', { params: { number } })); if (r.ok) { if (r.next) go(r.next); again(); } };
   const showPrice = priceOpen ?? b.money.price_open;
+  const calendar = b.pickup_countdown ? <AddToCalendar number={b.number} c={b.pickup_countdown.calendar} site={config?.site_url ?? 'https://carmacars.ca'} /> : null;
 
   return (
     <Screen onRefresh={again} refreshing={v.refreshing} testID="trip" grouped>
@@ -80,8 +81,9 @@ export default function TripScreen() {
       <NextPanel a={b.next} car={b.hero} />
       {b.pickup_countdown ? (
         <View testID="pickup-block">
-          {b.pickup_countdown.on ? <PickupCountdown until={b.pickup_countdown.until} place={b.pickup_countdown.place} map={b.hero.tiles.find((t) => t.key === 'pickup')?.href} /> : null}
-          <AddToCalendar number={b.number} c={b.pickup_countdown.calendar} site={config?.site_url ?? 'https://carmacars.ca'} />
+          {b.pickup_countdown.on ? (
+            <PickupCountdown until={b.pickup_countdown.until} place={b.pickup_countdown.place} map={b.hero.tiles.find((t) => t.key === 'pickup')?.href}>{calendar}</PickupCountdown>
+          ) : <View style={{ alignItems: 'flex-start', marginBottom: space.md }}>{calendar}</View>}
         </View>
       ) : null}
       {b.track ? <Tracker t={b.track}>{b.track.details ? <DetailsBox d={b.track.details} number={b.number} onDone={again} /> : null}</Tracker> : null}

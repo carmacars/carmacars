@@ -58,7 +58,7 @@ export function Timer({ until, label }: { until: string; label: string }) {
 }
 
 /** The pickup countdown (the site's PickupCountdown): days, hours, minutes and seconds, then "It's pickup time". */
-export function PickupCountdown({ until, place, map }: { until: string; place: string | null; /** the place on the map */ map?: string | null }) {
+export function PickupCountdown({ until, place, map, children }: { until: string; place: string | null; /** the place on the map */ map?: string | null; /** beside Directions */ children?: ReactNode }) {
   const go = useGo();
   const [left, setLeft] = useState(new Date(until).getTime() - Date.now());
   useEffect(() => { const t = setInterval(() => setLeft(new Date(until).getTime() - Date.now()), 1000); return () => clearInterval(t); }, [until]);
@@ -73,7 +73,10 @@ export function PickupCountdown({ until, place, map }: { until: string; place: s
           <View key={w} style={s.cd}><Text style={[type.h2, { fontVariant: ['tabular-nums'] }]}>{v}</Text><Text style={type.small}>{w}</Text></View>))}
       </Row> : null}
       {place ? <Text style={[type.body, { color: color.ink, marginTop: space.sm }]}>{place}</Text> : null}
-      {map ? <Button label="Directions" variant="outline" size="sm" flat onPress={() => go(map)} testID="directions-pickup" style={{ marginBottom: 0, marginTop: space.sm, alignSelf: 'flex-start' }} /> : null}
+      <Row style={{ flexWrap: 'wrap', gap: space.sm, marginTop: space.sm }}>
+        {map ? <Button label="Directions" variant="outline" size="sm" flat onPress={() => go(map)} testID="directions-pickup" style={{ marginBottom: 0 }} /> : null}
+        {children}
+      </Row>
     </View>
   );
 }

@@ -305,7 +305,7 @@ export function MonthsChart({ months, money, only }: { months: MonthView[]; mone
           ))}
         </Row>
         <View style={{ marginTop: space.md }}>
-          <Row style={{ justifyContent: 'space-between' }}>
+          <Row style={{ flexWrap: 'wrap', marginBottom: space.xs }}>
             <Text style={type.h3}>{m.label}{carName ? `, ${carName}` : ''}</Text>
             {m.current ? <Badge label="So far this month" tone="muted" /> : null}
           </Row>
