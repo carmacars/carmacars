@@ -1,4 +1,6 @@
 // REQ-144 (owner Nov 28 22:15): every car at the sample car's size and place, facing its way. node --test (npm run test:unit)
+import { readFileSync } from 'node:fs';
+import { photoNow } from './photo-now.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { carFit, FIT_MAX, FIT_MIN, SAMPLE_CAR } from './car-fit.ts';
@@ -184,4 +186,16 @@ test('REQ-1334: a listing a server can read is right, gone or without our link; 
   assert.equal(page('backlink', 200, '<div id="root"></div><script>carmacars.ca</script>'), 'unreadable');
   assert.equal(page('profile', 404, ''), 'gone');
   assert.equal(page('profile', 403, 'robot check'), 'unreadable');
+});
+test('REQ-1323: the old address of a photo made again leads to the photo in its place, and one taken down leads nowhere', () => {
+  const car = '420699ba-86d9-4507-ac06-ea090d145fee'; const v = `vehicles/${car}/2020-mercedes-benz-a-class`;
+  const now = [`${v}-left-32b8d286-rc21f699.jpg`, `${v}-front-043e6449-v2-r459212f3-cfc4018.jpg`, `vehicles/${car}/0209cea7ce9789c750adb961-c5807e0.jpg`];
+  assert.equal(photoNow(`${v}-front-043e6449-v1-r45aaaaaa-800.jpg`, now), now[1], 'its plate was covered');
+  assert.equal(photoNow(`${v}-left-99999999.jpg`, now), now[0], 'the same view, drawn again');
+  assert.equal(photoNow(`partners/${car}/0209cea7ce9789c750adb961.webp`, now), now[2], 'a partner photo, covered');
+  assert.equal(photoNow(`${v}-trunk-12345678.jpg`, now), null, 'taken down: it stays down');
+  assert.equal(photoNow(now[0]!, now), null, 'never sent to itself');
+  assert.equal(photoNow(`partners/${car.replace('4', '5')}/0209cea7ce9789c750adb961.webp`, now), null, 'never another car');
+  assert.equal(photoNow(`vehicles/${car}/work/a-mask.png`, now), null);
+  assert.match(readFileSync(new URL('../../../infra/vps/web/site.caddy', import.meta.url), 'utf8'), /@gone status 400 404\s+handle_response @gone \{\s+rewrite \* \/api\/photo-now\{http\.request\.orig_uri\.path\}/);
 });
