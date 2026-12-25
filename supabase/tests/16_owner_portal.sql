@@ -201,6 +201,9 @@ select test.eq('payout: new details wait for verification, with the security ema
 select test.throws('uploads: another user cannot add a vehicle document',
   $$select public.owner_register_document(test.id('o16_other'), test.opv('v1'), 'ownership_permit', 'owners/x/p.jpg', repeat('a', 64), 'image/jpeg')$$, 'Not permitted');
 select public.owner_register_document(test.id('o16_olivia'), test.opv('v1'), 'ownership_permit', 'owners/op/permit.jpg', repeat('a', 64), 'image/jpeg');
+select test.eq('O 7611: the same file registered again (its answer was lost) is the same document',
+  (select count(*) from documents where id = public.owner_register_document(test.id('o16_olivia'), test.opv('v1'), 'ownership_permit', 'owners/op/permit.jpg', repeat('a', 64), 'image/jpeg'))
+    || '/' || (select count(*) from documents where storage_path = 'owners/op/permit.jpg'), '1/1');
 select test.eq('uploads: the ownership permit ticks its checklist item',
   (select status from app.onboarding_checklist(test.opv('v1')) where code = 'documents'), 'done');
 select test.eq('bookings: none yet', jsonb_array_length(public.owner_portal_bookings(test.id('o16_olivia'))), 0);

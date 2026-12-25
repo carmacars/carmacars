@@ -132,15 +132,19 @@ export function priceBasis(x: Pick<Spec, 'fuel'>, s: Pick<Settings, 'gas_cents' 
 
 /** Unique titles and descriptions: every page's own name and numbers, longest first; the page takes the first that fits
  *  (titles 70 characters, descriptions 70 to 170, after the tokens are filled). The brand and city come from tokens. */
-export function titleOptions(o: { make: string; model?: string; year?: number | string; trim?: string }): string[] {
+export function titleOptions(o: { make: string; model?: string; year?: number | string; trim?: string; cars?: number; from?: string | null }): string[] {
   const name = [o.year, o.make, o.model, o.trim].filter(Boolean).join(' ');
-  if (!o.model) return [`${o.make} rentals in {{city}}: models, years and fuel use | {{brand}}`, `${o.make} rentals in {{city}}: models and fuel use | {{brand}}`, `${o.make} rentals in {{city}} | {{brand}}`];
+  // REQ-1045 (Dec 25): people search "chevrolet rental"; a make we have cars of says how many and the price
+  if (!o.model && o.cars && o.from) return [`${name} rental in {{city}}: ${o.cars} ${o.cars === 1 ? 'car' : 'cars'} from ${o.from} a day | {{brand}}`, `${name} rental in {{city}} from ${o.from} a day | {{brand}}`, `${name} rental in {{city}} | {{brand}}`];
+  if (!o.model) return [`${o.make} rental in {{city}}: request one or rent a similar car | {{brand}}`, `${o.make} rental in {{city}}, or a similar car | {{brand}}`, `${o.make} rental in {{city}} | {{brand}}`];
   return [`Rent a ${name} in {{city}} | {{brand}}`, `${name} rental in {{city}} | {{brand}}`, `${name} in {{city}} | {{brand}}`, `${name} | {{brand}}`];
 }
 export const titleFor = (o: Parameters<typeof titleOptions>[0]) => titleOptions(o)[0]!;
 
-export function descriptionOptions(o: { make: string; model?: string; year?: number | string; trim?: string; use?: string; count?: number; firstYear?: number; lastYear?: number; cars: number; trims?: string[] }): string[] {
+export function descriptionOptions(o: { make: string; model?: string; year?: number | string; trim?: string; use?: string; count?: number; firstYear?: number; lastYear?: number; cars: number; from?: string | null; trims?: string[] }): string[] {
   const name = [o.year, o.make, o.model, o.trim].filter(Boolean).join(' ');
+  if (!o.model && o.cars > 0 && o.from) return [`Rent a ${name} in {{city}} from ${o.from} a day: ${o.cars} ${o.cars === 1 ? 'car' : 'cars'} with photos, prices and open dates. Pickup or delivery. Sending a request costs nothing.`,
+    `Rent a ${name} in {{city}} from ${o.from} a day: ${o.cars} ${o.cars === 1 ? 'car' : 'cars'} with photos and prices. Sending a request costs nothing.`];
   const have = o.cars > 0 ? `${o.cars} available to rent now` : 'request one, or rent a similar car now';
   const haveShort = o.cars > 0 ? `${o.cars} to rent now` : 'request one';
   if (!o.model) {
