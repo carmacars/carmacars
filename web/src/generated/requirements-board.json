@@ -12208,5 +12208,15 @@
   "done_when": "on the live site get_owner for an owner with a waiting application returns that application's id.",
   "reason": "migrations/7664_req1376_owner_applications_lookup.sql (app.api_owner_row)",
   "test": "supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)"
+ },
+ {
+  "id": "REQ-1383",
+  "title": "The website asks staff for their missing details by itself, until everything is in (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 03:09 UTC, 03:13 UTC and 03:23 UTC (Abbas)",
+  "done_when": "on the live site the daily job has run and every active staff member with something missing has a sent email for it.",
+  "reason": "migrations/7685_req1383_staff_details_reminder.sql (app.staff_details_missing, app.job_staff_details, cron carmacars-staff-details), emails/src/emails/staff_details_needed.mjs",
+  "test": "supabase/tests/99_r35c_payroll.sql (REQ-1383 block)"
  }
 ]
