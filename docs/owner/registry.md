@@ -48,7 +48,7 @@ when the train merges, which is the point: the release thread resolves it before
 - zvypsa (REQ-1219 late readings): migration 7630
 - live through 4z87 (00:47Z Dec 25, schema 7580)
 
-opt8ry: REQ-1368, REQ-1369, migrations 7631 to 7633 (7470 is free again). Multi-photo upload thread (session_01A4pzL9TKzrf5AyXC9vcUMb): REQ-1370 (all upload places, several at once, in the background), REQ-1371 (check-in and check-out photos sorted into angles, side by side), migrations 7634 and 7635. Next free migration: 7636. Next free REQ: 1372.
+opt8ry: REQ-1368, REQ-1369, migrations 7631 to 7633 (7470 is free again). Multi-photo upload thread (session_01A4pzL9TKzrf5AyXC9vcUMb): REQ-1370 (all upload places, several at once, in the background), REQ-1371 (check-in and check-out photos sorted into angles, side by side), migrations 7634 and 7635. Alert and message counts thread (session_01A4pzL7mfFccRvCoYFjmHL4): REQ-1372, migrations 7636 to 7640. Self-heal closing bug reports (session_01A4pzL9KHZW4eTi2Epdmbqs): REQ-1373, migration 7641. Next free migration: 7642. Next free REQ: 1374.
 
 ## earlier block (Dec 23 04:35Z)
 Migration 7408 claimed: uhma6p, REQ-1282 (licence text check, face left to a person).
