@@ -11,7 +11,7 @@ No guide change: no button, menu path or step has a new name; the guides already
 - Long pages such as Team, Vehicles and Bookings open and react faster
 - The guide card folds to one line when you leave the page it is about
 - The home address reminder shows on Today only
-- Field work on a phone: Today, Camera, Shifts, Messages, Alerts and Menu are in one bar
+- Field work on a phone: Today, Check-in, Camera, Messages, Alerts and Menu are in one bar; Shifts is in Menu
 - Continue the Sales path opens your next section
 
 ## For admins
