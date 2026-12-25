@@ -15163,6 +15163,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50_heal.sql (REQ-1373 lines)
 - Done when: 7641 is live and BR-357, BR-480 and BR-489 show as open.
 - Live check: sql select pg_get_functiondef('app.heal_close_reports(timestamptz)'::regprocedure) like '%crawler_app_error%'
+- Checked: Dec 25 2026 03:52 UTC: 7641 live (4z90); BR-357, BR-480 and BR-489 showed as open.
+
 ### REQ-1375 The To do lists stay clean for every role: no repeats (Dec 25 2026)
 - Status: done
 - Asked: Dec 25 2026 00:40 UTC (Abbas)
