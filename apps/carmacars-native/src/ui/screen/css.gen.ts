@@ -5545,7 +5545,7 @@ const RAW: string[] = [
 '[[".cookie--compact",".cookie__line"],{},{"fontSize":13,"$lh":1.35}]',
 '[[".cookie--compact",".cookie__accept"],{"minHeight":40},{"fontSize":15}]',
 '[[".cookie--compact",".cookie__more"],{},{"textAlign":"left"}]',
-'[[".cookie--notice",".btn--sm"],{"minHeight":36,"paddingLeft":24,"paddingRight":24},{}]',
+'[[".cookie--notice",".btn--sm"],{"minHeight":44,"minWidth":112,"paddingLeft":24,"paddingRight":24},{}]',
 '[[".cookie--notice",".cookie__link"],{"opacity":0.85},{"fontSize":12}]',
 '[[".dk-tools",".btn"],{"minHeight":40},{}]',
 '[[".dk-slide--dark",".dk-card"],{"backgroundColor":"#111111"},{}]',

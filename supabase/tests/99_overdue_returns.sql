@@ -395,7 +395,8 @@ update payments set status = 'failed' where booking_id = test.id('booking:OR-27'
 insert into booking_statements (id, booking_id, statement_number, kind) values (test.id('st:OR-27'), test.id('booking:OR-27'), 'RS-OR27', 'check_in');
 insert into booking_line_items (booking_id, charge_type, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, payment_id)
 select test.id('booking:OR-27'), 'rental_charge', 1, 10000, 10000, false, 0, f.revenue_class, 'extension', test.or_pay('OR-27', 'ext', 'extension', 10000) from fee_types f where f.code = 'rental_charge';
-update bookings set rental_charge_cents = rental_charge_cents + 10000 where id = test.id('booking:OR-27');
+-- the extension's plan and daily fees (2000 of its 10000) never enter rental_charge_cents (7703)
+update bookings set rental_charge_cents = rental_charge_cents + 8000 where id = test.id('booking:OR-27');
 select test.or_later('OR-27', 7000, test.or_pay('OR-27', 'toll', 'post_rental', 7000)), test.or_pay('OR-27', 'tip2', 'tip', 1500);
 select test.eq('overdue: a paid extension, a paid later charge and a tip leave the whole rent owed', test.or_owed('OR-27'),
   (select total_due_at_booking_cents from bookings where id = test.id('booking:OR-27')));

@@ -1025,7 +1025,7 @@ dialog.pgate--live { position: fixed; inset: auto 0 0 0; margin: 0 auto; z-index
 .cookie--compact .cookie__line { -webkit-line-clamp: 2; font-size: 0.8125rem; line-height: 1.35; }
 .cookie--compact .cookie__accept { min-height: 40px; font-size: 0.9375rem; }
 .cookie--compact .cookie__more { text-align: left; }
-.cookie--notice .btn--sm { min-height: 36px; padding-inline: var(--s-5); }
+.cookie--notice .btn--sm { min-height: 44px; min-width: 7rem; padding-inline: var(--s-5); }
 .cookie--notice .cookie__link, .cookie--compact .cookie__more .cookie__link { font-size: 0.75rem; opacity: 0.85; }
 @media (min-width: 48rem) { .cookie--compact { max-width: 36rem; } }
 body:has(.menu-panel.is-open, .popover[role="dialog"]:not([hidden])) :is(.cookie-chip, .cookie) { display: none; } /* it sat on the menu and on the open calendar; the filters lie over it */

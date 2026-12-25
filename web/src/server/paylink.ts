@@ -84,10 +84,11 @@ export async function settlePayreq(id: string, intentId: string, kind: PayLinkFa
     const step = holdAmountStep(i.amountCents, need);
     if (step.reask) {
       // the new one is on the request before the old one is let go: a page opened in between never makes a third (REQ-1309)
-      const fresh = await p.createStaffIntent({ amountCents: step.amountCents, customerId: i.customerId ?? '', capture: 'manual', extendedHold: await extendedHolds(), description: `CarmaCars booking ${i.metadata.booking_number ?? ''}: deposit hold`.trim(),
-        metadata: { ...i.metadata }, idempotencyKey: `payreq:${id}:amount:${i.id}` });
-      await rpc('server_payreq_hold_reset', { p_id: id, p_intent: fresh.id, p_amount: step.amountCents }, SR);
-      await p.cancelIntent(i.id, `void:${i.id}`).catch(() => undefined);
+      try {
+        const fresh = await p.createStaffIntent({ amountCents: step.amountCents, customerId: i.customerId ?? '', capture: 'manual', extendedHold: await extendedHolds(), description: `CarmaCars booking ${i.metadata.booking_number ?? ''}: deposit hold`.trim(),
+          metadata: { ...i.metadata }, idempotencyKey: `payreq:${id}:amount:${i.id}` });
+        await rpc('server_payreq_hold_reset', { p_id: id, p_intent: fresh.id, p_amount: step.amountCents }, SR);
+      } finally { await p.cancelIntent(i.id, `void:${i.id}`).catch(() => undefined); }
       return { ok: false, reason: 'hold_amount', message: holdAmountMessage(i.card.funding, step.amountCents) };
     }
   }
