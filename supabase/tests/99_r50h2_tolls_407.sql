@@ -502,7 +502,7 @@ select test.mk_booking('DG-O1', 'DGO1', 'dgx_r', test.dgl(-29), test.dgl(-20), '
 insert into condition_reports (vehicle_id, booking_id, kind, performed_at, completed_at, reviewed_at, reviewed_by)
 select test.id('vehicle:DGO1'), test.dgb('DG-O1'), 'return', now(), now(), now(), test.id('rt7_adm');
 insert into booking_statements (booking_id, statement_number, kind, issued_at, charges_cents, hst_cents, interest_starts_on)
-values (test.dgb('DG-O1'), 'RS-DGO1', 'check_in', now() - interval '19 days', 0, 0, current_date);
+values (test.dgb('DG-O1'), 'RS-DGO1', 'check_in', now() - interval '19 days', 0, 0, app.today());
 insert into booking_line_items (booking_id, charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, assessment_key, supporting_refs)
 select test.dgb('DG-O1'), f.code, x.d, 1, x.c, x.c, false, 0, f.revenue_class, 'after_return', x.k, '{"note": "test"}'::jsonb
   from (values ('mileage_overage', 'Km', 17500, 'mileage_overage'), ('toll_amount', 'Toll', 2000, null)) x(t, d, c, k) join fee_types f on f.code = x.t;
