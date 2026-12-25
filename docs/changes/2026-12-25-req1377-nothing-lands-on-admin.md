@@ -15,6 +15,7 @@ A booking that is accepted and not paid gets its handover job a day before the p
 - To do shows only what needs an Admin. Website faults are under Staff tasks, Website (Claude).
 ## For Customer service
 - A licence that cannot be used comes to you: call the renter. Late cars and insurer rentals at their end date come to you too.
+- When an insurer's authorized days run out and the car is still out, you get a To do: ask for more days or arrange the return.
 ## For Fleet
 - Check-in damage, daily check problems and pickups not recorded now come to you, not to an Admin.
 ## For Finance

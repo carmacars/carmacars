@@ -550,3 +550,22 @@ update deposits set status = 'settled', released_cents = 30000, released_at = no
 alter table deposits enable trigger user;
 select app.job_todo_sweep(now());
 select test.eq('REQ-1377: given back: it closes', (select status || '/' || completion_note from tasks where dedupe_key = 'zz_prepared'), 'done/The deposit was given back');
+
+-- ================================================================ REQ-1377 (7674): the insurer's days run out while the car is out
+create function test.insurer_days(p_day integer) returns text language sql as $$
+  -- noon in Toronto, so many days after the pickup day
+  select app.insurer_days_sweep((((pickup_at at time zone 'America/Toronto')::date + p_day) + time '12:00') at time zone 'America/Toronto') from bookings where id = test.id('booking:LIC-W');
+  select coalesce(string_agg(queue || '/' || status, ',' order by created_at, status), 'none') from tasks where task_type = 'insurer_days_over' and booking_id = test.id('booking:LIC-W');
+$$;
+insert into insurers (name) values ('LIC insurer') on conflict do nothing;
+alter table bookings disable trigger user;
+update bookings set status = 'on_rent', bill_to = 'insurer', insurer_id = (select id from insurers where name = 'LIC insurer'), blocks_calendar = true, insurer_authorized_until = null, insurer_authorized_days = 5 where id = test.id('booking:LIC-W');
+select test.eq('REQ-1377: the last authorized day: nothing yet', test.insurer_days(5), 'none');
+select test.eq('REQ-1377: the day after: customer service is told', test.insurer_days(6), 'cs/open');
+select test.eq('REQ-1377: once per authorization', test.insurer_days(7), 'cs/open');
+update bookings set insurer_authorized_days = 10 where id = test.id('booking:LIC-W');
+select test.eq('REQ-1377: more days authorized: it closes', test.insurer_days(7), 'cs/done');
+select test.insurer_days(11);
+update bookings set status = 'returned' where id = test.id('booking:LIC-W');
+select test.eq('REQ-1377: the car is back: the second one closes too', test.insurer_days(11), 'cs/done,cs/done');
+alter table bookings enable trigger user;
