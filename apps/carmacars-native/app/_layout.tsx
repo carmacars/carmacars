@@ -91,7 +91,9 @@ function Shell() {
   return (
     <>
       <StatusBar style={bar} />
-      <RailFrame tabs={ready && !shut && !tablet}>
+      {/* the words are measured in the site's faces: a page drawn before these were loaded kept the widths of the phone's own
+          face, and its longest buttons were cut (Home's "Show cars", Dec 25) */}
+      {fontsReady ? <RailFrame tabs={ready && !shut && !tablet}>
       {/* every screen's bar: the system's own on an iPhone and an iPad (ui/system-bar.ios.tsx), ui/bar.tsx on Android */}
       <Stack screenOptions={({ route }) => ({ title: routeTitle(route.name), ...(SYSTEM_BAR ? SYSTEM_HEADER : { header: (p) => <AppBar {...p} /> }), contentStyle: { backgroundColor: color.white }, animation: 'default', statusBarStyle: bar })}
         screenLayout={({ children, route }) => <PushedFrame>{children}{route.name === '(tabs)' || route.name === 'kiosk' ? null : <BarDefaults name={route.name} />}</PushedFrame>}>
@@ -107,7 +109,7 @@ function Shell() {
       <OfflineBanner />
       <PreviewBar />
       <LockScreen />
-      </RailFrame>
+      </RailFrame> : null}
       {/* one loader from the phone's splash to the first screen's content; the splash goes once this is painted */}
       <LaunchScreen ready={ready} onShown={hideSplash} />
     </>

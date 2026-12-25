@@ -37,14 +37,24 @@ start();
 for (let i = 0; i < 120 && note === null; i++) await sleep(1000);
 console.log(`the app: ${note ?? 'no answer in 2 minutes'}`);
 await sleep(15000); shot('0-app');
+writeFileSync(`${out}/app.log`, adb('logcat', '-d', '-t', '4000', '*:W').toString().split('\n').filter((l) => /ReactNative|carmacars|AndroidRuntime|linker|dlopen|Skia/i.test(l)).join('\n'));
 
 // the launcher's widget list, then the widget dragged to the Home Screen
 const [W, H] = sh('wm size').match(/\d+/g).map(Number);
 sh('input keyevent KEYCODE_HOME'); await sleep(2500);
 sh(`input swipe ${W >> 1} ${Math.round(H * 0.45)} ${W >> 1} ${Math.round(H * 0.45)} 1500`); await sleep(2000);
 if (!await tap(/^Widgets$/i, '1-menu')) shot('1-menu');
-let open = false;
-for (let i = 0; i < 8 && !open; i++) { open = await tap(/^CarmaCars/, '2-list'); if (!open) { sh(`input swipe ${W >> 1} ${Math.round(H * 0.75)} ${W >> 1} ${Math.round(H * 0.45)} 400`); await sleep(1500); } }
+// a tap while the list still glides lands on another app's row (Calendar, Dec 25): the row must stand still, and only our own
+// open row counts
+let open = false; let was = -1; let tapped = false;
+for (let i = 0; i < 24 && !open; i++) {
+  const n = nodes('2-list'); open = n.some((x) => /^Your day/.test(x.words) && x.h > 20);
+  const row = n.find((x) => /^CarmaCars/.test(x.words) && x.w);
+  if (open) break;
+  if (row && row.y === was && !tapped) { sh(`input tap ${row.x} ${row.y}`); tapped = true; await sleep(2500); continue; }
+  if (!row || tapped) { sh(`input swipe ${W >> 1} ${Math.round(H * 0.75)} ${W >> 1} ${Math.round(H * 0.5)} 600`); await sleep(2000); }
+  was = row?.y ?? -1; await sleep(1000);
+}
 await sleep(1500); shot('2-list');
 const list = nodes('3-list');
 // the preview is the big part under the CarmaCars row
