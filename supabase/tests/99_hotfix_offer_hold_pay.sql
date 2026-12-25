@@ -70,6 +70,30 @@ select app.reopen_offer(test.id('booking:HX-3'), test.id('hx_cs'), '{}'::jsonb);
 select test.ok('reopen: open as long as the original offer (48 hours), not 24 or 1',
   abs(extract(epoch from (pg_temp.bk('HX-3')).offer_expires_at - (now() + interval '48 hours'))) < 120);
 
+-- 7766 (REQ-1405): reopened with new dates, the rental charge is the one of the new dates (CC-10894 kept its four-day charge for one day)
+select pg_temp.req('HX-5', 'HXV1', date_trunc('hour', now()) + interval '20 days', 4);
+update payments set status = 'cancelled' where booking_id = test.id('booking:HX-5');
+create temp table hx_four as select rental_charge_cents c from bookings where booking_number = 'HX-5';
+select app.send_offer(test.id('booking:HX-5'), test.id('hx_cs'), null, now() + interval '48 hours');
+alter table booking_offers disable trigger booking_offers_guard;
+update booking_offers set sent_at = now() - interval '49 hours', expires_at = now() - interval '1 hour' where booking_id = test.id('booking:HX-5');
+alter table booking_offers enable trigger booking_offers_guard;
+update bookings set offer_expires_at = now() - interval '1 hour' where id = test.id('booking:HX-5');
+select app.expire_offers(now());
+select app.reopen_offer(test.id('booking:HX-5'), test.id('hx_cs'),
+  jsonb_build_object('pickup_at', date_trunc('hour', now()) + interval '25 days', 'return_at', date_trunc('hour', now()) + interval '26 days'));
+select test.eq('reopen with new dates: offered again for one day at the one-day charge, not the four-day one',
+  (select format('%s|%s|%s|%s', b.status, b.billable_days, b.rental_charge_cents < (select c from hx_four),
+                 b.rental_charge_cents = (public.calc_rental_charge(b.pickup_at, 1, b.daily_rate_cents, b.weekend_rate_cents, b.weekly_rate_cents,
+                                                                    b.monthly_rate_cents, 'America/Toronto', b.multi_day_rate_cents)).rental_charge_cents)
+     from bookings b where b.booking_number = 'HX-5'), 'offered|1|t|t');
+-- a price typed for the same number of days stays when the rental only moves
+update bookings set status = 'expired', rental_charge_cents = 4321, custom_price_at = now(), custom_price_by = test.id('hx_admin'), custom_price_reason = 'agreed'
+ where id = test.id('booking:HX-5');
+select app.reopen_offer(test.id('booking:HX-5'), test.id('hx_cs'),
+  jsonb_build_object('pickup_at', date_trunc('hour', now()) + interval '27 days', 'return_at', date_trunc('hour', now()) + interval '28 days'));
+select test.eq('reopen moved by days only: the typed price stays', (pg_temp.bk('HX-5')).rental_charge_cents, 4321::bigint);
+
 -- ================================================================ 4. the licence: before handover, not before accepting or paying
 insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
 values (test.id('booking:HX-3'), test.id('driver:hx_ren'), 'renter', 'Hx Ren', date '1990-05-05', 36, '26_plus');
