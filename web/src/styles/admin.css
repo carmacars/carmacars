@@ -18,7 +18,8 @@
 .adm-nav a[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--red-600); }
 @media (min-width: 64rem) {
   .adm__frame { grid-template-columns: 13.5rem minmax(0, 1fr); }
-  .adm__rail { border-bottom: 0; border-right: 1px solid var(--grey-200); position: sticky; top: 0; align-self: start; max-height: 100vh; max-height: 100dvh; overflow-y: auto; }
+  .adm__rail { border-bottom: 0; border-right: 1px solid var(--grey-200); position: sticky; top: var(--header-h); align-self: start; max-height: calc(100vh - var(--header-h)); max-height: calc(100dvh - var(--header-h)); overflow-y: auto; }
+  body:has(.vc-launch) .adm__rail { padding-bottom: 5rem; } /* the last menu item scrolls clear of the call button */
   .adm__who { flex-direction: column; align-items: start; padding-inline: var(--s-4); }
   .adm__who form .btn { padding-inline: 0; }
   .adm-nav { display: grid; gap: 0; padding: 0 0 var(--s-5); overflow: visible; }
@@ -81,6 +82,7 @@
 
 /* tabs and filters */
 .adm-tabs, .adm-filters { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.adm-filters > .btn { flex: none; align-self: end; } /* REQ-1307: "Show free cars" was squeezed to a circle beside the dates */
 .adm-tabs a, .adm-filters a { display: inline-flex; align-items: center; gap: 0.35em; min-height: 36px; padding: 0 var(--s-3); border: 1px solid var(--grey-300); background: var(--white); color: var(--text); font-size: var(--fs-xs); font-weight: 600; text-decoration: none; }
 .adm-filters a { border-radius: var(--ui-r-pill); padding: 0 var(--s-4); } /* filters are chips (October 16, 2026) */
 .adm-tabs a:hover, .adm-filters a:hover { border-color: var(--black); }
@@ -94,11 +96,20 @@
 @media (max-width: 22.5rem) { .adm-tiles { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 48rem) { .adm-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 90rem) { .adm-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* four figures fill the band: no empty third on a wide screen */
+@media (min-width: 90rem) { .adm-tiles:has(> :nth-child(4)):not(:has(> :nth-child(5))) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* REQ-1307: five figures: one row, and on a phone the last one takes the row (they left a black hole beside the fifth) */
+@media (min-width: 48rem) { .adm-tiles:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 22.51rem) and (max-width: 47.99rem) { .adm-tiles > :nth-child(odd):last-child { grid-column: 1 / -1; } }
+/* REQ-1298: inside a card six columns are too narrow for $25,000.00: as many as fit whole */
+@media (min-width: 48rem) { .adm-card .adm-tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr)); } }
 .adm-tile { background: var(--white); border: 1px solid var(--grey-200); padding: var(--s-3) var(--s-4); display: grid; gap: 0.15rem; color: inherit; text-decoration: none; min-width: 0; }
 a.adm-tile:hover { border-color: var(--black); }
 .adm-tile.is-warn { border-top: 3px solid var(--red-600); }
 .adm-tile__k { font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-2); font-weight: 600; }
-.adm-tile__v { font-family: var(--font-display); font-size: var(--fs-d4); line-height: var(--lh-tight); font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.adm-tile__v { font-family: var(--font-display); font-size: min(var(--fs-d4), max(0.85rem, 14cqi)); line-height: var(--lh-tight); font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+/* REQ-1307: a long amount (a minus and six figures) follows its tile's width and is never cut in two */
+.adm-tile { container-type: inline-size; }
 .adm-tile__s { font-size: var(--fs-2xs); color: var(--text-2); }
 
 /* cards and grids */
@@ -108,11 +119,16 @@ a.adm-tile:hover { border-color: var(--black); }
 @media (min-width: 64rem) { .adm-cols--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .adm-cols--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .adm-cols--main { grid-template-columns: minmax(0, 1fr) 26rem; } }
 .adm-cols > * { min-width: 0; }
 .adm-list { list-style: none; margin: 0; padding: 0; display: grid; }
-.adm-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--grey-200); font-size: var(--fs-sm); align-items: center; }
+/* REQ-1307: the right side takes at most 45%: a long name there left the left side one word wide on a phone (Pickups today) */
+.adm-list > li { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(45%); gap: 0.1rem var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--grey-200); font-size: var(--fs-sm); align-items: center; }
 .adm-list > li:last-child { border-bottom: 0; }
+/* REQ-1298: a stacked item is one column: beside a form its text was one letter wide on a phone (Unmatched payments) */
+.adm-list > li.stack { grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--s-2); }
+.adm-list > li.stack > * { margin-top: 0; }
 /* a long address in a list (Admin access holders) wraps instead of widening the page on a phone (crawl of run 39319314247) */
 .adm-list > li > * { min-width: 0; overflow-wrap: break-word; }
 .adm-list .adm-sub { grid-column: 1 / -1; font-size: var(--fs-2xs); color: var(--text-2); }
+/* a phone: how late it is on its own line, never squeezing the time and the name */
 .adm-kv > div { padding-block: 0.4rem; font-size: var(--fs-sm); }
 
 /* badges */
@@ -144,7 +160,7 @@ a.adm-tile:hover { border-color: var(--black); }
 .adm-fields { display: grid; gap: var(--s-2) var(--s-3); grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 40rem) { .adm-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 80rem) { .adm-form:not(.adm-form--narrow) .adm-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.adm-field { margin: 0; }
+.adm-field { margin: 0; align-content: start; }
 .adm-field--wide { grid-column: 1 / -1; }
 .adm-field .input, .adm-field .select { min-height: 40px; }
 .adm-textarea { min-height: 5rem; resize: vertical; }
@@ -183,6 +199,8 @@ a.adm-tile:hover { border-color: var(--black); }
 /* timeline */
 .adm-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; font-size: var(--fs-sm); }
 .adm-timeline li { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--grey-200); }
+.adm-timeline li:has(> time:empty) { grid-template-columns: minmax(0, 1fr); }
+.adm-timeline time:empty { display: none; }
 .adm-timeline time { color: var(--text-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 @media (max-width: 40rem) { .adm-timeline li { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 
@@ -223,11 +241,28 @@ a.adm-tile:hover { border-color: var(--black); }
 .adm-steps li.is-due b { color: var(--red-600); }
 .adm-check { display: grid; gap: var(--s-3); }
 .adm-check__line { background: var(--white); border: 1px solid var(--grey-200); padding: var(--s-3); display: grid; gap: var(--s-2); }
+/* the question is inside the box: on a phone its second line ran through the border */
+.adm-check__line > legend { float: left; inline-size: 100%; padding: 0; }
 .adm-check__line.is-problem { border-color: var(--red-600); }
 .adm-check__line p { margin: 0; }
 .adm-check__choice { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 .adm-score { font-variant-numeric: tabular-nums; }
 .adm-score--low { color: var(--red-600); font-weight: 700; }
+/* REQ-1307: measures by week (features/kpis/WeekGrid.tsx): a table, and on a phone or an upright iPad one week at a time */
+.wkg-phone { display: none; }
+@media (max-width: 63.99rem) {
+  .wkg-wide { display: none; }
+  .wkg-phone { display: grid; }
+  .wkg-phone details { border-bottom: 1px solid var(--grey-200); }
+  .wkg-phone summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 700; cursor: pointer; }
+  .wkg-phone summary::after { content: "+"; font-size: 1.25rem; }
+  .wkg-phone details[open] > summary::after { content: "\2212"; }
+  .wkg-phone dl { margin: 0 0 var(--s-3); display: grid; gap: var(--s-2); }
+  .wkg-phone dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); }
+  .wkg-phone dt { min-width: 0; font-size: var(--fs-sm); }
+  .wkg-phone dt small { display: block; color: var(--text-2); font-size: var(--fs-xs); }
+  .wkg-phone dd { margin: 0; text-align: right; font-weight: 600; flex: 0 1 auto; max-width: 55%; }
+}
 
 /* 0042: reading toll notices (the notice beside its lines), the plate editor, the official forms */
 .tr-review { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -413,6 +448,9 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .adm-next__list li[data-done="no"] { font-weight: 600; }
 .adm-next__say { font-size: var(--fs-body); font-weight: 600; margin: 0 0 2px; overflow-wrap: break-word; }
 .adm-more { position: relative; }
+@media (max-width: 47.99rem) { .adm-actions > .adm-more[open] { flex: 1 1 100%; } }
+.adm-actions > details[open]:not(.adm-more) { flex: 1 1 100%; min-width: 0; max-width: 100%; } /* a form opened from a row's actions takes the row, not its button's width */
+@media (min-width: 48rem) { .task-acts .adm-actions { flex-wrap: nowrap; } }
 .adm-more > summary { list-style: none; cursor: pointer; }
 .adm-more > summary::-webkit-details-marker { display: none; }
 .adm-more > summary::after { content: ""; display: inline-block; margin-left: 6px; border: 4px solid transparent; border-top-color: currentColor; transform: translateY(2px); }
@@ -609,7 +647,7 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .oc-renter-below > .pt-kicker { margin: 0; }
 
 /* r32: the one filter bar of every list (features/list-filters) */
-.lf { display: flex; flex-direction: column; gap: 0.5rem; margin: 0 0 1rem; }
+.lf { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
 .lf__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .lf__chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
 .lf__more { display: inline-block; }
@@ -662,11 +700,6 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .rv-change { margin-top: var(--s-3); }
 .rv-change > summary { min-height: 44px; font-size: var(--fs-base, 1rem); color: var(--text); }
 
-/* r43: the sort control above a list */
-.adm-sortbar { display: flex; justify-content: flex-end; margin-block: var(--s-2, 8px); }
-.adm-sort { display: inline-flex; align-items: center; gap: var(--s-2, 8px); }
-.adm-sort .select { min-height: 44px; }
-
 /* r44: on a phone the open menu covers the page under the header with its Close button kept at the top, so a long menu
    can be scrolled and still closed (the inline list used to push the button off screen). */
 @media (max-width: 63.99rem) {
@@ -691,9 +724,10 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 /* R50 hotfix 2 (5144): the permits uploaded in bulk, one line each, the long file name wraps */
 .pb-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
 .pb-rows li { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-2); align-items: baseline; padding: var(--s-1) 0; border-bottom: 1px solid rgb(0 0 0 / 0.08); }
-.pb-rows li[data-state="failed"] .small, .pb-rows li[data-state="waiting"] .small { color: var(--red-700); }
+.pb-rows li[data-state="failed"] .small { color: var(--red-700); }
 .pb-name { overflow-wrap: anywhere; min-width: 0; }
 .pb-wait { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.pb-wait .adm-fields { align-items: end; }
 .pb-wait > li { padding-bottom: var(--s-3); border-bottom: 1px solid rgb(0 0 0 / 0.08); }
 .rc-link { overflow-wrap: anywhere; word-break: break-all; }
 
@@ -715,11 +749,6 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
   border: 3px solid var(--white); cursor: nwse-resize; touch-action: none; }
 @media (pointer: coarse) { .pa-field__size { width: 30px; height: 30px; right: -15px; bottom: -15px; } }
 .pa-panel { padding: var(--s-3); border-radius: var(--r-2); background: var(--grey-50); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08); }
-
-/* REQ-1078: the shared car picker (search and whose filter above the car list) */
-.cpk__bar { display: grid; gap: var(--s-2); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--s-2); }
-@media (min-width: 40rem) { .cpk__bar { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
-.cpk__q, .cpk__w { min-width: 0; max-width: 100%; }
 
 /* REQ-585 (Dec 19): the invoice builders show the invoice beside the form (below it on a phone) */
 .inv-split { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -756,3 +785,22 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 /* REQ-455: the Rental agreements card keeps its summary in view and folds the editing tools */
 .agreement-tools > summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; font-size: var(--fs-sm); font-weight: 600; }
 .agreement-tools[open] > summary { margin-bottom: var(--s-2); }
+
+/* REQ-1307: a finger needs 44 px. On a touch screen of any width (an iPhone Duo opened and an iPad are wider than the phone
+   rules above) the small controls of the Admin and staff pages are as tall as on a phone. */
+@media (pointer: coarse) {
+  .adm.adm .adm-table .btn, .adm .hub--sub .hub__tabs a, .adm .bn-chip, .adm .al__chip, .adm.adm .adm-filters a { min-height: 44px; }
+  .adm .check:has(> input) { min-height: 44px; align-items: center; }
+  .adm :is(p, div, article, section) > a.link.small, .adm details > summary.link { display: inline-flex; align-items: center; min-height: 40px; }
+  .adm .qb-icon { width: 44px; height: 44px; }
+}
+/* REQ-1307: the time left, the date and what happens then, one under the other (they ran together: "23 hThu") */
+.cd-cell { display: inline-grid; gap: 2px; vertical-align: top; }
+
+/* REQ-1307: a screen wider than any page (4K, a TV): the menu and the page sit in the middle, not in a strip at the left */
+@media (min-width: 125rem) { .adm__frame { max-width: 112rem; margin-inline: auto; } }
+/* a tablet held sideways: the due time and the buttons take two lines, so who has the task and its status stay in view */
+@media (min-width: 48rem) and (max-width: 84rem) {
+  .adm-table--dense:has(.task-acts) :is(td, th):first-child { white-space: normal; min-width: 5.5rem; }
+  .task-acts > .adm-actions { flex-wrap: wrap; max-width: 8.75rem; }
+}

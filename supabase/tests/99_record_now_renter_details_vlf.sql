@@ -63,7 +63,7 @@ create temp table rn_bf as select (app.booking_file_add(test.id('rn_r'), test.b(
   'storage_path', 'rn/receipt.jpg', 'mime_type', 'image/jpeg')) ->> 'id')::uuid as id;
 select app.booking_file_add(test.id('rn_admin'), test.b('rnO'), jsonb_build_object('kind', 'insurance_policy', 'storage_bucket', 'documents', 'storage_path', 'rn/policy.pdf', 'mime_type', 'application/pdf'));
 select test.eq('files: the renter and an Admin add; the Admin To do for a receipt with an amount',
-  (select count(*) from booking_files where booking_id = test.b('rnO')) || ':' || (select count(*) || min(queue) from tasks where booking_id = test.b('rnO') and task_type = 'renter_receipt' and status = 'open'), '2:1admin');
+  (select count(*) from booking_files where booking_id = test.b('rnO')) || ':' || (select count(*) || min(queue) from tasks where booking_id = test.b('rnO') and task_type = 'renter_receipt' and status = 'open'), '2:1finance');
 select test.eq('files: the renter sees only their own, an Admin and a Fleet VA see all',
   jsonb_array_length(app.booking_files_list(test.id('rn_r'), test.b('rnO'))) || ':' || jsonb_array_length(app.booking_files_list(test.id('rn_admin'), test.b('rnO')))
   || ':' || jsonb_array_length(app.booking_files_list(test.id('rn_fleet'), test.b('rnO'))), '1:2:2');

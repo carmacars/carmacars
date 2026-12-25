@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type TextInputProps,
 import { useRouter } from 'expo-router';
 import { useApp, useAct } from '@/app-state';
 import { AUTH, CHANNEL_HINT, CHANNEL_LABEL, CHANNELS, type Channel } from '@/logic/auth/shared-auth';
-import { color, font, radius, space, TOUCH, type } from '@/theme';
+import { TOUCH, color, font, lift, radius, space, textSize, type } from '@/theme';
 import { Appear, Button, Field, Notice } from '@/ui/kit';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
 import { Icon } from '@/ui/icons';
@@ -33,7 +33,7 @@ export function AuthTabs({ current }: { current: 'in' | 'new' }) {
   const router = useRouter();
   const tab = (key: 'in' | 'new', label: string, href: string) => (
     <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: current === key }} onPress={() => { if (current !== key) router.replace(href as never); }} style={[s.tab, current === key && s.tabOn]} hitSlop={6}>
-      <Text style={[type.button, { fontSize: 16, textAlign: 'center', color: current === key ? color.ink : color.muted }]}>{label}</Text>
+      <Text style={[type.button, { fontSize: textSize.body, textAlign: 'center', color: current === key ? color.ink : color.muted }]}>{label}</Text>
     </Pressable>
   );
   return <View accessibilityRole="tablist" accessibilityLabel="Sign in or create an account" style={s.tabs}>{tab('in', AUTH.tabIn, '/sign-in')}{tab('new', AUTH.tabNew, '/auth/create-account')}</View>;
@@ -132,9 +132,9 @@ export function ResendConfirm({ email: start = '', withField = true, spam = fals
 
 const s = StyleSheet.create({
   link: { color: color.red, fontFamily: font.medium },
-  tabs: { flexDirection: 'row', padding: 3, borderRadius: 14, backgroundColor: '#E9E9EE', marginBottom: space.lg },
-  tab: { flex: 1, minHeight: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  tabOn: { backgroundColor: color.white, boxShadow: '0px 1px 3px rgba(0,0,0,0.16)' },
+  tabs: { flexDirection: 'row', padding: 3, borderRadius: radius.lg, backgroundColor: color.hair, marginBottom: space.lg },
+  tab: { flex: 1, minHeight: 42, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  tabOn: { backgroundColor: color.white, boxShadow: lift.knob },
   show: { position: 'absolute', right: space.sm, top: type.label.lineHeight + space.xs, height: TOUCH + 2, paddingHorizontal: space.sm, justifyContent: 'center' },
   check: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', minHeight: TOUCH, paddingVertical: space.sm },
   box: { width: 26, height: 26, borderRadius: radius.badge + 3, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center' },

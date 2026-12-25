@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
@@ -132,7 +133,7 @@ export const DriveImport: ClientComp<{ vehicle?: { id: string; label: string }; 
       ) : null}
       {runs.length ? (
         <Section title="Earlier imports" testID="drive-import-runs">
-          {runs.map((r) => (
+          {newestFirst(runs, 'created_at').map((r) => (
             <View key={r.id} style={s.run}>
               <Pressable accessibilityRole="link" onPress={() => open(r.id)} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
                 <Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{new Date(r.created_at).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' })}</Text>

@@ -56,6 +56,20 @@ import XCTest
     for x in ["Cars out", "Requests", "To do", "Check-in"] { XCTAssertTrue(w.localizedCaseInsensitiveContains(x), "the large widget does not show \(x)") }
     add(1, "medium")
     add(0, "small")
+    choose("New requests", "Waiting for you")
+  }
+
+  /// REQ-1369: hold the small widget, Edit Widget, Show: it then draws that choice
+  private func choose(_ name: String, _ says: String) {
+    at(0.27, 0.17).press(forDuration: 1.6); wait(1)
+    if !tap(home.buttons["Edit Widget"], 5) { shot("4-choose-menu", tree: true) }
+    _ = home.buttons["Automatic"].waitForExistence(timeout: 20); shot("4-choose-sheet", tree: true)
+    let auto = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Automatic' OR value CONTAINS 'Automatic'"))
+    tap(auto.element(boundBy: max(0, auto.count - 1))); wait(2); shot("4-choose-list", tree: true)
+    tap(home.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch); wait(2); shot("4-choose-picked", tree: true)
+    XCUIDevice.shared.press(.home); wait(3); XCUIDevice.shared.press(.home); wait(4)
+    shot("4-chosen", tree: true)
+    XCTAssertTrue(home.debugDescription.contains(says), "the widget does not show the choice \(name)")
   }
 
   /// the page with the widgets, for the person named in WHO (started once for each of them after the main run)

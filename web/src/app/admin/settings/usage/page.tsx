@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
@@ -57,7 +58,7 @@ export default async function UsagePage() {
           </dl>
         </Card>)}
       {/* r35 part C (owner, 2026-11-11): the emails' day is the capacity line above (Cloudflare + Resend), never Resend's part as a cap */}
-      {u.services.filter((s) => s.service !== 'resend_day' && !RETIRED_SERVICES.has(s.service)).map((s) => {
+      {/* order: the services, a fixed order */ u.services.filter((s) => s.service !== 'resend_day' && !RETIRED_SERVICES.has(s.service)).map((s) => {
         const cost = paidCost(s);
         return (
           <Card key={s.service} id={`usage-${s.service}`} title={shortLabel(s.label)} testId={`usage-${s.service}`} tone={s.state === 'paused' || s.state === 'held' ? 'warn' : undefined}
@@ -92,13 +93,13 @@ export default async function UsagePage() {
                                     : { name: 'used', label: 'Used that day', type: 'number', min: 0, required: true }]} />)}
             </div>
             {s.decisions.length > 0 && <details className="todo__clear"><summary className="small muted">Paid usage answers ({s.decisions.length})</summary>
-              <ul className="small muted">{s.decisions.map((x, i) => <li key={i}>{t(x.at)}: {x.decision === 'allow' ? `allowed until ${d(x.ends_on)}, up to ${usd(x.cap_usd)}` : 'kept paused'}{x.by ? `, by ${x.by}` : ''}</li>)}</ul></details>}
+              <ul className="small muted">{newestFirst(s.decisions, 'at').map((x, i) => <li key={i}>{t(x.at)}: {x.decision === 'allow' ? `allowed until ${d(x.ends_on)}, up to ${usd(x.cap_usd)}` : 'kept paused'}{x.by ? `, by ${x.by}` : ''}</li>)}</ul></details>}
           </Card>
         );
       })}
       {u.alerts.length > 0 && (
         <Card title="Recent alerts" testId="usage-alerts">
-          <ul className="small">{u.alerts.map((a, i) => <li key={i}>{t(a.at)}: {shortLabel(u.services.find((s) => s.service === a.service)?.label ?? a.service)} at {a.level}%{a.emailed_at ? (a.email_note ? ` (${a.email_note})` : ', emailed') : ', email waiting for the morning'}</li>)}</ul>
+          <ul className="small">{newestFirst(u.alerts, 'at').map((a, i) => <li key={i}>{t(a.at)}: {shortLabel(u.services.find((s) => s.service === a.service)?.label ?? a.service)} at {a.level}%{a.emailed_at ? (a.email_note ? ` (${a.email_note})` : ', emailed') : ', email waiting for the morning'}</li>)}</ul>
         </Card>)}
     </>
   );

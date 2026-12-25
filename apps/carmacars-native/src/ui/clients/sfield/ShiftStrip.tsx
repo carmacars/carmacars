@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '@/app-state';
 import { locate } from '@/native';
-import { color, font, motion, radius, space, type } from '@/theme';
+import { color, font, lift, motion, radius, space, textSize, type } from '@/theme';
 import { Appear, Button, Field, Notice, Small, useReducedMotion } from '@/ui/kit';
 import { COLOR } from '@/shared';
 import type { ClientComp } from '../types';
@@ -43,7 +43,7 @@ export const ShiftStrip: ClientComp<{ t: Today; open: OpenMust[] }> = ({ p: { t,
       <View style={s.row}>
         <View style={{ flex: 1 }}>
           <Text accessibilityRole="header" style={s.label}>{t.shift ? 'Your shift today' : 'No shift today'}</Text>
-          {t.shift ? <Text style={s.time}>{clockText(t.shift.starts_at)} to {clockText(t.shift.ends_at)}</Text> : <Small style={s.ink2}>Claim one on My shifts. Jobs go to people on a shift.</Small>}
+          {t.shift ? <Text style={s.time}>{clockText(t.shift.starts_at)} to {clockText(t.shift.ends_at)}</Text> : <Small style={s.ink2}>Your next ones are on My shifts.</Small>}
         </View>
         {t.clock ? <View style={{ alignItems: 'flex-end' }}><Text style={s.label}>Clocked in</Text><Text style={s.clock} testID="clock-elapsed">{elapsedClock(t.clock.started_at, now)}</Text></View> : null}
       </View>
@@ -74,14 +74,14 @@ export const ShiftStrip: ClientComp<{ t: Today; open: OpenMust[] }> = ({ p: { t,
 
 // the dark card of the work screens (clients/phone/work.tsx, the thing to do first)
 const s = StyleSheet.create({
-  slab: { backgroundColor: '#0C0C0D', borderRadius: 18, padding: 16, gap: space.xs, boxShadow: '0px 2px 6px rgba(0,0,0,0.10), 0px 12px 28px rgba(0,0,0,0.12)' },
-  label: { fontSize: 14, lineHeight: 19, fontFamily: font.semi, color: '#A1A1A8' },
+  slab: { backgroundColor: color.stage, borderRadius: radius.lg, padding: 16, gap: space.xs, boxShadow: lift.stage },
+  label: { fontSize: textSize.sm, lineHeight: 19, fontFamily: font.semi, color: color.onDark },
   ink: { color: color.white },
-  onSlab: { borderWidth: 0, backgroundColor: 'rgba(255,255,255,0.16)', marginBottom: 0 },
+  onSlab: { borderWidth: 0, backgroundColor: color.glass, marginBottom: 0 },
   ink2: { color: COLOR['grey-300'] },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.md },
   time: { fontFamily: font.displayHeavy, fontSize: 24, color: color.white, marginTop: 2, fontVariant: ['tabular-nums'] },
-  clock: { fontFamily: font.displayHeavy, fontSize: 28, lineHeight: 32, color: color.white, fontVariant: ['tabular-nums'] },
+  clock: { fontFamily: font.displayHeavy, fontSize: textSize.d2, lineHeight: 32, color: color.white, fontVariant: ['tabular-nums'] },
   track: { height: 8, borderRadius: radius.pill, backgroundColor: COLOR['grey-700'], overflow: 'hidden', marginTop: space.xs },
   fill: { height: 8, borderRadius: radius.pill, backgroundColor: color.ok }
 });

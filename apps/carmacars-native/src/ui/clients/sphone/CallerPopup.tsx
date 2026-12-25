@@ -5,7 +5,7 @@ import { Modal } from '@/ui/modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePortalAct } from '@/api/portal';
 import { useApp } from '@/app-state';
-import { color, font, radius, shadow, space, TOUCH, type } from '@/theme';
+import { TOUCH, color, font, radius, shadow, space, textSize, type } from '@/theme';
 import { Appear, Button, useReducedMotion } from '@/ui/kit';
 import type { ClientComp, ClientCtx } from '../types';
 import { RenterNotes } from '../leads/RenterNotes';
@@ -61,7 +61,7 @@ export const CallerPopup: ClientComp<{ portal: Portal; quiet?: boolean; topic?: 
   const load = useCallback(async () => {
     if (stopped.current) return;
     try { setCalls((await phoneRead<CallerLive>('caller_live')).calls); }
-    catch (e) { if (e instanceof Error && /Admins, customer service and Fleet|Admins and customer service|Admins and office staff|Sign in|Unknown read/.test(e.message)) stopped.current = true; }
+    catch (e) { if (e instanceof Error && /Admins, customer service and Fleet|Admins and customer service|Admins and office staff|Sign in|Unknown read|Finish your onboarding/.test(e.message)) stopped.current = true; }
   }, []);
   useEffect(() => (quiet || !top ? undefined : onCallStarted(() => { void load(); })), [load, quiet, top]);
   useEffect(() => {
@@ -193,7 +193,7 @@ function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onM
             <Pill label={stateWords(c)} tone={c.live ? 'red' : 'grey'} />
             {now > 0 && !hand ? <Text style={s.timer} testID="caller-timer">{callTimer(c, now)}</Text> : null}
           </View>
-          <Text accessibilityRole="header" style={[type.h3, { fontSize: 22, lineHeight: 27 }]} testID="caller-name">{who}</Text>
+          <Text accessibilityRole="header" style={[type.h3, { fontSize: textSize.d3, lineHeight: 27 }]} testID="caller-name">{who}</Text>
           {r?.is_blocked ? <Pill label="Blocked" tone="red" /> : null}
         </View>
         <View style={{ flexDirection: 'row' }}>
@@ -268,9 +268,9 @@ const s = StyleSheet.create({
   chipName: { flexShrink: 1, fontFamily: font.semi, fontSize: type.small.fontSize, color: color.ink },
   timer: { fontFamily: font.text, fontSize: type.small.fontSize, color: color.muted, fontVariant: ['tabular-nums'] },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.quiet },
-  panel: { backgroundColor: color.white, overflow: 'hidden', borderTopLeftRadius: 24, borderTopRightRadius: 24, width: '100%', maxWidth: 560, alignSelf: 'center', ...shadow, elevation: 12 },
+  panel: { backgroundColor: color.white, overflow: 'hidden', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, width: '100%', maxWidth: 560, alignSelf: 'center', ...shadow, elevation: 12 },
   card: { padding: 16, gap: 14 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   tool: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: TOUCH / 2 },
-  v: { fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink }
+  v: { fontFamily: font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink }
 });

@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { Modal, useNewest } from '@/ui/modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
-import { color, font, space, TOUCH, type } from '@/theme';
+import { TOUCH, color, font, space, textSize, type } from '@/theme';
 import { AskChip, BubbleBox, ChatBar, HAIR, PAGE, RoundButton, said, Typing } from '@/ui/chat';
 import { Icon } from '@/ui/icons';
 import { Button, Notice, Small, useReducedMotion } from '@/ui/kit';
@@ -104,7 +104,7 @@ export const AssistantLauncher: ClientComp<{ portal: Portal; greeting?: string |
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.panel, { paddingTop: Platform.OS === 'ios' ? space.md : insets.top + space.sm }]} testID="assistant-panel">
         <View style={s.head}>
           <IconTile icon="spark" size={36} tone="red" />
-          <Text accessibilityRole="header" style={[type.h3, { flex: 1, minWidth: 0, fontSize: 20, lineHeight: 25 }]}>Assistant</Text>
+          <Text accessibilityRole="header" style={[type.h3, { flex: 1, minWidth: 0, fontSize: textSize.title, lineHeight: 25 }]}>Assistant</Text>
           <RoundButton icon="close" label="Close" onPress={() => setOpen(false)} testID="assistant-close" size={34} />
         </View>
         <ScrollView ref={log} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: items.length ? 'flex-end' : 'flex-start', paddingHorizontal: space.lg, paddingVertical: space.md }} keyboardShouldPersistTaps="handled" accessibilityLabel="Conversation"
@@ -115,8 +115,8 @@ export const AssistantLauncher: ClientComp<{ portal: Portal; greeting?: string |
               <Text style={s.lead}>Ask about today&apos;s work, or tell it what to change. Nothing runs until you confirm.</Text>
               {HINTS[p.portal].map((h, i) => <AskChip key={h} text={h} icon={(['check', 'search', 'pencil', 'money'] as const)[i % 4]} onPress={() => void send(h)} />)}
               {ask ? (
-                <Pressable accessibilityRole="link" onPress={() => go(ask.href)} style={s.guide} testID="assistant-guide-first"><Icon name="book" size={18} tint="#6E6E73" />
-                  <Text style={[s.lead, { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 19 }]}>Ask the guide first: <Text style={s.link}>{ask.label}</Text></Text></Pressable>
+                <Pressable accessibilityRole="link" onPress={() => go(ask.href)} style={s.guide} testID="assistant-guide-first"><Icon name="book" size={18} tint={color.groupedText} />
+                  <Text style={[s.lead, { flex: 1, minWidth: 0, fontSize: textSize.sm, lineHeight: 19 }]}>Ask the guide first: <Text style={s.link}>{ask.label}</Text></Text></Pressable>
               ) : null}
             </View>
           ) : null}
@@ -147,7 +147,7 @@ function Card({ item, busy, onDecide, onPick, onOpen }: { item: Item; busy: bool
         {o.rows.length ? o.rows.map((r, n) => (
           <Pressable key={n} disabled={!r.href} accessibilityRole={r.href ? 'link' : undefined} onPress={() => onOpen(r.href!)} style={({ pressed }) => [s.row, n > 0 && s.line, pressed && { opacity: 0.6 }]}>
             <View style={{ flex: 1, minWidth: 0 }}><Text style={s.strong}>{r.title}</Text>{r.sub ? <Small>{r.sub}</Small> : null}</View>
-            {r.href ? <Icon name="next" size={16} tint="#C4C4C7" /> : null}
+            {r.href ? <Icon name="next" size={16} tint={color.groupedMark} /> : null}
           </Pressable>)) : <Small>{o.empty ?? 'Nothing found.'}</Small>}
       </View>);
     case 'draft': return (
@@ -158,7 +158,7 @@ function Card({ item, busy, onDecide, onPick, onOpen }: { item: Item; busy: bool
       </View>);
     case 'proposal': return (
       <View style={[RAISED, s.card]} testID="assistant-proposal"><Pill label="Confirm this change" tone="warn" />
-        <Text style={[s.strong, { fontSize: 17, lineHeight: 23 }]} testID="assistant-summary">{o.summary}</Text>
+        <Text style={[s.strong, { fontSize: textSize.lead, lineHeight: 23 }]} testID="assistant-summary">{o.summary}</Text>
         {o.details?.map((sec) => (
           <View key={sec.title} style={{ gap: 2 }} testID="assistant-details">
             <Text style={type.label}>{sec.title}</Text>
@@ -177,13 +177,13 @@ function Card({ item, busy, onDecide, onPick, onOpen }: { item: Item; busy: bool
 const s = StyleSheet.create({
   panel: { flex: 1, backgroundColor: PAGE },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: space.lg, paddingRight: 10, paddingBottom: 10 },
-  lead: { fontFamily: font.text, fontSize: 16, lineHeight: 22, color: '#6E6E73' },
+  lead: { fontFamily: font.text, fontSize: textSize.body, lineHeight: 22, color: color.groupedText },
   guide: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: TOUCH, marginTop: 4 },
   link: { color: color.ink, fontFamily: font.semi },
   hint: { minHeight: TOUCH, justifyContent: 'center' },
   card: { padding: 14, gap: 10, marginTop: 10 },
-  title: { fontFamily: font.display, fontSize: 17, lineHeight: 22, color: color.ink },
-  strong: { fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink },
+  title: { fontFamily: font.display, fontSize: textSize.lead, lineHeight: 22, color: color.ink },
+  strong: { fontFamily: font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: HAIR },
   kv: { flexDirection: 'row', gap: space.sm, justifyContent: 'space-between' },

@@ -11,7 +11,7 @@ import { SafeAreaView } from '@/ui/safe';
 import { Image } from 'expo-image';
 import { reloadAllLoaded, useApp } from '@/app-state';
 import type { AppScene, PageBlock, PageDoc, PageLink, Rich } from '@/shared';
-import { color, font, radius, shadow, space, type } from '@/theme';
+import { color, font, radius, shadow, space, textSize, type } from '@/theme';
 import { Appear, GROUPED_BG, useViewport, Button, Card, Notice, Row, useReducedMotion, Wrap } from '@/ui/kit';
 import { PagesB } from '@/ui/pagesb/blocks';
 import { NOT_FOUND } from '../../../../web/src/features/site-pages/copy.ts';
@@ -58,8 +58,8 @@ function BandCars({ sc, alt, red }: { sc: AppScene; alt?: string | null; red: bo
   return (
     <View style={{ height: h, overflow: 'hidden' }} onLayout={(e) => setW(e.nativeEvent.layout.width)} accessible accessibilityRole="image" accessibilityLabel={alt ?? undefined}>
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 100 40" preserveAspectRatio="none">
-        <Defs><LinearGradient id={red ? 'band-r' : 'band-k'} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={red ? '#E5333C' : '#4A4A53'} /><Stop offset="0.72" stopColor={red ? '#B40D16' : '#2B2B31'} /><Stop offset="1" stopColor={red ? color.red : '#000000'} /></LinearGradient></Defs>
-        <Rect width="100" height="40" fill={`url(#${red ? 'band-r' : 'band-k'})`} /><Rect x="0" y="36" width="100" height="0.3" fill="#000000" fillOpacity={0.25} />
+        <Defs><LinearGradient id={red ? 'band-r' : 'band-k'} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={red ? color.redTop : color.nightMid} /><Stop offset="0.72" stopColor={red ? color.redEnd : color.nightTop} /><Stop offset="1" stopColor={red ? color.red : color.black} /></LinearGradient></Defs>
+        <Rect width="100" height="40" fill={`url(#${red ? 'band-r' : 'band-k'})`} /><Rect x="0" y="36" width="100" height="0.3" fill={color.black} fillOpacity={0.25} />
       </Svg>
       {w > 0 && all.length ? (parade ? <Parade spot={spot} w={w} h={h} dir={sc.dir} step={sc.step} still={still} /> : <Turns spot={spot} w={w} h={h} step={sc.step} fade={sc.fade} still={still} />) : null}
     </View>
@@ -76,18 +76,18 @@ function HomeHead({ doc }: { doc: PageDoc }) {
     <View style={[s.head, { backgroundColor: color.black, paddingTop: 12, paddingBottom: HOME_LAP + 14 }]}>
       <Appear>
         {doc.eyebrow ? <Text style={type.eyebrow}>{doc.eyebrow}</Text> : null}
-        <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs, color: color.white, fontSize: 32, lineHeight: 36 }]}>{doc.h1.replace(', ', ',\n')}</Text>
+        <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs, color: color.white, fontSize: textSize.big, lineHeight: 36 }]}>{doc.h1.replace(', ', ',\n')}</Text>
       </Appear>
       <View style={{ height: h, marginTop: 6, marginHorizontal: -EDGE }} onLayout={(e) => setW(e.nativeEvent.layout.width)} accessible accessibilityRole="image" accessibilityLabel={doc.hero?.alt ?? undefined}>
         {cars.length ? (<>
           <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 100 40" preserveAspectRatio="none">
             <Defs>
-              <RadialGradient id="hm-glow" cx="50%" cy="50%" rx="50%" ry="50%"><Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.42} /><Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} /></RadialGradient>
-              <LinearGradient id="hm-disc" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#8C8C96" /><Stop offset="1" stopColor="#2B2B31" /></LinearGradient>
-              <RadialGradient id="hm-shade" cx="50%" cy="50%" rx="50%" ry="50%"><Stop offset="0" stopColor="#000" stopOpacity={0.85} /><Stop offset="1" stopColor="#000" stopOpacity={0} /></RadialGradient>
+              <RadialGradient id="hm-glow" cx="50%" cy="50%" rx="50%" ry="50%"><Stop offset="0" stopColor={color.white} stopOpacity={0.42} /><Stop offset="1" stopColor={color.white} stopOpacity={0} /></RadialGradient>
+              <LinearGradient id="hm-disc" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={color.mark} /><Stop offset="1" stopColor={color.nightTop} /></LinearGradient>
+              <RadialGradient id="hm-shade" cx="50%" cy="50%" rx="50%" ry="50%"><Stop offset="0" stopColor={color.black} stopOpacity={0.85} /><Stop offset="1" stopColor={color.black} stopOpacity={0} /></RadialGradient>
             </Defs>
             <Ellipse cx="50" cy="22" rx="48" ry="20" fill="url(#hm-glow)" />
-            <Ellipse cx="50" cy="35.6" rx="46" ry="4" fill="#141417" /><Ellipse cx="50" cy="34.9" rx="46" ry="4" fill="url(#hm-disc)" />
+            <Ellipse cx="50" cy="35.6" rx="46" ry="4" fill={color.stage} /><Ellipse cx="50" cy="34.9" rx="46" ry="4" fill="url(#hm-disc)" />
             <Ellipse cx="50" cy="35.2" rx="42" ry="2.4" fill="url(#hm-shade)" />
           </Svg>
           {w > 0 ? <View style={{ position: 'absolute', left: (w - cw) / 2, width: cw, top: 0, bottom: 0 }}><Turns spot={{ ...sc!.spots[0]!, left: 0, width: 100, bottom: (12 / h) * 100 }} w={cw} h={h} step={sc!.step} fade={sc!.fade} still={still} /></View> : null}
@@ -277,8 +277,8 @@ function LinkPills({ links, style }: { links: PageLink[]; style?: StyleProp<View
   const shown = all ? links : links.slice(0, LINK_LIST_SHOW);
   return (
     <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }, style]}>
-      {shown.map((l, i) => <Pressable key={`${l.to}-${i}`} accessibilityRole="link" onPress={() => go(l.to)} style={s.pill}><Text style={s.pillT} numberOfLines={1}>{l.label}</Text></Pressable>)}
-      {links.length > LINK_LIST_SHOW ? <Pressable accessibilityRole="button" onPress={() => setAll(!all)} style={[s.pill, { backgroundColor: color.white }]}><Text style={[s.pillT, { color: color.red }]}>{all ? 'Show fewer' : `${links.length - LINK_LIST_SHOW} more`}</Text></Pressable> : null}
+      {shown.map((l, i) => <Pressable key={`${l.to}-${i}`} hitSlop={4} accessibilityRole="link" onPress={() => go(l.to)} style={s.pill}><Text style={s.pillT} numberOfLines={1}>{l.label}</Text></Pressable>)}
+      {links.length > LINK_LIST_SHOW ? <Pressable hitSlop={4} accessibilityRole="button" onPress={() => setAll(!all)} style={[s.pill, { backgroundColor: color.white }]}><Text style={[s.pillT, { color: color.red }]}>{all ? 'Show fewer' : `${links.length - LINK_LIST_SHOW} more`}</Text></Pressable> : null}
     </View>
   );
 }
@@ -289,8 +289,8 @@ function Chips({ items, go }: { items: PageLink[]; go: (to: string) => void }) {
   const shown = all ? items : items.slice(0, 8);
   return (
     <Wrap>
-      {shown.map((l, i) => <Pressable key={i} accessibilityRole="link" onPress={() => go(l.to)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{l.label}</Text></Pressable>)}
-      {all ? null : <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={s.chip}><Text style={[type.label, { color: color.red }]}>{`${items.length - 8} more`}</Text></Pressable>}
+      {shown.map((l, i) => <Pressable key={i} hitSlop={4} accessibilityRole="link" onPress={() => go(l.to)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{l.label}</Text></Pressable>)}
+      {all ? null : <Pressable hitSlop={4} accessibilityRole="button" onPress={() => setAll(true)} style={s.chip}><Text style={[type.label, { color: color.red }]}>{`${items.length - 8} more`}</Text></Pressable>}
     </Wrap>
   );
 }
@@ -300,13 +300,13 @@ function StepLine({ n, st, first }: { n: number; st: Extract<PageBlock, { t: 'st
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${n}. ${st.title}`} onPress={() => setOpen(!open)}
       style={[{ flexDirection: 'row', gap: 12, paddingVertical: 12, minHeight: 56, alignItems: open ? 'flex-start' : 'center' }, !first && s.listLinkLine]}>
-      <View style={[s.stepN, { backgroundColor: color.black }]}><Text allowFontScaling={false} style={{ color: color.white, fontFamily: font.display, fontSize: 15 }}>{n}</Text></View>
+      <View style={[s.stepN, { backgroundColor: color.black }]}><Text allowFontScaling={false} style={{ color: color.white, fontFamily: font.display, fontSize: textSize.sub }}>{n}</Text></View>
       <View style={{ flex: 1, minWidth: 0, gap: 2, paddingTop: open ? 5 : 0 }}>
         <Text style={[type.body, { color: color.ink, fontFamily: font.semi, lineHeight: 21 }]}>{st.title}</Text>
         {st.who && !open ? <Text style={type.small}>{st.who}</Text> : null}
         {open ? <Appear><Text style={type.body}>{st.body}</Text>{st.who ? <Text style={[type.small, { color: color.red, fontFamily: font.semi, marginTop: space.xs }]}>{st.who}</Text> : null}{st.detail ? <StepDetail d={st.detail} /> : null}</Appear> : null}
       </View>
-      <Text style={{ fontSize: 20, lineHeight: 32, color: '#A1A1A8' }} accessibilityElementsHidden>{open ? '−' : '+'}</Text>
+      <Text style={{ fontSize: textSize.title, lineHeight: 32, color: color.onDark }} accessibilityElementsHidden>{open ? '−' : '+'}</Text>
     </Pressable>
   );
 }
@@ -361,7 +361,7 @@ function Facts({ rows, dark, title, plain }: { rows: Array<[string, Rich]>; dark
     return (
       <View style={s.tiles}>
         {rows.map(([k, v], i) => { const ic = rows.every(([x]) => factIcon(x)) ? factIcon(k) : null; return (
-          <View key={i} style={[s.tile, big && { flexBasis: '100%' }]}>
+          <View key={i} style={[s.tile, big && { width: '100%' }]}>
             {ic ? <IconTile icon={ic} size={32} /> : null}
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[type.label, { color: color.muted, fontFamily: font.text }]}>{k}</Text>
@@ -447,7 +447,7 @@ function Sticky({ b }: { b: Extract<PageBlock, { t: 'sticky' }> }) {
   return (
     <View style={s.sticky} testID="page-sticky">
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[type.label, { fontSize: 15 }]}>{b.title}</Text>
+        <Text style={[type.label, { fontSize: textSize.sub }]}>{b.title}</Text>
         {b.sub ? <Text style={type.small}>{b.sub}</Text> : null}
       </View>
       <Button label={b.label} onPress={() => go(b.to)} />
@@ -575,7 +575,7 @@ function Block({ b, slots, home = false, plain = false }: { b: PageBlock; slots:
     case 'nav': return (
       <View style={[pad, { marginTop: space.lg }]}>
         {b.note ? <Text style={[type.small, { marginBottom: space.sm }]}>{b.note}</Text> : null}
-        {b.items.length ? <Wrap>{b.items.map((x) => <Pressable key={x.id} accessibilityRole="link" onPress={() => scrollTo(x.id)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{x.label}</Text></Pressable>)}</Wrap> : null}
+        {b.items.length ? <Wrap>{b.items.map((x) => <Pressable key={x.id} hitSlop={4} accessibilityRole="link" onPress={() => scrollTo(x.id)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{x.label}</Text></Pressable>)}</Wrap> : null}
         {b.plain?.length ? <View style={{ marginTop: space.md }}>{b.plain.map((l) => <Pressable key={l.to} accessibilityRole="link" onPress={() => go(l.to)} style={s.plainLink}><Text style={[type.body, { color: color.ink }]}>{l.label}</Text></Pressable>)}</View> : null}
       </View>);
     case 'twofacts': return (
@@ -643,7 +643,7 @@ const s = StyleSheet.create({
   faqQ: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingVertical: space.md },
   facts: { ...RAISED, marginHorizontal: EDGE, marginVertical: GAP, paddingHorizontal: 14, paddingVertical: 6 },
   tiles: { ...RAISED, marginHorizontal: EDGE, marginVertical: GAP, padding: 6, flexDirection: 'row', flexWrap: 'wrap' },
-  tile: { minWidth: '50%', flexGrow: 1, flexBasis: '50%', flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8 },
+  tile: { minWidth: '50%', flexGrow: 1, width: '50%', flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8 },
   factRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   tRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, paddingVertical: space.md },
   tHead: { borderBottomWidth: 2, borderBottomColor: color.ink, paddingVertical: space.sm },
@@ -652,8 +652,8 @@ const s = StyleSheet.create({
   stepN: { width: 32, height: 32, borderRadius: 16, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' },
   stepDetail: { marginTop: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: color.field },
   chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, justifyContent: 'center' },
-  cta: { marginHorizontal: space.lg, marginTop: space.xl, padding: space.lg, borderRadius: 20, backgroundColor: color.red, gap: space.sm },
-  band: { marginTop: 28, marginHorizontal: EDGE, borderRadius: 20, overflow: 'hidden' },
+  cta: { marginHorizontal: space.lg, marginTop: space.xl, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.red, gap: space.sm },
+  band: { marginTop: 28, marginHorizontal: EDGE, borderRadius: radius.lg, overflow: 'hidden' },
   bandPhoto: { width: '100%', aspectRatio: 16 / 10 },
   empty: { ...RAISED, padding: space.lg },
   two: { borderTopWidth: 2, borderTopColor: color.ink, paddingVertical: space.md, marginBottom: space.sm },

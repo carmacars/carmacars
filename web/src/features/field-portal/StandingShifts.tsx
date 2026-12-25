@@ -13,9 +13,9 @@ export function StandingShifts({ list, locked }: { list: Standing[]; locked: boo
     <section className="fp-shiftcard sp-standing" aria-labelledby="sp-st-h" data-testid="standing">
       <h2 className="fp-shiftcard__when" id="sp-st-h">Standing weekly shifts</h2>
       <p className="small">Work the same shift every week? Set it once: each matching shift Fleet publishes is claimed for you, up to two weeks ahead, while it has room.{locked ? ' It starts once you pass the academy.' : ''}</p>
-      {list.map((s) => <div key={s.id} className="sp-standing" data-testid="standing-row">
+      {/* order: the weekdays */ list.map((s) => <div key={s.id} className="sp-standing" data-testid="standing-row">
         <p><b>{s.words}</b></p>
-        <ul aria-label="The next dates">{s.next.map((n) => <li key={n.day} className={`is-${n.state}`}>{dayWords(n.day)}: {STATE[n.state]}</li>)}</ul>
+        <ul aria-label="The next dates">{/* order: the next dates first */ s.next.map((n) => <li key={n.day} className={`is-${n.state}`}>{dayWords(n.day)}: {STATE[n.state]}</li>)}</ul>
         {s.next.some((n) => n.state !== 'skipped') && <FieldButton action="standing_skip" payload={{ id: s.id }} label="Drop one date" sheet={{ confirm: 'Drop this date', title: 'A claimed date is given up: under 24 hours it is marked late' }}
           testId={`standing-skip-${s.id}`} fields={[{ name: 'day', label: 'Date', options: s.next.filter((n) => n.state !== 'skipped').map((n) => [n.day, dayWords(n.day)] as [string, string]) }, { name: 'reason', label: 'Why you cannot work it', required: true }]} />}
         <FieldButton action="standing_end" payload={{ id: s.id }} label="End this standing shift" sheet={{ confirm: 'End it', title: 'No more automatic claims. The shifts already claimed stay yours.' }} testId={`standing-end-${s.id}`} />

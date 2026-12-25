@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { router, useIsFocused, useRoute } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color, font } from '@/theme';
+import { color, font, lift, radius, textSize } from '@/theme';
 import { useBar } from '@/ui/bar-items';
 import { Icon } from '@/ui/icons';
 import { Modal } from '@/ui/modal';
@@ -22,10 +22,10 @@ export const BAR = ANDROID ? 60 : 50;
 /** A plain button of the bar: its icon, or its words where it has none. */
 function BarButton({ item, dark, testID }: { item: BarItem; dark: boolean; testID?: string }) {
   const [open, setOpen] = useState(false);
-  const tint = item.disabled ? '#8E8E93' : dark ? color.white : color.ink;
+  const tint = item.disabled ? color.mark : dark ? color.white : color.ink;
   return (<>
     <Pressable accessibilityRole="button" accessibilityLabel={item.badge ? `${item.label} (${item.badge})` : item.label} accessibilityState={{ disabled: !!item.disabled, ...(item.items ? { expanded: open } : {}) }} disabled={item.disabled}
-      onPress={item.items ? () => setOpen(true) : item.onPress} hitSlop={2} testID={testID} android_ripple={{ color: 'rgba(120,120,128,0.24)', borderless: true, radius: 22 }} style={({ pressed }) => [s.btn, !ANDROID && pressed && { opacity: 0.5 }]}>
+      onPress={item.items ? () => setOpen(true) : item.onPress} hitSlop={2} testID={testID} android_ripple={{ color: color.press, borderless: true, radius: 22 }} style={({ pressed }) => [s.btn, !ANDROID && pressed && { opacity: 0.5 }]}>
       {item.icon ? <Icon name={item.icon} size={24} tint={tint} stroke={1.9} /> : <Text maxFontSizeMultiplier={1.2} style={[s.btnT, { color: tint }]}>{item.label}</Text>}
       {item.badge ? <View style={s.badge}><Text allowFontScaling={false} style={s.badgeT}>{item.badge > 99 ? '99+' : item.badge}</Text></View> : null}
     </Pressable>
@@ -44,11 +44,11 @@ function Menu({ open, groups, onClose }: { open: boolean; groups: BarItem[][]; o
       <View style={[s.menu, { top: insets.top + 8, right: insets.right + 8 }]} accessibilityRole="menu" testID="bar-menu">
         <ScrollView bounces={false}>
           {shown.map((g, n) => <View key={n} style={n ? s.group : null}>{g.map((i, k) => (
-            <Pressable key={`${i.label}${k}`} accessibilityRole="menuitem" accessibilityState={{ disabled: !!i.disabled, selected: !!i.on }} disabled={i.disabled} android_ripple={{ color: '#E5E5EA' }}
-              onPress={() => { if (i.items) { setInside(i); return; } close(); i.onPress?.(); }} style={({ pressed }) => [s.menuRow, !ANDROID && pressed && { backgroundColor: '#F2F2F7' }]}>
+            <Pressable key={`${i.label}${k}`} accessibilityRole="menuitem" accessibilityState={{ disabled: !!i.disabled, selected: !!i.on }} disabled={i.disabled} android_ripple={{ color: color.hair }}
+              onPress={() => { if (i.items) { setInside(i); return; } close(); i.onPress?.(); }} style={({ pressed }) => [s.menuRow, !ANDROID && pressed && { backgroundColor: color.grouped }]}>
               <View style={{ width: 24 }}>{i.icon ? <Icon name={i.on ? 'tick' : i.icon} size={22} tint={i.danger ? color.red : color.ink} stroke={1.8} /> : i.on ? <Icon name="tick" size={22} tint={color.ink} /> : null}</View>
-              <Text style={[s.menuT, i.danger && { color: color.red }, i.disabled && { color: '#8E8E93' }]}>{i.badge ? `${i.label} (${i.badge})` : i.label}</Text>
-              {i.items ? <Icon name="next" size={16} tint="#8E8E93" /> : null}
+              <Text style={[s.menuT, i.danger && { color: color.red }, i.disabled && { color: color.mark }]}>{i.badge ? `${i.label} (${i.badge})` : i.label}</Text>
+              {i.items ? <Icon name="next" size={16} tint={color.mark} /> : null}
             </Pressable>))}</View>)}
         </ScrollView>
       </View>
@@ -108,7 +108,7 @@ export function AppBar({ route, navigation, options, tab = false, over = false, 
           {title && !logo ? (
             <Animated.View pointerEvents="none" style={[ANDROID ? { flex: 1, marginLeft: tab && !bar.lead.length ? 10 : 6 } : [s.mid, { left: Math.max(side.l, side.r) + 16, right: Math.max(side.l, side.r) + 16 }], { opacity: named }]}
               accessibilityElementsHidden={(h.big || h.dark > 0) && !h.past} importantForAccessibility={(h.big || h.dark > 0) && !h.past ? 'no-hide-descendants' : 'auto'}>
-              <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.25} style={[s.title, ANDROID ? { fontSize: 20, lineHeight: 26 } : { textAlign: 'center' }, onDark && { color: color.white }]} testID="bar-title">{title}</Text>
+              <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.25} style={[s.title, ANDROID ? { fontSize: textSize.title, lineHeight: 26 } : { textAlign: 'center' }, onDark && { color: color.white }]} testID="bar-title">{title}</Text>
             </Animated.View>
           ) : null}
           {ANDROID && title && !logo ? null : <View style={{ flex: 1 }} pointerEvents="none" />}
@@ -146,18 +146,18 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', height: BAR, paddingHorizontal: 6 },
   side: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   mid: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
-  title: { fontFamily: font.display, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: color.ink },
-  line: { position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(0,0,0,0.22)' },
+  title: { fontFamily: font.display, fontSize: textSize.lead, lineHeight: 22, letterSpacing: -0.2, color: color.ink },
+  line: { position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: color.barLine },
   btn: { minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  btnT: { fontFamily: font.semi, fontSize: 16, lineHeight: 22, paddingHorizontal: 6 },
+  btnT: { fontFamily: font.semi, fontSize: textSize.body, lineHeight: 22, paddingHorizontal: 6 },
   badge: { position: 'absolute', top: 3, right: 2, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' },
-  badgeT: { fontFamily: font.semi, fontSize: 11, lineHeight: 14, color: color.white },
-  menu: { position: 'absolute', minWidth: 232, maxWidth: 320, maxHeight: '80%', borderRadius: 14, backgroundColor: color.white, paddingVertical: 6, elevation: 8, boxShadow: '0px 6px 24px rgba(0,0,0,0.22)' } as ViewStyle,
+  badgeT: { fontFamily: font.semi, fontSize: textSize.cap, lineHeight: 14, color: color.white },
+  menu: { position: 'absolute', minWidth: 232, maxWidth: 320, maxHeight: '80%', borderRadius: radius.lg, backgroundColor: color.white, paddingVertical: 6, elevation: 8, boxShadow: lift.menu } as ViewStyle,
   menuRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16 },
-  menuT: { flex: 1, fontFamily: font.text, fontSize: 16, lineHeight: 21, color: color.ink },
-  group: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#D1D1D6', marginTop: 6, paddingTop: 6 },
+  menuT: { flex: 1, fontFamily: font.text, fontSize: textSize.body, lineHeight: 21, color: color.ink },
+  group: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.onDarkStrong, marginTop: 6, paddingTop: 6 },
   logoBox: { height: 44, justifyContent: 'center', paddingHorizontal: 10 },
   logo: { width: 132, height: 24 },
-  big: { fontFamily: font.displayHeavy, fontSize: 34, lineHeight: 41, letterSpacing: -0.8, color: color.ink },
-  sub: { fontFamily: font.medium, fontSize: 17, lineHeight: 22, color: '#6E6E73', marginTop: 1 }
+  big: { fontFamily: font.displayHeavy, fontSize: textSize.large, lineHeight: 41, letterSpacing: -0.8, color: color.ink },
+  sub: { fontFamily: font.medium, fontSize: textSize.lead, lineHeight: 22, color: color.groupedText, marginTop: 1 }
 });

@@ -2,7 +2,8 @@
 import Link from '@/components/Link';
 import { DateInput } from '@/components/DateInput';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useId, useState, useTransition } from 'react';
+import { useId, useMemo, useState, useTransition } from 'react';
+import { CarFilterBar, useCarFilter } from '@/features/car-picker/CarFilter';
 import { money } from '@/lib/format';
 import './availability.css';
 import type { CarPic } from '@/features/phone/Phone';
@@ -18,8 +19,8 @@ export interface AvailCar { id: string; label: string; fleet_number: string | nu
   daily_rate_cents: number | null; listed: boolean; available: boolean; reasons: AvailReason[]; next_free: string | null }
 export interface AvailData { from: string; to: string; cars: AvailCar[] }
 
-export const AVAIL_CLASSES = ['economy', 'standard', 'premium', 'suv', 'luxury', 'exotic'];
 const fmt = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '');
+const AVAIL_FIRST = 6;
 const BLOCKING = new Set(['booked', 'on_rent', 'placeholder', 'maintenance', 'blocked', 'out_of_service', 'exit']);
 
 export function AvailabilityView({ data, from, to, base, canOffer, error }: { data: AvailData | null; from: string; to: string; base: '/admin' | '/staff'; canOffer: boolean; error?: string | null; /** the cars' pictures, drawn by the app (REQ-1323) */ pics?: Record<string, CarPic> }) {
@@ -27,7 +28,7 @@ export function AvailabilityView({ data, from, to, base, canOffer, error }: { da
   const sp = useSearchParams();
   const id = useId();
   const [pending, start] = useTransition();
-  const [f, setF] = useState({ af: from, at: to, ac: sp.get('ac') ?? '', as: sp.get('as') ?? '', ap: sp.get('ap') ?? '' });
+  const [f, setF] = useState({ af: from, at: to, as: sp.get('as') ?? '', ap: sp.get('ap') ?? '' });
   const [onlyFree, setOnlyFree] = useState(sp.get('free') === '1');
   const go = (next: typeof f) => {
     setF(next);
@@ -36,16 +37,21 @@ export function AvailabilityView({ data, from, to, base, canOffer, error }: { da
     for (const [k, v] of Object.entries(next)) { if (v) q.set(k, v); else q.delete(k); }
     start(() => router.replace(`?${q.toString()}`, { scroll: false }));
   };
-  const cars = (data?.cars ?? []).filter((c) => !onlyFree || c.available);
-  const free = (data?.cars ?? []).filter((c) => c.available).length;
+  const every = useMemo(() => data?.cars ?? [], [data]);
+  const refs = useMemo(() => every.map((c) => c.id), [every]);
+  const { keeps } = useCarFilter(refs); // REQ-1356: whose car, make, model and class
+  const [all, setAll] = useState(false);
+  const kept = every.filter((_, i) => keeps(i));
+  const match = kept.filter((c) => !onlyFree || c.available);
+  // the calendar is under this list: a few cars first (the free ones lead), the rest on a tap
+  const cars = all ? match : match.slice(0, AVAIL_FIRST);
+  const free = kept.filter((c) => c.available).length;
   return (
     <section className="av" aria-labelledby={`${id}-h`} data-testid="availability">
       <h2 className="av__h" id={`${id}-h`}>Which cars are free</h2>
       <div className="av__form">
         <label className="av__f"><span>Pickup</span><DateInput className="input" type="datetime-local" value={f.af} onChange={(e) => go({ ...f, af: e.target.value })} data-testid="av-from" /></label>
         <label className="av__f"><span>Return</span><DateInput className="input" type="datetime-local" value={f.at} min={f.af} onChange={(e) => go({ ...f, at: e.target.value })} data-testid="av-to" /></label>
-        <label className="av__f"><span>Class</span><select className="select" value={f.ac} onChange={(e) => go({ ...f, ac: e.target.value })} data-testid="av-class">
-          <option value="">Every class</option>{AVAIL_CLASSES.map((c) => <option key={c} value={c}>{c === 'suv' ? 'SUV' : c[0]!.toUpperCase() + c.slice(1)}</option>)}</select></label>
         <label className="av__f"><span>Seats at least</span><select className="select" value={f.as} onChange={(e) => go({ ...f, as: e.target.value })} data-testid="av-seats">
           <option value="">Any</option>{[4, 5, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
         <label className="av__f"><span>Price a day up to</span><select className="select" value={f.ap} onChange={(e) => go({ ...f, ap: e.target.value })} data-testid="av-price">
@@ -54,7 +60,8 @@ export function AvailabilityView({ data, from, to, base, canOffer, error }: { da
       </div>
       {f.at && f.af && f.at <= f.af && <p className="alert alert--warn small" role="alert"><span>The return must be after the pickup.</span></p>}
       {error && <p className="alert alert--error small" role="alert"><span>{error}</span></p>}
-      <p className="small muted" role="status" aria-live="polite">{pending ? 'Checking the fleet...' : data ? `${free} of ${data.cars.length} cars available for these dates.` : ''}</p>
+      <p className="small muted" role="status" aria-live="polite">{pending ? 'Checking the fleet...' : data ? `${free} of ${kept.length} cars available for these dates.` : ''}</p>
+      <CarFilterBar refs={refs} local />
       <ul className="av__list" aria-busy={pending || undefined}>
         {cars.map((c) => {
           const holds = c.reasons.filter((r) => BLOCKING.has(r.kind));
@@ -74,8 +81,9 @@ export function AvailabilityView({ data, from, to, base, canOffer, error }: { da
             </li>
           );
         })}
-        {data && cars.length === 0 && <li className="av__none">No car matches. Change the dates or the filters.</li>}
+        {data && match.length === 0 && <li className="av__none">No car matches. Change the dates or the filters.</li>}
       </ul>
+      {match.length > AVAIL_FIRST && <button type="button" className="btn btn--ghost btn--sm av__all" aria-expanded={all} onClick={() => setAll(!all)} data-testid="av-all">{all ? 'Show fewer cars' : `Show all ${match.length} cars`}</button>}
     </section>
   );
 }

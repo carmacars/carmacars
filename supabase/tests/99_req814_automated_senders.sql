@@ -319,3 +319,74 @@ select test.ok('REQ-1051 a person''s email is not', not (select automated from i
 select test.ok('REQ-1051 the Unmatched list leaves the vendor out and keeps the person',
   not exists (select 1 from jsonb_array_elements(app.comms_unmatched(test.id('c999_admin'), '{}'::jsonb) -> 'emails') x where x ->> 'from' = 'support@info.airwallex.com')
   and exists (select 1 from jsonb_array_elements(app.comms_unmatched(test.id('c999_admin'), '{}'::jsonb) -> 'emails') x where x ->> 'from' = 'asker@example.test'));
+
+-- REQ-1380 (7678): emails file themselves, on a certain match only. Fictional people, claims and shops.
+select test.mk_renter('m1380_ann');
+select test.mk_renter('m1380_bob');
+update renters set email = 'ann.m1380@people1380.test', legal_name = 'Ann Mthirteen' where id = test.id('renter:m1380_ann');
+update renters set email = 'bob.m1380@people1380.test', legal_name = 'Bob Mthirteen' where id = test.id('renter:m1380_bob');
+select test.mk_booking('CC-99961', 'cyy_car', 'm1380_ann', '2027-02-01 10:00', '2027-02-03 10:00', 'confirmed', 20000);
+select test.mk_booking('CC-99962', 'c999_car', 'm1380_bob', '2027-02-05 10:00', '2027-02-07 10:00', 'confirmed', 20000);
+create function test.mail(p_id text, p_from text, p_subject text, p_body text default '', p_name text default null) returns inbound_emails language plpgsql as $$
+declare e inbound_emails;
+begin
+  perform app.inbound_email_store(jsonb_build_object('message_id', '<m1380-' || p_id || '@x>', 'from', p_from, 'subject', p_subject, 'body', p_body, 'name', p_name));
+  select * into e from inbound_emails where message_id = '<m1380-' || p_id || '@x>';
+  return e;
+end $$;
+select test.ok('the wrong person: a renter who names someone else''s booking stays in their own conversation',
+  (select (e).renter_id = test.id('renter:m1380_bob') and (e).booking_id is distinct from test.id('booking:CC-99961') and (e).filed_as = 'renter' from test.mail('1', 'bob.m1380@people1380.test', 'CC-99961', 'What is on CC-99961?') e));
+select test.ok('a stranger who names a booking is on it, never in its renter''s conversation',
+  (select (e).booking_id = test.id('booking:CC-99961') and (e).renter_id is null and (e).filed_as = 'booking' from test.mail('2', 'other.m1380@people1380.test', 'About CC-99961', 'hi', 'Olga Other') e));
+select test.ok('the renter''s own name from another address is theirs',
+  (select (e).renter_id = test.id('renter:m1380_ann') from test.mail('3', 'ann.work.m1380@people1380.test', 'CC-99961', 'my other email', 'Ann Mthirteen') e));
+select test.ok('two bookings from a stranger match neither', (select (e).booking_id is null and (e).filed_as is null from test.mail('4', 'two.m1380@people1380.test', 'CC-99961 and CC-99962') e));
+update bookings set insurer_claim_number = 'ZZ1380077' where booking_number = 'CC-99961';
+update bookings set insurer_claim_number = 'ZZ1380088' where booking_number = 'CC-99962';
+select test.ok('one claim number goes on its rental, not in the renter''s conversation; two match neither',
+  (select (e).booking_id = test.id('booking:CC-99961') and (e).renter_id is null and (e).filed_as = 'insurer' from test.mail('5', 'adjuster.m1380@example.test', 'Claim ZZ-1380077') e)
+  and (select (e).booking_id is null from test.mail('6', 'adjuster.m1380@example.test', 'Claims ZZ1380077, ZZ1380088') e));
+select test.eq('a claim email makes no lead and gets no automatic answer', app.email_lead_capture('{"from":"adjuster.m1380@example.test","inbox":"rent","ref":"<m1380-5@x>","subject":"Claim ZZ-1380077","body":"x"}') ->> 'quiet', 'true');
+
+-- one lead a person; the emails leave the list with it
+select test.mail('7', 'lee.m1380@people1380.test', 'SUV for the weekend', 'Do you have one?', 'Lee Mthirteen');
+create temp table l1380 as select app.email_lead_capture('{"from":"lee.m1380@people1380.test","name":"Lee Mthirteen","inbox":"rent","ref":"<m1380-7@x>","subject":"SUV for the weekend","body":"Do you have one?"}') r;
+select test.mail('8', 'lee.m1380@people1380.test', 'Re: SUV for the weekend', 'Any news?', 'Lee Mthirteen');
+select test.eq('a second email stays on the first lead', app.email_lead_capture('{"from":"lee.m1380@people1380.test","name":"Lee Mthirteen","inbox":"rent","ref":"<m1380-8@x>","subject":"Re: SUV for the weekend","body":"Any news?"}') ->> 'lead_id', (select r ->> 'lead_id' from l1380));
+select test.eq('the same email twice changes nothing', app.email_lead_capture('{"from":"lee.m1380@people1380.test","inbox":"rent","ref":"<m1380-8@x>","subject":"Re: SUV for the weekend","body":"Any news?"}') ->> 'duplicate', 'true');
+select test.eq('one lead', (select count(*) from leads where email = 'lee.m1380@people1380.test'), 1::bigint);
+select test.ok('both emails are on it and off the Unmatched list', (select count(*) = 2 from inbound_emails where from_address = 'lee.m1380@people1380.test' and lead_id::text = (select r ->> 'lead_id' from l1380) and filed_as = 'lead')
+  and not (app.comms_unmatched(test.id('c999_admin'), '{}') -> 'emails' @> '[{"from":"lee.m1380@people1380.test"}]'));
+
+-- a known supplier's receipt waits to be sorted; it is never an expense, a payment, a lead or a customer
+select test.mail('9', 'orders@order.homedepot.com', 'Your receipt', 'Sold to CarmaCars. Total $113.00');
+select test.ok('a supplier receipt waits in Vendor invoices to sort',
+  (select (e).filed_as = 'vendor' and (e).automated and v.status = 'review' and v.source = 'email' and v.company_expense_id is null and v.submitted_by is null
+     from inbound_emails e join vendor_invoices v on v.id = e.vendor_invoice_id where e.message_id = '<m1380-9@x>'));
+select app.email_vendor_invoice(jsonb_build_object('id', (select id from inbound_emails where message_id = '<m1380-9@x>'), 'amount_cents', 10000, 'hst_cents', 1300));
+select test.ok('its amounts are kept for the person who files it', (select amount_cents = 10000 and hst_cents = 1300 and status = 'review' from vendor_invoices v join inbound_emails e on e.vendor_invoice_id = v.id where e.message_id = '<m1380-9@x>'));
+select test.ok('a look-alike address is not the supplier', (select (e).filed_as is null and (e).vendor_invoice_id is null from test.mail('10', 'orders@homedepot.com.m1380.test', 'Your receipt', 'Sold to CarmaCars') e));
+select test.mail('11', 'no-reply@supabase.com', 'Your payment failed', 'Pay here now');
+select test.mail('12', 'billing@supabase.com', 'Payment failed again');
+select test.ok('a failed payment is one Finance To do a sender, and nothing is paid',
+  (select count(*) = 2 from inbound_emails where message_id in ('<m1380-11@x>', '<m1380-12@x>') and filed_as = 'payment_problem')
+  and (select count(*) = 1 and bool_and(queue = 'finance') from tasks where dedupe_key = 'email_payment_problem:supabase.com' and status = 'open'));
+select test.ok('a sign-in code is not kept, in the subject either', (select (e).subject || (e).body not like '%482910%' and (e).filed_as = 'system' from test.mail('13', 'account@tools1380.test', '482910 is your verification code', 'Your verification code is 482910') e));
+select test.ok('small print is no unpaid bill and wipes no receipt', not app.email_payment_problem('Your bill', 'If your payment is declined we will tell you. Past due amount: $0.00') and not app.email_payment_problem('Payment failed for CC-10001', '')
+  and (select (e).filed_as = 'vendor' and (e).body like '%Sold to%' from test.mail('17', 'orders@order.homedepot.com', 'Your receipt', 'Sold to CarmaCars. Reset your password any time.') e));
+select test.ok('Admin sees what filed itself, a staff member does not', app.comms_unmatched(test.id('c999_admin'), '{}') -> 'filed' @> '[{"filed_as":"vendor","from":"orders@order.homedepot.com"}]');
+
+-- staff mark a sender as a supplier: this receipt and the next go to the same place; a personal mailbox counts for that address only
+select test.mail('14', 'shop.m1380@gmail.com', 'Invoice 22', 'Amount due $50.00');
+select test.throws('a renter cannot add a supplier', format($q$select app.comms_link(%L, '{"kind":"email","id":"%s","supplier":"Shop"}')$q$, test.id('m1380_ann'), (select id from inbound_emails where message_id = '<m1380-14@x>')), '%');
+select test.ok('a supplier is remembered by the address of a personal mailbox', (select r ->> 'sender' = 'shop.m1380@gmail.com' and (r ->> 'receipts_to_sort')::int = 1
+  from app.comms_link(test.id('c999_admin'), jsonb_build_object('kind', 'email', 'id', (select id from inbound_emails where message_id = '<m1380-14@x>'), 'supplier', 'Corner Shop')) r));
+select test.ok('the next one files itself, another gmail address does not', (select (e).filed_as = 'vendor' from test.mail('15', 'shop.m1380@gmail.com', 'Invoice 23', 'Amount due $60.00') e)
+  and (select (e).filed_as is null from test.mail('16', 'else.m1380@gmail.com', 'Invoice 9', 'Amount due $60.00') e));
+
+-- what is left is one To do, and it closes by itself
+select app.email_unmatched_sync();
+select test.eq('one To do for what matches nobody', (select count(*) from tasks where dedupe_key = 'email_unmatched' and status = 'open'), 1::bigint);
+update inbound_emails set filed_as = 'system', automated = true where id in (select id from app.inbound_unmatched(now() - interval '14 days'));
+select app.email_unmatched_sync();
+select test.eq('it closes when the list is empty', (select count(*) from tasks where dedupe_key = 'email_unmatched' and status = 'open'), 0::bigint);

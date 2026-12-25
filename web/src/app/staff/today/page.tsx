@@ -43,7 +43,7 @@ export default async function Today() {
         {fn !== 'finance' && <HandoversToday userId={user.id} aal={aal} base="/staff" />}
         {fn !== 'finance' && <BookedBoard userId={user.id} base="/staff" />}
         <Card title="Open by type">{Object.keys(d.by_type).length ? <ul className="adm-list">{Object.entries(d.by_type).map(([k, n]) => <li key={k}><Link prefetch={false} className="link" href={`/staff?type=${k}`}>{sentence(label(k))}</Link><span className="small muted">{n}</span></li>)}</ul> : <p className="small muted">Queue clear.</p>}</Card>
-        <Card title="Coming next">{d.next.length ? <ul className="adm-list">{d.next.map((x, i) => <li key={i}><span>{plain(x.title)}</span><span className="adm-sub">{t(x.due_at)}</span></li>)}</ul> : <p className="small muted">Nothing scheduled.</p>}</Card>
+        <Card title="Coming next">{d.next.length ? <ul className="adm-list">{/* order: the task due first */ d.next.map((x, i) => <li key={i}><span>{plain(x.title)}</span><span className="adm-sub">{t(x.due_at)}</span></li>)}</ul> : <p className="small muted">Nothing scheduled.</p>}</Card>
       </div>
     </>
   );

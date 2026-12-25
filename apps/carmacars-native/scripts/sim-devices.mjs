@@ -65,7 +65,10 @@ async function look(who, n, s, gestures) {
   let page = gets(t0); const own = page.filter((k) => /\/screen\?/.test(k)); if (own.length) page = own;
   const { w, h } = await hand.size(); const x = Math.round((w - (hand.rail && w < 500 ? 84 : 0)) * 0.45); const at = await where();
   const drag = async (a, b) => { const t = Date.now(); await hand.swipe(x, Math.round(h * a), x, Math.round(h * b)); await sleep(1300); return t; };
+  // far enough to refresh, not so far that a work list opens its row of actions (web/src/features/pull-refresh/model.ts)
+  const pull = () => drag(0.3, 0.3 + 230 / h);
   await hand.shot(`${out}/${name}-${hand.first}.jpg`);
+  check(await hand.seen('page-problem') !== true, `${who} ${s.path}: the page opens, not "This page did not open"`);
   if (gestures && /chat$/.test(s.path)) {
     for (let i = 0; i < 3; i++) await drag(0.3, 0.7);
     check(await where() === at, `${who} ${s.path}: a conversation stays open when it is read back up`);
@@ -81,10 +84,10 @@ async function look(who, n, s, gestures) {
   } else if (gestures && s.more > LONG && page.length) {
     await drag(0.8, 0.3); await drag(0.8, 0.3); await hand.shot(`${out}/${name}-down.jpg`);
     const t = await drag(0.4, 0.55);
-    check(!readAgain(page, t), `${who} ${s.path}: a drag down in the middle of the page only scrolls`);
+    check(!readAgain(page, t), `${who} ${s.path}: a drag down in the middle of the page only scrolls (read again: ${gets(t).filter((k) => page.includes(k)).join(', ')})`);
     check(await where() === at, `${who} ${s.path}: the screen stays after a scroll`);
-    if (s.pull) { let again = false; for (let i = 0; i < 5 && !again; i++) again = readAgain(page, await drag(0.3, 0.85), true); check(again, `${who} ${s.path}: a pull at the top refreshes`); }
-  } else if (gestures && s.pull && page.length) { let again = false; for (let i = 0; i < 3 && !again; i++) again = readAgain(page, await drag(0.3, 0.85), true); check(again, `${who} ${s.path}: a pull at the top refreshes`); }
+    if (s.pull) { let again = false; for (let i = 0; i < 8 && !again; i++) again = readAgain(page, await pull(), true); check(again, `${who} ${s.path}: a pull at the top refreshes`); }
+  } else if (gestures && s.pull && page.length) { let again = false; for (let i = 0; i < 3 && !again; i++) again = readAgain(page, await pull(), true); check(again, `${who} ${s.path}: a pull at the top refreshes`); }
   // the bar over a page that is not at its top
   if (!gestures && s.more > LONG) { await drag(0.8, 0.3); await hand.shot(`${out}/${name}-down.jpg`); }
   // scrolled part of the way, then turned, opened and folded: the same screen, no new start, no new sign-in

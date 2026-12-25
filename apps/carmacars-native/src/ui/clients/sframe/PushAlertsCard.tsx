@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -150,14 +151,14 @@ export const PushAlertsCard: ClientComp<{ publicKey: string | null; portal: Push
                 <Text style={[type.body, { fontFamily: font.semi }]}>{w.label}</Text>
                 <Small>{w.hint}</Small>
               </View>
-              <Switch value={v} disabled={pending} onValueChange={(x) => void toggle(t, x)} accessibilityLabel={w.label} accessibilityHint={w.hint} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} testID={`push-topic-${t}`} />
+              <Switch style={{ alignSelf: 'center' }} value={v} disabled={pending} onValueChange={(x) => void toggle(t, x)} accessibilityLabel={w.label} accessibilityHint={w.hint} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} testID={`push-topic-${t}`} />
             </View>
           );
         })}
         {on && endpoint ? (
           <View style={s.opt}>
             <Text style={[type.small, { flex: 1, flexShrink: 1, color: color.ink }]}>A different choice on this device only</Text>
-            <Switch value={deviceOnly} disabled={pending} onValueChange={(yes) => void saveDevice(yes ? [...topics] : null, own)} accessibilityLabel="A different choice on this device only"
+            <Switch style={{ alignSelf: 'center' }} value={deviceOnly} disabled={pending} onValueChange={(yes) => void saveDevice(yes ? [...topics] : null, own)} accessibilityLabel="A different choice on this device only"
               trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} testID="push-device-only" />
           </View>
         ) : null}
@@ -167,7 +168,7 @@ export const PushAlertsCard: ClientComp<{ publicKey: string | null; portal: Push
       {others.length ? (
         <View style={{ marginTop: space.md }} testID="push-devices">
           <Text style={[type.label, { marginBottom: space.xs }]}>{on ? 'Your other devices' : 'Your devices with alerts on'}</Text>
-          {others.map((x) => (
+          {newestFirst(others, 'created_at').map((x) => (
             <View key={x.id} style={s.opt}>
               <View style={{ flex: 1, flexShrink: 1, gap: 2 }}>
                 <Text style={[type.body, { fontFamily: font.semi }]}>{x.device}</Text>

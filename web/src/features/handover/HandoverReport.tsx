@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { Act } from '@/features/admin/Act';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
@@ -15,7 +16,7 @@ const SIDE: Record<string, string> = { pickup: 'Check-in (pickup)', return: 'Che
 const shotName = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const pct = (v: number | null, electric: boolean | null) => (v === null || v === undefined ? '' : electric ? `${v}%` : `${Math.round(v / 12.5)}/8 (${v}%)`);
 
-export async function HandoverReport({ r, staff, canWaive, canCorrect, refresh = [] }: { r: HandoverReportData; staff: boolean; canWaive?: boolean; canCorrect?: boolean; refresh?: string[] }) {
+export async function HandoverReport({ r, staff, canWaive, canCorrect, canReadings, refresh = [] }: { r: HandoverReportData; staff: boolean; canWaive?: boolean; canCorrect?: boolean; canReadings?: boolean; refresh?: string[] }) {
   const s = await storage();
   const signed = await Promise.all(r.reports.map(async (side) => ({ side, photos: await Promise.all(side.photos.map(async (p) => ({ ...p, src: await s.signedDownloadUrl(p.bucket as Bucket, p.path, 900).catch(() => null) }))) })));
   const late = r.minutes_late > 0;
@@ -41,6 +42,13 @@ export async function HandoverReport({ r, staff, canWaive, canCorrect, refresh =
               fields={[{ name: 'at', label: 'Actual check-out', type: 'datetime', required: true, value: r.checked_in_at }, { name: 'reason', label: 'Why', type: 'text', required: true }]} done="Corrected." />}
           </div>
         )}
+        {/* 7630 (REQ-1219): readings found after the handover, so the km and fuel are billed */}
+        {canReadings && ['on_rent', 'returned', 'closed'].includes(r.status) && <Act ops action="booking_readings_set" payload={{ booking: r.booking_id }} label="Correct the readings" testId="correct-readings" refresh={refresh} done="Saved."
+          fields={[{ name: 'odometer_out_km', label: 'Odometer at check-in (km)', type: 'number', min: 0, value: r.km_out ?? undefined },
+            ...(r.status === 'on_rent' ? [] : [{ name: 'odometer_in_km', label: 'Odometer at check-out (km)', type: 'number' as const, min: 0, value: r.km_in ?? undefined }]),
+            { name: 'fuel_out_pct', label: `${r.electric ? 'Charge' : 'Fuel'} at check-in (%)`, type: 'number', min: 0, max: 100, value: r.fuel_out_pct ?? undefined },
+            ...(r.status === 'on_rent' ? [] : [{ name: 'fuel_in_pct', label: `${r.electric ? 'Charge' : 'Fuel'} at check-out (%)`, type: 'number' as const, min: 0, max: 100, value: r.fuel_in_pct ?? undefined }]),
+            { name: 'reason', label: 'Where they come from', type: 'text', required: true, wide: true }]} />}
       </section>
       {(() => {
         // 0910: the odometer and fuel at check-in and check-out side by side, with both dashboard photos and what they cost
@@ -75,10 +83,10 @@ export async function HandoverReport({ r, staff, canWaive, canCorrect, refresh =
                 fields={[{ name: 'reason', label: 'Why it is waived', type: 'text', required: true }]} done="Waived." /></>}</dt><dd>{money(c.amount_cents + c.hst_cents, { cents: true })}</dd></div>
             ))}
           </dl>
-          {staff && (r.waivers ?? []).map((w) => <p key={w.key} className="small" data-testid={`waived-${w.key}`}>Waived: {w.key.replace(/_/g, ' ')}, by {w.by ?? 'staff'} on {when(w.at)}. {w.reason}</p>)}
+          {staff && newestFirst(r.waivers ?? [], 'at').map((w) => <p key={w.key} className="small" data-testid={`waived-${w.key}`}>Waived: {w.key.replace(/_/g, ' ')}, by {w.by ?? 'staff'} on {when(w.at)}. {w.reason}</p>)}
         </section>
       )}
-      {signed.length === 0 && <p className="pt-empty">No check-in yet. The photo report appears here once the car is checked in.</p>}
+      {signed.length === 0 && <p className="pt-empty">Nothing is recorded yet. The photo report appears here once staff save one.</p>}
       {signed.map(({ side, photos }) => <Side key={side.id} side={side} photos={photos} electric={r.electric} />)}
     </div>
   );
@@ -91,8 +99,8 @@ function Side({ side, photos, electric }: { side: ConditionSide; photos: Array<C
       <dl className="pt-dl">
         <div><dt>When</dt><dd>{side.performed_at ? when(side.performed_at) : ''}</dd></div>
         <div><dt>By</dt><dd>{side.performed_by_name ?? ''}</dd></div>
-        <div><dt>Odometer</dt><dd>{side.odometer_km !== null ? `${side.odometer_km.toLocaleString('en-CA')} km` : ''}</dd></div>
-        <div><dt>{electric ? 'Charge' : 'Fuel'}</dt><dd>{pct(side.fuel_pct, electric)}</dd></div>
+        {side.odometer_km !== null && <div><dt>Odometer</dt><dd>{side.odometer_km.toLocaleString('en-CA')} km</dd></div>}
+        {side.fuel_pct !== null && <div><dt>{electric ? 'Charge' : 'Fuel'}</dt><dd>{pct(side.fuel_pct, electric)}</dd></div>}
         <div><dt>Keys</dt><dd>{side.keys_count ?? ''}</dd></div>
         {side.cleanliness && <div><dt>Cleanliness</dt><dd>{side.cleanliness.replace(/_/g, ' ')}</dd></div>}
         <div><dt>Signed</dt><dd>{side.renter_signed_at ? 'Renter and staff' : side.renter_declined_to_sign ? 'Staff (the renter declined to sign)' : side.unattended ? 'Staff (unattended)' : 'Staff'}</dd></div>
@@ -102,7 +110,7 @@ function Side({ side, photos, electric }: { side: ConditionSide; photos: Array<C
       {side.damages.length ? <ul className="small">{side.damages.map((d) => <li key={d.label}><b>{d.label}</b> {d.location}{d.kind ? `, ${d.kind}` : ''}{d.size_cm ? `, ${d.size_cm} cm` : ''}: {d.description}{d.is_new ? ' (new)' : ' (recorded before)'}{d.status_vs_pickup === 'worse' ? ' (worse than at pickup)' : ''}</li>)}</ul> : <p className="small muted">None recorded.</p>}
       <h3 className="pt-kicker">Photos ({photos.length})</h3>
       <ul className="hr-photos">
-        {photos.map((p) => (
+        {/* order: the photos in the order taken */ photos.map((p) => (
           <li key={p.seq}>
             {/* eslint-disable-next-line @next/next/no-img-element -- signed private photo */}
             {p.src ? <a href={p.src} target="_blank" rel="noreferrer"><img src={p.src} alt={`${shotName(p.shot)}${p.damage_label ? ` ${p.damage_label}` : ''}`} loading="lazy" decoding="async" width={240} height={160} /></a> : <span className="small muted">Not available</span>}

@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { pct } from '@/lib/format';
@@ -9,6 +10,7 @@ import { TeamSales, type Team } from '@/features/va/TeamSales';
 import { fnWord } from '@/features/admin/words';
 import { PhoneTop, PhoneWork, type WorkRow } from '@/features/phone/Work';
 import { bookingPics } from '@/server/car-pics';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Overview', path: '/admin/overview', noindex: true, description: 'Money, fleet, approvals and queues at a glance.' });
@@ -97,32 +99,32 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
           <PhoneWork title="Requests waiting" testId="dash-requests" count={d.requests.length} action={{ label: 'All requests', href: '/admin/requests' }} empty={none('tick', 'Nothing waiting')}
             rows={d.requests.slice(0, 8).map((r) => row(r, { note: `Pickup ${t(r.pickup_at)}`, right: r.awaiting_renter ? null : ago(r.waiting_minutes), urgent: !r.awaiting_renter && r.waiting_minutes > d.target_minutes, pills: r.awaiting_renter ? [{ label: 'Waiting on renter' }] : [] }))}>
           <Card title="Requests waiting" testId="dash-requests" aside={<span className="small muted">first reply target {d.target_minutes} min</span>}>
-            {d.requests.length ? <ul className="adm-list">{d.requests.slice(0, 8).map((r) => (
+            {d.requests.length ? <><CarBar rows={d.requests} /><ul className="adm-list">{/* order: the longest waiting first (REQ-109) */ <CarItems rows={d.requests} max={8}>{(r) => (
               <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span>
                 <span className={!r.awaiting_renter && r.waiting_minutes > d.target_minutes ? 'adm-late' : 'small'}>{r.awaiting_renter ? 'waiting on renter' : ago(r.waiting_minutes)}</span>
-                <span className="adm-sub">{r.vehicle} · pickup {t(r.pickup_at)}</span></li>))}</ul> : <p className="small muted">Nothing waiting.</p>}
+                <span className="adm-sub">{r.vehicle} · pickup {t(r.pickup_at)}</span></li>)}</CarItems>}</ul></> : <p className="small muted">Nothing waiting.</p>}
           </Card></PhoneWork>
           <PhoneWork title="Offers out" count={d.offers.length} empty={null}
             rows={d.offers.map((r) => row(r, { pills: [r.status === 'pending_payment' ? { label: 'Signing and payment', tone: 'warn' } : { label: r.expires_at ? `Until ${t(r.expires_at)}` : 'Offer out' }] }))}>
           <Card title="Offers awaiting renters">
-            {d.offers.length ? <ul className="adm-list">{d.offers.map((r) => <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.status === 'pending_payment' ? 'signing and payment' : r.expires_at ? `until ${t(r.expires_at)}` : ''}</span></li>)}</ul> : <p className="small muted">No offers out.</p>}
+            {d.offers.length ? <ul className="adm-list">{/* order: the offer that runs out first */ d.offers.map((r) => <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.status === 'pending_payment' ? 'signing and payment' : r.expires_at ? `until ${t(r.expires_at)}` : ''}</span></li>)}</ul> : <p className="small muted">No offers out.</p>}
           </Card></PhoneWork>
         </div>
         <div className="stack">
           <PhoneWork title="Pickups today" testId="dash-pickups" count={d.pickups.length} action={{ label: 'Calendar', href: '/admin/calendar' }} empty={none('key', 'No pickups today')}
             rows={d.pickups.map((r) => row(r, { right: hour(r.at), pills: [r.missing?.length ? { label: `Missing: ${r.missing.map(label).join(', ')}`, tone: 'red' } : { label: 'Ready', tone: 'ok' }, { label: r.staff ?? 'No driver' }] }))}>
           <Card title="Pickups today" testId="dash-pickups">
-            {d.pickups.length ? <ul className="adm-list">{d.pickups.map((r) => (
+            {d.pickups.length ? <><CarBar rows={d.pickups} /><ul className="adm-list">{/* order: the day's pickups by time */ <CarItems rows={d.pickups}>{(r) => (
               <li key={r.booking_number}><span>{t(r.at).split(', ').pop()} <BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.staff ?? 'no driver'}</span>
-                <span className="adm-sub">{r.vehicle} {r.plate} · {r.missing?.length ? `missing: ${r.missing.map(label).join(', ')}` : 'ready'}</span></li>))}</ul> : <p className="small muted">No pickups today.</p>}
+                <span className="adm-sub">{r.vehicle} {r.plate} · {r.missing?.length ? `missing: ${r.missing.map(label).join(', ')}` : 'ready'}</span></li>)}</CarItems>}</ul></> : <p className="small muted">No pickups today.</p>}
           </Card></PhoneWork>
           <PhoneWork title="Returns today" count={d.returns.length} empty={none('swap', 'No returns today')} rows={d.returns.map((r) => row(r, { right: hour(r.at) }))}>
           <Card title="Returns today">
-            {d.returns.length ? <ul className="adm-list">{d.returns.map((r) => <li key={r.booking_number}><span>{t(r.at).split(', ').pop()} <BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.vehicle}</span></li>)}</ul> : <p className="small muted">No returns today.</p>}
+            {d.returns.length ? <><CarBar rows={d.returns} /><ul className="adm-list">{/* order: the day's returns by time */ <CarItems rows={d.returns}>{(r) => <li key={r.booking_number}><span>{t(r.at).split(', ').pop()} <BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.vehicle}</span></li>}</CarItems>}</ul></> : <p className="small muted">No returns today.</p>}
           </Card></PhoneWork>
           <PhoneWork title="Late now" count={d.late.length} empty={null} rows={d.late.map((r) => row(r, { right: ago(r.minutes_late), rightSub: 'late', urgent: true }))}>
           <Card title="Late now" tone={d.late.length ? 'warn' : undefined}>
-            {d.late.length ? <ul className="adm-list">{d.late.map((r) => <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="adm-late">{ago(r.minutes_late)} late</span></li>)}</ul> : <p className="small muted">No car is late.</p>}
+            {d.late.length ? <ul className="adm-list">{/* order: the latest car first */ d.late.map((r) => <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="adm-late">{ago(r.minutes_late)} late</span></li>)}</ul> : <p className="small muted">No car is late.</p>}
           </Card></PhoneWork>
         </div>
       </div>}
@@ -140,9 +142,9 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
             </ul>
           </Card></PhoneWork>
           <PhoneWork title="Payments failed" count={d.payments_failed.length} empty={none('wallet', 'No failed payments')}
-            rows={d.payments_failed.slice(0, 6).map((p) => ({ id: p.id, href: p.booking_number ? at(p.booking_number) : null, title: p.booking_number ?? p.owner ?? '', sub: `${label(p.purpose)} · ${t(p.at)}`, right: $(p.amount_cents), pic: p.booking_number ? pics[p.booking_number] ?? null : undefined, icon: 'wallet', pills: [{ label: p.decline ?? 'declined', tone: 'red' as const }] }))}>
+            rows={newestFirst(d.payments_failed, 'at').slice(0, 6).map((p) => ({ id: p.id, href: p.booking_number ? at(p.booking_number) : null, title: p.booking_number ?? p.owner ?? '', sub: `${label(p.purpose)} · ${t(p.at)}`, right: $(p.amount_cents), pic: p.booking_number ? pics[p.booking_number] ?? null : undefined, icon: 'wallet', pills: [{ label: p.decline ?? 'declined', tone: 'red' as const }] }))}>
           <Card title="Payments failed">
-            {d.payments_failed.length ? <ul className="adm-list">{d.payments_failed.slice(0, 6).map((p) => <li key={p.id}><span>{p.booking_number ? <BookingLink n={p.booking_number} /> : p.owner} {label(p.purpose)}</span><span>{$(p.amount_cents)}</span><span className="adm-sub">{p.decline ?? 'declined'} · {t(p.at)}</span></li>)}</ul> : <p className="small muted">No failed payments.</p>}
+            {d.payments_failed.length ? <ul className="adm-list">{newestFirst(d.payments_failed, 'at').slice(0, 6).map((p) => <li key={p.id}><span>{p.booking_number ? <BookingLink n={p.booking_number} /> : p.owner} {label(p.purpose)}</span><span>{$(p.amount_cents)}</span><span className="adm-sub">{p.decline ?? 'declined'} · {t(p.at)}</span></li>)}</ul> : <p className="small muted">No failed payments.</p>}
           </Card></PhoneWork>
           <PhoneWork title="Deposits due" count={d.deposits_due.length} empty={none('lock', 'No deposit is due')}
             rows={d.deposits_due.map((x, i) => ({ id: `${x.booking_number}-${i}`, href: at(x.booking_number), title: x.booking_number, sub: x.kind === 'take' ? 'Take before pickup' : 'Release due', right: $(x.amount_cents), pic: pics[x.booking_number] ?? null }))}>

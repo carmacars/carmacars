@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { cacheFile, shareFile } from '../claims/_ui';
 import { Text, View } from 'react-native';
 import { Button, Card, H3, Notice, Row, Small } from '@/ui/kit';
-import { space, type } from '@/theme';
+import { font, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { MsgLine, useBusy, usePeopleFn, type Msg } from './bits';
 import { readableMissing } from './rules';
@@ -36,8 +36,8 @@ export const OfficialForm: ClientComp<{ f: Official; templateHref?: string; docB
         {f.missing.length > 0 ? <Notice tone="bad">{`Still missing: ${(staff ? f.missing : readableMissing(f.missing)).join(', ')}. Ask us to add it before you print it.`}</Notice> : null}
         <Small style={{ marginVertical: space.sm }}>This is the official ServiceOntario form, exactly as ServiceOntario publishes it. Only its empty text boxes are filled in, from your application and your vehicle.</Small>
         {staff
-          ? <Text testID="official-ink" style={[type.small, { marginBottom: space.sm }]}><Text style={{ fontFamily: 'inter-600' }}>Print ready, with no signature on it.</Text> The owner's on-screen signature is kept beside the form, never on it. Print this form for the registry: the owner ticks its boxes and signs it in ink there.</Text>
-          : <Text testID="official-ink" style={[type.small, { marginBottom: space.sm }]}><Text style={{ fontFamily: 'inter-600' }}>Sign it on screen. Print it and sign it in ink.</Text> Your on-screen signature is kept with us as your agreement to the values; it is never put on the form. Tick its boxes and sign the printed form by hand, at the registry office or before you go, as we tell you.</Text>}
+          ? <Text testID="official-ink" style={[type.small, { marginBottom: space.sm }]}><Text style={{ fontFamily: font.semi }}>Print ready, with no signature on it.</Text> The owner's on-screen signature is kept beside the form, never on it. Print this form for the registry: the owner ticks its boxes and signs it in ink there.</Text>
+          : <Text testID="official-ink" style={[type.small, { marginBottom: space.sm }]}><Text style={{ fontFamily: font.semi }}>Sign it on screen. Print it and sign it in ink.</Text> Your on-screen signature is kept with us as your agreement to the values; it is never put on the form. Tick its boxes and sign the printed form by hand, at the registry office or before you go, as we tell you.</Text>}
         <Row style={{ flexWrap: 'wrap' }}>
           <Button label={busy ? 'Preparing' : staff ? 'Download the print-ready form' : 'Download the filled form'} busy={busy} testID="official-download" onPress={download} />
           {signed && f.signed_document_id ? <Button label="Open the signed copy" variant="outline" testID="official-signed-copy" onPress={() => ctx.open(`${docBase ?? '/owner/documents'}/${f.signed_document_id}`)} /> : null}

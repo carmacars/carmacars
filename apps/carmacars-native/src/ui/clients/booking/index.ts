@@ -1,3 +1,4 @@
+import { InPersonList } from './InPersonList';
 import { createElement } from 'react';
 import type { ClientComp } from '../types';
 import { ToolPane, ToolsProvider } from './parts';
@@ -50,5 +51,6 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/deposit-review/CheckTools.tsx#CheckTools': CheckTools,
   'features/booking-files/BookingFiles.tsx#BookingFiles': BookingFiles,
   'features/field/Checklist.tsx#Checklist': Checklist,
-  'features/handover/SignNow.tsx#SignNow': SignNow
+  'features/handover/SignNow.tsx#SignNow': SignNow,
+  'features/kiosk/InPersonList.tsx#InPersonList': InPersonList
 };

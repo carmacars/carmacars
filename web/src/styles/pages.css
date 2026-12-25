@@ -176,8 +176,8 @@
 /* ---------- home: owner band, reviews ---------- */
 .owner-band__grid { display: grid; gap: var(--s-6); padding-block: var(--section) 0; }
 .owner-band__media { aspect-ratio: 1 / 1; margin-inline: calc(var(--gutter) * -1); }
-@media (min-width: 48rem) { .owner-band__grid { grid-template-columns: 5fr 6fr; align-items: center; padding-block: 0; gap: var(--s-7); } .owner-band__media { aspect-ratio: 4 / 3; margin-inline: 0 calc(var(--gutter) * -1); margin-block: 0; } .owner-band__grid > .stack { padding-block: var(--section); } }
-@media (min-width: 90rem) { .owner-band__media { margin-right: calc((100vw - var(--maxw)) / -2); } }
+@media (min-width: 48rem) { .owner-band__grid { grid-template-columns: 5fr 6fr; align-items: center; padding-block: 0; gap: var(--s-7); } .owner-band__media { aspect-ratio: auto; align-self: stretch; margin-inline: 0 calc(var(--gutter) * -1); margin-block: 0; } .owner-band__grid > .stack { padding-block: var(--section); } }
+@media (min-width: 90rem) { .owner-band__media { margin-right: calc(max(var(--gutter), (100vw - var(--maxw)) / 2) * -1); } }
 .reviews { display: grid; gap: var(--s-5); }
 .reviews__list { display: grid; gap: var(--s-5); }
 .review { border-top: var(--bw) solid var(--black); padding-top: var(--s-4); display: grid; gap: var(--s-3); align-content: start; justify-items: start; }
@@ -450,7 +450,7 @@ body:has(.p-car) .site-footer { padding-bottom: 5.5rem; }
 .btn-oauth:hover { background: #f7f8f8; box-shadow: 0 1px 2px rgb(60 64 67 / 0.3), 0 1px 3px 1px rgb(60 64 67 / 0.15); }
 .btn-oauth:active { background: #eceded; }
 .btn-oauth__logo { flex: none; }
-.oauth__terms { margin: var(--s-3) 0; }
+.oauth__terms, .oauth > .oauth__terms, .oauth > .oauth__or { margin: var(--s-3) 0 0; }
 .oauth__or { display: flex; align-items: center; gap: var(--s-3); margin: 0; color: var(--grey-600); font-size: var(--fs-sm); }
 .oauth__or::before, .oauth__or::after { content: ''; flex: 1; border-top: 1px solid var(--grey-200); }
 @media (min-width: 56rem) { .auth { grid-template-columns: 5fr 6fr; } .auth { align-content: stretch; } .auth__side { padding: var(--s-8) var(--gutter); background-image: linear-gradient(135deg, transparent 0 22%, var(--red-600) 22% 24%, transparent 24%) /* the top corner: at 62% the line ran through the words */; } .auth__side .d2 { font-size: var(--fs-d2); max-width: none; } .auth__side .muted { display: block; } .auth__side-in { max-width: 28rem; } .auth__box { align-self: center; } }
@@ -468,11 +468,9 @@ body:has(.p-car) .site-footer { padding-bottom: 5.5rem; }
 /* ---------- 404 ---------- */
 .nf { min-height: calc(100svh - var(--header-h)); display: grid; align-items: center; overflow: hidden; position: relative; }
 .nf__in { position: relative; padding-block: var(--s-8); }
-.nf__code { position: absolute; right: -0.06em; bottom: -0.2em; font: 800 clamp(12rem, 44vw, 36rem)/0.8 var(--font-display); letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: 2px var(--grey-800); z-index: 0; pointer-events: none; }
-.nf__in .stack { position: relative; z-index: 1; }
-/* REQ-1318: on a phone the number stands above the words, never behind the links */
-@media (max-width: 47.99rem) { .nf__in { display: grid; gap: var(--s-5); } .nf__code { position: static; font-size: 40vw; margin-left: -0.05em; } }
-@media (min-width: 48rem) { .nf__in .stack p:not(.nf__links) { max-width: 26rem; } }
+/* REQ-1307: the big 404 has its own place (above the words, beside them on a wide screen); behind them its outline ran through the links */
+.nf__code { margin: 0 0 var(--s-5); font: 800 clamp(6rem, 30vw, 14rem)/0.8 var(--font-display); letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: 2px var(--grey-800); pointer-events: none; }
+@media (min-width: 64rem) { .nf__in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-7); align-items: center; } .nf__code { order: 2; margin: 0; font-size: clamp(14rem, 25vw, 24rem); } }
 .nf__links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); padding-top: var(--s-4); }
 
 /* ---------- style guide + portal sample ---------- */
@@ -760,15 +758,24 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
   .slot-cars__turn { animation: none !important; }
   .slot-cars__turn:first-of-type { opacity: 1; }
 }
-/* the hero's focus is the photo's (60% 60% on a phone, the centre from 64rem); the scroll effects move the whole frame */
+/* REQ-1318: a car never stands behind the words. A tablet keeps the words on the left; the fleet band's car and the owners'
+   page's last car stand on the right; on a phone the car has its own room under the button */
+@media (max-width: 47.99rem) {
+  .band--short:not([aria-hidden]) .band__inner { padding-bottom: 56vw; }
+  .band--short [data-slot="fleet.band"] .slot-cars__pos { bottom: 16%; }
+  .p-home .band:not(.band--short) .band__inner { padding-bottom: 62vw; }
+  .p-owners .band--hero .band__inner { padding-bottom: 68vw; }
+  .band--short:not([aria-hidden]) .band__media::after { background: linear-gradient(180deg, rgb(0 0 0 / 0.8) 0 50%, rgb(0 0 0 / 0) 78%); }
+}
+@media (min-width: 48rem) {
+  .band__media [data-slot="fleet.band"] .slot-cars__pos, .band__media [data-slot="owners.hero"] .slot-cars__pos { left: 56%; }
+  .band__media [data-slot="owners.hero"] .slot-cars__pos:not(:last-child) { display: none; }
+  .band--short:not([aria-hidden]) .band__media::after { background: linear-gradient(90deg, rgb(0 0 0 / 0.8) 0 40%, rgb(0 0 0 / 0) 70%); }
+}
+@media (min-width: 48rem) and (max-width: 63.99rem) { .band__copy { max-width: 43vw; } }
+/* the hero's focus is the photo's (60% 60% on a phone, the centre from 64rem); the frame stays still while the page scrolls (REQ-1343: zooming and dimming it over cars that move all the time made a phone draw everything again at each step) */
 .hero__media .slot-cars { --px: 0.6; --py: 0.6; }
 @media (min-width: 64rem) { .hero__media .slot-cars { --px: 0.5; --py: 0.5; } }
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: scroll()) {
-    .hero__media .slot-cars__frame { animation: hero-out var(--ease-in-out) both; animation-timeline: scroll(root); animation-range: 0 90vh; }
-    .fx-drift .slot-cars__frame { animation: fx-drift var(--ease-in-out) both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
-  }
-}
 /* r50 (3701): the hero and the decorative sections: the listings' studio renders, whole, in turn (components/SlotCars.tsx) */
 .studio-reel { position: absolute; inset: 0; overflow: hidden; display: block; background: var(--k-dark-0); }
 .studio-reel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; opacity: 0; }
@@ -796,3 +803,20 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
 .free-instead__cars { display: grid; gap: var(--s-2); margin: var(--s-2) 0; }
 .free-instead__cars :is(a, button) { display: grid; gap: 0.15rem; width: 100%; min-height: 44px; padding: var(--s-3); text-align: left; border: var(--bw) solid var(--grey-300); border-radius: var(--ui-r-tile); background: var(--white); color: var(--black); text-decoration: none; }
 @media (hover: hover) { .free-instead__cars :is(a, button):hover { border-color: var(--black); } }
+
+/* REQ-1318 (Dec 25): a very small phone, or large letters set in the browser: the car would stand behind the words, and two
+   boxes side by side cut "10:00 a.m." */
+@media (max-width: 22.49rem) { .hero__media { display: none; } }
+@media (max-width: 19.99rem) {
+  :is(.daterange__btns, .search__times, .fleet-bar__in) { grid-template-columns: minmax(0, 1fr); }
+  .fleet-bar__in > * { grid-column: auto; }
+  .cal :is(.cal__day, th) { font-size: 4vw; }
+  :is(.btn, .chip) { white-space: normal; max-width: 100%; }
+}
+/* a 4K screen used at its full size: the page grows with it instead of standing as a narrow strip */
+@media (min-width: 200rem) { html:has(.site-footer) { font-size: 150%; } }
+/* a tablet: every column of the requirements tables is on the screen */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .p-req .table-scroll:not(#\#) table { width: 100%; min-width: 0; font-size: var(--fs-sm); }
+  .p-req .table-scroll:not(#\#) :is(td, th) { min-width: 0; padding-inline: 0.4rem; }
+}

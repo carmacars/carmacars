@@ -1,3 +1,4 @@
+import { textSize } from '@/theme';
 import { createContext, useContext } from 'react';
 import { useScope } from './css';
 
@@ -18,7 +19,7 @@ export const RowMore = createContext<boolean | null>(null);
 /** The kit's button for a row or a hero. */
 export const rowLook = (place: 'row' | 'hero', main: boolean) => (place === 'hero'
   ? { variant: main ? 'primary' as const : 'light' as const, style: { marginBottom: 0, ...(main ? {} : { backgroundColor: 'rgba(255,255,255,0.16)' }) }, textStyle: { color: '#FFFFFF' } }
-  : { variant: 'light' as const, style: { marginBottom: 0, minHeight: 38, paddingHorizontal: 16, backgroundColor: '#EFEFF3' }, textStyle: { fontSize: 15 } });
+  : { variant: 'light' as const, style: { marginBottom: 0, minHeight: 38, paddingHorizontal: 16, backgroundColor: '#EFEFF3' }, textStyle: { fontSize: textSize.sub } });
 /** null outside a drawn portal page (the app's own screens keep their buttons as they are). */
 export function useButtonPlace(): ButtonPlace {
   const { chain } = useScope();

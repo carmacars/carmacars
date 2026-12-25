@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Field, Small } from '@/ui/kit';
-import { color, radius, space, type } from '@/theme';
+import { color, font, radius, space, type } from '@/theme';
 import { useAct } from '../act';
 import type { ClientComp } from '../types';
 import { Choice, MsgLine, useBusy, type Msg } from './bits';
@@ -54,7 +54,7 @@ export const Rubric: ClientComp<{ id: string; criteria: Criterion[]; checks?: Ow
         </View>) : null}
       <Field label="Notes" value={notes} onChangeText={setNotes} multiline testID="rubric-notes" />
       <Choice label="Decision" value={decision} onChange={setDecision} testID="decision" options={DECISIONS.map(([k, l]) => ({ v: k, l }))} />
-      <Text testID="rubric-totals" accessibilityLiveRegion="polite" style={[type.body, { marginBottom: space.md }]}>Screening <Text style={{ fontFamily: 'inter-600' }}>{p.screening ?? '-'}</Text> · Interview <Text style={{ fontFamily: 'inter-600' }}>{inter ?? '-'}</Text> of 100 · Final <Text style={{ fontFamily: 'inter-600' }}>{fin ?? '-'}</Text></Text>
+      <Text testID="rubric-totals" accessibilityLiveRegion="polite" style={[type.body, { marginBottom: space.md }]}>Screening <Text style={{ fontFamily: font.semi }}>{p.screening ?? '-'}</Text> · Interview <Text style={{ fontFamily: font.semi }}>{inter ?? '-'}</Text> of 100 · Final <Text style={{ fontFamily: font.semi }}>{fin ?? '-'}</Text></Text>
       <MsgLine m={msg} testID="rubric-msg" />
       <Button label={busy ? 'Saving' : 'Save the rubric'} onPress={save} busy={busy} testID="rubric-save" />
     </View>

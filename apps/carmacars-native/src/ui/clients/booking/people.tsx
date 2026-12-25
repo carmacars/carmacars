@@ -1,10 +1,12 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Alert, Share, Text, View } from 'react-native';
-import { color, space, type } from '@/theme';
+import { color, font, space, type } from '@/theme';
 import { Appear, Button, Card, Field } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { when } from '@/logic/format';
 import type { ClientComp } from '../types';
+import { AddressLookup } from '../owners/AddressInput';
 import { B, Fold, Head, Hint, PhotoField, Said, Select, Sheet, Small, Toggle, openOut, useCall, useRun, wire, type Msg, type Picked } from './parts';
 import { SENDERS, emailProblem, pickSender, recipientChoices, senderChoices, type Conversation, type Recipient, type Sender } from './rules';
 
@@ -53,6 +55,7 @@ export const RenterEdit: ClientComp<{ x: RenterForm; startOpen?: boolean }> = ({
         <Appear>
           {input('full_name')}{input('email', 'email')}{input('mobile', 'tel')}{input('date_of_birth', 'date')}
           {input('licence_number')}{input('licence_expiry', 'date')}{input('licence_class')}{input('licence_issuer')}
+          <AddressLookup idp="re-home" label="Find the home address" onParts={(pp) => setF((s) => ({ ...s, ...(pp.street ? { address_line1: pp.street } : {}), ...(pp.unit ? { address_line2: `Unit ${pp.unit}` } : {}), ...(pp.city ? { city: pp.city } : {}), ...(pp.postal_code ? { postal_code: pp.postal_code } : {}) }))} />
           {input('address_line1')}{input('address_line2')}{input('city')}{input('province')}{input('postal_code')}
           <Field label="Staff note (staff only)" multiline value={f.staff_note} onChangeText={(v) => setF((s) => ({ ...s, staff_note: v }))} testID="re-staff_note" />
           <Field label="Why (optional)" value={reason} onChangeText={setReason} testID="re-reason" />
@@ -62,7 +65,7 @@ export const RenterEdit: ClientComp<{ x: RenterForm; startOpen?: boolean }> = ({
         </Appear>)}
       <Said m={msg} />
       {x.edits.length > 0 ? <Fold summary={`Corrections (${x.edits.length})`} testID="re-edits">
-        {x.edits.map((e, i) => <Small key={i}>{when(e.at)}{e.by ? `, ${e.by}` : ''}: {e.fields.map((k) => `${LABEL[k as K] ?? k} ${String(e.before[k] ?? 'none')} to ${String(e.after[k] ?? 'none')}`).join('; ')}{e.reason ? ` (${e.reason})` : ''}</Small>)}
+        {newestFirst(x.edits, 'at').map((e, i) => <Small key={i}>{when(e.at)}{e.by ? `, ${e.by}` : ''}: {e.fields.map((k) => `${LABEL[k as K] ?? k} ${String(e.before[k] ?? 'none')} to ${String(e.after[k] ?? 'none')}`).join('; ')}{e.reason ? ` (${e.reason})` : ''}</Small>)}
       </Fold> : null}
     </Card>
   );
@@ -106,7 +109,7 @@ export const RenterMerges: ClientComp<{ rows: MergeRow[]; admin: boolean; base?:
   return (
     <Card testID="renter-merges">
       <Head title={`Merged records (${p.rows.length})`} />
-      {p.rows.map((r) => (
+      {newestFirst(p.rows, 'at').map((r) => (
         <View key={r.id} testID="renter-merge-row" style={{ paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: color.line }}>
           <Small><B>{r.merged_name ?? 'A record'}</B> into <Text style={{ textDecorationLine: 'underline', color: color.ink }} accessibilityRole="link" onPress={() => ctx.open(`${base}/${r.keep_id}`)}>{r.keep_name ?? 'this record'}</Text>, {w(r.at)}, {r.auto ? 'automatically (the same person)' : `by ${r.by ?? 'staff'}`}. {r.moved} item{r.moved === 1 ? '' : 's'} moved.
             {r.aliases.length > 0 ? ` Also signs in with ${r.aliases.join(', ')}.` : ''}{r.undone_at ? <B>{` Undone ${w(r.undone_at)}.`}</B> : null}</Small>
@@ -223,7 +226,7 @@ export const CheckTools: ClientComp<{ rin: string | null | undefined; tollUrl: s
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginBottom: space.sm }}>
         <Small>Our RIN:</Small>
         {p.rin ? <>
-          <Text testID="check-rin" style={[type.body, { fontFamily: 'Courier', color: color.ink }]} selectable>{p.rin}</Text>
+          <Text testID="check-rin" style={[type.body, { fontFamily: font.mono, color: color.ink }]} selectable>{p.rin}</Text>
           <Button label={copied ? 'Copied' : 'Copy RIN'} variant="outline" onPress={() => { void Share.share({ message: p.rin! }).then(() => setCopied(true)).catch(() => setCopied(false)); }} testID="check-rin-copy" />
         </> : <Small testID="check-rin-missing">Not set yet.{p.settingsHref ? <> Add it in <Text style={{ textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => ctx.open(p.settingsHref!)}>Program settings</Text> (company RIN).</> : ' Ask an Admin to add it in Program settings.'}</Small>}
       </View>

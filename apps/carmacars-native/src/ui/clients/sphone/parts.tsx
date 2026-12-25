@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { color, font } from '@/theme';
+import { color, font, textSize } from '@/theme';
 import { Icon, type IconName } from '@/ui/icons';
 import { IconTile } from '@/ui/look';
 
@@ -31,10 +31,10 @@ export function Kv({ k, icon, children, testID, onPress, urgent }: { k: string; 
     <Pressable disabled={!onPress} accessibilityRole={onPress ? 'link' : undefined} onPress={onPress} style={({ pressed }) => [s.kv, pressed && { opacity: 0.6 }]}>
       <IconTile icon={icon} size={36} tone={urgent ? 'red' : 'light'} />
       <View style={{ flex: 1, minWidth: 0 }}><View testID={testID}>{children}</View><Text style={s.k}>{k}</Text></View>
-      {onPress ? <Icon name="next" size={16} tint="#C4C4C7" /> : null}
+      {onPress ? <Icon name="next" size={16} tint={color.groupedMark} /> : null}
     </Pressable>);
 }
 const s = StyleSheet.create({
-  kv: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#E3E3E8' },
-  k: { fontFamily: font.text, fontSize: 13, lineHeight: 17, color: '#6E6E73' }
+  kv: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderColor: color.hair },
+  k: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 17, color: color.groupedText }
 });

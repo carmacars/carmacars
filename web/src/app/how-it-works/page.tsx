@@ -29,7 +29,7 @@ export default async function How() {
           {steps.map((s, i) => (
             <li className="how-full__step" key={s.title}>
               <div className="how-full__n" aria-hidden="true">{i + 1}</div>
-              <div className="how-full__main stack"><h2 className="d2">{s.title}</h2><p className="lead">{F(s.body)}</p><span className="seq__who">{s.who}</span></div>
+              <div className="how-full__main stack"><span className="eyebrow">{s.who}</span><h2 className="d2">{s.title}</h2><p className="lead">{F(s.body)}</p></div>
               {DETAIL[i] && <div className="how-full__detail"><h3 className="small strong">{DETAIL[i][0]}</h3><ul className="ticks">{DETAIL[i][1].map((x) => <li key={x}>{F(x)}</li>)}</ul></div>}
             </li>
           ))}

@@ -35,7 +35,7 @@ on:
         type: string
         default: ''
       mac:
-        description: sim-widgets, screenshots, listing and submit, the Mac to use (GitHub is often out of xcode-27 Macs; the store build stays on Xcode 27)
+        description: every job on a Mac except the store build, the Mac to use (GitHub is often out of xcode-27 Macs; the store build stays on Xcode 27)
         type: choice
         options: [xcode-27, macos-26]
         default: xcode-27
@@ -789,7 +789,7 @@ jobs:
 
   devices-app:
     if: (inputs.platform == 'sim-devices' || inputs.platform == 'sim-video') && inputs.apps_run == ''
-    runs-on: xcode-27
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 75
     defaults:
       run:
@@ -811,8 +811,8 @@ jobs:
   devices:
     needs: [devices-site, devices-app]
     if: inputs.platform == 'sim-devices' && !cancelled() && needs.devices-site.result == 'success' && needs.devices-app.result != 'failure' && needs.devices-app.result != 'cancelled' && (needs.devices-app.result == 'success' || inputs.apps_run != '')
-    runs-on: xcode-27
-    timeout-minutes: 80
+    runs-on: ${{ matrix.kind == 'duo' && 'xcode-27' || inputs.mac }}   # the Duo exists from Xcode 27.1 on
+    timeout-minutes: 110
     strategy:
       fail-fast: false
       matrix:
@@ -839,7 +839,7 @@ jobs:
         timeout-minutes: 55
         run: |
           (while sleep 120; do bash scripts/tour-shots.sh "${{ github.run_id }}-${{ matrix.kind }}" || true; done) > /dev/null 2>&1 &
-          node scripts/sim-devices.mjs --kind ${{ matrix.kind }} --udid "$SIM" --max 12 --minutes 40
+          node scripts/sim-devices.mjs --kind ${{ matrix.kind }} --udid "$SIM" --max 12 --minutes ${{ matrix.kind == 'duo' && 70 || 40 }}
       - name: Its pictures and result
         if: always()
         run: bash scripts/tour-shots.sh "${{ github.run_id }}-${{ matrix.kind }}"

@@ -1,3 +1,4 @@
+import { useKiosk } from '@/ui/kiosk/context';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { Image } from 'expo-image';
@@ -9,7 +10,7 @@ import { DRIVE_MS } from '@/shared';
 import type { CardCar } from '@/logic/book/web';
 import { money } from '@/logic/format';
 import { FLEET } from '@/logic/book/web';
-import { color, font, radius, shadow, space, type } from '@/theme';
+import { color, font, radius, shadow, space, textSize, type } from '@/theme';
 import { Appear, useReducedMotion } from '@/ui/kit';
 import { Icon, type IconName } from '@/ui/icons';
 import { RAISED } from '@/ui/look';
@@ -60,6 +61,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   // REQ-1252 (Abbas, Dec 16: "the car drive off from the cutout sometimes has the entire image move ... if u go back and then click it again, the cutoff moves"):
   // only the cutout ever moves. Never the whole photo (a card with no cutout, or one that is not loaded in time, just opens),
   // and the drive is put back at once whenever the screen is left or comes back, so a second tap starts from the same place.
+  const kiosk = useKiosk();
   const timers = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const reset = useCallback(() => {
     timers.current.forEach(clearTimeout); timers.current = [];
@@ -106,7 +108,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   const line = <Text style={[type.small, { marginTop: 2 }]}>{[[c.year, c.trim].filter(Boolean).join(' '), c.car_code ? W.code(c.car_code).replace(/^ · /, '') : ''].filter(Boolean).join(' · ')}</Text>;
   const cost = (
     <View style={row ? { flexDirection: 'row', alignItems: 'baseline', gap: space.xs, marginTop: space.sm, flexWrap: 'wrap' } : { alignItems: 'flex-end' }}>
-      <Text style={[type.h2, { fontVariant: ['tabular-nums'] }, row ? { fontSize: 20, lineHeight: 24 } : { fontSize: 22, lineHeight: 26 }]}>{price ?? money(c.daily_rate_cents)}</Text>
+      <Text style={[type.h2, { fontVariant: ['tabular-nums'] }, row ? { fontSize: 20, lineHeight: 24 } : { fontSize: textSize.d3, lineHeight: 26 }]}>{price ?? money(c.daily_rate_cents)}</Text>
       <Text style={type.small}>{unit ?? W.aDay}</Text>
     </View>);
   return (
@@ -134,7 +136,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
           {c.is_sample ? <Text style={[s.flag, { left: space.sm }]}>{W.example}</Text> : null}
           {/* Save on the photo's corner, a round heart (Dec 12: "make them side by side or something"; under the words it
               made each car tall) */}
-          {!c.is_sample ? (
+          {!c.is_sample && !kiosk ? (
             <Pressable accessibilityRole="button" accessibilityState={{ selected: isSaved }} accessibilityLabel={`${isSaved ? W.saved : W.save} ${name}`} hitSlop={6}
               onPress={() => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); void saved.flip(c.slug); }} style={({ pressed }) => [s.save, pressed && { transform: [{ scale: 0.92 }] }]} testID={`save-${c.slug}`}>
               <Icon name={isSaved ? 'heartOn' : 'heart'} tint={isSaved ? color.red : color.ink} size={22} />
@@ -144,15 +146,15 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
         </View>
         <View style={row ? { flex: 1 } : undefined}>
         <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={name} style={row ? { gap: 3 } : { padding: 14, paddingBottom: 6 }}>
-          {row ? <Text style={[type.h3, { fontSize: 19, lineHeight: 22 }]} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text> : (
+          {row ? <Text style={[type.h3, { fontSize: textSize.d4, lineHeight: 22 }]} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text> : (
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
-              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 170, minWidth: 0 }}><Text style={[type.h3, { fontSize: 19, lineHeight: 24 }]} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text>{line}</View>
+              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 170, minWidth: 0 }}><Text style={[type.h3, { fontSize: textSize.d4, lineHeight: 24 }]} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text>{line}</View>
               {cost}
             </View>)}
           {row ? line : null}
           {c.insurance_included ? <Text style={[type.small, { color: color.ok, fontFamily: font.semi, marginTop: space.xs }]}>{W.perk(c.no_credit_card)}</Text> : null}
           {row ? cost : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4, marginTop: row ? space.xs : 10 }}>{specs.map((x) => row ? <Text key={x} style={type.small}>{x}</Text> : <View key={x} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Icon name={specIcon(x)} size={16} tint="#6E6E73" /><Text style={type.small}>{x}</Text></View>)}</View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4, marginTop: row ? space.xs : 10 }}>{specs.map((x) => row ? <Text key={x} style={type.small}>{x}</Text> : <View key={x} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Icon name={specIcon(x)} size={16} tint={color.groupedText} /><Text style={type.small}>{x}</Text></View>)}</View>
         </Pressable>
         {row ? null : <View style={{ height: space.sm }} />}
         </View>

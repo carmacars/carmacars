@@ -2,6 +2,7 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { env } from '@/lib/env';
+import { getFacts } from '@/lib/site';
 import { torontoInstant, torontoParts } from '@/lib/dates';
 import { PAUSE } from '@/features/usage/model';
 import { aiAnswer, knownAnswer, runAgent, type AgentDeps, type AgentResult, type ChatFacts, type QuoteResult, type SearchRow, type Turn } from '@/features/chat/agent';
@@ -28,6 +29,7 @@ export async function chatFacts(): Promise<ChatFacts> {
     if (!facts) { cache = { at: Date.now() - 4 * 60_000, facts: old! }; return old!; }
     // REQ-831: how deposits are taken comes from the live settings, so the chat cannot say what the site no longer does
     facts.pay = ((await rpc('server_chat_pay_facts', {} as never, SR).catch(() => null)) as unknown as ChatFacts['pay'] | null) ?? undefined;
+    if (facts.pay) facts.pay.debit_fee = await getFacts().then((x) => (x.debit_deposit_fee_bps ?? 0) > 0, () => false);
     cache = { at: Date.now(), facts };
   }
   return cache.facts;

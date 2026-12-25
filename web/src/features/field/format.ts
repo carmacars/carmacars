@@ -28,9 +28,15 @@ export function fromNow(iso: string, now: Date | string = new Date()): { text: s
 
 /** "Today", "Tomorrow" or "Thu, Oct 29": the Toronto day of a job, for jobs that are not all on one day's list. */
 export function dayLabel(iso: string, now: Date | string = new Date()): string {
-  const ymd = (d: Date | string) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d));
+  const ymd = (d: Date | string) => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d));
   const days = Math.round((Date.parse(`${ymd(iso)}T12:00:00Z`) - Date.parse(`${ymd(now)}T12:00:00Z`)) / 86_400_000);
   if (days === 0) return 'Today';
   if (days === 1) return 'Tomorrow';
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(iso));
 }
+
+/** A calendar day (YYYY-MM-DD) in words, on one line: "Jan 1, 2031", not a 2031-01-01 that breaks at its hyphens. */
+export const dayWords = (day: string | null | undefined): string => day && /^\d{4}-\d\d-\d\d$/.test(day)
+  ? new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(`${day}T12:00:00Z`)).replace(/ /g, '\u00a0') : day ?? '';
+/** A licence number on one line: its hyphens do not break. */
+export const oneLine = (s: string | null | undefined): string => (s ?? '').replace(/-/g, '\u2011');

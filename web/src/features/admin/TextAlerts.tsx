@@ -19,7 +19,7 @@ export function TextAlertsSettings({ data, form }: { data: SmsSettings; form: Re
       <p className="small muted">Everyone else has the default. Change one person&apos;s channel on their page (People &gt; Renters, Owners or Investors).</p></Card>
     <Card title={data.generic ? `Texts (${data.templates.length}, and ${data.generic} more from the email's subject)` : `Texts (${data.templates.length}, one for every customer email)`} testId="sms-templates">
       <p className="small muted">Placeholders are the email&apos;s, in double braces, and {'{{link}}'} is the page. 160 characters is one text. Urgent texts go during the quiet hours too.</p>
-      <Table rows={data.templates as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.code)} cols={[
+      <Table order="settings: text templates" rows={data.templates as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.code)} cols={[
         { key: 'label', label: 'Notification', render: (r) => <span>{String(r.label)}<span className="adm-sub">{AUD[String(r.audience)] ?? String(r.audience)}{r.always_email ? ', always emailed too' : ''}{r.urgent ? ', urgent' : ''}{r.enabled ? '' : ', off'}</span></span> },
         { key: 'body', label: 'Text (preview)', render: (r) => { const p = renderSms(String(r.body), SMS_SAMPLE); return <span className="small">{p} <span className="muted">({p.length})</span></span>; } },
         { key: 'act', label: '', render: (r) => <Act action="sms_template_save" label="Edit" title={String(r.label)} testId={`sms-edit-${String(r.code)}`} payload={{ code: r.code }} done="Saved."

@@ -2,6 +2,7 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { caughtMessage, caughtWith } from './caught-read.ts';
 
 test('a caught read is logged with the page, the read and the error, and the fallback is answered', async () => {
@@ -23,4 +24,7 @@ test('the line is one line and at most 500 characters', () => {
   const m = caughtMessage('/admin/visitors', 'live map pins layer', new Error(`a\n\nb ${'x'.repeat(900)}`));
   assert.ok(m.startsWith('GET read /admin/visitors: live map pins layer: a b x'));
   assert.equal(m.length, 500);
+  // Dec 25: a connector link to a file that is not in storage is answered (404) before the storage link is asked for, never thrown
+  const route = readFileSync(new URL('../app/api/connector/file/route.ts', import.meta.url), 'utf8');
+  assert.ok(route.indexOf('s.exists(') > 0 && route.indexOf('s.exists(') < route.indexOf('s.signedDownloadUrl('));
 });

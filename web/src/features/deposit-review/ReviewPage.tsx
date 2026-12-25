@@ -77,9 +77,16 @@ export async function ReviewPage({ d: v, report, base, tollsHref, refresh }: { d
         </p>
       </Card>
 
+      {(v.messages?.length ?? 0) > 0 && <Card title="Damage in the messages" testId="dr-messages" guide="dr-messages" aside={<span className="adm-b adm-b--amber">holds the deposit</span>}>
+        <ul className="stack-xs">{/* order: as the conversation went */ v.messages!.map((m) => (
+          <li key={m.source} className="small wrap"><b>{m.by === 'renter' ? 'Renter' : 'Our side'}</b>, {m.channel}, {t(m.at)}: &ldquo;{m.words}&rdquo;</li>))}</ul>
+        {(v.may.fleet || v.may.admin) && <Act ops action="deposit_message_clear" payload={{ ...P, sources: v.messages!.map((m) => m.source) }} label="Not damage to charge" variant="primary" testId="dr-messages-clear"
+          fields={[{ name: 'note', label: 'Why it is not damage to charge', type: 'textarea', required: true, hint: 'If it is damage, open an incident on the booking instead.' }]} refresh={refresh} done="Checked." />}
+      </Card>}
+
       {v.exists && <Card title="The checklist" testId="dr-items" guide="dr-items">
         <p className="small muted">Fleet checks each item first, then Finance double-checks it. An issue needs a note; put the amount to bill when you know it.</p>
-        <Table<ReviewItem & Record<string, unknown>> rows={v.items as Array<ReviewItem & Record<string, unknown>>} rowKey={(r) => r.item} cols={[
+        <Table<ReviewItem & Record<string, unknown>> order="the checks in the order they are done" rows={v.items as Array<ReviewItem & Record<string, unknown>>} rowKey={(r) => r.item} cols={[
           { key: 'label', label: 'Item', render: (r) => <b>{r.label}</b> },
           { key: 'facts', label: 'What the site knows', className: 'wrap', render: (r) => <span className="small">{factLines(r).join('. ')}{r.facts.suggest === 'issue' ? <> <span className="adm-b adm-b--amber">check</span></> : null}</span> },
           { key: 'fleet', label: 'Fleet', className: 'wrap', render: (r) => <span className="stack-xs" data-guide={v.may.fleet && !r.finance && !r.fleet ? 'dr-todo' : undefined}><span className="small" data-testid={`dr-fleet-${r.item}`}>{signWords(r.fleet)}</span>
@@ -94,7 +101,7 @@ export async function ReviewPage({ d: v, report, base, tollsHref, refresh }: { d
         <CheckTools rin={v.rin} tollUrl={v.toll_url} places={[]} readHref={`${tollsHref}/read`} settingsHref={v.may.admin && tollsHref.startsWith('/admin') ? '/admin/settings/program' : null} />
         <p className="small">1. Highway tolls: <a className="link" href={v.toll_url} target="_blank" rel="noreferrer" data-testid="dr-toll-link">open the 407 ETR account</a>, search plate <b>{v.plate ?? 'unknown'}</b> for {d(v.pickup_at)} to {d(v.checked_in_at ?? v.return_at)}, upload any statement, then double-check the Highway tolls item above.</p>
         <p className="small">2. Tickets: open each place, search the plate for the same dates, and record it below. For a ticket, upload a screenshot, then mark A ticket.</p>
-        <Table<Place & Record<string, unknown>> rows={v.places as Array<Place & Record<string, unknown>>} rowKey={(r) => r.key} cols={[
+        <Table<Place & Record<string, unknown>> order="the places to check, in order" rows={v.places as Array<Place & Record<string, unknown>>} rowKey={(r) => r.key} cols={[
           { key: 'name', label: 'Place', render: (r) => <a className="btn btn--ghost btn--sm" href={r.url} target="_blank" rel="noreferrer" data-testid={`dr-open-${r.key}`}>{r.name}</a> },
           { key: 'check', label: 'Found', className: 'wrap', render: (r) => r.check ? <span className="small" data-testid={`dr-place-${r.key}`}>{r.check.result === 'ticket' ? 'A ticket (logged)' : 'None found'}{r.check.note ? `: ${r.check.note}` : ''} · {r.check.by ?? ''}, {t(r.check.at)}</span> : <span className="small muted">not checked</span> },
           { key: 'act', label: '', render: (r) => r.check?.result === 'ticket' ? <Link prefetch={false} className="link small" href={tollsHref}>Open in Tolls and tickets</Link> : <span className="adm-actions" data-guide={r.check ? undefined : 'dr-place-todo'}>
@@ -106,11 +113,11 @@ export async function ReviewPage({ d: v, report, base, tollsHref, refresh }: { d
 
       <Card title="Pickup and return, angle by angle" testId="dr-photos">
         {pairs.length === 0 ? <p className="pt-empty">No photos yet.</p> : <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>
-          {pairs.map((r) => (
+          {/* order: the photos side by side */ pairs.map((r) => (
             <li key={r.key}>
               <p className="small"><b>{r.key.startsWith('damage:') ? `Damage ${r.key.slice(7)}` : angleLabel((r.in ?? r.out)?.angle ?? (r.in ?? r.out)?.shot)}</b></p>
               <div className="hr-dashes">
-                {[['Pickup', r.out], ['Return', r.in]].map(([lbl, p]) => {
+                {/* order: pickup, then return */ [['Pickup', r.out], ['Return', r.in]].map(([lbl, p]) => {
                   const ph = p as (ReportPhoto & { src: string | null }) | null;
                   return (<figure className="hr-dash" key={lbl as string}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- signed private photo */}

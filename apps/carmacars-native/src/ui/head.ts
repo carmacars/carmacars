@@ -1,3 +1,4 @@
+import { color } from '@/theme';
 import { createContext, useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { Animated } from 'react-native';
 import { useRoute } from 'expo-router';
@@ -16,7 +17,7 @@ const heads = new Map<string, Head>();
 export const BIG_EDGE = 34;
 export function headOf(key: string): Head {
   let h = heads.get(key);
-  if (!h) { h = { y: new Animated.Value(0), at: 0, past: false, bg: '#FFFFFF', big: false, dark: 0, photo: 0, search: null, field: null, path: null, acts: new Map(), under: false, bar: 0, v: 0, subs: new Set() }; heads.set(key, h); }
+  if (!h) { h = { y: new Animated.Value(0), at: 0, past: false, bg: color.white, big: false, dark: 0, photo: 0, search: null, field: null, path: null, acts: new Map(), under: false, bar: 0, v: 0, subs: new Set() }; heads.set(key, h); }
   return h;
 }
 export const forgetHead = (key: string) => { heads.delete(key); };

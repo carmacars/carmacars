@@ -1,8 +1,9 @@
+import { newestFirst } from '@/lib/sort';
 import { IntentCard } from '@/features/intent/IntentCard';
 import type { Intent } from '@/features/intent/model';
 import { notFound, redirect } from 'next/navigation';
 import type { PageCtx } from '@/features/shared-pages/context';
-import { PageHead } from '@/features/admin/ui';
+import { PageHead, Table } from '@/features/admin/ui';
 import { rpc } from '@/lib/db/repo';
 import { clock, longDate, torontoParts } from '@/lib/dates';
 import { isBusy, keptReader } from './busy';
@@ -10,8 +11,12 @@ import { RefreshIn } from '@/features/live/realtime/LiveRefresh';
 import { LeadList } from './LeadList';
 import { PhoneOrder, PhoneSlot, PhoneWork } from '@/features/phone/Work';
 import { LeadPage } from './LeadPage';
-import { SalesDashboard, SalesTeam } from './SalesDashboard';
-import { listQuery, type CallTeam, type Dashboard, type LeadContext, type LeadDetail, type LeadList as Data, type LeadType } from './model';
+import { LeadFollowUps, LeadsNotOpen, SalesDashboard, SalesTeam } from './SalesDashboard';
+import { listSort } from '@/server/list-sorts';
+import { LEAD_SORTS, listQuery, type CallTeam, type Dashboard, type LeadContext, type LeadDetail, type LeadList as Data, type LeadType } from './model';
+import { leadsWithCars } from '@/server/lead-cars';
+import { readCarChoice } from '@/features/car-picker/model';
+import { wordsRef } from '@/features/car-picker/typed';
 
 // REQ-993: the renter profile is open to an Admin and to every staff role that sells or serves (app/staff/renters), inside the same window rule
 const canOpenRenter = (ctx: PageCtx) => ctx.viewer.role === 'admin' || (ctx.viewer.role === 'staff' && ['cs', 'finance', 'fleet', 'sales'].includes(ctx.viewer.fn));
@@ -23,19 +28,20 @@ export interface RequestFailures { count: number; reasons: Array<{ code: string;
 const when = (iso: string | null) => { if (!iso) return 'not set'; const t = torontoParts(iso); return `${longDate(t.date)}, ${clock(`${String(Math.floor(t.minutes / 60)).padStart(2, '0')}:${String(t.minutes % 60).padStart(2, '0')}`)}`; };
 export function RequestFailuresCard({ d }: { d: RequestFailures | null }) {
   if (!d || !d.count) return null;
+  const rows = d.rows.map((r) => ({ ...r, car_ref: wordsRef(r.car) }));
   return (
     <PhoneWork fold title="Requests that did not go through" icon="alert" count={d.count} hint="Last 14 days" testId="request-failures" rows={d.rows.map((r) => ({ id: r.id, name: r.name ?? '?', title: r.name ?? 'No name', sub: `${r.car || 'No car chosen'} · ${when(r.pickup_at)} to ${when(r.return_at)}`,
       note: [r.phone, r.email].filter(Boolean).join(' · ') || null, quote: r.reason, pills: [{ label: `${r.tries} ${r.tries === 1 ? 'try' : 'tries'}` }, { label: `Last ${when(r.last_at)}` }],
-      act: <>{r.phone && <a className="btn btn--sm btn--ghost" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>Call</a>}{r.email && <a className="btn btn--sm btn--ghost" href={`mailto:${r.email}`}>Email</a>}</> }))}>
+      act: <>{r.phone && <a className="btn btn--sm btn--ghost" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>Call</a>}</> }))}>
     <details className="panel" data-testid="request-failures">
       <summary><b>Requests that did not go through: <span className="num" data-testid="request-failures-count">{d.count}</span></b> <span className="small muted">last 14 days, not sent since. Each one is a Sales To-do.</span></summary>
       <ul className="small" style={{ margin: 'var(--s-2) 0' }}>{d.reasons.map((r) => <li key={r.code}><b className="num">{r.n}</b> {r.reason}</li>)}</ul>
-      <div className="table-wrap"><table className="table small"><thead><tr><th>Who</th><th>Car and dates</th><th>Reason shown to them</th><th>Tries</th><th>Last try</th></tr></thead><tbody>
-        {d.rows.map((r) => (
-          <tr key={r.id}><td><b>{r.name ?? 'No name'}</b><br />{r.email && <a className="link" href={`mailto:${r.email}`}>{r.email}</a>}{r.email && r.phone ? ' ' : ''}{r.phone && <a className="link num" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>{r.phone}</a>}</td>
-            <td>{r.car || 'No car chosen'}<br /><span className="muted">{when(r.pickup_at)} to {when(r.return_at)}</span></td>
-            <td>{r.reason}{r.unexpected && r.raw ? <><br /><span className="muted">The system said: {r.raw}</span></> : null}</td><td className="num">{r.tries}</td><td>{when(r.last_at)}</td></tr>))}
-      </tbody></table></div>
+      <Table caption="Requests that did not go through" order="the newest try first" rowKey={(r) => r.id} rows={newestFirst(rows, 'last_at')} cols={[
+        { key: 'name', label: 'Who', render: (r) => <span><b>{r.name ?? 'No name'}</b><br />{r.email}{r.email && r.phone ? ' ' : ''}{r.phone && <a className="link num" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>{r.phone}</a>}</span> },
+        { key: 'car', label: 'Car and dates', className: 'wrap', render: (r) => <span>{r.car || 'No car chosen'}<br /><span className="muted">{when(r.pickup_at)} to {when(r.return_at)}</span></span> },
+        { key: 'reason', label: 'Reason shown to them', className: 'wrap', render: (r) => <span>{r.reason}{r.unexpected && r.raw ? <><br /><span className="muted">The system said: {r.raw}</span></> : null}</span> },
+        { key: 'tries', label: 'Tries', num: true }, { key: 'last_at', label: 'Last try', render: (r) => when(r.last_at) },
+      ]} />
     </details></PhoneWork>
   );
 }
@@ -54,18 +60,26 @@ export async function SalesLeadsPage({ ctx, sp, base, listBase, type, title, pur
       ctx.read<{ team: CallTeam | null }>('my_call_minutes').then((c) => c.team ?? []).catch(() => undefined)]);
     return <><PageHead title="Sales team" purpose="Each person's leads claimed and won, best first." /><SalesTeam d={d} base={`${base}?tab=team`} sp={sp} calls={calls} /></>;
   }
-  const q = listQuery(sp, type);
-  const [{ data: d, keptAt }, dash, failures] = await Promise.all([leadsRead(`${ctx.user?.id ?? ''}:${JSON.stringify(q)}`, () => ctx.read<Data>('sales_leads', q)), admin || type ? Promise.resolve(null) : ctx.read<Dashboard>('sales_dashboard').catch(() => null),
+  const q = { ...listQuery(sp, type), sort: await listSort(sp.sort, 'leads', LEAD_SORTS) };
+  const [list, dash, failures] = await Promise.all([leadsRead(`${ctx.user?.id ?? ''}:${JSON.stringify([q, readCarChoice((n) => sp[n])])}`, () => leadsWithCars((p) => ctx.read<Data>('sales_leads', p), ctx.user?.id ?? '', q, sp)).catch((e: unknown) => ({ e })), admin || type ? Promise.resolve(null) : ctx.read<Dashboard>('sales_dashboard').catch(() => null),
     // 2670: the Admin's count of requests to book that did not go through, with the reasons
     admin && !type && ctx.user ? (rpc('server_request_failures', { p_by: ctx.user.id }, { role: 'service_role' }) as unknown as Promise<RequestFailures>).catch(() => null) : Promise.resolve(null)]);
+  // REQ-1299: a person still in training is refused the list: the page says why instead of failing
+  if ('e' in list) {
+    const own = dash ?? (admin ? null : await ctx.read<Dashboard>('sales_dashboard').catch(() => null));
+    if (own?.leads_open !== false) throw list.e;
+    return <><PageHead title={title} purpose={purpose} /><LeadsNotOpen /></>;
+  }
+  const { data: d, keptAt } = list;
   return (
     <>
       <PageHead title={title} purpose={purpose} />
       <div className="stack">
-        <PhoneOrder><PhoneSlot at={5}>{dash && <SalesDashboard d={dash} base={base} />}</PhoneSlot>
+        <PhoneOrder><PhoneSlot at={1.5}><LeadFollowUps rows={dash?.follow_ups} base={base} /></PhoneSlot>
         <PhoneSlot at={0}>{keptAt !== null && <p className="panel small" role="status" data-testid="leads-kept">The list is from {timeOf(keptAt)}. The system was busy, so this page tries again in {KEPT_RETRY_MS / 1000} seconds.<RefreshIn ms={KEPT_RETRY_MS} /></p>}</PhoneSlot>
         <PhoneSlot at={4}><RequestFailuresCard d={failures} /></PhoneSlot>
-        <LeadList d={d} base={base} listBase={listBase ?? base} sp={sp} type={type} renterLink={canOpenRenter(ctx)} /></PhoneOrder>
+        <LeadList d={d} base={base} listBase={listBase ?? base} sp={sp} type={type} sort={q.sort} renterLink={canOpenRenter(ctx)} />
+        <PhoneSlot at={5}>{dash && <SalesDashboard d={dash} />}</PhoneSlot></PhoneOrder>
       </div>
     </>
   );
@@ -84,5 +98,5 @@ export async function SalesLeadPage({ ctx, id, base, chatBase }: { ctx: PageCtx;
   if (!d) notFound();
   // 3230: a lead that was merged opens the lead it was merged into (an alert's link, a bookmark)
   if (d.moved && d.merged_into) redirect(`${base}/${d.merged_into}`);
-  return <LeadPage intent={<IntentCard intent={intent} />} d={d} base={base} chatHref={d.chat_id ? `${chatBase}?view=chat&id=${d.chat_id}` : null} context={context} renterLink={canOpenRenter(ctx)} />;
+  return <LeadPage d={d} intent={<IntentCard intent={intent} />} base={base} chatHref={d.chat_id ? `${chatBase}?view=chat&id=${d.chat_id}` : null} context={context} renterLink={canOpenRenter(ctx)} />;
 }

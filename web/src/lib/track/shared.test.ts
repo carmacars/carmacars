@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { cleanBeacon, cleanBeat, isBeat, maskLinks, storedPage, storedPath, within } from './shared.ts';
-import { cleanLens, createRage, lensSkip, maskText, sanitizeCopy, signedInCookie } from '../../features/lens/model.ts';
-import { toView } from '../../features/live-map/model.ts';
+import { cleanLens, createRage, lensSkip, maskText, pinVh, sanitizeCopy, signedInCookie } from '../../features/lens/model.ts';
+import { behind, mergeNow, tally, toView } from '../../features/live-map/model.ts';
+import { locationLine } from '../../features/tracking/location.ts';
+import { pollDue } from '../poll/poll.ts';
 
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
 const base = { sid: '6f1c2a5e-1111-4a2b-8c3d-1234567890ab', vid: '6f1c2a5e-2222-4a2b-8c3d-1234567890ab', consent: 'analytics' };
@@ -84,6 +86,11 @@ test('REQ-1096 Lens copy is a picture: no script, no event attributes, and a bad
   assert.match(page, /<title>Cars<\/title><\/head><body><h1>Cars to rent<\/h1><p>Pick one<\/p><\/body><\/html>$/);
   assert.ok(!/<base|<meta|<embed/.test(page));
   assert.equal(sanitizeCopy('<p>a</p><me<base>ta http-equiv="refresh" content="0;url=//e"><p>b</p>'), '<p>a</p><p>b</p>');
+  // the numbers of an icon stay, a phone number in any other attribute does not
+  assert.equal(sanitizeCopy('<svg><path d="M7 0 0 0 5 9.5C5 14.250 416 555 0199z"></path></svg><b title="416 555 0199">x</b>'), '<svg><path d="M7 0 0 0 5 9.5C5 14.250 416 555 0199z"></path></svg><b title="•••-•••-••••">x</b>');
+  assert.equal(sanitizeCopy('<rect x="12.3456789012" height="4.1234567890" data-n="4165550199"></rect>'), '<rect x="12.3456789012" height="4.1234567890" data-n="•••-•••-••••"></rect>');
+  // a heat map's tall frame: screen heights become pixels of the visitor's screen, or every click is drawn beside its place
+  assert.equal(pinVh('min-height: calc(100svh - 4rem); height: 62.5vh', 800), 'min-height: calc(800px - 4rem); height: 500px');
   assert.equal(cleanLens({ sid: 'nope' }), null);
   assert.equal(cleanLens(null), null);
 });
@@ -160,6 +167,10 @@ test('an on-rent pin takes the tracker position of its car', () => {
   assert.equal(v.pins[0]?.lat, 43.7);
   assert.equal(v.pins[0]?.lng, -79.4);
   assert.equal(v.pins[0]?.precision, 'tracker');
+  // REQ-1086 (Dec 25): a player of the last 30 days is not on the website now, one playing at this moment is
+  const play = (id: string, online: boolean) => ({ ...raw.pins[0], id, type: 'game', types: ['game'], online, car: null });
+  const t = tally(toView({ ...raw, totals: { session: 1, game: 9 }, pins: [play('p', false), play('q', true)] } as never, false), () => true);
+  assert.deepEqual([t.byStage.site, t.byStage.played], [2, 8]);
 });
 
 // REQ-1059 (Dec 16): the staff Visitors page read the whole live map in one call next to the map's own refresh; three
@@ -171,4 +182,32 @@ test('REQ-1059: the staff Visitors page reads the live map through staffLiveMap 
   assert.match(page, /staffLiveMap\(user\.id/);
   assert.doesNotMatch(page, /read<[^>]*>\('live_map'\)/);
   assert.match(lib, /staffPending\.get\(userId\)/);
+});
+
+// REQ-1305: a visitor's step reaches the open map in seconds, through a light read laid over the whole map; nobody is lost or
+// doubled by it, no contact detail comes with it, and an answer older than the map changes nothing
+test('REQ-1305: who is on the site now, laid over the map', () => {
+  const T = '2026-12-24T15:00:00.000Z', later = '2026-12-24T15:00:05.000Z';
+  const pin = (id: string, type: string, x = {}) => ({ id, type, types: [type], at: T, detail: 'On /', booking_number: null, renter_id: null, session_id: `s-${id}`, name: null, email: null, phone: null, city: 'Ajax', lat: 43.85, lng: -79.02,
+    precision: 'visit', online: true, device: null, from_ad: false, facts: {}, car: null, ...x });
+  const v = toView({ at: T, days: 1, cap: 500, live_minutes: 5, kpi: { active_now: 3 }, totals: { session: 2 }, failed: [], fleet: [], pins: [pin('stays', 'session'), pin('left', 'session'), pin('lead', 'request', { name: 'Sam Lee', detail: 'Request sent' })] } as never, false);
+  const visit = (id: string, path: string, x = {}) => ({ id, session_id: `s-${id}`, renter_id: null, name: null, at: later, path, city: 'Ajax', lat: 43.85, lng: -79.02, device: 'mobile', pages: 2, seconds: 40, ...x });
+  const n = { at: later, mark: '1', now: [visit('stays', '/cars'), visit('new', '/deals', { lat: null, lng: null, city: null })] };
+  const m = mergeNow(v, n);
+  assert.deepEqual(m.pins.map((p) => [p.id, p.online, p.detail]), [['stays', true, 'On /cars'], ['lead', false, 'Request sent'], ['new', true, 'On /deals']]);
+  assert.equal(m.kpi.active_now, 2);
+  assert.equal(m.totals.session, 2);
+  assert.ok(m.pins.every((p) => p.email === null && p.phone === null));
+  assert.equal(mergeNow(m, n), m, 'the same answer again redraws nothing');
+  assert.equal(mergeNow(m, { ...n, at: '2026-12-24T14:59:00.000Z', now: [] }), m, 'an older answer changes nothing');
+  assert.equal(behind(59_000), null);
+  assert.equal(behind(200_000), '3 min');
+});
+test('REQ-1305: the map asks often while used, slower when nobody touches it; a car last seen moving hours ago is not moving', () => {
+  assert.equal(pollDue(10_000, 5_000, 9_000, 5_000, 15_000), true);
+  assert.equal(pollDue(200_000, 190_000, 0, 5_000, 15_000), false);
+  assert.equal(pollDue(200_000, 185_000, 0, 5_000, 15_000), true);
+  const at = Date.parse('2026-12-24T15:00:00.000Z'), car = (min: number) => ({ vehicle_id: 'v', name: 'Car', tracker: true, pos: { lat: 43.7, lng: -79.4, at: new Date(at - min * 60_000).toISOString(), speed: 72, ignition: true, moving: true } });
+  assert.equal(locationLine(car(1), at), 'Moving at 72 km/h, seen 1 min ago.');
+  assert.equal(locationLine(car(300), at), 'Not reporting now. Last seen 5 h ago, moving at 72 km/h.');
 });

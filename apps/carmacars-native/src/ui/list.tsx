@@ -1,13 +1,13 @@
 import { Children, isValidElement, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import { color, font, space } from '@/theme';
+import { color, font, space, textSize } from '@/theme';
 import { Icon, type IconName } from '@/ui/icons';
 import { IconTile } from '@/ui/look';
 
 // REQ-998 (Dec 12 design pass): the app's grouped list, as iOS Settings draws one: a small grey heading, then white rows
 // in one rounded group with hairlines between them. One component for every list of rows (More, Account, the portals'
 // settings), never rebuilt per screen (REQ-791).
-const SEP = '#E3E3E8', HEAD = '#6E6E73', QUIET = '#C4C4C7';
+const SEP = color.groupedLine, HEAD = color.groupedText, QUIET = color.groupedMark;
 
 export function ListGroup({ title, foot, children, testID }: { title?: string; foot?: string; children: ReactNode; testID?: string }) {
   const rows = Children.toArray(children).filter((c) => isValidElement(c));
@@ -34,7 +34,7 @@ export function ListRow({ label, hint, value, onPress, on, onToggle, tone, busy,
         {hint ? <Text style={s.hint}>{busy && !still ? 'One moment...' : hint}</Text> : null}
       </View>
       {value ? <Text style={s.value} numberOfLines={1}>{value}</Text> : null}
-      {onToggle ? <Switch value={!!on} onValueChange={onToggle} disabled={busy} trackColor={{ true: '#34C759', false: '#E9E9EA' }} thumbColor={color.white} {...(Platform.OS === 'web' ? { activeThumbColor: color.white } : null)} accessibilityLabel={label} testID={testID} /> : null}
+      {onToggle ? <Switch style={{ alignSelf: 'center' }} value={!!on} onValueChange={onToggle} disabled={busy} trackColor={{ true: '#34C759', false: '#E9E9EA' }} thumbColor={color.white} {...(Platform.OS === 'web' ? { activeThumbColor: color.white } : null)} accessibilityLabel={label} testID={testID} /> : null}
       {picked ? <Icon name="tick" size={22} tint={color.red} stroke={2.4} /> : null}
       {onPress && !onToggle && tone !== 'red' && picked === undefined ? <Icon name="next" size={18} tint={QUIET} /> : null}
     </>
@@ -48,7 +48,7 @@ export function ListRow({ label, hint, value, onPress, on, onToggle, tone, busy,
 
 const s = StyleSheet.create({
   group: { marginBottom: space.lg },
-  head: { fontFamily: font.display, fontSize: 18, lineHeight: 23, color: color.ink, marginBottom: 8, marginLeft: 4 },
+  head: { fontFamily: font.display, fontSize: textSize.d4, lineHeight: 23, color: color.ink, marginBottom: 8, marginLeft: 4 },
   foot: { fontFamily: font.text, fontSize: 13, color: HEAD, marginTop: 6, marginHorizontal: space.md },
   box: { backgroundColor: color.white, borderRadius: 16, overflow: 'hidden' },
   // the hairline starts under the words, as on iOS; the row itself keeps the full width (a margin moved the row too)

@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { door } from '@/server/door';
 import { rpc } from '@/lib/db/repo';
 import { when } from '@/features/agreement/model';
@@ -22,7 +23,7 @@ export async function OwnerHandoffs({ vehicleId, userId, aal, owner = false, ref
     <section className="pt-card stack" aria-labelledby={`oh-${vehicleId}`} data-testid="owner-handoffs">
       <h2 className="d4" id={`oh-${vehicleId}`}>Pickup from owner and return to owner</h2>
       <p className="small muted">{owner ? 'The car\'s condition when we picked it up from you and when we gave it back: the photos, km and fuel.' : 'The car\'s condition when it is picked up from its owner or returned: the baseline for any dispute. The owner sees these, read only.'}</p>
-      {list.length ? <ul className="ho-photos">{list.map((h) => (
+      {list.length ? <ul className="ho-photos">{newestFirst(list, 'at').map((h) => (
         <li key={h.id} className="stack" data-testid="owner-handoff">
           <span><b>{KIND[h.kind]}</b> {when(h.at)}{h.odometer_km != null ? ` · ${h.odometer_km.toLocaleString('en-CA')} km` : ''}{h.fuel_pct != null ? ` · fuel ${fuelLabel(h.fuel_pct)}` : ''}{h.recorded_by_name ? ` · by ${h.recorded_by_name}` : ''}</span>
           {h.notes && <span className="small">{h.notes}</span>}

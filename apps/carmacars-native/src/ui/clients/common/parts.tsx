@@ -75,7 +75,7 @@ export function Sheet({ open, title, onClose, children, testID, grouped }: { /**
     <Modal visible={open} transparent animationType={reduce ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <Pressable style={s.back} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
-        <View style={[s.sheet, grouped && { backgroundColor: '#F2F2F7' }]} testID={testID} accessibilityViewIsModal>
+        <View style={[s.sheet, grouped && { backgroundColor: color.grouped }]} testID={testID} accessibilityViewIsModal>
           <View style={s.head}>
             <Text accessibilityRole="header" style={[type.h3, { flex: 1, flexShrink: 1 }]}>{title}</Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={s.x} hitSlop={6}><View style={s.xIn}><Icon name="close" size={16} tint={color.ink} stroke={2.2} /></View></Pressable>
@@ -137,7 +137,7 @@ const s = StyleSheet.create({
   back: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
   sheet: { maxHeight: '88%', backgroundColor: color.white, paddingHorizontal: space.lg, paddingTop: space.md, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm },
-  xIn: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(118,118,128,0.14)', alignItems: 'center', justifyContent: 'center' },
+  xIn: { width: 32, height: 32, borderRadius: 16, backgroundColor: color.pressSoft, alignItems: 'center', justifyContent: 'center' },
   x: { minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' },
   box: { ...FIELD_BOX, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   opt: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, borderRadius: radius.sm }

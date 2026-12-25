@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { useApp } from '@/app-state';
 import { isSensitive } from '@/logic/lock';
 import { sureItIsYou } from '@/native';
@@ -13,12 +14,14 @@ export type ActResult<T = unknown> = { ok: true; data: T } | { ok: false; code: 
 const MAX_JSON = 55_000;
 export function usePortalAct() {
   const { api } = useApp();
-  return async <T = unknown>(kind: ActKind, action: string, p: Record<string, unknown> = {}, o: { key?: string; extra?: Record<string, unknown> } = {}): Promise<ActResult<T>> => {
+  // the same function on every render: an effect that names it ran again after each answer, and a list with the car filter
+  // stopped the whole app (Dec 25)
+  return useCallback(async <T = unknown>(kind: ActKind, action: string, p: Record<string, unknown> = {}, o: { key?: string; extra?: Record<string, unknown> } = {}): Promise<ActResult<T>> => {
     if (isSensitive(action, p) && !(await sureItIsYou('Confirm this money step'))) return { ok: false, code: 'cancelled', message: 'Not confirmed, so nothing was done.' };
     const json = JSON.stringify(p);
     if (kind === 'fn' && json.length > MAX_JSON) {
       return (await api.form('portal.upload', () => { const f = new FormData(); f.append('action', action); f.append('p', json); return f; })) as unknown as ActResult<T>;
     }
     return (await api.call('portal.act', { body: { kind, action, p, key: o.key, extra: o.extra } })) as ActResult<T>;
-  };
+  }, [api]);
 }

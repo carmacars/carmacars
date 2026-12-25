@@ -354,7 +354,7 @@ export async function checkinVisitView(user: SessionUser, b: MyBooking): Promise
   const booked = v?.status === 'booked';
   return { number: b.booking_number, on: s.on, line: nextLine(s), open: !!v && ['due', 'booked'].includes(v.status), place: v?.place === 'request' ? 'request' : 'office', note: v?.request_note ?? '',
     booked: booked && v ? { text: v.place === 'request' ? `By request: ${v.request_note ?? ''}. We will confirm the time with you.`
-      : `${dayWords(v.slot_at ? new Date(v.slot_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) : v.due_on)}, ${v.slot_at ? timeWords(v.slot_at) : ''}. ${v.place_words}.` } : null,
+      : `${dayWords(v.slot_at ? new Date(v.slot_at).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' }) : v.due_on)}, ${v.slot_at ? timeWords(v.slot_at) : ''}. ${v.place_words}.` } : null,
     days: slotsByDay(s.slots ?? []).map(([d, list]) => ({ day: d, title: dayWords(d), slots: list.map((x) => ({ at: x.at, label: timeWords(x.at) })) })) };
 }
 

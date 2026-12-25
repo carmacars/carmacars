@@ -7,7 +7,7 @@ import { clock } from '@/logic/format';
 import { clockProblem, elapsed } from '@/logic/field';
 import { PhotosWaiting } from '@/ui/clients/sfield/parts';
 import { heldMessage } from '@/logic/roles';
-import { color, font } from '@/theme';
+import { color, font, radius, textSize } from '@/theme';
 import type { CarPic } from '../../../../web/src/features/phone/Phone.tsx';
 import type { WorkRow } from '../../../../web/src/features/phone/Work.tsx';
 import { PhoneTop, Raised } from '@/ui/clients/phone/work';
@@ -97,7 +97,7 @@ export default function FieldToday() {
 /** A clean check, a prep or photos are done on the day's own page. */
 const siteOf = (c: Card) => (c.done ? null : '/s?path=%2Fstaff%2Ffield');
 const slab = StyleSheet.create({
-  box: { backgroundColor: '#0C0C0D', borderRadius: 18, padding: 16 },
-  small: { fontFamily: font.text, fontSize: 14, lineHeight: 19, color: '#A1A1A8' },
-  big: { fontFamily: font.displayHeavy, fontSize: 22, lineHeight: 28, color: color.white, fontVariant: ['tabular-nums'] }
+  box: { backgroundColor: color.stage, borderRadius: radius.lg, padding: 16 },
+  small: { fontFamily: font.text, fontSize: textSize.sm, lineHeight: 19, color: color.onDark },
+  big: { fontFamily: font.displayHeavy, fontSize: textSize.d3, lineHeight: 28, color: color.white, fontVariant: ['tabular-nums'] }
 });

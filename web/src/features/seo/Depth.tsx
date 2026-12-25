@@ -4,7 +4,7 @@ import { Ico } from './kit/icons';
 import { LuggageFit } from './LuggageFit';
 import { VizChart, VizChips, VizGauge, VizSources, VizSpecs, VizStats, VizSwatches, VizTimeline } from './viz/Viz';
 import type { DepthSection, DepthText } from './depth';
-import { depthBoard, type BoardCard } from './board';
+import { depthBoard, glanceStats, type Board, type BoardCard, type BoardStat } from './board';
 
 // The depth sections on a page (release 35, part M), rendered on the server with no client code.
 // REQ-815 (the owner, Dec 6: the pages "look like just a bunch of FAQs ... make it more aesthetic"): a board of data cards
@@ -13,24 +13,37 @@ import { depthBoard, type BoardCard } from './board';
 // spec tiles), its first paragraph, and the rest of its text and any long table under "Read more" (in the page either way:
 // search engines and screen readers read all of it). The questions are rendered here only when the page has no question
 // list of its own. The sources are listed under the cards.
-export function DepthSections({ d, look = 'hub', faq = false }: { d: DepthText; look?: 'hub' | 'vehicle'; faq?: boolean;
+export function DepthSections({ d, look = 'hub', faq = false, glance = true }: { d: DepthText; look?: 'hub' | 'vehicle'; faq?: boolean;
+  /** false where the page already shows its GlanceBand under the heading */
+  glance?: boolean;
   /** kept for the callers of the fold layout; the board shows every card */
   open?: number }) {
   if (!d.sections.length) return null;
   const b = depthBoard(d);
   return (
     <div className="depth sk vz" data-testid="depth" data-depth-words={d.words}>
-      {b.glance.length > 0 && (
-        <section className="vz-glance" aria-labelledby="h-depth-glance">
-          <h2 id="h-depth-glance">{W.glance}</h2>
-          <div className="vz-glance__grid">{b.score && <VizGauge {...b.score} />}<VizStats items={b.glance} glance /></div>
-        </section>
-      )}
+      {glance && <Glance items={b.glance} score={b.score} />}
       <div className="vz-board">{b.cards.map((c) => <DepthCard key={c.id} c={c} />)}</div>
       {faq && d.faq.length > 0 && <section className={look === 'hub' ? 'car-sec landing__sec' : 'vp-sec'} aria-labelledby="h-depth-faq"><h2 className={look === 'hub' ? 'd2' : 'd3'} id="h-depth-faq">Questions</h2><Faq items={d.faq} compact /></section>}
       {d.attributions.length > 0 && <VizSources items={d.attributions} />}
     </div>
   );
+}
+
+function Glance({ items, score = null, name }: { items: BoardStat[]; score?: Board['score']; name?: string }) {
+  if (!items.length) return null;
+  return (
+    <section className="vz-glance" aria-label={name} aria-labelledby={name ? undefined : 'h-depth-glance'}>
+      {!name && <h2 id="h-depth-glance">{W.glance}</h2>}
+      <div className="vz-glance__grid">{score && <VizGauge {...score} />}<VizStats items={items} glance /></div>
+    </section>
+  );
+}
+/** The "At a glance" band right under a page's heading: the page's own figures, then the key ones of its depth sections (whose
+ *  DepthSections then takes glance={false}). name: the band's label on a language page, which has no translated heading for it. */
+export function GlanceBand({ stats = [], d, name }: { stats?: BoardStat[]; d?: DepthText | null; name?: string }) {
+  const items = glanceStats(stats, d);
+  return items.length > 0 && <div className="vz-top on-dark"><div className="wrap vz"><Glance items={items} name={name} /></div></div>;
 }
 
 function DepthCard({ c }: { c: BoardCard }) {

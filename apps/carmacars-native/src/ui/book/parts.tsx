@@ -8,7 +8,7 @@ import { CAL, CHOICE, DATE_RANGE, instantWhyNot, REQUEST_ONE_LINE, REQUEST_POINT
 import { clock, diffDays, longDate, monthAdd, monthCells, monthTitle, shortDate, SLOTS } from '@/logic/book/dates';
 import { pickDay, type DayInfo } from '@/logic/book/pick';
 import { COLOR } from '@/shared';
-import { color, font, radius, space, TOUCH, type } from '@/theme';
+import { TOUCH, color, font, radius, space, textSize, type } from '@/theme';
 import { Icon } from '@/ui/icons';
 import { FoldCard, RAISED } from '@/ui/look';
 import { Button, Notice, useReducedMotion } from '@/ui/kit';
@@ -100,7 +100,7 @@ export function DateRange({ from, to, min, maxDays, days = {}, onChange, error, 
           const label = k === 'from' ? DATE_RANGE.pickupDate : DATE_RANGE.returnDate;
           return (
             <View key={k} style={{ flex: 1, gap: 6 }}>
-              <Text style={[type.label, !small && { fontSize: 15 }]}>{label}</Text>
+              <Text style={[type.label, !small && { fontSize: textSize.sub }]}>{label}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${v ? shortDate(v) : DATE_RANGE.addDate}`} onPress={() => setOpen(true)} testID={testID ? `${testID}-${k}` : undefined}
                 style={({ pressed }) => [s.datefield, small && { minHeight: 46 }, !!error && { borderColor: color.red, borderWidth: 2 }, pressed && { borderColor: color.black }]}>
                 <Text style={[type.body, { color: v ? color.black : color.muted, flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{v ? shortDate(v) : DATE_RANGE.addDate}</Text>
@@ -113,8 +113,8 @@ export function DateRange({ from, to, min, maxDays, days = {}, onChange, error, 
       {error ? <Text accessibilityRole="alert" style={[type.small, { color: color.red, fontFamily: font.semi, marginTop: 6 }]}>{error}</Text> : null}
       <Sheet open={open} onClose={() => setOpen(false)} label={DATE_RANGE.dialog}
         footer={<View style={s.popFoot}>
-          <Pressable accessibilityRole="button" onPress={() => onChange({ from: '', to: '' })} style={s.quiet}><Text style={[type.button, { color: color.ink }]}>{DATE_RANGE.clear}</Text></Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={s.done} testID={testID ? `${testID}-done` : undefined}><Text style={[type.button, { color: color.white }]}>{DATE_RANGE.done}</Text></Pressable>
+          <Pressable hitSlop={4} accessibilityRole="button" onPress={() => onChange({ from: '', to: '' })} style={s.quiet}><Text style={[type.button, { color: color.ink }]}>{DATE_RANGE.clear}</Text></Pressable>
+          <Pressable hitSlop={4} accessibilityRole="button" onPress={() => setOpen(false)} style={s.done} testID={testID ? `${testID}-done` : undefined}><Text style={[type.button, { color: color.white }]}>{DATE_RANGE.done}</Text></Pressable>
         </View>}>
         <Calendar min={min} days={days} maxDays={maxDays} from={from} to={to} onChange={onChange} />
       </Sheet>
@@ -152,7 +152,7 @@ export function TimeSelect({ label, value, onChange, small = false }: { label: s
   const [open, setOpen] = useState(false);
   return (
     <View style={{ flex: 1 }}>
-      <Text style={[type.label, { marginBottom: 6 }, !small && { fontSize: 15 }]}>{label}</Text>
+      <Text style={[type.label, { marginBottom: 6 }, !small && { fontSize: textSize.sub }]}>{label}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${clock(value)}`} onPress={() => setOpen(true)} style={[s.select, small && { minHeight: 46 }]}><Text style={[type.body, { color: color.black }]}>{clock(value)}</Text><Chevron /></Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
         {SLOTS.map((t) => <Choice key={t} label={clock(t)} on={t === value} onPress={() => { onChange(t); setOpen(false); }} />)}
@@ -274,7 +274,7 @@ export function RequestNotice({ line = false }: { line?: boolean }) {
   if (line) return <Text style={[type.small, { color: color.ink, marginVertical: space.sm }]}><Text style={{ fontFamily: font.semi }}>Estimate, not final.</Text> {REQUEST_ONE_LINE}</Text>;
   return (
     <FoldCard icon="info" title={REQUEST_TITLE} sub={REQUEST_POINTS[0]} style={{ marginBottom: 12, marginTop: 2 }}>
-      <Bullets items={REQUEST_POINTS.slice(1)} textStyle={{ fontSize: 15, lineHeight: 21, color: color.ink }} style={{ gap: space.sm }} />
+      <Bullets items={REQUEST_POINTS.slice(1)} textStyle={{ fontSize: textSize.sub, lineHeight: 21, color: color.ink }} style={{ gap: space.sm }} />
     </FoldCard>
   );
 }

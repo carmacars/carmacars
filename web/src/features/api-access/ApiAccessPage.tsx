@@ -1,13 +1,15 @@
+import Link from '@/components/Link';
+import { newestFirst } from '@/lib/sort';
 import { rpc } from '@/lib/db/repo';
 import { siteUrl } from '@/lib/site';
-import { CONNECTOR_URL, TOOLS, WRITABLE } from './tools';
-import { NewKey, RevokeKey, type KeyRow } from './ApiAccessAdmin';
+import { CONNECTOR_URL, SCOPES, TOOLS, WRITABLE } from './tools';
+import { KeyPayouts, NewKey, RevokeKey, type KeyRow } from './ApiAccessAdmin';
 
 // Admin > Settings > API access (release 28, B3; migration 0562): how to connect Claude, the keys and connections, and
 // every call with the values before and after.
 const SR = { role: 'service_role' as const };
 interface Call { id: number; at: string; email: string | null; key: string | null; tool: string; target: string | null; ok: boolean; error: string | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null }
-interface View { enabled: boolean; per_minute: number; admins: Array<{ user_id: string; email: string }>; keys: KeyRow[]; calls: Call[] }
+interface View { enabled: boolean; per_minute: number; /** 7581: when a key may issue payouts */ payout_window: 'call' | 'any_day'; admins: Array<{ user_id: string; email: string }>; keys: KeyRow[]; calls: Call[] }
 const when = (s: string | null) => (s ? new Date(s).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }) : 'never');
 
 export async function ApiAccessPage({ adminId }: { adminId: string }) {
@@ -40,13 +42,15 @@ export async function ApiAccessPage({ adminId }: { adminId: string }) {
 
       <section className="pt-card adm-card stack" aria-labelledby="api-h-keys">
         <div className="pt-card__head"><h2 className="d4" id="api-h-keys">Keys and connections ({live.length} working)</h2></div>
+        <p className="small muted" data-testid="api-payout-window">API payouts: <b>{v.payout_window === 'any_day' ? 'any day' : 'only around the Sunday call'}</b>. <Link prefetch={false} className="link" href="/admin/settings/program">Change</Link></p>
         {v.keys.length ? (
-          <div className="adm-table-wrap"><table className="adm-table" data-testid="api-keys">
-            <thead><tr><th scope="col">Name</th><th scope="col">Person</th><th scope="col">Scopes</th><th scope="col">Last used</th><th scope="col">State</th><th scope="col"><span className="vh">Revoke</span></th></tr></thead>
-            <tbody>{v.keys.map((k) => (
-              <tr key={k.id}><td>{k.name} <span className="adm-sub pt-mono">{k.prefix}…</span></td><td>{k.email}</td><td className="small">{k.scopes.join(', ')}</td><td>{when(k.last_used_at)}</td>
-                <td>{k.revoked_at ? `Revoked ${when(k.revoked_at)}` : k.kind === 'oauth' ? `Connected, renews until ${when(k.expires_at)}` : 'Working'}</td>
-                <td>{!k.revoked_at && <RevokeKey id={k.id} label={k.name} />}</td></tr>))}</tbody>
+          <div className="adm-scroll"><table className="adm-table adm-table--cards" data-testid="api-keys">
+            <thead><tr><th scope="col">Name</th><th scope="col">Person</th><th scope="col">Scopes</th><th scope="col">Can send payouts</th><th scope="col">Last used</th><th scope="col">State</th><th scope="col"><span className="vh">Revoke</span></th></tr></thead>
+            <tbody>{newestFirst(v.keys, 'created_at').map((k) => (
+              <tr key={k.id}><td data-label="Name">{k.name} <span className="adm-sub pt-mono">{k.prefix}…</span></td><td data-label="Person">{k.email}</td><td className="small" data-label="Scopes">{SCOPES.every((s) => k.scopes.includes(s)) ? 'Everything' : k.scopes.join(', ')}</td>
+                <td data-label="Can send payouts">{k.payouts ? <b>Yes</b> : 'No'} {!k.revoked_at && (k.payouts || k.payouts_possible) && <KeyPayouts id={k.id} label={k.name} on={k.payouts} />}</td><td data-label="Last used">{when(k.last_used_at)}</td>
+                <td data-label="State">{k.revoked_at ? `Revoked ${when(k.revoked_at)}` : k.kind === 'oauth' ? `Connected, renews until ${when(k.expires_at)}` : 'Working'}</td>
+                {k.revoked_at ? <td /> : <td data-label="Revoke"><RevokeKey id={k.id} label={k.name} /></td>}</tr>))}</tbody>
           </table></div>) : <p className="adm-empty">No keys or connections yet.</p>}
       </section>
 
@@ -55,7 +59,7 @@ export async function ApiAccessPage({ adminId }: { adminId: string }) {
         {v.calls.length ? (
           <div className="adm-table-wrap"><table className="adm-table" data-testid="api-calls">
             <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Tool</th><th scope="col">Record</th><th scope="col">Change</th><th scope="col">Result</th></tr></thead>
-            <tbody>{v.calls.map((c) => (
+            <tbody>{newestFirst(v.calls, 'at').map((c) => (
               <tr key={c.id}><td>{when(c.at)}</td><td>{c.email ?? 'removed'}<span className="adm-sub">{c.key}</span></td><td><code className="pt-mono">{c.tool}</code></td><td>{c.target ?? ''}</td>
                 <td className="small">{c.after ? Object.keys(c.after).map((f) => <div key={f}><b>{f}</b>: {JSON.stringify(c.before?.[f] ?? null)} to {JSON.stringify(c.after?.[f] ?? null)}</div>) : ''}</td>
                 <td>{c.ok ? 'Done' : <span className="error">{c.error}</span>}</td></tr>))}</tbody>

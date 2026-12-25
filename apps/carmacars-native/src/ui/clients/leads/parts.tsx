@@ -70,6 +70,6 @@ export function Ask({ open, question, onAnswer, onCancel }: { open: boolean; que
 }
 
 const s = StyleSheet.create({
-  back: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
+  back: { flex: 1, backgroundColor: color.scrim },
   sheet: { backgroundColor: color.white, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.lg, paddingBottom: space.xxl }
 });

@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { color, space, TOUCH, type } from '@/theme';
@@ -57,7 +58,7 @@ export function LeadPhoneAccess({ lead, admin, people, compact = false, reload }
   const already = new Set(shown.map((s) => s.to));
   return (
     <View testID="lead-phone-access">
-      {shown.map((s) => (
+      {newestFirst(shown, 'at').map((s) => (
         <View key={s.to} style={{ marginBottom: space.sm }}>
           <Text style={type.small}>Phone shown in full to <Text style={{ color: color.ink, fontWeight: '700' }}>{s.name}</Text> since {t(s.at)} (by {s.by}){s.reason ? `: ${s.reason}` : ''}.</Text>
           <Button label="Hide it again" variant="outline" busy={pending} onPress={() => void run('lead_phone_hide', { to: s.to }, 'Hidden again.')} testID="lead-phone-hide" />

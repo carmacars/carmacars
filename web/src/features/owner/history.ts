@@ -23,12 +23,12 @@ export interface RentalHistory {
 export const HISTORY_PAGE = 50;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export interface HistoryQuery { car: string | null; newest: boolean; page: number }
-/** The list's query from the page address: ?car= (a car id), ?order=newest, ?page= (from 1). Anything else is ignored. */
+export interface HistoryQuery { car: string | null; sort: string | null; page: number }
+/** The list's query from the page address: ?car= (a car id), ?sort= (src/lib/sort.ts), ?page= (from 1). Anything else is ignored. */
 export function historyQuery(sp: Record<string, string | undefined>): HistoryQuery {
   const car = sp.car && UUID.test(sp.car) ? sp.car.toLowerCase() : null;
   const n = Number.parseInt(sp.page ?? '', 10);
-  return { car, newest: sp.order === 'newest', page: Number.isFinite(n) && n > 0 ? Math.min(n, 10_000) : 1 };
+  return { car, sort: sp.sort || null, page: Number.isFinite(n) && n > 0 ? Math.min(n, 10_000) : 1 };
 }
 export const historyOffset = (q: HistoryQuery) => (q.page - 1) * HISTORY_PAGE;
 
@@ -37,7 +37,7 @@ export function historyHref(q: HistoryQuery, change: Partial<HistoryQuery> = {})
   const n = { ...q, ...change };
   const p = new URLSearchParams({ tab: 'bookings' });
   if (n.car) p.set('car', n.car);
-  if (n.newest) p.set('order', 'newest');
+  if (n.sort) p.set('sort', n.sort);
   if (n.page > 1) p.set('page', String(n.page));
   return `/owner/vehicles?${p.toString()}#rental-history`;
 }

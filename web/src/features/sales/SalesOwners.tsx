@@ -1,3 +1,4 @@
+import { SortBar, SortedItems } from '@/components/portal-ui/SortedList';
 import Link from '@/components/Link';
 import { $ } from '@/features/admin/ui';
 import { AskCommission, InviteOwner } from './SalesOwnersClient';
@@ -47,8 +48,8 @@ export function SalesOwners({ data, link }: { data: SalesOwnersData; link: strin
         <CopyLink url={link} label="Copy my owner link" done="Link copied" testId="so-copy-link" title={link} resetMs={2500} />
       </div>
       {rows.length ? (
-        <ul className="so-list" data-testid="so-list">
-          {rows.map((r) => {
+        <><SortBar list="sales-owners" rows={rows} /><ul className="so-list" data-testid="so-list">
+          <SortedItems list="sales-owners" rows={rows}>{(r) => {
             if (r.invite) return (
               <li key={r.key} className="so-row" data-testid="so-invite">
                 <div className="so-row__main"><b>{r.invite.name}</b><span className="small muted">{r.invite.email}</span></div>
@@ -69,8 +70,8 @@ export function SalesOwners({ data, link }: { data: SalesOwnersData; link: strin
                   </>}
                 </div>
               </li>);
-          })}
-        </ul>
+          }}</SortedItems>
+        </ul></>
       ) : <p className="small muted" data-testid="so-empty">No owners yet. Invite one, or start an application for an owner you met.</p>}
     </section>
   );

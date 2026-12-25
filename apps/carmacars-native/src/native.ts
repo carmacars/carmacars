@@ -52,6 +52,11 @@ export async function setFlag(name: string, value: string | null): Promise<void>
 export async function canLock(): Promise<boolean> {
   try { return (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync()); } catch { return false; }
 }
+/** A passcode, face or finger is set up (the customer tablet needs one to be left). The web build has no such thing. */
+export async function deviceSecure(): Promise<boolean> {
+  if (Platform.OS === 'web') return true;
+  try { return (await LocalAuthentication.getEnrolledLevelAsync()) !== LocalAuthentication.SecurityLevel.NONE; } catch { return false; }
+}
 /** Asks for Face ID, the fingerprint or, failing those, the phone's passcode. */
 export async function unlockWithDevice(reason = 'Unlock CarmaCars'): Promise<boolean> {
   try { return (await LocalAuthentication.authenticateAsync({ promptMessage: reason, cancelLabel: 'Cancel', disableDeviceFallback: false })).success; } catch { return false; }

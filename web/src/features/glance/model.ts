@@ -131,7 +131,7 @@ export function glanceView(g: GlanceInput): GlanceView {
 }
 
 const TZ = 'America/Toronto';
-const dayOf = (iso: string | number) => new Date(iso).toLocaleDateString('en-CA', { timeZone: TZ });
+const dayOf = (iso: string | number) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: TZ });
 /** "$950", "$8,240", "$24.3k": a figure that fits a tile */
 export const shortDollars = (cents: number) => { const d = Math.round(cents / 100); return Math.abs(d) < 10_000 ? `$${d.toLocaleString('en-CA')}` : `$${(d / 1000).toFixed(Math.abs(d) < 100_000 ? 1 : 0)}k`; };
 
@@ -144,12 +144,18 @@ export function moneyWeek(now: string, paid: Array<{ at: string; cents: number }
   return { total: days.reduce((n, d) => n + d.cents, 0), days: days.map((d) => ({ day: d.day, share: Math.round((d.cents / best) * 100) / 100 })) };
 }
 
+/** A car's name for a small space: no model year, and the trim goes word by word while the name is too long to show whole (REQ-1369). */
+export function shortCar(car: string): string {
+  const words = car.replace(/^(19|20)\d\d /, '').replace(/^Land Rover (?=Range Rover)/, '').split(' ');
+  while (words.length > 2 && words.join(' ').length > 20) words.pop();
+  return words.join(' ');
+}
+
 /** The widget's board for the account's main kind: Admin, staff, renter with a trip, owner, then a renter with none. */
 function boardOf(g: GlanceInput, today: Row[]): GlanceBoard | null {
   const now = Date.parse(g.now);
   // a check-in half an hour past its time is late here too (the list marks only returns), and a model year takes room a phone does not have
-  const short = (car: string) => car.replace(/^(19|20)\d\d /, '');
-  const rows = today.map((r) => ({ ...r, vehicle: short(r.vehicle), late: r.late || Date.parse(r.at) < now - 30 * 60_000 }));
+  const rows = today.map((r) => ({ ...r, vehicle: shortCar(r.vehicle), late: r.late || Date.parse(r.at) < now - 30 * 60_000 }));
   const list = (path: string): GlanceNext[] => rows.slice().sort((a, b) => Number(b.late) - Number(a.late) || a.at.localeCompare(b.at)).slice(0, 5)
     .map((r) => ({ kind: r.kind === 'pickup' ? 'in' : 'out', at: r.at, time: r.late ? 'Late' : clock(r.at), car: r.vehicle, note: `${r.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${r.booking_number}`, late: r.late, path }));
   const late = rows.filter((r) => r.late).length;
@@ -182,8 +188,8 @@ function boardOf(g: GlanceInput, today: Row[]): GlanceBoard | null {
   }
   if (g.roles.renter && g.trip) {
     const path = `/account/bookings/${encodeURIComponent(g.trip.number)}`;
-    return { who: 'renter', title: 'Your trip', path, lead: { value: short(g.trip.car), label: g.trip.label, tone: 'red', until: g.trip.until, path }, stats: [], chart: null, nothing: '',
-      next: [{ kind: /^pickup/i.test(g.trip.label) ? 'in' : 'out', at: g.trip.until, time: `${new Date(g.trip.until).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', timeZone: TZ })}, ${clock(g.trip.until)}`, car: short(g.trip.car), note: `Booking ${g.trip.number}`, late: Date.parse(g.trip.until) < now, path }] };
+    return { who: 'renter', title: 'Your trip', path, lead: { value: shortCar(g.trip.car), label: g.trip.label, tone: 'red', until: g.trip.until, path }, stats: [], chart: null, nothing: '',
+      next: [{ kind: /^pickup/i.test(g.trip.label) ? 'in' : 'out', at: g.trip.until, time: `${new Date(g.trip.until).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', timeZone: TZ })}, ${clock(g.trip.until)}`, car: shortCar(g.trip.car), note: `Booking ${g.trip.number}`, late: Date.parse(g.trip.until) < now, path }] };
   }
   if (g.roles.owner) {
     const out = g.carsOut?.length ?? 0;
@@ -195,7 +201,7 @@ function boardOf(g: GlanceInput, today: Row[]): GlanceBoard | null {
     const paid = g.earned?.cents ?? null;
     return { who: 'owner', title: 'Your cars', path: '/owner', stats, chart: null, nothing: 'No rentals coming up this month',
       lead: { value: paid === null ? String(out) : dollars(paid), label: paid === null ? 'cars out now' : g.earned!.final ? 'paid out this month' : 'earned this month', tone: 'green', until: null, path: '/owner' },
-      next: trips.map(({ inn, at, t }) => ({ kind: inn ? 'in' as const : 'out' as const, at, time: new Date(at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: TZ }), car: short(t.vehicle_name), note: inn ? 'Goes out' : 'Comes back', late: false, path: '/owner' })) };
+      next: trips.map(({ inn, at, t }) => ({ kind: inn ? 'in' as const : 'out' as const, at, time: new Date(at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: TZ }), car: shortCar(t.vehicle_name), note: inn ? 'Goes out' : 'Comes back', late: false, path: '/owner' })) };
   }
   if (g.roles.renter) return { who: 'renter', title: 'CarmaCars', path: '/cars', lead: { value: 'Book a car', label: 'See what is free this week', tone: 'red', until: null, path: '/cars' }, stats: [], chart: null, next: [], nothing: '' };
   return null;
@@ -205,16 +211,16 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** REQ-1369: every choice of this person, the most useful first. A figure whose read failed is left out, never shown as zero. */
 function facesOf(g: GlanceInput, today: Row[]): GlanceFace[] {
   const now = Date.parse(g.now);
-  const short = (car: string) => car.replace(/^(19|20)\d\d /, '');
   const dayTime = (iso: string) => (dayOf(iso) === dayOf(now) ? clock(iso) : `${new Date(iso).toLocaleDateString('en-CA', { weekday: 'short', timeZone: TZ })}, ${clock(iso)}`);
   const monthDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: TZ });
   const pic = (key: string) => g.pics?.cars[key] ?? null;
   const stage = (note: string, name: string, path: string): GlanceCar => ({ note, name, time: '', late: false, path, pic: g.pics?.stage ?? null });
   const stat = (value: number | string, label: string, tone: GlanceTone, icon: GlanceIcon, path: string): GlanceStat => ({ value: String(value), label, tone: value && value !== '0' ? tone : 'grey', icon, path });
-  const face = (f: Partial<GlanceFace> & Pick<GlanceFace, 'key' | 'name' | 'label' | 'path' | 'icon' | 'car'>): GlanceFace => ({ value: '', until: null, chip: null, stats: [], next: [], nothing: '', money: false, ...f });
+  // a figure already shown large is not repeated in the small ones
+  const face = (f: Partial<GlanceFace> & Pick<GlanceFace, 'key' | 'name' | 'label' | 'path' | 'icon' | 'car'>): GlanceFace => ({ value: '', until: null, chip: null, next: [], nothing: '', money: false, ...f, stats: (f.stats ?? []).filter((s) => !f.label.toLowerCase().includes(s.label.toLowerCase())) });
   const work = g.roles.admin ? '/admin' : '/staff/today';
   const rows: GlanceCar[] = today.map((r) => ({ r, late: r.late || Date.parse(r.at) < now - 30 * 60_000 })).sort((a, b) => Number(b.late) - Number(a.late) || a.r.at.localeCompare(b.r.at))
-    .map(({ r, late }) => ({ note: `${r.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${r.booking_number}`, name: short(r.vehicle), time: late ? 'Late' : clock(r.at), late, path: work, pic: pic(r.booking_number) }));
+    .map(({ r, late }) => ({ note: `${r.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${r.booking_number}`, name: shortCar(r.vehicle), time: late ? 'Late' : clock(r.at), late, path: work, pic: pic(r.booking_number) }));
   const lateRows = rows.filter((r) => r.late);
   const due = rows.find((r) => !r.late) ?? rows[0] ?? stage('Today', 'Nothing due', work);
   const day = { next: rows.slice(0, 4), nothing: 'No check-ins or check-outs today' };
@@ -265,18 +271,18 @@ function facesOf(g: GlanceInput, today: Row[]): GlanceFace[] {
     const path = `/account/bookings/${encodeURIComponent(trip.number)}`;
     const inn = /^pickup/i.test(trip.label);
     const late = Date.parse(trip.until) < now;
-    const car: GlanceCar = { note: inn ? 'Check-in' : 'Check-out', name: short(trip.car), time: dayTime(trip.until), late, path, pic: pic(trip.number) };
+    const car: GlanceCar = { note: inn ? 'Check-in' : 'Check-out', name: shortCar(trip.car), time: dayTime(trip.until), late, path, pic: pic(trip.number) };
     out.push(face({ key: 'trip', name: 'My booking', label: late ? 'Was due' : inn ? 'Check-in in' : 'Return in', value: late ? 'Late' : '', until: late ? null : trip.until, path, icon: inn ? 'in' : 'out', car, next: [{ ...car, note: `Booking ${trip.number}` }] }));
   }
   if (g.roles.owner) {
     const cars = g.carsOut ?? [];
     const trips = g.ownerTrips ?? [];
     const next: GlanceCar[] = trips.map((t) => { const goes = t.status !== 'on_rent'; return { goes, at: goes ? t.pickup_at : t.return_at, t }; }).filter((x) => Date.parse(x.at) >= now).sort((a, b) => a.at.localeCompare(b.at)).slice(0, 4)
-      .map(({ goes, at, t }) => ({ note: goes ? 'Goes out' : 'Comes back', name: short(t.vehicle_name), time: monthDay(at), late: false, path: '/owner', pic: pic(`v:${t.vehicle_name}`) }));
+      .map(({ goes, at, t }) => ({ note: goes ? 'Goes out' : 'Comes back', name: shortCar(t.vehicle_name), time: monthDay(at), late: false, path: '/owner', pic: pic(`v:${t.vehicle_name}`) }));
     const booked = trips.reduce((n, t) => n + (t.days ?? 0), 0);
     const paid = g.earned?.cents ?? null;
     const outValue = g.ownerCars ? `${cars.length}/${g.ownerCars}` : String(cars.length);
-    const car = next[0] ?? (cars[0] ? { note: 'Out now', name: short(cars[0]), time: '', late: false, path: '/owner', pic: pic(`v:${cars[0]}`) } : stage('Your cars', 'None booked', '/owner'));
+    const car = next[0] ?? (cars[0] ? { note: 'Out now', name: shortCar(cars[0]), time: '', late: false, path: '/owner', pic: pic(`v:${cars[0]}`) } : stage('Your cars', 'None booked', '/owner'));
     const more = { path: '/owner', car, next, nothing: 'No rentals coming up this month',
       stats: [...(g.carsOut ? [stat(outValue, 'Cars out', 'blue', 'car', '/owner')] : []), ...(g.ownerTrips ? [stat(booked, 'Days', 'amber', 'clock', '/owner')] : []), ...(paid === null ? [] : [stat(shortDollars(paid), 'Month', 'green', 'money', '/owner')])] };
     if (g.carsOut) out.push(face({ key: 'cars', name: 'My cars', label: 'Cars out', value: outValue, chip: booked ? { text: plural(booked, 'day'), tone: 'grey' } : null, icon: 'car', ...more }));
@@ -318,17 +324,17 @@ function workOf(g: GlanceInput, rows: Row[]): GlanceWork | null {
   const within = (iso: string, before: number, after: number) => Date.parse(iso) >= now - before && Date.parse(iso) <= now + after;
   const MIN = 60_000, HOUR = 60 * MIN;
   const f = g.live ?? null;
-  const handover = (r: Row, path: string): GlanceWork => ({ kind: 'job', title: `${r.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${r.booking_number}`, detail: `${r.vehicle}${r.late ? ' · late' : ''}`.trim(), until: r.at, path });
+  const handover = (r: Row, path: string): GlanceWork => ({ kind: 'job', title: `${r.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${r.booking_number}`, detail: `${shortCar(r.vehicle)}${r.late ? ' · late' : ''}`.trim(), until: r.at, path });
   if (g.roles.admin) {
     const late = rows.filter((r) => r.kind === 'return' && r.late && within(r.at, 12 * HOUR, 0));
-    if (late.length) return { kind: 'late', title: late.length === 1 ? `Late back ${late[0]!.booking_number}` : `${late.length} cars late back`, detail: late.slice(0, 2).map((r) => r.vehicle).join(', '), until: late[0]!.at,
+    if (late.length) return { kind: 'late', title: late.length === 1 ? `Late back ${late[0]!.booking_number}` : `${late.length} cars late back`, detail: late.slice(0, 2).map((r) => shortCar(r.vehicle)).join(', '), until: late[0]!.at,
       path: late.length === 1 ? `/admin/bookings/${encodeURIComponent(late[0]!.booking_number)}` : '/admin/bookings?status=on_rent' };
     const next = rows.find((r) => within(r.at, 30 * MIN, HOUR));
     return next ? handover(next, `/admin/bookings/${encodeURIComponent(next.booking_number)}`) : null;
   }
   if (g.roles.staff) {
     if (f?.claim && within(f.claim.until, 0, 24 * HOUR)) return { kind: 'lead', title: `Your ${f.claim.owner ? 'owner' : 'renter'} lead`, detail: 'Contact them in time', until: f.claim.until, path: `/staff/sales-leads/${f.claim.id}` };
-    if (f?.job) return { kind: 'job', title: JOB[f.job.kind] ?? 'Job', detail: `${f.job.booking_number ? `${f.job.booking_number} · ` : ''}${f.job.vehicle}${f.job.started ? ' · started' : ''}`, until: f.job.at, path: `/staff/field/jobs/${f.job.id}` };
+    if (f?.job) return { kind: 'job', title: JOB[f.job.kind] ?? 'Job', detail: `${f.job.booking_number ? `${f.job.booking_number} · ` : ''}${shortCar(f.job.vehicle)}${f.job.started ? ' · started' : ''}`, until: f.job.at, path: `/staff/field/jobs/${f.job.id}` };
     const next = rows.find((r) => within(r.at, 30 * MIN, 6 * HOUR));
     if (next) return handover(next, '/staff/today');
     if (f?.shift) {
@@ -344,8 +350,8 @@ function workOf(g: GlanceInput, rows: Row[]): GlanceWork | null {
       return { kind: 'help', title: `${g.incident.kind === 'breakdown' ? 'Breakdown' : 'Accident'} ${g.incident.number}`, detail: open ? 'Report and photos due' : 'Report overdue', until: open ? g.incident.due_at : null, path: '/account/incident' };
     }
     const book = (n: string, page: string) => `/account/bookings/${encodeURIComponent(n)}/${page}`;
-    if (f?.offer && within(f.offer.until, 0, 24 * HOUR)) return { kind: 'offer', title: `Offer ${f.offer.number}`, detail: f.offer.vehicle, until: f.offer.until, path: book(f.offer.number, 'offer') };
-    if (f?.pay && within(f.pay.until, 0, 24 * HOUR)) return { kind: 'pay', title: `Payment ${f.pay.number}`, detail: f.pay.vehicle, until: f.pay.until, path: book(f.pay.number, 'pay') };
+    if (f?.offer && within(f.offer.until, 0, 24 * HOUR)) return { kind: 'offer', title: `Offer ${f.offer.number}`, detail: shortCar(f.offer.vehicle), until: f.offer.until, path: book(f.offer.number, 'offer') };
+    if (f?.pay && within(f.pay.until, 0, 24 * HOUR)) return { kind: 'pay', title: `Payment ${f.pay.number}`, detail: shortCar(f.pay.vehicle), until: f.pay.until, path: book(f.pay.number, 'pay') };
   }
   const out = g.carsOut ?? [];
   if (g.roles.owner && out.length) {

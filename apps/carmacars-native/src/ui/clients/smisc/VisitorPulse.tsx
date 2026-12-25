@@ -1,5 +1,6 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useWindow } from '@/ui/layout';
 import { useApp } from '@/app-state';
 import { NativeMap, type DotSpec } from '../ops/MapView';
@@ -127,8 +128,10 @@ export const VisitorPulse: ClientComp = () => {
       } catch { if (!dead) setErr(true); }
     };
     void load();
-    const t = setInterval(load, REFRESH_MS);
-    return () => { dead = true; clearInterval(t); };
+    // REQ-1305: the app in a pocket does not ask; back in front, at once
+    const t = setInterval(() => { if (AppState.currentState === 'active') void load(); }, REFRESH_MS);
+    const back = AppState.addEventListener('change', (x) => { if (x === 'active') void load(); });
+    return () => { dead = true; clearInterval(t); back.remove(); };
   }, []);
 
   // the events already seen: a new one (after the first read) ripples on the map and slides into the list
@@ -181,7 +184,7 @@ export const VisitorPulse: ClientComp = () => {
         <View>
           <View testID="vp-events" style={{ marginTop: space.lg }}>
             <Text style={s.eyebrow}>Just in</Text>
-            {d.events.length ? d.events.slice(0, 8).map((x) => {
+            {d.events.length ? newestFirst(d.events, 'at').slice(0, 8).map((x) => {
               const row = (
                 <View style={s.li}>
                   <View style={[s.sw, { backgroundColor: KIND[x.kind].colour }]} />
@@ -220,7 +223,7 @@ const s = StyleSheet.create({
   liveText: { fontFamily: font.display, fontSize: 17, color: VP.text, fontVariant: ['tabular-nums'] },
   dot: { width: 10, height: 10, borderRadius: 5 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  stat: { flexBasis: '47%', flexGrow: 1, backgroundColor: VP.tile, borderWidth: 1, borderColor: VP.line, borderRadius: radius.md, padding: space.md, gap: 4 },
+  stat: { width: '47%', flexGrow: 1, backgroundColor: VP.tile, borderWidth: 1, borderColor: VP.line, borderRadius: radius.md, padding: space.md, gap: 4 },
   statLabel: { fontFamily: font.semi, fontSize: 11, letterSpacing: 1.3, textTransform: 'uppercase', color: VP.text2 },
   statValue: { fontFamily: font.display, fontSize: 30, lineHeight: 34, color: VP.white },
   delta: { fontFamily: font.semi, fontSize: 12 },

@@ -22,7 +22,7 @@ export function ProfileChecklistCard({ m }: { m: ProfileMissing }) {
           return (
             <View key={i.key} testID={`profile-missing-${i.key}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
               <View style={{ width: 24, height: 24, borderRadius: radius.pill, borderWidth: 2, borderColor: i.done ? color.black : color.quiet, backgroundColor: i.done ? color.black : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                {i.done ? <Text style={{ color: color.white, fontSize: 13 }}>✓</Text> : null}
+                {i.done ? <Text style={[type.small, { color: color.white }]}>✓</Text> : null}
               </View>
               <View style={{ flex: 1, minWidth: 140 }}>
                 <Text style={[type.body, { color: i.done ? color.muted : color.ink }]}>{i.label}</Text>

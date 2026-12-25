@@ -1,6 +1,8 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { AgentOverview } from '@/features/agents/model';
+import { activityWords, type Activity, type Changes } from '@/features/agents/activity';
+import { TOOLS } from '@/features/api-access/tools';
 import { newSecret, secretPrefix, sha256Hex } from '@/features/api-access/tools';
 
 // REQ-781 (6150): the role agents' reads and writes. Every call names the person; the database checks it again.
@@ -48,4 +50,14 @@ export async function agentWaContactSave(adminId: string, p: { name?: string; ph
 /** The office PC's steps (next, finish, alive) behind the agent's own API key. */
 export async function agentOp(hash: string, op: string, args: Record<string, unknown>, client: string): Promise<{ ok: boolean; status?: number; error?: string } & Record<string, unknown>> {
   return (await rpc('server_agent_op', { p_hash: hash, p_op: op, p_args: args as never, p_client: client }, SR)) as unknown as { ok: boolean; status?: number; error?: string } & Record<string, unknown>;
+}
+/** REQ-1341 (7560): what every agent did, handed over or failed at, newest first. The tools that change nothing are left out. */
+export async function agentActivity(adminId: string, p: { role?: string; kind?: string; before?: string }): Promise<Activity> {
+  const reads = TOOLS.filter((x) => x.readOnly).map((x) => x.name);
+  const a = (await rpc('server_agent_activity', { p_admin: adminId, p: { ...p, reads } }, SR)) as unknown as Activity;
+  return { ...a, rows: a.rows.map((r) => ({ ...r, what: activityWords(r, (n) => TOOLS.find((x) => x.name === n)?.title) })) };
+}
+/** Puts one agent action back. confirm false: only says what would change. */
+export async function agentActionUndo(adminId: string, call: number, confirm: boolean): Promise<{ done: boolean; changes: Changes }> {
+  return (await rpc('server_agent_action_undo', { p_admin: adminId, p_call: call, p_confirm: confirm }, SR)) as unknown as { done: boolean; changes: Changes };
 }

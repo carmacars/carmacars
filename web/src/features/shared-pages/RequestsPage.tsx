@@ -55,7 +55,8 @@ export async function RequestsPage({ ctx, sp }: { ctx: PageCtx; sp: Record<strin
   );
 }
 
-function RequestTabs({ current }: { current: 'cars' | 'chauffeur' }) {
-  return <SegTabs label="Requests and offers" current={current === 'cars' ? '/admin/requests' : '/admin/requests?tab=chauffeur'}
-    items={[{ href: '/admin/requests', label: 'Car rentals' }, { href: '/admin/requests?tab=chauffeur', label: 'Chauffeur' }]} />;
+/** The Admin's tabs of this area (staff have the same ones in their menu, admin/hubs.ts). */
+export function RequestTabs({ current }: { current: 'cars' | 'chauffeur' | 'shop' }) {
+  return <SegTabs label="Requests and offers" current={current === 'cars' ? '/admin/requests' : current === 'shop' ? '/admin/in-person' : '/admin/requests?tab=chauffeur'}
+    items={[{ href: '/admin/requests', label: 'Car rentals' }, { href: '/admin/in-person', label: 'In person' }, { href: '/admin/requests?tab=chauffeur', label: 'Chauffeur' }]} />;
 }

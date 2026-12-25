@@ -11,7 +11,7 @@ import { requireOwnerUser } from '@/server/owner/data';
 import { sha256Hex } from '@/server/links';
 import { imageSniff } from '@/lib/file-sniff';
 import type { PackageInput, PackageResult } from '@/features/signing/PackageSignForm';
-import { parsePartnerCsv } from '@/features/partner-portal/csv';
+import { parsePartnerCsv, readVinList } from '@/features/partner-portal/csv';
 
 // REQ-989 (6433): the partner portal's actions. Every call goes to public.server_partner_portal as the server with the signed-in
 // user; the database checks the user is the partner and the car is its own (nothing is taken from the browser on trust).
@@ -28,13 +28,30 @@ async function portal<T>(action: string, p: Record<string, unknown>): Promise<T>
 }
 const cents = (v: FormDataEntryValue | null) => { const s = String(v ?? '').replace(/[$,\s]/g, ''); if (!s) return null; const n = Number(s); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
 
+/** A refusal that names its fields; the message is the first one, for a screen that shows only a line (the app). */
+const invalid = (e: Record<string, string>): { ok: false; code: 'invalid'; message: string; fieldErrors: Record<string, string> } => ({ ok: false, code: 'invalid', message: Object.values(e)[0]!, fieldErrors: e });
+const NOT_MONEY = 'Type an amount in dollars, for example 65.';
+/** The three prices a day in cents, or what is wrong with each. */
+function prices(get: (k: 'daily' | 'three_day' | 'weekly') => FormDataEntryValue | null) {
+  const daily = cents(get('daily')); const multi = cents(get('three_day')); const long = cents(get('weekly'));
+  const bad: Record<string, string> = {};
+  if (daily == null) bad.daily = 'Enter your price a day.'; else if (!(daily > 0)) bad.daily = NOT_MONEY;
+  if (multi != null && !(multi > 0)) bad.three_day = NOT_MONEY;
+  if (long != null && !(long > 0)) bad.weekly = NOT_MONEY;
+  return { daily, multi, long, bad };
+}
+
 /** One car: plate or VIN, year, make, model, colour and the partner's price a day. It waits for CarmaCars' review. */
 export async function partnerCarAdd(_: unknown, fd: FormData): Promise<R<{ vehicle_id: string; name: string }>> {
   try {
-    const daily = cents(fd.get('daily')); const multi = cents(fd.get('three_day')); const long = cents(fd.get('weekly'));
-    if (daily == null || Number.isNaN(daily)) return { ok: false, code: 'invalid', message: 'Check the highlighted fields.', fieldErrors: { daily: 'Enter your price a day.' } };
+    const has = (k: string) => String(fd.get(k) ?? '').trim() !== '';
+    const { daily, multi, long, bad } = prices((k) => fd.get(k));
+    const e: Record<string, string> = {
+      ...(has('plate') || has('vin') ? {} : { plate: 'Enter the plate or the VIN.' }), ...(/^(19[89]|20\d)\d$/.test(String(fd.get('year') ?? '').trim()) ? {} : { year: 'Enter the model year, for example 2022.' }),
+      ...(has('make') ? {} : { make: 'Enter the make.' }), ...(has('model') ? {} : { model: 'Enter the model.' }), ...bad };
+    if (Object.keys(e).length) return invalid(e);
     return { ok: true, data: await portal('car_add', { plate: fd.get('plate'), vin: fd.get('vin'), year: fd.get('year'), make: fd.get('make'), model: fd.get('model'), colour: fd.get('colour'),
-      daily_cents: daily, multi_day_cents: Number.isNaN(multi) ? null : multi, long_term_cents: Number.isNaN(long) ? null : long, note: fd.get('note') }) };
+      daily_cents: daily, multi_day_cents: multi, long_term_cents: long, note: fd.get('note') }) };
   } catch (e) { return { ok: false, code: 'refused', message: msg(e) }; }
 }
 
@@ -46,15 +63,19 @@ export async function partnerCarsImport(_: unknown, fd: FormData): Promise<R<{ a
     if (file.size > 1_000_000) return { ok: false, code: 'invalid', message: 'The file must be under 1 MB.' };
     const parsed = parsePartnerCsv(await file.text());
     if ('error' in parsed) return { ok: false, code: 'invalid', message: parsed.error };
-    return { ok: true, data: await portal('cars_import', { rows: parsed.rows }) };
+    // the good rows go in; a row the file has wrong is listed with the ones the database refuses
+    const bad = parsed.bad.map((b) => ({ ...b, ok: false }));
+    if (!parsed.rows.length) return { ok: true, data: { added: 0, rows: bad } };
+    const sent = await portal<{ added: number; rows: Array<{ row: number; ok: boolean; name?: string; error?: string }> }>('cars_import', { rows: parsed.rows });
+    return { ok: true, data: { ...sent, rows: [...sent.rows, ...bad].sort((a, b) => a.row - b.row) } };
   } catch (e) { return { ok: false, code: 'refused', message: msg(e) }; }
 }
 
 export async function partnerPrice(vehicleId: string, p: { daily: string; three_day: string; weekly: string; note?: string }): Promise<R> {
   try {
-    const d = cents(p.daily); const m = cents(p.three_day); const l = cents(p.weekly);
-    if (d == null || Number.isNaN(d)) return { ok: false, code: 'invalid', message: 'Enter your price a day.' };
-    await portal('price', { vehicle_id: vehicleId, base_cents: d, multi_day_cents: Number.isNaN(m) ? null : m, long_term_cents: Number.isNaN(l) ? null : l, note: p.note ?? null });
+    const { daily, multi, long, bad } = prices((k) => p[k]);
+    if (Object.keys(bad).length) return invalid(bad);
+    await portal('price', { vehicle_id: vehicleId, base_cents: daily, multi_day_cents: multi, long_term_cents: long, note: p.note ?? null });
     return { ok: true, data: null };
   } catch (e) { return { ok: false, code: 'refused', message: msg(e) }; }
 }
@@ -71,6 +92,9 @@ export async function partnerUnblock(id: string): Promise<R> {
 /** A policy with its certificate (PDF, JPEG or PNG): the file goes to the private documents bucket under the partner's folder. */
 export async function partnerPolicy(_: unknown, fd: FormData): Promise<R> {
   try {
+    const money = (k: string) => cents(fd.get(k));
+    const e = Object.fromEntries(['liability_limit', 'deductible'].filter((k) => Number.isNaN(money(k))).map((k) => [k, 'Type an amount in dollars.']));
+    if (Object.keys(e).length) return invalid(e);
     const user = await requireOwnerUser();
     const desk = (await rpc('server_partner_desk', { p_by: user.id }, SR)) as unknown as { partner: { id: string } };
     let document: Record<string, string> | null = null;
@@ -86,7 +110,6 @@ export async function partnerPolicy(_: unknown, fd: FormData): Promise<R> {
       await (await storage()).put('documents', path, bytes, mime);
       document = { path, sha256: await sha256Hex(bytes), mime };
     }
-    const money = (k: string) => { const c = cents(fd.get(k)); return c == null || Number.isNaN(c) ? null : c; };
     await portal('policy', { id: fd.get('id') || null, vehicle_id: fd.get('vehicle_id') || null, insurer: fd.get('insurer'), policy_number: fd.get('policy_number'), holder: fd.get('holder'),
       starts_on: fd.get('starts_on') || null, ends_on: fd.get('ends_on') || null, coverage: fd.get('coverage'), liability_limit_cents: money('liability_limit'),
       deductible_cents: money('deductible'), covers_renters: fd.get('covers_renters') === 'on', document });
@@ -114,8 +137,8 @@ export async function partnerAgreementFile(_: unknown, fd: FormData): Promise<R>
   } catch (e) { return { ok: false, code: 'refused', message: msg(e) }; }
 }
 
-/** The VINs pasted, or in a CSV or text file: every run of 17 letters and digits is read (the database refuses a bad one). */
-export async function partnerVinList(_: unknown, fd: FormData): Promise<R> {
+/** The VINs pasted, or in a CSV or text file: the good ones are saved and the answer names each line that was not read. */
+export async function partnerVinList(_: unknown, fd: FormData): Promise<R<{ saved: number; skipped: string[] }>> {
   try {
     let text = String(fd.get('vins') ?? '');
     const file = fd.get('file');
@@ -123,12 +146,10 @@ export async function partnerVinList(_: unknown, fd: FormData): Promise<R> {
       if (file.size > 1_000_000) return { ok: false, code: 'invalid', message: 'The file must be under 1 MB.' };
       text += `\n${await file.text()}`;
     }
-    const vins = text.split(/[^A-Za-z0-9]+/).filter((w) => w.length === 17);
-    const other = text.split(/[\s,;]+/).filter((w) => w && w.length !== 17 && /^[A-Za-z0-9]{8,}$/.test(w));
-    if (!vins.length) return { ok: false, code: 'invalid', message: 'No VIN found. A VIN is 17 letters and digits.' };
-    if (other.length) return { ok: false, code: 'invalid', message: `Not a VIN (17 characters): ${other.slice(0, 5).join(', ')}` };
+    const { vins, skipped } = readVinList(text);
+    if (!vins.length) return { ok: false, code: 'invalid', message: 'No VIN found. A VIN is 17 letters and digits (no I, O or Q).' };
     await portal('file_save', { kind: 'vin_list', vins, title: fd.get('title') });
-    return { ok: true, data: null };
+    return { ok: true, data: { saved: vins.length, skipped } };
   } catch (e) { return { ok: false, code: 'refused', message: msg(e) }; }
 }
 

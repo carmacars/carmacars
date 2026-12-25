@@ -35,7 +35,7 @@ export default async function FieldPay({ searchParams }: { searchParams: Promise
   if (tab === 'hours') return (<><PageHead title="Field hours" kicker={data.period.label} />{tabs}<HoursBoard data={data} base={base} extra="tab=hours&" /></>);
   if (tab === 'rates') return (<><PageHead title="Hourly rates" kicker={`The default is ${$(s.default_rate_cents)} an hour`} />{tabs}
     <p className="small muted">Each person is paid the default rate unless they have their own. Rates and overtime are in <Link prefetch={false} className="link" href="/admin/settings/program">Program settings</Link>. {overtimeWords(s.overtime_on, s.overtime_weekly_hours, s.overtime_bps)}</p>
-    <Table<Record<string, unknown>> testId="rates" rows={data.staff as unknown as Array<Record<string, unknown>>} empty="No field staff." cols={[
+    <Table<Record<string, unknown>> order="rate table by person" testId="rates" rows={data.staff as unknown as Array<Record<string, unknown>>} empty="No field staff." cols={[
       { key: 'name', label: 'Staff member' }, { key: 'rate_cents', label: 'Hourly rate', num: true, render: (r) => $(r.rate_cents) },
       { key: 'own_rate', label: 'Own rate', render: (r) => (r.own_rate ? 'Yes' : 'Default') },
       { key: 'act', label: '', render: (r) => <Act ops action="field_pay_rate_set" payload={{ staff: r.id }} label="Set the rate" testId={`rate-${String(r.id)}`} refresh={R} done="Rate set. It is in the log."

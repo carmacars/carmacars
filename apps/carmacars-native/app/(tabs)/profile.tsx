@@ -43,7 +43,7 @@ export default function Profile() {
           <ListRow icon="lock" label="Privacy" role="link" onPress={() => open('/privacy')} />
           <ListRow icon="file" label="Terms" role="link" onPress={() => open('/terms')} />
         </ListGroup>
-        <Small style={{ textAlign: 'center', color: '#6E6E73' }}>CarmaCars {APP_VERSION}</Small>
+        <Small style={{ textAlign: 'center', color: color.groupedText }}>CarmaCars {APP_VERSION}</Small>
       </Screen>
     );
   }

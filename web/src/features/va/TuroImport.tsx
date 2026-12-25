@@ -2,6 +2,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { vaAct } from '@/server/actions/va';
+import { instantOfTorontoInput } from '@/lib/dates';
 
 // Turo trips from a CSV export (05-va.md section 2): one row per trip with the columns
 // trip_ref, plate, start, end, gross, turo_fees, extras, damage (dollars). Rows that fail are listed.
@@ -17,6 +18,9 @@ function parse(text: string): Array<Record<string, string>> {
 }
 const cents = (v: string | undefined) => Math.round(Number(String(v ?? '0').replace(/[$,\s]/g, '')) * 100);
 
+// "2026-09-02 14:00" as Toronto time; another form is read as the browser reads it
+const at = (v: string | undefined) => (v ? instantOfTorontoInput(v.replace(' ', 'T')) ?? new Date(v).toISOString() : null);
+
 export function TuroImport() {
   const router = useRouter();
   const [text, setText] = useState('');
@@ -24,7 +28,7 @@ export function TuroImport() {
   const [pending, start] = useTransition();
   return (
     <form className="adm-form" data-testid="turo-import" data-guide="turo-import" onSubmit={(e) => { e.preventDefault(); start(async () => {
-      const rows = parse(text).map((r) => ({ turo_trip_ref: r.trip_ref, plate: r.plate, starts_at: r.start ? new Date(r.start).toISOString() : null, ends_at: r.end ? new Date(r.end).toISOString() : null,
+      const rows = parse(text).map((r) => ({ turo_trip_ref: r.trip_ref, plate: r.plate, starts_at: at(r.start), ends_at: at(r.end),
         gross_cents: cents(r.gross), turo_fees_cents: cents(r.turo_fees), company_extras_cents: cents(r.extras), damage_payment_cents: cents(r.damage) }));
       if (!rows.length) { setMsg({ ok: false, text: 'Paste the CSV first.' }); return; }
       const r = await vaAct<{ saved: number; errors: Array<{ row: number; ref: string | null; message: string }> }>('turo_trip_import', { rows });

@@ -70,7 +70,8 @@ export function InviteForm({ owners = [], investors = [], roles = ['staff', 'own
   });
   const err = (k: string) => errs[k] ? <p className="error" role="alert" id={`inv-${k}-err`}>{errs[k]}</p> : null;
   return (
-    <form className="adm-form" data-testid={testId} noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
+    // the agreement to send is a form of its own: inside this one, sending it also sent the invitation again (REQ-1302)
+    <><form className="adm-form" data-testid={testId} noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <div className="adm-fields">
         <div className="field adm-field"><label className="label" htmlFor="inv-r">Role</label>
           <select className="select" id="inv-r" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>
@@ -103,7 +104,7 @@ export function InviteForm({ owners = [], investors = [], roles = ['staff', 'own
             <option value="driver">Driver</option><option value="detailer">Detailer</option><option value="driver_detailer">Driver and detailer</option></select>{err('field_function')}</div>}
       </div>
       <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Inviting' : 'Invite'}</button>{msg && <span className={msg.ok ? 'small' : 'adm-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}{agr && msg?.ok && <a className="link small" href={`/admin/settings/staff#staff-agr-${agr}`} data-testid="invite-agreement-link">Open their agreement in the list</a>}</div>
-      {agr && msg?.ok && <div className="stack" data-testid="invite-agreement"><p className="small">Their staff agreement, filled in from the profile and the function defaults. Check the values and send it to sign here.</p><SendGenerated docType="staff_agreement" who={agr} refresh={['/admin/settings/staff']} /></div>}
     </form>
+    {agr && msg?.ok && <div className="stack" data-testid="invite-agreement"><p className="small">Their staff agreement, filled in from the profile and the function defaults. Check the values and send it to sign here.</p><SendGenerated docType="staff_agreement" who={agr} refresh={['/admin/settings/staff']} /></div>}</>
   );
 }

@@ -1,3 +1,4 @@
+import { listOrder } from '@/server/list-sorts';
 import type { AdminPage } from '@/server/admin/api';
 import { ListFilters } from '@/features/list-filters/ListFilters';
 import { Act } from '@/features/admin/Act';
@@ -13,7 +14,7 @@ const days = (iso: unknown) => typeof iso === 'string' ? Math.floor((Date.now() 
 // Money > Insurers > Invoices (03-admin.md section 7.4; r27: a tab of Insurers, /admin/insurer-invoices redirects): drafted
 // from a booking, sent, paid or written off.
 export async function InsurerInvoices({ ctx: { list }, sp }: { ctx: AdminPage; sp: Record<string, string | undefined> }) {
-  const { rows } = await list('insurer_invoices', { eq: sp.status ? { status: sp.status } : {}, limit: 200 });
+  const { rows } = await list('insurer_invoices', { eq: sp.status ? { status: sp.status } : {}, ...(await listOrder(sp.sort, 'insurer-invoices')), limit: 200 });
   const R = ['/admin/insurers'];
   const pdf = (r: R) => <a className="btn btn--ghost btn--sm" href={`/files/insurer_invoice/${String(r.id)}`} data-testid="insurer-invoice-pdf">PDF</a>;
   const email = (r: R) => ['draft', 'sent', 'part_paid'].includes(String(r.status)) && <Act ops action="insurer_invoice_email" payload={{ id: r.id }} label={r.status === 'draft' ? 'Send by email' : 'Email again'} variant={r.status === 'draft' ? 'primary' : 'ghost'} testId="insurer-invoice-email"
@@ -35,7 +36,7 @@ export async function InsurerInvoices({ ctx: { list }, sp }: { ctx: AdminPage; s
     <PhoneWork testId="insurer-invoices" empty={{ icon: 'file', title: 'No insurer invoices yet' }} rows={rows.map((r) => { const out = ['sent', 'part_paid'].includes(String(r.status)) ? days(r.sent_at) : null, late = (out ?? 0) > 30; return { id: String(r.id), href: r.booking_number ? `/admin/bookings/${encodeURIComponent(String(r.booking_number))}` : null, title: String(r.insurer_name ?? 'Insurer'), sub: [r.invoice_number, r.booking_number, r.claim_number ? `Claim ${String(r.claim_number)}` : null].filter(Boolean).join(' \u00b7 '), pic: pics[String(r.booking_number)] ?? null, urgent: late,
       note: `${d(r.period_start)} to ${d(r.period_end)}`, right: $(out === null ? r.total_cents : r.balance_cents), rightSub: out === null ? 'total' : 'owed',
       pills: [statePill(r.status), ...(out === null ? [] : [{ label: `${out} days out`, tone: late ? 'red' as const : 'grey' as const }]), ...(Number(r.paid_cents) && r.status !== 'paid' ? [{ label: `${$(r.paid_cents)} paid` }] : [])], act: r.status === 'draft' ? email(r) : out === null ? pdf(r) : paid(r), more: r.status === 'draft' ? <>{sentBy(r)}{pdf(r)}</> : out === null ? undefined : <>{email(r)}{pdf(r)}{writeOff(r)}</> }; })}>
-    <Table<R> testId="insurer-invoices" rows={rows} empty="No insurer invoices yet." cols={[{ key: 'invoice_number', label: 'Invoice' }, { key: 'insurer_name', label: 'Insurer' }, { key: 'claim_number', label: 'Claim' }, { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> },
+    <Table<R> list="insurer-invoices" testId="insurer-invoices" rows={rows} empty="No insurer invoices yet." cols={[{ key: 'invoice_number', label: 'Invoice' }, { key: 'insurer_name', label: 'Insurer' }, { key: 'claim_number', label: 'Claim' }, { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> },
       { key: 'period', label: 'Period', render: (r) => `${d(r.period_start)} to ${d(r.period_end)}` }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'hst_cents', label: 'HST', num: true, render: (r) => $(r.hst_cents) }, { key: 'total_cents', label: 'Total', num: true, render: (r) => $(r.total_cents) },
       { key: 'paid_cents', label: 'Paid', num: true, render: (r) => $(r.paid_cents) }, { key: 'balance_cents', label: 'Balance', num: true, render: (r) => $(r.balance_cents) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
       { key: 'sent_at', label: 'Sent', render: (r) => t(r.sent_at) }, { key: 'out', label: 'Days out', num: true, render: (r) => ['sent', 'part_paid'].includes(String(r.status)) ? days(r.sent_at) : null },

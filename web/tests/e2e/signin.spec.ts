@@ -115,6 +115,7 @@ test('sign-in: several roles: one portal with a role switcher, no chooser; the r
   await page.getByTestId('fn-switch').getByRole('button', { name: 'Fleet' }).click();
   await expect(page.getByTestId('fn-switch').getByRole('button', { name: 'Fleet' })).toHaveAttribute('aria-pressed', 'true');
   // merged navigation: the owner pages are one tap away from the staff frame
+  if (phone) await page.locator('.gn__menu').click(); // on a phone they are in the menu, so a page starts at the top (REQ-1307)
   await sw.getByTestId('role-nav').locator('summary').click();
   await expect(sw.getByTestId('role-nav').getByLabel('Owner pages').getByRole('link', { name: 'Money' })).toHaveAttribute('href', '/owner/money');
   await sw.getByRole('link', { name: 'Owner', exact: true }).click();
@@ -126,7 +127,8 @@ test('sign-in: several roles: one portal with a role switcher, no chooser; the r
   await page.waitForURL((u) => u.pathname.startsWith('/staff'));
   await expect(page.getByTestId('role-switch').getByRole('button', { name: 'Finance' })).toHaveAttribute('aria-pressed', 'true');
   // permissions are as they were: a page of a role the person does not have is still refused
-  await page.goto('/admin');
+  // (the staff page opened from the owner frame loads once more for the phone's permission, REQ-1172: a goto during it is aborted)
+  await expect(async () => { await page.goto('/admin'); }).toPass({ timeout: 20_000 });
   await expect(page.getByTestId('no-access')).toBeVisible();
   // the role used last opens at the next sign-in (the owner role here)
   await page.goto('/owner');

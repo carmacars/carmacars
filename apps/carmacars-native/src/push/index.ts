@@ -1,12 +1,14 @@
 // Phone alerts. The site already queues one alert per device for every notice (its push outbox, migration 0300) and
 // sends the app's through Firebase Cloud Messaging (APNs on iPhone); this registers the phone as one of those devices
 // and opens the alert's page when it is tapped. Nothing here sends anything.
+import { showAlert } from '@/push/quiet';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh, setBackgroundMessageHandler } from '@react-native-firebase/messaging';
 import type { Client } from '../api/client.ts';
 import { Msg, type Portal } from '../shared.ts';
 import { deviceLabel, getFlag, PLATFORM, setFlag } from '../native.ts';
+import { color } from '@/theme';
 
 const FLAG = 'push.token';
 /** the alert's buttons; the site sends it as the alert's category (web lib/push/fcm.ts) */
@@ -44,7 +46,7 @@ export async function enablePush(api: Client, portal: Portal): Promise<{ ok: tru
   const asked = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowBadge: true, allowSound: true } }).catch(() => null);
   if (!asked?.granted) return { ok: false, message: 'Alerts are blocked for CarmaCars. Allow notifications in the phone\'s Settings, then try again.' };
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('alerts', { name: 'CarmaCars alerts', importance: Notifications.AndroidImportance.HIGH, lightColor: '#D0111B', vibrationPattern: [0, 200, 120, 200] }).catch(() => undefined);
+    await Notifications.setNotificationChannelAsync('alerts', { name: 'CarmaCars alerts', importance: Notifications.AndroidImportance.HIGH, lightColor: color.red, vibrationPattern: [0, 200, 120, 200] }).catch(() => undefined);
   }
   let token: string;
   try { token = await getToken(m); } catch { return { ok: false, message: 'This phone gave no push address. Check the connection and try again.' }; }
@@ -84,7 +86,7 @@ export const pushIsOn = async () => (await getFlag(FLAG)) !== null;
  * shown as a banner; a tapped alert opens its page (data.url, a path of the site). Returns the function that stops it.
  */
 export function watchPush(api: Client, portal: () => Portal, open: (url: string) => void): () => void {
-  Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
+  Notifications.setNotificationHandler({ handleNotification: showAlert });
   const stops: Array<() => void> = [];
   let last = '';
   let lastUrl = '';

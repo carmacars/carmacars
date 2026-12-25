@@ -6,7 +6,7 @@ const fmt = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateS
 
 export function AnswerBlock({ lead, rows, updated, title = SEO_WORDS.answerH, fold = false }: { /** REQ-1342: the rows open on a tap (they stay in the page for search and AI engines) */ fold?: boolean; lead: string; rows: Array<[string, string]>; updated?: string | null; title?: string }) {
   const body = <>
-    {rows.length > 0 && <table className="spec measure"><tbody>{rows.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table>}
+    {rows.length > 0 && <dl className="answer__facts">{rows.map(([k, v]) => <div key={k} data-long={v.length > 70 ? '' : undefined}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
     {updated && /^\d{4}-\d{2}-\d{2}/.test(updated) && <p className="small muted">Updated <time dateTime={updated.slice(0, 10)}>{fmt(updated)}</time></p>}
   </>;
   return (

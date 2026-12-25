@@ -43,7 +43,7 @@ export default function OwnerHome() {
 
       {h.noCars ? (
         h.path ? <PathCard path={h.path} />
-          : h.partner ? <Empty title={HOME.partnerNoCars[0]!} body={HOME.partnerNoCars[1]} action={!h.partner.signed ? <Button label={HOME.partnerSign} onPress={() => go('/owner/partner-agreement')} testID="partner-sign" /> : undefined} />
+          : h.partner ? <Empty title={HOME.partnerNoCars[0]!} body={HOME.partnerNoCars[1]} action={!h.partner.signed ? <Button label={HOME.partnerSign} onPress={() => go('/owner/partner-agreement')} testID="partner-sign" /> : <Button label={HOME.partnerAdd} onPress={() => router.push('/owner/partner/add' as never)} testID="partner-add-first" />} />
           : <Card testID="owner-first-car"><Text style={type.h3}>{HOME.firstCar[0]}</Text><Small>{HOME.firstCar[1]}</Small><Button label={HOME.firstCar[0]!} onPress={() => router.push('/list-your-car/apply' as never)} style={{ marginTop: space.md }} testID="owner-add-first-car" /></Card>
       ) : (
         <>
@@ -108,7 +108,7 @@ export default function OwnerHome() {
           <FoldCard key={m.href} icon={MENU_ICON(m.href)} title={m.label}>
             {[{ label: m.label, href: m.href, id: `owner-menu-${m.href.split('/').pop()}` }, ...m.items.filter((i) => i.href !== m.href).map((i) => ({ ...i, id: `owner-menu-item-${i.href.split('/').pop()}` }))].map((i) => (
               <Pressable key={i.id} accessibilityRole="link" testID={i.id} onPress={() => go(i.href)} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line }}>
-                <Text style={[type.body, { flex: 1, color: color.ink }]}>{i.label}</Text><Icon name="next" size={16} tint="#C4C4C7" /></Pressable>))}
+                <Text style={[type.body, { flex: 1, color: color.ink }]}>{i.label}</Text><Icon name="next" size={16} tint={color.groupedMark} /></Pressable>))}
           </FoldCard>
         ))}
       </View>

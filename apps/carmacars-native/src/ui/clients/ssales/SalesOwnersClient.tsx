@@ -38,7 +38,7 @@ function Invite({ ctx }: ClientProps<Record<string, never>>) {
           <Field testID="so-invite-phone" label="Phone (optional)" keyboardType="phone-pad" autoComplete="off" value={v.phone} onChangeText={(t) => setV({ ...v, phone: t })} />
           <Pressable testID="so-invite-asked" accessibilityRole="switch" accessibilityState={{ checked: v.asked }} accessibilityLabel="The owner asked me to send it" onPress={() => setV({ ...v, asked: !v.asked })}
             style={{ minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <Switch value={v.asked} onValueChange={(a) => setV({ ...v, asked: a })} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} importantForAccessibility="no" accessibilityElementsHidden />
+            <Switch style={{ alignSelf: 'center' }} value={v.asked} onValueChange={(a) => setV({ ...v, asked: a })} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} importantForAccessibility="no" accessibilityElementsHidden />
             <Text style={[type.body, { flex: 1 }]}>The owner asked me to send it</Text>
           </Pressable>
           {err('asked') ? <Text accessibilityRole="alert" style={[type.small, { color: color.red }]}>{err('asked')}</Text> : null}

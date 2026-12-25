@@ -1,24 +1,27 @@
 // Mirrors web/src/features/live-map/LiveMap.tsx (LiveMap): Today > Live map. The map is drawn with MapLibre (MapView.tsx)
 // in the website's style; with it the numbers, the team, the layers, the stage filters and counts, the spotlight, the feed,
-// On the road, the fleet and every lead as a card, with the same words and the same 30-second refresh.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+// On the road, the fleet and every lead as a card, with the same words and the same pace: who is on
+// the site every 5 seconds (REQ-1305), the whole map every 30.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Appear, Badge, Button, Card, Check, Chip, H3, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { color, font, space, type } from '@/theme';
-import type { ClientComp } from '../types';
-import { CAR_HOW, FLEET_STATUS, MAX_BOUNDS, colourOfPerson, countPeople, filtersFor, initials, photoPins, spread, visiblePeople, type PeopleFilter, type PeopleView, PRECISION_WORDS, REFRESH_MS, STAGES, STAGE, TYPE, adminHref, carLabel, celebrationText, clockTo, compactMoney, failedNote, inBounds, intentLine, isLead, isNew, NEW_MS, personLabel, onTheRoad, reasonOf, roleLabel,
+import type { ClientComp, ClientCtx } from '../types';
+import { ContactButtons } from '../common/contact';
+import { BRAND, NOW_MS, behind, mergeNow, type LiveNow, CAR_HOW, FLEET_STATUS, MAX_BOUNDS, colourOfPerson, countPeople, filtersFor, initials, photoPins, spread, visiblePeople, type PeopleFilter, type PeopleView, PRECISION_WORDS, REFRESH_MS, STAGES, STAGE, TYPE, adminHref, carLabel, celebrationText, clockTo, compactMoney, failedNote, inBounds, intentLine, isLead, isNew, NEW_MS, personLabel, onTheRoad, reasonOf, roleLabel,
   shortAgo, spotlight, staffHref, stageOf, tally, timeLine, verbOf, weekdayClockTo, withoutContact, type Celebration, type Kpi, type MapView, type Pin, type Stage } from './_web';
 import { useApp } from '@/app-state';
 import { Bold, Group, Lnk, money, sentence, useOps, usePhoto, usePoll } from './_kit';
 import { DEFAULT_LAYERS, onFocus, readLayers, useContact, writeContact, writeLayers, type MapLayers } from './_live';
 import { NativeMap, type CarSpec, type DotSpec, type PersonSpec } from './MapView';
+import { CarList } from '../common/car-filter';
 
 // Today > Live map (migration 0242): a glowing dot per lead (four stages, four colours); four numbers above. On a TV
 // (?tv=1): a spotlight on the hottest lead and a one-line live feed. In the admin frame: the numbers, then a sortable
 // table of the leads. Fresh data every 30 seconds, changed in place.
 const inArea = (lng: number, lat: number) => inBounds(lng, lat, MAX_BOUNDS);
-const colourOf = (p: Pin) => STAGE[stageOf(p.type)].colour;
+const colourOf = (p: Pin) => STAGE[stageOf(p)].colour;
 
 export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: number; embedded?: boolean; portal?: 'admin' | 'staff' }> = ({ p, ctx }) => {
   const { liveMap, livePeople } = useOps();
@@ -43,19 +46,33 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
   const [partied] = useState(() => new Set<string>());
   const showContact = (on: boolean) => { if (!on) setView((v) => (v ? withoutContact(v) : v)); writeContact(on); };
   // every 30 seconds while the app is in front; at once when Show contact changes
-  const refresh = useCallback(async () => {
+  const lastNow = useRef<LiveNow | null>(null), mark = useRef<string | null | undefined>(undefined), busy = useRef(false);
+  const [good, setGood] = useState(() => (p.at ?? Date.now()) - (p.initial?.age_ms ?? 0));
+  const refresh = useCallback(async (since?: string) => {
     try {
-      const j = await liveMap<MapView>(contact ? { contact: '1' } : {});
-      setView(contact ? j : withoutContact(j)); setErr('');
+      const j = await liveMap<MapView>({ ...(contact ? { contact: '1' } : {}), ...(since ? { since } : {}) });
+      const v = lastNow.current ? mergeNow(j, lastNow.current) : j;
+      setView(contact ? v : withoutContact(v)); setErr(''); setGood(Date.now() - (j.age_ms ?? 0));
     } catch (e) { setErr(sentence(e, 'Could not refresh')); }
     // the people layer: the database decides who this reader sees (scope none draws no chips)
-    try { setPeople(await livePeople<PeopleView>()); } catch { setPeople(null); }
+    try { setPeople(await livePeople<PeopleView>()); } catch { /* the people stay as they were until the next read */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contact]);
   useEffect(() => { if (!p.initial || contact) void refresh(); }, [refresh, p.initial, contact]);
   // the people layer at once, as the website's usePeople does (the map itself came with the page)
   useEffect(() => { void livePeople<PeopleView>().then(setPeople, () => setPeople(null)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   usePoll(() => void refresh(), REFRESH_MS);
+  // REQ-1305: who is on the site, every 5 seconds: a page change, someone arriving or leaving shows in seconds; a new lead, form or booking reads the rest at once
+  usePoll(() => {
+    if (busy.current) return;
+    busy.current = true;
+    void liveMap<LiveNow>({ now: '1' }).then((n) => {
+      if (!Array.isArray(n.now)) return;
+      lastNow.current = n; setView((v) => (v ? mergeNow(v, n) : v)); setGood(Date.now()); setErr('');
+      if (mark.current !== undefined && n.mark !== mark.current) void refresh(n.at);
+      mark.current = n.mark;
+    }, () => undefined).finally(() => { busy.current = false; });
+  }, NOW_MS);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 10_000); return () => clearInterval(t); }, []);
   // a booking just confirmed: the toast with the car and the Sales credit; each plays once on this screen
   useEffect(() => {
@@ -69,7 +86,7 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
   const pins = useMemo(() => view?.pins ?? [], [view]);
   useEffect(() => onFocus((d) => {
     const f = pins.find((x) => (d.session_id && x.session_id === d.session_id) || (d.renter_id && x.renter_id === d.renter_id) || (d.booking_number && x.booking_number === d.booking_number));
-    if (!f || f.lat === null || f.lng === null || !inArea(f.lng, f.lat) || hidden.has(stageOf(f.type))) return false;
+    if (!f || f.lat === null || f.lng === null || !inArea(f.lng, f.lat) || hidden.has(stageOf(f))) return false;
     setCard(f.id); setFocus({ id: f.id, lng: f.lng, lat: f.lat }); return true;
   }), [pins, hidden]);
   const counts = useMemo(() => (view ? tally(view, inArea) : null), [view]);
@@ -80,12 +97,16 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
     return () => clearInterval(t);
   }, [tv, spots.length]);
   const byId = useMemo(() => new Map(pins.map((x) => [x.id, x])), [pins]);
-  const open = card ? byId.get(card) ?? null : null;
+  // the open card stays readable when the person leaves the site
+  const [was, setWas] = useState<Pin | null>(null);
+  const open = card ? byId.get(card) ?? (was?.id === card ? { ...was, online: false } : null) : null;
+  const choose = useCallback((id: string | null) => { setCard(id); setWas(id ? byId.get(id) ?? null : null); }, [byId]);
+  const old = behind(now - good);
   const fleetCount = view?.fleet.length ?? 0;
   const peopleFilters = filtersFor(people?.scope), peopleCounts = countPeople(people);
   const partNote = failedNote(view?.failed);
   const toggleStage = (s: Stage) => setHidden((h) => { const n = new Set(h); if (n.has(s)) n.delete(s); else n.add(s); return n; });
-  const shownPins = pins.filter((x) => !hidden.has(stageOf(x.type)));
+  const shownPins = pins.filter((x) => !hidden.has(stageOf(x)));
   // where each dot goes: spread a little when several share a spot (the website's spread), in the area only
   const placed = useMemo(() => {
     const on = shownPins.filter((x) => x.lat !== null && x.lng !== null && inArea(x.lng, x.lat));
@@ -111,27 +132,28 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
 
   return (
     <View testID={tv ? 'live-map-tv' : 'live-map'} style={{ gap: space.md }}>
-      {tv ? <Row style={{ justifyContent: 'space-between' }}><Text style={type.h3}>CarmaCars <Text style={{ color: color.red }}>Live</Text></Text><Text accessibilityLabel="Time in Toronto" style={type.body}>{clockTo(now)}</Text></Row> : null}
+      {tv ? <Row style={{ justifyContent: 'space-between' }}><Text style={type.h3}>{BRAND.name} <Text style={{ color: color.red }}>Live</Text></Text><Text accessibilityLabel="Time in Toronto" style={type.body}>{clockTo(now)}</Text></Row> : null}
       {view?.failed?.includes('kpi') ? null : <Kpis k={view?.kpi} />}
       <TeamNow v={view} />
       <Check label="Show contact" on={contact} onChange={showContact} testID="lm-contact" />
       {!tv && portal === 'admin' ? <Lnk label="Open TV mode" onPress={() => ctx.open('/admin/live-map?tv=1')} /> : null}
       {party ? <Appear><View testID="lm-celebration"><Notice tone="ok">{celebrationText(party)}</Notice></View></Appear> : null}
-      <NativeMap site={site} hq={view?.hq ?? null} dots={dots} cars={layers.fleet ? cars : []} people={layers.people ? peopleOnMap : []} focus={tv && spots.length ? spotFocus : focus} tv={tv} onSelect={setCard} />
+      <NativeMap site={site} hq={view?.hq ?? null} dots={dots} cars={layers.fleet ? cars : []} people={layers.people ? peopleOnMap : []} focus={tv && spots.length ? spotFocus : focus} tv={tv} onSelect={choose} />
+      {!tv && view && !view.failed?.includes('pins') && !placed.length ? <Text testID="lm-empty" style={type.small}>{!pins.some((x) => x.online) ? 'Nobody on the site right now. New visitors appear here by themselves.' : hidden.size ? 'Nobody to show with these filters.' : `${pins.length} ${pins.length === 1 ? 'person has' : 'people have'} no place on this map.`}</Text> : null}
       {!tv ? (
         <View accessibilityLabel="Layers" style={{ gap: space.xs }}>
           <Check label="Leads" on={layers.leads} onChange={(v) => setLayers((l) => ({ ...l, leads: v }))} />
           <Check label={`Fleet${fleetCount ? ` (${fleetCount}${view?.fleet_demo ? ', demo' : ''})` : ': waiting for trackers'}`} on={layers.fleet && fleetCount > 0} onChange={(v) => { if (fleetCount) setLayers((l) => ({ ...l, fleet: v })); }} />
           {peopleFilters.length > 0 ? <Check testID="lm-people-layer" label={`People (${people?.people.length ?? 0})`} on={layers.people} onChange={(v) => setLayers((l) => ({ ...l, people: v }))} /> : null}
-          {layers.people && peopleFilters.length > 1 ? peopleFilters.map((f) => (
+          {layers.people && peopleFilters.length > 1 ? peopleFilters.filter((f) => peopleCounts[f.key] > 0 || offRoles.has(f.key)).map((f) => (
             <Check key={f.key} testID={`lm-people-${f.key}`} label={`${f.label} (${peopleCounts[f.key]})`} on={!offRoles.has(f.key)} onChange={(v) => setOffRoles((h) => { const n = new Set(h); if (v) n.delete(f.key); else n.add(f.key); return n; })} />)) : null}
         </View>) : null}
       <View testID="lm-legend" accessibilityLabel={tv ? 'Stages' : 'Stages (press to hide or show)'}>
         <Wrap>{STAGES.map((s) => <Chip key={s.stage} label={`${s.label} ${counts?.byStage[s.stage] ?? 0}`} on={!hidden.has(s.stage)} onPress={() => { if (!tv) toggleStage(s.stage); }} testID={`lm-count-${s.stage}`} />)}</Wrap>
         {counts && (counts.none > 0 || counts.outside > 0) ? <Text testID="lm-no-location" style={type.small}>{counts.none} with no location{counts.outside ? `, ${counts.outside} outside the area` : ''}</Text> : null}
       </View>
-      {err ? <Notice tone="bad">{`Not refreshed: ${err}. Trying again in 30 seconds.`}</Notice> : partNote ? <View testID="lm-failed"><Notice tone="warn">{partNote}</Notice></View> : null}
-      {open ? <PinCard p={open} now={now} contact={!!view?.contact} onClose={() => setCard(null)} tv={tv} portal={portal} open={ctx.open} /> : null}
+      {err ? <Notice tone="bad">{`Not refreshed: ${err}. Trying again in 30 seconds.${old ? ` Shown as it was ${old} ago.` : ''}`}</Notice> : old ? <Notice tone="warn">{`The site is busy. Shown as it was ${old} ago.`}</Notice> : partNote ? <View testID="lm-failed"><Notice tone="warn">{partNote}</Notice></View> : null}
+      {open ? <PinCard p={open} now={now} contact={!!view?.contact} onClose={() => choose(null)} tv={tv} portal={portal} ctx={ctx} /> : null}
       {layers.fleet && fleetCount > 0 && !tv ? (
         <Card><H3>Fleet</H3>{view!.fleet.map((c) => <Text key={c.vehicle_id} style={type.small}>{`${c.name}${c.code ? ` (${c.code})` : ''}: ${({ on_rent: 'On rent', available: 'Available', in_service: 'In service' })[c.status]}${c.speed ? `, ${Math.round(c.speed)} km/h` : ''}`}</Text>)}</Card>) : null}
       {tv ? (
@@ -140,13 +162,14 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
             {spots.length ? <Spotlight p={spots[spot % spots.length]!} /> : <Text testID="lm-spot-empty" style={type.small}>No hot leads right now</Text>}</Card>
           <Card><H3>Live</H3>
             <View testID="lm-cards">{feed.map((x) => (
-              <Pressable key={`${x.id}:${x.at}`} testID="lm-feed-row" accessibilityRole="button" onPress={() => setCard(x.id)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <Pressable key={`${x.id}:${x.at}`} testID="lm-feed-row" accessibilityRole="button" onPress={() => choose(x.id)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colourOf(x) }} />
                 <Text style={[type.body, { flex: 1 }]}><Bold>{x.who}</Bold> · {verbOf(x)}{x.city && !x.anonymous ? ` · ${x.city}` : ''}</Text><Small>{shortAgo(x.at, now)}</Small>
               </Pressable>))}</View></Card>
         </>) : null}
-      {tv ? <Filmstrip pins={onTheRoad(pins, now)} onOpen={setCard} /> : null}
-      {!embedded && layers.leads ? <LeadTable pins={shownPins} now={now} cap={view && view.pins.length >= view.cap ? view.cap : null} open={ctx.open} /> : null}
+      {tv ? <Filmstrip pins={onTheRoad(pins, now)} onOpen={choose} /> : null}
+      {!embedded && layers.leads ? <LeadTable pins={shownPins} now={now} cap={view && view.pins.length >= view.cap ? view.cap : null} open={ctx.open}
+        onLocate={(x) => { choose(x.id); setFocus({ id: x.id, lng: x.lng!, lat: x.lat! }); }} /> : null}
       <Small>Score: the points of the signals added up, at most 100 (60 or more is hot).</Small>
     </View>
   );
@@ -169,13 +192,13 @@ function Kpis({ k }: { k: Kpi | undefined }) {
   const d = k && typeof k.requests_yesterday === 'number' ? k.requests_today - k.requests_yesterday : null;
   const delta = d === null ? null : `${d > 0 ? `+${d}` : d < 0 ? `${d}` : 'same as'} vs yesterday`;
   const items: Array<[string, string, string | null]> = [
-    ['On site now', String(k?.active_now ?? 0), null], ['Requests today', String(k?.requests_today ?? 0), delta], ['On rent now', String(k?.on_rent_now ?? 0), null],
+    ['On site now', String(k?.active_now ?? 0), null], ['Requests today', String(k?.requests_today ?? 0), delta], ['On rent now', String(k?.on_rent_now ?? 0), k?.not_recorded ? `${k.not_recorded} more, no check-in recorded` : null],
     ['Collected this month', k?.collected_month_cents === null || k?.collected_month_cents === undefined ? '' : compactMoney(k.collected_month_cents), null]
   ];
   return (
     <Group testID="lm-kpis" label="Today at a glance" style={{ alignItems: 'stretch' }}>
       {items.filter(([, v]) => v !== '').map(([label, v, sub]) => (
-        <View key={label} style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: color.field, borderRadius: 12, padding: space.md }}>
+        <View key={label} style={{ flexGrow: 1, width: '45%', backgroundColor: color.field, borderRadius: 12, padding: space.md }}>
           <Text style={[type.h2, { marginTop: 0, marginBottom: 0 }]}>{v}</Text><Text style={type.small}>{label}</Text>{sub ? <Text style={[type.small, { color: sub.startsWith('+') ? color.ok : sub.startsWith('-') ? color.red : color.muted }]}>{sub}</Text> : null}
         </View>))}
     </Group>
@@ -216,7 +239,8 @@ function Filmstrip({ pins, onOpen }: { pins: Pin[]; onOpen: (id: string) => void
 
 /** The detail card (Release 26): who, what they did, the score and every signal, the car, the city and the time, the
  * phone and email when "Show contact" is on, and a link into Admin. */
-function PinCard({ p, now, contact, onClose, tv, portal, open }: { p: Pin; now: number; contact: boolean; onClose: () => void; tv: boolean; portal: 'admin' | 'staff'; open: (h: string) => void }) {
+function PinCard({ p, now, contact, onClose, tv, portal, ctx }: { p: Pin; now: number; contact: boolean; onClose: () => void; tv: boolean; portal: 'admin' | 'staff'; ctx: ClientCtx }) {
+  const open = ctx.open;
   const photo = usePhoto();
   const src = p.car?.photo && !p.car.photo.sample ? photo(p.car.photo.path) : null, go = portal === 'staff' ? staffHref(p) : adminHref(p);
   return (
@@ -231,26 +255,27 @@ function PinCard({ p, now, contact, onClose, tv, portal, open }: { p: Pin; now: 
           <Text style={[type.small, { flex: 1 }]}>{CAR_HOW[p.car.how] ?? 'Last viewed'} {p.car.name}{p.car.daily_cents ? ` · ${money(p.car.daily_cents).replace(/\.00$/, '')}/day` : ''}</Text></Row>) : null}
       {contact ? ((p.phone || p.email) ? (
         <Group testID="lm-detail-contact">
-          {p.phone ? (tv ? <Text style={type.body}>{p.phone}</Text> : <Lnk label={p.phone} testID="lm-contact-call" onPress={() => void Linking.openURL(`tel:${p.phone}`)} />) : null}
+          {p.phone ? (tv ? <Text style={type.body}>{p.phone}</Text> : <ContactButtons p={{ phone: p.phone, name: p.name ?? p.who, booking: p.booking_number, look: 'link', testId: 'lm-contact' }} kids={p.phone} ctx={ctx} />) : null}
           {p.email ? <Lnk label={p.email} onPress={() => void Linking.openURL(`mailto:${p.email}`)} /> : null}
         </Group>) : null)
         : !p.anonymous ? <Small>Phone and email hidden. Turn on Show contact to see them.</Small> : null}
-      {!tv && go ? <Lnk label={go.label} testID="lm-detail-link" onPress={() => open(go.href)} /> : null}
+      {!tv && p.online && p.session_id ? <Button label="Chat" testID="lm-chat" onPress={() => open(`${portal === 'admin' ? '/admin' : '/staff'}/visitors?id=${encodeURIComponent(p.session_id!)}&chat=1`)} /> : null}
+      {!tv && go ? <Button label={go.label} variant="outline" testID="lm-detail-link" onPress={() => open(go.href)} /> : null}
       {tv && go ? <Small>{go.label.replace(/^Open /, 'In Admin: ')}</Small> : null}
     </Card></Appear>
   );
 }
 
 type SortKey = 'stage' | 'who' | 'city' | 'score' | 'reason' | 'car' | 'at';
-const STAGE_ORDER: Record<Stage, number> = { booked: 0, progress: 1, site: 2, past: 3 };
+const STAGE_ORDER: Record<Stage, number> = { booked: 0, progress: 1, site: 2, played: 3, past: 4 };
 const SORTS: Array<[SortKey, string]> = [['stage', 'Stage'], ['who', 'Name'], ['city', 'City'], ['score', 'Score'], ['reason', 'Top reason'], ['car', 'Car'], ['at', 'Last seen']];
-function LeadTable({ pins, now, cap, open }: { pins: Pin[]; now: number; cap: number | null; open: (h: string) => void }) {
+function LeadTable({ pins, now, cap, open, onLocate }: { pins: Pin[]; now: number; cap: number | null; open: (h: string) => void; onLocate: (p: Pin) => void }) {
   const [sort, setSort] = useState<{ k: SortKey; desc: boolean }>({ k: 'at', desc: true });
   const [sel, setSel] = useState<string | null>(null);
   const rows = useMemo(() => {
     const val = (p: Pin): string | number => {
       switch (sort.k) {
-        case 'stage': return STAGE_ORDER[stageOf(p.type)] * 10 + Object.keys(TYPE).indexOf(p.type);
+        case 'stage': return STAGE_ORDER[stageOf(p)] * 10 + Object.keys(TYPE).indexOf(p.type);
         case 'who': return (p.name ?? p.who).toLowerCase();
         case 'city': return (p.city ?? '~').toLowerCase();
         case 'score': return p.score;
@@ -266,7 +291,7 @@ function LeadTable({ pins, now, cap, open }: { pins: Pin[]; now: number; cap: nu
     <View testID="lm-table" style={{ gap: space.sm }}>
       <Text style={type.small}>Leads: {pins.length}{cap ? `, the newest ${cap}` : ''}, the last 30 days and everything current. Press a row for its signals.</Text>
       <Group label="Sort leads">{SORTS.map(([k, l]) => <Chip key={k} label={`${l}${sort.k === k ? (sort.desc ? ' ↓' : ' ↑') : ''}`} on={sort.k === k} onPress={() => setSort((s) => ({ k, desc: s.k === k ? !s.desc : k === 'score' || k === 'at' }))} />)}</Group>
-      {rows.map((p) => {
+      {<CarList rows={rows}>{(p) => {
         const isOpen = sel === p.id, href = p.booking_number ? `/admin/bookings/${encodeURIComponent(p.booking_number)}` : p.owner_id && p.roles.includes('owner') && !p.roles.includes('renter') ? `/admin/owners/${p.owner_id}` : p.renter_id ? `/admin/renters/${p.renter_id}` : null;
         return (
           <Card key={p.id} testID="lm-card" label={`${p.name ?? p.who}, ${TYPE[p.type].short}`} onPress={() => setSel(isOpen ? null : p.id)} style={{ borderLeftWidth: 4, borderLeftColor: colourOf(p) }}>
@@ -282,10 +307,11 @@ function LeadTable({ pins, now, cap, open }: { pins: Pin[]; now: number; cap: nu
                 {p.intent && p.intent.label !== 'unknown' ? <Text testID="lm-intent" style={type.small}><Bold>Intent:</Bold> {intentLine(p.intent)}</Text> : null}
                 <Group label="Signals">{p.signals.map((s, i) => <Text key={i} style={type.small}><Bold>+{s.points}</Bold> {s.label}</Text>)}</Group>
                 <Small>{p.car ? `${CAR_HOW[p.car.how] ?? 'Last viewed'}: ${p.car.name}${p.car.daily_cents ? `, ${money(p.car.daily_cents).replace(/\.00$/, '')}/day` : ''}. ` : ''}{p.precision ? PRECISION_WORDS[p.precision] : 'No location'}.</Small>
+                {p.lat !== null && p.lng !== null && inArea(p.lng, p.lat) ? <Lnk label="Show on the map" onPress={() => onLocate(p)} /> : null}
                 {href ? <Lnk label={p.booking_number ? `Open ${p.booking_number}` : href.startsWith('/admin/owners') ? 'Open the owner' : 'Open the renter'} onPress={() => open(href)} /> : null}
               </View>) : null}
           </Card>);
-      })}
+      }}</CarList>}
     </View>
   );
 }

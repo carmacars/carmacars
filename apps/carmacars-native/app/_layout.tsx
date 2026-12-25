@@ -73,8 +73,11 @@ function Shell() {
   }, [ready, me, router]); // eslint-disable-line react-hooks/exhaustive-deps
   // REQ-1253 (Abbas, Dec 16: "it seems to always be logged into admin"): an account with several portals opens in the one it
   // picked, never in Admin by default; with none picked on this phone the app asks, as the website's Choose a portal does
-  const chosen = usePortalChoice(me?.user.id);
+  // REQ-1306: customer tablet mode shows its own screen alone: a link, a shortcut or a restart lands there again
+  const tablet = preview?.kind === 'kiosk';
   const pathname = usePathname();
+  useEffect(() => { if (ready && tablet && pathname !== '/kiosk') router.replace('/kiosk' as never); }, [ready, tablet, pathname, router]);
+  const chosen = usePortalChoice(me?.user.id);
   useEffect(() => { setHere(pathname); }, [pathname]);
   useEffect(() => {
     if (!ready || !me || preview || tourAt() || !chosen.loaded || pathname.startsWith('/auth/') || pathname === '/two-step' || pathname === '/sign-in') return;
@@ -88,16 +91,17 @@ function Shell() {
   return (
     <>
       <StatusBar style={bar} />
-      <RailFrame tabs={ready && !shut}>
+      <RailFrame tabs={ready && !shut && !tablet}>
       {/* every screen's bar: the system's own on an iPhone and an iPad (ui/system-bar.ios.tsx), ui/bar.tsx on Android */}
       <Stack screenOptions={({ route }) => ({ title: routeTitle(route.name), ...(SYSTEM_BAR ? SYSTEM_HEADER : { header: (p) => <AppBar {...p} /> }), contentStyle: { backgroundColor: color.white }, animation: 'default', statusBarStyle: bar })}
-        screenLayout={({ children, route }) => <PushedFrame>{children}{route.name === '(tabs)' ? null : <BarDefaults name={route.name} />}</PushedFrame>}>
+        screenLayout={({ children, route }) => <PushedFrame>{children}{route.name === '(tabs)' || route.name === 'kiosk' ? null : <BarDefaults name={route.name} />}</PushedFrame>}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
         <Stack.Screen name="two-step" options={{ title: 'Two-step sign-in', presentation: 'modal' }} />
         <Stack.Screen name="info/[page]" options={{ title: '' }} />
         <Stack.Screen name="deal/[slug]" options={{ title: 'Deal' }} />
         <Stack.Screen name="car/[slug]" options={{ title: '', headerTransparent: true, ...(SYSTEM_BAR ? {} : { header: (p) => <AppBar {...p} over /> }) }} />
+        <Stack.Screen name="kiosk" options={{ headerShown: false, gestureEnabled: false, animation: 'none' }} />
         <Stack.Screen name="chat" options={{ title: 'Chat' }} />
       </Stack>
       <OfflineBanner />

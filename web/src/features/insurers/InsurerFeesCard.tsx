@@ -36,7 +36,7 @@ export function InsurerFeesCard({ booking, fees, editable }: { booking: string; 
     <div className="stack" data-testid="booking-insurer-fees">
       <h3 className="small"><b>Charges to the insurer</b></h3>
       {on.length === 0 ? <p className="small muted">None on this booking (VLF, LDW, T&amp;LDW, PAP/PEC, Waiver Saver).</p> : (
-        <table className="adm-table"><caption className="sr-only">Charges to the insurer</caption>
+        <table className="adm-table"><caption className="vh">Charges to the insurer</caption>
           <thead><tr><th scope="col">Charge</th><th scope="col" className="num">A day</th><th scope="col" className="num">Days</th><th scope="col" className="num">Amount</th></tr></thead>
           <tbody>{on.map((f) => <tr key={f.code} data-testid={`booking-insurer-fee-${f.code}`}><td>{f.label}</td><td className="num">{fmt(f.rate_cents!)}</td><td className="num">{f.days}</td>
             <td className="num">{fmt(f.amount_cents ?? 0)}</td></tr>)}</tbody></table>)}

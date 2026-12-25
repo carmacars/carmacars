@@ -61,6 +61,8 @@ select test.eq('every expense email was built, with no variable missing',
       and not exists (select 1 from staff_digest_items d where d.code = c)), null::text);
 select test.ok('Finance has the alert in the app', exists (select 1 from notifications n where n.user_id = test.id('xf_fin') and n.code = 'staff_expense_submitted'));
 select test.ok('the person has the decision in the app', exists (select 1 from notifications n where n.user_id = test.id('xf_b') and n.code = 'staff_expense_declined'));
+select test.eq('a field person''s answer about their spending opens Money you spent (7726)',
+  app.staff_request_path(jsonb_populate_record(null::tasks, jsonb_build_object('related_table', 'field_spends', 'created_by', test.id('xf_b'))), test.id('xf_b')), '/staff/field/shifts?tab=money#spending');
 select test.ok('the other field person does not', not exists (select 1 from notifications n where n.user_id = test.id('xf_a') and n.code = 'staff_expense_declined'));
 select test.ok('the functions end their search_path with pg_temp',
   not exists (select 1 from pg_proc p where p.proname in ('spend_notice', 'field_spends_reimburse', 'reimbursements_view', 'reimbursement_paid', 'api_expense_add')

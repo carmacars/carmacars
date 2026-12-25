@@ -42,7 +42,7 @@ export function TrackerEventsPanel({ d, staff = false, part = 'events' }: { d: D
     <>
       <Card title={`Tracker events${d.events.length ? ` (${d.events.length})` : ''}`} id="events" testId="tracker-events">
         {!d.on && <p className="alert alert--warn" role="status" data-testid="events-off"><span><b>Tracker events are off.</b>{d.can.manage ? ' Turn them on in Setup.' : ''}</span></p>}
-        <Table<TrackerEvent> testId="events" caption="Tracker events and their evidence" sort={false} rows={d.events}
+        <Table<TrackerEvent> list="tracker-events" testId="events" caption="Tracker events and their evidence" rows={d.events}
           empty={d.on ? 'No tracker events yet.' : 'No tracker events: they are off.'}
           cols={[
             { key: 'at', label: 'When', render: (e) => t(e.at) },
@@ -71,7 +71,7 @@ export function TrackerEventsPanel({ d, staff = false, part = 'events' }: { d: D
       </Card>
 
       {d.flags.length > 0 && <Card title={`Pound flags${open.length ? ` (${open.length} open)` : ''}`} id="pound" testId="pound-flags" tone={open.length ? 'warn' : undefined}>
-        <Table<PoundFlag> testId="flags" caption="Cars parked at a pound" sort={false} rows={d.flags}
+        <Table<PoundFlag> list="tracker-pound" order="To do: open flags first" testId="flags" caption="Cars parked at a pound" rows={d.flags}
           empty="No car is at a pound."
           cols={[
             { key: 'since', label: 'Since', render: (f) => t(f.since) },
@@ -106,7 +106,7 @@ function TrackerEventsSetup({ d, R }: { d: Data; R: string[] }) {
       <Card title={`Pound lots (${d.lots.length})`} id="pound-lots" testId="pound-lots"
         aside={d.can.manage ? <Act ops action="pound_lot_save" label="Add a lot" fields={lotFields()} refresh={R} done="Added." testId="lot-add" /> : undefined}>
         {d.can.manage && noPin > 0 && <FindPins count={noPin} refresh={R} />}
-        <Table<PoundLot> testId="lots" caption="Pound lots" sort={false} rows={d.lots} empty="No pound lots yet. Add the first one."
+        <Table<PoundLot> order="pound lots by name" testId="lots" caption="Pound lots" rows={d.lots} empty="No pound lots yet. Add the first one."
           cols={[
             { key: 'name', label: 'Lot', className: 'wrap', render: (l) => <span className="te-ev"><span>{l.name}</span>{l.serves && <span className="small muted">{l.serves}</span>}</span> },
             { key: 'address', label: 'Address', className: 'wrap', render: (l) => <span className="te-ev">{l.address}</span> },

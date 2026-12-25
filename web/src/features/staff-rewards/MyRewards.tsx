@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { LookAgain } from '@/components/LookAgain';
 import { door } from '@/server/door';
 import { Act } from '@/features/admin/Act';
 import { CopyLink } from '@/features/portal/CopyLink';
@@ -9,7 +10,7 @@ import { codeDayOptions, days, endingSoon, fill, fmtDay, headline, pct, progress
 // + discounts from day one"): on every staff portal. The card on the portal home (compact) and the page (everything): the
 // discount and its code, the month's tier, progress to the next free day, free days and their codes, the rules. Remote
 // and international staff see why there are no rental perks on their account. Every number is the database's.
-const torontoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date());
+const torontoToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date());
 
 export async function loadMyRewards(userId: string, aal?: 'aal1' | 'aal2' | null): Promise<StaffRewards | null> {
   return door<StaffRewards>(userId, 'ops_read', 'my_rewards', {}, aal).catch(() => null);
@@ -70,7 +71,7 @@ export function MyRewards({ r, refresh, bookHref = '/cars' }: { r: StaffRewards;
             <span className="rw-code__label">Your code</span><code className="rw-code__value" data-testid="my-rewards-code">{r.discount.code}</code>
             <CopyLink url={r.discount.code} label="Copy the code" />
           </div>
-        ) : <p className="small muted">Your code is being made. Come back in a minute.</p>}
+        ) : <p className="small muted" role="status">Your code is being made. It shows here in a moment.<LookAgain /></p>}
         <p className="small">Type it in the promo code box when you send a request, signed in as yourself. {r.has_renter ? '' : 'Your first request makes your renter profile.'}</p>
         <p><Link prefetch={false} className="btn btn--primary" href={bookHref} data-testid="my-rewards-book">Find a car</Link></p>
         {r.sales && r.month && r.tiers && (<>
@@ -111,7 +112,7 @@ export function MyRewards({ r, refresh, bookHref = '/cars' }: { r: StaffRewards;
         )}
         {free.lots.length > 0 && (
           <details className="rw-more"><summary>Where your free days came from</summary>
-            <ul className="rw-list">{free.lots.map((l, i) => (
+            <ul className="rw-list">{/* order: the days that expire first */ free.lots.map((l, i) => (
               <li key={i} className="rw-list__row"><span className="rw-list__main"><b>{l.source}</b><small>{days(l.days)} earned {fmtDay(l.earned_on)}, {l.left > 0 ? `${l.left} left, ends ${fmtDay(l.expires_on)}` : 'used'}</small></span></li>))}
             </ul></details>
         )}

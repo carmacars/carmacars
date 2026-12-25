@@ -17,7 +17,7 @@ const ADMIN: Record<string, Spec> = {
   '': ['getting-around-admin', 'admin/admin-team'],
   academy: ['academy', 'admin/admin-team'], alerts: ['text-alerts-email-text-or-both'], applications: ['owners-and-onboarding', 'admin/owner-recruitment'],
   audit: ['people-and-access', 'admin/admin-decisions'], bookings: ['requests-offers-and-bookings', 'admin/prices-and-deposits'], 'bookings/[number]/sign-now': 'signing',
-  calendar: ['calendars', 'admin/trip-rules'], 'calendar-sync': ['calendar-sync-with-turo-and-other-platforms'], chat: ['live-visitors-and-live-chat'],
+  calendar: ['calendars', 'admin/trip-rules'], 'calendar-sync': ['calendar-sync-with-turo-and-other-platforms'], 'car-gaps': ['fleet-and-listings', 'fleet/fleet-cars'], chat: ['live-visitors-and-live-chat'],
   chauffeur: ['chauffeur-service'], 'company-documents': ['settings', 'admin/admin-decisions'], damages: ['tolls-and-tickets', 'admin/trip-rules'], 'deposit-reviews': ['tolls-and-tickets', 'finance/new-r35-finance-deposit-review'], debits: ['owner-money', 'admin/admin-decisions'], documents: ['requests-offers-and-bookings', 'cs/documents-and-signing'],
   expenses: ['owner-money'], guide: 'guide', hiring: ['hiring', 'admin/admin-team'], incidents: ['tolls-and-tickets', 'admin/trip-rules'],
   'insurer-invoices': ['insurance-replacements-rates-and-billing', 'admin/insurer-billed-rentals'], insurers: ['insurance-replacements-rates-and-billing', 'admin/insurer-billed-rentals'],
@@ -30,7 +30,7 @@ const ADMIN: Record<string, Spec> = {
   payments: ['owner-money', 'finance/finance-deposits-refunds'], payouts: ['owner-money', 'finance/finance-tolls-owners'], portals: ['people-and-access'],
   reconciliation: ['owner-money', 'finance/finance-deposits-refunds'], 'referral-partners': ['referral-partners-and-rentalcoverage'], renters: ['requests-offers-and-bookings', 'cs/cs-requests'],
   reports: ['owner-money'], requests: ['requests-offers-and-bookings', 'cs/cs-requests'], reviews: ['requests-offers-and-bookings', 'cs/cs-requests'], search: ['getting-around-admin'],
-  settings: ['settings', 'admin/admin-decisions'], 'settings/usage': ['usage-and-paid-usage'], 'settings/guides': ['settings'], 'similar-cars': ['fleet-and-listings', 'fleet/fleet-cars'],
+  'send-to-sign': ['settings', 'admin/admin-decisions'], settings: ['settings', 'admin/admin-decisions'], 'settings/usage': ['usage-and-paid-usage'], 'settings/guides': ['settings'], 'similar-cars': ['fleet-and-listings', 'fleet/fleet-cars'],
   staff: ['people-and-access', 'admin/admin-team'], statements: ['owner-money', 'finance/finance-tolls-owners'], tasks: ['getting-around-admin'], tolls: ['tolls-and-tickets', 'finance/finance-tolls-owners'],
   vehicles: ['fleet-and-listings', 'fleet/fleet-cars'], visitors: ['live-visitors-and-live-chat', undefined, { history: ['live-visitors-and-live-chat'] }]
 };
@@ -38,7 +38,7 @@ const ADMIN: Record<string, Spec> = {
 // ---------------------------------------------------------------- Staff (/staff), guide va.json; Field work (/staff/field), field.json
 const STAFF: Record<string, Spec> = {
   '': ['your-workday', 'cs/cs-requests'], academy: ['academy'], addons: ['add-ons'], bookings: ['customer-service', 'cs/prices-and-deposits'], 'bookings/[number]/sign-now': 'signing',
-  calendar: ['shared-tools', 'cs/trip-rules'], 'calendar-sync': ['fleet', 'fleet/fleet-cars'], 'past-trips': ['fleet', 'fleet/fleet-cars'], 'deposit-reviews': ['finance', 'finance/new-r35-finance-deposit-review'], 'sales-start': ['sales', 'sales_remote/sales-requests-and-quotes'], 'card-coverage': ['customer-service', 'cs/coverage-and-drivers'], cars: ['shared-tools'],
+  calendar: ['shared-tools', 'cs/trip-rules'], 'calendar-sync': ['fleet', 'fleet/fleet-cars'], 'car-gaps': ['fleet', 'fleet/fleet-cars'], 'past-trips': ['fleet', 'fleet/fleet-cars'], 'deposit-reviews': ['finance', 'finance/new-r35-finance-deposit-review'], 'sales-start': ['sales', 'sales_remote/sales-requests-and-quotes'], 'card-coverage': ['customer-service', 'cs/coverage-and-drivers'], cars: ['shared-tools'],
   chat: ['live-visitors-and-live-chat'], chauffeur: ['chauffeur-requests'], checks: ['fleet', 'fleet/fleet-cars'], documents: ['customer-service', 'cs/documents-and-signing'],
   'field-hours': ['fleet', 'fleet/fleet-field-jobs'], fleet: ['fleet', 'fleet/fleet-field-jobs'], 'game-leads': ['discount-game-leads', 'sales_remote/sales-requests-and-quotes'], guide: 'guide', 'guide/renter': 'guide',
   leads: ['sales', 'sales_remote/sales-requests-and-quotes'], listings: ['fleet', 'fleet/fleet-cars'], live: ['live-visitors-and-live-chat'], maintenance: ['car-maintenance', 'fleet/fleet-cars'],
@@ -48,7 +48,7 @@ const STAFF: Record<string, Spec> = {
   'owner-pipeline': ['sales', 'sales_remote/owner-recruitment'], owners: ['sales', 'sales_remote/owner-recruitment'], payments: ['finance', 'finance/finance-deposits-refunds'],
   profile: ['start-here'], quotes: ['sales', 'sales_remote/sales-requests-and-quotes'], reconciliation: ['finance', 'finance/finance-deposits-refunds'], renters: ['customer-service', 'cs/cs-requests'],
   requests: ['customer-service', 'cs/cs-requests'], review: ['customer-service', 'cs/documents-and-signing'],
-  'review-requests': ['customer-service', 'cs/cs-requests'], reviews: ['fleet', 'fleet/fleet-cars'], scorecard: ['your-workday'], sign: 'signing', 'similar-cars': ['shared-tools'],
+  'review-requests': ['customer-service', 'cs/cs-requests'], reviews: ['fleet', 'fleet/fleet-cars'], scorecard: ['your-workday'], 'send-to-sign': ['shared-tools'], sign: 'signing', 'similar-cars': ['shared-tools'],
   switch: ['your-workday'], tasks: ['your-workday'], today: ['your-workday'], tolls: ['finance', 'finance/finance-tolls-owners'], turo: ['finance', 'finance/finance-deposits-refunds'],
   vehicles: ['fleet', 'fleet/fleet-cars'], verify: ['customer-service', 'cs/documents-and-signing'], visitors: ['live-visitors-and-live-chat']
 };
@@ -62,7 +62,7 @@ const FIELD: Record<string, Spec> = {
 const OWNER: Record<string, Spec> = {
   '': ['home-and-your-vehicles'], account: ['notices-profile-and-leaving'], banking: ['fees-payments-and-payouts'], bookings: ['bookings-and-your-own-use'], documents: ['documents-and-forms'],
   guide: 'guide', invoices: ['fees-payments-and-payouts'], money: ['fees-payments-and-payouts'], 'not-an-owner': ['apply-and-get-your-car-listed'], notifications: ['notices-profile-and-leaving'],
-  'partner-agreement': 'signing', partner: ['for-partner-rental-companies'], payouts: ['fees-payments-and-payouts'], profile: ['notices-profile-and-leaving'], review: ['apply-and-get-your-car-listed'], sign: 'signing',
+  'partner-agreement': 'signing', partner: ['for-partner-rental-companies'], payouts: ['fees-payments-and-payouts'], profile: ['notices-profile-and-leaving'], review: ['apply-and-get-your-car-listed'], 'send-to-sign': ['documents-and-forms'], sign: 'signing',
   statements: ['fees-payments-and-payouts'], vehicles: ['home-and-your-vehicles']
 };
 const RENTER: Record<string, Spec> = {

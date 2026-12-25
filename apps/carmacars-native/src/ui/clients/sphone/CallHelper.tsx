@@ -71,13 +71,13 @@ export function HelperTools({ help, portal, ctx }: { help: CallHelp; portal: Por
 }
 
 const s = StyleSheet.create({
-  top: { gap: 6, paddingHorizontal: 14, paddingBottom: 14, paddingTop: 4, borderRadius: 14, backgroundColor: '#F2F2F7' },
+  top: { gap: 6, paddingHorizontal: 14, paddingBottom: 14, paddingTop: 4, borderRadius: radius.lg, backgroundColor: color.grouped },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   small: { minHeight: TOUCH, justifyContent: 'center', paddingHorizontal: space.xs },
   link: { color: color.ink, textDecorationLine: 'underline', fontFamily: font.semi },
   quote: { fontFamily: font.semi, color: color.ink },
   sayK: { fontFamily: font.semi, color: color.red },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  sit: { minHeight: 52, flexGrow: 1, flexBasis: '45%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, backgroundColor: '#F2F2F7', justifyContent: 'center' },
-  input: { borderRadius: 12, minHeight: TOUCH, paddingHorizontal: 14, fontSize: 16, fontFamily: font.text, color: color.ink, backgroundColor: '#F2F2F7' },
+  sit: { minHeight: 52, flexGrow: 1, width: '45%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.lg, backgroundColor: color.grouped, justifyContent: 'center' },
+  input: { borderRadius: 12, minHeight: TOUCH, paddingHorizontal: 14, fontSize: 16, fontFamily: font.text, color: color.ink, backgroundColor: color.grouped },
 });

@@ -20,7 +20,7 @@ export function TeamSales({ team }: { team: Team }) {
         </select>
         <button className="btn btn--ghost btn--sm" type="submit">Show</button>
       </GetForm>}>
-      <Table<TeamRow & Record<string, unknown>> caption={`Sales in ${team.label}`} rows={team.rows as Array<TeamRow & Record<string, unknown>>} rowKey={(r) => r.staff_id}
+      <Table<TeamRow & Record<string, unknown>> order="one row a person, with totals" caption={`Sales in ${team.label}`} rows={team.rows as Array<TeamRow & Record<string, unknown>>} rowKey={(r) => r.staff_id}
         empty="No one in Sales yet, and no quotes, offers or rentals this month." cols={[
           { key: 'name', label: 'Staff member', render: (r) => <><Link prefetch={false} className="link" href={`/admin/staff/${r.staff_id}/sales`}>{r.name}</Link> <span className="muted small">{label(r.function)}</span></> },
           { key: 'quotes', label: 'Quotes', num: true }, { key: 'offers_sent', label: 'Offers sent', num: true }, { key: 'rentals_added', label: 'Rentals added', num: true },

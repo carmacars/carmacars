@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp } from '@/app-state';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, textSize, type } from '@/theme';
 import { Appear, Busy, Button, Failed, Notice, Screen, Small } from '@/ui/kit';
 import { Bullets } from '@/ui/bullets';
 import { StepHead, useGo } from '@/ui/renter/parts';
@@ -85,7 +85,7 @@ function Walkthrough({ initial, facts, number }: { initial: Walk; facts: Paramet
             {list.map((x) => (
               <View key={x.key} testID={`walk-step-${x.key}`} style={{ flexDirection: 'row', gap: space.sm, paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: color.line }}>
                 <View accessibilityElementsHidden importantForAccessibility="no" style={{ width: 20, height: 20, marginTop: 3, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center', borderColor: x.state === 'done' ? color.ok : x.state === 'now' ? color.red : color.muted, backgroundColor: x.state === 'done' ? color.ok : 'transparent' }}>
-                  {x.state === 'done' ? <Text style={{ fontSize: 11, lineHeight: 14, color: color.white, fontFamily: font.semi }}>{'✓'}</Text> : x.state === 'now' ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color.red }} /> : null}
+                  {x.state === 'done' ? <Text style={{ fontSize: textSize.cap, lineHeight: 14, color: color.white, fontFamily: font.semi }}>{'✓'}</Text> : x.state === 'now' ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color.red }} /> : null}
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[type.body, { fontFamily: font.semi, color: x.state === 'done' ? color.muted : color.ink }]} accessibilityLabel={`${x.title}${x.state === 'done' ? ' (done)' : x.state === 'now' ? ' (next)' : ''}`}>{x.title}</Text>

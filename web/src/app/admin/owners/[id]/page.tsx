@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { notFound } from 'next/navigation';
 import { ReachCard } from '@/features/admin/ReachCard';
 import type { Reach } from '@/features/phone/alerts';
@@ -50,6 +51,7 @@ import { OnboardingMethod } from '@/features/owner-path/OnboardingMethod';
 import { ForecastPanel } from '@/features/owner/Forecast';
 import { LeavingCard, type LeavingData } from '@/features/admin/LeavingCard';
 import type { OwnerForecast } from '@/features/owner/forecast';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Owner', path: '/admin/owners', noindex: true, description: 'An owner application.' });
@@ -84,12 +86,13 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
     <>
       <NameChangeCard items={nameChanges} refresh={[`/admin/owners/${id}`]} />
       <Back href="/admin/owners">Owner applications</Back>
-      <header className="stack"><p className="pt-kicker">{[d.applications.map((a) => a.application_number).join(', '), d.owner.owner_type === 'corporation' ? 'Corporation' : 'Individual'].filter(Boolean).join(' · ')}</p><h1 className="d2">{d.owner.legal_name}</h1>
+      <header className="stack"><p className="pt-kicker">{[...d.applications.map((a) => a.application_number), d.owner.owner_type === 'corporation' ? 'Corporation' : 'Individual'].filter(Boolean).join(' · ')}</p><h1 className="d2">{d.owner.legal_name}</h1>
         <p className="muted">{[d.owner.email, d.owner.phone].filter(Boolean).join(' · ')}</p>
         {set?.variant === 'fleet_lease' && <p className="small" data-testid="owner-agreement-set">Agreements: the fleet lease set (Fleet Supplier Lease Agreement, {set.status === 'signed' ? 'signed' : 'waiting for the supplier\'s signature'})</p>}
         {set?.variant === 'flat_rate' && <p className="small" data-testid="owner-agreement-set">Agreements: the flat-rate set (Flat-Rate Vehicle Enrollment Agreement, {set.status === 'signed' ? 'signed' : 'waiting for the owner\'s signature'}){set.awaiting_lawyer ? <> <span className="badge badge--outline" data-testid="flat-rate-lawyer">Awaiting lawyer OK</span></> : null}</p>}
         <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}><Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/owners/add-car?owner=${id}`} data-testid="owner-add-car">Add another car</Link>
           <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/invoices/new?owner=${id}`} data-testid="owner-new-invoice">New invoice</Link>
+          <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/send-to-sign" data-testid="owner-send-to-sign">Send a PDF to sign</Link>
           <Act ops action="account_email_change" payload={{ owner: id }} label="Change sign-in email" title="Change the owner's sign-in email" testId="owner-signin-email" submitLabel="Change and send the link"
             done="The sign-in email is changed and a set-password link is on its way." fields={[{ name: 'email', label: 'New sign-in email', type: 'email', required: true, hint: 'The same sign-in and the same data move to this address. The owner gets a link to set a password there.' },
               { name: 'reason', label: 'Why', type: 'text', required: true, placeholder: 'The owner asked for a new address' }]} />
@@ -111,7 +114,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
       <Tabs items={tabs} current={tab === 'overview' ? `/admin/owners/${id}` : `/admin/owners/${id}?tab=${tab}`} label="Owner" />
     </>
   );
-  const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const todayIso = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   // every car's own terms, editable in place (0135): on Overview and on the Terms tab
   const carTerms = tab === 'money' || tab === 'records' ? null : await door<CarTermsData>(user.id, 'ops_read', 'car_terms', { owner_id: id });
   if (tab === 'terms') {
@@ -154,7 +157,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
       </section>
       <Card title="Owners in the Title Schedule" testId="owner-cosigners-card">
         <Cosigners ownerId={id} ownerName={o.legal_name} rows={cosigners} locked={d.signing.enrollment === 'signed'} /></Card>
-      <Card title="Documents"><Table rows={rec.documents} empty="No documents." cols={[{ key: 'title', label: 'Document' }, { key: 'kind', label: 'Kind' }, { key: 'created_at', label: 'Added', render: (r) => at(r.created_at) }]} /></Card>
+      <Card title="Documents"><Table list="owner-record-documents" rows={rec.documents} empty="No documents." cols={[{ key: 'title', label: 'Document' }, { key: 'kind', label: 'Kind' }, { key: 'created_at', label: 'Added', render: (r) => at(r.created_at) }]} /></Card>
     </div><div className="stack-lg">
       {/* r48 O (3081): the same Forecast the owner sees, the next 12 months of each car */}
       <ForecastPanel f={forecast} admin testId="admin-owner-forecast" />
@@ -176,7 +179,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
   const o = d.owner;
   // r35 part X (0930): field staff prep each car joining the fleet; Fleet and Admin give it and see its progress
   const preps = await Promise.all((ob.overview?.cars ?? []).map(async (c) => [c, await door<PrepList>(user.id, 'ops_read', 'field_prep', { vehicle: c.vehicle_id }).catch(() => null)] as const));
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const issuable = d.vehicles.filter((v) => !v.upfront_invoice && ISSUABLE.includes(v.onboarding.status) && v.schedule && ['managed', 'self_managed'].includes(v.billing_case)).length;
   return (
     <>
@@ -188,7 +191,8 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
       {carTerms && <CarTermsTable data={carTerms} paths={here} />}
       <div className="pt-split">
         <div className="stack-lg">
-          {d.vehicles.map((v) => (
+          <CarBar rows={d.vehicles} />
+      {/* order: the owner's cars */ <CarItems rows={d.vehicles}>{(v) => (
             <section key={v.vehicle_id} className="pt-card" aria-label={v.name} data-testid="admin-vehicle">
               <div className="pt-card__head"><h2 className="d4">{v.name}</h2><span className="badge badge--outline">{ONBOARDING_STATUS[v.onboarding.status] ?? v.onboarding.status}</span></div>
               <Dl rows={[['VIN, plate', `${v.vin}, ${v.plate ?? 'none'}`], ['Colour, odometer', `${v.colour ?? ''}, ${v.odometer_km?.toLocaleString('en-CA') ?? '?'} km`],
@@ -219,7 +223,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
               )}
               {v.upfront_invoice && <p className="small">Upfront invoice <a href={`#inv-${v.upfront_invoice.invoice_number}`}>{v.upfront_invoice.invoice_number}</a>: {money(v.upfront_invoice.total_cents, { cents: true })}, {invoiceStatus({ status: v.upfront_invoice.status, pending: false }).label.toLowerCase()}.</p>}
             </section>
-          ))}
+          )}</CarItems>}
           <More summary="Photos, government forms and VIN list" testId="owner-onboarding-more">
             <OnboardingPhotos photos={ob.photos} ownerId={id} viewer="admin" refresh={here} cars={d.vehicles.map((v) => ({ vehicle_id: v.vehicle_id, name: v.name }))} />
             <GovernmentForms data={ob.forms} viewer="admin" refresh={here} />
@@ -236,7 +240,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
             </section>
           )}
           <section className="stack" aria-labelledby="adm-inv"><h2 className="pt-section-title" id="adm-inv">Invoices</h2>
-            {d.invoices.length ? <ul className="ow-rows" data-testid="admin-owner-invoices">{d.invoices.map((i) => { const s = invoiceStatus(i); const paid = i.payments.find((x) => x.status === 'succeeded'); return (
+            {d.invoices.length ? <><CarBar rows={d.invoices} /><ul className="ow-rows" data-testid="admin-owner-invoices">{<CarItems rows={newestFirst(d.invoices, 'billing_date')}>{(i) => { const s = invoiceStatus(i); const paid = i.payments.find((x) => x.status === 'succeeded'); return (
               <li key={i.id} id={`inv-${i.invoice_number}`} data-invoice={i.invoice_number}>
                 <span><b><Link prefetch={false} className="link" href={`/admin/invoices/${i.invoice_number}`}>{i.invoice_number}</Link></b> · {invoiceTitle(i, monthOf)} · {i.vehicle_name}</span>
                 <span className="ow-amount">{money(i.total_cents, { cents: true })}</span>
@@ -244,7 +248,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
                   {i.partly_paid && <span>{money(i.balance_cents, { cents: true })} owing</span>}</span>
                 {manual.get(i.id) && <div style={{ flex: '1 1 100%' }}><ManualPaymentList rows={manual.get(i.id)!} canVoid refresh={here} /></div>}
                 {i.payable && <div style={{ flex: '1 1 100%' }}><ManualPaymentForm invoice={i.id} number={i.invoice_number} balance={i.balance_cents} today={today} refresh={here} /></div>}
-              </li>); })}</ul> : <p className="pt-empty muted">No invoices yet.</p>}
+              </li>); }}</CarItems>}</ul></> : <p className="pt-empty muted">No invoices yet.</p>}
           </section>
         </div>
         <aside className="pt-split__aside stack-lg">

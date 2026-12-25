@@ -27,7 +27,7 @@ env:
 
 jobs:
   plan:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' && vars.CI_RUNNER) || 'ubuntu-24.04' }}
     timeout-minutes: 15
     outputs:
       db: ${{ steps.plan.outputs.db }}
@@ -63,7 +63,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   quick:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' && vars.CI_RUNNER) || 'ubuntu-24.04' }}
     timeout-minutes: 20
     defaults:
       run:
@@ -83,7 +83,7 @@ jobs:
   db-base:
     needs: plan
     if: needs.plan.outputs.db != '' && needs.plan.outputs.full != 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' && vars.CI_RUNNER) || 'ubuntu-24.04' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -113,7 +113,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.e2e != '' && needs.plan.outputs.full != 'true'
     name: e2e ${{ matrix.project }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' && vars.CI_RUNNER) || 'ubuntu-24.04' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false

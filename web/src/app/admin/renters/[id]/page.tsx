@@ -69,10 +69,10 @@ export default async function Renter({ params, searchParams }: { params: Promise
           {!!r.captured?.length && (
             <Card title="Typed into forms" testId="renter-captured">
               {r.account_opened_from_form && <p className="small muted">The account was opened from a form{r.account_closed ? ' and closed: the email was not confirmed in time' : ''}. It cannot accept an offer, sign or pay until the email is confirmed.</p>}
-              <Table rows={r.captured} rowKey={(c) => c.form + c.at} cols={[{ key: 'form', label: 'Form' }, { key: 'name', label: 'Name' }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone' },
+              <Table list="renter-captured" rows={r.captured} rowKey={(c) => c.form + c.at} cols={[{ key: 'form', label: 'Form' }, { key: 'name', label: 'Name' }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone' },
                 { key: 'at', label: 'Typed', render: (c) => t(c.at) }, { key: 'done', label: 'Sent', render: (c) => (c.done ? 'Yes' : 'Not sent') }]} />
             </Card>)}
-          <Card title="Bookings"><Table rows={r.bookings} rowKey={(b) => b.number} empty="No bookings yet." cols={[{ key: 'number', label: 'Booking', render: (b) => <BookingLink n={b.number} /> },
+          <Card title="Bookings"><Table list="renter-bookings" rows={r.bookings} rowKey={(b) => b.number} empty="No bookings yet." cols={[{ key: 'number', label: 'Booking', render: (b) => <BookingLink n={b.number} /> },
             { key: 'car', label: 'Car' }, { key: 'status', label: 'Status', render: (b) => <Badge s={b.status} /> }, { key: 'pickup_at', label: 'Pickup', render: (b) => t(b.pickup_at) }]} /></Card>
         </div>
         <div className="stack">

@@ -110,6 +110,7 @@
   "hiring.invited": {"applicant": "applicant_invited"},
   "hiring.hired": {"applicant": "applicant_hired", "staff_field": "staff_agreement_reminder"},
   "hiring.declined": {"applicant": "applicant_declined"},
+  "staff.admin_message": {"staff_field": "staff_admin_message"},
   "staff.agreement_reminder": {"staff_field": "staff_agreement_reminder"},
   "staff.access_suspended": {"staff_field": "staff_access_suspended"},
   "staff.access_restored": {"staff_field": "staff_access_restored"},
@@ -120,6 +121,7 @@
   "townhall.calendar_cancel": {"staff_field": "staff_townhall_cancelled"},
   "staff.pay_statement": {"staff_field": "staff_pay_statement"},
   "staff.data_check": {"staff_field": "staff_data_check"},
+  "staff.details_missing": {"staff_field": "staff_details_needed", "staff_va_cs": "staff_details_needed", "staff_va_finance": "staff_details_needed", "staff_va_fleet": "staff_details_needed", "staff_va_sales": "staff_details_needed"},
   "field.job_assigned": {"staff_field": "staff_field_job_assigned"},
   "field.job_changed": {"staff_field": "staff_field_job_changed"},
   "field.jobs_today": {"staff_field": "staff_field_jobs_today"},
@@ -160,12 +162,15 @@
   "booking.no_show": {"staff_admin": "rule:booking_no_show", "staff_va_fleet": "rule:booking_no_show"},
   "deposit.held": {"renter": "gap: none: the confirmation and the pickup details give the hold amount and day; one more email a booking would spend the 100-a-day email limit"},
   "deposit.hold_failed": {"renter": "renter_deposit_declined", "staff_admin": "rule:deposit_hold_failed"},
-  "deposit.release_due": {"staff_va_finance": ["staff_deposit_release_due", "rule:finance_deposit_return_due"], "staff_admin": "rule:finance_deposit_return_due"},
+  "deposit.release_due": {"staff_va_fleet": "staff_deposit_review_due", "staff_va_finance": ["staff_deposit_release_due", "rule:finance_deposit_return_due"], "staff_admin": "rule:finance_deposit_return_due"},
   "lead.new": {"staff_admin": "staff_lead_new", "staff_va_cs": "rule:staff_lead_new", "staff_va_sales": "rule:staff_lead_new"},
   "lead.owner_new": {"staff_admin": "staff_owner_lead_new", "staff_va_sales": "rule:staff_owner_lead_new"},
+  "lead.turned_hot": {"staff_va_sales": "rule:lead_hot", "staff_admin": "rule:lead_hot"},
   "lead.assigned": {"staff_va_cs": "rule:work_assigned", "staff_va_sales": "rule:work_assigned", "staff_va_fleet": "rule:work_assigned", "staff_va_finance": "rule:work_assigned", "staff_field": "rule:work_assigned"},
   "todo.assigned": {"staff_va_cs": "rule:work_assigned", "staff_va_sales": "rule:work_assigned", "staff_va_fleet": "rule:work_assigned", "staff_va_finance": "rule:work_assigned", "staff_field": "rule:work_assigned"},
   "todo.urgent": {"staff_admin": "rule:escalation", "staff_va_cs": "rule:escalation_duty", "staff_va_fleet": "rule:escalation_duty", "staff_va_finance": "rule:escalation_duty", "staff_va_sales": "rule:escalation_duty"},
+  "staff.request_sent": {"staff_admin": "rule:staff_request", "staff_va_finance": "rule:staff_request", "staff_va_fleet": "rule:staff_request", "staff_va_cs": "rule:staff_request"},
+  "staff.request_decided": {"staff_va_cs": "rule:staff_request_decided", "staff_va_sales": "rule:staff_request_decided", "staff_va_fleet": "rule:staff_request_decided", "staff_va_finance": "rule:staff_request_decided", "staff_field": "rule:staff_request_decided"},
   "staff.bug_report_closed": {"staff_va_cs": "rule:bug_report_closed", "staff_va_sales": "rule:bug_report_closed", "staff_va_fleet": "rule:bug_report_closed", "staff_va_finance": "rule:bug_report_closed", "staff_field": "rule:bug_report_closed"},
   "staff.clock_in_reminder": {"staff_va_cs": "rule:staff_clock_reminder", "staff_va_fleet": "rule:staff_clock_reminder", "staff_va_finance": "rule:staff_clock_reminder"},
   "staff.agreement_stuck": {"staff_admin": "rule:staff_agreement_stuck"},
@@ -190,6 +195,9 @@
   "field.sales_shift_decided": {"staff_field": "rule:shift_claim_decided", "staff_admin": "gap: none: the Admin decided it"},
   "phone.sales_call_flagged": {"staff_admin": "rule:call_flagged", "staff_va_sales": "gap: none: a text with a phone number is refused on screen with the reason; call flags are for Admin"},
   "insurer.estimate": {"insurer": "insurer_estimate"},
-  "insurer.rental_added": {"staff_va_finance": "staff_insurer_rental_added", "staff_admin": "staff_insurer_rental_added"}
+  "insurer.rental_added": {"staff_va_finance": "staff_insurer_rental_added", "staff_admin": "staff_insurer_rental_added"},
+  "documents.pdf_sent_to_sign": {"partner": "pdf_sign_request"},
+  "documents.pdf_signed_by_everyone": {"partner": "pdf_sign_completed"},
+  "documents.pdf_signed_notice": {"partner": "pdf_sign_done"}
  }
 }

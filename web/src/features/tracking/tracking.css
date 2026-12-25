@@ -15,6 +15,8 @@
 .ft-list { border-left: 1px solid var(--line); padding: 16px 0 0; max-height: min(66vh, 640px); overflow: auto; overscroll-behavior: contain; }
 .ft-list .lm-h { padding: 0 16px 10px; }
 .ft-list .lm-h span { color: var(--text); margin-left: .4em; letter-spacing: 0; }
+.ft-list .carf { display: grid; margin: 0; padding: 0 16px 12px; }
+.ft-list .carf .btn { color: var(--text); border-color: var(--k-border-on-dark); }
 .ft-list ul { list-style: none; margin: 0; padding: 0; }
 .ft-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: 0;
   border-top: 1px solid var(--line); padding: 10px 16px; color: inherit; font: inherit; cursor: pointer; min-height: 64px; }

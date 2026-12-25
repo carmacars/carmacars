@@ -51,7 +51,7 @@ function VisitorsHistoryRows({ r, open, toggle, admin }: { r: HistoryRow; open: 
         </dl>
         {r.trail?.length ? (
           <ol className="vh-trail" aria-label="Pages in order">
-            {r.trail.map((p, i) => <li key={i}><time dateTime={p.at}>{clock(p.at)}</time><span>{p.page ?? p.path ?? 'A page'}</span>{p.path && <code>{p.path}</code>}</li>)}
+            {/* order: the visit page by page */ r.trail.map((p, i) => <li key={i}><time dateTime={p.at}>{clock(p.at)}</time><span>{p.page ?? p.path ?? 'A page'}</span>{p.path && <code>{p.path}</code>}</li>)}
           </ol>
         ) : <p className="small muted">{r.landing ?? 'Landing page not recorded'}{r.exit && r.exit_path !== r.landing_path ? ` to ${r.exit}` : ''}. The pages are no longer kept.</p>}
         {cars.length > 0 && <p className="small muted vh-carnames">Cars: {cars.map((c) => c.name).join(', ')}{more > 0 ? ` and ${more} more` : ''}</p>}

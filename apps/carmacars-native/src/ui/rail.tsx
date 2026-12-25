@@ -3,7 +3,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { usePathname, useRouter, useSegments } from 'expo-router';
 import { SafeAreaFrameContext, SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { railOf } from '@/logic/rail';
-import { color, font } from '@/theme';
+import { color, font, textSize } from '@/theme';
 import { Icon } from '@/ui/icons';
 import { RailCtx, useRail } from '@/ui/layout';
 import { useTabItems } from '@/ui/tab-items';
@@ -53,8 +53,8 @@ function RailTabs({ bottom }: { bottom: number }) {
           return (
             <Pressable key={t.tab} accessibilityRole="tab" accessibilityState={{ selected: now }} accessibilityLabel={t.label} testID={`rail-${t.tab}`}
               onPress={() => router.navigate((t.file === 'index' ? '/' : `/${t.file}`) as never)} style={({ pressed }) => [s.tab, pressed && { opacity: 0.6 }]}>
-              <Icon name={t.icon} tint={now ? color.white : '#B5B5B5'} size={24} />
-              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.label, { color: now ? color.white : '#B5B5B5' }]}>{t.label}</Text>
+              <Icon name={t.icon} tint={now ? color.white : color.onDarkSoft} size={24} />
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.label, { color: now ? color.white : color.onDarkSoft }]}>{t.label}</Text>
               <View style={[s.mark, now && { backgroundColor: color.red }]} />
             </Pressable>
           );
@@ -68,6 +68,6 @@ const s = StyleSheet.create({
   // the clock and the camera have the top of the strip
   wrap: { position: 'absolute', bottom: 0, top: 200, justifyContent: 'flex-end' },
   tab: { minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 4 },
-  label: { fontSize: 11, lineHeight: 14, fontFamily: font.semi, textAlign: 'center' },
+  label: { fontSize: textSize.cap, lineHeight: 14, fontFamily: font.semi, textAlign: 'center' },
   mark: { width: 18, height: 2, borderRadius: 1, backgroundColor: 'transparent' }
 });

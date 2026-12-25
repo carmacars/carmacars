@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diffVersions, lineAmount, mergeParsed, parseClaimText, readDate, rentalDays, totals, type Snapshot } from './model.ts';
+import { dialHref, nextStep, type StepFacts, diffVersions, lineAmount, mergeParsed, parseClaimText, readDate, rentalDays, totals, type Snapshot } from './model.ts';
 
 const EMAIL = `From: Pat Example <pat.adjuster@definity.example.test>
 Subject: Rental authorization, Claim # 000-00-313318
@@ -40,6 +40,12 @@ test('never invents what the text does not say', () => {
 test('a labelled vehicle and plate are read', () => {
   const p = parseClaimText('Vehicle: 2024 Toyota Corolla LE\nPlate: CDEF 123\nClaimant: Lee Example');
   assert.deepEqual([p.car_year, p.car_make, p.car_model, p.car_plate, p.renter_name], [2024, 'Toyota', 'Corolla LE', 'CDEF123', 'Lee Example']);
+});
+
+test('REQ-1302: one line with the name, email and phone, and an insured named in a sentence', () => {
+  const p = parseClaimText('Please set up a rental for our insured Dana Example (416-555-0133).\nAdjuster: Pat Example, pat@insurer.example.test, 905-555-0170 ext 22');
+  assert.deepEqual([p.renter_name, p.renter_phone, p.adjuster_name, p.adjuster_email, p.adjuster_phone], ['Dana Example', '4165550133', 'Pat Example', 'pat@insurer.example.test', '9055550170 ext 22']);
+  assert.equal(parseClaimText('Insured: Example, Dana').renter_name, 'Example, Dana');
 });
 
 test('dates in the forms insurers write them', () => {
@@ -100,4 +106,25 @@ test('REQ-975: entered above authorized warns on each figure that is above; the 
   assert.equal(rateReportFileName('2026-12-12', 'pdf'), 'insurer-authorized-vs-billed-2026-12-12.pdf');
   const pdf = await rateReportPdf(report);
   assert.equal(new TextDecoder().decode(pdf.slice(0, 5)), '%PDF-');
+});
+
+test('REQ-1302: the next step of a rental, the most urgent first, and none when it is settled', () => {
+  const f: StepFacts = { now: Date.parse('2026-11-20T15:00:00Z'), booking: 'on_rent', return_at: '2026-11-22T15:00:00Z', claim_number: 'C-1', invoice_email: 'a@example.test', bounced: false, invoice: null, cheque_mailed: false };
+  const inv = { status: 'sent', balance_cents: 98875, aging_days: 3, negotiating: false };
+  assert.equal(nextStep(f), null);
+  assert.equal(nextStep({ ...f, return_at: '2026-11-19T15:00:00Z', invoice: { ...inv, status: 'paid' } })?.tab, 'rental');
+  assert.match(nextStep({ ...f, claim_number: null })!.text, /claim number/);
+  assert.match(nextStep({ ...f, invoice_email: null })!.text, /adjuster's email/);
+  assert.deepEqual([nextStep({ ...f, booking: 'returned' })!.tab, nextStep({ ...f, booking: 'returned' })!.urgent], ['invoice', true]);
+  assert.equal(nextStep({ ...f, booking: 'returned', invoice: inv }), null);
+  assert.match(nextStep({ ...f, booking: 'returned', invoice: { ...inv, aging_days: 41 } })!.text, /\$988\.75 owed for 41 days/);
+  assert.match(nextStep({ ...f, booking: 'returned', invoice: inv, bounced: true })!.text, /bounced/);
+  assert.match(nextStep({ ...f, booking: 'returned', invoice: inv, cheque_mailed: true })!.text, /cheque/);
+  assert.equal(nextStep({ ...f, booking: 'completed', invoice: { ...inv, status: 'paid' } }), null);
+});
+
+test('REQ-1302: a phone number dials with its extension', () => {
+  assert.equal(dialHref('905-555-0170 ext 22'), 'tel:+19055550170,22');
+  assert.equal(dialHref('+1 (416) 555-0133'), 'tel:+14165550133');
+  assert.equal(dialHref('call the desk'), null);
 });

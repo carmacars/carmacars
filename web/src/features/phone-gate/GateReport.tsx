@@ -47,7 +47,7 @@ export function GateReport({ g }: { g: GateReportData }) {
         : 'The box has not been shown yet.'}</p>
     </Card>
     <Card title="By day">
-      <Table rows={g.days as unknown as Record<string, unknown>[]} testId="gate-days" empty="Nothing yet." cols={[
+      <Table list="phone-gate-days" rows={g.days as unknown as Record<string, unknown>[]} testId="gate-days" empty="Nothing yet." cols={[
         { key: 'day', label: 'Day', render: (r) => d(r.day) },
         { key: 'shown', label: 'Shown', num: true, render: (r) => String(r.shown) },
         { key: 'given', label: 'Number given', num: true, render: (r) => String(r.given) },

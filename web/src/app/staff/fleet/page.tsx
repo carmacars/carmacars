@@ -55,7 +55,7 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
   const tab = sp.tab === 'people' || sp.tab === 'feed' ? sp.tab : 'jobs';
   return (
     <>
-      {past > 0 && <PhoneWork grouped testId="past-trips-banner" rows={[{ id: 'past', icon: 'swap', urgent: true, title: 'Close past trips', sub: 'Still open after the return time', right: String(past), href: '/staff/past-trips' }]}><p className="alert alert--warn" role="status" data-testid="past-trips-banner"><span>{past} {past === 1 ? 'trip is' : 'trips are'} still open after the return time. <Link prefetch={false} className="link" href="/staff/past-trips">Close past trips</Link></span></p></PhoneWork>}
+      {past > 0 && <PhoneWork grouped testId="past-trips-banner" rows={[{ id: 'past', icon: 'swap', urgent: true, title: 'Unfinished check-outs', sub: 'Still open after the return time', right: String(past), href: '/staff/past-trips' }]}><p className="alert alert--warn" role="status" data-testid="past-trips-banner"><span>{past} {past === 1 ? 'trip is' : 'trips are'} still open after the return time. <Link prefetch={false} className="link" href="/staff/past-trips">Unfinished check-outs</Link></span></p></PhoneWork>}
       {/* REQ-483 (5852): Fleet plans next week's shifts by hand, as an Admin does */}
       <PhoneWork rows={[]}><p className="row"><Link prefetch={false} className="btn btn--primary btn--sm" href="/staff/fleet/plan" data-testid="plan-week-link">Plan next week&apos;s shifts</Link></p></PhoneWork>
       <Tabs label="Fleet" current={`/staff/fleet?tab=${tab}`} items={[['/staff/fleet?tab=jobs', 'Jobs'], ['/staff/fleet?tab=people', 'Prep and onboarding'], ['/staff/fleet?tab=feed', 'Shift feed']]} />

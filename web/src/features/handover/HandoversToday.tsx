@@ -6,7 +6,9 @@ import { when } from '@/features/agreement/model';
 import { fmtDuration } from './late';
 import { ReturnedButton } from './ReturnedButton';
 import { PhoneWork } from '@/features/phone/Work';
+import { carRefs } from '@/features/car-picker/model';
 import { bookingPics } from '@/server/car-pics';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 const clock = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 type Row = { booking_number: string; kind: 'pickup' | 'return'; at: string; vehicle: string; renter: string | null; late: boolean; minutes_late?: number };
@@ -22,10 +24,10 @@ export async function HandoversToday({ userId, aal, base }: { userId: string; aa
             {r.kind === 'return' && <ReturnedButton booking={r.booking_number} number={r.booking_number} variant="ghost" refresh={[base]} testId={`today-returned-${r.booking_number}`} />}</>);
   return (
     <PhoneWork title="Check-ins and check-outs today" count={rows.length} testId="handovers-today" empty={{ icon: 'key', title: 'No check-in or check-out due today' }}
-      rows={rows.map((r) => ({ id: `${r.kind}-${r.booking_number}`, href: `${base}/bookings/${encodeURIComponent(r.booking_number)}`, title: r.vehicle, sub: [r.renter, r.booking_number].filter(Boolean).join(' · '), right: clock(r.at), pic: pics[r.booking_number] ?? null, act: acts(r),
+      cars={carRefs(rows)} rows={rows.map((r) => ({ id: `${r.kind}-${r.booking_number}`, href: `${base}/bookings/${encodeURIComponent(r.booking_number)}`, title: r.vehicle, sub: [r.renter, r.booking_number].filter(Boolean).join(' · '), right: clock(r.at), pic: pics[r.booking_number] ?? null, act: acts(r),
         pills: [r.kind === 'pickup' ? { label: 'Check-in', tone: 'ink' } : r.late ? { label: `Overdue by ${fmtDuration(r.minutes_late ?? 0)}`, tone: 'red' } : { label: 'Check-out' }] }))}>
     <Card title={`Check-ins and check-outs today (${rows.length})`} testId="handovers-today">
-      {rows.length ? <ul className="adm-list">{rows.map((r) => {
+      {rows.length ? <><CarBar rows={rows} /><ul className="adm-list">{/* order: the day's handovers by time */ <CarItems rows={rows}>{(r) => {
         const b = `${base}/bookings/${encodeURIComponent(r.booking_number)}`;
         return (
           <li key={`${r.kind}-${r.booking_number}`}>
@@ -34,7 +36,7 @@ export async function HandoversToday({ userId, aal, base }: { userId: string; aa
             <span className="adm-sub">{r.vehicle}</span>
             {acts(r)}
           </li>);
-      })}</ul> : <p className="small muted">No check-in or check-out due today.</p>}
+      }}</CarItems>}</ul></> : <p className="small muted">No check-in or check-out due today.</p>}
     </Card></PhoneWork>
   );
 }

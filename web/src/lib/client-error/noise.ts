@@ -10,13 +10,68 @@ export const NOISE = /ResizeObserver loop|skipTransition\(\) was called|^Script 
 export type HintDoc = { documentElement: { getAttributeNames(): string[] }; body: { getAttributeNames(): string[]; children: ArrayLike<object> } | null;
   querySelectorAll(sel: string): { length: number } };
 export const HYDRATION = /#4(18|23|25)\b/;
-export function hydrationHints(doc: HintDoc): string {
+/** tz and age (REQ-1302): the browser's time zone and the seconds since the page was asked for: a clock or zone read during render. */
+export function hydrationHints(doc: HintDoc, at?: { tz: string; age: number }): string {
   const ours = (el: object) => Object.keys(el).some((k) => k.startsWith('__react'));
   const name = (el: object) => { const e = el as { tagName?: string; id?: string }; return `${String(e.tagName ?? '?').toLowerCase()}${e.id ? `#${e.id}` : ''}`; };
   const foreign = doc.body ? Array.from(doc.body.children).filter((el) => !ours(el) && !/^(script|style|noscript|link|template)$/i.test(String((el as { tagName?: string }).tagName))).map(name) : [];
   return `hints html[${doc.documentElement.getAttributeNames().join(' ')}] body[${doc.body?.getAttributeNames().join(' ') ?? ''}] foreign[${foreign.slice(0, 8).join(' ')}]`
-    + ` font=${doc.querySelectorAll('font').length} tel=${doc.querySelectorAll('a[href^="tel:"]').length}`;
+    + ` font=${doc.querySelectorAll('font').length} tel=${doc.querySelectorAll('a[href^="tel:"]').length}${at ? ` tz=${at.tz} age=${at.age}s` : ''}`;
 }
+
+/** REQ-1302 (Dec 25): React #419 without a digest: the page's answer stopped before its last part arrived (the connection
+ *  dropped, the server restarted) and React drew that part in the browser, so the person has the whole page. A part that
+ *  threw on the server carries a digest, and is reported as it is. */
+export const cutOff = (message: string, digest?: string): boolean => /#419\b/.test(message) && !digest;
+
+/** REQ-1302 (Dec 25): where the server's page and the browser's differ, from what React took out and put in when it drew the
+ *  part again (HYDRATION_WATCH_SCRIPT). Elements by tag, test id, id or class; texts as their shape only: every word is "a"
+ *  (or "A"), every digit 9, a special space by its code. No text of the page leaves the browser. null: nothing differs. */
+export type DiffNode = { nodeType: number; nodeName: string; nodeValue: string | null; childNodes: ArrayLike<DiffNode>; id?: string; className?: unknown; getAttribute?(n: string): string | null };
+export type DiffRecord = { target?: DiffNode; removedNodes: ArrayLike<DiffNode>; addedNodes: ArrayLike<DiffNode> };
+export function textShape(s: string): string {
+  return s.replace(/\p{Lu}[\p{L}\p{M}]*/gu, 'A').replace(/(?!A)\p{L}[\p{L}\p{M}]*/gu, 'a').replace(/\p{N}/gu, '9').replace(/[^\x20-\x7e]/gu, (c) => `\\u${c.codePointAt(0)!.toString(16)}`).slice(0, 60);
+}
+/** A test id or an id can hold what its row is about (an email, a plate, a name): only the part we wrote is kept. */
+const markShape = (m: string): string => (m.includes('@') ? `${m.slice(0, m.indexOf('-') + 1)}@` : m)
+  .replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, 'uuid').replace(/[^a-z-][^-]*(?=-|$)/g, (w) => textShape(w).replace(/9+/g, '9')).slice(0, 40);
+const nodeLabel = (n: DiffNode): string => {
+  if (n.nodeType !== 1) return n.nodeType === 3 ? 'text' : 'comment';
+  const mark = n.getAttribute?.('data-testid') || n.id || (typeof n.className === 'string' ? n.className.trim().split(/\s+/)[0] : '');
+  return `${n.nodeName.toLowerCase()}${mark ? `[${markShape(mark)}]` : ''}`;
+};
+const drawn = (n: DiffNode): DiffNode[] => Array.from(n.childNodes).filter((c) => c.nodeType === 1 || (c.nodeType === 3 && !!c.nodeValue));
+function firstDifference(a: DiffNode, b: DiffNode, path: string[]): string | null {
+  const at = [...path, nodeLabel(a)].slice(-6).join(' > ');
+  if (a.nodeName !== b.nodeName) return `${path.slice(-6).join(' > ')}: server ${nodeLabel(a)}, browser ${nodeLabel(b)}`;
+  if (a.nodeType === 3) return a.nodeValue === b.nodeValue ? null : `${path.slice(-6).join(' > ')}: server "${textShape(a.nodeValue ?? '')}", browser "${textShape(b.nodeValue ?? '')}"`;
+  const x = drawn(a), y = drawn(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    if (!y[i]) return `${at}: only on the server ${nodeLabel(x[i]!)}`;
+    if (!x[i]) return `${at}: only in the browser ${nodeLabel(y[i]!)}`;
+    const d = firstDifference(x[i]!, y[i]!, [...path, nodeLabel(a)]);
+    if (d) return d;
+  }
+  return null;
+}
+export function hydrationDiff(records: ArrayLike<DiffRecord>): string | null {
+  const els = (k: 'removedNodes' | 'addedNodes') => Array.from(records).flatMap((r) => Array.from(r[k])).filter((n) => n.nodeType === 1 && !/^(link|script|style|meta|title|template)$/i.test(n.nodeName));
+  const added = els('addedNodes');
+  let alone: DiffNode | null = null;
+  for (const was of els('removedNodes').slice(0, 40)) {
+    const i = added.findIndex((n) => nodeLabel(n) === nodeLabel(was));
+    if (i < 0) { alone ??= was; continue; }
+    const d = firstDifference(was, added.splice(i, 1)[0]!, []);
+    if (d) return d.slice(0, 300);
+  }
+  // an element with no counterpart: the server had one that React did not draw, or the other way round
+  if (!alone && !added.length) return null;
+  const home = Array.from(records).find((r) => Array.from(r[alone ? 'removedNodes' : 'addedNodes']).includes((alone ?? added[0])!))?.target;
+  return `${home ? `${nodeLabel(home)}: ` : ''}only ${alone ? 'on the server' : 'in the browser'} ${nodeLabel((alone ?? added[0])!)}`.slice(0, 300);
+}
+
+/** REQ-542: what did not match, from the error's own link (its query is not kept with the message): text or HTML (an element). */
+export const hydrationKind = (m: string): string => `kind=${/args(?:\[\]|%5B%5D)=(text|HTML)/.exec(m)?.[1] ?? 'unknown'}`;
 
 /** REQ-1059 (Dec 22): an error from another window (an iframe, or a script an extension or autofill puts in the page) is not
  *  `instanceof Error` here, though it has a name, a message and a stack. Read as the error it is, its stack says whose it is

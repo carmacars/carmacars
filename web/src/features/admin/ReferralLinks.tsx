@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { Act } from '@/features/admin/Act';
 import { $, Card, d } from '@/features/admin/ui';
 
@@ -16,7 +17,7 @@ export function ReferralLinks({ data, ownerId }: { data: ReferralLinksData; owne
   return (
     <Card title="Referral links" testId="referral-links">
       <p className="small">An owner who referred another owner: a share of the revenue of the referred owner&apos;s cars on every statement, and a read-only view of those cars.</p>
-      {data.links.length ? <ul className="adm-list" data-testid="referral-link-rows">{data.links.map((l) => (
+      {data.links.length ? <ul className="adm-list" data-testid="referral-link-rows">{newestFirst(data.links, 'effective_from').map((l) => (
         <li key={l.id}><span>{l.referrer_owner_id === ownerId ? <>Referred <b>{l.referred}</b></> : <>Referred by <b>{l.referrer}</b></>} · {(l.share_bps / 100).toFixed(l.share_bps % 100 ? 2 : 0)} points · {l.cars} car{l.cars === 1 ? '' : 's'} · {l.sees_cars ? 'sees the cars' : 'does not see the cars'} · from {d(l.effective_from)}{l.effective_to ? ` to ${d(l.effective_to)}` : ''} · paid {$(l.paid_cents)}</span>
           {!l.effective_to && <span className="row">
             <Act action="owner_referral_link_save" payload={{ id: l.id }} label="Change" refresh={refresh} done="Saved." submitLabel="Save"

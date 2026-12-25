@@ -9,6 +9,7 @@ import { photoProcessor } from '@/integrations/photos';
 import { coverName } from '@/features/car/studio';
 import { linkSecret } from '@/server/links';
 import { runListingWorker, type Claim, type RunSummary } from '@/features/listing/worker';
+import { ownCutouts } from '@/server/site-cutouts';
 import { visionModel } from '@/integrations/vision';
 import { providerOrder } from '@/integrations/ai/chain';
 import { MARK_PROMPT, MARK_SYSTEM, parseMarks, type MarkBox } from '@/features/listing/photo-sort';
@@ -105,7 +106,8 @@ export async function runListingWorkerNow(o: { maxJobs?: number; deadlineMs?: nu
     plainCopy: true,
     // r45 (2840): no Cloudflare image processing in the listing pipeline (the owner: its cut-outs look poor): the steps that
     // are not Gemini's (the sizes, an odometer photo) are made here
-    photos: await photoProcessor(read, { localOnly: true }),
+    // REQ-001: outside photos are cut out by our own server's remover when it is set up
+    photos: ownCutouts(await photoProcessor(read, { localOnly: true }), read),
     // REQ-732: no AI image making through an API (the Gemini photo studio is manual, in the Gemini app): no image model, no second check
     checkPhoto: null,
     findMarks,

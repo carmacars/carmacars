@@ -49,7 +49,7 @@ export function Section({ title, aside, children, testID, delay = 0, tint, icon,
     <Appear delay={delay}>
       <Card testID={testID}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={title ?? undefined} hitSlop={12} onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity')); setOpen(!open); }}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>{head}<View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={18} tint="#A1A1A8" /></View></Pressable>
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>{head}<View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={18} tint={color.onDark} /></View></Pressable>
         {open ? <View style={{ marginTop: space.lg }}>{children}</View> : null}
       </Card>
     </Appear>

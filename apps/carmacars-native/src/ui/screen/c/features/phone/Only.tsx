@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { SNode } from '../../../../../shared.ts';
-import { color, font } from '@/theme';
+import { color, font, textSize } from '@/theme';
 import { Icon, type IconName } from '@/ui/icons';
 import { IconTile, RAISED } from '@/ui/look';
 import { useAnchor } from '../../../anchors';
@@ -71,7 +71,7 @@ export function FoldRow({ icon, title, hint, open: start = false, ids = [], insi
       <Pressable accessibilityRole="button" accessibilityLabel={[title, hint].filter(Boolean).join(', ')} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={({ pressed }) => [s.row, pressed && { backgroundColor: color.field }]}>
         <IconTile icon={icon} size={34} />
         <View style={{ flex: 1, minWidth: 0 }}><Text style={s.title}>{title}</Text>{hint ? <Text style={s.hint}>{hint}</Text> : null}</View>
-        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint="#C4C4C7" /></View>
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint={color.groupedMark} /></View>
       </Pressable>
       {open ? <View style={s.body}>{children}</View> : null}
     </View>
@@ -103,7 +103,7 @@ registerClient(`${W}#PhoneFolds`, PhoneFolds);
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingHorizontal: 14, paddingVertical: 10 },
-  hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#DCDCE2' },
-  title: { fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink }, hint: { fontFamily: font.text, fontSize: 14, lineHeight: 19, color: '#6E6E73' },
+  hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.fillLine },
+  title: { fontFamily: font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink }, hint: { fontFamily: font.text, fontSize: textSize.sm, lineHeight: 19, color: color.groupedText },
   body: { paddingHorizontal: 14, paddingBottom: 14 }, mark: { height: 0 }
 });

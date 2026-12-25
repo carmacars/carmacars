@@ -1,13 +1,14 @@
 'use client';
 import './caller.css';
 import Link from '@/components/Link';
-import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { poller } from '@/lib/poll/poll';
 import { useLayerDrag } from '@/components/useLayerDrag';
 import { useLive } from '@/features/live/realtime/useLive';
 import { clock } from '@/features/live/staff';
 import { phoneDo, phoneRead, useInsurerDesk } from '@/features/phone/client';
+import { subscribeVoice, voiceState } from '@/features/phone/voice';
 import { RenterNotes } from './RenterNotes';
 import { HelperGreeting, HelperTools } from './CallHelper';
 import { InsurerBody, SaveInsurerCaller } from './InsurerCall';
@@ -67,7 +68,7 @@ export function CallerPopup({ portal, quiet = false, topic }: { portal: Portal; 
       // the live call takes the place of the card opened by hand
       setHand((h) => (visibleCalls(next, readStore(KEY)).some((c) => sameInsurer(c, h)) ? null : h));
     }
-    catch (e) { if (e instanceof Error && /Admins, customer service and Fleet|Admins and customer service|Admins and office staff|Sign in|Unknown read/.test(e.message)) stopped.current = true; }
+    catch (e) { if (e instanceof Error && /Admins, customer service and Fleet|Admins and customer service|Admins and office staff|Sign in|Unknown read|Finish your onboarding/.test(e.message)) stopped.current = true; }
   }, []);
   useLive(quiet || !topic ? [] : [topic], useCallback(() => { void load(); }, [load]));
   // REQ-563: a call placed from the site shows its card (and the Call helper) at once, not at the next 10-second read
@@ -138,14 +139,14 @@ export function CallerPopup({ portal, quiet = false, topic }: { portal: Portal; 
   }, [openHand, quiet]);
   const toggleHelp = () => setHelpHidden((h) => { try { window.localStorage.setItem(HELP_KEY, h ? '0' : '1'); } catch { /* this page only */ } return !h; });
 
-  // a click outside the panel, or Esc, minimizes it (never closes it). Moving or pressing the guide card is not a click
-  // outside: the call stays open beside it (REQ-1178)
+  // a click outside the panel, or Esc, minimizes it (never closes it)
   useEffect(() => {
     if (!openIds) return;
     const ids = openIds.split(' ');
     const onDown = (e: PointerEvent) => {
       const t = e.target;
-      if (t instanceof Element && t.closest('[data-guide-me-ui]')) return;
+      // REQ-1178: the phone, the guide and the pill float beside the notes: using them keeps the notes open
+      if (t instanceof Element && t.closest('.vc, .vc-bar, .gm-card, .pill')) return;
       if (t instanceof Node && region.current && !region.current.contains(t)) minimize(ids, false);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -167,7 +168,8 @@ export function CallerPopup({ portal, quiet = false, topic }: { portal: Portal; 
   }, [minimized]);
 
   const newest = shown[0];
-  const { ref: dragRef, style: dragStyle, handle: dragHandle } = useLayerDrag('call-panel');
+  const phone = useSyncExternalStore(subscribeVoice, () => `${voiceState().phase}${voiceState().min ? ' bar' : ''}`, () => 'idle');
+  const { ref: dragRef, style: dragStyle, handle: dragHandle } = useLayerDrag('call-panel', phone);
   return (
     <div className="cpop" ref={region} data-testid="caller-popup-region">
       <p className="cpop-sr" role="status" data-testid="caller-announce">{newest ? `${stateWords(newest)}: ${callerTitle(newest)}` : ''}</p>
@@ -277,7 +279,7 @@ function RenterBody({ c, portal, tools }: { c: LiveCall; portal: Portal; tools: 
     <div className="cpop-body">
       <dl className="cpop-kv">
         <div><dt>Booking</dt><dd data-testid="caller-booking">{r.booking ? <Link prefetch={false} className="link" href={bookingHref(portal, r.booking.number)}>{bookingWords(r)}</Link> : bookingWords(r)}</dd></div>
-        {(r.bookings?.length ?? 0) > 1 && <div><dt>Bookings</dt><dd data-testid="caller-bookings"><ul className="cpop-reqs">{r.bookings!.map((b) => (
+        {(r.bookings?.length ?? 0) > 1 && <div><dt>Bookings</dt><dd data-testid="caller-bookings"><ul className="cpop-reqs">{/* cars: one person's bookings */ r.bookings!.map((b) => (
           <li key={b.number}><Link prefetch={false} className="link" href={bookingHref(portal, b.number)} data-testid={`caller-booking-${b.number}`}>{b.number}</Link>{` ${bookingStatusWords(b.status)}${b.car ? `, ${b.car}` : ''}`}</li>))}</ul></dd></div>}
         <div><dt>Balance</dt><dd data-testid="caller-balance" className={r.balance.overdue ? 'cpop-warn' : undefined}>{balanceWords(r.balance)}</dd></div>
         <div><dt>Deposit</dt><dd data-testid="caller-deposit">{depositWords(r.deposit)}</dd></div>

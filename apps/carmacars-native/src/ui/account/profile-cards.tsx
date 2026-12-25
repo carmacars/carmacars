@@ -115,6 +115,7 @@ function RenterIdentity({ d, onSaved }: { d: { legal_name: string; date_of_birth
 // ---------------------------------------------------------------- Sign-in
 export function SignInCard({ state, onSaved, delay }: { state: AccSignIn; onSaved: () => void; delay?: number }) {
   const act = useProfileAct();
+  const { open } = useApp();
   const [pending, setPending] = useState(false);
   const [adding, setAdding] = useState(false);
   const [phone, setPhone] = useState(state.phone_on_file ? formatPhone(state.phone_on_file) : '');
