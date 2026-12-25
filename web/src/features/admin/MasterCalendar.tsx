@@ -45,7 +45,7 @@ const SNAP = 30 * 60_000;
 const DRAGGABLE = ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent'];
 const FLEET_KEY = 'cc-cal-fleet';
 const HEAD_H = 52;
-const torontoMidnight = (d: Date) => { const s = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); return new Date(`${s}T00:00:00`); };
+const torontoMidnight = (d: Date) => { const s = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); return new Date(`${s}T00:00:00`); };
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const snap = (ms: number) => Math.round(ms / SNAP) * SNAP;
 

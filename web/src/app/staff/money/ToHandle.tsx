@@ -20,7 +20,7 @@ export async function ToHandle({ ctx }: { ctx: Awaited<ReturnType<typeof vaPage>
     door<Array<R & { id: string; invoice_number: string; balance_cents: number; manual: ManualRow[] }>>(user.id, 'ops_read', 'owner_invoices_open', {}, aal).catch(() => []),
     // r35 part RR (1010): the countdowns, soonest first
     door<Countdowns>(user.id, 'ops_read', 'finance_countdowns', { _va: ctx.fn }, aal).catch(() => null)]);
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   return (
     <>
       <PageHead title="Payments, deposits, refunds" purpose="What needs money action. Each figure jumps to its list." />

@@ -80,7 +80,7 @@ const KIND: Record<string, string> = { refund: 'given back', hold: 'hold', captu
 const words = (m: Record<string, string>, v: unknown) => m[String(v ?? '')] ?? String(v ?? '').replace(/_/g, ' ');
 const METHOD: Record<string, string> = { card: 'Card', e_transfer: 'e-Transfer', cash: 'Cash', cheque: 'Cheque', bank_transfer: 'Bank transfer', platform_payout: 'Platform payout', insurer: 'Insurer', other: 'Another way', none: 'None' };
 const cents = (s: string) => { const t = s.replace(/[$,\s]/g, ''); return t ? Math.round(Number(t) * 100) : null; };
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 export interface PanelLine { id: string; description: string | null; charge_type: string; stage?: string | null; amount_cents: number; statement_id?: string | null; payment_id?: string | null }
 const WORD_CLASS: Record<string, string> = { 'Hold expired': 'adm-b--amber', 'Not collected': 'adm-b--amber', Held: 'adm-b--light', Charged: 'adm-b--light', Released: 'adm-b--light', 'Partly kept': 'adm-b--amber', Waived: 'adm-b--light', 'No deposit': 'adm-b--light' };

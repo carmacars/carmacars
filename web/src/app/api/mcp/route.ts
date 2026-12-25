@@ -492,7 +492,7 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
     const base = { ...rest, airwallex_status: i.status, amount_cents: i.amountCents, ...(notCad(i) ? { currency: String(i.currency).toUpperCase(), record_cad_cents: cad } : {}),
       card: i.card ? `${i.card.brand} ${i.card.last4}` : null, payment_link: found.raw.payment_link_id ?? null };
     const created = typeof found.raw.created_at === 'string' ? new Date(found.raw.created_at) : null;
-    const receivedOn = created && !Number.isNaN(created.getTime()) ? created.toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) : null;
+    const receivedOn = created && !Number.isNaN(created.getTime()) ? created.toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' }) : null;
     const deposit = { booking: String(p.booking_number), amount_cents: amount, reference: i.id, card_last4: i.card?.last4 ?? null, card_brand: i.card?.brand ?? null, received_on: receivedOn,
       note: `Card deposit taken in Airwallex, linked by the connector${notCad(i) ? ` (paid ${(i.amountCents / 100).toFixed(2)} ${String(i.currency).toUpperCase()}, recorded as ${(amount / 100).toFixed(2)} CAD by Admin decision)` : ''}`, ...paid };
     if (run === 'airwallex_record_preview') {

@@ -297,7 +297,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   // r35 UX (1110): a verified renter's name or date of birth correction, for Sales, customer service or an Admin to check
   const corrections = can.readiness && b.renter?.id && (on('overview') || section === 'documents')
     ? await ops<NameChange[]>('name_change_pending', { renter_id: b.renter.id }).catch(none([] as NameChange[])) : [] as NameChange[];
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const insurerBilled = b.bill_to !== 'renter' && !!b.insurer_id;
   const extrasCount = b.change_requests.filter((c) => ['requested', 'proposed'].includes(String(c.status))).length + b.extensions.filter((x) => x.status === 'requested').length;
   const tabs: Array<[string, string, number?]> = BOOKING_SECTIONS

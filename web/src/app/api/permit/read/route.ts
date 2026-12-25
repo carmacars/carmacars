@@ -15,7 +15,7 @@ import { foreignOrigin } from '@/lib/security/same-origin';
 export const dynamic = 'force-dynamic';
 const MAX = 4_500_000;
 const SR = { role: 'service_role' as const };
-const torontoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const torontoToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 export async function POST(req: Request) {
   try { return await handle(req); } catch (e) {

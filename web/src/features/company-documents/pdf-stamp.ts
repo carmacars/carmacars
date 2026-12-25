@@ -12,7 +12,7 @@ export interface StampInput { source: Uint8Array; boxes: Box[]; signers: StampSi
 
 // the standard fonts hold Latin-1 only: anything else prints as ? rather than stopping the signing
 const safe = (s: string) => s.replace(/[^\x20-\x7e -ÿ]/g, '?');
-const dateOf = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); };
+const dateOf = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' }); };
 const stampOf = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : `${d.toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' })} (Toronto)`; };
 
 function fit(text: string, font: PDFFont, max: number, size: number) { let s = size; while (s > 6 && font.widthOfTextAtSize(text, s) > max) s -= 0.5; return s; }

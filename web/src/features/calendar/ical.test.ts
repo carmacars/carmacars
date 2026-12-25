@@ -5,9 +5,10 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { IcalError, parseDuration, parseIcal, resolveZone, unfold, zonedToUtc } from './ical.ts';
+import { realDay, torontoToday } from '../../lib/dates.ts';
 import { httpReason, normalizeUrl, privateHost, syncDue, syncOne, type DueFeed, type Store } from './sync-run.ts';
 
 const SAMPLES = join(import.meta.dirname, 'samples');
@@ -144,4 +145,18 @@ test('one run: parsed events to the database, not modified, 404, a web page, a p
     async () => { throw new Error('getaddrinfo ENOTFOUND down.example'); });
   assert.match(down.calls[0]![2] as string, /could not be reached \(getaddrinfo ENOTFOUND/);
   assert.equal(one.ok, false);
+});
+
+// REQ-1343 (Dec 25 2026): Chrome 110 to 112 and Samsung Internet 21 and 22 write an en-CA day as 12/25/2026. The booking calendar
+// read it as YYYY-MM-DD, and the home page, /cars and /book broke. sv-SE is YYYY-MM-DD in every version.
+test('a day is YYYY-MM-DD in every browser: no code writes one with en-CA, and the calendar counts one it cannot read as not given', () => {
+  const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name)) : /\.tsx?$/.test(e.name) ? [join(d, e.name)] : []));
+  const part = "(?:timeZone: [^,}]+|year: 'numeric'|month: '2-digit'|day: '2-digit')";
+  const day = new RegExp(`(?:DateTimeFormat|toLocaleDateString)\\('en-CA'(?:, \\{ ${part}(?:, ${part})* \\})?\\)`);
+  assert.ok(day.test("new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' })"));
+  assert.ok(!day.test("new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', month: 'long', day: 'numeric' })"));
+  const src = new URL('../../', import.meta.url).pathname;
+  assert.deepEqual([src, join(src, '../../apps/carmacars-native/src')].flatMap(files).filter((f) => !f.endsWith('.test.ts') && day.test(readFileSync(f, 'utf8'))), []);
+  // what the calendar counts as not given (Calendar.tsx)
+  assert.ok(!realDay('12/25/2026') && realDay('2026-12-25') && torontoToday(new Date('2026-12-26T03:00:00Z')) === '2026-12-25');
 });
