@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { space, type } from '@/theme';
 import { Appear, Button, Field, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
+import { NOTICE_VOICE, VoiceFillAs } from '@/ui/speak';
 import type { ClientComp } from '../types';
 import { Pick, Status, Switch, pickPics, type Pic, type Say, useCall } from './_ui';
 import { instantOfTorontoInput } from './web';
@@ -45,6 +46,8 @@ export const TollEntry: ClientComp = ({ ctx }) => {
   };
   return (
     <Appear><View testID="toll-log-form">
+      <VoiceFillAs testID="toll-voice" as={NOTICE_VOICE} onApply={(h) => setV((s) => ({ ...s, kind: h.kind ?? s.kind, authority: h.authority ?? s.authority, notice_number: h.notice_number ?? s.notice_number, plate: h.plate ?? s.plate,
+        ...(h.day ? { day: h.day, time: h.time ?? '', time_unknown: !h.time } : {}), amount: h.amount === null ? s.amount : h.amount.toFixed(2), place: h.place ?? s.place, due_on: h.due_on ?? s.due_on, received_on: h.received_on ?? s.received_on, note: [s.note, h.text].filter(Boolean).join('\n') }))} />
       <Pick label="Kind" value={v.kind} options={KIND} onChange={set('kind')} testID="toll-log-kind" />
       {text('authority', 'Issued by')}{text('notice_number', 'Notice number')}{text('plate', 'Plate')}{text('transponder', 'or transponder')}
       <WhenField label="When it happened" mode="date" value={v.day} onChange={set('day')} error={errs.occurred_at} testID="toll-log-day" />

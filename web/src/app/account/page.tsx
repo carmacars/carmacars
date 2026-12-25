@@ -2,8 +2,11 @@ import Link from '@/components/Link';
 import { incidentHref } from '@/features/incident-cards/digital';
 import { pageMeta } from '@/features/seo/meta';
 import { getFleet, getSettings } from '@/lib/site';
+import { renterStep } from '@/server/portal/next-step';
 import { group, nextStep, bookingPath, progress } from '@/features/portal/status';
-import { currentUser, findBooking, myBookings, myTripPhotos, requireUser, reviewState } from '@/server/portal/data';
+import { askNow, depositView, onPlan } from '@/features/portal/after-trip';
+import { DepositCard } from '@/features/portal/AfterTripCards';
+import { afterTrip, askedNow, currentUser, findBooking, myBookings, myTripPhotos, requireUser, reviewState } from '@/server/portal/data';
 import { redirect } from 'next/navigation';
 import { pendingToken } from '@/server/capture';
 import { rpc } from '@/lib/db/repo';
@@ -58,11 +61,15 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const cover = (slug: string | null) => fleet.find((c) => c.slug === slug)?.cover ?? null;
   const photo = (b: (typeof list)[number]) => tripPhoto(photos, b, cover(b.slug));
   const { current, upcoming, past, nearest } = group(list);
-  const full = nearest ? await findBooking(user, nearest.booking_number) : null;
-  const step = full ? nextStep(full) : null;
+  const raw = nearest ? await findBooking(user, nearest.booking_number) : null;
+  // REQ-1314: a payment plan asks only for what is due by now
+  const plan = raw && raw.booking_type !== 'owner' && ['confirmed', 'on_rent', 'returned'].includes(raw.status) ? (await afterTrip(user, raw.id))?.plan ?? null : null;
+  const full = raw ? onPlan(raw, plan) : null;
+  const step = full ? await renterStep(full, user.id) : null;
   // what is still owing on the nearest trip after a change or a charge (tolls, damage, a late return: 0132), with Pay
-  const balance = full && ['confirmed', 'on_rent', 'returned'].includes(full.status) && !full.link_due
+  const open = full && ['confirmed', 'on_rent', 'returned'].includes(full.status) && !full.link_due
     ? Number(((await rpc('renter_balance', { p_booking: full.id, p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as { balance_cents?: number } | null)?.balance_cents ?? 0) : 0;
+  const balance = askNow(open, plan);
   // r32: the licence, the proof of insurance and the card coverage checker, one tap each while the booking needs them
   const lic = full && ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent'].includes(full.status) ? await licenceState(full.id, user.id) : null;
   const quick = full ? quickLinks({ ...full, missing: full.readiness?.missing ?? null }, (renterMissing(lic)?.length ?? 0) > 0) : [];
@@ -76,8 +83,12 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const now = target && tStep ? nextAction(target, tStep, { pickupPlace: placeText(target.pickup_place ?? addr, target.pickup_method, true), returnPlace: placeText(target.return_place ?? addr, target.return_method, false),
     balanceCents: balance, needs: stillNeededOf(target), reviewDue }) : null;
   const track = full ? stages(progress(full), full.status) : null;
+  // REQ-1314: a deposit still on its way back from the last trip shows here, not only on that booking
+  const lastBack = past.filter((b) => ['returned', 'closed'].includes(b.status) && b.booking_type !== 'owner').sort((x, y) => y.return_at.localeCompare(x.return_at)).slice(0, 3);
+  const deps = (await Promise.all(lastBack.map(async (b) => ({ b, v: depositView((await afterTrip(user, b.id))?.deposit, b.status) })))).filter((x) => x.v && ['checking', 'late', 'held_back', 'sending'].includes(x.v.state));
+  const depOpen = deps.find((x) => x.v?.state === 'late') ?? deps[0];
   const phone = settings?.phone_display ?? settings?.phone ?? null;
-  const others = [...current, ...upcoming].filter((b) => b.id !== nearest?.id);
+  const others = await askedNow(user, [...current, ...upcoming].filter((b) => b.id !== nearest?.id));
   // r50 (4000): the monthly check-in visit of a long rental (a suggestion, nothing to pay)
   const checkin = full && ['confirmed', 'on_rent'].includes(full.status) ? await renterCheckin(user.id, full.booking_number) : null;
   return (
@@ -104,6 +115,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           {full && track && ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent'].includes(full.status) && (
             <PortalCard id="pt-track" title={stageSummary(track).text} testId="trip-steps"><StepTracker number={full.booking_number} stages={track} todos={todos(full.booking_number, stillNeededOf(full), quick)} /></PortalCard>
           )}
+          {depOpen?.v && <DepositCard v={depOpen.v} number={depOpen.b.booking_number} href={bookingPath(depOpen.b.booking_number)} />}
           {full && checkin?.on && <CheckinCard s={checkin} number={full.booking_number} />}
           {/* r33: every other trip still to sign or pay, one card each (the nearest one's is the card above) */}
           {others.map((b) => <SignPayCard key={`sp-${b.id}`} quiet b={b} testId={`sign-pay-${b.booking_number}`} label={`${carTitle(b)}, ${b.booking_number}`} />)}

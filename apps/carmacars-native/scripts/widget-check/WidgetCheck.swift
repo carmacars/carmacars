@@ -72,6 +72,19 @@ import XCTest
     XCTAssertTrue(w.localizedCaseInsensitiveContains("Check-in"), "the Live Activity shows nothing")
   }
 
+  /// REQ-1364: one card of the Dynamic Island and the Lock Screen (WHO names it, EXPECT is a word it must say)
+  func test5Card() throws {
+    let env = ProcessInfo.processInfo.environment
+    guard let who = env["WHO"], let expect = env["EXPECT"] else { throw XCTSkip("only for a named card") }
+    XCUIDevice.shared.press(.home); wait(3); shot("8-\(who)-island")
+    lockButton(); lockButton(); wait(3); allow(); wait(1)
+    shot("8-\(who)-lock", tree: true)
+    let said = home.debugDescription.localizedCaseInsensitiveContains(expect)
+    print("SEEN card \(who): \(said ? expect : "nothing")")
+    XCTAssertTrue(said, "the \(who) card does not say \(expect)")
+    XCUIDevice.shared.press(.home); wait(1)
+  }
+
   /// a Live Activity that iOS ended and left on the Lock Screen: there (WANT box) or taken away (WANT none)
   func test5Leftover() throws {
     let env = ProcessInfo.processInfo.environment

@@ -76,6 +76,22 @@ secrets() {
     while IFS= read -r l; do [ ${#l} -ge 8 ] && mask "$l"; done <<<"$gwv"
     [ "$(vault_get "$gwn")" = "$gwv" ] || vault_set "$gwn" "$gwv" "Google Wallet ($gwn), set by the deploy from the repository secret"
   done
+  # REQ-112: the same for the site's Google OAuth client (the owner setup guide, B2, said to paste it in GitHub, and no deploy read it).
+  # The Maps key is only read from the vault, where it is: an old repository secret must not replace it
+  # both or neither, and only into an empty vault: a Google connection works only with the client pair that made it, so an
+  # older repository secret must never replace the pair the site already uses
+  if [ -n "${GOOGLE_REVIEWS_CLIENT_ID:-}" ] && [ -n "${GOOGLE_REVIEWS_CLIENT_SECRET:-}" ]; then
+    mask "$GOOGLE_REVIEWS_CLIENT_SECRET"
+    gwi=$(vault_get deploy_google_reviews_client_id); gws=$(vault_get deploy_google_reviews_client_secret)
+    if [ -n "$gwi$gws" ]; then
+      notice "Google OAuth client: kept the one in the vault"
+    else
+      for gw in google_reviews_client_id:GOOGLE_REVIEWS_CLIENT_ID google_reviews_client_secret:GOOGLE_REVIEWS_CLIENT_SECRET; do
+        gwn="deploy_${gw%%:*}"; gwe="${gw##*:}"
+        vault_set "$gwn" "${!gwe}" "Google ($gwn), set by the deploy from the repository secret"
+      done
+    fi
+  fi
   local rows
   rows=$(sbq "select name, decrypted_secret as v from vault.decrypted_secrets where name like 'deploy\_%'")
   local pair name var val
@@ -112,7 +128,7 @@ secrets() {
     mask "$gsec"; export_env GOOGLE_REVIEWS_CLIENT_ID "$gid"; export_env GOOGLE_REVIEWS_CLIENT_SECRET "$gsec"
     notice "Google reviews sync: OAuth client set (deploy_google_reviews_client_id and _secret are in the vault)"
   else
-    notice "Google reviews sync: no OAuth client (add deploy_google_reviews_client_id and deploy_google_reviews_client_secret to the vault)"
+    notice "Google reviews sync: no OAuth client: reviews, Search Console in Admin and Connect Google Calendar stay off (add the repository secrets GOOGLE_REVIEWS_CLIENT_ID and GOOGLE_REVIEWS_CLIENT_SECRET, docs/runbooks/owner-setup-guide.md B2)"
   fi
   # phone and browser alerts (0300), the VAPID key pair, in the vault of the live database. 0321 (the owner's approval of
   # November 1, 2026): when the vault has no pair, the deploy makes one here (scripts/deploy/vapid.sh) and stores it; a
@@ -176,6 +192,15 @@ secrets() {
   else
     notice "App alerts: off (add deploy_fcm_service_account to the vault once the Firebase project exists)"
   fi
+  # optional: staff calls ring in the app (REQ-844): the two Twilio push credential ids the voip-push job of
+  # apps-native.yml keeps in the vault. They are ids, not keys. A repository secret of the same name is the fallback.
+  local tpair tv
+  for tpair in deploy_twilio_push_ios:TWILIO_PUSH_CREDENTIAL_IOS deploy_twilio_push_android:TWILIO_PUSH_CREDENTIAL_ANDROID; do
+    tv=$(jq -r --arg n "${tpair%%:*}" '[.[] | select(.name == $n)][0].v // empty' <<<"$rows")
+    [ -n "$tv" ] || continue
+    export_env "${tpair##*:}" "$tv"
+    notice "Calls in the app: ${tpair##*:} is on"
+  done
   # session pooler (IPv4) for the seed script; on the server, Postgres through this job's SSH tunnel
   local dburl
   dburl=$(sb_db_url)

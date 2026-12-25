@@ -4,6 +4,7 @@ import Link from '@/components/Link';
 import { useEffect, useState, useTransition } from 'react';
 import { markAlertsRead, snoozeAlert } from '@/server/actions/alerts';
 import { ago, FILTERS, TIER_LABEL, type AlertFilter, type AlertItem } from './types';
+import { countsChanged } from './counts';
 import { hotTone, kindWords, lineText, reasonsOf, scoreOf, TONE_WORDS, urgentIds } from './person';
 
 // The staff Alerts feed (migration 0466), behind the bell of the Admin and staff portals: every alert of the person,
@@ -21,14 +22,16 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
   const read = (ids: string[] | null) => {
     const now = new Date().toISOString();
     setItems((xs) => xs.map((x) => (ids === null || ids.includes(x.id) || x.ids?.some((i) => ids.includes(i)) ? { ...x, read_at: x.read_at ?? now } : x)));
-    start(async () => { const r = await markAlertsRead(ids); if (!r.ok) setMsg(r.message); });
+    start(async () => { const r = await markAlertsRead(ids); if (!r.ok) setMsg(r.message); else countsChanged(); });
   };
   // REQ-900 (Dec 7): an alert is read once it has been on screen, so the bell clears by looking; it stays in the list
   // (Mark read, which hid it from the unread view, is no longer the only way). A moment's delay, so a flick past does not count.
+  // REQ-1372: opening the feed leaves no number behind, also for alerts older than the list shows. The Urgent view reads
+  // only what it shows.
   useEffect(() => {
     const ids = initial.filter((x) => !x.read_at).flatMap((x) => x.ids ?? [x.id]).slice(0, 200);
-    if (!ids.length) return;
-    const t = window.setTimeout(() => read(ids), 1500);
+    if (filter === 'urgent' && !ids.length) return;
+    const t = window.setTimeout(() => read(filter === 'urgent' ? ids : null), 1500);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

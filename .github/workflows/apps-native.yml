@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; wallet-cert = Apple's Wallet certificate, made and kept in the server's vault, so the next website deploy shows Add to Apple Wallet; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, crash-reports, sim-tour, sim-widgets, android-widgets, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, sim-tour, sim-widgets, android-widgets, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -39,6 +39,10 @@ on:
         type: choice
         options: [xcode-27, macos-26]
         default: xcode-27
+      only_cards:
+        description: sim-widgets only, just the Dynamic Island cards (about 25 minutes instead of 60)
+        type: boolean
+        default: false
       apps_run:
         description: sim-widgets only, the run whose built apps to use again (kept one day), so a change to the check itself needs no new build
         default: ''
@@ -385,8 +389,9 @@ jobs:
     # voip-csr: a new private key, kept only in the server's vault (twilio_voip_key), and its certificate request, pushed to
     #   the app-shots branch (voip/carmacars-voip.certSigningRequest; a request is public) for Apple's VoIP Services
     #   certificate page. voip-push (input cert = the .cer Apple made, base64): the Twilio push credentials, iOS from that
-    #   certificate and the vault key, Android from FCM_SERVICE_ACCOUNT; their SIDs are printed (SIDs are not secrets) for
-    #   TWILIO_PUSH_CREDENTIAL_IOS and TWILIO_PUSH_CREDENTIAL_ANDROID. Nobody sees or types the key.
+    #   certificate and the vault key, Android from FCM_SERVICE_ACCOUNT (the secret, else the vault's copy); their ids go to
+    #   the vault as deploy_twilio_push_ios and deploy_twilio_push_android, where every website deploy reads them. Nobody
+    #   sees or types a key or an id.
     if: inputs.platform == 'voip-csr' || inputs.platform == 'voip-push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -440,15 +445,18 @@ jobs:
           ios=$(curl -fsS -u "$TW_SID:$TW_TOKEN" https://chat.twilio.com/v2/Credentials \
             --data-urlencode "Type=apn" --data-urlencode "FriendlyName=CarmaCars app VoIP (iOS)" --data-urlencode "Sandbox=false" \
             --data-urlencode "Certificate=$pem" --data-urlencode "PrivateKey=$key" | jq -r .sid)
-          echo "TWILIO_PUSH_CREDENTIAL_IOS=$ios"
+          [[ "$ios" =~ ^CR[0-9a-f]{32}$ ]] || { echo "::error::Twilio gave no iPhone push credential"; exit 1; }
+          vault_set deploy_twilio_push_ios "$ios" "Twilio push credential for calls in the iPhone app (apps-native voip-push)"
+          [ -n "$FCM" ] || FCM=$(vault_get deploy_fcm_service_account)
           if [ -n "$FCM" ]; then
             v=$FCM; jq -e . >/dev/null 2>&1 <<<"$v" || v=$(printf '%s' "$FCM" | tr -d '\n\r ' | base64 -d)
             while IFS= read -r l; do [ ${#l} -ge 8 ] && echo "::add-mask::$l"; done <<<"$v"
             and=$(curl -fsS -u "$TW_SID:$TW_TOKEN" https://chat.twilio.com/v2/Credentials \
               --data-urlencode "Type=fcm" --data-urlencode "FriendlyName=CarmaCars app calls (Android)" --data-urlencode "Secret=$v" | jq -r .sid)
-            echo "TWILIO_PUSH_CREDENTIAL_ANDROID=$and"
+            [[ "$and" =~ ^CR[0-9a-f]{32}$ ]] || { echo "::error::Twilio gave no Android push credential"; exit 1; }
+            vault_set deploy_twilio_push_android "$and" "Twilio push credential for calls in the Android app (apps-native voip-push)"
           fi
-          echo "::notice title=voip::Twilio push credentials made: set the two SIDs above as repository secrets TWILIO_PUSH_CREDENTIAL_IOS and TWILIO_PUSH_CREDENTIAL_ANDROID"
+          echo "::notice title=voip::iPhone credential made and in the vault; Android: $([ -n "$FCM" ] && echo made || echo "no Firebase key"). The next website deploy turns the calls on"
 
   push-key:
     # App alerts (REQ-1133): the Firebase service account from the repository secret FCM_SERVICE_ACCOUNT (its JSON, or the
@@ -477,6 +485,50 @@ jobs:
           [ "$(vault_get deploy_fcm_service_account)" = "$v" ] && { echo "the vault already holds this key"; exit 0; }
           vault_set deploy_fcm_service_account "$v" "Firebase service account for app alerts (apps-native push-key, from the repository secret)"
           echo "::notice title=push-key::deploy_fcm_service_account is in the vault: the next website deploy turns app alerts on"
+
+  wallet-cert:
+    # REQ-1179: Add to Apple Wallet. A new private key, Apple's Pass Type ID certificate for it through the App Store Connect API
+    # (scripts/deploy/wallet-cert.mjs) and the three other values, all into the server's vault, where every website deploy reads
+    # them (scripts/deploy/supabase.sh secrets). Nobody sees or copies the key. Does nothing while the stored certificate has
+    # more than 45 days left (Apple's last a year): run it again to renew.
+    if: inputs.platform == 'wallet-cert'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DB_BACKEND: ${{ vars.DB_BACKEND }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      PASS_TYPE: pass.ca.carmacars.booking
+    steps:
+      - uses: actions/checkout@v4
+      - name: Certificate from Apple into the vault
+        run: |
+          set -euo pipefail
+          umask 077
+          [ -n "$APP_APPLE_TEAM_ID" ] || { echo "::error::the repository variable APP_APPLE_TEAM_ID is not set"; exit 1; }
+          . scripts/deploy/lib.sh
+          have=$(vault_get deploy_wallet_pass_cert)
+          key=$(vault_get deploy_wallet_pass_key)
+          if [ -n "$have" ] && [ -n "$key" ] && [ "$(openssl x509 -noout -pubkey <<<"$have")" = "$(openssl pkey -pubout <<<"$key")" ] && [ -n "$(vault_get deploy_wallet_wwdr_cert)" ] \
+            && [ "$(vault_get deploy_wallet_pass_type_id)" = "$PASS_TYPE" ] && [ -n "$(vault_get deploy_wallet_team_id)" ] \
+            && openssl x509 -noout -checkend $((45 * 86400)) <<<"$have" > /dev/null; then
+            echo "::notice title=wallet-cert::the vault already holds a good certificate: nothing was changed"; exit 0
+          fi
+          d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$d/pass.key" 2>/dev/null
+          openssl req -new -key "$d/pass.key" -out "$d/pass.csr" -subj "/CN=CarmaCars Wallet/C=CA"
+          node scripts/deploy/wallet-cert.mjs "$d"
+          say="Apple Wallet, made by apps-native wallet-cert (REQ-1179)"
+          vault_set deploy_wallet_pass_key "$(cat "$d/pass.key")" "$say"
+          vault_set deploy_wallet_pass_cert "$(openssl x509 -inform der -in "$d/pass.cer")" "$say"
+          vault_set deploy_wallet_wwdr_cert "$(openssl x509 -inform der -in "$d/wwdr.cer")" "$say"
+          vault_set deploy_wallet_pass_type_id "$PASS_TYPE" "$say"
+          vault_set deploy_wallet_team_id "$APP_APPLE_TEAM_ID" "$say"
+          echo "::notice title=wallet-cert::the five deploy_wallet_* values are in the vault: the next website deploy turns Add to Apple Wallet on"
 
   review-account:
     # The App Review demo renter (verify-appreview@carmacars.ca, a verification account: hidden from staff lists, no email
@@ -684,7 +736,8 @@ jobs:
           xcrun simctl boot "$id"
           (while sleep 120; do bash scripts/tour-shots.sh "${{ github.run_id }}" || true; done) > /dev/null 2>&1 &
       - name: The widget and the Live Activity, with data
-        timeout-minutes: 60
+        timeout-minutes: 75
+        env: { ONLY_CARDS: "${{ inputs.only_cards }}" }
         run: bash scripts/sim-widgets.sh "$SIM" build/tour
       - name: Its pictures
         if: always()

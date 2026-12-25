@@ -43,7 +43,7 @@ export default async function Places({ params }: Params) {
         <section className="section"><div className="wrap stack">
           {pages.length === 0 && <p className="muted">{PLACES.empty}</p>}
           <nav aria-label="Place directory pages"><ul className="linklist" data-testid="directory-pages">
-            {pages.map((p) => <li key={p.page}><Link prefetch={false} className="link" href={`/places/${p.page}`}>Page {p.page}: {p.regions.slice(0, 3).join(', ')}{p.regions.length > 3 ? ' and more' : ''} ({p.places.toLocaleString('en-CA')} places, {p.first} to {p.last})</Link></li>)}
+            {pages.map((p) => <li key={p.page}><Link prefetch={false} className="link" href={`/places/${p.page}`}>Page {p.page}: {p.regions.slice(0, 3).join(', ')}{p.regions.length > 3 ? ' and more' : ''} ({p.places === 1 ? `1 place, ${p.first}` : `${p.places.toLocaleString('en-CA')} places, ${p.first} to ${p.last}`})</Link></li>)}
           </ul></nav>
           <p><Link prefetch={false} className="link" href="/car-rental">Car rental by place</Link> · <Link prefetch={false} className="link" href="/makes">Every make and model</Link></p>
         </div></section>

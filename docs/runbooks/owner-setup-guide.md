@@ -31,14 +31,17 @@ The deploy then lists what is still waiting: every production deploy ends with t
 - Paste: GitHub secret `AUTH_GOOGLE_CLIENT_SECRET`. Click: **Add secret**.
 - Check: after the next deploy, sign in with Google on the live site.
 
-### B2. Google reviews and Search Console client
-- Open: Google Cloud console > Credentials > the Web application OAuth client.
-- Copy: **Client ID** and **Client secret**. In the same client add the two redirect addresses
-  `https://carmacars.ca/api/google/reviews/callback` and `https://carmacars.ca/api/google/search-console/callback`, then
-  enable "Google Search Console API" in the project.
-- Paste: GitHub secrets `GOOGLE_REVIEWS_CLIENT_ID` and `GOOGLE_REVIEWS_CLIENT_SECRET`. Click: **Add secret** twice.
-- Then: Admin > Marketing > SEO > **Connect Google Search Console** (one click, with the Google account that owns the site).
-- Check: the SEO page shows "Connected".
+### B2. Google client: calendar, reviews and Search Console
+- Open: https://console.cloud.google.com/apis/credentials > the Web application OAuth client of the CarmaCars project.
+- Click, once: under **Authorized redirect URIs** press **Add URI** for each of
+  `https://carmacars.ca/api/google/calendar/callback`, `https://carmacars.ca/api/google/reviews/callback` and
+  `https://carmacars.ca/api/google/search-console/callback`, then **Save**. In APIs and Services > Library enable
+  "Google Calendar API" and "Google Search Console API".
+- Copy: **Client ID**. Paste: GitHub secret `GOOGLE_REVIEWS_CLIENT_ID`. Click: **Add secret**.
+- Copy: **Client secret**. Paste: GitHub secret `GOOGLE_REVIEWS_CLIENT_SECRET`. Click: **Add secret**.
+- Then, after the next deploy: Admin > Hiring > **Connect Google Calendar**, signed in to Google as rent@, and Admin >
+  Marketing > SEO > **Connect Google Search Console** (one click each).
+- Check: the deploy's note reads "Google reviews sync: OAuth client set"; the Hiring page names the connected calendar.
 
 ### B3. After a release that changes the programmatic pages: Validate fix
 - Open: Search Console > Indexing > Pages > "Crawled - currently not indexed". Click: **Validate fix**. (Google has no
@@ -78,10 +81,10 @@ The deploy then lists what is still waiting: every production deploy ends with t
 | RentalCover quotes | RentalCover partner dashboard | The API key; the production URL when given | GitHub secret `RENTALCOVER_API_KEY`; variable `RENTALCOVER_API_BASE` | Add |
 | RentalCover affiliate link | The affiliate dashboard | The tracking link (and ID if it has `{id}`) | Admin > Settings > **Coverage affiliate** | Turn on |
 | Partner CRM (GoHighLevel) | GoHighLevel > Private Integrations | The Private Integration token (renew every 90 days) | Admin > Partners > the partner > **CRM** | Save |
-| Add to Apple Wallet | Apple Developer > Identifiers | Pass certificate, key, WWDR certificate, Pass Type ID, Team ID | The server's vault (the step text in the deploy note names each entry) | Save |
+| Add to Apple Wallet | GitHub > Actions > Native apps, platform `wallet-cert` | Nothing: Apple signs the certificate through the App Store Connect key (made Dec 24 2026, valid to Jan 23 2028) | The server's vault, by the job itself | Run it again before it ends |
 | WhatsApp | Meta developer > WhatsApp | The access token | GitHub secret `WHATSAPP_TOKEN` | Add |
 | Meta webhooks | Meta developer > App settings | The app secret | GitHub secret `META_APP_SECRET` | Add |
-| Maps and address autofill | Google Cloud > Credentials | The Maps API key | GitHub secret `GOOGLE_MAPS_API_KEY` | Add |
+| Maps and address autofill | Google Cloud > Credentials | Nothing: the Maps key is in the server's vault (set) | Nothing | Nothing |
 | Turo bounce reader | Google Apps Script of the rent mailbox | The updated `scripts/turo-gmail.gs` | The script editor | **Run** `setup` once |
 
 ## E. Publishing the app (each is one paste and one click inside `docs/apps/native-publish.md`)

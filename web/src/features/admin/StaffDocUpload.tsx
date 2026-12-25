@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import { staffDocumentUploadFinish, staffDocumentUploadStart, staffLicenceCheck, staffLicenceUpload } from '@/server/actions/sign-now';
 import { InsurerSelect } from '@/features/insurers/InsurerSelect';
 import { DateInput } from '@/components/DateInput';
+import { sendFile } from '@/features/uploads/send';
+import { sendFailure } from '@/features/uploads/send-file';
 import { realDay } from '@/lib/dates';
 
 // Staff upload a renter's documents from the booking (migration 0183): the licence (front or back, per driver), the
@@ -41,11 +43,10 @@ export function StaffDocUpload({ bookingId, drivers }: { bookingId: string; driv
       const details: Record<string, string> = {};
       for (const [k, v] of Object.entries(f)) if (v.trim()) details[k] = v.trim();
       if (details.policy_expiry && !realDay(details.policy_expiry)) { setMsg({ ok: false, text: 'Enter the policy expiry as a date, for example 2027-03-31.' }); return; }
-      const t = await staffDocumentUploadStart(bookingId, kind, type, file.size);
-      if (!t.ok) { setMsg({ ok: false, text: t.message }); return; }
-      const put = await fetch(t.data.url, { method: 'PUT', body: file, headers: t.data.headers }).catch(() => null);
-      if (!put?.ok) { setMsg({ ok: false, text: 'The upload did not finish. Check the connection and try again.' }); return; }
-      r = await staffDocumentUploadFinish(t.data.ticket, details);
+      try {
+        await sendFile({ body: file, link: () => staffDocumentUploadStart(bookingId, kind, type, file.size), confirm: (ticket) => staffDocumentUploadFinish(ticket, details) });
+        r = { ok: true as const, data: null };
+      } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : sendFailure('refused') }); return; }
     }
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
     setMsg({ ok: true, text: 'Uploaded. It is on the booking; review it with Review documents.' });

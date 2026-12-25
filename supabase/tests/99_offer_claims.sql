@@ -404,12 +404,25 @@ insert into phone_outbox (id, thread_id, to_number, body, kind) values (test.id(
 insert into phone_activity (thread_id, kind, direction, outbox_id, created_at) values
   (test.id('thread:tp20a'), 'text', 'out', test.id('out:tp20a'), '2026-10-10 11:00+00'),
   (test.id('thread:tp20b'), 'text', 'out', test.id('out:tp20b'), '2026-10-10 10:01+00');
+-- 7524 (REQ-1083): c: Quo's own fixed text, which has no outbox row; d: a person's text typed in the Quo app
+insert into phone_threads (id, number) values (test.id('thread:tp20d'), '+14165550204');
+insert into tasks (id, task_type, queue, title, status, priority, related_table, related_id, created_at) values
+  (test.id('task:tp20d'), 'phone_missed_call', 'cs', 'tp20 missed d', 'open', 'normal', 'phone_threads', test.id('thread:tp20d'), '2026-10-10 10:00+00');
+insert into phone_activity (thread_id, kind, direction, body, created_at) values
+  (test.id('thread:tp20c'), 'text', 'out', 'Sorry we missed your call! Thanks for leaving a message.', '2026-10-10 10:02+00'),
+  (test.id('thread:tp20d'), 'text', 'out', 'Hi, yes we are open tomorrow', '2026-10-10 10:02+00');
 select pg_temp.mk('booking_request', 'TP2003', '2026-10-01 10:00+00');
 select pg_temp.mk('booking_request', 'TP2004', '2026-10-10 10:00+00');
 select app.job_todo_sweep('2026-10-11 12:00+00');
 select test.eq('callback: staff texted back, so it is closed', (select status::text from tasks where title = 'tp20 missed a'), 'cancelled');
 select test.eq('callback: only the automatic text, so it stays', (select status::text from tasks where title = 'tp20 missed b'), 'open');
-select test.eq('callback: nobody reached out, so it stays', (select status::text from tasks where title = 'tp20 missed c'), 'open');
+select test.eq('callback: only Quo''s own fixed text, so it stays; a text typed in the Quo app closes it',
+  (select string_agg(status::text, ',' order by title) from tasks where title in ('tp20 missed c', 'tp20 missed d')), 'open,cancelled');
+-- the ones closed by mistake open again, the answered ones do not
+update tasks set status = 'cancelled', completed_at = now(), completion_note = 'Staff already called or texted back (Oct 10 06:02): closed by itself' where title = 'tp20 missed c';
+select app.missed_call_todos_reopen('2026-10-09 00:00+00');
+select test.eq('callback: a To do closed by Quo''s own text is open again, an answered one is not',
+  (select string_agg(status::text, ',' order by title) from tasks where title in ('tp20 missed a', 'tp20 missed c', 'tp20 missed d')), 'cancelled,open,cancelled');
 select test.eq('booking request of a cancelled booking is closed, a live one stays',
   (select string_agg(t.status::text, ',' order by b.booking_number) from tasks t join bookings b on b.id = t.booking_id where t.task_type = 'booking_request' and b.booking_number in ('TP2004', 'TP2003')), 'cancelled,open');
 -- 6676 (REQ-1091): every To do type has an auto-close rule; a type without one cannot be added; chat requests close after a day.
@@ -420,3 +433,28 @@ select test.throws('a new To do type without an auto-close rule is refused',
   $$insert into task_rules (task_type, queue, title) values ('tp20_no_rule', 'admin', 'x')$$, 'To do type tp20_no_rule has no auto-close%');
 -- 7335 (REQ-1227): the connector reopens an expired offer through the Admin action of the Reopen offer button
 select test.eq('reopen_offer: the connector maps it to the Admin action', app.api_action('reopen_offer') ->> 'name', 'reopen_expired');
+
+-- 7654 (REQ-1375): one follow-up per person, none after they book, no job alarm beside the pickup or return To do.
+insert into tasks (id, task_type, queue, title, detail, status, priority, created_at) values
+  (test.id('task:p1'), 'visitor_follow_up', 'sales', 'tp99 person car A', 'Contact: no phone, tp99@example.com. x', 'open', 'normal', now() - interval '2 hours'),
+  (test.id('task:p2'), 'capture_follow_up', 'sales', 'tp99 person car B', 'Contact: +14165550299, TP99@example.com. x', 'open', 'normal', now() - interval '1 hour'),
+  (test.id('task:p3'), 'visitor_follow_up', 'sales', 'tp99 someone else', 'Contact: no phone, tp99b@example.com. x', 'open', 'normal', now());
+select test.eq('one person: the newest follow-up stays, the other person is untouched',
+  (select string_agg(title, ',' order by title) from tasks where title like 'tp99 %' and status = 'open'), 'tp99 person car B,tp99 someone else');
+select test.eq('one person: the kept To do lists the merged one', (select position('Also: tp99 person car A' in detail) > 0 from tasks where id = test.id('task:p2')), true);
+insert into tasks (task_type, queue, title, detail, status, priority) values
+  ('auto_reply_handoff', 'cs', 'tp99 mail snoozed', 'From tp99c@example.com. x', 'waiting', 'normal'),
+  ('auto_reply_handoff', 'cs', 'tp99 mail new', 'From tp99c@example.com. y', 'open', 'normal');
+select test.eq('one person: a snoozed To do neither takes in nor is merged with a new message',
+  (select string_agg(status::text, ',' order by title) from tasks where title like 'tp99 mail%'), 'open,waiting');
+select test.mk_booking('TP2099', 'TP20V', 'tp20_ren', (now() - interval '3 days')::text, (now() - interval '2 days')::text, 'on_rent');
+insert into tasks (id, task_type, queue, title, status, priority, renter_id, created_at) values
+  (test.id('task:p4'), 'visitor_follow_up', 'sales', 'tp99 booked', 'open', 'normal', test.id('renter:tp20_ren'), now() - interval '1 hour');
+select test.eq('they booked: the follow-up resolves', (select why from app.dh_resolved_tasks() where task_id = test.id('task:p4')), 'They booked');
+insert into tasks (task_type, queue, title, status, priority, booking_id, due_at)
+select 'late_return', 'fleet', 'tp99 late', 'open', 'urgent', id, now() - interval '2 days' from bookings where booking_number = 'TP2099';
+insert into tasks (task_type, queue, title, status, priority, booking_id, due_at)
+select 'job_unacknowledged', 'fleet', 'tp99 alarm ' || x.k, 'open', 'high', b.id, now() + x.d
+  from bookings b, (values ('past', interval '-3 hours'), ('soon', interval '1 hour'), ('nobody is assigned', interval '-3 hours')) x(k, d) where b.booking_number = 'TP2099';
+select test.eq('a past job alarm is not raised beside the late To do; a coming one is',
+  (select string_agg(title, ',' order by title) from tasks where title like 'tp99 alarm%'), 'tp99 alarm nobody is assigned,tp99 alarm soon');

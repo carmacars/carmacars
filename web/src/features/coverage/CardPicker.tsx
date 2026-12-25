@@ -34,12 +34,12 @@ export function CardPicker({ number, cards, pick, vehicleClass, rentalDays }: {
     <div className="stack" data-testid="card-picker">
       <div className="field">
         <label className="label" htmlFor={`${id}-q`}>Which credit card is it?</label>
-        <input className="input" id={`${id}-q`} type="search" value={q} placeholder="Search: bank and card, for example TD Aeroplan" autoComplete="off"
+        <input className="input" id={`${id}-q`} type="search" value={q} placeholder="Bank and card, like TD Aeroplan" autoComplete="off"
           onChange={(e) => setQ(e.target.value)} data-testid="card-picker-search" aria-describedby={`${id}-hint`} />
         <p className="small muted" id={`${id}-hint`}>Pick the exact card. We check its rental car coverage against this car and these dates.</p>
       </div>
       {!notListed && (
-        <ul className="stack" aria-label="Cards" data-testid="card-picker-list" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 'var(--s-1)' }}>
+        <ul className="stack" aria-label="Cards" data-testid="card-picker-list" style={{ listStyle: 'none', padding: 0, margin: 'var(--s-3) 0 0', gap: 'var(--s-1)' }}>
           {found.map((c) => (
             // a list of buttons (a button inside role="option" is nested-interactive): the chosen one is pressed
             <li key={c.id}>
