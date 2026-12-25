@@ -1,10 +1,13 @@
 'use server';
+import { onRequestError } from '@/instrumentation';
+import { payRefusal } from '@/server/portal/intent-key';
 import type { ExtendOutcome } from '@/features/mobile-api/renter-views';
 import { CARD_OFF_RENTER, cardOffMessage, cardPaymentsOn, checkCardProcessor } from '@/server/card-provider';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { DbError, rpc } from '@/lib/db/repo';
 import { payments, fakeOnly } from '@/integrations/payments';
+import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { storage, type Bucket } from '@/integrations/storage';
 import { readLicence } from '@/server/licence-read';
 import { consents, CONSENT_VERSION, consentLine, SIGN_STATEMENT } from '@/features/agreement/model';
@@ -300,6 +303,8 @@ export async function startPayment(number: string): Promise<R<StartedPayment>> {
     const coverageNetwork = need?.required && need.brand && need.label ? { brand: need.brand, label: need.label } : null;
     return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents, legalName: f.legal_name, coverageNetwork } };
   } catch (e) {
+    // REQ-1271: the renter reads a plain sentence; the processor's own reason goes to the server's error log
+    await onRequestError({ message: payRefusal(e) }, { path: bookingPath(number, 'checkout'), method: 'POST', headers: {} }, { routeType: 'action', routePath: 'startPayment' });
     // hotfix 3650: the processor refused to start a payment: read its account now (cards turn off at once if it is closed)
     const c = await checkCardProcessor(true).catch(() => ({ on: true }));
     if (!c.on) return fail(CARD_OFF_RENTER, 'card_off');
@@ -400,7 +405,7 @@ async function extensionLink(number: string, userId: string, extensionId: string
   const q = (await rpc('renter_extension_payreq', { p_extension: extensionId, p_by: userId, p_token_sha256: await payTokenHash(token) }, SR)) as unknown as
     { id: string; amount_cents: number; booking_id: string; booking_number: string; renter: { id: string; legal_name: string; email: string | null; customer_id: string | null } };
   const pay = await payments();
-  const customerId = q.renter.customer_id ?? (await pay.createCustomer({ email: q.renter.email ?? '', name: q.renter.legal_name, renterId: q.renter.id, idempotencyKey: `customer:${q.renter.id}` })).id;
+  const customerId = await renterCustomer(pay, q.renter);
   const intent = await pay.createStaffIntent({ amountCents: q.amount_cents, customerId, capture: 'manual', description: `CarmaCars booking ${q.booking_number}: extension`,
     metadata: { booking_id: q.booking_id, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: 'extension', extension_id: extensionId }, idempotencyKey: `payreq:${q.id}` });
   await rpc('server_payreq_attach', { p_id: q.id, p_intent: intent.id }, SR);
@@ -546,7 +551,7 @@ export async function resendDriverLink(number: string, signerId: string): Promis
     const n = (await rpc('server_driver_link_renew', { p_signer: signerId, p_by: userId }, SR)) as unknown as { version: number; expires_at: string; email: string | null };
     const url = await driverLinkUrl(signerId, n.version, n.expires_at);
     let emailed: string | null = null;
-    if (n.email) { await rpc('server_driver_link_send', { p_signer: signerId, p_by: userId, p_version: n.version, p_url: url }, SR); emailed = n.email; }
+    if (n.email && !((await rpc('server_driver_link_send', { p_signer: signerId, p_by: userId, p_version: n.version, p_url: url }, SR)) as unknown as { skipped?: string } | null)?.skipped) emailed = n.email;
     refresh(number);
     return { ok: true, data: { url, emailed, expiresAt: n.expires_at } };
   } catch (e) { return fail(dbMessage(e)); }

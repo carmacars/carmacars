@@ -11,6 +11,7 @@ import { Act } from '@/features/admin/Act';
 import { ShareholderToggle } from '@/features/admin/ShareholderToggle';
 import { InviteRecordButton, PasswordLinkButton } from '@/features/admin/AccountTools';
 import { ViewAsButton } from '@/features/admin/ViewAs';
+import { PayoutForm } from '@/features/owner/OwnerForms';
 import { adminOwner, requireAdmin } from '@/server/admin/data';
 import { adminRead } from '@/server/admin/api';
 import { Card, Table, t as at } from '@/features/admin/ui';
@@ -147,8 +148,8 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
     const calls = await door<PhoneTimelineData>(user.id, 'admin_read', 'phone_timeline', { owner_id: id }).catch(() => null);
     const forecast = await door<OwnerForecast>(user.id, 'ops_read', 'owner_forecast', { owner_id: id }).catch(() => null);
     const o = d.owner;
-    return (<>{head}<div className="ad-cols ad-cols--2"><div className="stack-lg">
-      <section className="pt-card" aria-labelledby="ad-owner"><h2 className="d4" id="ad-owner">Owner</h2>
+    return (<>{head}<div className="adm-cols adm-cols--2"><div className="stack-lg">
+      <section className="pt-card" aria-labelledby="adm-owner"><h2 className="d4" id="adm-owner">Owner</h2>
         <Dl rows={[['Address', [o.address_line1, o.city, o.province, o.postal_code].filter(Boolean).join(', ')], ['Corporation', o.corporation_name ? `${String(o.corporation_name)}, no. ${String(o.corporation_number ?? '')}` : ''], ['HST number', String(o.hst_number ?? '')], ['Licence', o.private?.licence_number ? `${o.private.licence_number} (${o.private.licence_province ?? 'ON'})` : ''], ['Date of birth', o.private?.date_of_birth ?? ''], ['Sign-in', o.user_email ?? 'No account'], ['Agreements', `Enrollment ${d.signing.enrollment ?? 'not prepared'}, title ${d.signing.title_holding ?? 'not prepared'}`]]} />
       </section>
       <Card title="Owners in the Title Schedule" testId="owner-cosigners-card">
@@ -226,7 +227,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
               <VinList ownerId={id} viewer="admin" refresh={here} fleet={!!(o as { onboarding_route?: string | null }).onboarding_route?.startsWith('fleet')} /></details>
           </More>
           {checklist && (
-            <section className="pt-card stack" id="checklist" aria-labelledby="ad-ck"><h2 className="d4" id="ad-ck">Paid and signed</h2>
+            <section className="pt-card stack" id="checklist" aria-labelledby="adm-ck"><h2 className="d4" id="adm-ck">Paid and signed</h2>
               <p className="small">Everything this owner signs and pays to get their cars on the road. Every agreement is signed in the owner portal.</p>
               <OwnerChecklist row={checklist} signer={o.owner_type === 'corporation' ? String(o.signing_officer_name ?? o.legal_name) : o.legal_name} today={today} refresh={here}
                 portalOnly={(o as { onboarding_route?: string | null }).onboarding_route === 'fleet_supplier'} />
@@ -234,7 +235,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
               <PaperSignatureList rows={paper} canVoid refresh={here} />
             </section>
           )}
-          <section className="stack" aria-labelledby="ad-inv"><h2 className="pt-section-title" id="ad-inv">Invoices</h2>
+          <section className="stack" aria-labelledby="adm-inv"><h2 className="pt-section-title" id="adm-inv">Invoices</h2>
             {d.invoices.length ? <ul className="ow-rows" data-testid="admin-owner-invoices">{d.invoices.map((i) => { const s = invoiceStatus(i); const paid = i.payments.find((x) => x.status === 'succeeded'); return (
               <li key={i.id} id={`inv-${i.invoice_number}`} data-invoice={i.invoice_number}>
                 <span><b><Link prefetch={false} className="link" href={`/admin/invoices/${i.invoice_number}`}>{i.invoice_number}</Link></b> · {invoiceTitle(i, monthOf)} · {i.vehicle_name}</span>
@@ -248,16 +249,18 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
         </div>
         <aside className="pt-split__aside stack-lg">
           <ReachCard reach={reach} who={{ owner_id: id }} />
-          <section className="pt-card" id="ad-up" aria-labelledby="ad-up-h"><h2 className="d4" id="ad-up-h">Upfront invoices</h2>
+          <section className="pt-card" id="adm-up" aria-labelledby="adm-up-h"><h2 className="d4" id="adm-up-h">Upfront invoices</h2>
             <p className="small">First and last month with HST, one invoice per vehicle whose terms are set. Other amounts: use the Invoices tab.</p>
             <IssueInvoices ownerId={o.id} count={issuable} />
           </section>
           {leaving && <LeavingCard data={leaving} refresh={here} />}
-          <section className="pt-card stack" aria-labelledby="ad-signin"><h2 className="d4" id="ad-signin">Owner portal sign-in</h2>
+          <section className="pt-card stack" aria-labelledby="adm-signin"><h2 className="d4" id="adm-signin">Owner portal sign-in</h2>
             {o.user_id ? <><p className="small">Signs in as <b>{o.user_email ?? o.email}</b>.</p>
               <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}><ViewAsButton user={String(o.user_id)} portal="owner" testId="view-as-owner" /><PasswordLinkButton userId={String(o.user_id)} /></div></>
               : <><p className="small muted">No sign-in yet.</p><InviteRecordButton role="owner" recordId={o.id} email={o.email} name={o.legal_name} testId="invite-owner" /></>}</section>
-          <section className="pt-card" id="send-link" aria-labelledby="ad-link"><h2 className="d4" id="ad-link">Send the owner a link</h2><SendLinkForm kind="portal" email={o.email ?? ''} name={o.legal_name} /></section>
+          {o.is_shareholder ? <section className="pt-card stack" id="adm-bank" aria-labelledby="adm-bank-h"><h2 className="d4" id="adm-bank-h">Payout bank account</h2>
+            <More summary="Enter or replace it" testId="admin-owner-bank"><PayoutForm ownerId={o.id} /></More></section> : null}
+          <section className="pt-card" id="send-link" aria-labelledby="adm-link"><h2 className="d4" id="adm-link">Send the owner a link</h2><SendLinkForm kind="portal" email={o.email ?? ''} name={o.legal_name} /></section>
         </aside>
       </div>
     </>

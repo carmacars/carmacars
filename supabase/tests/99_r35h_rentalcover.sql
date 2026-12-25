@@ -10,6 +10,9 @@ select test.mk_user('hw_cs', 'va', 'cs');
 select test.mk_renter('hw_rita');
 -- the rule as it ships: a car with no value on file counts as over the cap (helpers.sql turns it off for the older suites)
 update program_settings set rentalcover_unknown_value_allowed = false;
+select test.eq('REQ-1286: the cap as shipped is $90,000', (app.settings()).rentalcover_max_vehicle_value_cents, 9000000::bigint);
+-- the rest of this suite checks the cap at $50,000
+update program_settings set rentalcover_max_vehicle_value_cents = 5000000;
 select test.eq('the markup as shipped: on, 20%, no fixed amount; quotes allowed when the key is set',
   (select rentalcover_markup_enabled || '/' || rentalcover_markup_pct || '/' || rentalcover_markup_flat_cents || '/' || rentalcover_api_allowed from app.settings()), 'true/20.00/0/true');
 
@@ -28,8 +31,8 @@ begin
   end loop;
 end $$;
 update vehicles set replacement_value_cents = 3500000 where id = test.s1202v('cheap');
-update vehicles set replacement_value_cents = 5000000 where id = test.s1202v('dear');
-insert into vehicle_buyouts (vehicle_id, offered_on, black_book_value_cents) values (test.s1202v('book'), current_date - 30, 4500000);
+update vehicles set replacement_value_cents = 5000001 where id = test.s1202v('dear');
+insert into vehicle_buyouts (vehicle_id, offered_on, black_book_value_cents) values (test.s1202v('book'), current_date - 30, 4500000);   -- date-safe: only its order among one car's buyouts is read
 update vehicles set black_book_value_cents = 6000000, black_book_value_on = current_date where id = test.s1202v('bbcar');
 update vehicles set estimated_value_cents = 3000000, estimated_value_source = 'ai: example', estimated_value_at = now() where id = test.s1202v('est');
 
@@ -39,8 +42,8 @@ select test.eq('the value: the car''s Canadian Black Book value, as it is (no x 
 select test.eq('else the last buyout''s Black Book value', (select (c ->> 'value_cents') || '/' || (c ->> 'source') from app.vehicle_cover_value(test.s1202v('book')) c), '4500000/black_book');
 select test.eq('else the AI estimate with its source', (select (c ->> 'value_cents') || '/' || (c ->> 'source') || '/' || (c ->> 'estimate_source') from app.vehicle_cover_value(test.s1202v('est')) c), '3000000/estimate/ai: example');
 select test.eq('the value: else unknown', app.vehicle_cover_value(test.s1202v('none')) ->> 'source', 'unknown');
-select test.eq('the cap is $50,000 by default', (app.settings()).rentalcover_max_vehicle_value_cents, 5000000::bigint);
-select test.eq('offered: under the cap (override, buyout Black Book, estimate) yes; at the cap, over it (Black Book) and unknown no',
+select test.eq('the cap in this suite', (app.settings()).rentalcover_max_vehicle_value_cents, 5000000::bigint);
+select test.eq('offered: under the cap (override, buyout Black Book, estimate) yes; over the cap (override, Black Book) and unknown no',
   app.rentalcover_allowed(test.s1202v('cheap')) || '/' || app.rentalcover_allowed(test.s1202v('book')) || '/' || app.rentalcover_allowed(test.s1202v('est'))
   || '/' || app.rentalcover_allowed(test.s1202v('dear')) || '/' || app.rentalcover_allowed(test.s1202v('bbcar')) || '/' || app.rentalcover_allowed(test.s1202v('none')),
   'true/true/true/false/false/false');
@@ -54,7 +57,7 @@ select test.mk_owner('hw_o');
 select test.throws('a booking of a car at the cap cannot take the Protection Plan',
   format($$insert into bookings (booking_number, booking_type, status, vehicle_id, renter_id, pickup_at, return_at, billable_days, coverage_option)
            values ('CC-HW0', 'standard', 'requested', %L, %L, now() + interval '20 days', now() + interval '22 days', 2, 3)$$, test.s1202v('dear'), test.id('renter:hw_rita')),
-  'The Protection Plan covers up to%');
+  'The Protection Plan is offered on cars worth up to%');
 select test.throws('nor switch to it', format($$select app.request_booking(%L, %L, now() + interval '30 days', now() + interval '32 days', 'standard', null, 'web', %L);
                                                 update bookings set coverage_option = 3 where vehicle_id = %L$$,
   test.id('renter:hw_rita'), test.s1202v('none'), test.id('hw_rita'), test.s1202v('none')), 'The Protection Plan is offered only for a car with its value on file%');
@@ -157,3 +160,16 @@ select test.ok('the server doors are for the server only', not has_function_priv
   and not has_function_privilege('authenticated', 'public.server_rentalcover_apply(text, uuid)', 'execute'));
 
 update program_settings set rentalcover_unknown_value_allowed = true;
+
+-- ================================================================ 7414 (REQ-1286): no AI estimate for an exotic car
+update program_settings set rentalcover_unknown_value_allowed = true;
+select test.ok('REQ-1286 (7569): the line says an exotic car with no value is not offered the plan',
+  (select c ->> 'line' from jsonb_array_elements(app.data_health() -> 'checks') c where c ->> 'key' = 'car_value_missing') like '%an exotic car is not offered the Protection Plan%');
+update vehicles set class = 'exotic' where id = test.s1202v('est');
+select test.eq('REQ-1286: an exotic car''s AI estimate is not its value, on the plan or the card check',
+  (app.vehicle_cover_value(test.s1202v('est')) ->> 'source') || '/' || coalesce(app.vehicle_value(test.s1202v('est')) ->> 'cents', 'none'), 'unknown/none');
+select test.eq('REQ-1286: so it is not offered the plan, even with unknown values allowed', app.rentalcover_allowed(test.s1202v('est')), false);
+update vehicles set black_book_value_cents = 4000000 where id = test.s1202v('est');
+select test.eq('REQ-1286: a Black Book value under the cap offers it', app.rentalcover_allowed(test.s1202v('est')), true);
+update vehicles set class = 'standard', black_book_value_cents = null where id = test.s1202v('est');
+select test.eq('REQ-1286: any other car still uses the estimate', app.vehicle_cover_value(test.s1202v('est')) ->> 'source', 'estimate');

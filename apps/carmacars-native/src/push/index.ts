@@ -3,7 +3,7 @@
 // and opens the alert's page when it is tapped. Nothing here sends anything.
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh } from '@react-native-firebase/messaging';
+import { getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh, setBackgroundMessageHandler } from '@react-native-firebase/messaging';
 import type { Client } from '../api/client.ts';
 import { Msg, type Portal } from '../shared.ts';
 import { deviceLabel, getFlag, PLATFORM, setFlag } from '../native.ts';
@@ -16,6 +16,19 @@ const REMIND_S = 3600;
 const WAS_ON = 'push.wasOn';
 /** Firebase is part of the build only when its files were there (docs/apps/native-publish.md); without it alerts stay off. */
 function messaging() { try { return getMessaging(); } catch { return null; } }
+
+// REQ-1123: an alert that arrives while the app is closed or behind another app also wakes it for a moment (the site sends it
+// with content-available), so the home screen widget shows the new figures. Registered as the app's code loads, as Firebase asks;
+// the work to do comes from widgets/sync.ts once the app has its account.
+let onAlert: (() => Promise<void>) | null = null;
+{
+  const m = messaging();
+  if (m) setBackgroundMessageHandler(m, async () => { await onAlert?.().catch(() => undefined); });
+}
+export function onBackgroundAlert(work: () => Promise<void>): () => void {
+  onAlert = work;
+  return () => { if (onAlert === work) onAlert = null; };
+}
 
 export async function pushPermission(): Promise<'granted' | 'denied' | 'ask'> {
   try {
@@ -55,6 +68,15 @@ export async function forgetPushOnSignOut(api: Client): Promise<void> {
   if (token) { await api.call('me.pushOff', { body: { token, signout: true } }); await setFlag(WAS_ON, '1'); }
   await setFlag(FLAG, null);
 }
+// REQ-1328: an alert tapped while the app was closed is opened after the app has put its first screen (app/_layout.tsx): that
+// step replaces the page on screen, and took the alert's page away when it came second.
+let started = false;
+let waiting: (() => void) | null = null;
+export function alertsMayOpen(): void { started = true; const w = waiting; waiting = null; w?.(); }
+const whenStarted = (work: () => void) => { if (started) work(); else waiting = work; };
+/** One tap reaches the app through both libraries, with two ids: the same page again this soon is the same tap. */
+const SAME_TAP_MS = 3000;
+
 export const pushIsOn = async () => (await getFlag(FLAG)) !== null;
 
 /**
@@ -65,10 +87,13 @@ export function watchPush(api: Client, portal: () => Portal, open: (url: string)
   Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
   const stops: Array<() => void> = [];
   let last = '';
+  let lastUrl = '';
+  let at = 0;
   const go = (url: unknown, id: unknown) => {
     const key = `${String(id ?? '')}:${String(url ?? '')}`;
-    if (typeof url !== 'string' || !url || key === last) return;
-    last = key; open(url);
+    if (typeof url !== 'string' || !url || key === last || (url === lastUrl && Date.now() - at < SAME_TAP_MS)) return;
+    last = key; lastUrl = url; at = Date.now();
+    whenStarted(() => open(url));
   };
   // REQ-1122: an alert's buttons (press and hold it): Open, and Remind me in an hour (the same alert again, from this phone)
   const buttons: Notifications.NotificationAction[] = [

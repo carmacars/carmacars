@@ -68,11 +68,23 @@ test('no box: only the mirror, or nothing; a bad box is no box; the scale is hel
 // REQ-1059 (Dec 13): a stored photo with no smaller copies (a partner's 4284 x 5712 original, about 98 MB decoded) is drawn
 // from the server's copies at card widths, never at full size; the route answers only stored photo paths
 test('REQ-1059: a photo with no copies of its own gets the server copies; the route reads only stored photo paths', async () => {
-  const { fitSrcSet, parseFit } = await import('./photo-fit.ts');
+  const { fitSrc, fitSrcSet, ownSrcSet, parseFit, parsePhoto, photoName } = await import('./photo-fit.ts');
   const { photoSrcSetWith } = await import('./photo-sizes.ts');
   const partner = { path: 'partners/v1/85c9.jpg', variants: null };
   assert.equal(photoSrcSetWith(partner, (x) => `/p/${x}`), undefined);
-  assert.equal(fitSrcSet(partner.path), '/api/photo-fit/480/partners/v1/85c9.jpg.webp 480w, /api/photo-fit/800/partners/v1/85c9.jpg.webp 800w, /api/photo-fit/1200/partners/v1/85c9.jpg.webp 1200w');
+  // REQ-1333: one public address, open to crawlers, named by the alt text; never the full JPEG
+  const alt = '2015 Cadillac CTS Luxury, left side view, for rent in Toronto from CarmaCars', n = '2015-cadillac-cts-luxury-left-side-view.webp';
+  assert.equal(fitSrcSet(partner.path, alt), `/photos/480/partners/v1/85c9.jpg/${n} 480w, /photos/800/partners/v1/85c9.jpg/${n} 800w, /photos/1200/partners/v1/85c9.jpg/${n} 1200w`);
+  assert.equal(ownSrcSet({ path: 'vehicles/v1/a.jpg', width: 1500, alt }), `/photos/480/vehicles/v1/a.jpg/${n} 480w, /photos/800/vehicles/v1/a.jpg/${n} 800w, /photos/1200/vehicles/v1/a.jpg/${n} 1200w, /photos/1800/vehicles/v1/a.jpg/${n} 1500w`);
+  assert.equal(ownSrcSet({ path: 'vehicles/v1/a.jpg', width: 1800, alt })?.split(', ').at(-1), `${fitSrc({ path: 'vehicles/v1/a.jpg', width: 1800, alt })} 1800w`);
+  assert.equal(ownSrcSet({ path: 'vehicles/v1/a.jpg', width: 4000 })?.split(', ').length, 4);
+  assert.equal(ownSrcSet({ path: '/sample-photos/suv.jpg', width: 1800 }), undefined);
+  assert.equal(ownSrcSet({ path: 'vehicles/v1/a.jpg', width: null }), undefined);
+  assert.equal(photoName('Citro\u00ebn C4: \u201cfront\u201d'), 'citroen-c4-front');
+  assert.equal(photoName(''), 'rental-car');
+  assert.ok(photoName('a very long name '.repeat(12)).length <= 80);
+  assert.deepEqual(parsePhoto('800', ['partners', 'v1', '85c9.jpg', n]), { w: 800, path: 'partners/v1/85c9.jpg' });
+  for (const seg of [['partners', 'v1', '85c9.jpg'], ['..', 'secret.jpg', n], ['x.sql', n], ['partners', 'v1', '85c9.jpg', 'A%2F.webp']]) assert.equal(parsePhoto('800', seg), null);
   assert.equal(fitSrcSet('/sample-photos/suv.jpg'), undefined);
   assert.equal(fitSrcSet('https://x.test/a.jpg'), undefined);
   assert.deepEqual(parseFit('800', ['partners', 'v1', '85c9.jpg.webp']), { w: 800, path: 'partners/v1/85c9.jpg' });
@@ -91,15 +103,24 @@ test('REQ-1059: the phone memory budget of /cars fails a full-size photo, drive-
   assert.match(live[0], new RegExp(`above ${MAX_MP} MP`));
   assert.match(live[2], new RegExp(`budget ${BUDGET_MB} MB`));
   assert.deepEqual(verdict({ images: [], driveLayers: 0, decodedMB: 0, crashes: ['sort price'] }), ['the page broke after sort price']);
+  // REQ-318: a card wider than the phone (Dec 22: 416 px on a 375 px screen)
+  assert.deepEqual(verdict({ images: [], driveLayers: 0, decodedMB: 0, over: 61 }), ['a car card passes the right edge of the phone by 61 px']);
+  // REQ-939: a public form without its security check fails the daily audit
+  const f = { images: [], driveLayers: 0, decodedMB: 0 };
+  assert.deepEqual(verdict({ ...f, form: { asked: true, drawn: false } }), ['the contact form did not get its security check']);
+  assert.deepEqual(verdict({ ...f, form: { asked: true, drawn: true } }), []);
 });
 
 // REQ-1160: every side cutout is a pull-to-refresh mover (no cap of 24); front angles are not
-import { moversOf } from './movers.ts';
+import { moverUrl, moversOf } from './movers.ts';
 import type { SiteCutout } from './slot-cars.ts';
 
 test('every side cutout becomes a mover, past 24, and a front cutout does not', () => {
   const side = Array.from({ length: 150 }, (_, i) => ({ vehicle_id: `v${i}`, path: `c/${i}.webp`, width: 1600, height: 700, facing: 'left', shot: 'left' }) as unknown as SiteCutout);
   const front = [{ vehicle_id: 'f', path: 'c/f.webp', width: 1600, height: 900, facing: 'left', shot: 'front_left' } as unknown as SiteCutout];
+  // REQ-318: the pull's car is the small copy, never the full file
+  assert.equal(moverUrl('site/cutouts/895ee80c-5e4b-4092-9745-e2843664a135/left-cut-4e273b.png', 'https://x.test', (p) => `/p/${p}`), 'https://x.test/cutout/480/site/cutouts/895ee80c-5e4b-4092-9745-e2843664a135/left-cut-4e273b.png');
+  assert.equal(moverUrl('other/a.png', 'https://x.test', (p) => `/p/${p}`), '/p/other/a.png');
   const m = moversOf([...side, ...front], (p) => `/p/${p}`);
   assert.equal(m.length, 150);
   assert.equal(m[149]!.url, '/p/c/149.webp');
@@ -128,4 +149,34 @@ test('fleet api: only boook and ajar may ask for a ref', () => {
   assert.equal(refOf('ajar'), 'ajar');
   assert.equal(refOf('evil'), null);
   assert.equal(refOf(null), null);
+});
+
+test('REQ-1333: a public picture without alt text, over 200 KB, not WebP, unnamed or closed to crawlers is a problem', async () => {
+  const { altProblems, fileProblem, imagesOf } = await import('../features/seo/image-audit.ts');
+  const a = '/photos/1200/partners/v1/85c9.jpg/2015-cadillac-cts.webp', room = '/photos/1800/site/cutouts/r.plate.jpg/car-rental-studio.webp';
+  const imgs = imagesOf(`<img src="${a}" srcSet="/photos/480/x.jpg/y.webp 480w, ${a} 1200w" alt="2015 Cadillac CTS"/><img alt="" src="${a}"/><img alt="" src="${room}"/><img src="/brand/x.svg"><img src="data:x" alt="">`);
+  assert.deepEqual(altProblems(imgs), ['/brand/x.svg: no alt text']);
+  assert.deepEqual(altProblems(imagesOf(`<img alt="" src="${a}">`)), [`${a}: no alt text`]);
+  const ok = { status: 200, type: 'image/webp', bytes: 90_000 };
+  assert.equal(fileProblem(a, ok), null);
+  assert.equal(fileProblem('/brand/logo.svg', { ...ok, type: 'image/svg+xml' }), null);
+  assert.match(fileProblem(a, { ...ok, bytes: 200_001 })!, /over 200/);
+  assert.match(fileProblem('/api/photo-fit/480/a.jpg.webp', ok)!, /closed to crawlers/);
+  assert.match(fileProblem('https://x.test/storage/v1/object/public/vehicle-public/vehicles/a/2015-cadillac.jpg', { ...ok, type: 'image/jpeg' })!, /not our WebP/);
+  assert.equal(fileProblem('/storage/v1/object/public/vehicle-public/site/logo-1.svg', { ...ok, type: 'image/svg+xml' }), null);
+  assert.match(fileProblem('/x/IMG_1234.webp', ok)!, /says nothing/);
+  assert.match(fileProblem('/x/1800f469d3851ce7a485ce0d.webp', ok)!, /says nothing/);
+});
+
+test('REQ-1334: a listing a server can read is right, gone or without our link; anything else is left to a person', async () => {
+  const { readPresence } = await import('../features/web-presence/check.ts');
+  const page = (kind: string, status: number, html: string) => readPresence({ kind, status, html, phone: '2895550199', postal: 'M5V 2T6' }).result;
+  const words = '<p>' + 'Our partners and friends in Toronto. '.repeat(30) + '</p>';
+  assert.equal(page('directory', 200, '<a href="https://carmacars.ca">site</a> (289) 555-0199, Toronto M5V2T6'), 'same');
+  assert.equal(page('directory', 200, '<a href="https://carmacars.ca">site</a> (289) 555-0199, Toronto M5V 9Z9'), 'unreadable');
+  assert.equal(page('backlink', 200, `${words}<a href="https://www.carmacars.ca/">CarmaCars</a>`), 'same');
+  assert.equal(page('backlink', 200, words), 'no_link');
+  assert.equal(page('backlink', 200, '<div id="root"></div><script>carmacars.ca</script>'), 'unreadable');
+  assert.equal(page('profile', 404, ''), 'gone');
+  assert.equal(page('profile', 403, 'robot check'), 'unreadable');
 });

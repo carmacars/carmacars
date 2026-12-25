@@ -117,18 +117,23 @@ async function apiOnce(conf: ApiConf, model: string, c: ChatIn, timeoutMs: numbe
           // REQ-931 (Dec 12): the text model reasons by default (effort high). Live, the reasoning used up max_tokens, the answer
           // came back empty ("invalid_output" on 52 of 57 calls) and every token was still billed. Our tasks need no reasoning.
           ...(conf.provider === 'workers_ai' && model === conf.textModel ? { reasoning_effort: 'none' } : {}),
+          // Dec 22: the image model reasons too, and every licence and dashboard read since Dec 15 ran out of tokens the same way. It
+          // refuses reasoning_effort "none" (400); its own switch is enable_thinking (checked live with vps-ops ai-check).
+          ...(conf.provider === 'workers_ai' && model !== conf.textModel && c.images?.length ? { chat_template_kwargs: { enable_thinking: false } } : {}),
           messages: [{ role: 'system', content: c.system }, ...(c.turns?.length ? c.turns : [{ role: 'user', content: user }])],
           ...(schema ? { response_format: c.format === 'json' ? { type: 'json_object' } : { type: 'json_schema', json_schema: { name: 'answer', schema: c.format } } } : {})
         })
       });
-      const j = (await r.json().catch(() => null)) as { choices?: Array<{ message?: { content?: unknown } }>; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: unknown; errors?: Array<{ message?: string }> } | null;
+      const j = (await r.json().catch(() => null)) as { choices?: Array<{ message?: { content?: unknown; reasoning_content?: unknown } }>; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: unknown; errors?: Array<{ message?: string }> } | null;
       const err = (typeof j?.error === 'string' ? j.error : (j?.error as { message?: string } | undefined)?.message) ?? j?.errors?.[0]?.message ?? '';
       if (r.status === 429 || r.status === 503 || r.status === 529) return { ok: false, reason: 'unavailable', busy: true, message: `${name} answered ${r.status}${err ? `: ${err.slice(0, 160)}` : ''}` };
       // a refused key is not an outage to wait out: invalid_output passes the call on without opening the lane's breaker
-      if (r.status === 401 || r.status === 403) return { ok: false, reason: 'invalid_output', message: `${name} refused the key (${r.status}): check AI_API_KEY` };
+      if (r.status === 401 || r.status === 403) return { ok: false, reason: 'invalid_output', message: `${name} refused the key or the model (${r.status}): check AI_API_KEY and the Workers Paid plan${err ? `: ${err.slice(0, 120)}` : ''}` };
       // only a request the provider could not read (its schema) is asked again without one: anything else would be billed twice
       if (!r.ok) return schema && (r.status === 400 || r.status === 422) ? { refused: true } : { ok: false, reason: 'unavailable', message: `${name} answered ${r.status}${err ? `: ${err.slice(0, 160)}` : ''}` };
-      const raw = j?.choices?.[0]?.message?.content;
+      // with thinking off, Workers AI may file the whole answer under reasoning_content and leave content empty
+      const m = j?.choices?.[0]?.message;
+      const raw = m?.content || (c.images?.length ? m?.reasoning_content : null);
       // some models answer the object itself when a schema is asked
       const content = typeof raw === 'string' ? raw : raw && typeof raw === 'object' ? JSON.stringify(raw) : '';
       return { ok: true, content, promptTokens: j?.usage?.prompt_tokens ?? Math.ceil((c.system.length + c.user.length) / 4), outputTokens: j?.usage?.completion_tokens ?? Math.ceil(content.length / 4), model: tag };

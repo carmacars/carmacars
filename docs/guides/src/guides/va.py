@@ -97,7 +97,7 @@ def build():
     ], head=['Role', 'Schedule'])
     g.steps([
         f'Clock in when you start and out when you stop. A clock-in more than 10 minutes after your start counts as late.',
-        f'You are paid monthly, on the 10th for the month before: your monthly salary, plus any approved commissions and reimbursements. In Canada, add your bank account under Profile, Pay details (a card on your home page asks for it): your pay goes to it by itself and waits until you do. If you leave while pay is still owed, signing in opens only My pay (your pay details and statements) until it is all paid. Your pay stubs are under {P("Hours", "My hours")}, each with its PDF, once the payroll is approved.',
+        f'You are paid monthly, on the 10th for the month before: your monthly salary, plus any approved commissions and reimbursements. If you work in person in Ontario, 4% vacation pay is added and CPP, EI and income tax come off; enter your legal name, SIN and a void cheque on Profile. In Canada, add your bank account under Profile, Pay details (a card on your home page asks for it): your pay goes to it by itself and waits until you do. If you leave while pay is still owed, signing in opens only My pay (your pay details and statements) until it is all paid, then only your pay statements for a year after the last payment. Your pay stubs are under {P("Hours", "My hours")}, each with its PDF, once the payroll is approved. In Sales they are on Profile, under Pay details.',
         f'Finance prepares the payroll under {P("Hours", "Payroll")}: start it once the period has ended, add any bonus or deduction with its reason, then {B("Send for approval")}. An Admin approves it and records the payments; nothing is paid by itself.',
     ])
 
@@ -128,6 +128,7 @@ def build():
         f'Add a message and press {B("Send the offer")}. Within your limit you can also use {B("Approve (within my limit)")} or {B("Approve and send the pay link")}.',
         f'Can\'t do it? {B("Decline")} with Reason and any alternative. Need to know more? {B("Ask the renter")}.',
     ], shot=S('va-cs/04-booking-review-desktop', 0, 60, 1440, 1060, pins=[(3, 1000, 300), (4, 1380, 1040)]))
+    g.warn('Never trust only what a renter says about dates, prices, payments or promises. Before you confirm or change one, check the booking or offer, the agreement, the payments and our own messages and calls. If our records do not show it, say what they show and ask an Admin. The agents follow the same rule.')
     g.tip('Reply within 5 minutes: send the offer, or ask the renter what you need. That is the "First reply in opening hours" measure on your scorecard. Requests waiting longer show in red.')
     g.para('Opening a request takes it for you: the others see "Being answered by" your name and cannot answer it until you send, decline or leave (20 minutes, renewed while you work). One someone else holds shows who, with the buttons off; it opens to you when their claim runs out, or ask an Admin to take it over. Sales: a request from the website shows "Opens to you at" a time for its first 15 minutes, and a To do task says when it opens; after that whoever opens it first answers it, customer service included.')
 
@@ -177,7 +178,7 @@ def build():
     g.task('Edit a booking, a fee or the renter', 'A booking that is confirmed, on trip or returned is edited directly; the renter\'s details are corrected from the booking.')
     g.steps([
         f'Press {B("Edit")} at the top of the booking (or {B("Extend")} for a new return only): the return (extend or shorten), the car, the rental charge, each fee, the kilometres and the note. Press {B("Show the effect")}: the dates, rental, total and deposit before and after show, nothing saved yet. Tick {B("Email the renter what changed")}, or leave it off for a silent correction, then {B("Save the changes")}. {B("Deposit")} at the top opens the deposit on the Money tab.',
-        f'Money tab, Fees, {B("Change or add a fee")}: a fee forgotten (the young driver fee shows its price for the dates) or a charge of its own.',
+        f'Money tab, Fees, {B("Change or add a fee")}: a fee forgotten (the young driver fee shows its price for the dates) or a charge of its own. The renter is emailed what changed unless you turn that off.',
         f'What is open shows at once: {B("Email a pay link")} or {B("Text a pay link")} for exactly that amount, or record cash or an e-Transfer ({B("Record a payment")}, For: the rental and fees).',
         f'{B("Edit renter")}: a wrong email, phone, name, licence or address. A new email is their sign-in at once.',
         f'The same renter twice? Under the renter, Possible duplicates: {B("Merge into this record")} moves everything of the other record here.',
@@ -233,6 +234,7 @@ def build():
     ])
 
     g.task('Check renter documents', 'The renter\'s licence photos, selfie and proof of coverage, before the handover.')
+    g.tip('The site checks what is printed on each licence within minutes. You compare the face: the selfie must be the person in the licence photo. The task says whether only the face is left, or what else is wrong. An ID still waiting 2 hours before the pickup alerts Admins every 10 minutes until someone takes it.')
     g.steps([
         f'Open the task "identity documents or coverage proof to review", or open the booking: {B("Review")} shows the documents of any booking being arranged or under way, with no task needed.',
         'Every licence image, selfie and proof of coverage of the booking is on one screen, with what to check written once above them: the selfie matches, no alteration, the coverage is active to the return date.',
@@ -331,10 +333,11 @@ def build():
         'Choose Paid by, the Date received and the Reference (the cheque number for a cheque). Leave Amount empty for the full balance; type less for a partial payment.',
         f'Add the proof if you have it (a screenshot or a photo of the cheque), then press {B("Record payment")}.',
     ])
+    g.para('A renter\'s e-Transfer records itself: the bank\'s email is matched to its booking within minutes. Record one by hand only when its To do asks you to; the site refuses the same e-Transfer twice.')
     g.para('The invoice is marked paid or partly paid, the automatic debit stops for that amount and the owner gets a receipt. '
            'Above your single limit the payment needs an Admin. Recorded something wrong? Ask an Admin to void it; you cannot void a payment.')
     g.para('Each month\'s payments recorded by hand are listed under Reconciliation, with the totals by method, to check against the bank.')
-    g.para(f'Any payment, any time: {B("Create")} in the top bar, then {B("Record a payment")}. Split it across bookings or leave the booking empty; it then waits under {B("Unmatched payments")} on Finance until you press {B("Match")}. Finance also writes invoices to anyone ({B("New invoice")}), keeps Our claims, sees Expenses by month and marks the monthly sync done.')
+    g.para(f'Any payment, any time: {B("Create")} in the top bar, then {B("Record a payment")}. Split it across bookings or leave the booking empty; it then waits under {B("Unmatched payments")} on Finance until you press {B("Match")}. Finance also writes invoices to anyone ({B("New invoice")}, or {B("Charge with an invoice")} on the Money tab of a returned, cancelled or expired booking), keeps Our claims, sees Expenses by month and marks the monthly sync done.')
     g.para(f'Vendor invoices we paid are sorted to their car and owner by themselves; the ones with no single car or no amount wait under {B("Vendor invoices to sort")} on Expenses (Finance and Fleet): press {B("File")} and pick the car. The owner is charged on a draft owner invoice with the markup and never sees the vendor\'s invoice. Send one from your phone: WhatsApp the photo to the CarmaCars number with the total and the plate in the caption, for example "214.50 hst 24.68 DJXR901 brakes".')
     g.task('Cards, holds and deposits given back', 'On the booking\'s Money tab.')
     g.steps([

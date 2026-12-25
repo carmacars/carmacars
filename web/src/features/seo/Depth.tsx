@@ -26,14 +26,14 @@ export function DepthSections({ d, look = 'hub', faq = false }: { d: DepthText; 
           <div className="vz-glance__grid">{b.score && <VizGauge {...b.score} />}<VizStats items={b.glance} glance /></div>
         </section>
       )}
-      <div className="vz-board">{b.cards.map((c) => <Card key={c.id} c={c} />)}</div>
+      <div className="vz-board">{b.cards.map((c) => <DepthCard key={c.id} c={c} />)}</div>
       {faq && d.faq.length > 0 && <section className={look === 'hub' ? 'car-sec landing__sec' : 'vp-sec'} aria-labelledby="h-depth-faq"><h2 className={look === 'hub' ? 'd2' : 'd3'} id="h-depth-faq">Questions</h2><Faq items={d.faq} compact /></section>}
       {d.attributions.length > 0 && <VizSources items={d.attributions} />}
     </div>
   );
 }
 
-function Card({ c }: { c: BoardCard }) {
+function DepthCard({ c }: { c: BoardCard }) {
   const { s } = c;
   const id = `h-depth-${s.id}`;
   // "2022 Toyota RAV4: performance": the car's name small above, the topic big; the heading's text stays the same
@@ -51,19 +51,19 @@ function Card({ c }: { c: BoardCard }) {
       {s.swatches && <VizSwatches items={s.swatches} />}
       {s.timeline && <VizTimeline items={s.timeline} />}
       {s.tool?.kind === 'luggage' && <LuggageFit litres={s.tool.litres} name={s.heading.replace(/: luggage space$/, '')} />}
-      {c.table && !c.tableBelow && <Table t={c.table} label={s.heading} />}
+      {c.table && !c.tableBelow && <DepthTable t={c.table} label={s.heading} />}
       {c.lead && <p className="vz-card__lead">{c.lead}</p>}
       {(c.more.length > 0 || c.tableBelow) && (
         <details className="vz-more">
           <summary>{c.more.length ? W.readMore : W.fullTable}</summary>
-          <div className="vz-more__body">{c.more.map((p, k) => <p key={k}>{p}</p>)}{c.tableBelow && <Table t={c.table!} label={s.heading} />}</div>
+          <div className="vz-more__body">{c.more.map((p, k) => <p key={k}>{p}</p>)}{c.tableBelow && <DepthTable t={c.table!} label={s.heading} />}</div>
         </details>
       )}
       {s.links && s.links.length > 0 && <VizChips links={s.links} label={s.heading} />}
     </section>
   );
 }
-function Table({ t, label }: { t: NonNullable<DepthSection['table']>; label: string }) {
+function DepthTable({ t, label }: { t: NonNullable<DepthSection['table']>; label: string }) {
   return (
     <div className="table-scroll vz-table" tabIndex={0} role="region" aria-label={label}>
       <table className="data data--min"><thead><tr>{t.head.map((x) => <th key={x} scope="col">{x}</th>)}</tr></thead>

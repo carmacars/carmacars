@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Ledger, ask, periodStart, DEFAULT_MODEL } from './sdk-runner.mjs';
+import { Ledger, ask, periodStart, torontoDay, DEFAULT_MODEL } from './sdk-runner.mjs';
 
 const mk = (o) => new Ledger(join(mkdtempSync(join(tmpdir(), 'ledger-')), 'spend.json'), o);
 const D = (s) => new Date(s + 'T10:00:00Z');
@@ -34,4 +34,21 @@ test('Haiku is the default and a missing API key fails before any call', async (
   const r = await ask({ apiKey: '', prompt: 'x', timeoutMs: 1000 });
   assert.equal(r.code, -1);
   assert.match(r.err, /CARMA_ANTHROPIC_KEY/);
+});
+test('REQ-1276: the daily cap counts the Toronto day, near at 75%, and a run may not pass what is left today', () => {
+  const l = mk({ creditUsd: 200, pausePercent: 95, dailyUsd: 6 });
+  const t = new Date('2026-12-22T15:00:00Z');
+  l.add(4, t, 'cs');
+  let s = l.status(t);
+  assert.equal(s.dayNear, false); assert.equal(s.left, 2);
+  l.add(0.5, t, 'fleet');
+  s = l.status(t);
+  assert.equal(s.dayNear, true); assert.equal(s.dayOver, false);
+  l.add(1.45, t, 'cs');
+  assert.equal(l.status(t).dayOver, true, 'under $0.10 left today: no run starts');
+  assert.equal(l.status(t).paused, false, 'the month is not paused by the day');
+  // 11 pm Toronto on Dec 22 is still Dec 22; 1 am on Dec 23 Toronto starts again
+  assert.equal(torontoDay(new Date('2026-12-23T04:00:00Z')), '2026-12-22');
+  assert.equal(l.status(new Date('2026-12-23T06:00:00Z')).dayOver, false);
+  assert.equal(l.load(t).days['2026-12-22'].roles.cs.runs, 2);
 });

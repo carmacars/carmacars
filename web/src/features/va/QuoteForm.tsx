@@ -20,7 +20,7 @@ export function QuoteForm({ vehicles }: { vehicles: Array<{ id: string; name: st
   const [pending, start] = useTransition();
   const [choice, setChoice] = useState<Choice>('');
   return (
-    <form className="ad-form" data-testid="quote-form" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); start(async () => {
+    <form className="adm-form" data-testid="quote-form" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); start(async () => {
       const iso = (k: string) => { const v = String(fd.get(k) ?? ''); return v ? new Date(v).toISOString() : null; };
       if (!choice) { setErr('Choose "I sourced this client" or "Entered for CarmaCars".'); return; }
       const price = String(fd.get('rental_charge') ?? '').replace(/[$,\s]/g, '');
@@ -50,8 +50,8 @@ export function QuoteForm({ vehicles }: { vehicles: Array<{ id: string; name: st
       <div className="field"><label className="label" htmlFor="q-tax">Tax</label><select className="select" id="q-tax" name="price_tax" defaultValue="plus" data-testid="quote-price-tax">
         {PRICE_TAX_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
       <div className="field"><label className="label" htmlFor="q-reason">Reason for the price</label><input className="input" id="q-reason" name="price_reason" autoComplete="off" data-testid="quote-price-reason" /></div>
-      <div className="field ad-field--wide"><SourcedChoice id="q" value={choice} onChange={setChoice} /></div>
-      <div className="field ad-field--wide"><label className="label" htmlFor="q-note">Note (places, extras, what they asked)</label><textarea className="input ad-textarea" id="q-note" name="note" rows={3} maxLength={1000} /></div>
+      <div className="field adm-field--wide"><SourcedChoice id="q" value={choice} onChange={setChoice} /></div>
+      <div className="field adm-field--wide"><label className="label" htmlFor="q-note">Note (places, extras, what they asked)</label><textarea className="input adm-textarea" id="q-note" name="note" rows={3} maxLength={1000} /></div>
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
       <button className="btn btn--primary" type="submit" disabled={pending} data-testid="quote-create">{pending ? 'Creating' : 'Create the request'}</button>
     </form>

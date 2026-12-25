@@ -20,7 +20,7 @@ type Data = PayData & { run: { id: string; status: string; approved_at: string |
 
 // Admin > Money > Field pay (migration 0165, monthly since 6503 REQ-1008): the month's pay run (hours times the person's rate, plus the staff commissions
 // approved by the month's end), the hours behind it, and each person's hourly rate. Nothing is paid automatically: approve the
-// run, then record how each person was paid. Vacation pay and statutory deductions are not computed unless switched on / by the accountant.
+// run, then record how each person was paid. An employee's vacation pay, CPP, EI and income tax are worked out on the line (7349, REQ-1258).
 export default async function FieldPay({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user }, sp] = await Promise.all([page('/admin/money/field-pay'), searchParams]);
   const tab = sp.tab ?? 'run';

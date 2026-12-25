@@ -193,6 +193,10 @@ select test.ok('6400: Admin is not asked', not app.contact_blocked(test.id('ocl_
 insert into leads (kind, name, phone, source, status, assigned_to) values ('contact', 'Ocl Lead', '+14165550188', 'web', 'new', null);
 update leads set assigned_to = test.id('ocl_sales') where name = 'Ocl Lead';
 select test.throws('6400: Sales cannot text a lead before calling', format($$select app.lead_contact(%L, jsonb_build_object('lead', %L, 'channel', 'text'))$$, test.id('ocl_sales'), (select id from leads where name = 'Ocl Lead')), 'Call them first%');
+-- 7344 (REQ-1256, BR-501): a lead with no phone number has nothing to call, so Sales may email it at once
+insert into leads (kind, name, email, source, status, assigned_to) values ('contact', 'Ocl NoPhone', 'ocl-nophone@example.test', 'web', 'new', null);
+update leads set assigned_to = test.id('ocl_sales') where name = 'Ocl NoPhone';
+select test.ok('7344: no phone on the lead, so no call is asked before an email', not app.contact_blocked(test.id('ocl_sales'), (select id from leads where name = 'Ocl NoPhone'), null, null));
 select app.lead_contact(test.id('ocl_sales'), jsonb_build_object('lead', (select id from leads where name = 'Ocl Lead'), 'channel', 'call'));
 select test.ok('6400: after one call attempt the text is allowed', (select app.lead_contact(test.id('ocl_sales'), jsonb_build_object('lead', (select id from leads where name = 'Ocl Lead'), 'channel', 'text')) is not null));
 -- 6404 (REQ-874, REQ-865): another salesperson still sees a claimed lead, and a person someone works is one person
@@ -264,6 +268,28 @@ select app.lead_alert_emit('staff_hot_visitor', 'visitor', gen_random_uuid(), 'g
 select test.ok('lead alert to the group ends "Sent to All Sales."', exists (select 1 from app_events e where e.code = 'staff_hot_visitor' and e.payload ->> 'alert_title' = 'Hot visitor: Test' and (e.payload ->> 'alert_body') = 'Score 9 Sent to All Sales.'));
 select app.lead_alert_emit('staff_hot_visitor', 'visitor', gen_random_uuid(), 'one6413', 'Hot visitor: Worked', 'Score 9', jsonb_build_object('assigned_to', gen_random_uuid()));
 select test.ok('a person someone already works is not announced as a group', exists (select 1 from app_events e where e.code = 'staff_hot_visitor' and e.payload ->> 'alert_title' = 'Hot visitor: Worked' and (e.payload ->> 'alert_body') = 'Score 9'));
+-- 7353 (REQ-1247, REQ-1248): a hot visitor alert carries score, reasons and city, and the feed names what an alert is about
+select test.ok('the hot visitor alert puts score, reasons and city in its event, and the score first in its words',
+  pg_get_functiondef('app.hot_visitor_alert()'::regprocedure) like '%''reasons''%' and pg_get_functiondef('app.hot_visitor_alert()'::regprocedure) like '%''Score '' || coalesce(new.score, 0)%');
+select test.ok('the Alerts feed returns entity, entity_id and data',
+  pg_get_functiondef('app.server_alert_feed(uuid, integer, text)'::regprocedure) like '%''entity_id'', n.entity_id%' and pg_get_functiondef('app.server_alert_feed(uuid, integer, text)'::regprocedure) like '%''data'', (select jsonb_strip_nulls%');
+
+-- 7429 (REQ-1247): the feed says who an alert is about, so one person's visit, chat, lead and booking are one card
+select test.mk_renter('aw_ren'), test.mk_renter('aw_other');
+update renters set mobile = '416-555-0731' where id = test.id('renter:aw_ren');
+update renters set mobile = '416-555-0732' where id = test.id('renter:aw_other');
+insert into visitor_sessions (id, visitor_id, known_email, started_at, last_seen_at) values (test.id('ses:aw'), test.id('vis:aw'), 'AW_ren@example.test', '2026-12-01 15:00+00', '2026-12-01 15:05+00');
+insert into leads (id, kind, phone) values (test.id('lead:aw'), 'contact', '(416) 555-0731');
+select test.ok('a visit shares a mark with the renter of its known email', app.alert_who('visitor', test.id('vis:aw')) && app.alert_who('renter', test.id('renter:aw_ren')));
+select test.ok('a lead shares a mark with the renter of its phone', app.alert_who('lead', test.id('lead:aw')) && app.alert_who('renter', test.id('renter:aw_ren')));
+select test.ok('another renter shares none', not (app.alert_who('renter', test.id('renter:aw_other')) && app.alert_who('renter', test.id('renter:aw_ren'))));
+insert into contact_captures (visitor_id, form, email) values (test.id('vis:aw'), 'contact', 'aw_other@example.test');
+select test.ok('a browser that named two people joins neither', not (app.alert_who('visitor', test.id('vis:aw')) && (app.alert_who('renter', test.id('renter:aw_ren')) || app.alert_who('renter', test.id('renter:aw_other')))));
+select test.ok('a car is about nobody, and no email or phone is in a mark', app.alert_who('vehicle', test.id('renter:aw_ren')) is null
+  and array_to_string(app.alert_who('renter', test.id('renter:aw_ren')), ' ') !~ '@|416');
+select test.ok('the Alerts feed carries the marks and only the server can read them',
+  pg_get_functiondef('app.server_alert_feed(uuid, integer, text)'::regprocedure) like '%''who'', app.alert_who(n.entity, n.entity_id)%'
+  and not has_function_privilege('authenticated', 'app.alert_who(text, uuid)', 'execute') and not has_function_privilege('anon', 'app.alert_who(text, uuid)', 'execute'));
 
 -- 6417 (REQ-877, Abbas Dec 11): the month's top seller gets 1 free day, not 2
 select test.eq('top seller of the month: 1 free day', (app.settings()).staff_perk_top_seller_days, 1);
@@ -392,3 +418,5 @@ select test.eq('a chat request expires after one day', app.todo_expires_after('c
 select test.eq('a deposit release is closed by a person, never by the clock', (select auto_close from task_rules where task_type = 'release_deposit') || '/' || coalesce(app.todo_expires_after('release_deposit')::text, 'none'), 'person/none');
 select test.throws('a new To do type without an auto-close rule is refused',
   $$insert into task_rules (task_type, queue, title) values ('tp20_no_rule', 'admin', 'x')$$, 'To do type tp20_no_rule has no auto-close%');
+-- 7335 (REQ-1227): the connector reopens an expired offer through the Admin action of the Reopen offer button
+select test.eq('reopen_offer: the connector maps it to the Admin action', app.api_action('reopen_offer') ->> 'name', 'reopen_expired');

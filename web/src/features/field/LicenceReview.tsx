@@ -19,7 +19,7 @@ const KIND: Record<string, string> = { licence_front: 'Licence, front', licence_
 const CHECKS = ['Each flagged line below: fix it or reject with the reason', 'No sign of alteration; the photo is of the driver', 'The selfie’s face matches the licence photo'];
 const day = (iso: string | null | undefined) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso)) : '');
 
-function Reject({ kind, pending, onReject }: { kind: string; pending: boolean; onReject: (reason: string) => void }) {
+function LicenceReviewReject({ kind, pending, onReject }: { kind: string; pending: boolean; onReject: (reason: string) => void }) {
   const [reason, setReason] = useState('');
   const id = useId().replace(/[^\w-]/g, '');
   return (
@@ -45,7 +45,7 @@ function Shot({ u, pending, reject }: { u: DocUpload; pending: boolean; reject: 
       {/* r48 (3071): a decided image opens again with View (logged); after the 90-day purge, the day it was removed */}
       {(u.status !== 'submitted' || u.purged_at) && <DocView upload={u.id} call="field_read" label={KIND[u.kind] ?? u.kind.replace(/_/g, ' ')} purgedAt={u.purged_at} testId={`licence-${u.kind}-view`} />}
       {u.status === 'rejected' && u.reject_reason && <p className="small muted">Rejected: {u.reject_reason}</p>}
-      {u.status === 'submitted' && !u.purged_at && <Reject kind={u.kind} pending={pending} onReject={reject} />}
+      {u.status === 'submitted' && !u.purged_at && <LicenceReviewReject kind={u.kind} pending={pending} onReject={reject} />}
     </div>
   );
 }
@@ -73,6 +73,12 @@ export function LicenceReview({ job, waiting, label = 'Review the licence' }: { 
     setActed(true);
     setMsg({ ok: true, text: `${KIND[kind] ?? 'Image'} rejected. The renter is told why and sends a new one.` });
   });
+  // REQ-1291: "Not sure" approves nothing and tells an Admin at once
+  const unsure = () => start(async () => {
+    setMsg(null);
+    const r = await fieldAct('licence_approve_all', { job, face: 'unsure' }).catch(() => null);
+    setMsg(r?.ok ? { ok: true, text: 'The office was told and will call you. Keep the keys until then.' } : { ok: false, text: r ? r.message : 'No connection. Nothing was sent: call the office.' });
+  });
   const approveAll = () => start(async () => {
     setMsg(null);
     let r: Awaited<ReturnType<typeof fieldAct<{ approved: number; refused: Array<{ item: string; message: string }> }>>>;
@@ -98,10 +104,11 @@ export function LicenceReview({ job, waiting, label = 'Review the licence' }: { 
               {left <= 0
                 ? <p className="alert alert--ok small" role="status" data-testid="licence-review-done"><span>Nothing waiting for review.</span></p>
                 : <div className="stack" data-testid="licence-review-checks">
-                    <p className="fd-sheet__h">Look at each image, then approve them together</p>
-                    <ul className="small">{CHECKS.map((c) => <li key={c}>{c}</li>)}</ul>
-                    <button className="btn btn--primary fd-wide" type="button" disabled={pending} onClick={approveAll} data-testid="licence-approve-all">{pending ? 'Working' : `Approve all (${left})`}</button>
-                    <p className="small muted">One wrong? Reject that one first, with the reason.</p>
+                    <p className="fd-sheet__h">{d.face_only ? 'The licence is checked. Is this the same person?' : 'Look at each image, then approve them together'}</p>
+                    {d.face_only ? <p className="small">Compare the person in front of you with the licence photo and the selfie.</p> : <ul className="small">{CHECKS.map((c) => <li key={c}>{c}</li>)}</ul>}
+                    <button className="btn btn--primary fd-wide" type="button" disabled={pending} onClick={approveAll} data-testid="licence-approve-all">{pending ? 'Working' : d.face_only ? 'Yes, same person' : `Approve all (${left})`}</button>
+                    <button className="btn btn--ghost fd-wide" type="button" disabled={pending} onClick={unsure} data-testid="licence-face-unsure">Not the same, or not sure</button>
+                    {!d.face_only && <p className="small muted">One wrong? Reject that one first, with the reason.</p>}
                   </div>}
             </>
           )}

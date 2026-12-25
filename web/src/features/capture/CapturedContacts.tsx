@@ -16,10 +16,10 @@ export function CapturedContacts({ d, renterBase }: { d: CapturedData; renterBas
       <p className="small muted">Contact details typed into the booking request, contact, owner and game forms or the chat, saved as they were typed. Call or email to help them finish; no offers without their consent.</p>
       <Table rows={d.rows} rowKey={(r) => r.id} empty="Nothing typed in the last 30 days." cols={[
         { key: 'at', label: 'When', render: (r) => t(r.at) },
-        { key: 'name', label: 'Name', render: (r) => <span>{r.name ?? 'No name'}{r.on_site && <> <span className="ad-b ad-b--dark">On the site now</span></>}</span> },
-        { key: 'email', label: 'Email', render: (r) => (r.email ? <span><a className="link" href={`mailto:${r.email}`}>{r.email}</a>{r.email_confirmed === false && <> <span className="ad-b ad-b--amber">Email not confirmed</span></>}</span> : '') },
+        { key: 'name', label: 'Name', render: (r) => <span>{r.name ?? 'No name'}{r.on_site && <> <span className="adm-b adm-b--dark">On the site now</span></>}</span> },
+        { key: 'email', label: 'Email', render: (r) => (r.email ? <span>{r.lead_id ? <Link prefetch={false} className="link" href={`${renterBase?.startsWith('/admin') ? '/admin' : '/staff'}/sales-leads/${r.lead_id}`}>{r.email}</Link> : r.email}{r.email_confirmed === false && <> <span className="adm-b adm-b--amber">Email not confirmed</span></>}</span> : '') },
         { key: 'phone', label: 'Phone', render: (r) => (r.phone ? <ContactButtons phone={r.phone} name={r.name} look="link" testId="cc-num">{r.phone}</ContactButtons> : '') },
-        { key: 'form', label: 'Form', render: (r) => <span>{r.form}{roleLabel(r.roles) && <> <span className="ad-b ad-b--dark">{roleLabel(r.roles)}</span></>}</span> },
+        { key: 'form', label: 'Form', render: (r) => <span>{r.form}{roleLabel(r.roles) && <> <span className="adm-b adm-b--dark">{roleLabel(r.roles)}</span></>}</span> },
         { key: 'done', label: 'Status', render: (r) => <Badge s={r.done ? 'done' : 'open'}>{r.done ? (r.done_reason ?? 'Sent') : 'Not sent'}</Badge> },
         { key: 'renter_id', label: '', render: (r) => (renterBase ? <>{personPages(r).map((x) => <Link key={x.href} prefetch={false} className="link small" href={x.href.replace('/admin/renters', renterBase)}>{x.label.replace(' page', '')}</Link>)}</> : '') }]} />
     </Card>

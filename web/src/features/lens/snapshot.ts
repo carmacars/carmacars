@@ -39,14 +39,17 @@ export function snapshotHtml(doc: Document = document): string | null {
     else if (tag === 'OPTION') el.removeAttribute('selected');
     else if (tag === 'FORM') { el.removeAttribute('action'); el.removeAttribute('method'); }
     if (el.hasAttribute('contenteditable')) el.textContent = '';
-    if (tag === 'A') { const h = el.getAttribute('href'); if (h && /^(tel|sms|mailto|whatsapp):/i.test(h)) el.setAttribute('href', '#'); }
+    // a picture needs no addresses: a link can hold a private token (a pay or signing link), a phone or an email
+    if (tag === 'A' || tag === 'AREA') { if (el.hasAttribute('href')) el.setAttribute('href', '#'); el.removeAttribute('ping'); }
   }
   for (const el of Array.from(copy.querySelectorAll(BLANK))) {
+    for (const x of [el, ...Array.from(el.querySelectorAll('*'))]) for (const a of ['src', 'srcset', 'poster', 'title', 'alt', 'aria-label', 'value']) x.removeAttribute(a);
     const w = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeValue = dots(n.nodeValue ?? '');
   }
+  // not the site's own stylesheet: 220 KB with no visitor text, and masking it held a slow phone for 100 ms on every page (REQ-939)
   const w = doc.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
-  for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue && n.nodeValue.length > 5) n.nodeValue = maskText(n.nodeValue);
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue && n.nodeValue.length > 5 && n.parentNode?.nodeName !== 'STYLE') n.nodeValue = maskText(n.nodeValue);
   // everything resolves against the site, and nothing moves in the viewer
   const head = copy.querySelector('head');
   if (head) {

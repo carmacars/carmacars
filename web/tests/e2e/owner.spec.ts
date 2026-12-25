@@ -15,7 +15,7 @@ const COPY_RULES: Array<[RegExp, string]> = [[/[—–]/, 'long dash'], [/181222
 
 async function check(page: Page, where: string) {
   await noOverflow(page);
-  const wide = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.table-scroll, .agreement, .pt__nav, .ad-nav, .hub__tabs')).slice(0, 5).map((e) => `${e.tagName}.${e.className}`));
+  const wide = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.table-scroll, .agreement, .pt__nav, .adm-nav, .hub__tabs')).slice(0, 5).map((e) => `${e.tagName}.${e.className}`));
   expect(wide, `${where}: elements wider than the screen`).toEqual([]);
   const r = await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
@@ -226,7 +226,7 @@ test('owner billing: apply with three vehicles, terms and upfront invoices, sign
   // ---------------------------------------------------------------- 6. the third by e-Transfer, recorded by the admin
   await admin.reload({ waitUntil: 'networkidle' });
   await admin.getByTestId(`offline-${invoices[2]!.invoice_number}`).click();
-  await admin.locator(`#ad-off-${invoices[2]!.invoice_number}-ref`).fill('CA9XKT2');
+  await admin.locator(`#adm-off-${invoices[2]!.invoice_number}-ref`).fill('CA9XKT2');
   await check(admin, 'admin offline payment');
   await admin.locator(`li[data-invoice="${invoices[2]!.invoice_number}"]`).getByRole('button', { name: 'Record payment' }).click();
   await expect(admin.locator(`li[data-invoice="${invoices[2]!.invoice_number}"] [data-testid="admin-invoice-status"]`)).toHaveText('Paid', { timeout: 15_000 });
@@ -260,6 +260,11 @@ test('owner billing: apply with three vehicles, terms and upfront invoices, sign
     await expect(page.locator('h1')).toBeVisible();
     await check(page, path);
   }
+  // REQ-357: an owner's profile form opens with what was saved
+  await page.goto('/owner/profile', { waitUntil: 'networkidle' });
+  await page.getByTestId('sp-display').fill('Olly O.'); await page.getByTestId('sp-display-save').click();
+  await expect(page.getByTestId('sp-display-msg')).toBeVisible();
+  await page.reload({ waitUntil: 'networkidle' }); await expect(page.getByTestId('sp-display')).toHaveValue('Olly O.');
   // the ownership permit, from the phone camera or a file
   await page.goto(`/owner/vehicles/${vehicles[0]!.id}`, { waitUntil: 'networkidle' });
   const png = await page.screenshot({ clip: { x: 0, y: 0, width: 300, height: 200 } });

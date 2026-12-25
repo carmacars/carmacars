@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dimensions, FlatList, LayoutAnimation, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PullActions } from '@/ui/screen/pull-actions';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
@@ -125,7 +126,8 @@ export default function CarScreen() {
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share" hitSlop={10} testID="car-share"><Icon name="share" tint={color.white} size={22} /></Pressable>
         </View>) }} />
-      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={64}>
+      <PullActions onRefresh={page.reload} refreshing={page.refreshing} testID="car-pull" padded={false} list={(pl) => (
+      <ScrollView ref={scroll} {...pl} contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled" onScroll={(e) => { pl.onScroll(e); onScroll(e); }} scrollEventThrottle={64}>
         {/* the gallery: swipe, a counter, thumbnails, a tap opens it full screen */}
         <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; }}>
           {photos.length ? (
@@ -290,7 +292,7 @@ export default function CarScreen() {
           {d.similar.map((x, i) => <CarCard key={x.slug} c={x} index={i} onOpen={() => router.push({ pathname: '/car/[slug]', params: { slug: x.slug, ...(ready ? { from, to, tf, tt } : {}) } } as never)} />)}
         </View>
         {d.promo.length ? <PageBlocks doc={{ page: c.canonical_path, title: w.name, h1: w.name, blocks: d.promo }} /> : null}
-      </ScrollView>
+      </ScrollView>)}>{null}</PullActions>
 
       {gate.sheet}
       {c.taking_requests && barOn ? (

@@ -29,9 +29,9 @@ export default async function AddRental({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHead kicker={<Link prefetch={false} className="link" href="/admin/bookings">Bookings</Link>} title="Add a rental" />
-      <p className="ad-intro">For a rental taken by phone, at the counter, from Turo, a partner or an insurer. The dates decide if it is confirmed, on trip or completed. The renter signs in their portal.</p>
+      <p className="adm-intro">For a rental taken by phone, at the counter, from Turo, a partner or an insurer. The dates decide if it is confirmed, on trip or completed. The renter signs in their portal.</p>
       {uuid && !open && <DraftGone draft={draft as Parameters<typeof DraftGone>[0]['draft']} base="/admin" />}
-      <div className="stack ad-narrow" ><MyDrafts rows={drafts} base="/admin" current={open?.id} />
+      <div className="stack adm-narrow" ><MyDrafts rows={drafts} base="/admin" current={open?.id} />
         <ManualRentalForm key={open?.id ?? 'new'} cars={cars} base="/admin" adjusters={await door<Array<{ id: string; insurer_id: string; name: string | null; email: string | null; phone: string | null }>>(user.id, 'admin_read', 'insurer_adjusters', {}).catch(() => [])} isAdmin owner={owner} draft={open} /></div>
     </>
   );

@@ -32,6 +32,7 @@
 import { readdir, readFile, writeFile, rename, mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import pino from 'pino';
+import { pairExpired } from './compose.mjs';
 import makeWASocket, { useMultiFileAuthState, fetchLatestBaileysVersion, DisconnectReason, downloadMediaMessage } from '@whiskeysockets/baileys';
 
 const STATE = process.env.WA_STATE_DIR ?? '/var/lib/carmacars-wa';
@@ -55,7 +56,12 @@ const setStatus = async (s) => {
   log('status', s.state, s.code ? '(code shown in status.json)' : '');
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const phoneOf = async () => (await readFile(join(STATE, 'pair-phone'), 'utf8').catch(() => '')).replace(/\D/g, '');
+const PAIR_FILE = join(STATE, 'pair-phone');
+const phoneOf = async () => {
+  const written = (await stat(PAIR_FILE).catch(() => null))?.mtimeMs;
+  if (written && pairExpired(written, Date.now())) await rm(PAIR_FILE, { force: true });
+  return (await readFile(PAIR_FILE, 'utf8').catch(() => '')).replace(/\D/g, '');
+};
 
 async function findGroup() {
   const all = await sock.groupFetchAllParticipating();
@@ -78,7 +84,11 @@ async function start() {
       if (!phone) { await setStatus({ state: 'waiting_for_link', note: 'run wa-relay.sh pair' }); return; }
       asked = true;
       try { await setStatus({ state: 'waiting_for_link', code: await sock.requestPairingCode(phone) }); }
-      catch (e) { asked = false; await setStatus({ state: 'waiting_for_link', note: `code not made: ${e.message}` }); }
+      catch (e) {
+        // WhatsApp refuses more codes for a while: asking again only makes the wait longer, so this pair request is over
+        if (/rate-overlimit/i.test(e.message)) await rm(PAIR_FILE, { force: true }); else asked = false;
+        await setStatus({ state: 'waiting_for_link', note: `code not made: ${e.message}` });
+      }
     }
     if (connection === 'open') {
       connected = true; await rm(join(STATE, 'pair-phone'), { force: true });

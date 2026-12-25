@@ -18,10 +18,10 @@ export function AiAnswerCheck({ today }: { today: string }) {
       e.preventDefault();
       start(async () => { const r = await recordAiAnswerCheck(engine, day, cited); setMsg(r.ok ? `Saved: ${cited.length} of ${AI_PROMPTS.length} answers named us.` : r.message); if (r.ok) { setCited([]); router.refresh(); } });
     }}>
-      <div className="ad-fields">
-        <div className="field ad-field"><label className="label" htmlFor="aic-e">Engine</label>
+      <div className="adm-fields">
+        <div className="field adm-field"><label className="label" htmlFor="aic-e">Engine</label>
           <select className="input" id="aic-e" value={engine} onChange={(e) => setEngine(e.target.value)}>{AI_ENGINES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-        <div className="field ad-field"><label className="label" htmlFor="aic-d">Day asked</label><DateInput className="input" id="aic-d" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></div>
+        <div className="field adm-field"><label className="label" htmlFor="aic-d">Day asked</label><DateInput className="input" id="aic-d" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></div>
       </div>
       <p className="small muted">Ask each question as written, then tick the ones where the answer named CarmaCars.</p>
       <ol className="stack">{AI_PROMPTS.map((q, i) => (

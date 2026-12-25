@@ -1,7 +1,7 @@
 import { pageMeta } from '@/features/seo/meta';
 import { vaPage } from '@/server/va';
 import { Act } from '@/features/admin/Act';
-import { CopyLink } from '@/features/staff-recruits/CopyLink';
+import { RecruitLink } from '@/features/staff-recruits/RecruitLink';
 import { Badge, Card, d, PageHead, Table, Tiles } from '@/features/admin/ui';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +19,7 @@ export default async function MyRecruits() {
     <PageHead title="My recruits" purpose="Send your invite link. Candidates show here under your name." />
     <Tiles items={[{ k: 'Invited and applied', v: x.rows.length }, { k: 'Hired', v: x.rows.filter((r) => r.hired).length }]} />
     <Card title="Your invite link" testId="recruit-link">
-      {x.link ? <CopyLink link={x.link} />
+      {x.link ? <RecruitLink link={x.link} />
         : x.can_invite ? <Act action="recruit_link" label="Make my invite link" variant="primary" refresh={['/staff/recruits']} done="Your link is ready." testId="recruit-link-make" />
         : <p className="small muted">Invite links are for in-person salespeople.</p>}
     </Card>

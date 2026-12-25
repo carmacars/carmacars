@@ -58,7 +58,7 @@ export function ListingSteps({ initial, progress, refresh = [], canReview = fals
   });
   const working = p && busy(p);
   return (
-    <section className="pt-card ad-card ls" aria-labelledby="ls-h" data-testid="listing-steps" data-current={st.live ? 'live' : st.current}>
+    <section className="pt-card adm-card ls" aria-labelledby="ls-h" data-testid="listing-steps" data-current={st.live ? 'live' : st.current}>
       <h2 className="d4" id="ls-h">Steps to go live</h2>
       <ol className="ls__steps">
         {st.steps.map((s) => {
@@ -66,7 +66,7 @@ export function ListingSteps({ initial, progress, refresh = [], canReview = fals
           const a = stepAction(s, { live: st.live, slug: st.slug, canReview, hasCapture });
           return (
             <li key={s.key} className={`ls__step${s.done ? ' is-done' : ''}${now ? ' is-now' : ''}`} data-step={s.key} aria-current={now ? 'step' : undefined}>
-              <span className="ls__n" aria-hidden="true">{s.done ? <Tick /> : s.n}</span>
+              <span className="ls__n" aria-hidden="true">{s.done ? <ListingProgressTick /> : s.n}</span>
               <span className="ls__body">
                 <b className="ls__title"><span className="vh">{s.n}. </span>{s.title}{s.done && <span className="vh"> (done)</span>}</b>
                 <span className="small muted ls__need">{s.need}</span>
@@ -93,7 +93,7 @@ export function ListingSteps({ initial, progress, refresh = [], canReview = fals
   );
 }
 
-function Tick() {
+function ListingProgressTick() {
   return <svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
@@ -104,7 +104,7 @@ export function ProgressCell({ p }: { p: Progress | undefined }) {
   return (
     <span className="lp-cell" title={`${p.done} of ${p.total} steps done`}>
       <span className="lp__bar lp__bar--sm" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
-      <span className="small">{p.done}/{p.total}{p.failed ? <b className="ad-late"> · {p.failed} failed</b> : p.retrying ? ` · ${p.retrying} retrying` : ''}</span>
+      <span className="small">{p.done}/{p.total}{p.failed ? <b className="adm-late"> · {p.failed} failed</b> : p.retrying ? ` · ${p.retrying} retrying` : ''}</span>
     </span>
   );
 }

@@ -26,12 +26,12 @@ export const ADMIN_HUBS: Hub[] = [
   { key: 'deposits', label: 'Deposits', tabs: [{ href: '/admin/money?tab=deposits', label: 'Deposits' }, { href: '/admin/deposit-reviews', label: 'Deposit reviews' }, { href: '/admin/money?tab=countdowns', label: 'Countdowns' }] },
   { key: 'owner-money', label: 'Owner money', tabs: [
     { href: '/admin/owner-money?tab=invoices', label: 'Invoices' }, { href: '/admin/owner-money?tab=debits', label: 'Debits' },
-    { href: '/admin/owner-money?tab=statements', label: 'Statements' }, { href: '/admin/owner-money?tab=payouts', label: 'Payouts' }, { href: '/admin/owner-money?tab=terms', label: 'Terms' }] },
+    { href: '/admin/owner-money?tab=statements', label: 'Statements' }, { href: '/admin/owner-money?tab=run', label: 'This run' }, { href: '/admin/owner-money?tab=payouts', label: 'Payouts' }, { href: '/admin/owner-money?tab=terms', label: 'Terms' }] },
   { key: 'insurers', label: 'Insurers', tabs: [{ href: '/admin/insurance-replacements', label: 'Replacements' }, { href: '/admin/insurers?tab=rates', label: 'Rates' }, { href: '/admin/insurers?tab=invoices', label: 'Invoices' }] },
   // Company accounts and Staff pay were two pages of the Money row: one now
   // r49 (3480): the Finance dashboard (cash, money in and out, HST, receivables, the bank reconciliation) opens the group
   { key: 'company', label: 'Company', tabs: [{ href: '/admin/finance', label: 'Finance' }, { href: '/admin/reports', label: 'Monthly statements' }, { href: '/admin/money/model', label: 'Company model' }, { href: '/admin/expenses', label: 'Expenses' },
-    { href: '/admin/money/commissions', label: 'Commissions' }, { href: '/admin/commission-requests', label: 'Commission requests' }, { href: '/admin/money/field-pay', label: 'Payroll' }, { href: '/admin/money/kickbacks', label: 'Kickbacks and repairs' }] },
+    { href: '/admin/money/commissions', label: 'Commissions' }, { href: '/admin/commission-requests', label: 'Commission requests' }, { href: '/admin/money/field-pay', label: 'Payroll' }, { href: '/admin/money/kickbacks', label: 'Kickbacks and repairs' }, { href: '/admin/money/earnings', label: 'Car earnings' }] },
   { key: 'problems', label: 'Damage and claims', tabs: [
     { href: '/admin/damages?tab=damage', label: 'Damage' }, { href: '/admin/damages?tab=incidents', label: 'Incidents' }, { href: '/admin/damages?tab=claims', label: 'Claims' }, { href: '/admin/company-claims', label: 'Our claims' }] },
   { key: 'logs', label: 'Logs', tabs: [
@@ -114,14 +114,14 @@ export const STAFF_HUBS: Hub[] = [
     { href: '/staff/money?tab=payments', label: 'All payments', fns: 'finance' }, { href: '/staff/money?tab=refunds', label: 'Refunds', fns: 'finance' },
     { href: '/staff/money?tab=reconciliation', label: 'Reconciliation', fns: 'finance' },
     { href: '/staff/money?tab=gift', label: 'Gift cards', fns: 'finance' },
-    { href: '/staff/money?tab=partners', label: 'Partner invoices', fns: 'finance' }, { href: '/staff/money?tab=kickbacks', label: 'Kickbacks and repairs', fns: 'finance' },
+    { href: '/staff/money?tab=partners', label: 'Partner invoices', fns: 'finance' }, { href: '/staff/money?tab=kickbacks', label: 'Kickbacks and repairs', fns: 'finance' }, { href: '/staff/money?tab=earnings', label: 'Car earnings', fns: 'finance' },
     { href: '/staff/field-spending', label: 'Field spending', fns: 'finance' },
     // r50 hotfix 2 (5120): every rental an insurer pays for
     { href: '/staff/insurance-replacements', label: 'Insurance replacements', fns: 'finance' },
     // REQ-1187 (Abbas card Dec 18 2026, Finance "7 links"): Deposits and Turo trips are payments, so they are tabs of Money
     { href: '/staff/money?tab=deposits', label: 'Deposits', fns: 'finance' }, { href: '/staff/deposit-reviews', label: 'Deposit reviews', fns: 'finance' }, { href: '/staff/money?tab=countdowns', label: 'Countdowns', fns: 'finance' },
     { href: '/staff/turo', label: 'Turo trips', fns: 'finance' }] },
-  { key: 'owner-money', label: 'Owner money', tabs: [{ href: '/staff/owner-money?tab=invoices', label: 'Invoices', fns: 'finance' }, { href: '/staff/owner-money?tab=statements', label: 'Statements', fns: 'finance' }, { href: '/staff/owner-money?tab=payouts', label: 'Payouts', fns: 'finance' }, { href: '/staff/owner-money?tab=terms', label: 'Terms', fns: 'finance' },
+  { key: 'owner-money', label: 'Owner money', tabs: [{ href: '/staff/owner-money?tab=invoices', label: 'Invoices', fns: 'finance' }, { href: '/staff/owner-money?tab=statements', label: 'Statements', fns: 'finance' }, { href: '/staff/owner-money?tab=run', label: 'This run', fns: 'finance' }, { href: '/staff/owner-money?tab=payouts', label: 'Payouts', fns: 'finance' }, { href: '/staff/owner-money?tab=terms', label: 'Terms', fns: 'finance' },
     // r35 part K (1061): the whole Partners section, as Admin has it
     { href: '/staff/partners', label: 'Rental partners', fns: 'finance' }, { href: '/staff/referral-partners', label: 'Referral partners', fns: 'finance' }] },
   // REQ-152: Chauffeur is a tab of Requests and offers, as in Admin (it was a page of its own in two sections)

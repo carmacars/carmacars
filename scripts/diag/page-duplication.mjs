@@ -1,15 +1,22 @@
-// REQ-1045: how templated are our pages? For a list of paths, prints the words on each page and, for each page, the share of its
-// three-word phrases that also appear on the next page of the list (same kind of page, other place or car). Target: under 20%.
+// REQ-1045: how templated are our pages? For pairs of paths (same kind of page, other place or car), prints for the first of each
+// pair the words and the share of its three-word phrases that the second also has: the whole page, and the page's own text
+// (without the blocks every page has: the cookie notice, the car cards, About CarmaCars and More from CarmaCars).
 //   node scripts/diag/page-duplication.mjs https://carmacars.ca /car-rental/suv-rental/the-annex-toronto-on /car-rental/suv-rental/high-park-swansea-toronto-on
-// carmacars.ca answers 403 from the cloud container: run it on a laptop or paste the same logic in the browser.
+// A page of about 2 KB titled "One moment" is the bot check, not the page: this script's own user agent gets the page.
 const [base, ...paths] = process.argv.slice(2);
-if (!base || paths.length < 2) { console.error('usage: page-duplication.mjs <base> <path> <path> [...]'); process.exit(2); }
-const text = (html) => html.replace(/<(script|style|noscript|nav|header|footer)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
-const grams = (t) => new Set(t.match(/[a-z0-9']+ [a-z0-9']+ [a-z0-9']+/g) ?? []);
-const pages = [];
-for (const p of paths) { const r = await fetch(base + p, { headers: { 'user-agent': 'CarmaCars duplication check' } }); pages.push({ p, status: r.status, t: text(await r.text()) }); }
-for (let i = 0; i < pages.length; i++) {
-  const a = grams(pages[i].t), b = grams(pages[(i + 1) % pages.length].t);
-  let n = 0; for (const g of a) if (b.has(g)) n++;
-  console.log(`${pages[i].p}\t${pages[i].status}\twords ${pages[i].t.split(' ').length}\tshared 3-word phrases with the next page ${a.size ? Math.round((100 * n) / a.size) : 0}%`);
+if (!base || paths.length < 2 || paths.length % 2) { console.error('usage: page-duplication.mjs <base> <path> <other path> [<path> <other path> ...]'); process.exit(2); }
+const SITE_BLOCK = /^(cookies on|about carmacars|more from carmacars|cars for |our .* cars$|ready to book)/;
+const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+const grams = (t) => { const w = t.match(/[a-z0-9']+/g) ?? []; return new Set(w.slice(2).map((_, i) => w.slice(i, i + 3).join(' '))); };
+async function page(p) {
+  const r = await fetch(base + p, { headers: { 'user-agent': 'CarmaCars duplication check' } });
+  const html = (await r.text()).replace(/<(script|style|noscript|nav|header|footer)[\s\S]*?<\/\1>/gi, ' ');
+  if (!r.ok || html.length < 5000) throw new Error(`${p}: ${r.status}, ${html.length} characters`);
+  const own = html.split(/(?=<h2\b)/i).filter((s) => !SITE_BLOCK.test(text(s.match(/^<h2\b[\s\S]*?<\/h2>/i)?.[0] ?? '')));
+  return { p, all: text(html), own: text(own.join(' ')) };
+}
+const share = (a, b) => { const x = grams(a), y = grams(b); return `${a.split(' ').length} words, ${x.size ? Math.round((100 * [...x].filter((g) => y.has(g)).length) / x.size) : 0}% shared`; };
+for (let i = 0; i < paths.length; i += 2) {
+  const [a, b] = await Promise.all([page(paths[i]), page(paths[i + 1])]);
+  console.log(`${a.p}\twhole page: ${share(a.all, b.all)}\town text: ${share(a.own, b.own)}`);
 }

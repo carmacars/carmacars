@@ -63,8 +63,8 @@ export function VinList({ ownerId, viewer, refresh, done, fleet = false }: { own
       {extra > 0 && <p className="small" role="status">Only the first {VIN_LIST_MAX} are read; {extra} more were left for the next list.</p>}
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
       {rows && (
-        <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="The VINs read">
-          <table className="ad-table ad-table--dense ad-table--cards ob-vins" role="table" data-testid="vin-list-table">
+        <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="The VINs read">
+          <table className="adm-table adm-table--dense adm-table--cards ob-vins" role="table" data-testid="vin-list-table">
             <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">VIN</th><th role="columnheader" scope="col">Car</th><th role="columnheader" scope="col">{fleet ? 'Tier and plate' : 'It is'}</th><th role="columnheader" scope="col">Kilometres</th><th role="columnheader" scope="col">Tires</th><th role="columnheader" scope="col">Result</th></tr></thead>
             <tbody role="rowgroup">{rows.map((r, i) => (
               <tr key={`${r.vin}-${i}`} role="row" data-testid="vin-list-row" data-ok={r.ok ? 'yes' : 'no'}>

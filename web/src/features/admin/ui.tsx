@@ -19,7 +19,7 @@ export function Table<T extends Record<string, unknown>>({ cols, rows, empty = '
   /** r43: false for a list whose order is its meaning (a ranking, a schedule) */
   sort?: boolean;
 }) {
-  if (!rows.length) return <p className="ad-empty" data-testid={testId ? `${testId}-empty` : undefined}>{empty}</p>;
+  if (!rows.length) return <p className="adm-empty" data-testid={testId ? `${testId}-empty` : undefined}>{empty}</p>;
   // r43: Newest first / Oldest first / Recently active / A to Z, for every list that has a date to order by, in ?sort=
   const fields = sort && rows.length > 1 ? sortFields(rows) : null;
   const options = fields ? sortOptions(fields) : [];
@@ -31,10 +31,10 @@ export function Table<T extends Record<string, unknown>>({ cols, rows, empty = '
     </tr>) })) : null;
   return (
     <>
-    {items && <div className="ad-sortbar"><SortSelect options={options} def={defaultSort ?? null} /></div>}
-    <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label={caption ?? 'Table'}>
-      {/* on a phone each row is a card with its column names (admin.css, .ad-table--cards); the roles keep it a table */}
-      <table className="ad-table ad-table--dense ad-table--cards" role="table" data-testid={testId}>
+    {items && <div className="adm-sortbar"><SortSelect options={options} def={defaultSort ?? null} /></div>}
+    <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label={caption ?? 'Table'}>
+      {/* on a phone each row is a card with its column names (admin.css, .adm-table--cards); the roles keep it a table */}
+      <table className="adm-table adm-table--dense adm-table--cards" role="table" data-testid={testId}>
         {caption && <caption className="vh">{caption}</caption>}
         <thead role="rowgroup"><tr role="row">{cols.map((c) => <th key={c.key} role="columnheader" scope="col" className={c.num ? 'num' : undefined}>{c.label}</th>)}</tr></thead>
         {items ? <SortedBody items={items} def={defaultSort ?? null} /> : <tbody role="rowgroup">{rows.map((r, i) => (
@@ -65,19 +65,19 @@ export const label = (s: unknown) => (typeof s === 'string' ? s.replace(/_/g, ' 
 export { waitWords as ago } from '@/components/portal-ui/time';
 
 const TONE: Record<string, string> = {
-  requested: 'ad-b--wait', offered: 'ad-b--amber', pending_payment: 'ad-b--dark', confirmed: 'ad-b--dark', on_rent: 'ad-b--red',
-  returned: 'ad-b--grey', closed: 'ad-b--light', cancelled: 'ad-b--light', expired: 'ad-b--light', declined: 'ad-b--light', no_show: 'ad-b--light',
-  failed: 'ad-b--red', succeeded: 'ad-b--dark', paid: 'ad-b--dark', approved: 'ad-b--dark', draft: 'ad-b--wait', sent: 'ad-b--amber',
-  pending_approval: 'ad-b--amber', awaiting_signature: 'ad-b--amber', published: 'ad-b--dark', needs_review: 'ad-b--amber', open: 'ad-b--wait', done: 'ad-b--light', hidden: 'ad-b--light'
+  requested: 'adm-b--wait', offered: 'adm-b--amber', pending_payment: 'adm-b--dark', confirmed: 'adm-b--dark', on_rent: 'adm-b--red',
+  returned: 'adm-b--grey', closed: 'adm-b--light', cancelled: 'adm-b--light', expired: 'adm-b--light', declined: 'adm-b--light', no_show: 'adm-b--light',
+  failed: 'adm-b--red', succeeded: 'adm-b--dark', paid: 'adm-b--dark', approved: 'adm-b--dark', draft: 'adm-b--wait', sent: 'adm-b--amber',
+  pending_approval: 'adm-b--amber', awaiting_signature: 'adm-b--amber', published: 'adm-b--dark', needs_review: 'adm-b--amber', open: 'adm-b--wait', done: 'adm-b--light', hidden: 'adm-b--light'
 };
 export function Badge({ s, children }: { s: string; children?: ReactNode }) {
   const text = s === 'pending_payment' ? 'booked, payment due' : label(s);
-  return <span className={`ad-b ${TONE[s] ?? ''}`} data-status={s}>{children ?? (text.charAt(0).toUpperCase() + text.slice(1))}</span>;
+  return <span className={`adm-b ${TONE[s] ?? ''}`} data-status={s}>{children ?? (text.charAt(0).toUpperCase() + text.slice(1))}</span>;
 }
 
 export function Tabs({ items, current, label: aria = 'Sections' }: { items: Array<[string, string, number?]>; current: string; label?: string }) {
   return (
-    <nav className="ad-tabs" aria-label={aria}>
+    <nav className="adm-tabs" aria-label={aria}>
       {items.map(([href, text, n]) => (
         <Link prefetch={false} scroll={false} key={href} href={href} aria-current={href === current ? 'page' : undefined}>{text}{n ? <span className="pt__count">{n}</span> : null}</Link>
       ))}
@@ -87,10 +87,10 @@ export function Tabs({ items, current, label: aria = 'Sections' }: { items: Arra
 
 export function Tiles({ items }: { items: Array<{ k: string; v: ReactNode; sub?: ReactNode; href?: string; warn?: boolean }> }) {
   return (
-    <div className="ad-tiles">
+    <div className="adm-tiles">
       {items.map((i) => {
-        const body = <><span className="ad-tile__k">{i.k}</span><b className="ad-tile__v">{i.v}</b>{i.sub ? <span className="ad-tile__s">{i.sub}</span> : null}</>;
-        return i.href ? <Link prefetch={false} key={i.k} href={i.href} className={`ad-tile${i.warn ? ' is-warn' : ''}`}>{body}</Link> : <div key={i.k} className={`ad-tile${i.warn ? ' is-warn' : ''}`}>{body}</div>;
+        const body = <><span className="adm-tile__k">{i.k}</span><b className="adm-tile__v">{i.v}</b>{i.sub ? <span className="adm-tile__s">{i.sub}</span> : null}</>;
+        return i.href ? <Link prefetch={false} key={i.k} href={i.href} className={`adm-tile${i.warn ? ' is-warn' : ''}`}>{body}</Link> : <div key={i.k} className={`adm-tile${i.warn ? ' is-warn' : ''}`}>{body}</div>;
       })}
     </div>
   );
@@ -99,7 +99,7 @@ export function Tiles({ items }: { items: Array<{ k: string; v: ReactNode; sub?:
 export function Card({ title, children, aside, id, testId, tone, guide }: { title: ReactNode; children: ReactNode; aside?: ReactNode; id?: string; testId?: string; tone?: 'next' | 'warn'; /** Guide me's data-guide name */ guide?: string }) {
   const hid = id ?? (typeof title === 'string' ? `c-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : undefined);
   return (
-    <section className={`pt-card ad-card${tone === 'next' ? ' pt-card--next' : tone === 'warn' ? ' ad-card--warn' : ''}`} aria-labelledby={hid} data-testid={testId} data-guide={guide}>
+    <section className={`pt-card adm-card${tone === 'next' ? ' pt-card--next' : tone === 'warn' ? ' adm-card--warn' : ''}`} aria-labelledby={hid} data-testid={testId} data-guide={guide}>
       <div className="pt-card__head"><h2 className="d4" id={hid}>{title}</h2>{aside}</div>
       {children}
     </section>
@@ -109,15 +109,15 @@ export function Card({ title, children, aside, id, testId, tone, guide }: { titl
 /** The page header: kicker, title, what the page is for in one line (purpose), then the page's actions. */
 export function PageHead({ title, kicker, purpose, children }: { title: ReactNode; kicker?: ReactNode; purpose?: ReactNode; children?: ReactNode }) {
   return (
-    <header className="ad-head" data-guide="page-head">
-      <div className="ad-head__text">{kicker && <p className="pt-kicker">{kicker}</p>}<h1 className="d3">{title}</h1>{purpose && <p className="small muted ad-head__purpose">{purpose}</p>}</div>
-      {children && <div className="ad-head__actions">{children}</div>}
+    <header className="adm-head" data-guide="page-head">
+      <div className="adm-head__text">{kicker && <p className="pt-kicker">{kicker}</p>}<h1 className="d3">{title}</h1>{purpose && <p className="small muted adm-head__purpose">{purpose}</p>}</div>
+      {children && <div className="adm-head__actions">{children}</div>}
     </header>
   );
 }
 
 export function Kv({ rows }: { rows: Array<[string, ReactNode]> }) {
-  return <dl className="pt-dl ad-kv">{rows.filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
+  return <dl className="pt-dl adm-kv">{rows.filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
 
 export const bookingHref = (n: unknown) => `/admin/bookings/${encodeURIComponent(String(n))}`;
@@ -137,7 +137,7 @@ export function Filters({ base, name, value, options, sp }: { base: string; name
     return s ? `${path}?${s}` : path;
   };
   return (
-    <nav className="ad-filters" aria-label={`Filter by ${name.replace(/_/g, ' ')}`}>
+    <nav className="adm-filters" aria-label={`Filter by ${name.replace(/_/g, ' ')}`}>
       {options.map(([v, l]) => <Link prefetch={false} scroll={false} key={v || 'all'} href={href(v)} aria-current={value === v ? 'page' : undefined}>{l}</Link>)}
     </nav>
   );
@@ -146,10 +146,10 @@ export function Filters({ base, name, value, options, sp }: { base: string; name
 export function Search({ action, value, placeholder = 'Search' }: { action: string; value?: string; placeholder?: string }) {
   return (
     // an action with its own query (a merged page's tab, r27) keeps it: a GET form drops the action's query
-    <form className="ad-search" action={action.split('?')[0]} role="search">
+    <form className="adm-search" action={action.split('?')[0]} role="search">
       {[...new URLSearchParams(action.split('?')[1] ?? '')].map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      <label className="vh" htmlFor="ad-q">{placeholder}</label>
-      <input className="input" id="ad-q" name="q" type="search" defaultValue={value} placeholder={placeholder} data-shortcut="/" />
+      <label className="vh" htmlFor="adm-q">{placeholder}</label>
+      <input className="input" id="adm-q" name="q" type="search" defaultValue={value} placeholder={placeholder} data-shortcut="/" />
       <button className="btn btn--ghost btn--sm" type="submit">Search</button>
     </form>
   );

@@ -8,7 +8,7 @@ import { depthCar, getDepthFacts, getPois } from '@/features/seo/depth-data';
 import { getArticles } from '@/features/seo/data';
 import type { Trail } from '@/features/seo/meta';
 import { getServiceFacts } from '@/features/services/data';
-import { hubCopy, isAutoService, placeLabel } from './copy';
+import { hubCopy, isAutoService, localFirst, placeLabel } from './copy';
 import { getPlaceAltNames, getTerms, hubPath, VERTICAL_ROOT, type Hub } from './data';
 import type { Kind } from './PlaceLeadForm';
 
@@ -52,16 +52,16 @@ export async function hubData(h: Hub) {
   const local = !wide && h.place.kind !== 'country';
   const [df, pois, fleet, articles] = await Promise.all([getDepthFacts(), local ? getPois(h.place.lat, h.place.lng) : Promise.resolve([]),
     h.cars.length ? Promise.resolve([]) : getFleet().catch(() => []), getArticles().catch(() => [])]);
-  const parentCity = [...h.ancestors].reverse().find((a) => a.kind === 'city')?.name ?? null;
+  const parent = [...h.ancestors].reverse().find((a) => a.kind === 'city') ?? null;
   const cmp = /^(.+)-alternative$/.exec(h.term.slug) ? { company: h.term.title.replace(/ Alternative.*$/, ''), versus: false } : /-vs-/.test(h.term.slug) ? { company: h.term.title.replace(/^.* vs /, ''), versus: true } : null;
   const depth = buildDepth({ path: h.path, facts: df, cars: h.cars.map(depthCar), fallbackCars: fleet.map(depthCar).sort((a, b) => a.dailyCents - b.dailyCents),
-    place: { name: h.place.name, label: where, kind: h.place.kind, region: h.place.region, parentCity, km: h.delivery.km, originLabel: h.origin.label, inReach: !!h.delivery.in_reach,
+    place: { name: h.place.name, label: where, kind: h.place.kind, region: h.place.region, parentCity: parent?.name ?? null, parentPath: parent ? hubPath(v, h.term.slug, parent.slug) : null, km: h.delivery.km, originLabel: h.origin.label, inReach: !!h.delivery.in_reach,
       reachKm: h.delivery.reach_km, deliveryFromCents: h.delivery.fee_from_cents ?? null, airport: wide ? null : h.airport, nearby: h.nearby.map((n) => ({ name: n.name, path: hubPath(v, h.term.slug, n.slug), km: n.km })) },
-    pois, compare: v === 'rental' && !auto ? cmp : null,
+    brief: true, pois, compare: v === 'rental' && !auto ? cmp : null,
     related: { places: h.nearby.slice(0, 8).map((n) => ({ href: hubPath(v, h.term.slug, n.slug), label: `${h.term.title} in ${n.name}` })),
       cars: (h.cars.length ? h.cars : fleet).slice(0, 6).map((x) => ({ href: x.path, label: `${[x.year, x.make, x.model].filter(Boolean).join(' ')} for rent` })),
       guides: articles.filter((a) => ['airports', 'driving', 'trips', 'drivers'].includes(a.topic ?? '')).slice(0, 4).map((a) => ({ href: a.path, label: a.title })) } });
-  const faq = auto ? [] : mergeFaq(c.faq, [...depth.faq, ...text.faq], 8);
+  const faq = auto ? [] : localFirst(mergeFaq(c.faq, [...depth.faq, ...text.faq], 20), h.place.name);
   const kitLocal = text.sections.some((x) => x.id === 'local');
   const words = {
     carsH: v === 'rental' ? (h.term.slug === 'car-rental' ? 'Cars for rent' : `Cars for ${h.term.phrase}`) : 'Cars to rent meanwhile',

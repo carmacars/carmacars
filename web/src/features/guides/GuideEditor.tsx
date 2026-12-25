@@ -1,4 +1,5 @@
 'use client';
+import { ProblemMsg } from '@/components/ui/Alerts';
 import '@/styles/guide.css';
 import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -30,9 +31,6 @@ const HELP: Array<[string, string]> = [
   [':::phones', 'Phone screens side by side: lines of 1. caption ![](url "phone"), then :::']
 ];
 
-function Problem({ res }: { res: { ok: boolean; message?: string } | null }) {
-  return res && !res.ok ? <p className="alert alert--error" role="alert"><span>{res.message}</span></p> : null;
-}
 
 export function GuideEditor({ g, portal, initial }: { g: EditorGuide; portal: string; initial: string | null }) {
   const router = useRouter();
@@ -42,13 +40,13 @@ export function GuideEditor({ g, portal, initial }: { g: EditorGuide; portal: st
   const mv = useAct();
   const cur = g.sections.find((s) => s.id === sel) ?? null;
   return (
-    <div className="ad-cols ad-cols--main" data-testid="guide-editor">
+    <div className="adm-cols adm-cols--main" data-testid="guide-editor">
       <div className="stack-lg">
         <section className="pt-card" aria-labelledby="ge-pub">
           <div className="pt-card__head"><h2 className="d4" id="ge-pub">Publish</h2>
             <span className="small muted">{g.version ? `Version ${g.version}, published ${when(g.published_at)}${g.published_by_name ? ` by ${g.published_by_name}` : ''}` : 'Not published yet'}</span></div>
           <p className="small">{changed ? `${changed} section${changed === 1 ? ' has' : 's have'} changes readers do not see yet.` : 'Readers see every saved change.'} Publishing renders every chapter once and puts it in front of the portal&apos;s people at once.</p>
-          <Problem res={pub.res} />
+          <ProblemMsg res={pub.res} />
           {pub.res?.ok && <p className="alert alert--ok" role="status"><span>Published as version {pub.res.data.version}.</span></p>}
           <div className="row"><button type="button" className="btn btn--primary btn--sm" disabled={pub.pending} data-testid="guide-publish"
             onClick={() => pub.run(() => publishGuide(portal), (r) => { if (r.ok) router.refresh(); })}>{pub.pending ? 'Publishing' : `Publish version ${g.version + 1}`}</button></div>
@@ -63,8 +61,8 @@ export function GuideEditor({ g, portal, initial }: { g: EditorGuide; portal: st
       <aside className="stack-lg">
         <section className="pt-card" aria-labelledby="ge-sec">
           <div className="pt-card__head"><h2 className="d4" id="ge-sec">Chapters</h2><button type="button" className="btn btn--ghost btn--sm" onClick={() => setSel('new')} data-testid="guide-add">Add a chapter</button></div>
-          <Problem res={mv.res} />
-          <ol className="ad-list" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--s-2)' }} data-testid="guide-sections">
+          <ProblemMsg res={mv.res} />
+          <ol className="adm-list" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--s-2)' }} data-testid="guide-sections">
             {g.sections.map((s) => (
               <li key={s.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 'var(--s-2)', alignItems: 'center', padding: 'var(--s-2)', border: '1px solid var(--grey-200)', background: s.id === sel ? 'var(--grey-50)' : 'var(--white)' }}>
                 <button type="button" className="link" style={{ textAlign: 'left', background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={() => setSel(s.id)} aria-current={s.id === sel ? 'true' : undefined} data-testid={`guide-section-${s.slug}`}>
@@ -113,14 +111,14 @@ function SectionForm({ portal, section, after, onSaved, onDeleted }: { portal: s
           {out.warnings.length > 0 && <ul className="small" role="alert" style={{ color: 'var(--red-700)' }}>{out.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
         </div>
         <label className="row small"><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} /> Hidden (not in the published guide)</label>
-        <Problem res={save.res} />
+        <ProblemMsg res={save.res} />
         {save.res?.ok && !dirty && <p className="alert alert--ok" role="status"><span>Saved. Publish to show it to readers.</span></p>}
         <div className="row" style={{ flexWrap: 'wrap' }}>
           <><button className="btn btn--primary btn--sm" type="submit" disabled={save.pending || !dirty} data-testid="guide-save" aria-describedby="why-guideeditor-118">{save.pending ? 'Saving' : 'Save the draft'}</button><WhyDisabled id="why-guideeditor-118" why={((!dirty)) ? 'Edit the guide text first' : null} /></>
           <button className="btn btn--ghost btn--sm" type="button" onClick={() => setPreview(!preview)} aria-pressed={preview}>{preview ? 'Hide the preview' : 'Show the preview'}</button>
           {section && !section.published_at && section.kind === 'chapter' && <button className="btn btn--quiet btn--sm" type="button" disabled={del.pending} onClick={() => { if (window.confirm('Delete this chapter? It was never published.')) del.run(() => deleteGuideSection(portal, section.id), (r) => { if (r.ok) onDeleted?.(); }); }}>Delete</button>}
         </div>
-        <Problem res={del.res} />
+        <ProblemMsg res={del.res} />
       </form>
       {preview && <div className="gd" style={{ border: '1px dashed var(--grey-300)', padding: 'var(--s-4)' }} data-testid="guide-preview" aria-label="Preview">
         <div className="gd-body"><section className="gd-sec"><header className="gd-sec-head"><div><p className="gd-sec-kicker">Preview</p><h2 className="gd-sec-title">{title || 'Untitled'}</h2></div></header>
@@ -129,7 +127,7 @@ function SectionForm({ portal, section, after, onSaved, onDeleted }: { portal: s
         <ul className="small" style={{ display: 'grid', gap: 'var(--s-2)', marginTop: 'var(--s-2)' }}>{section.history.map((h) => (
           <li key={`${h.version}-${h.published}`}>{h.published ? 'Published' : 'Draft'} {h.version}, {when(h.saved_at)}{h.saved_by_name ? ` by ${h.saved_by_name}` : ''} ({h.chars} characters){' '}
             <button type="button" className="btn btn--quiet btn--sm" disabled={ver.pending} onClick={() => ver.run(() => guideVersion(section.id, h.version, h.published), (r) => { if (r.ok) { setTitle(r.data.title); setBlurb(r.data.blurb ?? ''); setBody(r.data.body_md); } })}>Put this text back in the editor</button></li>))}
-        </ul><p className="small muted">Putting a text back fills the editor; save it to keep it.</p><Problem res={ver.res} /></details>}
+        </ul><p className="small muted">Putting a text back fills the editor; save it to keep it.</p><ProblemMsg res={ver.res} /></details>}
     </section>
   );
 }
@@ -173,7 +171,7 @@ function ImageTools({ portal, images, sections }: { portal: string; images: Edit
           <div className="field"><label className="label" htmlFor="ge-rep">Replaces <span className="opt">(optional)</span></label>
             <select className="select" id="ge-rep" name="replaces" value={replaces} onChange={(e) => setReplaces(e.target.value)}><option value="">Nothing, a new screenshot</option>{used.map((u) => <option key={u} value={u}>{u.split('/').pop()}</option>)}</select></div>
         </div>
-        <Problem res={up.res} />
+        <ProblemMsg res={up.res} />
         {up.res?.ok && <div className="alert alert--ok" role="status"><span>Uploaded{up.res.data.sections_changed ? `, and ${up.res.data.sections_changed} draft${up.res.data.sections_changed === 1 ? '' : 's'} now show it` : ''}. Paste this line into a chapter:</span>
           <input className="input pt-mono" readOnly value={up.res.data.markdown} onFocus={(e) => e.currentTarget.select()} aria-label="Line to paste" data-testid="guide-image-line" /></div>}
         <div className="row"><button className="btn btn--ghost btn--sm" type="submit" disabled={up.pending} data-testid="guide-image-upload">{up.pending ? 'Uploading' : 'Upload'}</button></div>
@@ -198,7 +196,7 @@ function PdfCard({ portal, g }: { portal: string; g: EditorGuide }) {
         <label className="vh" htmlFor="ge-pdf-file">PDF file</label><input className="input" id="ge-pdf-file" name="file" type="file" accept="application/pdf" style={{ maxWidth: '22rem' }} />
         <button className="btn btn--ghost btn--sm" type="submit" disabled={up.pending}>{up.pending ? 'Uploading' : 'Store this PDF'}</button>
       </form>
-      <Problem res={up.res} />
+      <ProblemMsg res={up.res} />
       {up.res?.ok && <p className="alert alert--ok" role="status"><span>Stored. The guide now offers this PDF.</span></p>}
     </section>
   );
@@ -212,7 +210,7 @@ function AutoPanel({ portal, s, onDone }: { portal: string; s: EditorSection; on
     <section className="pt-card" aria-labelledby={`au-${s.id}`} data-testid="guide-auto-panel">
       <div className="pt-card__head"><h2 className="d4" id={`au-${s.id}`}>Changed automatically on {when(s.auto_updated_at ?? null)}</h2></div>
       <p className="small">{s.auto_update_reason ? `${s.auto_update_reason}. ` : ''}The text was rewritten from the portal&apos;s own labels and menu, checked, and published. Read it in the draft below. Not right? Revert brings back the text it replaced and publishes it at once.</p>
-      <Problem res={act.res} />
+      <ProblemMsg res={act.res} />
       <div className="row"><button type="button" className="btn btn--ghost btn--sm" disabled={act.pending} onClick={() => act.run(() => revertGuideAuto(portal, s.id), (r) => { if (r.ok) onDone(); })} data-testid="guide-auto-revert">{act.pending ? 'Reverting' : 'Revert'}</button></div>
     </section>
   );

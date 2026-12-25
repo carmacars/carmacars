@@ -34,7 +34,7 @@ export default async function Investor({ params }: { params: Promise<{ id: strin
   const here = [`/admin/investors/${id}`];
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/investors">Investors</Link>} title={<>{String(i.legal_name)} <Badge s={String(i.status)} /></>} />
-    <div className="ad-cols ad-cols--2">
+    <div className="adm-cols adm-cols--2">
       <Card title="Record"><Kv rows={[['Type', String(i.investor_type ?? '')], ['Email', String(i.email ?? '')], ['Phone', String(i.phone ?? '')], ['Address', String(i.address ?? '')], ['Tax resident in Canada', i.tax_resident_canada ? 'Yes' : 'No'], ['Identity verified', t(i.identification_verified_at)]]} /></Card>
       <NameChangeCard items={nameChanges} refresh={[`/admin/investors/${id}`]} />
       <ReachCard reach={reach} who={{ investor_id: id }} />

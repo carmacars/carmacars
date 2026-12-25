@@ -30,7 +30,7 @@ export function GrowthHome({ g, base }: { g: GrowthData; base: '/admin' | '/staf
         { k: 'Next town hall', v: g.townhall ? when(g.townhall.meeting_at) : 'Not set', href: meetings.townhall },
         { k: 'Next Admin weekly call', v: g.admin_call ? when(g.admin_call.call_at) : 'Not set', sub: g.admin_call ? (g.admin_call.deck_built ? 'Deck ready' : 'Deck not built yet') : undefined, ...(meetings.call ? { href: meetings.call } : {}) }
       ]} /></More>
-      <div className="ad-grid ad-grid--2">
+      <div className="adm-grid adm-grid--2">
         <Card title="Where leads came from" aside={<span className="small muted">last 30 days</span>} testId="growth-sources">
           <Table<{ source: string; n: number }> rows={g.leads.by_source} rowKey={(r) => r.source} empty="No leads in the last 30 days. New leads show here by where they came from."
             cols={[{ key: 'source', label: 'Source', render: (r) => words(r.source) }, { key: 'n', label: 'Leads', num: true }]} />

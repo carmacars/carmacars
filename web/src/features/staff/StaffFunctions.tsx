@@ -26,7 +26,7 @@ export function StaffFunctions({ user, functions, salesMode, fieldRole, testId }
     router.refresh();
   });
   return (
-    <details className="ad-inline" data-testid={testId}>
+    <details className="adm-inline" data-testid={testId}>
       <summary className="link small">Functions</summary>
       <fieldset className="stack-s">
         <legend className="small">Staff work this person does</legend><InfoTip k="functions" topic="staff functions" />

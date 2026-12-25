@@ -381,6 +381,7 @@
    "summary": "Owners sign their agreement before any car comes over, card payments move to a new Canadian card processor with e-Transfer whenever cards are off, field expenses say whose money paid, and every car is shown in one studio look whose renders now actually finish.",
    "sections": {
     "renters": [
+     "Had an accident? Choose Insurance replacement when you book: your insurer sets the rate, so you see no price",
      "Renters add notes to an open request and choose who referred them, so that person is credited",
      "Your booking counts down to the pickup, live, and Add to calendar puts the pickup and return in Apple Calendar, Google Calendar or Outlook",
      "Your steps from the request to the final statement are a line of checkpoints that tick as you go, with a finish flag at the end",
@@ -406,9 +407,16 @@
      "A long rental shows the rental charge for all its days and what your statements carried so far",
      "A rental whose pickup was not recorded shows as out, not available",
      "Signed copies show the CarmaCars countersignature in its place; corrected copies are filed and you are told",
-     "Your car page lists the monthly check-in visits of long rentals: the date, the kilometres, the tire tread and the car's condition as we found it"
+     "Your car page lists the monthly check-in visits of long rentals: the date, the kilometres, the tire tread and the car's condition as we found it",
+     "3-row SUVs listed with 5 seats now show their real seat count, so the 7+ filter finds them (REQ-426)."
     ],
     "admins": [
+     "Chauffeur bookings take a card payment from an emailed invoice, with no licence, ID or date of birth",
+     "Shorter place and car pages: each shows its own local facts and links to the one page with the rules and fees. The weekly check of 30 accident questions in AI engines can be recorded through the connector",
+     "Published cars that had no seat count (sedans, coupes, exotics, 2-row SUVs) now show one (REQ-426).",
+     "When the days an insurer covers change, the per-day fees on the next invoice version follow them",
+     "Cars on the road from before Dec 12 show insurer confirmed; one licence alert per booking and one live-chat alert per chat burst (restored after a Dec 14 revert)",
+     "Insurance replacement requests from the website arrive as a customer service To do to call the insurer, with no price sent to the renter",
      "Settings > Search > AI answers: record which AI engines named CarmaCars for 30 accident questions, and see the share by week, and which AI bots read the site",
      "Insurance replacements: change the car driven without changing what the insurer authorized; the owner of the car driven is paid",
      "Insurer invoices: plain lines, one Days field for every line, and Add a fee for any fee; saved claims phones and adjusters fill in by themselves; fault, repair or write-off and the rental budget on the rental",
@@ -416,6 +424,7 @@
      "Partner cars (Admin, Finance): write what we pay the partner for each booking; it becomes an expense and the booking shows the profit. Partners get no statement or payout",
      "Role agents (Admin, Agents): an agent for each staff role takes what the site's assistant cannot answer, and any task a staff member asks for. It works through the Admin connector with a preview before every change, never moves money, and hands anything unclear back as a To do. Admin sees every run, can retry it or ask the agent to undo its changes.",
      "Agent spend alert (Admin, To do): the office agents run on the plan's monthly API credit; at 75% and at 90% of it Admin gets one To do, and at 90% the agents stop taking new work and hand waiting items to people.",
+     "Agents answer by themselves (Admin, Agent desk): every 5 minutes the agents pick up customer and owner messages nobody answered and open To do's nobody took, answer in the same chat, text or portal thread, and do a daily round. Add the owners' WhatsApp numbers on the Agent desk to get hand-backs and an 8 pm summary on WhatsApp.",
      "Set up all agents (Admin, Agents): one button makes an account and a key for every role agent, shown once with a Copy button, so nobody signs in as an agent.",
      "Academy practice runs: each staff role has hands-on runs of its daily jobs on copies of the real screens (nothing is saved or sent). New staff finish them before the portal opens; staff who passed the academy before are not held. Academy progress shows each person's runs and mistakes, you get a notice when one is done, and you can open every run from your own academy.",
      "To do's close by themselves once their subject is settled, one booking's one problem keeps one To do, and week-old follow-ups expire, every hour, each with its reason",
@@ -461,6 +470,8 @@
      "The old Cloudflare Worker is no longer deployed now that the site runs on our own server; the steps to remove it and cancel the Workers Paid plan wait for your yes"
     ],
     "staff": [
+     "When the days an insurer covers change, the per-day fees on the next invoice version follow them",
+     "Insurance replacement requests from the website: call the insurer, then Switch to insurance replacement, which fills in what the renter typed",
      "Insurance replacements show the adjuster's email, the emails with them, and a link to the booking",
      "Ask an agent (To do, Ask an agent): send a task to the agent of a role, and get a notice with its answer",
      "Academy practice (Academy, Practice: learn by doing): do the real jobs of your role on a copy of the real screens, with a sample customer and car: send an offer, answer a request, add a rental, follow up a lead, the pickup and return handovers, a field expense, an e-Transfer, a deposit review, field expense approvals and car maintenance. Nothing is saved or sent. Choose Show me each step or Try it on my own. New staff finish the runs of their role before the portal opens.",
@@ -911,7 +922,9 @@
      "The Visitors map loads more reliably when the site is busy.",
      "A call that fails shows a Check my phone button; it tests the microphone, the call token and a test call, and tells an Admin what failed.",
      "The call panel can be moved by its header.",
+     "Insurance replacement requests from the website arrive as a To do to call the insurer; Switch to insurance replacement fills in what the renter typed.",
      "Shorter menus: customer service has Customers and Cars, Fleet has Field jobs and Cars, Finance has Deposits and Turo trips under Money, and Visitors is a tab of Requests and offers.",
+     "App home scenes are never taller than 0.8 of their width, and long checklists and facts fold behind a tap.",
      "Speak instead of typing under every long text box, and on the offer form: say a quote and review what it fills before saving.",
      "Sales: a Wallet pass with commissions, days booked and tier. Staff Dynamic Island shows the next check-in or check-out.",
      "Adding a car now requires the ownership permit. Cars without one are listed on Ownership documents, where you upload all the permits at once.",
@@ -919,11 +932,13 @@
      "Fees on an offer are one table with each box open; the Protection Plan price is in it too.",
      "Townhall lockouts are undone. A townhall with fewer than 4 people does not count as missed",
      "Your calendar invite for the townhall is sent again: Wednesdays at 6:30 pm Toronto time",
-     "Insurance replacements show the adjuster's email, the emails with them, and a link to the booking."
+     "Insurance replacements show the adjuster's email, the emails with them, and a link to the booking.",
+     "When the days an insurer covers change, the per-day fees on the next invoice version follow them."
     ],
     "admins": [
      "Failed Check my phone steps appear in the error log (path /staff/call-check).",
      "A sound for a new lead, visitor, chat or notification now also shows a line on screen.",
+     "Insurance replacement requests from the website arrive as a customer service To do, with no price sent to the renter.",
      "Site health has two new tabs of use: Agent desk (Tell an agent) and Reply channels (are all replies working).",
      "An owner's page has a Money tab with the same three numbers and list the owner sees; invoice editing is under it.",
      "Settings > Search > AI answers: record which AI engines named CarmaCars for 30 accident questions and see the share by week, and which AI and search bots read the site this week.",
@@ -938,17 +953,417 @@
      "Insurer invoices: plain lines, one Days field for every line, and Add a fee for any fee.",
      "Insurer claims: saved claims phone and adjusters fill in by themselves; fault, repair or write-off and the rental budget are on the rental.",
      "Admin > Insurers: past authorizations by class and vehicle.",
-     "Requests for 01 Motors and Sauga City cars are posted to that partner's WhatsApp group by themselves, with the car and dates only. Set the group name on the partner page (Edit)."
+     "When the days an insurer covers change, the per-day fees on the next invoice version follow them.",
+     "Requests for 01 Motors and Sauga City cars are posted to that partner's WhatsApp group by themselves, with the car and dates only. Set the group name on the partner page (Edit).",
+     "Agents now answer waiting customer and owner messages and open To dos by themselves, and do a daily round.",
+     "Add each owner's WhatsApp number in Agent desk, WhatsApp with the owners, to get urgent hand-backs and an 8 pm summary of what needs a person there."
+    ],
+    "renters": [
+     "Had an accident? Choose Insurance replacement when you book: your insurer sets the rate, so you see no price.",
+     "A new Apple Wallet pass for your booking in your Rewards tier colour, and an incident card.",
+     "My trackers in the account menu: add a tracker with its serial number and the last 6 digits of the IMEI, see where it is, its trips and alerts, and earn points.",
+     "Trip countdown on the lock screen and Dynamic Island for the whole rental."
     ],
     "owners": [
      "Money is one page: what you earned this month, what we billed you, and what you receive next, with every statement, invoice and payout in one list.",
      "The menu is shorter: Cars (bookings are a tab), Money and Messages.",
      "Add your vehicle to Apple Wallet and see it update with earnings; the Dynamic Island shows a car that is out now."
+    ]
+   }
+  },
+  "u20261219": {
+   "date": "2026-12-19",
+   "seq": 0,
+   "summary": "What went live on December 19, 2026.",
+   "sections": {
+    "staff": [
+     "The \"Add bank account\" action on your To do or Today screen in the app is visible again.",
+     "Field staff in the app have one tab bar: Today, Camera, Shifts, My pay and More. Training and Sales are in More.",
+     "The Alerts page opens on Unread; every alert, seen or not, stays under All alerts.",
+     "A missed-call or message To do closes by itself once someone called or texted the customer back, and To do's of a finished booking close.",
+     "Every To do type now closes by itself after a time, except money, disputes, documents and live rentals, which a person closes.",
+     "A chat that keeps writing alerts you once, then again after 10 quiet minutes.",
+     "Unmatched e-Transfers no longer drop off the list when a To do is closed by mistake.",
+     "The Speak instead of typing button is also in the staff app, under every long text box.",
+     "A job starting within two days that has nobody on it now comes to you directly, with a notice. Open it and acknowledge it.",
+     "If you were suspended for inactivity, your access is back. Job alerts now always reach you",
+     "A lesson you already passed no longer stops you on a page"
+    ],
+    "admins": [
+     "Deploys no longer interrupt page loads while the web server reloads.",
+     "Cars on the road from before Dec 12 show insurer confirmed, and their insurance To do's are gone.",
+     "One licence alert per booking and one live-chat alert per chat burst.",
+     "A \"Check out CC-x\" To do for rentals nobody checked out; rentals whose car went out again complete by themselves so the owner's statement can include them.",
+     "An unmatched e-Transfer comes back as an Overdue e-Transfer To do if its To do was closed without a decision.",
+     "Invoices to partners and to anyone show a live preview of the invoice beside the form. Use Up and Down to reorder lines.",
+     "The Airwallex payment finder says why a payment matches no booking and what to do next.",
+     "A card dispute's evidence pack has Send to Airwallex: it sends the IDs, photos and rental facts to Airwallex on the dispute and marks the pack submitted.",
+     "When the Airwallex wallet is short, staff payouts and the oldest approved payouts that fit now go out; the rest wait for a top-up.",
+     "An agent that hands back a To do now writes its note on that To do instead of opening a new one.",
+     "Staff suspended for inactivity are unlocked; field jobs and shifts now count as activity"
     ],
     "renters": [
-     "A new Apple Wallet pass for your booking in your Rewards tier colour, and an incident card.",
-     "My trackers in the account menu: add a tracker with its serial number and the last 6 digits of the IMEI, see where it is, its trips and alerts, and earn points.",
-     "Trip countdown on the lock screen and Dynamic Island for the whole rental."
+     "Long text boxes have a Speak instead of typing button: say your answer and the words appear in the box."
+    ],
+    "owners": [
+     "Long text boxes have a Speak instead of typing button: say your answer and the words appear in the box."
+    ],
+    "partners": [
+     "The car field in Block days and Insurance policy now has a search box when you have many cars."
+    ]
+   }
+  },
+  "u20261220": {
+   "date": "2026-12-20",
+   "seq": 0,
+   "summary": "What went live on December 20, 2026.",
+   "sections": {
+    "admins": [
+     "Agent hand-backs: one To do per conversation, closed after 2 days.",
+     "The Sales agent answers a lead that left only an email by email, and can mark a lead contacted or closed.",
+     "Fewer \"Website error\" To dos from public pages that failed just after the background jobs started.",
+     "A payout that was approved but can no longer be sent now raises an urgent To do: cancel it on Owner money, Payouts, and build the run again.",
+     "A payout Airwallex refuses names the missing field in its reason.",
+     "Agents send at most one unanswered text a day to a person, and none while texts are paused.",
+     "When Quo runs out of credits, Site health shows \"Texts: Quo account\" failing and you get an alert at once",
+     "Texts that waited too long are no longer sent late; texts a person wrote go by email instead",
+     "Published cars that had no seat count now show one; Audit log action seats_fix_7331 lists each car.",
+     "3-row SUVs listed with 5 seats now show their real seat count; Audit log action seats_fix_7330 lists each change."
+    ],
+    "renters": [
+     "The public trackers page links to sign in or create an account to see your tracker and earn points."
+    ],
+    "staff": [
+     "Expired offers can also be reopened by the assistant tools, with the same checks as the Reopen offer button: the car must still be free and the renter gets the usual offer email and text."
+    ]
+   }
+  },
+  "u20261221": {
+   "date": "2026-12-21",
+   "seq": 0,
+   "summary": "What went live on December 21, 2026.",
+   "sections": {
+    "admins": [
+     "Fewer \"Website error\" To dos from public pages that failed on the quarter hour.",
+     "No more false \"Home page down\" alerts when only the server's own connection to Cloudflare was slow.",
+     "Owner payouts that Airwallex refused for a missing field now go through on the next run.",
+     "Agents answer WhatsApp, Instagram and Messenger messages on the same channel once Meta is linked.",
+     "The 407 statements are downloaded and read by the Finance agent; nobody uploads them.",
+     "A ticket with no booking goes to dispute after an hour.",
+     "A Pay a ticket To do closes by itself once every notice of it is recorded as paid.",
+     "The call pop-up opens the caller's page from their name and lists their bookings.",
+     "Edit the booking has a Daily rate and a way to type in a car that is not in the fleet.",
+     "A booking that changed cars shows every car with its days and the one deposit; the button is Swap car.",
+     "A partner's page shows how it tracks availability, its VIN list (with how many match its cars) and its rental agreements",
+     "The airwallex_account connector tool now says why card attempts did not pay and whether Issuing answers.",
+     "Alerts: five messages from one person show as one card; a hot visitor shows 0 to 100, a colour and why",
+     "Visitors: Open in Visitors on a map card opens that visit in the list",
+     "Lens: watching a visitor shows the page at once, and explains an empty picture",
+     "Pick today, 7, 30 or 90 days or all time on the Leads page; the games, the phone box and every other lead source are in one table with a chart.",
+     "The cookie jar is a new discount game; change its weight in Settings > Discount games.",
+     "Payroll shows each employee's gross, deductions, vacation pay and net pay, and what goes to the CRA.",
+     "New To dos: open the CRA payroll account, pay the CRA each month, file a Record of Employment, file the T4s.",
+     "A paid staff line is booked as a company expense by itself.",
+     "An insurer's cheque credits the partner and the person who sourced them with no button to press.",
+     "Money > Owner money > This run: every owner and staff payout of the month in one table, with invoices taken off and balances carried; Approve this run sends them.",
+     "Owner insurance invoices: the first month is covered by the first and last month payment, every later month is a full month.",
+     "A shareholder owner's page has a Payout bank account card.",
+     "The payout run builds itself every morning: no button to press.",
+     "Insurance companies and adjusters are saved contacts: the call list shows the company",
+     "The Call helper opens on an insurance call with the active claims, the rates and a note box",
+     "Bookings > Insurance, then a company: Profile and notes and Rates authorized by adjuster",
+     "Match invoice numbers on an insurance rental; Unmatched lists the insurer's rentals",
+     "Offers, approvals and bookings on an overdue or unconfirmed-return car are refused with the booking that blocks it",
+     "Fleet To do: \"Is the car really back?\" and \"The car is out and the renter has not signed\""
+    ],
+    "renters": [
+     "After an accident or breakdown you report, the Lock Screen and Dynamic Island count down to the time your written report and photos are due.",
+     "The last step of a request says you can complete your profile to book instantly. It is optional.",
+     "A new game, the cookie jar: guess how many cookies are in the jar. Every guess wins a discount, like the other games."
+    ],
+    "staff": [
+     "On a call in the app, the Lock Screen and Dynamic Island show the call timer.",
+     "Finance: the agent downloads the 407 statements and checks the ticket places; you never pay a notice yourself.",
+     "Staff with two functions (for example Sales and Field work) have one combined menu and top bar.",
+     "Create, then Upload a receipt, opens the receipt form.",
+     "Customer service and Sales get the same Alerts cards, and Open in Visitors on the map",
+     "Customer service and Sales see the same dashboard on Renter leads, above the discount game leads.",
+     "The cookie jar is one of the games a visitor can get.",
+     "Payroll shows gross, deductions and net pay for each person. The CSV has the same columns for the accountant.",
+     "If you work in person, enter your legal name, SIN and a void cheque on Profile before your next pay.",
+     "The Call helper opens on an insurance call with the active claims, the rates and a note box",
+     "Unmatched emails and calls from an insurer list its rentals: tie one in a tap",
+     "Match invoice numbers on an insurance rental makes the invoice number the one typed on the booking",
+     "Fleet gets the two new To dos; Sales sees the refusal when an offer is blocked by a car still out"
+    ],
+    "owners": [
+     "Partner desk, Files and availability: say how you keep track of which cars are free, send your VIN list and your rental agreement"
+    ]
+   }
+  },
+  "u20261222": {
+   "date": "2026-12-22",
+   "seq": 0,
+   "summary": "What went live on December 22, 2026.",
+   "sections": {
+    "renters": [
+     "Cars with studio photos come first on the Cars page and on the home page.",
+     "Searching cars by date is faster.",
+     "Play today's Rewards game as soon as you have an account. The points are saved for you until your first request.",
+     "The offer email and the car page now say a debit card is welcome: choose debit when you pay, the deposit is higher.",
+     "A card payment for a booking whose price changed (a promo code, an edit) now starts as a new payment at the new amount.",
+     "Check in your car, Extend, and paying right after you sign no longer close the app.",
+     "Your licence and selfie are usually reviewed within minutes.",
+     "Fixed: on a phone, the price and the Compare button of each car are fully on the screen again.",
+     "The home page and the Cars page open faster on a phone.",
+     "The Cars page and the request form open faster, and the Cars page answers your first tap sooner.",
+     "Your first request opens with the name and email from your account."
+    ],
+    "staff": [
+     "The Messages list opens faster.",
+     "Leads and chats show a pay, signing or review page without its private link",
+     "Visitor history shows a pay, signing or review page without its private link",
+     "Every insurance company is a contact with its claims line",
+     "A call saying the car was dropped off opens your urgent To do to check the car and confirm the return.",
+     "Nothing changes in the screens; renters ask about debit less.",
+     "Your commissions are approved by themselves once the rental is returned and paid in full, and the month has ended.",
+     "You only get jobs without a shift at times your availability covers: keep it up to date.",
+     "Acknowledge each job in the field app, or the alerts repeat every 30 minutes.",
+     "If you are on a handover and the renter is waiting, you get an urgent alert: go or call, then take the To do.",
+     "If your handover's renter has not signed, you get an urgent alert: do not hand over or unlock the car until the agreement is signed.",
+     "Never confirm a date, price or payment on a renter's word: check the booking, the agreement, the payments and our messages first.",
+     "Insurance replacements: when a renter changed cars part way, set the day in Change the car driven.",
+     "The app no longer closes when something goes wrong on a page. Press Try again, or go back to your home page.",
+     "Once the check has proven itself, clear licences and selfies are approved for you. Review the ones left in To do: each says what to look at.",
+     "Your pay stubs are on Profile, under Pay details. Each one opens as a PDF with what was taken off.",
+     "Save and send by email on an invoice now says when it needs an email address.",
+     "Licence and dashboard photos fill in their details by themselves again.",
+     "The Leads page opens faster and no longer says the system is busy when many people are on it."
+    ],
+    "admins": [
+     "\"Website crash\" To dos now name what failed instead of \"Unknown error\".",
+     "Public pages keep loading when something floods the public database API.",
+     "Error logs, leads and chats show a pay, signing or review page without its private link",
+     "Visitor history shows a pay, signing or review page without its private link",
+     "Preview as a renter, owner or staff member: the Rewards game plays there as a practice game, and nothing is saved.",
+     "\"Paid later\" on Owner money > This run now shows when a commission waits for the academy.",
+     "The share of an insurer's cheque is paid with the next payroll, even when the person has not finished the academy.",
+     "Money > Owner money > This run: the October insurance bills of cars that started in October show as paid by the first month paid up front.",
+     "Sala's and Aditya's Dec 10 statements are rebuilt with their open invoices taken off, like the others.",
+     "A rebuilt statement brings an unpaid earlier payout forward once, never also as the balance carried.",
+     "Every insurance company is a contact with its claims line",
+     "A call from a line several adjusters share shows the company and all its active claims",
+     "Calls in Messages show their summary.",
+     "A renter's call saying the car is back stops the late notices and opens a Fleet To do to confirm the return.",
+     "Nothing changes in the screens.",
+     "Commissions that meet the pay rules are approved by the site. You only get a To do for one that does not.",
+     "Staff pay is checked and sent by itself on pay day. You only get a To do for a line that fails a check, with the reason.",
+     "A forgotten clock-out holds only that person's pay. Set when they finished and it is paid by itself.",
+     "An owner statement that fails a payout check waits alone with one To do naming what is wrong; the rest are paid without a press.",
+     "A renter waiting at pickup with nobody there sends you an urgent alert every 10 minutes until someone takes the To do.",
+     "A renter's job 2 hours out that nobody acknowledged alerts you every 30 minutes.",
+     "A pickup 2 hours away with no signed agreement sends you an urgent alert every 10 minutes until someone takes the To do or the renter signs.",
+     "The agents now stop at $6 a day; near that, only customer service and Sales run, on customer messages and urgent To dos.",
+     "An agent can no longer confirm a date, price or payment without reading the booking and our own messages first.",
+     "In Settings > Channel partners, 01 Motors and Sauga City Rentals now show a key with two boxes: Free and busy days, Requests on their cars. The key is shown once; you decide how each partner gets theirs.",
+     "Insurance replacements: when a renter changed cars part way, set the day in Change the car driven; each owner is paid for their own days and the insurer's invoice stays.",
+     "App errors now arrive in the same crash list as the website's, marked with the app version.",
+     "Clear renter IDs are approved within minutes, once the check has proven itself on past IDs. Doubtful ones wait for a person, and the To do says why.",
+     "An ID still waiting 2 hours before a pickup alerts you every 10 minutes until someone takes it.",
+     "A Sales applicant who passes the AI interview is hired by itself, and you get the \"hired by itself\" alert with nothing to do.",
+     "Field applicants who pass still get the live-call invitation.",
+     "Nightly checks: a failed run now means a page has a fault."
+    ]
+   }
+  },
+  "u20261223": {
+   "date": "2026-12-23",
+   "seq": 0,
+   "summary": "What went live on December 23, 2026.",
+   "sections": {
+    "admins": [
+     "The agents answer website chats while texts are down, with a copy by email.",
+     "Work the agents gave back during a pause returns to them when they start again.",
+     "Place and car pages are shorter: each shows its own local facts, and links to the one page with the rules and fees.",
+     "The weekly check of 30 accident questions in AI engines can now be recorded through the connector.",
+     "Public pages keep loading while an update goes live.",
+     "Public pages no longer fail when the website's inner connection drops once.",
+     "The CarmaCars widget on your iPhone now shows what needs you, and the black box on the Lock Screen is gone. Update the app to 1.0.32 and open it once.",
+     "Payroll hours, tables and cards no longer disappear in a browser with an ad blocker.",
+     "An owner's Money tab in Admin shows its three figures, its filter and its lines in the site's design again (they ran together as plain text).",
+     "The staff More menu on a booking, Field jobs, the Marketing report and the search page's meter have their layout back.",
+     "The waiting 407 tolls have their statement and are charged by themselves: the deposit first, a pay link for the rest.",
+     "Km and gas are billed only when the odometer and fuel are recorded at pickup and at return.",
+     "The ticket sweep To do closes by itself with what each city showed.",
+     "Most cities only find a ticket by its number: those tickets show up when the notice arrives, so read every mailed notice in.",
+     "An email from anyone at an insurance company lists that company's rentals on Unmatched and goes on its profile",
+     "The rates before include paid invoices with no authorized rate on record",
+     "The claims card stays 15 minutes after an insurance call",
+     "Lens works: recordings replay the page, heat maps draw over it, and Watch page shows what a visitor sees.",
+     "Alerts about one person are one card, even when they come from the chat, a lead and a visit.",
+     "Payment links work again for renters who rented before December.",
+     "Renter IDs are no longer approved by the site. It checks the licence, and the To do asks a person to compare the face and approve.",
+     "Chauffeur: \"New booking with card link\" and \"Card link\" email the client a page to pay by card. No licence, ID or date of birth.",
+     "Cars worth up to $90,000 now offer the Protection Plan, 01 Motors cars included. To turn one off, use the switch on the car page.",
+     "Some expensive cars no longer offer the plan. An exotic car needs a Black Book value or your value up to $90,000 before it offers it.",
+     "A renter who sent the three licence photos is no longer told to upload them again before accepting.",
+     "You can decline a second request right from the review screen.",
+     "You get an urgent alert and an email with the booking number when a renter's card payment cannot start.",
+     "Driver licences are checked by the site. You only get a To do when a licence may not drive or the face does not match.",
+     "A field job given to a person by hand no longer moves to someone else after the shift ends.",
+     "Money > Company model: Investor forecast (PDF) makes a forecast for investors from today's numbers. Enter the fleet insurance premium first, read the file, then add it in Investors > Documents.",
+     "Rentals over 7 days now get their deposit hold on pickup day, or the deposit link when the card is refused.",
+     "The deposit hold on pickup day goes through on the saved card by itself again.",
+     "Staff who had finished the academy can be given field jobs again.",
+     "The Field jobs page opens without drawing itself a second time.",
+     "The \"Emails\" site alert no longer counts emails that bounced. It means the site has trouble sending."
+    ],
+    "staff": [
+     "The CarmaCars widget on your iPhone now shows your day instead of \"Sign in\". Update the app to 1.0.32 and open it once.",
+     "Pages no longer look empty in a browser with an ad blocker. Add a rental and lead pages show every box again.",
+     "A chat that ends with \"thanks\" no longer shows as unanswered.",
+     "Fleet and field: enter the odometer and fuel at every pickup and return. The To do stays open until both are in.",
+     "Finance: read every mailed ticket in. Most cities cannot be searched by plate.",
+     "An email from anyone at an insurance company lists that company's rentals on Unmatched",
+     "The claims card stays 15 minutes after an insurance call: write the note then",
+     "Watch page on a live visitor shows their page.",
+     "Alerts about one person are one card.",
+     "Field staff: Create, then Upload a receipt, opens the receipt form from Today.",
+     "In the app you can fill in an offer by speaking: tap Fill by voice, say the quote, check it, and it fills the form.",
+     "Pull down on any app screen, chats too, to refresh it.",
+     "Renters who rented before December can pay by card again, on their booking and with a payment link.",
+     "If your bank account is missing its institution or transit number, your home page asks for it. Your pay goes out by itself once you save both.",
+     "Licence photos the site missed are read again by themselves, and the To do then says what is left to check.",
+     "The site checks each licence for you. Compare the selfie with the licence photo, then approve.",
+     "A request's button is now Turn into offer.",
+     "The review screen warns you about the driver, price changes and other open requests before you send.",
+     "Finance: a new urgent To do, \"the renter cannot pay by card\", with the booking number and the reason. Offer e-Transfer and tell an Admin.",
+     "Fleet: a field job you give to a person stays with them after their shift ends.",
+     "The deposit hold on pickup day now runs for rentals of any length. The booking's Money tab shows it.",
+     "Finance: \"Hold on the card on file\" and charges on a saved card work again. If a deposit was not taken today, try it once more on the Money tab.",
+     "Field: at the check-in, \"Card hold: hand this phone to the renter\" now shows for long rentals too.",
+     "If your portal sent you back to the academy for one new section after you had finished, it is open again."
+    ],
+    "owners": [
+     "The CarmaCars widget on your iPhone now shows this month's earnings. Update the app to 1.0.32 and open it once.",
+     "On a phone, a long date on the Money page stays inside its card.",
+     "The forms on the website load their security check with the page again.",
+     "The List your car page shows sooner on a phone."
+    ],
+    "renters": [
+     "The CarmaCars widget on your iPhone now shows your trip and its countdown. Update the app to 1.0.32 and open it once.",
+     "Pull down on any app screen, your chat too, to refresh it.",
+     "Paying by card works again if you rented with us before December.",
+     "The Protection Plan now shows on more cars when you request a booking.",
+     "Leave in the middle of a request, your details or signing and come back: what you entered is still there, including your signature.",
+     "If your licence photo is unclear or the licence cannot be used, we tell you exactly what to send.",
+     "Car photos show sooner on a phone and use less of your data.",
+     "Pages answer a tap sooner on a slow phone."
+    ]
+   }
+  },
+  "u20261224": {
+   "date": "2026-12-24",
+   "seq": 0,
+   "summary": "What went live on December 24, 2026.",
+   "sections": {
+    "owners": [
+     "Booking your own car: sign the agreement and it is confirmed. No card is asked for.",
+     "The phone widget now shows what you earned this month, how many cars are out and what is booked next.",
+     "Earnings by car: every booking of the month for each of your cars, with CSV and PDF"
+    ],
+    "staff": [
+     "Customer service: an owner's own booking is confirmed when they sign. You get a To do only when it could not be.",
+     "Customer service: an owner's own booking whose car is not back yet waits, with a To do that says which booking holds the car. Record that return and it confirms by itself.",
+     "In the app, your notification choices save again, and picking the car or category of an expense opens a list you can search.",
+     "Shifts in the app: swipe through the week, one day at a time.",
+     "Filters on Payments and reports work in the app.",
+     "In the app, tap a day on My shifts to go straight to that day.",
+     "If an old app version left a black CarmaCars box on your Lock Screen, open the app once and it goes away.",
+     "Update the app to 1.0.36 to see your next check-in or check-out on the Lock Screen. Older versions no longer show it there.",
+     "The phone widget now shows today's check-ins and check-outs with times, or your leads if you work in Sales.",
+     "Finance: a toll that could not be billed opens a To do with the reason.",
+     "If you leave, you can still open your pay statements on My pay for a year after your last payment.",
+     "A temporary licence paper can be approved at the handover. Ask for the photo card with it.",
+     "Field: at the check-in the renter presses one button to hold the deposit on their saved card.",
+     "Finance: a refused deposit hold is tried again by itself until the pickup.",
+     "Partner cars with no daily price are off the public site until their rates are set.",
+     "Finance: a new urgent To do, \"the client cannot pay by card\", names the invoice and the chauffeur booking. Contact the client and offer e-Transfer.",
+     "The phone button has an Insurance tab: every company and adjuster, with Call and Claims",
+     "An unknown caller can be saved as an insurance company or adjuster",
+     "The phone button has an Insurance tab: every company and adjuster, with Call and Claims",
+     "Messages: a lead who wrote more than once is one line, with every email and answer in it. A text reply goes to the number they wrote from.",
+     "Sales: a new lead whose email or phone is on another salesperson's lead is theirs, so you cannot open its messages.",
+     "To do > Ask an agent has a new agent for field jobs and details: Field dispatch.",
+     "Sales: Web presence has tabs now. The partners to ask for a link are under Links.",
+     "Change or add a fee: the renter is emailed what changed. Turn off Tell the renter by email to keep it quiet.",
+     "A lower price after payment makes a credit that waits in Finance for approval.",
+     "The message you type with an offer is now always in the renter's email.",
+     "e-Transfers record themselves: record one by hand only when its To do asks",
+     "Missed callers get an automatic reply; the Missed call task shows the voicemail and what we answered",
+     "An alert that a caller needs a person now means: call back first",
+     "Fleet and Finance: list the parts a claimed car needs, add the prices you find and choose the best. Open Our claims, then Parts to find.",
+     "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear.",
+     "Finance: Money has Car earnings, the same view and downloads",
+     "You get one alert when a request turns into an instant booking",
+     "Alerts stay on when the browser drops them"
+    ],
+    "renters": [
+     "Our guides now say clearly that you can pay with a debit card: the deposit is higher and a fee is added, both shown before you pay.",
+     "The phone widget now shows your car, when it is due and a countdown.",
+     "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
+     "Your deposit hold goes on your saved card in one tap. No need to type it again.",
+     "A card page works whenever you open it, also hours after the email came.",
+     "Still to pay: charges after your trip and invoices show on Your trips with a Pay button.",
+     "Pick your credit card in a request and see up to what car value it covers you.",
+     "When the price of your booking changes, you get an email with the new total and what is left to pay or your credit.",
+     "Your profile page lists what is missing, and a complete profile turns your open request into an instant booking when the car is still free"
+    ],
+    "admins": [
+     "Place, city and car pages are shorter again and lead with their own local facts.",
+     "Every page and guide gives the same answer about debit cards.",
+     "Claude's connector answers several questions at once instead of one after the other.",
+     "Public pages keep loading while the database is updated.",
+     "The black CarmaCars box on the iPhone Lock Screen goes away once you open the app. Your next check-ins and check-outs are in the widget.",
+     "App version 1.0.36 clears an old CarmaCars box from the iPhone Lock Screen as soon as you open it.",
+     "The phone widget now shows what needs you, requests, cars on rent, late returns, money in and the next check-ins and check-outs. Add the large size to see the seven-day chart.",
+     "Gemini studio: the three-quarter views now come with their own angle drawing.",
+     "Gemini studio: interior views now ask for the background behind the windows to be removed (REQ-447).",
+     "Every charged toll is billed to the renter: from the deposit, or by a pay link when there is none.",
+     "Nine 01 Motors cars have a new value for the Protection Plan and now offer it. You can change a value on the car page.",
+     "Deposit holds on the saved card are tried again by themselves until the pickup.",
+     "Data health now lists only leads nobody has answered, and each sample car request once per person",
+     "Emails from government offices and marketing desks no longer show up as leads",
+     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced",
+     "You get an urgent alert when a client cannot pay an invoice link by card.",
+     "The phone button has an Insurance tab: every company and adjuster, open claims first, with Call and Claims",
+     "Bookings > Insurance has Call an insurer; its Rates tab has Download for Quo, the contacts file for the Quo app",
+     "On an insurance call in the Quo app you get a notification: tap it for the open claims and notes",
+     "An unknown caller can be saved as an insurance company or adjuster",
+     "Adjusters can have a second phone",
+     "Site health > Agent desk has a seventh agent, Field dispatch. It is off until you switch it on.",
+     "Agents answer emails from unknown senders and send one answer per person.",
+     "Marketing > Web presence now has every business listing, the text to paste, 20 ready posts and a monthly backlink report.",
+     "A business listing that is wrong or gone becomes a To do by itself.",
+     "Charge with an invoice on the Money tab bills a fee on a returned, cancelled or expired booking, with its pay link.",
+     "e-Transfers now go to their booking by themselves, within minutes",
+     "The same e-Transfer can no longer be recorded twice",
+     "When the booking is not certain, one To do names the best guess",
+     "Missed callers get a reply that fits their voicemail and their booking; the voicemail and the reply are on the Missed call task",
+     "A pickup or return today, an accident, a stuck payment or a third call sends an alert at once",
+     "The investor deck now covers the December features and marks what is not switched on yet.",
+     "Every claim now has a parts list: search for each part, compare quotes, choose one. Open Our claims, then Parts to find.",
+     "Our claims opens again when it holds a claim.",
+     "The investor deck, Live sheets and their downloads describe both investment options the way the agreement does.",
+     "The monthly investor video describes only features that are switched on today.",
+     "Money, Company has Car earnings: every dollar each car made and cost in a month, with CSV and PDF",
+     "An open request turns into an instant booking by itself once the renter's profile and ID are complete",
+     "A deposit release cannot be asked for while a toll or ticket is still open",
+     "Alerts stay on when the browser drops them"
+    ],
+    "investors": [
+     "The investor deck has a new slide with what runs today and what is still being built.",
+     "The two investment options now say when returns start, the smallest amount, and that the profit share is not open yet."
     ]
    }
   }

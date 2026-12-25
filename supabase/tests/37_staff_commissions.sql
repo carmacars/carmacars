@@ -219,9 +219,9 @@ select test.ok('this month: approving a Sales month still open is refused', true
 -- the month's job after the month ended: recalculated, a task for the Admins
 select test.eq('month job: runs once after the month', app.job_commission_month(app.local_midnight(app.month_start(app.today())) + interval '7 hours') || '/' ||
   app.job_commission_month(app.local_midnight(app.month_start(app.today())) + interval '8 hours'), 'succeeded/already_run');
-select test.ok('month job: an approval task for the Admins', exists (select 1 from tasks where dedupe_key = 'approve_commissions:' || test.s37m() and queue = 'admin'));
--- approve and pay last month; then a refund drops the month to 99 days
-select app.commission_approve(test.id('sc_admin'), jsonb_build_object('staff', test.id('sc_sales'), 'month', test.s37m()));
+-- REQ-1272 (7374): the job approves what meets the rules; an Admin approves nothing by hand
+select test.eq('month job: the ended Sales month is approved by the site, all seven', (select count(*) || '/' || string_agg(distinct status::text, ',') from staff_commissions where staff_id = test.id('sc_sales') and month = test.s37m() and kind = 'commission'), '7/approved');
+-- pay last month; then a refund drops the month to 99 days
 select app.commission_payout_record(test.id('sc_admin'), jsonb_build_object('staff', test.id('sc_sales'), 'method', 'pay_statement', 'pay_period', test.s37m() + interval '1 month'));
 select test.eq('paid at 20%: all seven', (select count(*) || '/' || string_agg(distinct rate_bps::text, ',') from staff_commissions where staff_id = test.id('sc_sales') and month = test.s37m() and kind = 'commission' and status = 'paid'), '7/2000');
 insert into refunds (booking_id, payment_id, reason, amount_cents, status, requested_by, approved_by, note)

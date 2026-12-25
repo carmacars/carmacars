@@ -5,20 +5,20 @@
    portal is untouched. Only transform and opacity move, and only under prefers-reduced-motion: no-preference. */
 
 /* ---------------------------------------------------------------- the frame on every /va page */
-.va .ad__main { gap: var(--s-5); }
-.va .ad-head { padding-bottom: var(--s-3); border-bottom: 1px solid var(--grey-200); }
-.va .ad-head .d3 { font-family: var(--font-display); letter-spacing: -0.02em; font-size: var(--fs-d2); line-height: var(--lh-display); }
-.va .ad-scroll, .va .ad-empty, .va .ad-tile { border-radius: var(--ui-r-tile); }
-.va .ad-card, .va .pt-card { border-radius: var(--ui-r-card); } /* REQ-151: staff cards have the Admin card corner */
-.va .ad-scroll { box-shadow: var(--pu-shadow); }
-.va .ad-card, .va .pt-card { box-shadow: var(--pu-shadow); }
-.va .ad-tile { box-shadow: var(--pu-shadow); }
-.va a.ad-tile:hover { box-shadow: var(--pu-shadow-hover); }
-.va .ad-tile.is-warn { border-top-width: 1px; border-left: 3px solid var(--red-600); }
-.va .ad-empty { display: flex; align-items: center; gap: var(--s-3); border-style: dashed; background: var(--white); }
-.va .ad-empty::before { content: ""; flex: none; width: 1.75rem; height: 1.75rem; border-radius: var(--ui-r-pill); background: var(--grey-100) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 10.5l3.2 3.2L15 7'/%3E%3C/svg%3E") center / 1rem no-repeat; }
-.va .ad-table--cards thead th { font-size: var(--fs-2xs); color: var(--text-2); }
-.va .ad-filters a { min-height: 40px; }
+.va .adm__main { gap: var(--s-5); }
+.va .adm-head { padding-bottom: var(--s-3); border-bottom: 1px solid var(--grey-200); }
+.va .adm-head .d3 { font-family: var(--font-display); letter-spacing: -0.02em; font-size: var(--fs-d2); line-height: var(--lh-display); }
+.va .adm-scroll, .va .adm-empty, .va .adm-tile { border-radius: var(--ui-r-tile); }
+.va .adm-card, .va .pt-card { border-radius: var(--ui-r-card); } /* REQ-151: staff cards have the Admin card corner */
+.va .adm-scroll { box-shadow: var(--pu-shadow); }
+.va .adm-card, .va .pt-card { box-shadow: var(--pu-shadow); }
+.va .adm-tile { box-shadow: var(--pu-shadow); }
+.va a.adm-tile:hover { box-shadow: var(--pu-shadow-hover); }
+.va .adm-tile.is-warn { border-top-width: 1px; border-left: 3px solid var(--red-600); }
+.va .adm-empty { display: flex; align-items: center; gap: var(--s-3); border-style: dashed; background: var(--white); }
+.va .adm-empty::before { content: ""; flex: none; width: 1.75rem; height: 1.75rem; border-radius: var(--ui-r-pill); background: var(--grey-100) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 10.5l3.2 3.2L15 7'/%3E%3C/svg%3E") center / 1rem no-repeat; }
+.va .adm-table--cards thead th { font-size: var(--fs-2xs); color: var(--text-2); }
+.va .adm-filters a { min-height: 40px; }
 .va kbd, .va-keys kbd { font-family: var(--font-text); font-size: var(--fs-2xs); font-weight: 700; min-width: 1.6em; display: inline-grid; place-items: center; padding: 0.1rem 0.4rem; border: 1px solid var(--grey-300); border-bottom-width: 2px; border-radius: var(--r-2); background: var(--white); color: var(--text); }
 
 /* ---------------------------------------------------------------- sections */
@@ -229,11 +229,11 @@
 .va-tiers li.is-past b { color: var(--pu-on-ink-2); }
 .va-tiers li.is-on { border-color: var(--red-400); background: rgb(208 17 27 / 0.18); color: var(--white); }
 .va-tiers li.is-on b { color: var(--white); }
-.va .ad__main [id] { scroll-margin-top: var(--s-5); }
-.va .ad-search .input { min-height: 44px; max-width: 26rem; width: 100%; }
-.va .ad-search .btn { min-height: 44px; }
-.va .ad-head__actions:has(.ad-search) { flex: 1 1 22rem; justify-content: flex-end; }
-.va .ad-search { flex: 1 1 auto; justify-content: flex-end; }
+.va .adm__main [id] { scroll-margin-top: var(--s-5); }
+.va .adm-search .input { min-height: 44px; max-width: 26rem; width: 100%; }
+.va .adm-search .btn { min-height: 44px; }
+.va .adm-head__actions:has(.adm-search) { flex: 1 1 22rem; justify-content: flex-end; }
+.va .adm-search { flex: 1 1 auto; justify-content: flex-end; }
 @media (max-width: 47.99rem) {
   .va-lane--h0 .va-lane__verb, .va-lane--h0 .va-lane__foot { display: none; }
   .va-lane--h0 .va-lane__link { padding-bottom: var(--s-4); }
@@ -260,7 +260,7 @@
 .so-dialog { width: min(32rem, calc(100vw - 2rem)); }
 @media (min-width: 48rem) {
   .so-row { grid-template-columns: minmax(0, 1fr) 9.5rem minmax(0, 1.9fr); }
-  .so-row > .ad-pill { justify-self: start; }
+  .so-row > .adm-pill { justify-self: start; }
   .so-row__pay { grid-column: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 }
 @media (max-width: 30rem) {
@@ -271,13 +271,13 @@
 .fj-board { min-width: 0; }
 .fj-board .stack > * { min-width: 0; }
 .fj-board .table-scroll { overflow-x: auto; max-width: 100%; }
-.fj-board .ad-table td { vertical-align: top; }
+.fj-board .adm-table td { vertical-align: top; }
 /* r48: on a phone the rows are cards (portal.css): the car keeps the card's width there, not 11rem past its edge */
-@media (min-width: 48rem) { .fj-board .ad-table td .rv-car { min-width: 11rem; } }
-.fj-board .ad-table td .rv-car__name { overflow-wrap: normal; word-break: normal; }
-.fj-board .ad-table td.fj-when { min-width: 9rem; }
-.fj-board .ad-table td:has(.ad-actions) { min-width: 13rem; }
-.fj-board .ad-actions { flex-wrap: wrap; }
+@media (min-width: 48rem) { .fj-board .adm-table td .rv-car { min-width: 11rem; } }
+.fj-board .adm-table td .rv-car__name { overflow-wrap: normal; word-break: normal; }
+.fj-board .adm-table td.fj-when { min-width: 9rem; }
+.fj-board .adm-table td:has(.adm-actions) { min-width: 13rem; }
+.fj-board .adm-actions { flex-wrap: wrap; }
 .fj-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: var(--s-2); margin: 0 0 var(--s-3); padding: 0; list-style: none; }
 .fj-days li { border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); padding: var(--s-2) var(--s-3); display: grid; gap: 2px; }
 .fj-days li.is-empty { border-color: var(--red-700); background: var(--red-50); color: var(--red-700); }
@@ -289,29 +289,29 @@
    button; done steps go quiet; a step with nothing to press says so instead of leaving a blank card. */
 [data-testid="staff-welcome"] { max-width: 46rem; }
 [data-testid="staff-welcome"] > ol { list-style: none; margin: 0; padding: 0; gap: var(--s-3); }
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card { display: grid; gap: var(--s-2); padding: var(--s-4); border: 1px solid rgb(0 0 0 / 0.1); border-radius: var(--ui-r-card); background: var(--white); min-width: 0; overflow-wrap: anywhere; }
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card > * { margin: 0; min-width: 0; }
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card > h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card { display: grid; gap: var(--s-2); padding: var(--s-4); border: 1px solid rgb(0 0 0 / 0.1); border-radius: var(--ui-r-card); background: var(--white); min-width: 0; overflow-wrap: anywhere; }
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card > * { margin: 0; min-width: 0; }
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card > h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 /* done: quiet */
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card[data-done="true"] { background: var(--grey-50); border-color: rgb(0 0 0 / 0.06); padding-block: var(--s-3); }
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card[data-done="true"] > h2 { font-size: var(--fs-sm); color: var(--text-2); }
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card[data-done="true"] > h2 .ad-b { background: var(--ui-ok-bg); color: var(--ui-ok-strong); }
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card[data-done="true"] > p.small { display: none; }
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card[data-done="true"] { background: var(--grey-50); border-color: rgb(0 0 0 / 0.06); padding-block: var(--s-3); }
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card[data-done="true"] > h2 { font-size: var(--fs-sm); color: var(--text-2); }
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card[data-done="true"] > h2 .adm-b { background: var(--ui-ok-bg); color: var(--ui-ok-strong); }
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card[data-done="true"] > p.small { display: none; }
 /* still to come: there, but not asking for anything yet */
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card[data-done="false"]:not(.pt-card--next) { border-style: dashed; border-color: rgb(0 0 0 / 0.2); }
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card[data-done="false"]:not(.pt-card--next) > h2 { color: var(--text-2); }
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card[data-done="false"]:not(.pt-card--next) { border-style: dashed; border-color: rgb(0 0 0 / 0.2); }
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card[data-done="false"]:not(.pt-card--next) > h2 { color: var(--text-2); }
 /* now: the one card that asks for something */
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card.pt-card--next { border: 2px solid var(--black); box-shadow: 0 10px 28px -18px rgb(0 0 0 / 0.45); padding: var(--s-5) var(--s-4); gap: var(--s-3); }
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card.pt-card--next::before { content: "Do this now"; justify-self: start; padding: 2px 10px; border-radius: var(--ui-r-pill); background: var(--red-600); color: var(--white);
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card.pt-card--next { border: 2px solid var(--black); box-shadow: 0 10px 28px -18px rgb(0 0 0 / 0.45); padding: var(--s-5) var(--s-4); gap: var(--s-3); }
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card.pt-card--next::before { content: "Do this now"; justify-self: start; padding: 2px 10px; border-radius: var(--ui-r-pill); background: var(--red-600); color: var(--white);
   font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card.pt-card--next > h2 { font-size: 1.25rem; }
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card.pt-card--next > p.small { font-size: var(--fs-sm); }
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card.pt-card--next > h2 { font-size: 1.25rem; }
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card.pt-card--next > p.small { font-size: var(--fs-sm); }
 /* one large primary button a step: easy to find, easy to hit */
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card .btn { min-height: 44px; touch-action: manipulation; }
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card.pt-card--next .btn--primary { min-height: 52px; padding-inline: var(--s-5); font-size: 1rem; }
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card.pt-card--next > p:has(> .btn), [data-testid="staff-welcome"] > ol > li.pt-card.ad-card.pt-card--next > div:has(> .btn) { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card .btn { min-height: 44px; touch-action: manipulation; }
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card.pt-card--next .btn--primary { min-height: 52px; padding-inline: var(--s-5); font-size: 1rem; }
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card.pt-card--next > p:has(> .btn), [data-testid="staff-welcome"] > ol > li.pt-card.adm-card.pt-card--next > div:has(> .btn) { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 /* the step to do now with nothing to press (the agreement being made, a step waiting on us): say so, never a blank card */
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card.pt-card--next:not(:has([class*="btn"], button, input, .alert, [data-testid="welcome-waiting-approval"]))::after {
+[data-testid="staff-welcome"] > ol > li.pt-card.adm-card.pt-card--next:not(:has([class*="btn"], button, input, .alert, [data-testid="welcome-waiting-approval"]))::after {
   content: "Nothing to press here yet. We are getting this step ready for you: it opens on its own, and we email you when it does. You can come back to this page any time.";
   padding: var(--s-3); border-radius: var(--ui-r-tile); background: var(--grey-50); font-size: var(--fs-sm); color: var(--text); }
 [data-testid="welcome-waiting-approval"] { justify-self: start; padding: var(--s-2) var(--s-3); border-radius: var(--ui-r-tile); background: var(--ui-warn-bg); color: var(--ui-warn); font-weight: 600; }
@@ -319,7 +319,7 @@
 [data-testid="welcome-groups"] { gap: var(--s-3); }
 [data-testid^="welcome-group-"] { padding: var(--s-3); border: 1px solid rgb(0 0 0 / 0.12); border-radius: var(--ui-r-tile); background: var(--grey-50); min-width: 0; }
 [data-testid^="welcome-group-"] > * { margin: 0; min-width: 0; }
-[data-testid^="welcome-group-"] .ad-actions { display: grid; gap: var(--s-2); }
+[data-testid^="welcome-group-"] .adm-actions { display: grid; gap: var(--s-2); }
 [data-testid^="welcome-join-"].btn { justify-content: center; min-height: 48px; font-size: 1rem; }
 [data-testid^="welcome-tag-"] ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 2px; }
 [data-testid="welcome-groups"] > div:last-child { display: grid; gap: var(--s-2); padding-top: var(--s-3); border-top: 1px solid rgb(0 0 0 / 0.1); }
@@ -330,7 +330,7 @@
 [data-testid="welcome-tasks"] { list-style: none; margin: 0; padding: 0; }
 [data-testid="welcome-tasks"] > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: var(--s-2) 0; border-top: 1px solid rgb(0 0 0 / 0.08); }
 @media (max-width: 40rem) {
-  [data-testid="staff-welcome"] > ol > li.pt-card.ad-card, [data-testid="staff-welcome"] > ol > li.pt-card.ad-card.pt-card--next { padding: var(--s-4) var(--s-3); }
-  [data-testid="staff-welcome"] > ol > li.pt-card.ad-card.pt-card--next .btn--primary, [data-testid="welcome-team-joined"], [data-testid="welcome-start"] { width: 100%; justify-content: center; }
-  [data-testid="staff-welcome"] > ol > li.pt-card.ad-card.pt-card--next > p:has(> .btn) > .btn, [data-testid="staff-welcome"] > ol > li.pt-card.ad-card.pt-card--next > div:has(> .btn) > .btn { flex: 1 1 100%; justify-content: center; }
+  [data-testid="staff-welcome"] > ol > li.pt-card.adm-card, [data-testid="staff-welcome"] > ol > li.pt-card.adm-card.pt-card--next { padding: var(--s-4) var(--s-3); }
+  [data-testid="staff-welcome"] > ol > li.pt-card.adm-card.pt-card--next .btn--primary, [data-testid="welcome-team-joined"], [data-testid="welcome-start"] { width: 100%; justify-content: center; }
+  [data-testid="staff-welcome"] > ol > li.pt-card.adm-card.pt-card--next > p:has(> .btn) > .btn, [data-testid="staff-welcome"] > ol > li.pt-card.adm-card.pt-card--next > div:has(> .btn) > .btn { flex: 1 1 100%; justify-content: center; }
 }

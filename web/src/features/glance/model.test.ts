@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { glanceView, type GlanceInput } from './model.ts';
-import { livePush } from './live-push.ts';
+import { livePush, livePushStart } from './live-push.ts';
 import type { GlanceView } from './model.ts';
 import { extractSpoken, maskNumbers } from '../dictation/extract.ts';
 
@@ -26,6 +26,18 @@ test('work activity: staff next job, owner car out', () => {
   assert.equal(glanceView({ ...base, roles: { ...base.roles, owner: true }, carsOut: [] }).work, null);
 });
 
+// REQ-1191: roadside help: a renter's open accident or breakdown shows its report clock; overdue shows no clock; nothing names a person or a place
+test('roadside help activity: the report clock, then overdue, only for a renter', () => {
+  const r = { ...base, roles: { ...base.roles, renter: true } };
+  const w = glanceView({ ...r, incident: { number: 'IN-1007', kind: 'breakdown', due_at: '2026-12-19T15:00:00Z' } }).work;
+  assert.deepEqual(w, { kind: 'help', title: 'Breakdown IN-1007', detail: 'Report and photos due', until: '2026-12-19T15:00:00Z', path: '/account/incident' });
+  const late = glanceView({ ...r, incident: { number: 'IN-1008', kind: 'accident', due_at: '2026-12-18T10:00:00Z' } }).work;
+  assert.equal(late?.title, 'Accident IN-1008');
+  assert.equal(late?.until, null);
+  assert.equal(late?.detail, 'Report overdue');
+  assert.equal(glanceView({ ...base, incident: { number: 'IN-1', kind: 'accident', due_at: '2026-12-19T15:00:00Z' } }).work, null, 'not a renter: no activity');
+});
+
 // REQ-1191: the APNs push for a Live Activity (live-push.ts)
 {
 const view = (over: Partial<GlanceView>): GlanceView => ({ at: '2026-12-18T15:00:00Z', cards: [], trip: null, work: null, ...over });
@@ -38,6 +50,24 @@ test('an active trip becomes an update with the props as JSON text, once', () =>
   assert.equal(aps['content-state'].name, 'Trip');
   assert.deepEqual(JSON.parse(aps['content-state'].props), { car: 'Honda Civic', label: 'Return in', until: '2026-12-20T15:00:00Z', number: 'CC-1', pickup: false });
   assert.equal(livePush('trip', v, a.hash, 1060), null, 'unchanged: nothing sent');
+});
+
+test('push-to-start: starts a trip once, forgets it when nothing shows, no name or number in the alert', () => {
+  const v = view({ trip: { number: 'CC-1', car: 'Honda Civic', label: 'Pickup in', until: '2026-12-18T20:00:00Z', path: '/account/bookings/CC-1' } });
+  const a = livePushStart('trip', v, null, 1000);
+  assert.ok(a && a !== 'clear');
+  const aps = JSON.parse((a as { body: string }).body).aps;
+  assert.equal(aps.event, 'start');
+  assert.equal(aps['attributes-type'], 'LiveActivityAttributes');
+  assert.equal(aps.attributes.url, 'carmacars://account/bookings/CC-1');
+  assert.equal(aps['content-state'].name, 'Trip');
+  assert.deepEqual(aps.alert, { title: 'Your trip', body: 'Pickup in: Honda Civic' });
+  assert.equal(livePushStart('trip', v, (a as { hash: string }).hash, 1060), null, 'the same state is not started twice');
+  assert.equal(livePushStart('trip', view({}), (a as { hash: string }).hash, 1120), 'clear');
+  assert.equal(livePushStart('work', view({}), null, 1180), null);
+  const w = livePushStart('work', view({ work: { kind: 'help', title: 'Breakdown IN-1', detail: 'Report and photos due', until: '2026-12-19T15:00:00Z', path: '/account/incident' } }), null, 1240) as { body: string };
+  assert.equal(JSON.parse(w.body).aps['content-state'].name, 'Work');
+  assert.equal(JSON.parse(w.body).aps.alert.title, 'Breakdown IN-1');
 });
 
 test('an activity with nothing to show ends', () => {

@@ -14,7 +14,7 @@
     "build:worker": "node scripts/guide-assets.mjs && node scripts/whats-new.mjs && node scripts/requirements-board.mjs && next build --webpack",
     "build:node": "node scripts/guide-assets.mjs && node scripts/whats-new.mjs && node scripts/requirements-board.mjs && HOSTING_TARGET=node next build",
     "start:node": "node scripts/vps-server.mjs",
-    "lint": "eslint --max-warnings=0 . && node tests/lint/design-rules.mjs && node tests/lint/density-rules.mjs && node tests/lint/ui-kit-rules.mjs",
+    "lint": "eslint --max-warnings=0 . && node tests/lint/design-rules.mjs && node tests/lint/density-rules.mjs && node tests/lint/ui-kit-rules.mjs && node tests/lint/component-rules.mjs && node tests/lint/filter-safe.mjs",
     "typecheck": "tsc --noEmit",
     "db:up": "bash scripts/local-db.sh up",
     "db:reset": "bash scripts/local-db.sh reset",
@@ -36,7 +36,8 @@
     "check:seo": "node tests/lint/seo-audit.mjs",
     "check:emails": "node tests/lint/emails-db.mjs",
     "check:design": "node tests/lint/design-rules.mjs",
-    "check:density": "node tests/lint/density-rules.mjs"
+    "check:density": "node tests/lint/density-rules.mjs",
+    "check:components": "node tests/lint/component-rules.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -48,7 +49,7 @@
     "jose": "^6.2.12",
     "jpeg-js": "0.4.4",
     "livekit-client": "2.23.0",
-    "next": "16.3.8",
+    "next": "16.4.6",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "4.10.38",
     "postgres": "^3.4.9",
@@ -66,7 +67,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
-    "eslint-config-next": "16.3.8",
+    "eslint-config-next": "16.4.6",
     "lighthouse": "^13.5.0",
     "typescript": "^5.9.3",
     "wrangler": "^4.149.0"

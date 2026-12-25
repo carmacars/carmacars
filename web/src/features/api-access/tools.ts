@@ -91,6 +91,14 @@ const read = (name: string, title: string, description: string, properties: Reco
 const booking = { booking: str('The booking number, for example CC-10482') };
 const FNS = ['cs', 'fleet', 'finance', 'sales_in_person', 'sales_remote', 'field'];
 
+// REQ-1289: the agreed price goes on the request in the same step that sends it
+const OFFER_PRICE_KEYS = ['rental_charge_cents', 'price_reason', 'price_tax', 'daily_rate_cents', 'deposit_cents', 'km_allowance_per_day', 'overage_cents_per_km', 'staff_discount_cents', 'staff_discount_reason', 'pickup_at', 'return_at'] as const;
+const OFFER_PRICE: Record<(typeof OFFER_PRICE_KEYS)[number], unknown> = {
+  rental_charge_cents: cents('The agreed rental charge'), price_reason: str('Why that price'), price_tax: str('plus (HST is added on top, the default) or included'),
+  daily_rate_cents: cents('A daily rate'), deposit_cents: cents('The deposit'), km_allowance_per_day: { type: 'integer', minimum: 0 }, overage_cents_per_km: cents('Price of an extra kilometre'),
+  staff_discount_cents: cents('A discount'), staff_discount_reason: str('Why the discount'), pickup_at: { type: 'string', format: 'date-time' }, return_at: { type: 'string', format: 'date-time' }
+};
+
 export const ADMIN_TOOLS: Tool[] = [
   read('get_settings', 'Settings', 'Settings as Admin > Settings shows them. Without section: the Program settings (prices, policies, switches) and the site settings, with the names of the other parts, and card_payments (on, provider airwallex | off, why off, the processor\'s charges and payouts, the e-Transfer email renters send to); with section (fee_defaults, fee_types, deposit_tiers, classes, coverage, promo_codes, ...): that part. Read only.',
     { section: str('One part, for example program, site, fee_defaults, deposit_tiers, staff') }),
@@ -103,8 +111,8 @@ export const ADMIN_TOOLS: Tool[] = [
     { application_id: id('The application') }, ['application_id']),
   read('list_staff', 'List staff', 'Staff and Admins with their roles, functions, start date, pay details (masked) and any resignation (resigning or resigned, the day given, the last day, the reason, the offboarding To do).', { query: str('A name or email'), ...PAGE }),
 
-  write('send_offer', 'Send an offer', 'Send the offer of a request (Admin > the booking > Send the offer), with an optional message and expiry.', ['booking'],
-    { ...booking, message: str('A message to the renter'), expires_at: { type: 'string', format: 'date-time' }, book_now: { type: 'boolean', description: 'Book it now: the offer is approved at once as if the renter had approved it; the booking waits for the renter to sign and pay (the Sign and pay link is emailed) and holds the car. Use when the renter already agreed.' }, book_now_reason: str('Why it is booked without the renter\'s approval (kept in the booking\'s history)') }),
+  write('send_offer', 'Turn a request into an offer', 'Turn a request into an offer and send it (Admin > the booking > Send the offer). One call does it: give the agreed price, car or dates here; never make a second offer with create_offer for a renter who has an open request. The preview shows each price line before and after, and before_you_send: the lines sending changes, a missing Ontario main driver, and the renter\'s other open requests and offers (drop one with decline_request). Say these to the person before confirming.', ['booking'],
+    { ...booking, ...OFFER_PRICE, message: str('A message to the renter'), expires_at: { type: 'string', format: 'date-time' }, book_now: { type: 'boolean', description: 'Book it now: the offer is approved at once as if the renter had approved it; the booking waits for the renter to sign and pay (the Sign and pay link is emailed) and holds the car. Use when the renter already agreed.' }, book_now_reason: str('Why it is booked without the renter\'s approval (kept in the booking\'s history)') }),
   write('create_offer', 'Make an offer', 'Make and send an offer for a renter and a car (the staff offer form): renter_id (or renter {full_name, email, mobile, date_of_birth}), vehicle_id, pickup_at, return_at, and optionally the price fields of the form, coverage_option (1 the renter\'s own insurance with OPCF 27: the booking asks the renter to upload the policy and the OPCF 27; 2 credit card coverage; 3 the Protection Plan), rental_pay_method, deposit_pay_method, message, notify, channels.',
     ['vehicle_id', 'pickup_at', 'return_at'], { renter_id: id('A renter on file'), renter: { type: 'object' }, vehicle_id: id('The car'), pickup_at: { type: 'string', format: 'date-time' },
       return_at: { type: 'string', format: 'date-time' }, source: str('phone, walk_in, email, ...'), rental_pay_method: str('card, cash, e_transfer, ...'), deposit_pay_method: str('card, cash, ...'),
@@ -142,7 +150,11 @@ export const ADMIN_TOOLS: Tool[] = [
   write('allow_booking_overlap', 'Allow two bookings on one car', 'An Admin allows this booking to overlap another live booking on the same car at the same time (REQ-800: the bookings really overlapped). Needs the reason, kept and shown on both bookings with the Admin and the time, and logged in both histories. Every other booking still sees the car as taken. on false takes the override off (refused while the overlap still stands). Admins only.', ['booking'],
     { ...booking, reason: str('Why both bookings had the car at the same time (5 characters or more)'), on: { type: 'boolean', description: 'false takes the override off' } }),
   write('revise_offer', 'Revise an offer', 'Send a revised offer for a booking already offered. vehicle_id moves the offer to another car as the car box of Admin > Edit the offer does (the car must be free for the dates and open for bookings; a refusal names the booking or block in the way): it is priced again and sent as one new version; notify false sends nothing to the renter.', ['booking'],
-    { ...booking, vehicle_id: id('Another car for the offer'), message: str('A message'), expires_at: { type: 'string', format: 'date-time' }, notify: { type: 'boolean' }, internal_note: str('Kept for staff') }),
+    { ...booking, ...OFFER_PRICE, vehicle_id: id('Another car for the offer'), message: str('A message'), expires_at: { type: 'string', format: 'date-time' }, notify: { type: 'boolean' }, internal_note: str('Kept for staff') }),
+  write('reopen_offer', 'Reopen an expired offer', 'Reopen the expired offer of a booking as Admin > the booking > Reopen offer does (REQ-1227): the request opens again, it is priced again, and the renter gets the usual offer email and text, open for hours (24 when left out). The car must still be free for the dates; when the pickup has passed, give a new pickup_at and return_at. The preview shows the total before and after: check the price did not change before you confirm. A booking marked do not email is reopened silently.', ['booking'],
+    { ...booking, hours: { type: 'integer', minimum: 1, maximum: 336, description: 'How long the offer stays open (24 when left out)' }, note: str('A message to the renter'), pickup_at: { type: 'string', format: 'date-time' }, return_at: { type: 'string', format: 'date-time' } }),
+  write('decline_request', 'Drop a request', 'Decline a request that will not become an offer, for example the older one when the renter sent two (Admin > Requests and offers > Decline). The renter is told unless silent is true.', ['booking', 'note'],
+    { ...booking, note: str('The reason (the renter reads it)') }, true),
   write('withdraw_offer', 'Withdraw an offer', 'Withdraw the open offer of a booking.', ['booking'], { ...booking, note: str('Why') }, true),
   write('change_booking', 'Change a booking', 'Change a booking as Admin > Edit booking does: changes (dates, places, car, kilometres, ...), price lines, the reason, and whether to tell the renter. changes.rolling_weekly true makes it a long-term rental paid weekly (the car stays out on the calendar until the renter gives notice; each weekly payment recorded moves the return 7 days), false turns that off; changes.rolling_end_on (a date, YYYY-MM-DD; empty for until notice) sets its last day. A booking waiting for payment that already has a payment (the first payment of a payment plan, say) changes here too: the car, the dates, the places; its payments stay recorded.',
     ['booking', 'reason'], { ...booking, changes: { type: 'object' }, lines: { type: 'array', items: { type: 'object' } }, reason: str('Why'), tell_renter: { type: 'boolean' } }),
@@ -153,7 +165,7 @@ export const ADMIN_TOOLS: Tool[] = [
     + 'HST is added. A line may carry "on" (a date, not in the future): the day the charge happened, for a charge entered after the fact, also on a closed booking. After the return the fee is billed from the deposit first (at once when the Check-out statement is out, else on it); bill false (Admins only) adds it without billing, for a charge already paid outside the site (then record that payment with record_payment). '
     + '(2) Change or remove fees already on the booking: lines is an object {"<line key>": cents, or null to remove}, as Admin > Edit booking does.', ['booking', 'lines', 'reason'],
     { ...booking, lines: { type: ['array', 'object'], items: { type: 'object', properties: { op: { type: 'string', enum: ['add'] }, fee: str('smoking, cleaning, cleaning_heavy, pet_cleaning, late, km, fuel, ticket, toll, damage, extension or other'),
-      amount_cents: cents('Amount before HST'), note: str('What it is for (the renter sees it)'), on: { type: 'string', format: 'date', description: 'The day the charge happened (not in the future)' } } }, description: 'A list of named fees to add, or an object {line key: cents or null}' }, reason: str('Why'), bill: { type: 'boolean', description: 'false: add without billing (paid outside the site). Admins only.' } }),
+      amount_cents: cents('Amount before HST'), note: str('What it is for (the renter sees it)'), on: { type: 'string', format: 'date', description: 'The day the charge happened (not in the future)' } } }, description: 'A list of named fees to add, or an object {line key: cents or null}' }, reason: str('Why'), tell_renter: { type: 'boolean', description: 'On a confirmed, on the road or returned booking the renter is emailed what changed and what is left to pay, or their credit (true by default); false: no email' }, bill: { type: 'boolean', description: 'false: add without billing (paid outside the site). Admins only.' } }),
   write('record_payment', 'Record a payment', 'Record money received outside the site for a part of a booking (covers: rental, deposit, fees, balance, tip). A payment of the rental or the fees pays the other part too once its own part is paid, and a booking waiting for payment is confirmed when nothing is open. A deposit by e-Transfer or cash is the deposit times the Program setting (2x by default): with no amount it takes what is still owed (a top-up); more than the deposit is held and returned with it. A tip (cash or e-Transfer) is split between the salesperson and the handover staff member. A deposit charged to a card outside the site (a card processor dashboard, a terminal) is recorded with covers deposit and method card or card_terminal, the processor payment id as reference (pi_, ch_ or int_; else a note) and card_last4: it becomes a charged deposit, and a payment already recorded is refused (Admins only). An Admin also records a deposit received after the return. On a long-term rental paid weekly with nothing of the rental open, a payment of the rental is the next week: the amount is the week\'s price and the return moves 7 days.', ['booking', 'method', 'amount_cents'],
     { ...booking, covers: str('rental, deposit, fees, balance or tip'), method: str('cash, e_transfer, card (a card deposit charged outside the site), card_terminal, cheque, bank_transfer, other'), amount_cents: cents('The amount received (a deposit: empty takes what is still owed)'),
       reference: str('A reference (a card deposit: the processor payment id)'), received_on: { type: 'string', format: 'date' }, note: str('A note'), card_last4: str('A card deposit: the last 4 digits of the card') }),
@@ -217,7 +229,7 @@ TOOLS.push(...ADMIN_TOOLS);
 
 // ---------------------------------------------------------------- release 35 (1156): the Admin's daily operations without a browser
 // Reads (admin:read): lists page with a cursor and hide test records; writes (admin:write) are previewed then confirmed like
-// the ones above. Money out (refunds, deposit releases, payouts, charges) is only prepared, as an Admin To do: never done here.
+// the ones above. Money out (refunds, deposit releases, payouts, charges) is only prepared, as an Admin To do: never done here, but for payout_run_release_once (REQ-1284), which works once.
 const list = (name: string, title: string, description: string, extra: Record<string, unknown> = {}): Tool =>
   read(name, title, `${description} Newest first; pages with cursor (next_cursor), test records hidden unless include_test.`, { ...extra, ...PAGE });
 const date = (description: string) => ({ type: 'string', format: 'date', description });
@@ -345,7 +357,7 @@ TOOLS.push(...PHOTO_TOOLS);
 // Never moves money: the reads only GET; airwallex_record_paid only records a payment Airwallex shows succeeded, as its
 // webhook would; airwallex_payment_link makes a link and sends nothing; airwallex_import_payouts writes reconciliation rows.
 export const AIRWALLEX_TOOLS: Tool[] = [
-  read('airwallex_account', 'Airwallex account', 'Live from Airwallex: whether the API key works, whether the webhook secret is set, the environment, the wallet balance per currency (available, pending, total; wallet_error when the key cannot read it), the last 24 hours of payments (succeeded, held, failed, refunded), open disputes and the last settlements to the bank. Read only.'),
+  read('airwallex_account', 'Airwallex account', 'Live from Airwallex: whether the API key works, whether the webhook secret is set, the environment, the wallet balance per currency (available, pending, total; wallet_error when the key cannot read it), the last 24 hours of payments (succeeded, held, failed, refunded), open disputes, the last settlements to the bank, why the day\'s card attempts did not pay (not_paid) and whether Airwallex Issuing answers for the staff cards (issuing). Read only.'),
   read('airwallex_find_payments', 'Find Airwallex payments', 'Live from Airwallex: the payments (succeeded, and holds waiting for capture) in a time window (the last 24 hours by default; hours up to 2160, or from and to; 90 days at most), newest first, optionally only one amount (amount_cents). Each with its id (int_...), amount, status, when, the card brand and last 4 only, the payment link it came from, and whether the site recorded it (and on which booking). Payments no booking knows (an Airwallex payment link or the dashboard) are flagged untied, each with likely_bookings (the same saved card, or the cardholder\'s name and the amount a booking owes): airwallex_record_paid with the booking links them. Read only.',
     { hours: { type: 'number', minimum: 1, maximum: 2160, description: 'The window, in hours back from to (24 by default, 2160 at most)' }, from: { type: 'string', format: 'date-time', description: 'The start of the window (instead of hours)' },
       to: { type: 'string', format: 'date-time', description: 'The end of the window (now by default)' }, amount_cents: { type: 'integer', minimum: 1, description: 'Only payments of exactly this amount, in cents' } }),
@@ -353,12 +365,29 @@ export const AIRWALLEX_TOOLS: Tool[] = [
     { booking: str('The booking number'), payment_intent: str('The Airwallex payment id (int_...), as airwallex_find_payments lists it'),
       same_card: { type: 'boolean', description: 'The rental\'s coverage is the renter\'s credit card: true once you checked this payment\'s card is that card (the preview shows the card)' },
       as: { type: 'string', enum: ['deposit'], description: 'Record it as the deposit' }, cad_amount_cents: { type: 'integer', minimum: 1, description: 'A payment in another currency: the CAD amount to record, in cents' } }),
+  write('create_invoice', 'Make and send an invoice', 'An invoice of its own for a booking, with HST and a card payment page (carmacars.ca/pay/invoice/...): for a charge the booking cannot take any more (it expired, was cancelled or is closed), or one kept apart from it. It goes to the renter by email unless email is false; the renter also finds it on their trips. Give description and amount_cents, or lines. A payment by card is recorded on it by itself. In a preview the number and link are not real: send only those of the confirmed result. Finance and Admins only.', ['booking'],
+    { booking: str('The booking number, any status'), description: str('What it is for (one line)'), amount_cents: cents('The amount before HST'), hst: { type: 'boolean', description: 'Add HST (true by default)' },
+      lines: { type: 'array', items: { type: 'object', properties: { description: str('What it is for'), quantity: { type: 'number' }, unit_cents: cents('Price before HST'), hst: { type: 'boolean' } } }, description: 'Several lines, instead of description and amount_cents' },
+      due_on: { type: 'string', format: 'date', description: 'Due date (the standard days when left out)' }, notes: str('A note on the invoice'), to_name: str('Someone else to bill (the renter when left out)'), to_email: str('Their email'),
+      email: { type: 'boolean', description: 'false: make it without sending; the result has the link' } }, true),
   write('airwallex_payment_link', 'Make a payment link', 'Make the website\'s own payment link (carmacars.ca/pay/..., never the raw Airwallex link) for a booking: card, Apple Pay, Google Pay; one use; open for 3 days. Nothing is sent: the result has the link to send. When it is paid, the payment is recorded on the booking by itself (or a To do says why not).', ['booking', 'amount_cents'],
     { booking: str('The booking number'), amount_cents: { type: 'integer', minimum: 1, description: 'The amount to collect, in cents' }, note: str('What it is for, shown on the payment page (optional)') }),
   write('airwallex_import_payouts', 'Import Airwallex payouts', 'Import the Airwallex settlements paid to the bank in a window of dates (the last 30 days by default, 92 at most) into Payout reconciliation, each with the payments, refunds and fees it holds, matched to the site\'s payments. Nothing moves money; importing again adds only what is new.', [],
     { from: { type: 'string', format: 'date', description: 'The first day (30 days before to by default)' }, to: { type: 'string', format: 'date', description: 'The last day (today by default)' } })
 ];
 TOOLS.push(...AIRWALLEX_TOOLS);
+
+// REQ-1285 (7413): a chauffeur booking billed by card. We drive: no licence, ID or date of birth.
+export const CHAUFFEUR_TOOLS: Tool[] = [
+  write('chauffeur_booking', 'Bill a chauffeur booking by card', 'A chauffeur booking (we drive the client): no licence, ID or date of birth is needed. Makes the booking (or takes an existing request, CH-...), makes an invoice for the price before HST (HST is added) with a card payment page, and emails it to the client (send_email false: no email, only the link). The booking is confirmed when the invoice is paid; cancelling it voids the unpaid invoice. In a preview the link and number are not real: send only those of the confirmed result. Calling again with the request resends it. Use this, never add_rental, for a chauffeur job.', [],
+    { request: str('An existing chauffeur request (CH-... or its id); leave out for a new booking'), vehicle: str('New booking: the chauffeur vehicle by name, for example Rolls-Royce Cullinan'), name: str('New booking: the client\'s name'),
+      email: str('The client\'s email'), phone: str('The client\'s phone'), date: date('New booking: the date of the drive (of the pickup)'), start_time: str('New booking: the pickup time, HH:MM, 24 hour (needed)'),
+      hours: { type: 'integer', minimum: 2, maximum: 24, description: 'New booking: hours (2 by default, the least)' }, passengers: { type: 'integer', minimum: 1, maximum: 20, description: 'Passengers' },
+      pickup_address: str('New booking: where we pick up'), dropoff_address: str('Where we drop off'), occasion: str('For example Wedding'), notes: str('Notes for staff'),
+      amount_cents: cents('The agreed price before HST, in cents (needed for a new booking)'), description: str('The line on the invoice (built from the booking when left out)'),
+      due_on: date('When it is due (two days before the drive by default)'), send_email: { type: 'boolean', description: 'false: make the link without emailing it' } })
+];
+TOOLS.push(...CHAUFFEUR_TOOLS);
 
 // REQ-1129 (6761): field staff expense cards (Airwallex Issuing). Nothing here issues a card or moves money; a switch-on only lets a
 // card be used up to its limit for a set time, and the card freezes again by itself.
@@ -403,6 +432,13 @@ export const LICENCE_TOOLS: Tool[] = [
     ['booking', 'reason'], { ...booking, reason: str('Why this driver may keep the licence (5 characters or more)') })
 ];
 TOOLS.push(...LICENCE_TOOLS);
+
+// REQ-1282 (7401): one uploaded document approved or rejected, as the booking's Documents tab does. Never an agent's key.
+export const DOCUMENT_REVIEW_TOOLS: Tool[] = [
+  write('review_document', 'Approve or reject an uploaded document', 'Approve or reject one document a renter uploaded (the licence front, the licence back, the selfie or a proof of coverage), as Approve and Reject on the booking\'s Documents tab do. upload is its id from get_id_check; only one with status submitted. The driver is verified once the front, the back and the selfie are all approved. A rejection needs the reason, which the renter is emailed. A person decides: refused to an agent\'s key.',
+    ['upload', 'approve'], { upload: id('The upload id, from get_id_check'), approve: { type: 'boolean', description: 'true approves, false rejects' }, reason: str('Why it is rejected (the renter sees it); needed to reject') })
+];
+TOOLS.push(...DOCUMENT_REVIEW_TOOLS);
 
 // Release 48 FE (3193): the return charges of the rental agreement (10.6 to 10.8, 11.6) and the evidence every fee needs (3190).
 const cost = { type: 'object', properties: { label: str('What it was: Tow, Impound, Storage, Lockout, Tire, ...'), amount_cents: cents('The actual cost, before HST'), document_id: id('The receipt or invoice (a document of the booking)') } };
@@ -504,9 +540,9 @@ TOOLS.push(...TOWNHALL_TOOLS);
 // kind server since 4701) by page and message; site_health is the site checks and the data health problems;
 // search_console_issues is what the Search Console sync stored. The database (app.api_call) decides and logs each call.
 export const ERROR_TOOLS: Tool[] = [
-  read('site_errors', 'Site errors', 'The errors of the last hours (24 by default, up to 720), grouped by page (ids shown as :id) and message: the count, the people, first and last seen, the kinds (server: the server failed the request; crash: the page broke in the browser; network, transition, stale_build, translation, foreign: noise) and the viewers\' roles (admin, staff:sales, field, owner, renter, visitor). Emails, phone numbers, ids and tokens are masked. Read only.',
+  read('site_errors', 'Site errors', 'The errors of the last hours (24 by default, up to 720), grouped by page (ids shown as :id) and message: the count, the people, first and last seen, the kinds (server: the server failed the request; crash: the page broke in the browser; network, transition, stale_build, translation, foreign: noise; load_test: caused by our own load test) and the viewers\' roles (admin, staff:sales, field, owner, renter, visitor). Emails, phone numbers, ids and tokens are masked. Read only.',
     { hours: { type: 'integer', minimum: 1, maximum: 720, description: 'How many hours back (24 by default)' },
-      kind: { type: 'string', enum: ['real', 'all', 'server', 'crash', 'network', 'transition', 'stale_build', 'translation', 'foreign'], description: 'Which errors (real: server and crash, the default)' },
+      kind: { type: 'string', enum: ['real', 'all', 'server', 'crash', 'network', 'transition', 'stale_build', 'translation', 'foreign', 'load_test'], description: 'Which errors (real: server and crash, the default)' },
       path: str('Only pages starting with this path, for example /staff'), limit: { type: 'integer', minimum: 1, maximum: 500, description: 'At most this many groups (100 by default)' } }),
   read('site_health', 'Site health', 'The site checks that are not ok or failed in the last 24 hours (page, status, HTTP code, since when, the advice), how many are ok, and the data health problems of the last run (each with its count and where to fix it). Read only.'),
   read('search_console_issues', 'Search Console issues', 'What the Search Console sync stored: the pages Google reports with an error (server error 5xx, not found 404, soft 404, redirect error, blocked, crawl anomaly) with their state, sitemap and last crawl; the other pages not indexed, counted by state; the sitemaps with errors, warnings, still pending or not read for 7 days; and the last coverage summary. Read only.',
@@ -540,6 +576,30 @@ export const GSC_TOOLS: Tool[] = [
     { limit: { type: 'integer', minimum: 1, maximum: 1000, description: 'At most this many searches and pages each (200 by default)' }, contains: str('Only searches and pages containing this text, for example "tracker"') })
 ];
 TOOLS.push(...GSC_TOOLS);
+
+// REQ-1188, REQ-1182 (7430): the weekly check of the 30 accident questions, and which AI and search bots read the site
+export const AI_ANSWER_TOOLS: Tool[] = [
+  read('ai_answers', 'AI answers and AI bots', 'How often AI engines name CarmaCars for the 30 accident questions, by week and engine for 12 weeks (asked, cited), and each AI and search bot\'s visits of the last 7 days: answers, good answers (ok: not an error or a missing page), server errors and the last visit. Read only.'),
+  write('record_ai_answers', 'Record an AI answer check', 'Record one run of the 30 accident questions on one engine, as Admin > Settings > Search > AI answers does: cited lists the numbers of the questions whose answer named CarmaCars or linked carmacars.ca (empty when none did). Only after every question 1 to checked was really asked. The same engine and day again replaces the run.',
+    ['engine', 'cited', 'checked'], { engine: { type: 'string', enum: ['chatgpt', 'gemini', 'perplexity', 'claude', 'brave'] },
+      cited: { type: 'array', items: { type: 'integer', minimum: 1, maximum: 30 }, maxItems: 30, description: 'The question numbers whose answer named us' },
+      checked: { type: 'integer', minimum: 1, maximum: 30, description: 'How many questions were asked, from number 1' }, day: date('The day it was run, today by default') })
+];
+TOOLS.push(...AI_ANSWER_TOOLS);
+
+// REQ-1331, REQ-1332, REQ-1334 (7545): the business listings, the posts for renter searches and the monthly backlink report
+export const PRESENCE_TOOLS: Tool[] = [
+  read('web_presence', 'Web presence', 'Marketing > Web presence: details (the exact name, address, phone, hours and description every listing must show), targets (each listing, directory and backlink with its status, live address, the last check and due: true when it needs this week\'s check), phrases (the 20 renter searches with their Google position and whether ChatGPT and Google\'s AI name us), the weekly log and the monthly reports. With phrase (1 to 20): also that search\'s LinkedIn, Gamma and Reddit posts in full. Read only.',
+    { phrase: { type: 'integer', minimum: 1, maximum: 20, description: 'A renter search\'s number, for its posts' } }),
+  write('record_web_presence', 'Record a listing', 'Record what happened with one listing, link or post, as Marketing > Web presence > Record does. A check of a live one, after really opening its page and comparing it with details: same, differs, no_link (our link is gone) or gone (the page is gone); anything but same needs a note saying what is wrong and puts a To do on Admin. Or its state: live (with live_url, only once the page is up), not_live, owner (needs the owner\'s account), declined. It posts and creates nothing on another site.',
+    ['id', 'outcome'], { id: str('The target\'s id from web_presence'), outcome: { type: 'string', enum: ['same', 'differs', 'no_link', 'gone', 'live', 'not_live', 'owner', 'declined'] },
+      live_url: str('With live: the page\'s address, https'), note: str('What is wrong, or a short note, at most 500 characters') }),
+  write('record_phrase_answers', 'Record the renter searches', 'Record one run of the 20 renter searches (web_presence phrases) on one engine: named lists the numbers of the searches whose answer named CarmaCars or linked carmacars.ca (empty when none did). Only after every search 1 to checked was really asked. The same engine and day again replaces the run.',
+    ['engine', 'named', 'checked'], { engine: { type: 'string', enum: ['chatgpt', 'google'] },
+      named: { type: 'array', items: { type: 'integer', minimum: 1, maximum: 20 }, maxItems: 20, description: 'The search numbers whose answer named us' },
+      checked: { type: 'integer', minimum: 1, maximum: 20, description: 'How many searches were asked, from number 1' }, day: date('The day it was run, today by default') })
+];
+TOOLS.push(...PRESENCE_TOOLS);
 
 // Release 50 (5060): Admin > Company documents, Admins only. list_company_documents reads every kind with each document's
 // versions, its state and its signers (never a body or a storage path). company_document_upload adds a document or its next
@@ -595,7 +655,7 @@ export const INSURANCE_TOOLS: Tool[] = [
       daily_rate_cents: cents('What the insurer pays a day (empty: its rate sheet)'), total_cents: cents('The rental total instead of a daily rate (a car not in the fleet keeps it to the cent; a fleet car gets it over the days as its rate)'), pays: { type: 'string', enum: ['insurer', 'split'], description: 'insurer: the rental and the fees; split: the rental only' },
       bypass: { type: 'boolean', description: 'Off the calendar and owner notices' }, notes: str('Notes'), draft_id: id('An unfinished rental it finishes'),
       from_booking: str('A request or an unpaid offer (its booking number) this rental replaces: it closes, the renter is told nothing about it'), ...insAuthVehicle, ...insClaimExtra }),
-  write('insurer_rental_update', 'Change an insurance replacement', 'Change a rental an insurer pays for: the claim, the insurer, the adjuster, the days authorized, the renter\'s phone and email, the notes, bypass (off the calendar and owner notices; a car not in the fleet is always off), and car {year, make, model, plate} for a car not in the fleet, and the claim status (call_back, email_sent, negotiating, cheque_mailed, paid; empty clears it) with a note, add_note (a note kept with its date and author), cheque_mailed_on (the day the insurer mailed its cheque; empty clears it) and cheque_arrived_on (Finance or an Admin: records the cheque as a payment on the sent invoice, cheque_amount_cents default the balance, cheque_reference; the status becomes paid once the invoice is paid in full; paid never closes the rental), and the authorization (REQ-975): authorized_daily_rate_cents, authorized_on, authorization_reference, authorization_note; a new rate or new days adds a line to the authorization history (record_authorization: true adds one even when they stay). REQ-1206: authorized_vehicle and authorized_class (what the insurer authorized; the invoice, estimate and insurer emails name it; a change adds an authorization line), and vehicle_id: the car of the fleet the renter drives (the rental moves to it from pickup, its owner is paid; a car typed in becomes the vehicle authorized; bypass optional). REQ-1207: adjuster_id (a saved adjuster), insurer_phone, at_fault, claim_outcome, rental_budget_cents. Only what is given changes.',
+  write('insurer_rental_update', 'Change an insurance replacement', 'Change a rental an insurer pays for: the claim, the insurer, the adjuster, the days authorized, the renter\'s phone and email, the notes, bypass (off the calendar and owner notices; a car not in the fleet is always off), and car {year, make, model, plate} for a car not in the fleet, and the claim status (call_back, email_sent, negotiating, cheque_mailed, paid; empty clears it) with a note, add_note (a note kept with its date and author), cheque_mailed_on (the day the insurer mailed its cheque; empty clears it) and cheque_arrived_on (Finance or an Admin: records the cheque as a payment on the sent invoice, cheque_amount_cents default the balance, cheque_reference; the status becomes paid once the invoice is paid in full; paid never closes the rental), and the authorization (REQ-975): authorized_daily_rate_cents, authorized_on, authorization_reference, authorization_note; a new rate or new days adds a line to the authorization history (record_authorization: true adds one even when they stay). REQ-1206: authorized_vehicle and authorized_class (what the insurer authorized; the invoice, estimate and insurer emails name it; a change adds an authorization line), and vehicle_id: the car of the fleet the renter drives (the rental moves to it from pickup, its owner is paid; a car typed in becomes the vehicle authorized; bypass optional). REQ-1279: driven_from with vehicle_id when the renter changed cars part way: the rental keeps its car until that day and has vehicle_id from it, each owner is credited for their own days, and the vehicle authorized, the rate and the invoice stay; vehicle_id without driven_from takes a recorded change back. REQ-1207: adjuster_id (a saved adjuster), insurer_phone, at_fault, claim_outcome, rental_budget_cents. Only what is given changes.',
     ['booking'], { ...insBooking, ...insClaim, renter_phone: str('The renter\'s phone'), renter_email: { type: 'string', format: 'email' }, notes: str('Notes'), bypass: { type: 'boolean' }, car: insCar,
       claim_status: { type: 'string', enum: ['call_back', 'email_sent', 'negotiating', 'cheque_mailed', 'paid', ''], description: 'Where the claim stands (REQ-605, REQ-859); empty clears it' }, claim_status_note: str('A note with the status (500 characters at most)'),
       add_note: str('A note on the rental (2000 characters at most)'), cheque_mailed_on: { type: 'string', description: 'The day the cheque was mailed (yyyy-mm-dd); empty clears it' }, cheque_arrived_on: { type: 'string', format: 'date', description: 'The day the cheque arrived: records it as a payment (Finance or an Admin)' },
@@ -603,6 +663,7 @@ export const INSURANCE_TOOLS: Tool[] = [
       authorized_daily_rate_cents: cents('The rate a day the insurer authorized (REQ-975)'), authorized_on: { type: 'string', format: 'date', description: 'The day the insurer authorized it (default today; never in the future)' },
       authorization_reference: str('The insurer\'s authorization reference'), authorization_note: str('A note on the authorization'), record_authorization: { type: 'boolean', description: 'Add an authorization line even when the rate and days stay' },
       ...insAuthVehicle, ...insClaimExtra, vehicle_id: id('The car of the fleet the renter drives (list_cars): the rental moves to it, its owner is paid (REQ-1206)'),
+      driven_from: str('With vehicle_id: the day the renter got that car (yyyy-mm-dd, counted from the pickup\'s time of day; or a date and time), after the pickup and not in the future. Empty: the car since pickup; after a change recorded on a day, the car before it takes that change back (REQ-1279)'), driven_reason: str('Why the car changed (kept with the change)'),
       adjuster_id: id('A saved adjuster of the insurer: fills the name, email and phone') }),
   write('insurer_rental_extend', 'Extend an insurance replacement', 'Move the return of a rental an insurer pays for when the insurer authorizes it: applied at once (refused when the car is not free and the rental is on the calendar). Nothing is charged to the renter; the invoice\'s next version takes the new figures. Each extension adds a line to the authorization history (REQ-975), with what the insurer authorized with it.',
     ['booking', 'return_at'], { ...insBooking, return_at: when('The new return'), reason: str('Why, for example "Insurer approved 3 more days"'),
@@ -624,11 +685,27 @@ export const INSURANCE_TOOLS: Tool[] = [
 ];
 TOOLS.push(...INSURANCE_TOOLS);
 
-export function normalizeToolArgs(args: unknown): unknown {
+/** REQ-1071: whether a call asks to confirm. The database reads confirm as text, so "true", "yes" and 1 confirm too: anything
+ *  but a plain no counts, or an agent held to previews could confirm. */
+export function asksConfirm(args: unknown): boolean {
+  const c = (args as { confirm?: unknown } | null | undefined)?.confirm;
+  return !(c === undefined || c === null || c === false || c === 'false');
+}
+
+export function normalizeToolArgs(args: unknown, tool?: string): unknown {
   if (!args || typeof args !== 'object' || Array.isArray(args)) return args;
-  const a = args as Record<string, unknown>;
+  let a = args as Record<string, unknown>;
   const t = typeof a.price_tax === 'string' ? PRICE_TAX_ALIAS[a.price_tax.trim().toLowerCase()] : undefined;
-  return t ? { ...a, price_tax: t } : args;
+  if (t) a = { ...a, price_tax: t };
+  // REQ-1289: price fields (and, on send_offer, the car) given at the top level go where the database reads them
+  if (tool === 'send_offer' || tool === 'revise_offer') {
+    const keys: string[] = [...OFFER_PRICE_KEYS, ...(tool === 'send_offer' ? ['vehicle_id'] : [])].filter((k) => k in a);
+    if (keys.length) {
+      const changes = { ...(a.changes as Record<string, unknown> | undefined), ...Object.fromEntries(keys.map((k) => [k, a[k]])) };
+      a = { ...Object.fromEntries(Object.entries(a).filter(([k]) => !keys.includes(k))), changes };
+    }
+  }
+  return a;
 }
 
 // r50 hotfix2 (5112): one Program or Site setting by its key, as Admin > Settings saves it; secrets and bank details refused
@@ -670,9 +747,10 @@ export const RENTER_TOOLS: Tool[] = [
 TOOLS.push(...RENTER_TOOLS);
 
 // r50 hotfix2 (5350, REQ-038, REQ-127, REQ-037): e-Transfers received (bank emails, Interac texts to the Quo line) and the
-// dispute pack. The database (app.api_call) runs each; writes are previewed, then confirmed. Nothing records money.
+// dispute pack. The database (app.api_call) runs each; writes are previewed, then confirmed. Nothing here records money: an
+// e-Transfer whose booking is certain is recorded by the site itself (7548, REQ-1354).
 export const MONEY_5350_TOOLS: Tool[] = [
-  read('etransfer_receipts', 'e-Transfers received', 'Every e-Transfer the bank email or an Interac text to the Quo line showed (newest first, 100 at most): receipt_number (ER-...), source, sender_name, amount_cents, memo (the e-Transfer message), bank_reference, verified (Google checked the sender), status (matched: a Check e-Transfer waits for Finance; recorded; unmatched: needs etransfer_receipt_match; ignored), booking_number, report_number and match_how. Optional status. Finance or an Admin. Read only.',
+  read('etransfer_receipts', 'e-Transfers received', 'Every e-Transfer the bank email or an Interac text to the Quo line showed (newest first, 100 at most): receipt_number (ER-...), source, sender_name, amount_cents, memo (the e-Transfer message), bank_reference, verified (the email is proven to be from Interac), status (recorded: on its booking, by the site itself when the booking is certain; matched: a Check e-Transfer waits for Finance; unmatched: the site looks again every minute, and after 10 minutes a To do asks for etransfer_receipt_match; ignored), booking_number, report_number and match_how. Optional status. Finance or an Admin. Read only.',
     { status: { type: 'string', enum: ['matched', 'unmatched', 'recorded', 'ignored'] } }),
   write('etransfer_receipt_match', 'Match an e-Transfer received', 'An e-Transfer received with no booking found (etransfer_receipts status unmatched): decision match with booking (it becomes a Check e-Transfer for etransfer_check; covers rental, deposit or both, worked out from what is owed when left out) or decision ignore with reason (not a booking payment). A notice already set aside (status ignored): ignore again corrects its reason, match ties it to a booking, reopen with reason puts it back on the list with a Match To do. Records no payment. Finance or an Admin.',
     ['receipt', 'decision'], { receipt: str('The receipt number (ER-...) or id'), decision: { type: 'string', enum: ['match', 'ignore', 'reopen'] }, ...booking,
@@ -733,17 +811,44 @@ TOOLS.push(...VENDOR_TOOLS);
 // list_tolls rows carry dispute_stage and flow (the steps, the next step and every direct link); this writes the stages, as the notice page does.
 export const TICKET_TOOLS: Tool[] = [
   write('dispute_ticket', 'Record a ticket dispute', 'Record a step of the dispute of a toll, parking or traffic ticket (id from list_tolls; its flow lists the links and flow.grounds the grounds, if any). A notice is disputed when it has grounds (dispute_stage to_file); one at not_disputed is paid and charged by itself, and can still be disputed. stage filed (default): you filed the dispute with the issuer; give the grounds in reason and the issuer\'s reference. stage won: the issuer cancelled it, give the decision in note (the notice closes, nobody pays). stage lost: the issuer kept it, give the decision in note (an Admin To do opens to pay it; the renter is then charged from the deposit first). Nothing is paid or charged here.',
-    ['id'], { id: id('The toll or ticket (list_tolls)'), stage: { type: 'string', enum: ['filed', 'won', 'lost'] }, reason: str('filed: the grounds given to the issuer'), reference: str('filed: the number the issuer gave'), note: str('won or lost: what the issuer decided') })
+    ['id'], { id: id('The toll or ticket (list_tolls)'), stage: { type: 'string', enum: ['filed', 'won', 'lost'] }, reason: str('filed: the grounds given to the issuer'), reference: str('filed: the number the issuer gave'), note: str('won or lost: what the issuer decided') }),
+  // REQ-1230 (7342): the 407 statement (or a ticket) the finance agent downloaded goes in here, as on the Read a notice screen
+  write('read_toll_notice', 'Read a toll statement or notice', 'Store a toll statement or a ticket notice (PDF, CSV, JPEG or PNG, under 15 MB) and read it as the Read a notice screen does: a CSV with the issuer\'s saved columns, a PDF from its text. Every trip or ticket already logged without a copy gets this file attached (the hourly job then charges its renter); new lines are matched and confirmed by themselves within the hour when they pass their checks. A scan or a photo is stored for a person to read. The agent on the server gives file (the name of a file its browser downloaded) instead of file_base64.',
+    ['file_name'], { file_base64: str('The file, base64'), file: str('On the agents\' server: the name of a file in the browser\'s downloads (no folder)'), file_name: str('The file name, with its extension (.pdf, .csv, ...)') }),
+  // REQ-1231 (7410): the deposit check sweep without the portal: what is left to check, and what each place showed
+  read('ticket_sweep', 'Ticket sweep: what is left to check', 'The newest deposit check sweep (Mon, Wed, Fri): places_left (each ticket place with its search page url, lookup plate or unknown, and plates_left), the plates with their bookings and times, not_searched (places that need the ticket number, so only the mailed notice shows a ticket), the company RIN, the 407 account link and the results so far. finished: true when nothing is left.'),
+  write('record_ticket_check', 'Record a ticket check', 'Record what one ticket place showed on the newest deposit check sweep (ticket_sweep). result none_found: every plate in plates was searched there and has no ticket. ticket: one plate with notice_number, amount_cents and occurred_at; it is logged in Tolls and tickets once, never twice, and matched to its booking. number_needed: the page needs a ticket or notice number, so a plate cannot be searched. blocked: the page is down or asks for a sign-in or a robot check. The last two need a note; number_needed leaves the place out of every later sweep, blocked only out of this one. The sweep To do closes by itself when no place is left. Nothing is paid or charged here.',
+    ['place', 'result'], { place: str('The place key (ticket_sweep)'), result: { type: 'string', enum: ['none_found', 'ticket', 'number_needed', 'blocked'] },
+      plates: { type: 'array', items: { type: 'string' }, maxItems: 100, description: 'none_found: the plates searched; ticket: its one plate' }, note: str('What the page showed or asked for'),
+      notice_number: str('ticket: its number'), amount_cents: cents('ticket: the amount owed'), occurred_at: str('ticket: when it happened, Toronto time (2026-12-20T14:05)'), due_on: date('ticket: when it is due'),
+      kind: { type: 'string', enum: ['parking', 'ticket', 'camera_offence', 'fine'], description: 'ticket: parking by default' } }),
+  // REQ-1232 (7342): a person paid the issuer: the payment recorded, as "Paid the authority" (refused for agent keys and once paid)
+  write('record_ticket_paid', 'Record that a toll or ticket was paid', 'Record that CarmaCars paid the issuer for this toll or ticket (id from list_tolls), with the issuer\'s payment reference, as "Paid the authority" on the notice page. Only after the issuer\'s page shows the payment done. A notice still in dispute, a notice already recorded as paid, and an agent\'s key are refused. When every notice of a pay To do is recorded, the To do closes by itself.',
+    ['id', 'reference'], { id: id('The toll or ticket (list_tolls)'), reference: str('The confirmation or receipt number the issuer showed'), paid_at: { type: 'string', format: 'date-time', description: 'When it was paid; now by default' } })
 ];
 TOOLS.push(...TICKET_TOOLS);
 
 // REQ-1217 (7293): answer a customer, owner or lead in Messages from the connector, the way they last wrote (the role agents'
 // reply path; the server runner has no browser). message_thread reads one conversation; reply_message answers it, previewed then confirmed.
 export const MESSAGE_TOOLS: Tool[] = [
-  read('message_thread', 'Read a conversation', 'One conversation of Messages, oldest first: a renter (r:<id>), an owner (o:<id>), a lead (l:<id>), an unknown number (p:<id>) or a live chat (c:<id>, or its number LC-...); a booking number (CC-...) opens its renter. Every email, portal message, WhatsApp, text, call and chat message with who sent it, plus the context (bookings, status) and reply_by, the way an answer goes.',
-    { convo: str('The conversation key (r:..., o:..., l:..., p:..., c:...), a chat number (LC-...) or a booking (CC-...)') }, ['convo']),
-  write('reply_message', 'Answer a conversation', 'Answer one conversation of Messages as your own reply. by auto (default) answers the way the person last wrote: a live chat in the chat (and by text, or by email with the chat, when the visitor has left the site), a text or a call by text, an email or portal message in their portal (a renter also gets it by email), a lead with no phone by email. by chat, sms, portal or email (a lead) chooses. No phone number or email address in the body (REQ-613); at most 1,600 characters. Read the conversation first (message_thread).',
+  read('message_thread', 'Read a conversation', 'One conversation of Messages, oldest first: a renter (r:<id>), an owner (o:<id>), a lead (l:<id>), an unknown number (p:<id>), a live chat (c:<id>, or its number LC-...) the WhatsApp, Instagram or Messenger message behind an Answer To do (s:<To do id>), or an email from someone who is no renter, owner or lead (e:<inbound email id>, from list_unmatched_comms); a booking number (CC-...) opens its renter. Every email, portal message, WhatsApp, text, call and chat message with who sent it, plus the context (bookings, status) and reply_by, the way an answer goes. A lead\'s conversation holds every lead, email, text and call of the same email or phone with our answers; same_person names their renter conversation.',
+    { convo: str('The conversation key (r:..., o:..., l:..., p:..., c:..., s:..., e:...), a chat number (LC-...) or a booking (CC-...)') }, ['convo']),
+  write('reply_message', 'Answer a conversation', 'Answer one conversation of Messages as your own reply. by auto (default) answers the way the person last wrote: a live chat in the chat (and by text, or by email with the chat, when the visitor has left the site), a text or a call by text, an email or portal message in their portal (a renter also gets it by email), a lead with no phone or whose last message was an email by email, an email from an unknown sender (e:<inbound email id>) by email, a WhatsApp, Instagram or Messenger message (s:<To do id>) on that channel within 24 hours of their last message (it closes the To do). by chat, sms, portal or email (a lead) chooses. No phone number or email address in the body (REQ-613); at most 1,600 characters. Read the conversation first (message_thread).',
     ['convo', 'body'], { convo: str('The conversation key, a chat number (LC-...) or a booking (CC-...)'), body: str('The answer, at most 1,600 characters'),
       by: { type: 'string', enum: ['auto', 'chat', 'sms', 'portal', 'email'], description: 'auto by default' }, subject: str('portal only: the subject line'), booking: str('Optional: the booking it is about (CC-...)') })
 ];
 TOOLS.push(...MESSAGE_TOOLS);
+
+// REQ-1330 (7562): the field agent (and any Admin) schedules the detail of a returned car; assign_field_job then gives it to a person on shift
+export const FIELD_TOOLS: Tool[] = [
+  write('schedule_detail', 'Schedule a detail', 'Make the detail job of a car, with nobody on it yet: give it to a person on shift with assign_field_job. Give the booking the car came back from (its To do closes) or the car. Refused when the car already has an open detail job, when it is with a renter at that time, and for a time that has passed or is over 14 days ahead.',
+    ['scheduled_at'], { booking: str('The booking the car came back from (CC-...)'), vehicle_id: id('The car, when there is no booking'), scheduled_at: when('When the detail starts'), instructions: str('What to look after, if anything') })
+];
+TOOLS.push(...FIELD_TOOLS);
+
+// REQ-1284 (7411): the owner's one-time exception to "money out is only prepared": the held November 2026 run, once
+export const PAYOUT_RELEASE_TOOLS: Tool[] = [
+  write('payout_run_release_once', 'Approve the held November payout run, once', 'Approve the held November 2026 payout run, as Approve this run on Owner money does, after settling its expenses marked Check at the amount once. Only when the owner approved this run and its total in their own words. The preview lists every payee and amount, the expenses with their receipt ids, and what a payee still waits on. Refused when the total is not total_cents, when anything changed since the preview, when a payout outside the run waits to be sent, when the run is not held, and after it was used once. It sets no amount, payee or bank account. The money is then sent by itself and cannot be called back. Admins only; no agent.',
+    ['total_cents', 'approval'], { total_cents: cents('The total the owner approved, in cents'), approval: str('Who approved it, when and where') }, true)
+];
+TOOLS.push(...PAYOUT_RELEASE_TOOLS);

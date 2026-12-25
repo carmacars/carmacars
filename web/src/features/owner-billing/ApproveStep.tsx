@@ -105,7 +105,7 @@ function FleetApprove({ plan, owner }: { plan: Plan; owner: string }) {
   return (
     <form className="stack" noValidate aria-label="Approve the fleet supplier's cars" data-testid="approve-fleet" onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <p className="small">Fleet supplier: each car goes on the lease at the tier the supplier chose. No fees and no invoice: he is paid the lease a month on the 10th, for the month before.</p>
-      <ul className="ad-list" data-testid="approve-fleet-cars">{cars.map((c) => (
+      <ul className="adm-list" data-testid="approve-fleet-cars">{cars.map((c) => (
         <li key={c.vehicle_id}><span><b>{c.name}</b></span><span>{c.lease_tier ? `${c.lease_tier === 'troubled' ? 'Troubled' : 'Regular'}, ${money(c.lease_cents ?? 0)} a month` : 'No tier yet'}</span></li>))}</ul>
       <div className="field"><label className="label" htmlFor={`${uid}-on`}>Delivered on (the lease starts)</label>
         <DateInput className="input" id={`${uid}-on`} type="date" value={on} onChange={(e) => setOn(e.target.value)} data-testid="approve-fleet-delivered" /></div>
@@ -199,7 +199,7 @@ function StandardApprove({ plan, owner, isTest, hstBps, insuranceHst = false }: 
             {c.pending_terms && <p className="small ow-warn">An assistant proposed terms for this car. They are filled in below.</p>}
             {plan.plan?.[c.vehicle_id] && <p className="small muted">Filled in from what {plan.entered_by_name ?? 'staff'} entered.</p>}
             {!c.shareholder && (<>
-              <div className="ad-fields ob-terms">
+              <div className="adm-fields ob-terms">
                 <div className="field"><label className="label" htmlFor={`${id}-mode`}>Management Mode</label>
                   <select className="select" id={`${id}-mode`} value={s.mode} onChange={(e) => upd(c.vehicle_id, { mode: e.target.value, share: e.target.value === 'self_managed' ? '0' : s.share })}>
                     <option value="managed">Managed</option><option value="self_managed">Self-Managed</option><option value="turo_only">Turo-Only</option></select></div>

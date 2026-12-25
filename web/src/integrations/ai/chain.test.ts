@@ -188,6 +188,12 @@ test('API vision: the image goes as an image_url data URL; API speech: Workers A
   assert.ok(v.ok);
   const msg = (seen[0]!.body as { messages: Array<{ content: unknown }> }).messages[1]!.content as Array<{ type: string; image_url?: { url: string } }>;
   assert.equal(msg[1]!.image_url!.url, 'data:image/jpeg;base64,QUJD');
+  // REQ-931 (Dec 22): the image model's thinking is off by its own switch, and an answer filed under reasoning_content is read
+  const sent = seen[0]!.body as { chat_template_kwargs?: unknown; reasoning_effort?: string };
+  assert.deepEqual([sent.chat_template_kwargs, sent.reasoning_effort], [{ enable_thinking: false }, undefined]);
+  const filed = await apiVision(conf, { fetch: api(() => ({ json: { choices: [{ message: { content: null, reasoning_content: '{"plate_visible":false}' } }] } })) })
+    .read({ system: 's', prompt: 'p', imageDataUrl: 'data:image/jpeg;base64,QUJD', maxOutputTokens: 50, purpose: 'plate_detect' }, []);
+  assert.ok(filed.ok && (filed.data as { plate_visible: boolean }).plate_visible === false);
   const t = await apiTranscriber(conf, api(() => ({ json: { success: true, result: { text: '  the car   is free ' } } }), seen)).transcribe({ audio: new Uint8Array([1, 2, 3]), type: 'audio/webm', seconds: 3 });
   assert.ok(t.ok);
   assert.equal(t.text, 'the car is free');

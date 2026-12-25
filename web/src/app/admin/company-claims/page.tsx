@@ -1,4 +1,3 @@
-import '@/components/portal-ui/portal-ui.css';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { CompanyClaims } from '@/features/company-claims/CompanyClaims';

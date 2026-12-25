@@ -195,6 +195,36 @@ select test.eq('REQ-364 (7120): Admin Hiring reads each remote role''s function 
 select test.ok('REQ-364 (7120): only the server runs the wrapped reader', not has_function_privilege('authenticated', 'app.hiring_read_pre7120(uuid, jsonb)', 'execute')
   and not has_function_privilege('anon', 'app.hiring_read_pre7120(uuid, jsonb)', 'execute') and has_function_privilege('service_role', 'app.hiring_read_pre7120(uuid, jsonb)', 'execute'));
 
+-- REQ-063 (5505, 5161): the Admin refers a candidate to Sales in one click, the email's link fills in the Sales form, and an
+-- applicant who has not done the interview is chased
+insert into job_applications (id, role_id, status, full_name, email, phone) values
+  (test.id('app:fe-one'), (select id from hiring_roles where slug = 'va-fleet-operations'), 'declined', 'Fe Oneclick', 'fe.oneclick@example.test', '+14165550163'),
+  (test.id('app:fe-idle'), (select id from hiring_roles where slug = 'sales-remote'), 'invited', 'Fe Idle', 'fe.idle@applicant-mail.ca', null),
+  (test.id('app:fe-quick'), (select id from hiring_roles where slug = 'sales-remote'), 'invited', 'Fe Quick', 'fe.quick@applicant-mail.ca', null);
+select test.throws('REQ-063: Sales staff cannot refer a candidate',
+  format($$select app.door(%L, 'aal2', 'admin_do', 'hiring_refer', jsonb_build_object('id', %L))$$, test.id('fe_sales'), test.id('app:fe-one')));
+select test.eq('REQ-063: one click refers the candidate to Sales', app.door(test.id('fe_admin'), 'aal2', 'admin_do', 'hiring_refer', jsonb_build_object('id', test.id('app:fe-one'))) ->> 'outcome', 'referred');
+select app.process_events();
+select test.eq('REQ-063: one referral email, its link carries the person',
+  (select count(*) from notification_outbox where code = 'applicant_referred' and to_address = 'fe.oneclick@example.test'
+      and payload::text like '%/apply?ref=' || (select token from job_applications where id = test.id('app:fe-one')) || '%'), 1::bigint);
+select test.eq('REQ-063: the Sales form opens with their name, email and phone',
+  (select (v ->> 'full_name') || '/' || (v ->> 'email') || '/' || regexp_replace(v ->> 'phone', '\D', '', 'g') from (select public.server_hiring_prefill(
+    (select token from job_applications where id = test.id('app:fe-one')), (select r.slug from job_applications a join hiring_roles r on r.id = a.referred_role_id where a.id = test.id('app:fe-one')))) x(v)),
+  'Fe Oneclick/fe.oneclick@example.test/14165550163');
+select test.throws('REQ-063: a second click sends nothing', format($$select app.door(%L, 'aal2', 'admin_do', 'hiring_refer', jsonb_build_object('id', %L))$$, test.id('fe_admin'), test.id('app:fe-one')), 'can be referred');
+insert into ai_interviews (application_id, role_id, questions, expires_at, state)
+select a.id, a.role_id, '[]'::jsonb, now() + interval '7 days', case when a.id = test.id('app:fe-idle') then 'sent' else 'submitted' end
+  from job_applications a where a.id in (test.id('app:fe-idle'), test.id('app:fe-quick'));
+do $$ begin perform set_config('app.settings_gen', gen_random_uuid()::text, false); update program_settings set hiring_ai_interviews = true; end $$;
+select app.hiring_ai_nudge(now() + interval '3 days');
+select app.process_events();
+select app.hiring_ai_nudge(now() + interval '3 days 1 hour');
+select app.process_events();
+select test.eq('REQ-063: who has not done the interview is reminded once in 12 hours; who has is left alone',
+  (select string_agg(to_address || ':' || n, ' ' order by to_address) from (select to_address, count(*) n from notification_outbox
+     where code = 'applicant_ai_interview_reminder' and to_address like 'fe.%@applicant-mail.ca' group by 1) x), 'fe.idle@applicant-mail.ca:1');
+
 -- the bar: a Sales applicant at 87 whom the AI recommended declining, with an answer at 5, passes; another role does not
 insert into job_applications (id, role_id, status, full_name, email) values
   (test.id('app:fe-s87'), (select id from hiring_roles where slug = 'sales-remote'), 'interviewed', 'Fe Eighty Seven', 'fe.87@example.test'),

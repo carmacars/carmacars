@@ -2,7 +2,7 @@
 import { useId, useMemo, useState } from 'react';
 import { money } from '@/lib/format';
 import { computeReturns, longDate, monthLabel, shortMonth } from './returns';
-import { LineChart } from './Charts';
+import { DeckLineChart } from './Charts';
 import { DateInput } from '@/components/DateInput';
 
 // The return calculator (the owner's request of October 21, 2026): the Investment Agreement's rules (./returns.ts),
@@ -79,7 +79,7 @@ export function ReturnsCalculator({ yearlyBps, minCents, lockupMonths, paymentDa
           <div className="dk-card dk-card--accent"><div className="dk-stat"><span>Invested Amount on {longDate(r.endDate)}</span><b className="num" data-testid="calc-value">{c(r.finalInvestedCents)}</b></div></div>
         </div>
         <div className="dk-calc__chart">
-          <LineChart title={`${money(cents)} at ${yearlyBps / 100}% a year: Invested Amount and money received`} labels={chart.labels} lockupMonths={chart.lock} floor={cents} height={240}
+          <DeckLineChart title={`${money(cents)} at ${yearlyBps / 100}% a year: Invested Amount and money received`} labels={chart.labels} lockupMonths={chart.lock} floor={cents} height={240}
             series={[{ name: 'Invested Amount plus Returns paid to you', color: '#D0111B', values: chart.got }, { name: 'Invested Amount', color: '#000000', dash: true, values: chart.inv }]} />
           <p className="dk-legend"><span><i style={{ background: 'var(--red-600)' }} />Invested Amount plus Returns paid to you</span><span><i style={{ background: 'var(--black)' }} />Invested Amount</span><span><i style={{ background: 'var(--grey-100)', border: '1px solid var(--grey-300)' }} />Lockup</span></p>
         </div>

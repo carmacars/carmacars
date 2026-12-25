@@ -215,6 +215,8 @@
 }
 @media (min-width: 40rem) { .fleet-grid { grid-template-columns: 1fr 1fr; } .fleet-grid--3 { grid-template-columns: repeat(3, 1fr); } .fleet-bar__in { grid-template-columns: 2fr 1fr auto; } .fleet-bar__dates { grid-column: auto; } }
 @media (max-width: 55.99rem) { .fleet-grid--3 { grid-template-columns: 1fr; } }
+/* REQ-318: on a phone the browser lays out only the cards near the screen (180 cars on /cars), the rest as they come close */
+@media (max-width: 55.99rem) { #fleet-grid > li:nth-child(n+7) { content-visibility: auto; contain-intrinsic-height: auto 26rem; overflow-clip-margin: 6px; } }
 @media (min-width: 40rem) and (max-width: 55.99rem) { .fleet-grid--3 { grid-template-columns: 1fr 1fr; } .fleet-grid--3 > li:nth-child(3) { display: none; } }
 @media (min-width: 64rem) {
   .fleet-bar__in { grid-template-columns: minmax(20rem, 2fr) 1fr 1fr 1.2fr; }
@@ -585,11 +587,11 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
 /* ---------- the earnings calculator of List your car (0354) ---------- */
 .ecalc__in { display: grid; gap: var(--s-5); }
 .ecalc__inputs { min-width: 0; }
-.ecalc .ad-fields { display: grid; gap: var(--s-2) var(--s-3); grid-template-columns: 1fr 1.4fr; }
-.ecalc .ad-fields > :first-child { grid-column: 1; }
-.ecalc .ad-fields > :nth-child(2) { grid-column: 2; }
-.ecalc .ad-fields > :nth-child(3) { grid-column: 1 / -1; }
-.ecalc .ad-field .error:empty { display: none; }
+.ecalc .adm-fields { display: grid; gap: var(--s-2) var(--s-3); grid-template-columns: 1fr 1.4fr; }
+.ecalc .adm-fields > :first-child { grid-column: 1; }
+.ecalc .adm-fields > :nth-child(2) { grid-column: 2; }
+.ecalc .adm-fields > :nth-child(3) { grid-column: 1 / -1; }
+.ecalc .adm-field .error:empty { display: none; }
 .ecalc__vin { gap: var(--s-2); flex-wrap: nowrap; }
 .ecalc__vin .input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 0.04em; }
 .ecalc__lab { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); }

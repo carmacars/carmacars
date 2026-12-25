@@ -70,7 +70,7 @@ export default async function Application({ params, searchParams }: { params: Pr
       {a.status === 'waiting_on_owner' && <p className="alert alert--warn" role="status"><span>Asked on {t(a.requested_at)} for: {v.items.filter((i) => a.requested_items.includes(i.code)).map((i) => i.label).join('; ')}.{a.request_message ? ` "${a.request_message}"` : ''} Waiting on the owner.</span></p>}
       {a.owner_reply && a.status === 'new' && <p className="alert alert--ok" role="status"><span className="alert__title">The owner answered on {t(a.owner_replied_at)}</span><span>{a.owner_reply}</span></p>}
       {a.status === 'declined' && <p className="alert alert--error" role="status"><span>Declined on {d(a.decided_at)}: {a.decline_reason}</span></p>}
-      <div className="ad-cols ad-cols--main">
+      <div className="adm-cols adm-cols--main">
         <div className="stack">
           <Card title="Owner" testId="app-owner">
             <Kv rows={[['Name', o.legal_name], ['Type', o.owner_type === 'corporation' ? `Corporation${o.corporation_name ? `: ${o.corporation_name}` : ''}` : 'Individual'], ['Email', o.email], ['Phone', o.phone],
@@ -86,10 +86,10 @@ export default async function Application({ params, searchParams }: { params: Pr
               <p className="small"><Link prefetch={false} className="link" href={`/admin/vehicles/${x.id}`}>Open the car</Link></p>
             </Card>))}
           <Card title={`Documents uploaded (${v.documents.length})`} testId="app-documents" guide="app-documents">
-            {v.documents.length ? <ul className="ad-list">{v.documents.map((x) => <li key={x.id}><span><Link prefetch={false} className="link" href={`/admin/documents/${x.id}`}>{x.title || label(x.kind)}</Link>{x.vehicle ? <span className="muted"> · {x.vehicle}</span> : null}</span><span className="small">{d(x.created_at)}</span></li>)}</ul>
+            {v.documents.length ? <ul className="adm-list">{v.documents.map((x) => <li key={x.id}><span><Link prefetch={false} className="link" href={`/admin/documents/${x.id}`}>{x.title || label(x.kind)}</Link>{x.vehicle ? <span className="muted"> · {x.vehicle}</span> : null}</span><span className="small">{d(x.created_at)}</span></li>)}</ul>
               : <p className="small muted">Nothing uploaded yet. Use Ask for something to request the ownership permit, the insurance slip or the lender&apos;s permission.</p>}
           </Card>
-          {v.invoices.length > 0 && <Card title="Invoices" aside={<Link prefetch={false} className="link small" href={`/admin/applications/${id}?tab=invoices`}>All invoices</Link>}><ul className="ad-list">{v.invoices.map((i) => <li key={i.invoice_number}><span><Link prefetch={false} className="link" href={`/admin/invoices/${i.invoice_number}`}>{i.invoice_number}</Link> · {label(i.kind)}</span><span>{money(i.total_cents, { cents: true })} · {label(i.status)}</span></li>)}</ul></Card>}
+          {v.invoices.length > 0 && <Card title="Invoices" aside={<Link prefetch={false} className="link small" href={`/admin/applications/${id}?tab=invoices`}>All invoices</Link>}><ul className="adm-list">{v.invoices.map((i) => <li key={i.invoice_number}><span><Link prefetch={false} className="link" href={`/admin/invoices/${i.invoice_number}`}>{i.invoice_number}</Link> · {label(i.kind)}</span><span>{money(i.total_cents, { cents: true })} · {label(i.status)}</span></li>)}</ul></Card>}
         </div>
         <div className="stack">
           {sign && <SignGate status={sign} refresh={[`/admin/applications/${id}`]} testId="app-sign-gate" />}

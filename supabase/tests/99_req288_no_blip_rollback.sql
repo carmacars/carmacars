@@ -71,4 +71,70 @@ select test.eq('6771: a job whose latest run failed is one signal, with its fail
   (select string_agg(key || ' ' || state || ' ' || (evidence ->> 'failures_24h') || ' ' || detail, '; ') from app.heal_signals(now()) where source = 'cron' and key like '%1059'),
   'carmacars-test1059 failed 2 ERROR:  boom');
 select test.ok('6771: the job reads the run history once, not per job', position('join lateral (select * from cron.job_run_details' in pg_get_functiondef('app.heal_signals_pre5101(timestamptz)'::regprocedure)) = 0);
+-- REQ-1059 (7345): '*/N' jobs start 1 to 4 minutes into their period, never all on minute 0; other schedules stay
+select test.ok('7345: a five-minute job starts at minute 1 to 4 of its period',
+  (select bool_and(app.cron_spread('carmacars-job' || i, '*/5 * * * *') ~ '^[1-4]-59/5 \* \* \* \*$') from generate_series(1, 40) i)
+  and (select count(distinct app.cron_spread('carmacars-job' || i, '*/15 * * * *')) from generate_series(1, 40) i) = 4
+  and (select bool_and(app.cron_spread('carmacars-job' || i, '*/3 * * * *') ~ '^[12]-59/3 ') from generate_series(1, 40) i)
+  and app.cron_spread('carmacars-a', '* * * * *') = '* * * * *' and app.cron_spread('carmacars-a', '7 * * * *') = '7 * * * *'
+  and app.cron_spread('carmacars-a', '2-59/5 * * * *') = '2-59/5 * * * *'
+  and app.spread_cron_schedules() = 0);
+select test.eq('7626: the heavy ten-minute jobs never start together', app.cron_spread('carmacars-seo-snapshots', '3,13,23,33,43,53 * * * *') || ' ' || app.cron_spread('carmacars-sitemap-rows', '3,13,23,33,43,53 * * * *'),
+  '5-59/10 * * * * 8-59/10 * * * *');
+-- REQ-1059 (7626): a connector call that reads never waits on its key; calls that change something still take turns
+select test.eq('7626: only the turn-taking helper notes when a key was used', (select string_agg(p.proname, ',') from pg_proc p where p.prosrc ~ 'update api_keys set last_used_at'), 'api_key_touch');
+do $t$
+declare v_key uuid; v_used timestamptz; n_read integer; n_change integer;
+  v_locks constant text := $q$select count(*) from pg_locks where locktype = 'advisory' and pid = pg_backend_pid()$q$;
+begin
+  insert into api_keys (user_id, name, scopes, key_hash, prefix, last_used_at) select u.id, 'req1059', array['admin:read', 'admin:write'], repeat('a', 64), 'cc_test_', now() - interval '20 seconds'
+    from users u limit 1 returning id, last_used_at into v_key, v_used;
+  execute v_locks into n_read;
+  perform app.api_key_touch(v_key, 'admin:read', '{}'); perform app.api_key_touch(v_key, 'any', '{"confirm": false}');
+  execute v_locks into n_change;
+  perform test.ok('7626: a read inside the minute writes nothing and takes no turn', n_change = n_read and (select last_used_at = v_used from api_keys where id = v_key));
+  perform app.api_key_touch(v_key, 'admin:write', '{}');
+  execute v_locks into n_change;
+  perform test.eq('7626: a call that changes something takes the key''s turn', n_change - n_read, 1);
+  update api_keys set last_used_at = now() - interval '2 minutes' where id = v_key;
+  perform app.api_key_touch(v_key, 'admin:read', '{}');
+  perform test.ok('7626: after a minute the time is noted again', (select last_used_at = now() from api_keys where id = v_key));
+  delete from api_keys where id = v_key;
+end $t$;
+-- REQ-1059 (7346): only a stalled connect (handshake 5 s or more) is asked again, and only once
+select test.ok('7346: the site check asks again only after a stalled connect, once',
+  app.uptime_should_retry(true, 'Timeout of 15000 ms reached. Total time: 15001.5 ms (DNS time: 1.8 ms, TCP/SSL handshake time: 14999.7 ms', false)
+  and not app.uptime_should_retry(true, 'Timeout of 15000 ms reached. Total time: 15001.5 ms (DNS time: 1.8 ms, TCP/SSL handshake time: 14999.7 ms', true)
+  and not app.uptime_should_retry(true, 'Timeout of 15000 ms reached. Total time: 15001.5 ms (DNS time: 1.8 ms, TCP/SSL handshake time: 80.1 ms', false)
+  and not app.uptime_should_retry(false, null, false)
+  and position('uptime_should_retry' in pg_get_functiondef('app.job_uptime(timestamptz)'::regprocedure)) > 0);
 drop schema cron cascade;
+-- REQ-1059 (Dec 23): the deploy clears the live settings table's column defaults (the database API's reload read them for
+-- 4.6 s); no value changes, and a new dated settings row is still saved whole
+select test.mk_user('sd_admin', 'admin');
+begin;
+create temp table sd on commit drop as select (select jsonb_agg(to_jsonb(s) order by s.id) from program_settings s) as rows,
+  (select count(*) from pg_attrdef where adrelid = 'public.program_settings'::regclass) as defaults;
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+select (select defaults > 900 from sd) and (select array_agg(a.attname::text order by a.attname) from pg_attrdef d join pg_attribute a on a.attrelid = d.adrelid and a.attnum = d.adnum
+    where d.adrelid = 'public.program_settings'::regclass) = array['created_at', 'id'] as sd_cleared,
+  (select rows from sd) = (select jsonb_agg(to_jsonb(s) order by s.id) from program_settings s) as sd_same \gset
+select public.admin_save(test.id('sd_admin'), 'program_settings', jsonb_build_object('effective_from', '2098-05-01', 'values', jsonb_build_object('fleet_warning_count', 77)));
+select coalesce(string_agg(n.key, ',' order by n.key), 'none') as sd_changed from jsonb_each((select to_jsonb(s) from program_settings s where s.effective_from = date '2098-05-01')) n
+  join jsonb_each(to_jsonb(app.settings(date '2098-04-30'))) o on o.key = n.key where n.value is distinct from o.value and n.key not in ('id', 'effective_from', 'created_by', 'created_at') \gset
+rollback;
+-- recorded after the rollback: a result written inside it would be lost
+select test.ok('settings defaults: many before, only id and created_at after', :'sd_cleared'::boolean);
+select test.ok('settings defaults: every value of every row is the same', :'sd_same'::boolean);
+select test.eq('settings defaults: a new dated row copies every other setting', :'sd_changed', 'fleet_warning_count');

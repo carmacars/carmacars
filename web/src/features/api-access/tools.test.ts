@@ -66,7 +66,11 @@ const SQL = readFileSync(new URL('../../../../supabase/migrations/0732_connector
   // REQ-1067 (6644): tie_toll
   + readFileSync(new URL('../../../../supabase/migrations/6644_req1067_toll_tie.sql', import.meta.url), 'utf8')
   // REQ-1117 (6706): undo_return
-  + readFileSync(new URL('../../../../supabase/migrations/6706_req1117_undo_return.sql', import.meta.url), 'utf8');
+  + readFileSync(new URL('../../../../supabase/migrations/6706_req1117_undo_return.sql', import.meta.url), 'utf8')
+  // REQ-1227 (7335): reopen_offer
+  + readFileSync(new URL('../../../../supabase/migrations/7335_req1227_reopen_offer_connector.sql', import.meta.url), 'utf8')
+  // REQ-1289 (7422): decline_request
+  + readFileSync(new URL('../../../../supabase/migrations/7422_req1289_request_to_offer.sql', import.meta.url), 'utf8');
 
 test('every Admin write is two-step: confirm and preview_id in its input, and the database knows it', () => {
   const inDb = [...SQL.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]).sort();
@@ -223,6 +227,10 @@ test('3013: licence_let_go: two-step on admin:write, an Admin only, with the rea
   assert.match(SQL3013, /if p_tool <> 'licence_let_go' then return app\.api_call_pre3013/);
   assert.match(SQL3013, /app\.primary_swap_decide\(k\.user_id, jsonb_build_object\('booking', b\.id, 'action', 'override'/);
   assert.match(SQL3013, /pv\.args is distinct from v_args/);
+  // REQ-1282 (7401): review_document is an Admin's two-step write (the database refuses an agent's key: 99_licence_reader.sql)
+  const r = TOOLS.find((x) => x.name === 'review_document')!;
+  assert.ok(r && !r.readOnly && r.scope === 'admin:write');
+  assert.deepEqual((r.inputSchema as { required: string[] }).required, ['upload', 'approve']);
 });
 
 test('price_tax: the description names plus / included, and the old before_tax / after_tax still work', async () => {
@@ -234,6 +242,14 @@ test('price_tax: the description names plus / included, and the old before_tax /
   assert.deepEqual(normalizeToolArgs({ price_tax: 'after_tax' }), { price_tax: 'included' });
   assert.deepEqual(normalizeToolArgs({ price_tax: 'included' }), { price_tax: 'included' });
   assert.equal(normalizeToolArgs(undefined), undefined);
+});
+
+test('REQ-1289: an agreed price or car given at the top level of send_offer goes into changes; other tools are left alone', async () => {
+  const { normalizeToolArgs } = await import('./tools.ts');
+  assert.deepEqual(normalizeToolArgs({ booking: 'CC-1', rental_charge_cents: 30000, vehicle_id: 'v' }, 'send_offer'), { booking: 'CC-1', changes: { rental_charge_cents: 30000, vehicle_id: 'v' } });
+  assert.deepEqual(normalizeToolArgs({ booking: 'CC-1', vehicle_id: 'v', deposit_cents: 1, changes: { km_allowance_per_day: 400 } }, 'revise_offer'), { booking: 'CC-1', vehicle_id: 'v', changes: { km_allowance_per_day: 400, deposit_cents: 1 } });
+  assert.deepEqual(normalizeToolArgs({ booking: 'CC-1', deposit_cents: 1 }, 'change_booking'), { booking: 'CC-1', deposit_cents: 1 });
+  assert.ok(ADMIN_TOOLS.some((t) => t.name === 'decline_request'));
 });
 
 // r49 (3610): Check e-Transfer from the connector
@@ -430,8 +446,8 @@ test('r50h2: update_renter is a write (admin:write) that runs in the database wi
 test('REQ-741: the Airwallex tools read live, and write only with a preview and an Admin key', () => {
   const by = (n: string) => TOOLS.find((x) => x.name === n);
   for (const n of ['airwallex_account', 'airwallex_find_payments']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, true, n); }
-  for (const n of ['airwallex_record_paid', 'airwallex_payment_link', 'airwallex_import_payouts']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, false, n); assert.equal(by(n)!.scope, 'admin:write', n); }
-  assert.equal(AIRWALLEX_TOOLS.length, 5);
+  for (const n of ['create_invoice', 'airwallex_record_paid', 'airwallex_payment_link', 'airwallex_import_payouts']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, false, n); assert.equal(by(n)!.scope, 'admin:write', n); }
+  assert.equal(AIRWALLEX_TOOLS.length, 6);
   assert.equal(by('list_staff_cards')?.readOnly, true);
   assert.equal(by('staff_card_switch')?.readOnly, false);
   assert.equal(by('staff_card_switch')?.scope, 'admin:write');
@@ -496,4 +512,16 @@ test('REQ-1217 (7293): message_thread reads and reply_message writes with a prev
   assert.match(sql, /if p_tool not in \('message_thread', 'reply_message'\) then return app\.api_call_pre7293/);
   assert.match(sql, /v_problem := app\.staff_message_problem\(/);
   assert.match(sql, /Preview first: call without confirm/);
+});
+
+test('REQ-1284: the one tool that releases payouts takes only the approved total, and is previewed', () => {
+  const t = TOOLS.find((x) => x.name === 'payout_run_release_once')!;
+  assert.deepEqual([t.scope, t.destructive, t.inputSchema.required], ['admin:write', true, ['total_cents', 'approval']]);
+  assert.deepEqual(Object.keys(t.inputSchema.properties as object).sort(), ['approval', 'confirm', 'preview_id', 'silent', 'total_cents']);
+});
+
+test('REQ-1071: a confirm in any form the database accepts counts as a confirm, so an agent held to previews is refused', async () => {
+  const { asksConfirm } = await import('./tools.ts');
+  for (const c of [true, 'true', 't', 'yes', '1', 1]) assert.equal(asksConfirm({ confirm: c }), true, String(c));
+  for (const a of [{}, { confirm: false }, { confirm: 'false' }, { confirm: null }, null, undefined]) assert.equal(asksConfirm(a), false);
 });

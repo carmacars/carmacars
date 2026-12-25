@@ -14,7 +14,7 @@ export const getReviews = cache(async (vehicleId: string | null): Promise<Review
 });
 const month = (m: string) => new Intl.DateTimeFormat('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(m));
 
-export function ReviewList({ s }: { s: ReviewSummary }) {
+export function SiteReviewsReviewList({ s }: { s: ReviewSummary }) {
   return <ul className="linklist">{s.items.slice(0, 8).map((r, i) => (
     <li key={i}><p><b>{REVIEW.score(r.rating, null)}</b>{r.title ? `: ${r.title}` : ''}</p>{r.body && <p className="small">{r.body}</p>}
       <p className="xs muted">{r.name ?? 'A renter'}, {month(r.month)}{s.scope === 'fleet' && r.vehicle_label ? `, ${r.vehicle_label}` : ''} <span className="badge badge--outline" data-testid="review-source">{r.source_label}</span></p>
@@ -31,7 +31,7 @@ export async function SiteReviews({ look = 'hub' }: { look?: 'hub' | 'vehicle' }
     <section className={look === 'hub' ? 'car-sec landing__sec' : 'vp-sec'} aria-labelledby="h-site-reviews" data-testid="site-reviews">
       <h2 className={look === 'hub' ? 'd2' : 'd3'} id="h-site-reviews">{W.reviewsH}</h2>
       <p className="small muted">{W.reviewsLead(s.count, s.average)}</p>
-      <ReviewList s={s} />
+      <SiteReviewsReviewList s={s} />
       {ld && <JsonLd graph={[{ '@type': 'AutoRental', '@id': `${siteUrl()}/#business`, ...ld }]} />}
     </section>
   );

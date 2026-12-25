@@ -19,7 +19,7 @@ export async function hubPage(vertical: Exclude<Vertical, 'rental'>, term: strin
   const h = await P.getHub(vertical, term, place).catch(() => null);
   if (!h) return null;
   if (h.redirect) { const { seoPageB } = await import('../content-seo-b'); return seoPageB(h.redirect.split(/[?#]/)[0]!); }
-  const [{ hubCopy, isAutoService, placeLabel }, { alsoSearched }, kit, { hubKit }, { genericPhoto }, { buildDepth }, DD, { getArticles }, { getServiceFacts }] = await Promise.all([
+  const [{ hubCopy, isAutoService, localFirst, placeLabel }, { alsoSearched }, kit, { hubKit }, { genericPhoto }, { buildDepth }, DD, { getArticles }, { getServiceFacts }] = await Promise.all([
     import('@/features/places/copy'), import('@/features/places/synonyms'), import('@/features/kit'), import('@/features/kit/pages'), import('@/features/vehicles/photo'),
     import('@/features/seo/depth'), import('@/features/seo/depth-data'), import('@/features/seo/data'), import('@/features/services/data')]);
   const [t, allTerms, photo, svc] = await Promise.all([getTokens(), P.getTerms(), genericPhoto(h.term.vertical, h.path), getServiceFacts().catch(() => null)]);
@@ -40,15 +40,15 @@ export async function hubPage(vertical: Exclude<Vertical, 'rental'>, term: strin
   const text = kit.chooseText(h.written, kit.writeKit(hubKit(h, where, t, F(h.term.intent_note ?? ''))));
   const local = !wide && h.place.kind !== 'country';
   const [df, pois, fleet, articles] = await Promise.all([DD.getDepthFacts(), local ? DD.getPois(h.place.lat, h.place.lng) : Promise.resolve([]), h.cars.length ? Promise.resolve([]) : getFleet().catch(() => []), getArticles().catch(() => [])]);
-  const parentCity = [...h.ancestors].reverse().find((a) => a.kind === 'city')?.name ?? null;
+  const parent = [...h.ancestors].reverse().find((a) => a.kind === 'city') ?? null;
   const d = buildDepth({ path: h.path, facts: df, cars: h.cars.map(DD.depthCar), fallbackCars: fleet.map(DD.depthCar).sort((a, b) => a.dailyCents - b.dailyCents),
-    place: { name: h.place.name, label: where, kind: h.place.kind, region: h.place.region, parentCity, km: h.delivery.km, originLabel: h.origin.label, inReach: !!h.delivery.in_reach,
+    place: { name: h.place.name, label: where, kind: h.place.kind, region: h.place.region, parentCity: parent?.name ?? null, parentPath: parent ? P.hubPath(v, h.term.slug, parent.slug) : null, km: h.delivery.km, originLabel: h.origin.label, inReach: !!h.delivery.in_reach,
       reachKm: h.delivery.reach_km, deliveryFromCents: h.delivery.fee_from_cents ?? null, airport: wide ? null : h.airport, nearby: h.nearby.map((n) => ({ name: n.name, path: P.hubPath(v, h.term.slug, n.slug), km: n.km })) },
-    pois, compare: null,
+    pois, compare: null, brief: true,
     related: { places: h.nearby.slice(0, 8).map((n) => ({ href: P.hubPath(v, h.term.slug, n.slug), label: `${h.term.title} in ${n.name}` })),
       cars: (h.cars.length ? h.cars : fleet).slice(0, 6).map((x) => ({ href: x.path, label: `${[x.year, x.make, x.model].filter(Boolean).join(' ')} for rent` })),
       guides: articles.filter((a) => ['airports', 'driving', 'trips', 'drivers'].includes(a.topic ?? '')).slice(0, 4).map((a) => ({ href: a.path, label: a.title })) } });
-  const faq = auto ? [] : kit.mergeFaq(c.faq, [...d.faq, ...text.faq], 14);
+  const faq = auto ? [] : localFirst(kit.mergeFaq(c.faq, [...d.faq, ...text.faq], 20), h.place.name);
   const kitLocal = text.sections.some((x) => x.id === 'local');
   const facts: Array<[string, string]> = [
     ...(!wide && h.delivery.km !== null ? [[`From ${h.origin.label === 'our location' ? 'us' : 'central Toronto'}`, `${Math.round(h.delivery.km)} km`] as [string, string]] : []),

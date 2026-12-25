@@ -8,14 +8,14 @@ export function NotInsured() {
   return <p className="alert alert--warn small" role="status" data-testid="oc-not-insured"><span><b>Not on our insurance.</b> This car is not in our fleet. An Admin confirms the insurance before any pickup: do not hand it over until that To do is done.</span></p>;
 }
 
-export function ManualCar({ onAdded }: { onAdded: (vehicleId: string) => void | Promise<void> }) {
+export function ManualCar({ onAdded }: { onAdded: (vehicleId: string, label: string) => void | Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [v, setV] = useState({ year: '', make: '', model: '', plate: '', colour: '', source: '', daily: '', notes: '' });
   const [err, setErr] = useState<string | null>(null);
   const [pending, run] = useTransition();
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV((s) => ({ ...s, [k]: e.target.value }));
   const field = (k: keyof typeof v, label: string, extra: { type?: string; hint?: string; wide?: boolean } = {}) => (
-    <div className={`field ad-field${extra.wide ? ' ad-field--wide' : ''}`}>
+    <div className={`field adm-field${extra.wide ? ' adm-field--wide' : ''}`}>
       <label className="label" htmlFor={`mc-${k}`}>{label}</label>
       <input className="input" id={`mc-${k}`} type={extra.type ?? 'text'} value={v[k]} onChange={set(k)} data-testid={`mc-${k}`} />
       {extra.hint && <p className="hint">{extra.hint}</p>}
@@ -28,7 +28,7 @@ export function ManualCar({ onAdded }: { onAdded: (vehicleId: string) => void | 
       year: v.year, make: v.make, model: v.model, plate: v.plate, colour: v.colour, source: v.source, notes: v.notes, daily_rate_cents: Number.isFinite(cents) && cents > 0 ? cents : null,
     });
     if (!r.ok) { setErr(r.message); return; }
-    await onAdded(r.data.vehicle_id);
+    await onAdded(r.data.vehicle_id, [v.year, v.make, v.model, v.plate && `, ${v.plate}`].filter(Boolean).join(' ').replace(' ,', ','));
     setOpen(false);
     setV({ year: '', make: '', model: '', plate: '', colour: '', source: '', daily: '', notes: '' });
   });
@@ -36,7 +36,7 @@ export function ManualCar({ onAdded }: { onAdded: (vehicleId: string) => void | 
   return (
     <div className="stack" data-testid="mc-form">
       <NotInsured />
-      <div className="ad-fields">
+      <div className="adm-fields">
         {field('year', 'Year', { type: 'number' })}
         {field('make', 'Make')}
         {field('model', 'Model')}

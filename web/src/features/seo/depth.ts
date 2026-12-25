@@ -52,6 +52,8 @@ export interface DepthPoi { kind: 'go_station' | 'rail_station' | 'subway_statio
   detail?: { parking?: string; fee?: string; capacity?: number; maxstay?: string; operator?: string; sides?: string } | null }
 export interface DepthPlace {
   name: string; label: string; kind: string; region: string | null; parentCity?: string | null;
+  /** the parent city's page of the same kind: a neighbourhood links to it for the facts of the whole city */
+  parentPath?: string | null;
   /** straight-line km from the office (null when the place has no coordinates) */
   km: number | null; originLabel: string; inReach: boolean; reachKm: number; deliveryFromCents: number | null;
   airport?: { name: string; iata: string | null; km: number } | null;
@@ -85,6 +87,10 @@ export interface DepthInput {
   events?: Array<{ name: string; city: string; when: string; path: string; sourceName: string; sourceUrl: string }>;
   related?: { cars?: Array<{ href: string; label: string }>; places?: Array<{ href: string; label: string }>; guides?: Array<{ href: string; label: string }> };
   topic?: string;
+  /** REQ-1045: one of the thousands of place or vehicle pages. What every one of them would repeat (each car's price line and
+   *  the price table under the car cards, the rental rules and fees, a list the table under it shows again) is left to the
+   *  page that owns it and linked; the page keeps its own facts. */
+  brief?: boolean;
   /** sections the page already has in its own form (the car page's requirements) */
   omit?: DepthSection['id'][];
 }
@@ -165,6 +171,9 @@ export function buildDepth(x: DepthInput): DepthText {
   const attributions: string[] = [];
   const real = x.cars.filter((c) => !c.isSample && c.dailyCents > 0);
   const where = p?.name ?? '';
+  // REQ-1045: a place and term page says each fact once, and only its own: what the whole city or every page shares is on the
+  // city's page or the rules pages, linked
+  const lean = !!x.brief && !!p && !x.vehicle;
 
   // ---------------------------------------------------------------- cars and prices
   {
@@ -177,23 +186,26 @@ export function buildDepth(x: DepthInput): DepthText {
       const lo = sorted[0]!, hi = sorted[sorted.length - 1]!;
       const weekLo = Math.min(...shown.map((c) => c.weeklyCents)), monthLo = Math.min(...shown.map((c) => c.monthlyCents));
       const depLo = Math.min(...shown.map((c) => c.depositCents)), depHi = Math.max(...shown.map((c) => c.depositCents));
-      if (real.length) paras.push(T(`${real.length} ${real.length === 1 ? 'car matches' : 'cars match'} this page on ${f.brand} right now. Daily rates run from ${money(lo.dailyCents)} (${lo.name}) to ${money(hi.dailyCents)} (${hi.name}); the lowest weekly rate is ${money(weekLo)} and the lowest 30-day rate ${money(monthLo)}. ${depLo === depHi ? `The deposit is ${money(depLo)}` : `Deposits run from ${money(depLo)} to ${money(depHi)}`}, held on your card before pickup. Prices are before ${pctOf(f.hstBps)} HST.`));
-      else paras.push(T(`The closest cars to this page on ${f.brand}, ready to book now, start at ${money(lo.dailyCents)} a day (${lo.name}), ${money(weekLo)} a week and ${money(monthLo)} for 30 days${p && p.km !== null ? `, and any of them can be brought to ${where}, about ${driveMinutes(p.km)} minutes by road from ${p.originLabel}` : ''}. Want this exact car? Request it and we look for one for your dates.`));
-      stats.push({ value: money(lo.dailyCents), unit: 'a day', label: 'Rent from', icon: 'dollar', key: true }, { value: money(weekLo), unit: 'a week', label: 'Weekly from', icon: 'calendar' },
+      // brief: the page's car cards and the figures below already say it
+      if (real.length && !x.brief) paras.push(T(`${real.length} ${real.length === 1 ? 'car matches' : 'cars match'} this page on ${f.brand} right now. Daily rates run from ${money(lo.dailyCents)} (${lo.name}) to ${money(hi.dailyCents)} (${hi.name}); the lowest weekly rate is ${money(weekLo)} and the lowest 30-day rate ${money(monthLo)}. ${depLo === depHi ? `The deposit is ${money(depLo)}` : `Deposits run from ${money(depLo)} to ${money(depHi)}`}, held on your card before pickup. Prices are before ${pctOf(f.hstBps)} HST.`));
+      // the figures are those of other cars, so this line stays on every page
+      if (!real.length) paras.push(T(`The closest cars to this page on ${f.brand}, ready to book now, start at ${money(lo.dailyCents)} a day (${lo.name}), ${money(weekLo)} a week and ${money(monthLo)} for 30 days${p && p.km !== null ? `, and any of them can be brought to ${where}, about ${driveMinutes(p.km)} minutes by road from ${p.originLabel}` : ''}. Want this exact car? Request it and we look for one for your dates.`));
+      stats.push({ value: money(lo.dailyCents), unit: 'a day', label: real.length ? 'Rent from' : 'Similar cars from', icon: 'dollar', key: true });
+      if (!lean) stats.push({ value: money(weekLo), unit: 'a week', label: 'Weekly from', icon: 'calendar' },
         { value: money(monthLo), unit: '30 days', label: 'Monthly from', icon: 'calendar' }, ...(real.length ? [{ value: String(real.length), label: real.length === 1 ? 'Car ready' : 'Cars ready', icon: 'car' }] : []));
-      if (f.weekFrom) paras.push(T(`A trip of ${f.weekFrom} days or more is priced at the weekly rate, and one booking runs up to ${f.maxDays} days.`));
-      for (const c of sorted.slice(0, 12)) paras.push(carLine(c));
-      table = { head: ['Car', 'Day', 'Week', '30 days', 'Deposit'], rows: sorted.slice(0, 12).map((c) => [c.name, money(c.dailyCents), money(c.weeklyCents), money(c.monthlyCents), money(c.depositCents)]) };
-      faq.push({ question: `How much does it cost to rent a car${where ? ` in ${where}` : ''} with ${f.brand}?`, answer: T(`From ${money(lo.dailyCents)} a day, ${money(weekLo)} a week or ${money(monthLo)} for 30 days before HST, on the cars listed today. The deposit is ${depLo === depHi ? money(depLo) : `${money(depLo)} to ${money(depHi)}`}, depending on the car.`) });
+      if (f.weekFrom && !x.brief) paras.push(T(`A trip of ${f.weekFrom} days or more is priced at the weekly rate, and one booking runs up to ${f.maxDays} days.`));
+      if (!x.brief) for (const c of sorted.slice(0, 12)) paras.push(carLine(c));
+      if (!x.brief) table = { head: ['Car', 'Day', 'Week', '30 days', 'Deposit'], rows: sorted.slice(0, 12).map((c) => [c.name, money(c.dailyCents), money(c.weeklyCents), money(c.monthlyCents), money(c.depositCents)]) };
+      if (!x.brief) faq.push({ question: `How much does it cost to rent a car${where ? ` in ${where}` : ''} with ${f.brand}?`, answer: T(`From ${money(lo.dailyCents)} a day, ${money(weekLo)} a week or ${money(monthLo)} for 30 days before HST, on the cars listed today. The deposit is ${depLo === depHi ? money(depLo) : `${money(depLo)} to ${money(depHi)}`}, depending on the car.`) });
     }
     if (p && p.inReach && p.deliveryFromCents) {
       stats.push({ value: money(p.deliveryFromCents), unit: 'each way', label: `Delivery to ${where}`, icon: 'truck' });
-      paras.push(T(`Delivery to ${where} starts at ${money(p.deliveryFromCents)} each way, worked out from the distance from ${p.originLabel}; collecting the car yourself costs nothing.`));
+      if (!lean) paras.push(T(`Delivery to ${where} starts at ${money(p.deliveryFromCents)} each way, worked out from the distance from ${p.originLabel}; collecting the car yourself costs nothing.`));
       faq.push({ question: `What does delivery to ${where} cost?`, answer: `From ${money(p.deliveryFromCents)} each way. The exact fee for your address is in your offer before you pay.` });
     } else if (p && !p.inReach && p.km !== null) {
       paras.push(T(`${where} is about ${km1(p.km)} km from ${p.originLabel}: pick the car up in Toronto and drive it to ${where}, about ${driveMinutes(p.km)} minutes by road. ${f.brand} delivers within ${p.reachKm} km and replies on any address further out.`));
     }
-    if (paras.length) sections.push({ id: 'cars', heading: p ? `Cars and prices for ${where}` : 'Cars and prices', paras, table, stats });
+    if (paras.length || stats.length) sections.push({ id: 'cars', heading: p ? `Cars and prices for ${where}` : 'Cars and prices', paras, table, stats });
   }
 
   // ---------------------------------------------------------------- local logistics
@@ -203,37 +215,39 @@ export function buildDepth(x: DepthInput): DepthText {
     if (p.km !== null) {
       const mins = driveMinutes(p.km);
       stats.push({ value: km1(p.km), unit: 'km', label: `From ${p.originLabel}`, icon: 'route', key: true }, { value: String(mins), unit: 'min', label: 'By road, about', icon: 'clock', key: true });
-      paras.push(T(`${where} is about ${km1(p.km)} km in a straight line from ${p.originLabel}, roughly ${mins} minutes by road (estimated from the distance).`));
+      if (!lean) paras.push(T(`${where} is about ${km1(p.km)} km in a straight line from ${p.originLabel}, roughly ${mins} minutes by road (estimated from the distance).`));
       faq.push({ question: `How far is ${where} from ${f.brand}?`, answer: `About ${km1(p.km)} km in a straight line from ${p.originLabel}, roughly ${mins} minutes by car.` });
     }
     if (p.airport) {
       stats.push({ value: km1(p.airport.km), unit: 'km', label: `To ${p.airport.iata ?? p.airport.name}`, icon: 'plane', key: true });
-      paras.push(T(`The nearest airport is ${p.airport.name}${p.airport.iata ? ` (${p.airport.iata})` : ''}, about ${km1(p.airport.km)} km away.${f.airports.length ? ` ${f.brand} delivers at ${list(f.airports)}.` : ''}`));
+      if (!lean) paras.push(T(`The nearest airport is ${p.airport.name}${p.airport.iata ? ` (${p.airport.iata})` : ''}, about ${km1(p.airport.km)} km away.${f.airports.length ? ` ${f.brand} delivers at ${list(f.airports)}.` : ''}`));
       faq.push({ question: `What is the nearest airport to ${where}?`, answer: `${p.airport.name}${p.airport.iata ? ` (${p.airport.iata})` : ''}, about ${km1(p.airport.km)} km away.` });
     }
     const pois = (x.pois ?? []).filter((q) => q.kind !== 'hotel' && q.kind !== 'parking_lot' && q.kind !== 'street_parking');
-    const go = pois.filter((q) => q.kind === 'go_station' || (q.kind === 'rail_station' && /^GO/i.test(q.agency ?? '')));
+    const go = pois.filter((q) => q.kind === 'go_station' || (q.kind === 'rail_station' && /^GO/i.test(q.agency ?? ''))).filter((q, i, a) => a.findIndex((o) => o.name === q.name) === i);
     if (go[0]) {
       stats.push({ value: km1(go[0].km), unit: 'km', label: `To ${go[0].name}`, icon: 'pin' });
-      paras.push(T(`The nearest GO station is ${go[0].name}, about ${km1(go[0].km)} km away${go.length > 1 ? `; ${list(go.slice(1, 3).map((g) => `${g.name} (${km1(g.km)} km)`))} are next` : ''}.`));
-      faq.push({ question: `What is the nearest GO station to ${where}?`, answer: `${go[0].name}, about ${km1(go[0].km)} km away (GO Transit's published stop list).` });
+      if (!lean) paras.push(T(`The nearest GO station is ${go[0].name}, about ${km1(go[0].km)} km away${go.length > 1 ? `; ${list(go.slice(1, 3).map((g) => `${g.name} (${km1(g.km)} km)`))} are next` : ''}.`));
+      faq.push({ question: `What is the nearest GO station to ${where}?`, answer: `${go[0].name}, about ${km1(go[0].km)} km away${lean ? '' : ' (GO Transit\'s published stop list)'}.` });
     }
     const cf = cityFacts({ name: p.name, kind: p.kind, region: p.region }, p.parentCity);
-    if (cf?.highways.length) {
+    // a neighbourhood's highways and parking rule are its city's: they stay on the city's page
+    const cityOwn = !(lean && p.kind === 'neighbourhood' && p.parentPath);
+    if (cf?.highways.length && cityOwn) {
       paras.push(T(`Highways through ${p.kind === 'neighbourhood' && p.parentCity ? p.parentCity : where}: ${list(cf.highways)}.`));
       if (cf.highways.some((h) => /407/.test(h))) {
-        paras.push(T(`Highway 407 ETR has no toll booths: tolls are billed by plate after the trip. On a ${f.brand} rental the toll is yours${f.tollFeeCents ? `, plus ${money(f.tollFeeCents)} for each toll invoice we pass on` : ''}.`));
+        if (!lean) paras.push(T(`Highway 407 ETR has no toll booths: tolls are billed by plate after the trip. On a ${f.brand} rental the toll is yours${f.tollFeeCents ? `, plus ${money(f.tollFeeCents)} for each toll invoice we pass on` : ''}.`));
         faq.push({ question: `Can I drive a rental car on the 407 near ${where}?`, answer: T(`Yes. The 407 ETR bills tolls by plate; on a ${f.brand} rental the toll is yours${f.tollFeeCents ? `, plus ${money(f.tollFeeCents)} for each toll invoice` : ''}.`) });
         attributions.push(`407 ETR tolls: ${ETR407.source}`);
       }
       attributions.push(`Highways: ${cf.source}`);
     }
-    if (cf?.parking) { paras.push(T(`Parking in ${p.parentCity && p.kind === 'neighbourhood' ? p.parentCity : where}: ${cf.parking.text}`)); attributions.push(`Parking rule: ${cf.parking.source}`); }
+    if (cf?.parking && cityOwn) { paras.push(T(`Parking in ${p.parentCity && p.kind === 'neighbourhood' ? p.parentCity : where}: ${cf.parking.text}`)); attributions.push(`Parking rule: ${cf.parking.source}`); }
     // r50 hotfix 2 (the owner: local gas prices on every place page): the pump prices the site prices fuel with
     // (Program settings, set weekly by staff), named as such; none when they are not set
     if (p.region === 'CA-ON' && f.fuel?.gasCents) {
       stats.push({ value: money(f.fuel.gasCents, { cents: true }), unit: 'a litre', label: 'Regular gas, our price', icon: 'fuel' });
-      paras.push(T(`Fuel: we price gas at ${money(f.fuel.gasCents, { cents: true })} a litre of regular${f.fuel.premiumExtraCents ? ` and ${money(f.fuel.gasCents + f.fuel.premiumExtraCents, { cents: true })} of premium` : ''}${f.fuel.kwhCents ? `, and charging at ${money(f.fuel.kwhCents, { cents: true })} a kWh` : ''}, the Toronto area pump prices we use for fuel costs this week.`));
+      if (!x.brief) paras.push(T(`Fuel: we price gas at ${money(f.fuel.gasCents, { cents: true })} a litre of regular${f.fuel.premiumExtraCents ? ` and ${money(f.fuel.gasCents + f.fuel.premiumExtraCents, { cents: true })} of premium` : ''}${f.fuel.kwhCents ? `, and charging at ${money(f.fuel.kwhCents, { cents: true })} a kWh` : ''}, the Toronto area pump prices we use for fuel costs this week.`));
       attributions.push('Fuel prices: the pump prices CarmaCars uses, updated by staff');
     }
     let table: DepthTable | undefined;
@@ -242,14 +256,19 @@ export function buildDepth(x: DepthInput): DepthText {
       const kinds = [...new Set(lists.map((q) => q.kind))];
       for (const k of kinds) {
         const xs = lists.filter((q) => q.kind === k).slice(0, 5);
-        paras.push(T(`${POI_LABEL[k]} within 5 km: ${list(xs.map((q) => `${q.name}${q.agency && k !== 'hotel' ? ` (${q.agency})` : ''}, ${km1(q.km)} km`))}.`));
+        if (!x.brief) paras.push(T(`${POI_LABEL[k]} within 5 km: ${list(xs.map((q) => `${q.name}${q.agency && k !== 'hotel' ? ` (${q.agency})` : ''}, ${km1(q.km)} km`))}.`));
       }
-      table = { head: ['Nearby', 'Kind', 'Distance'], rows: lists.slice(0, 20).map((q) => [q.name, `${POI_LABEL[q.kind].replace(/s$/, '').replace(/ stop$/, ' stop')}${q.agency && q.kind !== 'hotel' ? `, ${q.agency}` : ''}`, `${km1(q.km)} km`]) };
+      // one row a kind, the names and distances together: the kind and the agency are said once
+      if (lean) table = { head: ['Nearby', 'Names and distance'], rows: kinds.map((k) => { const xs = lists.filter((q) => q.kind === k).filter((q, i, a) => a.findIndex((o) => o.name === q.name) === i).slice(0, 5);
+        const ag = [...new Set(xs.map((q) => q.agency).filter(Boolean))];
+        return [`${POI_LABEL[k]}${k !== 'hotel' && ag.length === 1 ? `, ${ag[0]}` : ''}`, xs.map((q) => `${q.name} ${km1(q.km)} km`).join('; ')]; }) };
+      else table = { head: ['Nearby', 'Kind', 'Distance'], rows: lists.slice(0, 20).map((q) => [q.name, `${POI_LABEL[q.kind].replace(/s$/, '').replace(/ stop$/, ' stop')}${q.agency && q.kind !== 'hotel' ? `, ${q.agency}` : ''}`, `${km1(q.km)} km`]) };
       for (const a of new Set(lists.map((q) => q.attribution))) attributions.push(a);
       const hotels = lists.filter((q) => q.kind === 'hotel');
-      if (hotels[0]) faq.push({ question: `Can you deliver the car to a hotel in ${where}?`, answer: T(`Yes, within our delivery area: give the hotel's address in your request. Hotels near the centre of ${where} include ${list(hotels.slice(0, 3).map((h) => h.name))}.`) });
+      if (hotels[0] && (!lean || p.inReach)) faq.push({ question: `Can you deliver the car to a hotel in ${where}?`, answer: T(lean ? `Yes, for example to ${list(hotels.slice(0, 3).map((h) => h.name))}.` : `Yes, within our delivery area: give the hotel's address in your request. Hotels near the centre of ${where} include ${list(hotels.slice(0, 3).map((h) => h.name))}.`) });
     }
-    if (paras.length) sections.push({ id: 'logistics', heading: `Getting around ${where}`, paras, table, stats });
+    const cityLink = !cityOwn && cf ? [{ href: p.parentPath!, label: `Highways and parking rules in ${p.parentCity}` }] : undefined;
+    if (paras.length || table || cityLink || (lean && stats.length)) sections.push({ id: 'logistics', heading: `Getting around ${where}`, paras, table, stats, links: cityLink });
   }
 
   // ---------------------------------------------------------------- parking (release 36: OpenStreetMap lots, garages and street parking)
@@ -264,20 +283,21 @@ export function buildDepth(x: DepthInput): DepthText {
         return `${q.name}, ${km1(q.km)} km${bits.length ? ` (${bits.join(', ')})` : ''}`;
       };
       if (lots.length) paras.push(T(`Parking lots and garages near the centre of ${where}: ${list(lots.map(lotText))}.`));
-      if (streets.length) paras.push(T(`Streets with on-street parking close by: ${list(streets.map((q) => `${q.name}${q.detail?.maxstay ? ` (up to ${q.detail.maxstay})` : q.detail?.fee === 'yes' ? ' (paid)' : ''}`))}. Check the signs on the block for the hours.`));
-      paras.push(T(`Need the car brought to you instead? ${f.brand} delivers it to your address, so there is no lot to find on day one.`));
+      if (streets.length) paras.push(T(`Streets with on-street parking close by: ${list(streets.map((q) => `${q.name}${q.detail?.maxstay ? ` (up to ${q.detail.maxstay})` : q.detail?.fee === 'yes' ? ' (paid)' : ''}`))}. ${lean ? '' : 'Check the signs on the block for the hours.'}`));
+      if (!x.brief) paras.push(T(`Need the car brought to you instead? ${f.brand} delivers it to your address, so there is no lot to find on day one.`));
       const table: DepthTable = { head: ['Parking', 'Kind', 'Distance'], rows: [...lots, ...streets].map((q) => [q.name, q.kind === 'street_parking' ? 'Street parking' : q.detail?.parking === 'multi-storey' ? 'Garage' : q.detail?.parking === 'underground' ? 'Underground' : 'Lot', `${km1(q.km)} km`]) };
       const stats: DepthStat[] = [...(lots.length ? [{ value: String(lots.length), label: lots.length === 1 ? 'Lot or garage within 3 km' : 'Lots and garages within 3 km', icon: 'pin' }] : []),
         ...(streets.length ? [{ value: String(streets.length), label: 'Parking streets within 2 km', icon: 'route' }] : []),
         ...(lots[0] ? [{ value: km1(lots[0].km), unit: 'km', label: 'To the nearest lot', icon: 'car' }] : [])];
-      sections.push({ id: 'parking', heading: `Parking in ${where}`, paras, table, stats });
-      faq.push({ question: `Where can I park a rental car in ${where}?`, answer: T(`${lots[0] ? `${lots[0].name} is about ${km1(lots[0].km)} km from the centre` : `On streets such as ${streets[0]!.name}`}. The parking section of this page lists the lots and streets nearby, from OpenStreetMap.`) });
+      sections.push({ id: 'parking', heading: `Parking in ${where}`, paras, table: x.brief ? undefined : table, stats: lean ? undefined : stats });
+      faq.push({ question: `Where can I park a rental car in ${where}?`, answer: lean ? T(`${lots.length ? list(lots.slice(0, 3).map((q) => `${q.name} (${km1(q.km)} km)`)) : `Street parking on ${list(streets.slice(0, 3).map((q) => q.name))}`}.`) : T(`${lots[0] ? `${lots[0].name} is about ${km1(lots[0].km)} km from the centre` : `On streets such as ${streets[0]!.name}`}. The parking section of this page lists the lots and streets nearby, from OpenStreetMap.`) });
       attributions.push('Parking: © OpenStreetMap contributors (ODbL)');
     }
   }
 
-  // ---------------------------------------------------------------- requirements
-  {
+  // ---------------------------------------------------------------- requirements (a place page's own text already says what a
+  // driver needs, so there it is a link: see the related links)
+  if (!lean) {
     const paras: string[] = [];
     const bands = [...f.youngBands].sort((a, b) => a.from - b.from);
     const full = bands.length ? bands[bands.length - 1]!.to + 1 : null;
@@ -298,9 +318,13 @@ export function buildDepth(x: DepthInput): DepthText {
       ...(f.licenceClasses.length ? [{ value: f.licenceClasses.join(' or '), label: 'Ontario licence', icon: 'card' }] : []),
       ...(f.depositTiersCents.length ? [{ value: f.depositTiersCents.length > 1 ? `${money(Math.min(...f.depositTiersCents))} to ${money(Math.max(...f.depositTiersCents))}` : money(f.depositTiersCents[0]!), label: 'Deposit hold', icon: 'shield' }] : []),
       ...(f.noticeHours ? [{ value: String(f.noticeHours), unit: f.noticeHours === 1 ? 'hour' : 'hours', label: 'Notice to book', icon: 'clock' }] : [])];
-    sections.push({ id: 'requirements', heading: `What you need to rent${where ? ` in ${where}` : ''}`, paras, table, stats });
-    faq.push({ question: `How old do I have to be to rent with ${f.brand}?`, answer: T(`${f.minAge} or older at pickup.${bands.length ? ` Drivers under ${full} pay a young driver fee${bands[0]!.feeCents !== null ? ` from ${money(Math.min(...bands.map((b) => b.feeCents ?? Infinity)))} a day` : ''}.` : ''}`) });
-    if (f.licenceClasses.length) faq.push({ question: 'Which licences do you accept?', answer: T(`An Ontario ${list(f.licenceClasses)} licence.${f.otherLicenceReview ? ' Licences from other provinces and countries, with an international permit where needed, are reviewed by a person before we confirm.' : ''}`) });
+    // the rules, the fees and the refunds are the same for every place and car: the figures here, the full text on their own pages
+    sections.push({ id: 'requirements', heading: `What you need to rent${where ? ` in ${where}` : ''}`, stats, ...(x.brief
+      ? { paras: x.vehicle && f.noticeHours ? [] : [T(`${f.noticeHours ? `Book at least ${f.noticeHours} ${f.noticeHours === 1 ? 'hour' : 'hours'} before pickup${p ? `, for delivery to ${where} or pickup in Toronto` : ''}.` : 'Bring your original licence and the card you paid with.'}`)],
+        links: [{ href: '/requirements', label: 'Requirements to rent' }, { href: '/cancellation-policy', label: 'Cancellation policy' }] }
+      : { paras, table }) });
+    if (!x.brief) faq.push({ question: `How old do I have to be to rent with ${f.brand}?`, answer: T(`${f.minAge} or older at pickup.${bands.length ? ` Drivers under ${full} pay a young driver fee${bands[0]!.feeCents !== null ? ` from ${money(Math.min(...bands.map((b) => b.feeCents ?? Infinity)))} a day` : ''}.` : ''}`) });
+    if (f.licenceClasses.length && !x.brief) faq.push({ question: 'Which licences do you accept?', answer: T(`An Ontario ${list(f.licenceClasses)} licence.${f.otherLicenceReview ? ' Licences from other provinces and countries, with an international permit where needed, are reviewed by a person before we confirm.' : ''}`) });
   }
 
   // ---------------------------------------------------------------- the car's figures (car, model and type pages)
@@ -362,7 +386,8 @@ export function buildDepth(x: DepthInput): DepthText {
     // estimates for what no source gave (owner Dec 5): shown as estimates, with the rule, only where the real figure is missing
     const have = new Set((cf?.costs ?? []).map((c) => c.kind));
     const est = estimateFigures(v.specs, v.year ?? null, v.segment ?? null).filter((e) => !(e.item === 'Oil change' && have.has('oil')) && !(e.item.startsWith('Tires') && have.has('tires')) && !(e.item.startsWith('Rims') && have.has('rims')));
-    if (est.length) sections.push({ id: 'estimates', heading: `${v.name}: estimated figures`, paras: [T(`CarmaCars' estimates for ${ESTIMATE_DATE}, worked out from the figures above with the rule shown. Prices are Ontario retail before HST. They are not quotes or measurements.`)], table: { head: ['Item', 'Estimate', 'How we worked it out'], rows: est.map((e) => [e.item, e.value, e.basis]) } });
+    if (est.length) sections.push(x.brief ? { id: 'estimates', heading: `${v.name}: estimated figures`, paras: [T(`Our estimates for ${ESTIMATE_DATE}, before HST. Not quotes.`)], table: { head: ['Item', 'Estimate', 'Worked out from'], rows: est.map((e) => [e.item, e.value, e.short]) } }
+      : { id: 'estimates', heading: `${v.name}: estimated figures`, paras: [T(`CarmaCars' estimates for ${ESTIMATE_DATE}, worked out from the figures above with the rule shown. Prices are Ontario retail before HST. They are not quotes or measurements.`)], table: { head: ['Item', 'Estimate', 'How we worked it out'], rows: est.map((e) => [e.item, e.value, e.basis]) } });
     const cv = cf?.value;
     const vp = valueParas(v.name, cv ?? null);
     if (vp.length) sections.push({ id: 'value', heading: `${v.name}: value`, paras: vp });
@@ -374,9 +399,10 @@ export function buildDepth(x: DepthInput): DepthText {
     }
     const ev = x.events ?? [];
     if (ev.length) {
-      sections.push({ id: 'events', heading: `Events to drive to in a ${v.name}`, paras: [T(`Events on our events page: ${list(ev.map((e) => `${e.name}, ${e.city} (${e.when})`))}.`), `Sources: ${list([...new Set(ev.map((e) => e.sourceName))])}.`],
-        timeline: ev.map((e) => ({ when: e.when.replace(/^usually /, ''), title: e.name, sub: e.city, href: e.path })) });
-      for (const e of ev) attributions.push(`Events: ${e.sourceUrl}`);
+      // the same events fit every car: two here, the rest on their own page
+      sections.push({ id: 'events', heading: `Events to drive to in a ${v.name}`, links: x.brief ? [{ href: '/events', label: 'Every event' }] : undefined, paras: x.brief ? [] : [T(`Events on our events page: ${list(ev.map((e) => `${e.name}, ${e.city} (${e.when})`))}.`), `Sources: ${list([...new Set(ev.map((e) => e.sourceName))])}.`],
+        timeline: ev.slice(0, x.brief ? 2 : ev.length).map((e) => ({ when: e.when.replace(/^usually /, ''), title: e.name, sub: e.city, href: e.path })) });
+      for (const e of ev.slice(0, x.brief ? 2 : ev.length)) attributions.push(`Events: ${e.sourceUrl}`);
     }
     const lf = luggageFit(v.specs);
     if (lf) sections.push({ id: 'luggage-fit', heading: `${v.name}: how much luggage fits`, paras: [T(lf.basis)], table: { head: ['Bag', 'Fits'], rows: lf.rows } });
@@ -384,7 +410,9 @@ export function buildDepth(x: DepthInput): DepthText {
     if (rt.length) { sections.push({ id: 'who-for', heading: `Who the ${v.name} suits`, paras: [T(`From its own figures: ${list(rt.map((r) => `${r.type.toLowerCase()} (${r.why})`))}.`)] }); faq.push({ question: `Who is the ${v.name} best for?`, answer: T(`${list(rt.map((r) => r.type.toLowerCase()))}, going by its figures.`) }); }
     if (v.maintenance) {
       const m = v.maintenance;
-      sections.push({ id: 'maintenance', heading: `Estimated maintenance cost`, stats: [{ value: money(m.per_year_cents), unit: 'a year', label: 'Maintenance, estimated', icon: 'wrench', key: true }, { value: money(m.per_10k_km_cents), unit: 'per 10,000 km', label: 'Maintenance by distance', icon: 'route' }], paras: [T(`About ${money(m.per_year_cents)} a year, or ${money(m.per_10k_km_cents)} per 10,000 km, for this make and segment. ${m.assumptions}`), `Source: ${m.source}.`] });
+      // a page of its own car and year: the figures are the tiles, the average they come from is one line
+      const from = m.assumptions.split(':')[0]!.trim();
+      sections.push({ id: 'maintenance', heading: `Estimated maintenance cost`, stats: [{ value: money(m.per_year_cents), unit: 'a year', label: 'Maintenance, estimated', icon: 'wrench', key: true }, { value: money(m.per_10k_km_cents), unit: 'per 10,000 km', label: 'Maintenance by distance', icon: 'route' }], paras: x.brief ? [T(`${from}. A guide, not this car's bill.`)] : [T(`About ${money(m.per_year_cents)} a year, or ${money(m.per_10k_km_cents)} per 10,000 km, for this make and segment. ${m.assumptions}`), `Source: ${m.source}.`] });
       attributions.push(`Maintenance costs: ${m.source_url}`);
     }
   }
@@ -402,10 +430,10 @@ export function buildDepth(x: DepthInput): DepthText {
       if (cm && cm.total > 0) paras.push(T(`Owners filed ${cm.total.toLocaleString('en-CA')} ${cm.total === 1 ? 'complaint' : 'complaints'} with NHTSA${cm.components.length ? `, most often about ${list(cm.components.slice(0, 3).map((k) => `${k.component.toLowerCase()} (${k.n})`))}` : ''}.`));
       else if (cm) paras.push('No owner complaints are on file with NHTSA for this model year.');
       if (rc.length) {
-        for (const k of rc.slice(0, 5)) if (k.summary) paras.push(T(`Campaign ${k.campaign}${k.component ? `, ${k.component.toLowerCase()}` : ''}: ${k.summary}`));
+        for (const k of rc.slice(0, 5)) if (k.summary) paras.push(T(`Campaign ${k.campaign}${k.component ? `, ${k.component.toLowerCase()}` : ''}: ${x.brief ? k.summary.replace(/^[^.]{3,120}? is recalling certain /, '') : k.summary}`));
         table = { head: ['Campaign', 'Date', 'Component'], rows: rc.slice(0, 20).map((k) => [k.campaign, k.date ?? '', k.component?.toLowerCase() ?? '']) };
       }
-      paras.push('These are US NHTSA records, counts and summaries as filed; they are not a rating. A US recall often has a Canadian twin from Transport Canada.');
+      paras.push(x.brief ? 'US NHTSA records as filed, not a rating.' : 'These are US NHTSA records, counts and summaries as filed; they are not a rating. A US recall often has a Canadian twin from Transport Canada.');
       const stats: DepthStat[] = [...(sf.recalls ? [{ value: String(rc.length), label: rc.length === 1 ? 'NHTSA recall campaign' : 'NHTSA recall campaigns', icon: 'shield', key: true }] : []),
         ...(cm ? [{ value: cm.total.toLocaleString('en-CA'), label: cm.total === 1 ? 'Owner complaint' : 'Owner complaints', icon: 'users' }] : []),
         ...(cm?.components[0] ? [{ value: cm.components[0].component.toLowerCase(), label: `Most reported (${cm.components[0].n})`, icon: 'wrench' }] : [])];
@@ -436,11 +464,12 @@ export function buildDepth(x: DepthInput): DepthText {
 
   // ---------------------------------------------------------------- related links
   {
-    const links = [...(x.related?.places ?? []), ...(x.related?.cars ?? []), ...(x.related?.guides ?? [])].filter((l, i, a) => a.findIndex((y) => y.href === l.href) === i).slice(0, 24);
+    // a place page lists its cars as cards and its places under "More for": only the guides and the rules are left to link
+    const links = [...(lean ? [{ href: '/requirements', label: 'Requirements to rent' }, { href: '/cancellation-policy', label: 'Cancellation policy' }] : [...(x.related?.places ?? []), ...(x.related?.cars ?? [])]), ...(x.related?.guides ?? [])].filter((l, i, a) => a.findIndex((y) => y.href === l.href) === i).slice(0, 24);
     if (links.length) {
       const paras: string[] = [];
       const near = (p?.nearby ?? []).filter((n) => n.km !== null && n.km !== undefined).slice(0, 8);
-      if (near.length) paras.push(T(`Close to ${where}, in a straight line: ${list(near.map((n) => `${n.name}, ${n.km} km${n.km ? ` (about ${driveMinutes(n.km)} minutes)` : ''}`))}.`));
+      if (near.length) paras.push(T(lean ? `Close to ${where}: ${list(near.map((n) => `${n.name} (${n.km} km)`))}.` : `Close to ${where}, in a straight line: ${list(near.map((n) => `${n.name}, ${n.km} km${n.km ? ` (about ${driveMinutes(n.km)} minutes)` : ''}`))}.`));
       sections.push({ id: 'related', heading: 'Related pages', paras, links });
     }
   }

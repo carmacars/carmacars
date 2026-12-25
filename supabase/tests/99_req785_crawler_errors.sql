@@ -256,3 +256,110 @@ delete from client_errors where path = '/t/echo-7202';
 delete from places where slug like 'ring-t-%';
 delete from app.gsc_coverage_log;
 update program_settings set sitemap_place_ring = 500, sitemap_place_ring_step = 500, sitemap_place_ring_max = 20000;
+
+-- ================================================================ 12. REQ-1176 (7404): the sitemaps list pages in search only; a stored 404 that answers again clears
+insert into places (kind, slug, name, country, is_active, region_id, lat, lng, population)
+  select 5, v.slug, v.name, 'CA', true, (select id from place_regions where code = 'CA-ON'), 43.7, -79.4, v.pop from (values ('req1176-in-on', 'Req1176 In', 1), ('req1176-out-on', 'Req1176 Out', 0)) v(slug, name, pop);
+insert into app.sitemap_ring_place (place_id) select id from places where slug = 'req1176-in-on' on conflict do nothing;
+delete from app.sitemap_ring_place where place_id = (select id from places where slug = 'req1176-out-on');
+select app.sitemap_priority_refresh();
+select test.eq('12 the priority sitemap lists a town inside the ring and not one outside it (its pages say noindex)',
+  (select format('%s|%s', count(*) filter (where path like '%/req1176-in-on') > 0, count(*) filter (where path like '%/req1176-out-on')) from app.sitemap_priority_cache), 't|0');
+create temp table _t1176 as select tracker_product_enabled v from program_settings limit 1;
+update program_settings set tracker_product_enabled = true where not tracker_product_enabled;
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
+select test.eq('12 the tracker install pages in the sitemap follow the ring too',
+  (select format('%s|%s', v @> '[{"slug": "req1176-in-on"}]', v @> '[{"slug": "req1176-out-on"}]') from (select public.tracker_install_places(300) v) x), 't|f');
+update program_settings set tracker_product_enabled = (select v from _t1176) where true;
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
+delete from places where slug like 'req1176-%';
+insert into app.gsc_url_inspection (path, state, bucket, last_crawl, inspected_at) values
+  ('/req1176/site', 'Not found (404), seen by the site check', 'other', null, now()),
+  ('/req1176/google', 'Not found (404)', 'other', now() - interval '20 days', now()),
+  ('/req1176/still', 'Not found (404)', 'other', now() - interval '20 days', now());
+select test.ok('12 the stored 404s are handed to the live check', app.gsc_missing_paths() @> '["/req1176/site", "/req1176/google", "/req1176/still"]');
+select app.gsc_live_store('["/req1176/site", "/req1176/google"]');
+select test.eq('12 a page that answers again raises no incident; one still missing does',
+  (select string_agg(p, ',' order by p) from app.heal_signals(now()) x, jsonb_array_elements_text(x.evidence -> 'paths') p where x.source = 'gsc' and p like '/req1176/%'), '/req1176/still');
+update app.gsc_url_inspection set last_crawl = now() + interval '1 hour' where path = '/req1176/google';
+select test.ok('12 and it does again when Google meets it missing later',
+  exists (select 1 from app.heal_signals(now()) x where x.source = 'gsc' and x.evidence -> 'paths' @> '["/req1176/google"]'));
+insert into app.gsc_url_inspection (path, state, bucket, last_crawl, inspected_at) values ('/req1176/busy', 'Server error (5xx)', 'other', now() - interval '1 day', now());
+create temp table _g079 as select coalesce(max(x.evidence ->> 'count')::int, 0) n from app.heal_signals(now()) x where x.source = 'gsc' and x.key = 'server_error';
+select test.ok('12 REQ-079 a stored 5xx is handed to the live check too', app.gsc_missing_paths() @> '["/req1176/busy"]');
+select app.gsc_live_store('["/req1176/busy"]');
+select test.eq('12 REQ-079 a stored 5xx that answers again is no open incident',
+  (select n from _g079) - coalesce((select max(x.evidence ->> 'count')::int from app.heal_signals(now()) x where x.source = 'gsc' and x.key = 'server_error'), 0), 1);
+delete from app.gsc_url_inspection where path like '/req1176/%';
+
+-- ================================================================ 13. REQ-1188, REQ-1182 (7430): the weekly AI answer check and the bot visits through the connector
+select test.mk_user('req1188_adm', 'admin', null);
+create function test.r1188(p_tool text, p jsonb default '{}') returns jsonb language sql as $$
+  select app.api_call(encode(sha256(convert_to('cc_live_r1188_key', 'UTF8')), 'hex'), p_tool, p, 'test') $$;
+select app.api_key_create(test.id('req1188_adm'), test.id('req1188_adm'), 'Agent', array['admin:read', 'admin:write'], encode(sha256(convert_to('cc_live_r1188_key', 'UTF8')), 'hex'), 'cc_live_r118_');
+create temp table _pv1188 as select test.r1188('record_ai_answers', '{"engine": "brave", "day": "2026-12-23", "cited": [3, 7], "checked": 10}') r;
+select test.eq('13 the preview records nothing', (select count(*)::int from app.ai_answer_checks where engine = 'brave' and checked_on = date '2026-12-23'), 0);
+select test.eq('13 the confirmed run is taken',
+  test.r1188('record_ai_answers', (select '{"engine": "brave", "day": "2026-12-23", "cited": [3, 7], "checked": 10, "confirm": true}'::jsonb || jsonb_build_object('preview_id', r #>> '{result,preview_id}') from _pv1188)) ->> 'ok', 'true');
+select test.eq('13 and recorded, only the questions asked',
+  (select count(*) || '|' || string_agg(prompt_no::text, ',' order by prompt_no) filter (where cited) from app.ai_answer_checks where engine = 'brave' and checked_on = date '2026-12-23'), '10|3,7');
+select test.eq('13 a run that does not say what was asked is refused: no false "not cited" rows',
+  (select string_agg(coalesce(test.r1188('record_ai_answers', a) ->> 'ok', 'null'), ',') from (values
+    ('{"engine": "brave", "cited": []}'::jsonb), ('{"engine": "brave", "checked": 10}'), ('{"engine": "brave", "cited": [11], "checked": 10}'),
+    ('{"engine": "brave", "cited": [], "checked": 31}'), ('{"engine": "brave", "cited": [], "checked": 3, "day": "2099-01-01"}')) v(a)), 'false,false,false,false,false');
+insert into app.ai_bot_minutes (minute, bot, hits, e5xx, e4xx) values (now() - interval '1 hour', 'Req1188Bot', 5, 1, 1) on conflict do nothing;
+select test.eq('13 ai_answers shows the visits of a bot and its good answers',
+  (select x ->> 'ok' from jsonb_array_elements(test.r1188('ai_answers') #> '{result,bots_7_days}') x where x ->> 'bot' = 'Req1188Bot'), '3');
+delete from app.ai_bot_minutes where bot = 'Req1188Bot';
+delete from app.ai_answer_checks where checked_on = date '2026-12-23' and engine = 'brave';
+
+-- ================================================================ 14. REQ-1331, REQ-1332, REQ-1334 (7545, 7546): listings, posts, checks and the monthly report
+select test.eq('14 the owner''s platforms are listed, those that are not for us say so', (select count(*) || '|' || count(*) filter (where status = 'declined') from web_presence_targets
+  where name in ('CarmaCars website', 'Google Business Profile', 'Google Reviews', 'Facebook Page', 'Instagram', 'LinkedIn company page', 'YouTube channel', 'Yelp for Business', 'Trustpilot', 'Tripadvisor for owners',
+    'Better Business Bureau', 'Apple Business Connect', 'Bing Places for Business', 'Wikipedia', 'Reddit account', 'Threads', 'Angi', 'Thumbtack', 'Yellow Pages Canada', 'ChatGPT business profile')), '20|3');
+select test.eq('14 20 searches with three posts each; every article is under 330 words and every answer says who we are',
+  (select count(distinct phrase_no) || '|' || count(*) || '|' || count(*) filter (where channel = 'linkedin' and array_length(regexp_split_to_array(body, '\s+'), 1) >= 330) || '|' || count(*) filter (where channel = 'reddit' and body !~ 'work for CarmaCars')
+     from web_presence_targets where kind = 'post'), '20|60|0|0');
+insert into web_presence_targets (name, kind, steps, owner_step) values ('Req1334 page', 'directory', 'Test listing, ten letters', false);
+create function test.wp(p jsonb) returns jsonb language sql as $$ select app.web_presence_save(test.id('req1188_adm'), p || jsonb_build_object('id', (select id from web_presence_targets where name = 'Req1334 page'))) $$;
+select test.throws('14 a listing that is not live cannot be checked', $$select test.wp('{"outcome": "same"}')$$);
+select test.wp('{"outcome": "live", "live_url": "https://example.test/carma"}');
+select test.throws('14 a problem needs its reason', $$select test.wp('{"outcome": "differs"}')$$);
+select test.wp('{"outcome": "differs", "note": "The old phone number"}');
+select test.eq('14 a wrong listing is an Admin To do', (select queue || '|' || status from tasks where dedupe_key = 'web_presence_fix:' || (select id from web_presence_targets where name = 'Req1334 page')), 'admin|open');
+update web_presence_targets set checked_at = now() - interval '8 days' where name = 'Req1334 page';
+select test.ok('14 the page is due again after a week', app.presence_check_due() -> 'pages' @> '[{"url": "https://example.test/carma"}]');
+select app.presence_check_store(jsonb_build_array(jsonb_build_object('id', (select id from web_presence_targets where name = 'Req1334 page'), 'result', 'unreadable')));
+select test.eq('14 a page nobody could read keeps its last result and is not asked again the same week',
+  (select check_result || '|' || (app.presence_check_due() -> 'pages' @> '[{"url": "https://example.test/carma"}]') from web_presence_targets where name = 'Req1334 page'), 'differs|false');
+select app.presence_check_store(jsonb_build_array(jsonb_build_object('id', (select id from web_presence_targets where name = 'Req1334 page'), 'result', 'same')));
+select test.eq('14 the server''s read never overrules a person who found the details wrong', (select check_result from web_presence_targets where name = 'Req1334 page'), 'differs');
+select test.wp('{"outcome": "same"}');
+select test.eq('14 a later check that finds it right closes the To do', (select status from tasks where dedupe_key = 'web_presence_fix:' || (select id from web_presence_targets where name = 'Req1334 page')), 'done');
+-- the monthly report: a link made, one lost, a site that sent a visitor (never a search engine or us)
+update web_presence_log set created_at = '2031-02-10 15:00+00' where target_id = (select id from web_presence_targets where name = 'Req1334 page') and outcome = 'live';
+insert into web_presence_log (week_of, target_id, outcome, created_at) select '2031-02-10', id, 'gone', '2031-02-20 15:00+00' from web_presence_targets where name = 'Req1334 page';
+insert into visitor_sessions (id, visitor_id, started_at, referrer) select gen_random_uuid(), gen_random_uuid(), '2031-02-12 15:00+00', r from unnest(array['www.req1334-blog.test', 'www.google.ca', 'carmacars.ca']) r;
+insert into app.gsc_image_daily (day, clicks, impressions) values ('2031-02-11', 2, 90) on conflict (day) do nothing;
+select app.job_web_presence_month('2031-03-01 14:00+00');
+select app.job_web_presence_month('2031-03-02 14:00+00');
+select test.eq('14 the month''s report: made, lost, the sites that sent visitors, image search',
+  (select concat_ws('|', report #>> '{made,0,name}', report #>> '{lost,0}', report ->> 'sites', report ->> 'image_impressions') from web_presence_months where month = '2031-02-01'), 'Req1334 page|Req1334 page|[["req1334-blog.test", 1]]|90');
+select test.eq('14 one To do for the report', (select count(*)::int from tasks where dedupe_key = 'web_presence_month:2031-02-01'), 1);
+-- the connector
+select test.eq('14 the connector shows one search''s posts and the words to paste',
+  (select jsonb_array_length(r #> '{result,posts}') || '|' || (r #>> '{result,details,0,0}') from test.r1188('web_presence', '{"phrase": 4}') r), '3|Name');
+create temp table _wp as select jsonb_build_object('id', (select id from web_presence_targets where name = 'Req1334 page'), 'outcome', 'gone', 'note', 'Removed') a;
+select test.eq('14 a check through the connector: the preview changes nothing, the confirmed call records it',
+  (select (select check_result from web_presence_targets where name = 'Req1334 page') || '|' || (test.r1188('record_web_presence', a || jsonb_build_object('confirm', true, 'preview_id', test.r1188('record_web_presence', a) #>> '{result,preview_id}')) ->> 'ok') from _wp), 'same|true');
+select test.eq('14 and it is recorded', (select check_result from web_presence_targets where name = 'Req1334 page'), 'gone');
+select test.eq('14 the renter searches: a run with a number that was not asked is refused, a good one is kept',
+  (select coalesce(test.r1188('record_phrase_answers', '{"engine": "google", "named": [12], "checked": 10}') ->> 'ok', 'null') || '|' ||
+          (app.web_phrase_run(test.id('req1188_adm'), '{"engine": "google", "named": [2], "checked": 10, "day": "2026-12-23"}') ->> 'searches')), 'false|10');
+select test.eq('14 the page shows it', (select e -> 'named' ->> 'google' from jsonb_array_elements(app.web_presence_read(test.id('req1188_adm')) -> 'phrases') e where e ->> 'no' = '2'), 'true');
+delete from web_phrase_answers where checked_on = date '2026-12-23';
+delete from web_presence_months where month = '2031-02-01';
+delete from app.gsc_image_daily where day = '2031-02-11';
+delete from visitor_sessions where started_at = '2031-02-12 15:00+00';
+delete from tasks where dedupe_key = 'web_presence_month:2031-02-01' or dedupe_key = 'web_presence_fix:' || (select id from web_presence_targets where name = 'Req1334 page');
+delete from web_presence_targets where name = 'Req1334 page';

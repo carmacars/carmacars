@@ -5,6 +5,7 @@ import { AppleRelayNote } from '@/features/forms/AppleRelayNote';
 import { InfoTip } from '@/components/InfoTip';
 import { scrollOption } from '@/lib/nav/same-page';
 import { AffiliateNote } from '@/features/coverage/AffiliateNote';
+import { coverAmountLines } from '@/features/coverage/cards';
 import Link from '@/components/Link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -20,7 +21,7 @@ import { toWizardCar, type BookingCarRow, type WizardCarShape } from './wizard-c
 import { SampleMatch } from './SampleMatch';
 import { addDays, clock, longDate, MONTHS, torontoMinutesNow, torontoToday, validIso, validTime } from '@/lib/dates';
 import { money } from '@/lib/format';
-import { photoUrl } from '@/lib/photo';
+import { photoSrc } from '@/lib/photo';
 import { BookChoice, setInstantHint, type BookHow } from '@/features/booking/BookChoice';
 import { coverageCardCheck, coverageCards, loadRequestDraft, requestAccount, saveRequestDraft, submitBookingRequest, type CoverageCardCheck } from '@/server/actions/booking';
 import { CARD_ACK, OPCF_ACK } from '@/features/protection/model';
@@ -64,7 +65,7 @@ const KEY = 'cc.request.v2';
 import { STEPS, WIZ } from './wizard-copy';
 import { INSURANCE_COMPANIES } from '@/features/insurers/companies';
 const LAST = STEPS.length;
-type Store = { data: RequestData; step: number; token: string | null; draftId: string | null; key: string; at: number };
+type Store = { data: RequestData; step: number; token: string | null; draftId: string | null; key: string; at: number; how?: BookHow };
 const readStore = (): Store | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') as Store | null; } catch { return null; } };
 const writeStore = (s: Store) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } };
 const newKey = () => `web-${crypto.randomUUID()}`;
@@ -148,6 +149,9 @@ export function RequestWizard(p: WizardProps) {
     const linkCar = p.initialSlug; const linkFrom = sp.get('from');
     const fresh = (linkCar && s && s.data.car !== linkCar) || (validIso(linkFrom) && s && linkFrom !== s.data.from);
     meta.current = { token: s?.token ?? null, draftId: s?.draftId ?? null, key: s?.key || newKey() };
+    // Book instantly or Request: the page's ?how= wins, else what was chosen before the refresh
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (s?.how && !sp.get('how')) setHow(s.how);
     const fromLink: Partial<RequestData> = {};
     if (linkCar) fromLink.car = linkCar;
     if (validIso(linkFrom) && linkFrom >= today && validIso(sp.get('to'))) { fromLink.from = linkFrom; fromLink.to = sp.get('to')!; }
@@ -167,14 +171,15 @@ export function RequestWizard(p: WizardProps) {
       if (next.from && next.from < today) { next.from = ''; next.to = ''; }
       setD(next); setStep(fresh ? 1 : Math.min(Math.max(st, 1), LAST)); setRestored(was && !fresh); ready.current = true; setReadyTick((n) => n + 1);
     };
-    if (s && !fresh) apply({ ...emptyRequest(), ...s.data }, s.step, true);
+    // a link to another car or other dates starts at step 1 with everything typed kept (the extras belong to the car)
+    if (s) apply({ ...emptyRequest(), ...s.data, ...(linkCar && s.data.car !== linkCar ? { addons: [] } : {}) }, s.step, true);
     else {
       // 0102: the link's car and dates show at once (the price starts loading) while a draft from another device is looked up
       setD((x) => { const next = migrateExtras({ ...x, ...fromLink }); if (next.from && next.from < today) { next.from = ''; next.to = ''; } return next; });
       // another device: a signed-in person's draft, or the token kept here
       loadRequestDraft(meta.current.token).then((r) => {
-        if (touched.current) { if (r.ok && r.data && !fresh) meta.current.draftId = r.data.draftId; ready.current = true; setReadyTick((n) => n + 1); return; }
-        if (r.ok && r.data && !fresh) { meta.current.draftId = r.data.draftId; apply({ ...emptyRequest(), ...r.data.data }, r.data.step, true); }
+        if (touched.current) { if (r.ok && r.data) meta.current.draftId = r.data.draftId; ready.current = true; setReadyTick((n) => n + 1); return; }
+        if (r.ok && r.data) { meta.current.draftId = r.data.draftId; apply({ ...emptyRequest(), ...r.data.data }, r.data.step, true); }
         else apply({ ...emptyRequest(), car: p.initialSlug ?? '' }, 1, false);
       }).catch(() => { if (touched.current) { ready.current = true; setReadyTick((n) => n + 1); } else apply(emptyRequest(), 1, false); });
     }
@@ -184,14 +189,14 @@ export function RequestWizard(p: WizardProps) {
   // autosave: this device at once, the server after a pause
   useEffect(() => {
     if (!ready.current) return;
-    writeStore({ data: d, step, ...meta.current, at: Date.now() });
+    writeStore({ data: d, step, ...meta.current, at: Date.now(), how });
     const t = setTimeout(() => {
       saveRequestDraft({ data: d, step, token: meta.current.token }).then((r) => {
-        if (r.ok) { meta.current.token = r.data.token; meta.current.draftId = r.data.draftId; writeStore({ data: d, step, ...meta.current, at: Date.now() }); setSaved(true); relink(); }
+        if (r.ok) { meta.current.token = r.data.token; meta.current.draftId = r.data.draftId; writeStore({ data: d, step, ...meta.current, at: Date.now(), how }); setSaved(true); relink(); }
       }).catch(() => setSaved(true));
     }, 800);
     return () => clearTimeout(t);
-  }, [d, step, relink, readyTick]);
+  }, [d, step, relink, readyTick, how]);
 
   // 0102: the car's details come with the page for the car it opens on, and are read when another car is chosen
   const [cars, setCars] = useState<Record<string, WizardCar>>(() => (p.initialCar ? { [p.initialCar.slug]: p.initialCar } : {}));
@@ -306,8 +311,8 @@ export function RequestWizard(p: WizardProps) {
     setSending(false);
     if (!r || !r.ok) {
       // 2670: nothing typed is lost: the draft is saved at once (this device already has it), whatever the reason
-      writeStore({ data: d, step, ...meta.current, at: Date.now() });
-      void saveRequestDraft({ data: d, step, token: meta.current.token }).then((sv) => { if (sv.ok) { meta.current.token = sv.data.token; meta.current.draftId = sv.data.draftId; writeStore({ data: d, step, ...meta.current, at: Date.now() }); } }).catch(() => undefined);
+      writeStore({ data: d, step, ...meta.current, at: Date.now(), how });
+      void saveRequestDraft({ data: d, step, token: meta.current.token }).then((sv) => { if (sv.ok) { meta.current.token = sv.data.token; meta.current.draftId = sv.data.draftId; writeStore({ data: d, step, ...meta.current, at: Date.now(), how }); } }).catch(() => undefined);
     }
     if (!r) { setFailure(WIZ.offline); return; }
     if (!r.ok) {
@@ -547,7 +552,8 @@ export function RequestWizard(p: WizardProps) {
                     <select className="input" id="rq-card" value={d.coverageCard} onChange={(e) => set('coverageCard', e.target.value)} data-testid="coverage-card-select" {...aria('coverageCard', 'rq-card')}>
                       <option value="">{cardList === null ? WIZ.loadingCards : WIZ.chooseCard}</option>{(cardList ?? []).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
                     <p className="hint">{WIZ.notOnList}</p>{errEl('coverageCard', 'rq-card')}</div>
-                  {cardCheck && <p className={`alert ${cardCheck.result === 'covered' ? 'alert--ok' : 'alert--error'}`} role="status" data-testid="coverage-card-result"><span>{cardCheck.result === 'covered' ? cardCheck.message : WIZ.cardNo(cardCheck.message)}</span></p>}
+                  {cardCheck && <p className={`alert ${cardCheck.result === 'covered' ? 'alert--ok' : 'alert--error'}`} role="status" data-testid="coverage-card-result"><span>{cardCheck.result === 'covered' ? cardCheck.message : WIZ.cardNo(cardCheck.message)}
+                    {coverAmountLines(cardCheck).map((l) => <span key={l} className="small" style={{ display: 'block' }} data-testid="coverage-card-amount">{l}</span>)}</span></p>}
                   <label className={`check ${fieldCls('coverageCardAck')}`}><input type="checkbox" checked={d.coverageCardAck} onChange={(e) => set('coverageCardAck', e.target.checked)} data-testid="coverage-card-ack" /> <span>{CARD_ACK}</span></label>{errEl('coverageCardAck', 'rq-card-ack')}
                 </div>)}
               {insurerFields}
@@ -609,6 +615,9 @@ export function RequestWizard(p: WizardProps) {
               <p className="error" role="alert" id="rq-agree-err">{err('agree') ?? ''}</p>
             </div>
             <Turnstile action="booking_request" />
+            {!account?.canBookNow && d.coverage !== '5' && (
+              <div className="alert alert--info" data-testid="rq-instant-tip"><span className="alert__title">{WIZ.instantTipTitle}</span>
+                <span>{WIZ.instantTipBody}{' '}<a className="link" href={account?.signedIn ? '/account/profile' : '/sign-in?next=/account/profile'} target="_blank" rel="noreferrer noopener">{WIZ.instantTipLink}</a></span></div>)}
             <BookChoice idPrefix="rq" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!account?.canBookNow && d.coverage !== '5'} cardsOn={account?.cardsOn !== false} carOk={!car?.isSample} />
             <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(4)}>{WIZ.back}</button><button type="submit" data-guide="book-submit" className="btn btn--primary btn--lg" disabled={sending} data-testid={instant ? 'rq-book-now' : 'rq-send'}>{sending ? WIZ.sending : instant ? WIZ.bookInstantly : WIZ.send}</button></div>
           <WorkSteps on={sending} steps={['Checking the dates', 'Pricing your trip', 'Sending it to our team']} />
@@ -625,7 +634,7 @@ export function RequestWizard(p: WizardProps) {
               {car ? (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {car.cover && <img src={photoUrl(car.cover.path)} alt="" width={1800} height={1200} loading="lazy" />}
+                  {car.cover && <img src={photoSrc(car.cover)} alt="" width={1800} height={1200} loading="lazy" />}
                   <div><b>{[car.year, car.name].filter(Boolean).join(' ')}</b><span className="small muted">{car.trim}</span></div>
                 </>
               ) : option ? <div><b>{option.label.replace(/, from \$[\d,.]+ a day$/, '')}</b></div> : <p className="muted">{WIZ.chooseToSee}</p>}

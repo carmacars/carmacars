@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
@@ -26,6 +26,7 @@ let lastCar = -1;
 // with Reduce Motion, or before any cutout is made, the website's red ring instead. REQ-1002 (Dec 12): the whole page slides
 // down and a red band with a road opens above it; the car drives on that road, never over the page, and every pull shows
 // the next car of the fleet (web/src/features/pull-refresh/cars.ts, the same rules as the website). VoiceOver and TalkBack get every action as a named action of the list (no gesture needed).
+export interface ListProps { onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void; scrollEventThrottle: number; bounces: false; overScrollMode: 'never' }
 export interface PullAction { key: string; label: string; glyph: string; onPress: () => void }
 export interface PullSearch { value: string; onChange: (v: string) => void; placeholder?: string; onSubmit?: () => void }
 
@@ -36,12 +37,16 @@ const haptic = (k: 'tick' | 'go' | 'tray') => {
   else void Haptics.impactAsync(k === 'go' ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
 };
 
-export function PullActions({ children, onRefresh, refreshing: loading = false, search, actions = [], footer, header, padded = true, testID, jump, grouped = false }: {
+export function PullActions({ children, onRefresh, refreshing: loading = false, search, actions = [], footer, header, padded = true, testID, jump, grouped = false, contentStyle, rawFooter = false, scrollApi, onScrollTick, list }: {
   children: ReactNode; onRefresh?: () => void; refreshing?: boolean; search?: PullSearch; actions?: PullAction[]; footer?: ReactNode;
   /** the grouped screen look of Screen's grouped (the renter's trips), kept when the list takes the pull-down (REQ-845) */ grouped?: boolean;
   /** stays above the list and does not move with the pull (a page head with its tabs) */ header?: ReactNode; padded?: boolean; testID?: string;
   /** REQ-864: set to a function that scrolls to a part of the page (#id); it returns false when the page has no such part */
   jump?: MutableRefObject<((id: string) => boolean) | null>;
+  /** REQ-1251 (Screen of the kit rides on this): the content's own padding, a footer that brings its own box, the scroll
+   *  position for useScrollTo, and a tick on every scroll (the scroll reveal) */
+  /** a list or scroll view of the screen's own (a FlatList, a ScrollView with a ref): it gets the scroll props and sits where the page's scroll view would */ list?: (p: ListProps) => ReactNode;
+  contentStyle?: StyleProp<ViewStyle>; rawFooter?: boolean; scrollApi?: MutableRefObject<((y: number) => void) | null>; onScrollTick?: () => void;
 }) {
   const reduce = useReducedMotion();
   // only a refresh the person pulled for shows the car or the mark (Dec 12: a page reloading after an action or a live
@@ -58,12 +63,14 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   const nextPull = () => { if (fleet.length > 1) { lastCar = nextCar(fleet.length, carAt); setCarAt(lastCar); } };
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const content = useRef<React.ComponentRef<typeof View>>(null);
-  const parts = useRef(new Map<string, React.ComponentRef<typeof View>>());
-  const anchors = useMemo<Anchors>(() => ({ set(id, v) { if (v) parts.current.set(id, v); else parts.current.delete(id); } }), []);
+  if (scrollApi) scrollApi.current = (y: number) => scroller.current?.scrollTo({ y: Math.max(0, y), animated: true });
+  const parts = useRef(new Map<string, { v: React.ComponentRef<typeof View>; slide?: () => void }>());
+  const anchors = useMemo<Anchors>(() => ({ set(id, v, slide) { if (v) parts.current.set(id, { v, slide }); else parts.current.delete(id); } }), []);
   if (jump) jump.current = (id: string) => {
-    const v = parts.current.get(id);
-    if (!v || !content.current) return false;
-    v.measureLayout(content.current, (_x: number, y: number) => scroller.current?.scrollTo({ y: Math.max(0, y - space.md), animated: !reduce }), () => {});
+    const part = parts.current.get(id);
+    if (!part || !content.current) return false;
+    part.slide?.();
+    part.v.measureLayout(content.current, (_x: number, y: number) => scroller.current?.scrollTo({ y: Math.max(0, y - space.md), animated: !reduce }), () => {});
     return true;
   };
   // every cutout, loaded before the first pull
@@ -187,8 +194,8 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
           if (n === 'refresh') pullRefresh(); else if (n === 'search') setSearchOpen(true);
           else actions.find((a) => `a:${a.key}` === n)?.onPress();
         }}>
-        <ScrollView ref={scroller} contentContainerStyle={[padded && s.pad, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never"
-          scrollEventThrottle={16} onScroll={(e) => { top.current = e.nativeEvent.contentOffset.y <= 0; }} testID={testID ? `${testID}-list` : undefined}>
+        {list ? <Animated.View collapsable={false} style={{ flex: 1, transform: [{ translateY: shift }] }}>{list({ onScroll: (e) => { top.current = e.nativeEvent.contentOffset.y <= 0; onScrollTick?.(); }, scrollEventThrottle: 16, bounces: false, overScrollMode: 'never' })}</Animated.View> : <ScrollView ref={scroller} contentContainerStyle={[contentStyle ?? (padded && s.pad), { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never"
+          scrollEventThrottle={16} onScroll={(e) => { top.current = e.nativeEvent.contentOffset.y <= 0; onScrollTick?.(); }} testID={testID ? `${testID}-list` : undefined}>
           {search && searchOpen ? (
             <View style={s.searchRow}>
               <TextInput ref={input} value={search.value} onChangeText={search.onChange} placeholder={search.placeholder ?? 'Search'} placeholderTextColor={color.muted}
@@ -198,8 +205,8 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
               </Pressable>
             </View>
           ) : null}
-          <Animated.View ref={content} collapsable={false} style={{ transform: [{ translateY: shift }] }}><AnchorCtx.Provider value={anchors}>{children}</AnchorCtx.Provider></Animated.View>
-        </ScrollView>
+          <Animated.View ref={content} collapsable={false} style={{ flexGrow: 1, transform: [{ translateY: shift }] }}><AnchorCtx.Provider value={anchors}>{children}</AnchorCtx.Provider></Animated.View>
+        </ScrollView>}
 
         {/* REQ-1002: the red band the page slides down from; the road and the car ride at its bottom edge */}
         {!reduce ? (
@@ -227,7 +234,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
         ) : null}
 
         {/* the mark (Reduce Motion, or no car made yet): a white round ring that turns red as the pull is ready, then spins */}
-        <View pointerEvents="none" style={[s.markWrap, { opacity: shown > 0 && !drive ? 1 : 0, transform: [{ translateY: reduce ? (shown > 0 ? PULL.rest - PULL.size : -PULL.size) : Math.round(((refreshing ? PULL.rest : Math.min(dist, PULL.max)) - PULL.size) / 2) }] }]} testID="ptr">
+        <View pointerEvents="none" style={[s.markWrap, { opacity: shown > 0 && !drive && !held ? 1 : 0, transform: [{ translateY: reduce ? (shown > 0 ? PULL.rest - PULL.size : -PULL.size) : Math.round((refreshing ? PULL.rest : Math.min(dist, PULL.max)) - PULL.size - BAND.road / 2) }] }]} testID="ptr">
           <View style={[s.mark, shadow]}>
             <Animated.View style={[s.dot, (ready || refreshing) && !refreshing ? { borderColor: color.red, borderRightColor: 'transparent' } : null,
               { transform: [{ rotate: refreshing ? spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) : `${turnOf(dist)}deg` }] }]} />
@@ -248,7 +255,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
           </Animated.View>
         ) : null}
       </View>
-      {footer ? <View style={s.footer}>{footer}</View> : null}
+      {footer ? (rawFooter ? footer : <View style={s.footer}>{footer}</View>) : null}
     </SafeAreaView>
     </GroupedProvider>
   );

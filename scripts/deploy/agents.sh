@@ -3,8 +3,8 @@
 # Run by the deploy-vps job (install) and by .github/workflows/agents.yml. Nothing here needs the owner's laptop.
 #   agents.sh install    the runner's files to the server, its image built, the container started once the Anthropic key is there
 #                        (idempotent). CARMA_ANTHROPIC_KEY (the repository secret) is written to the server when set; when it is
-#                        not set the key already on the server is kept. The agents' own site keys are made ON the server the
-#                        first time (see keys) and never leave it.
+#                        not set the key already on the server is kept. A role with no site key yet gets one, made ON the server
+#                        (it never leaves it); the keys of the other roles stay as they are.
 #   agents.sh keys       new site keys for every agent account (Admin > Agents "Set up all agents", done on the server): the
 #                        earlier "office agent" keys are revoked, so an old office PC runner stops at once
 #   agents.sh status     container state, the month's spend ledger, which keys are set (never their values), the last log lines
@@ -36,9 +36,18 @@ install_agents() {
   if [ -n "$k" ]; then
     printf 'CARMA_ANTHROPIC_KEY=%s\n' "$k" | vps_ssh "umask 077 && cat > $t/anthropic.env"
   fi
-  # REQ-1217: the browser's sign-in values (407 ETR), over stdin into a root-only file, moved to the state folder below
+  # REQ-1217/1230: the browser's secret values (the 407 ETR sign-in; no card: agent paying waits for hard limits in code),
+  # over stdin into a root-only file, moved to the state folder below. The agent types only the names; the browser fills in
+  # the values, which the model never sees. Written only when the 407 sign-in is set (a run without secrets keeps the file).
   if [ -n "${CARMA_407_USER:-}" ] && [ -n "${CARMA_407_PASSWORD:-}" ]; then
-    printf 'CARMA_407_USER=%s\nCARMA_407_PASSWORD=%s\n' "${CARMA_407_USER//[$'\r\n']/}" "${CARMA_407_PASSWORD//[$'\r\n']/}" | vps_ssh "umask 077 && cat > $t/browser-secrets.env"
+    local sec="" n v q
+    for n in CARMA_407_USER CARMA_407_PASSWORD; do
+      v="${!n:-}"; v="${v//[$'\r\n']/}"
+      # dotenv quoting (Playwright --secrets): single quotes keep # and spaces as they are; a value with a single quote in double quotes
+      if [[ "$v" == *"'"* ]]; then q='"'; else q="'"; fi
+      [ -n "$v" ] && sec+="$n=$q$v$q"$'\n'
+    done
+    printf '%s' "$sec" | vps_ssh "umask 077 && cat > $t/browser-secrets.env"
   fi
   vps_ssh "sudo ROLES='$ROLES' AGENTS_START=${AGENTS_START:-0} bash -s" <<REMOTE
 set -euo pipefail
@@ -59,10 +68,17 @@ if [ -f $t/anthropic.env ] && grep -q '^CARMA_ANTHROPIC_KEY=.' $t/anthropic.env;
     echo "[agents] Anthropic key updated on the server"
   fi
 fi
-for kv in CARMA_SITE=https://carmacars.ca CARMA_CREDIT_USD=150; do
+for kv in CARMA_SITE=https://carmacars.ca; do
   grep -q "^\${kv%%=*}=" $APP/agents.env || { echo "\$kv" >> $APP/agents.env; changed=1; }
 done
-grep -q '^CARMA_KEY_' $APP/agents.env || { APP=$APP ROLES="\$ROLES" $APP/make-keys.sh; changed=1; }
+# REQ-1276 (Abbas Dec 22: "the agents have to last a month with the \$200"): these are set on every install, not only when absent
+for kv in CARMA_CREDIT_USD=200 CARMA_PAUSE_PERCENT=95 CARMA_DAILY_USD=6; do
+  grep -qxF "\$kv" $APP/agents.env || { { grep -v "^\${kv%%=*}=" $APP/agents.env || true; echo "\$kv"; } > $APP/agents.env.new; install -m 600 $APP/agents.env.new $APP/agents.env; rm -f $APP/agents.env.new; changed=1; }
+done
+# REQ-1330: a role that has no key yet (all of them the first time, a new role later) gets one; the other roles keep theirs
+missing=""
+for r in \$ROLES; do grep -q "^CARMA_KEY_\${r^^}=." $APP/agents.env || missing="\$missing \$r"; done
+if [ -n "\$missing" ]; then APP=$APP ROLES="\${missing# }" $APP/make-keys.sh; changed=1; fi
 if [ -f $t/browser-secrets.env ]; then
   cmp -s $t/browser-secrets.env $ST/browser-secrets.env || { install -m 600 -o 1000 -g 1000 $t/browser-secrets.env $ST/browser-secrets.env; changed=1; }
 fi
@@ -102,7 +118,7 @@ if [ ! -d $APP ]; then echo "not installed"; exit 0; fi
 echo "keys set: \$(sed -n 's/^\(CARMA_[A-Z_]*\)=.\+/\1/p' $APP/agents.env | tr '\n' ' ')"
 echo "ledger: \$(cat $ST/spend.json 2>/dev/null || echo 'no run yet')"
 docker ps -a --format 'container: {{.Names}} {{.Status}}' | grep carmacars-agents || echo "container: not created"
-docker logs --tail 40 carmacars-agents 2>&1 | sed 's/cc_live_[A-Za-z0-9_-]*/cc_live_(hidden)/g; s/sk-ant-[A-Za-z0-9_-]*/sk-ant-(hidden)/g' || true
+docker logs --tail 40 carmacars-agents 2>&1 | sed 's/cc_live_[A-Za-z0-9_-]*/cc_live_(hidden)/g; s/sk-ant-[A-Za-z0-9_-]*/sk-ant-(hidden)/g; s/ \(takes\|handed back\) \(AG-[0-9]*\).*/ \1 \2/' || true
 echo "connector relay errors (last 10):"; tail -n 10 $ST/relay.log 2>/dev/null || echo "  none"
 REMOTE
 }
@@ -115,7 +131,7 @@ cd $APP
 grep -q '^CARMA_ANTHROPIC_KEY=.' agents.env || { echo "[agents] no Anthropic key on the server yet"; exit 1; }
 was=0; docker ps --format '{{.Names}}' | grep -qx carmacars-agents && { was=1; docker compose stop 2>&1 | tail -1; }
 trap '[ \$was = 1 ] && docker compose start 2>&1 | tail -1' EXIT
-docker compose run --rm --no-deps -T agents node agent.mjs $flag 2>&1 | sed 's/cc_live_[A-Za-z0-9_-]*/cc_live_(hidden)/g; s/sk-ant-[A-Za-z0-9_-]*/sk-ant-(hidden)/g'
+docker compose run --rm --no-deps -T agents node agent.mjs $flag 2>&1 | sed 's/cc_live_[A-Za-z0-9_-]*/cc_live_(hidden)/g; s/sk-ant-[A-Za-z0-9_-]*/sk-ant-(hidden)/g; s/ \(takes\|handed back\) \(AG-[0-9]*\).*/ \1 \2/'
 REMOTE
 }
 

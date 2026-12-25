@@ -182,7 +182,7 @@ function Contacts({ contacts, onDone }: { contacts: AgentContact[]; onDone: () =
         <li key={c.id} className="ag-item"><div className="ag-item__head"><strong>{c.name}</strong><span>{c.phone}</span><Badge s={c.active ? 'approved' : 'cancelled'}>{c.active ? 'On' : 'Off'}</Badge>
           <button type="button" className="btn btn--ghost btn--sm" disabled={say.kind === 'busy'} title={c.active ? 'Stop WhatsApp messages to this number' : 'Send WhatsApp messages to this number again'}
             onClick={() => void act({ id: c.id, active: !c.active }, 'Saved.')}>{c.active ? 'Switch off' : 'Switch on'}</button></div>
-          <div className="ag-note">{c.last_sent ? `Last message ${t(c.last_sent)}` : 'No message yet'}</div></li>))}</ul> : <p className="ad-empty">Nobody yet.</p>}
+          <div className="ag-note">{c.last_sent ? `Last message ${t(c.last_sent)}` : 'No message yet'}</div></li>))}</ul> : <p className="adm-empty">Nobody yet.</p>}
       <form className="row" onSubmit={(e) => { e.preventDefault(); void act({ name, phone }, 'Added.'); }}>
         <label className="field"><span className="label">Name</span><input className="input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></label>
         <label className="field"><span className="label">WhatsApp number</span><input className="input" type="tel" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} /></label>
@@ -204,7 +204,7 @@ function Desk({ data, onDone }: { data: AgentOverview; onDone: () => void }) {
         <button type="button" className={`btn btn--sm${only === '' ? '' : ' btn--ghost'}`} aria-pressed={only === ''} onClick={() => setOnly('')}>All {data.items.length}</button>
         {DESK_ORDER.map((st) => <button key={st} type="button" className={`btn btn--sm${only === st ? '' : ' btn--ghost'}`} aria-pressed={only === st} disabled={!counts[st]} onClick={() => setOnly(st)}>{STATUS_LABEL[st]} {counts[st]}</button>)}
       </div>
-      {shown.length ? <ul className="ag-items">{shown.map((it) => <Item key={it.id} it={it} admin={data.admin} onDone={onDone} />)}</ul> : <p className="ad-empty">Nothing here.</p>}
+      {shown.length ? <ul className="ag-items">{shown.map((it) => <Item key={it.id} it={it} admin={data.admin} onDone={onDone} />)}</ul> : <p className="adm-empty">Nothing here.</p>}
     </Card>
   );
 }

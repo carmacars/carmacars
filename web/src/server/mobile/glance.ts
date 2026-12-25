@@ -8,7 +8,8 @@ import { glanceView, type GlanceInput, type GlanceView } from '@/features/glance
 export async function glanceFor(u: { id: string; email: string; aal: 'aal1' | 'aal2' }): Promise<GlanceView> {
   const roles = await rolesOf(u.id);
   const staffish = roles.admin || roles.staff || roles.field || !!roles.va;
-  const [need, handovers, trip, earned, carsOut] = await Promise.all([
+  const week = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const [need, handovers, trip, month, home, incident, dash, paid, sales] = await Promise.all([
     roles.admin
       ? door<import('@/features/admin/todo/types').Todo>(u.id, 'ops_read', 'admin_todo', {}, u.aal)
           .then(async (d) => (await import('@/features/admin/todo/need')).needCount(d)).catch(() => null)
@@ -20,9 +21,21 @@ export async function glanceFor(u: { id: string; email: string; aal: 'aal1' | 'a
       : Promise.resolve(null),
     roles.owner
       ? import('@/server/owner/data').then((d) => d.ownerMonthToDate({ id: u.id, email: u.email }))
-          .then(async (m) => (m ? (await import('@/features/owner/now')).earnedThisMonth(m) : null)).catch(() => null)
+          .catch(() => null)
       : Promise.resolve(null),
     // REQ-1191: the owner's cars out now (by their status), for the Live Activity
-    roles.owner ? import('@/server/owner/data').then((d) => d.ownerHome({ id: u.id, email: u.email } as never)).then((h) => (h ? h.vehicles.filter((v) => v.status === 'on_rent').map((v) => v.name) : null)).catch(() => null) : Promise.resolve(null)]);
-  return glanceView({ now: new Date().toISOString(), roles: { admin: roles.admin, staff: staffish && !roles.admin, owner: roles.owner, renter: roles.renter }, need, handovers, trip, earned, carsOut });
+    roles.owner ? import('@/server/owner/data').then((d) => d.ownerHome({ id: u.id, email: u.email } as never)).catch(() => null) : Promise.resolve(null),
+    // REQ-1191: a renter's open accident or breakdown with the report still owed (migration 7342)
+    roles.renter ? import('@/lib/db/repo').then((m) => m.rpc('server_renter_open_incident', { p_user: u.id }, { role: 'service_role' })).then((r) => (r as unknown as NonNullable<GlanceInput['incident']> | null) ?? null).catch(() => null) : Promise.resolve(null),
+    // the board (REQ-1123, Dec 24): the Admin overview's figures, the week's money by the same rule as its "Cash in", a salesperson's own figures
+    roles.admin ? door<NonNullable<GlanceInput['dash']>>(u.id, 'admin_read', 'dashboard', {}, u.aal).catch(() => null) : Promise.resolve(null),
+    roles.admin
+      ? door<{ rows: Array<{ processed_at: string; amount_cents: number }>; count: number }>(u.id, 'admin_list', 'payments', { eq: { status: 'succeeded', kind: ['charge', 'capture'] }, gte: { processed_at: week }, order: 'processed_at', limit: 500 }, u.aal)
+          // more than one page would draw a wrong total: then no chart
+          .then((r) => (r.count > r.rows.length ? null : r.rows.map((x) => ({ at: x.processed_at, cents: Number(x.amount_cents) })))).catch(() => null)
+      : Promise.resolve(null),
+    !roles.admin && (roles.va === 'sales' || roles.va_functions?.includes('sales')) ? door<NonNullable<GlanceInput['sales']>>(u.id, 'ops_read', 'sales_dashboard', {}, u.aal).catch(() => null) : Promise.resolve(null)]);
+  const earned = month ? (await import('@/features/owner/now')).earnedThisMonth(month) : null;
+  const carsOut = home ? home.vehicles.filter((v) => v.status === 'on_rent').map((v) => v.name) : null;
+  return glanceView({ now: new Date().toISOString(), roles: { admin: roles.admin, staff: staffish && !roles.admin, owner: roles.owner, renter: roles.renter }, need, handovers, trip, earned, carsOut, incident, dash, paid, sales, ownerTrips: month?.in_progress ?? null, ownerCars: home?.vehicles.length ?? null });
 }

@@ -49,7 +49,7 @@ export function PayoutWaitingBlock({ steps }: { steps?: Array<{ code: string; la
   return (
     <Notice tone="warn" title={PAYOUT_WAITING.title} testID="owner-payout-waiting">
       {steps.map((s, i) => (
-        <Text key={`${s.code}-${i}`} accessibilityRole="link" style={{ color: color.red, fontFamily: font.semi, marginTop: space.xs }}
+        <Text key={`${s.code}-${i}`} accessibilityRole="link" style={{ color: color.red, fontFamily: font.semi, paddingVertical: space.sm }}
           onPress={() => router.push(payoutStepRoute(s.href) as never)}>{s.label}</Text>
       ))}
     </Notice>

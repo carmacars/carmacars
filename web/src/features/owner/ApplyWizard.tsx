@@ -33,7 +33,7 @@ type Errs = Record<string, string>;
 const uid = () => Math.random().toString(36).slice(2, 10);
 const vName = (v: ApplyVehicle) => [v.year, v.make, v.model].filter(Boolean).join(' ') || 'New vehicle';
 
-function Field({ id, label, err, hint, optional, info, children }: { id: string; label: string; err?: string; hint?: string; optional?: boolean; info?: string; children: React.ReactNode }) {
+function ApplyWizardField({ id, label, err, hint, optional, info, children }: { id: string; label: string; err?: string; hint?: string; optional?: boolean; info?: string; children: React.ReactNode }) {
   return (
     <div className={`field${err ? ' has-error' : ''}`}>
       {info ? <span className="label-line"><label className="label" htmlFor={id}>{label}{optional && <> <span className="opt">optional</span></>}</label><InfoTip k={info} topic={label} testId={`info-${id}`} /></span> : <label className="label" htmlFor={id}>{label}{optional && <> <span className="opt">optional</span></>}</label>}
@@ -264,12 +264,12 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
             <p className="muted" id="ap-start-h">{APPLY.startLead}</p>
             {s.calc?.estimate_cents ? <p className="pt-note" data-testid="apply-calc">Your estimate: about {money(s.calc.estimate_cents)} a month{s.calc.make ? ` for your ${[s.calc.year, s.calc.make, s.calc.model].filter(Boolean).join(' ')}` : ''}. We confirm it with your terms.</p> : null}
             <div className="field-row">
-              <Field id="ap-s-first" label="First name" err={errs.first_name}><input className="input" {...aria('ap-s-first', errs.first_name)} value={o.first_name} onChange={(e) => { setOwner({ first_name: e.target.value }); clearErr('first_name'); }} autoComplete="given-name" data-testid="apply-first" data-guide="apply-first" /></Field>
-              <Field id="ap-s-last" label="Last name" err={errs.last_name}><input className="input" {...aria('ap-s-last', errs.last_name)} value={o.last_name} onChange={(e) => { setOwner({ last_name: e.target.value }); clearErr('last_name'); }} autoComplete="family-name" data-testid="apply-last" data-guide="apply-last" /></Field>
+              <ApplyWizardField id="ap-s-first" label="First name" err={errs.first_name}><input className="input" {...aria('ap-s-first', errs.first_name)} value={o.first_name} onChange={(e) => { setOwner({ first_name: e.target.value }); clearErr('first_name'); }} autoComplete="given-name" data-testid="apply-first" data-guide="apply-first" /></ApplyWizardField>
+              <ApplyWizardField id="ap-s-last" label="Last name" err={errs.last_name}><input className="input" {...aria('ap-s-last', errs.last_name)} value={o.last_name} onChange={(e) => { setOwner({ last_name: e.target.value }); clearErr('last_name'); }} autoComplete="family-name" data-testid="apply-last" data-guide="apply-last" /></ApplyWizardField>
             </div>
             <div className="field-row">
-              <Field id="ap-s-phone" label="Mobile" err={errs.phone}><input className="input" type="tel" inputMode="tel" {...aria('ap-s-phone', errs.phone)} value={o.phone} onChange={(e) => { setOwner({ phone: e.target.value }); clearErr('phone'); }} autoComplete="tel" data-testid="apply-phone" data-guide="apply-phone" /></Field>
-              <Field id="ap-s-email" label="Email" err={errs.email}><input className="input" type="email" inputMode="email" {...aria('ap-s-email', errs.email)} value={o.email} onChange={(e) => { setOwner({ email: e.target.value }); setResumeEmail(e.target.value); clearErr('email'); }} autoComplete="email" readOnly={signedIn && !!o.email} data-testid="apply-email" data-guide="apply-email" /></Field>
+              <ApplyWizardField id="ap-s-phone" label="Mobile" err={errs.phone}><input className="input" type="tel" inputMode="tel" {...aria('ap-s-phone', errs.phone)} value={o.phone} onChange={(e) => { setOwner({ phone: e.target.value }); clearErr('phone'); }} autoComplete="tel" data-testid="apply-phone" data-guide="apply-phone" /></ApplyWizardField>
+              <ApplyWizardField id="ap-s-email" label="Email" err={errs.email}><input className="input" type="email" inputMode="email" {...aria('ap-s-email', errs.email)} value={o.email} onChange={(e) => { setOwner({ email: e.target.value }); setResumeEmail(e.target.value); clearErr('email'); }} autoComplete="email" readOnly={signedIn && !!o.email} data-testid="apply-email" data-guide="apply-email" /></ApplyWizardField>
             </div>
             <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
               <legend className="label">Your car</legend>
@@ -278,10 +278,10 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                 <label><input type="radio" name="ap-by" checked={by === 'ymm'} onChange={() => { setBy('ymm'); setErrs({}); }} data-testid="apply-by-ymm" />Year, make and model</label>
               </div>
               {by === 'vin' ? (
-                <Field id="ap-s-vin" label="VIN" info="vin" err={errs.vin} hint="17 letters and digits, on the ownership permit and the driver's door frame.">
+                <ApplyWizardField id="ap-s-vin" label="VIN" info="vin" err={errs.vin} hint="17 letters and digits, on the ownership permit and the driver's door frame.">
                   <input className="input vin-input" {...aria('ap-s-vin', errs.vin, 'hint')} value={v0?.vin ?? ''} onChange={(e) => { setV0({ vin: e.target.value.toUpperCase(), decoded: false }); clearErr('vin'); }} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={24} data-testid="apply-start-vin" />
                   <VinScan prefix="apply-start" compact onVin={(vin) => { setV0({ vin, decoded: false }); clearErr('vin'); }} />
-                </Field>
+                </ApplyWizardField>
               ) : (
                 <YearMakeModel value={{ year: v0?.year ?? '', make: v0?.make ?? '', model: v0?.model ?? '' }} prefix="ap-s" errs={{ year: errs.year, make: errs.make, model: errs.model }}
                   onChange={(x) => { setV0({ year: x.year ?? '', make: x.make ?? '', model: x.model ?? '' }); ['year', 'make', 'model'].forEach(clearErr); }} />
@@ -310,22 +310,22 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
           )}
           <p className="small" data-testid="apply-you">{[o.first_name, o.last_name].filter(Boolean).join(' ')} · {o.phone} · {o.email} <button type="button" className="link" onClick={() => setS((x) => ({ ...x, started: false }))}>Change</button></p>
           {(errs.first_name || errs.last_name || errs.email || errs.phone) && <p className="error" role="alert">{errs.first_name || errs.last_name || errs.email || errs.phone}</p>}
-          <Field id="ap-middle" label="Middle name" optional><input className="input" id="ap-middle" value={o.middle_name} onChange={(e) => setOwner({ middle_name: e.target.value })} autoComplete="additional-name" /></Field>
+          <ApplyWizardField id="ap-middle" label="Middle name" optional><input className="input" id="ap-middle" value={o.middle_name} onChange={(e) => setOwner({ middle_name: e.target.value })} autoComplete="additional-name" /></ApplyWizardField>
           {o.owner_type === 'corporation' && (
             <>
               <div className="field-row">
-                <Field id="ap-corp" label={fleet ? 'Corporation legal name' : 'Corporation name'} err={errs.corporation_name}><input className="input" {...aria('ap-corp', errs.corporation_name)} value={o.corporation_name} onChange={(e) => { setOwner({ corporation_name: e.target.value }); clearErr('corporation_name'); }} autoComplete="organization" /></Field>
-                <Field id="ap-corpno" label="Corporation number" err={errs.corporation_number}><input className="input" {...aria('ap-corpno', errs.corporation_number)} value={o.corporation_number} onChange={(e) => { setOwner({ corporation_number: e.target.value }); clearErr('corporation_number'); }} /></Field>
+                <ApplyWizardField id="ap-corp" label={fleet ? 'Corporation legal name' : 'Corporation name'} err={errs.corporation_name}><input className="input" {...aria('ap-corp', errs.corporation_name)} value={o.corporation_name} onChange={(e) => { setOwner({ corporation_name: e.target.value }); clearErr('corporation_name'); }} autoComplete="organization" /></ApplyWizardField>
+                <ApplyWizardField id="ap-corpno" label="Corporation number" err={errs.corporation_number}><input className="input" {...aria('ap-corpno', errs.corporation_number)} value={o.corporation_number} onChange={(e) => { setOwner({ corporation_number: e.target.value }); clearErr('corporation_number'); }} /></ApplyWizardField>
               </div>
               {fleet ? (
                 <div className="field-row">
-                  <Field id="ap-officer" label="Signing officer" err={errs.signing_officer_name} hint="The officer who signs the agreements for the corporation, in the owner portal."><input className="input" {...aria('ap-officer', errs.signing_officer_name, 'hint')} value={o.signing_officer_name || [o.first_name, o.last_name].filter(Boolean).join(' ')} onChange={(e) => { setOwner({ signing_officer_name: e.target.value }); clearErr('signing_officer_name'); }} autoComplete="name" data-testid="apply-officer" /></Field>
-                  <Field id="ap-title" label="Signing officer's title" err={errs.signing_officer_title}><input className="input" {...aria('ap-title', errs.signing_officer_title)} value={o.signing_officer_title} onChange={(e) => { setOwner({ signing_officer_title: e.target.value }); clearErr('signing_officer_title'); }} placeholder="Director" autoComplete="organization-title" /></Field>
+                  <ApplyWizardField id="ap-officer" label="Signing officer" err={errs.signing_officer_name} hint="The officer who signs the agreements for the corporation, in the owner portal."><input className="input" {...aria('ap-officer', errs.signing_officer_name, 'hint')} value={o.signing_officer_name || [o.first_name, o.last_name].filter(Boolean).join(' ')} onChange={(e) => { setOwner({ signing_officer_name: e.target.value }); clearErr('signing_officer_name'); }} autoComplete="name" data-testid="apply-officer" /></ApplyWizardField>
+                  <ApplyWizardField id="ap-title" label="Signing officer's title" err={errs.signing_officer_title}><input className="input" {...aria('ap-title', errs.signing_officer_title)} value={o.signing_officer_title} onChange={(e) => { setOwner({ signing_officer_title: e.target.value }); clearErr('signing_officer_title'); }} placeholder="Director" autoComplete="organization-title" /></ApplyWizardField>
                 </div>
-              ) : <Field id="ap-title" label="Your title at the corporation" err={errs.signing_officer_title} hint="You sign for the corporation and confirm you have authority to bind it."><input className="input" {...aria('ap-title', errs.signing_officer_title, 'hint')} value={o.signing_officer_title} onChange={(e) => { setOwner({ signing_officer_title: e.target.value }); clearErr('signing_officer_title'); }} placeholder="Director" autoComplete="organization-title" /></Field>}
+              ) : <ApplyWizardField id="ap-title" label="Your title at the corporation" err={errs.signing_officer_title} hint="You sign for the corporation and confirm you have authority to bind it."><input className="input" {...aria('ap-title', errs.signing_officer_title, 'hint')} value={o.signing_officer_title} onChange={(e) => { setOwner({ signing_officer_title: e.target.value }); clearErr('signing_officer_title'); }} placeholder="Director" autoComplete="organization-title" /></ApplyWizardField>}
             </>
           )}
-          <Field id="ap-addr" label={fleet ? 'Find the corporation\'s registered address' : 'Find your address'} hint="Start typing and choose it. Then check each line below.">
+          <ApplyWizardField id="ap-addr" label={fleet ? 'Find the corporation\'s registered address' : 'Find your address'} hint="Start typing and choose it. Then check each line below.">
             <AddressInput id="ap-addr" name="address" value={{ label: o.address, placeId: '' }} describedBy="ap-addr-hint"
               onChange={(v) => setOwner({ address: v.label })}
               onParts={(p, label) => {
@@ -334,25 +334,25 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                   province: PROVINCES.includes(p.province) ? p.province : o.province, postal_code: p.postal_code || o.postal_code });
                 clearErr('address_line1'); clearErr('city'); clearErr('postal_code');
               }} />
-          </Field>
-          <Field id="ap-line1" label="Street address" err={errs.address_line1}><input className="input" {...aria('ap-line1', errs.address_line1)} value={o.address_line1} onChange={(e) => { setOwner({ address_line1: e.target.value }); clearErr('address_line1'); }} autoComplete="address-line1" /></Field>
-          <Field id="ap-line2" label="Apartment or unit" optional><input className="input" id="ap-line2" value={o.address_line2} onChange={(e) => setOwner({ address_line2: e.target.value })} autoComplete="address-line2" /></Field>
+          </ApplyWizardField>
+          <ApplyWizardField id="ap-line1" label="Street address" err={errs.address_line1}><input className="input" {...aria('ap-line1', errs.address_line1)} value={o.address_line1} onChange={(e) => { setOwner({ address_line1: e.target.value }); clearErr('address_line1'); }} autoComplete="address-line1" /></ApplyWizardField>
+          <ApplyWizardField id="ap-line2" label="Apartment or unit" optional><input className="input" id="ap-line2" value={o.address_line2} onChange={(e) => setOwner({ address_line2: e.target.value })} autoComplete="address-line2" /></ApplyWizardField>
           <div className="field-row field-row--3">
-            <Field id="ap-city" label="City" err={errs.city}><input className="input" {...aria('ap-city', errs.city)} value={o.city} onChange={(e) => { setOwner({ city: e.target.value }); clearErr('city'); }} autoComplete="address-level2" /></Field>
-            <Field id="ap-prov" label="Province"><select className="select" id="ap-prov" value={o.province} onChange={(e) => setOwner({ province: e.target.value })} autoComplete="address-level1">{PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}</select></Field>
-            <Field id="ap-postal" label="Postal code" err={errs.postal_code}><input className="input" {...aria('ap-postal', errs.postal_code)} value={o.postal_code} onChange={(e) => { setOwner({ postal_code: e.target.value.toUpperCase() }); clearErr('postal_code'); }} autoComplete="postal-code" /></Field>
+            <ApplyWizardField id="ap-city" label="City" err={errs.city}><input className="input" {...aria('ap-city', errs.city)} value={o.city} onChange={(e) => { setOwner({ city: e.target.value }); clearErr('city'); }} autoComplete="address-level2" /></ApplyWizardField>
+            <ApplyWizardField id="ap-prov" label="Province"><select className="select" id="ap-prov" value={o.province} onChange={(e) => setOwner({ province: e.target.value })} autoComplete="address-level1">{PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}</select></ApplyWizardField>
+            <ApplyWizardField id="ap-postal" label="Postal code" err={errs.postal_code}><input className="input" {...aria('ap-postal', errs.postal_code)} value={o.postal_code} onChange={(e) => { setOwner({ postal_code: e.target.value.toUpperCase() }); clearErr('postal_code'); }} autoComplete="postal-code" /></ApplyWizardField>
           </div>
           <CaptureNote reply={cap.reply} next="/list-your-car/apply" />
           <SavedAsYouType />
           {o.owner_type === 'individual' && (
             <div className="field-row">
-              <Field id="ap-lic" label="Driver's licence number" err={errs.licence_number} hint="It goes on the registry forms. Never saved in a draft: enter it again if you come back later."><input className="input" {...aria('ap-lic', errs.licence_number, 'hint')} value={o.licence_number} onChange={(e) => { setOwner({ licence_number: e.target.value.toUpperCase() }); clearErr('licence_number'); }} placeholder="A1234-12345-12345" autoComplete="off" /></Field>
-              <Field id="ap-dob" label="Date of birth" err={errs.date_of_birth}><DateInput className="input" type="date" {...aria('ap-dob', errs.date_of_birth)} value={o.date_of_birth} onChange={(e) => { setOwner({ date_of_birth: e.target.value }); clearErr('date_of_birth'); }} autoComplete="bday" /></Field>
+              <ApplyWizardField id="ap-lic" label="Driver's licence number" err={errs.licence_number} hint="It goes on the registry forms. Never saved in a draft: enter it again if you come back later."><input className="input" {...aria('ap-lic', errs.licence_number, 'hint')} value={o.licence_number} onChange={(e) => { setOwner({ licence_number: e.target.value.toUpperCase() }); clearErr('licence_number'); }} placeholder="A1234-12345-12345" autoComplete="off" /></ApplyWizardField>
+              <ApplyWizardField id="ap-dob" label="Date of birth" err={errs.date_of_birth}><DateInput className="input" type="date" {...aria('ap-dob', errs.date_of_birth)} value={o.date_of_birth} onChange={(e) => { setOwner({ date_of_birth: e.target.value }); clearErr('date_of_birth'); }} autoComplete="bday" /></ApplyWizardField>
             </div>
           )}
           <div className="field-row">
-            <Field id="ap-hst" label="HST number" optional err={errs.hst_number} hint="With an HST number on file, HST is added to your payouts."><input className="input" {...aria('ap-hst', errs.hst_number, 'hint')} value={o.hst_number} onChange={(e) => { setOwner({ hst_number: e.target.value.toUpperCase() }); clearErr('hst_number'); }} placeholder="123456789RT0001" /></Field>
-            <Field id="ap-ref" label="Who referred you" optional><input className="input" id="ap-ref" value={o.referred_by} onChange={(e) => setOwner({ referred_by: e.target.value })} /></Field>
+            <ApplyWizardField id="ap-hst" label="HST number" info="hst_number" optional err={errs.hst_number} hint="With an HST number on file, HST is added to your payouts."><input className="input" {...aria('ap-hst', errs.hst_number, 'hint')} value={o.hst_number} onChange={(e) => { setOwner({ hst_number: e.target.value.toUpperCase() }); clearErr('hst_number'); }} placeholder="123456789RT0001" /></ApplyWizardField>
+            <ApplyWizardField id="ap-ref" label="Who referred you" optional><input className="input" id="ap-ref" value={o.referred_by} onChange={(e) => setOwner({ referred_by: e.target.value })} /></ApplyWizardField>
           </div>
           <div className="ow-actions"><span /><button className="btn btn--primary btn--lg" type="button" onClick={nextFromOwner}>Continue to vehicles</button></div>
         </section>
@@ -382,10 +382,10 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                     ...(r.permit_number ? { permit_number: r.permit_number } : {}), ...(r.sticker_expires_on ? { sticker_expires_on: r.sticker_expires_on } : {}) }, 'vin');
                   setVinMsg((m) => ({ ...m, [v.key]: '' }));
                 }} note="Take a photo of the vehicle portion of your Ontario permit, flat and in good light: the VIN, plate and colour fill in for you to check. Bring the permit itself to the handover." />}
-                <Field id={id('vin')} label="VIN" info="vin" err={e('vin')} hint={vinMsg[v.key] || vinMessage(vinState(v.vin)) || 'On the ownership permit and the driver\'s door frame. Your car\'s details come from it.'}>
+                <ApplyWizardField id={id('vin')} label="VIN" info="vin" err={e('vin')} hint={vinMsg[v.key] || vinMessage(vinState(v.vin)) || 'On the ownership permit and the driver\'s door frame. Your car\'s details come from it.'}>
                   <div className="ow-vin"><input className="input vin-input" {...aria(id('vin'), e('vin'), 'hint')} value={v.vin} onChange={(ev) => { set({ vin: ev.target.value.toUpperCase(), ...(cleanVin(ev.target.value) !== cleanVin(v.vin) ? { decoded: false } : {}) }, 'vin'); setVinMsg((m) => ({ ...m, [v.key]: '' })); }} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={24} data-testid="apply-vin" data-guide="apply-vin" /></div>
                   <VinScan prefix="apply" compact onVin={(vin) => set({ vin, decoded: false }, 'vin')} />
-                </Field>
+                </ApplyWizardField>
                 {v.decoded && !v.editing ? (
                   <div className="vin-sum" data-testid="apply-vin-summary">
                     <p className="vin-sum__name"><b>{carName({ year: Number(v.year) || null, make: v.make, model: v.model, trim: v.trim })}</b> <button type="button" className="link" onClick={() => set({ editing: true })} data-testid="apply-vin-edit">Edit</button></p>
@@ -394,13 +394,13 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                 ) : v.decoded ? (
                   <div className="stack" data-testid="apply-vin-edit-fields">
                     <div className="field-row field-row--3">
-                      <Field id={id('year')} label="Year" err={e('year')}><input className="input" inputMode="numeric" {...aria(id('year'), e('year'))} value={v.year} onChange={(ev) => set({ year: ev.target.value.replace(/\D/g, '').slice(0, 4) }, 'year')} /></Field>
-                      <Field id={id('make')} label="Make" err={e('make')}><input className="input" {...aria(id('make'), e('make'))} value={v.make} onChange={(ev) => set({ make: ev.target.value }, 'make')} /></Field>
-                      <Field id={id('model')} label="Model" err={e('model')}><input className="input" {...aria(id('model'), e('model'))} value={v.model} onChange={(ev) => set({ model: ev.target.value }, 'model')} /></Field>
+                      <ApplyWizardField id={id('year')} label="Year" err={e('year')}><input className="input" inputMode="numeric" {...aria(id('year'), e('year'))} value={v.year} onChange={(ev) => set({ year: ev.target.value.replace(/\D/g, '').slice(0, 4) }, 'year')} /></ApplyWizardField>
+                      <ApplyWizardField id={id('make')} label="Make" err={e('make')}><input className="input" {...aria(id('make'), e('make'))} value={v.make} onChange={(ev) => set({ make: ev.target.value }, 'make')} /></ApplyWizardField>
+                      <ApplyWizardField id={id('model')} label="Model" err={e('model')}><input className="input" {...aria(id('model'), e('model'))} value={v.model} onChange={(ev) => set({ model: ev.target.value }, 'model')} /></ApplyWizardField>
                     </div>
                     <div className="field-row field-row--3">
-                      <Field id={id('trim')} label="Trim" optional><input className="input" id={id('trim')} value={v.trim} onChange={(ev) => set({ trim: ev.target.value })} /></Field>
-                      <Field id={id('fuel')} label="Fuel" optional><select className="select" id={id('fuel')} value={v.fuel} onChange={(ev) => set({ fuel: ev.target.value })}><option value="">Choose</option>{FUELS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+                      <ApplyWizardField id={id('trim')} label="Trim" info="trim" optional><input className="input" id={id('trim')} value={v.trim} onChange={(ev) => set({ trim: ev.target.value })} /></ApplyWizardField>
+                      <ApplyWizardField id={id('fuel')} label="Fuel" optional><select className="select" id={id('fuel')} value={v.fuel} onChange={(ev) => set({ fuel: ev.target.value })}><option value="">Choose</option>{FUELS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></ApplyWizardField>
                     </div>
                     <p className="small"><button type="button" className="link" onClick={() => set({ editing: false })}>Done</button></p>
                   </div>
@@ -410,7 +410,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                 ) : (e('year') || e('make') || e('model')) ? <p className="error" role="alert">Enter the VIN: we fill in the year, make and model from it.</p> : null}
                 {fleet ? (
                   <div className="stack" data-testid="apply-fleet-car">
-                    <Field id={id('plate')} label="Plate" optional hint="Leave it empty if the car is not registered yet: you add it in your owner portal once it is." err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'), 'hint')} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" data-testid="apply-plate" /></Field>
+                    <ApplyWizardField id={id('plate')} label="Plate" info="plate" optional hint="Leave it empty if the car is not registered yet: you add it in your owner portal once it is." err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'), 'hint')} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" data-testid="apply-plate" /></ApplyWizardField>
                     <fieldset className={`field${e('lease_tier') ? ' has-error' : ''}`} style={{ border: 0, padding: 0, margin: 0 }} aria-describedby={`${id('tier')}-err`}>
                       <legend className="label">The car&apos;s tier</legend>
                       <div className="stack">{TIERS.map(([k, t, b]) => (
@@ -432,10 +432,10 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                           {(t.registered_to === 'officer' || t.registered_to === 'seller') && (
                             <div className="stack">
                               <div className="field-row">
-                                <Field id={id('tname')} label={t.registered_to === 'seller' ? 'Seller\'s name, as on the ownership' : 'Name on the ownership now'} err={e('transfer_name')}><input className="input" {...aria(id('tname'), e('transfer_name'))} value={t.name} onChange={(ev) => setT({ name: ev.target.value }, 'transfer_name')} data-testid="apply-transfer-name" /></Field>
-                                <Field id={id('tdate')} label={t.registered_to === 'seller' ? 'Sale date' : 'Transfer date'} err={e('transfer_date')}><DateInput className="input" type="date" {...aria(id('tdate'), e('transfer_date'))} value={t.date} onChange={(ev) => setT({ date: ev.target.value }, 'transfer_date')} data-testid="apply-transfer-date" /></Field>
+                                <ApplyWizardField id={id('tname')} label={t.registered_to === 'seller' ? 'Seller\'s name, as on the ownership' : 'Name on the ownership now'} err={e('transfer_name')}><input className="input" {...aria(id('tname'), e('transfer_name'))} value={t.name} onChange={(ev) => setT({ name: ev.target.value }, 'transfer_name')} data-testid="apply-transfer-name" /></ApplyWizardField>
+                                <ApplyWizardField id={id('tdate')} label={t.registered_to === 'seller' ? 'Sale date' : 'Transfer date'} err={e('transfer_date')}><DateInput className="input" type="date" {...aria(id('tdate'), e('transfer_date'))} value={t.date} onChange={(ev) => setT({ date: ev.target.value }, 'transfer_date')} data-testid="apply-transfer-date" /></ApplyWizardField>
                               </div>
-                              <Field id={id('taddr')} label="Address on the ownership" err={e('transfer_address')}><input className="input" {...aria(id('taddr'), e('transfer_address'))} value={t.address} onChange={(ev) => setT({ address: ev.target.value }, 'transfer_address')} data-testid="apply-transfer-address" /></Field>
+                              <ApplyWizardField id={id('taddr')} label="Address on the ownership" err={e('transfer_address')}><input className="input" {...aria(id('taddr'), e('transfer_address'))} value={t.address} onChange={(ev) => setT({ address: ev.target.value }, 'transfer_address')} data-testid="apply-transfer-address" /></ApplyWizardField>
                             </div>
                           )}
                         </fieldset>
@@ -446,28 +446,28 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                 ) : (<>
                 <ColourSwatches value={v.colour} onChange={(c) => set({ colour: c }, 'colour')} prefix="apply" err={e('colour')} />
                 <div className="field-row field-row--3">
-                  <Field id={id('plate')} label="Plate" optional hint="Leave it empty if the car is not registered yet." err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'), 'hint')} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" /></Field>
-                  <Field id={id('odo')} label="Odometer (km)" err={e('odometer_km')}><input className="input" inputMode="numeric" {...aria(id('odo'), e('odometer_km'))} value={v.odometer_km} onChange={(ev) => set({ odometer_km: ev.target.value.replace(/[^\d]/g, '') }, 'odometer_km')} /></Field>
-                  <Field id={id('ins')} label="Current insurer" err={e('current_insurer')}><input className="input" {...aria(id('ins'), e('current_insurer'))} value={v.current_insurer} onChange={(ev) => set({ current_insurer: ev.target.value }, 'current_insurer')} /></Field>
+                  <ApplyWizardField id={id('plate')} label="Plate" info="plate" optional hint="Leave it empty if the car is not registered yet." err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'), 'hint')} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" /></ApplyWizardField>
+                  <ApplyWizardField id={id('odo')} label="Odometer (km)" info="odometer" err={e('odometer_km')}><input className="input" inputMode="numeric" {...aria(id('odo'), e('odometer_km'))} value={v.odometer_km} onChange={(ev) => set({ odometer_km: ev.target.value.replace(/[^\d]/g, '') }, 'odometer_km')} /></ApplyWizardField>
+                  <ApplyWizardField id={id('ins')} label="Current insurer" err={e('current_insurer')}><input className="input" {...aria(id('ins'), e('current_insurer'))} value={v.current_insurer} onChange={(ev) => set({ current_insurer: ev.target.value }, 'current_insurer')} /></ApplyWizardField>
                 </div>
                 <div className="field-row field-row--3">
-                  <Field id={id('oil')} label="Next oil change due (km)" hint="On the oil change sticker on the windshield." err={e('next_oil_change_km')}><input className="input" inputMode="numeric" {...aria(id('oil'), e('next_oil_change_km'), 'hint')} value={v.next_oil_change_km ?? ''} onChange={(ev) => set({ next_oil_change_km: ev.target.value.replace(/[^\d]/g, '') }, 'next_oil_change_km')} data-testid="apply-next-oil" /></Field>
-                  <Field id={id('tsize')} label="Tire size" optional hint="On the side of the tire, for example 225/45R17." err={e('tire_size')}><input className="input" {...aria(id('tsize'), e('tire_size'), 'hint')} value={v.tire_size ?? ''} onChange={(ev) => set({ tire_size: ev.target.value.toUpperCase() }, 'tire_size')} autoCapitalize="characters" /></Field>
-                  <Field id={id('tseason')} label="Tires on the car now" optional><select className="select" id={id('tseason')} value={v.tire_season ?? ''} onChange={(ev) => set({ tire_season: ev.target.value })}><option value="">Not sure</option>{TIRE_SEASONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+                  <ApplyWizardField id={id('oil')} label="Next oil change due (km)" hint="On the oil change sticker on the windshield." err={e('next_oil_change_km')}><input className="input" inputMode="numeric" {...aria(id('oil'), e('next_oil_change_km'), 'hint')} value={v.next_oil_change_km ?? ''} onChange={(ev) => set({ next_oil_change_km: ev.target.value.replace(/[^\d]/g, '') }, 'next_oil_change_km')} data-testid="apply-next-oil" /></ApplyWizardField>
+                  <ApplyWizardField id={id('tsize')} label="Tire size" optional hint="On the side of the tire, for example 225/45R17." err={e('tire_size')}><input className="input" {...aria(id('tsize'), e('tire_size'), 'hint')} value={v.tire_size ?? ''} onChange={(ev) => set({ tire_size: ev.target.value.toUpperCase() }, 'tire_size')} autoCapitalize="characters" /></ApplyWizardField>
+                  <ApplyWizardField id={id('tseason')} label="Tires on the car now" optional><select className="select" id={id('tseason')} value={v.tire_season ?? ''} onChange={(ev) => set({ tire_season: ev.target.value })}><option value="">Not sure</option>{TIRE_SEASONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></ApplyWizardField>
                 </div>
                 <Choice name={id('held')} legend="The ownership permit is in the name of" value={v.held_by} options={[['individual', 'Me personally'], ['corporation', 'My corporation']] as const} onChange={(x) => set({ held_by: x, onboarding_method: '' }, 'held_by')} err={e('held_by')} />
                 <Choice name={id('title')} legend="The vehicle is" value={v.title_status} options={[['owned_outright', 'Owned outright'], ['financed', 'Financed'], ['leased', 'Leased']] as const} onChange={(x) => set({ title_status: x, onboarding_method: '', owners_lien: '' }, 'title_status')} err={e('title_status')} />
                 {v.title_status && v.title_status !== 'owned_outright' && (
                   <div className="field-row">
-                    <Field id={id('lender')} label={v.title_status === 'leased' ? 'Lease company' : 'Lender'} err={e('finance_party_name')}><input className="input" {...aria(id('lender'), e('finance_party_name'))} value={v.finance_party_name} onChange={(ev) => set({ finance_party_name: ev.target.value }, 'finance_party_name')} /></Field>
-                    <Field id={id('acct')} label="Loan or lease account" optional><input className="input" id={id('acct')} value={v.finance_party_account} onChange={(ev) => set({ finance_party_account: ev.target.value })} /></Field>
+                    <ApplyWizardField id={id('lender')} label={v.title_status === 'leased' ? 'Lease company' : 'Lender'} err={e('finance_party_name')}><input className="input" {...aria(id('lender'), e('finance_party_name'))} value={v.finance_party_name} onChange={(ev) => set({ finance_party_name: ev.target.value }, 'finance_party_name')} /></ApplyWizardField>
+                    <ApplyWizardField id={id('acct')} label="Loan or lease account" optional><input className="input" id={id('acct')} value={v.finance_party_account} onChange={(ev) => set({ finance_party_account: ev.target.value })} /></ApplyWizardField>
                   </div>
                 )}
                 {v.title_status === 'leased' && <div className="ow-warn" role="note" data-testid="apply-leased-warning"><b>Leased car</b><span>{LEASED_NOT_ADVISED}</span></div>}
                 <Choice name={id('brand')} legend="Has it ever been branded rebuilt, salvage or irreparable?" value={v.branded} options={[['no', 'No'], ['yes', 'Yes']] as const} onChange={(x) => set({ branded: x }, 'branded')} err={e('branded')} />
                 {v.branded === 'yes' && <p className="ow-warn">{BRANDED_NOT_ELIGIBLE}</p>}
                 <Choice name={id('damage')} legend="Any open recall, or structural, flood or fire damage?" value={v.damage} options={[['no', 'No'], ['yes', 'Yes']] as const} onChange={(x) => set({ damage: x }, 'damage')} err={e('damage')} />
-                {v.damage === 'yes' && <Field id={id('dmg')} label="What was it?" err={e('damage_details')}><textarea className="textarea" {...aria(id('dmg'), e('damage_details'))} value={v.damage_details} onChange={(ev) => set({ damage_details: ev.target.value }, 'damage_details')} /></Field>}
+                {v.damage === 'yes' && <ApplyWizardField id={id('dmg')} label="What was it?" err={e('damage_details')}><textarea className="textarea" {...aria(id('dmg'), e('damage_details'))} value={v.damage_details} onChange={(ev) => set({ damage_details: ev.target.value }, 'damage_details')} /></ApplyWizardField>}
                 </>)}
               </div>
             );
@@ -514,7 +514,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                   </fieldset>
                 )}
                 {chosen?.estimate_with_lien_cents && <Choice name={`ap-lien-${i}`} legend="Register an Owner's Lien on the vehicle (optional, about $10)?" value={v.owners_lien} options={[['elect', 'Yes, register it'], ['decline', 'No']] as const} onChange={(x) => set({ owners_lien: x })} />}
-                {v.onboarding_method === 'lease_new_owner_corporation' && <Field id={`ap-newcorp-${i}`} label="Proposed name of your new corporation" err={e('new_corporation_name')} hint='Or type "numbered".'><input className="input" {...aria(`ap-newcorp-${i}`, e('new_corporation_name'), 'hint')} value={v.new_corporation_name} onChange={(ev) => set({ new_corporation_name: ev.target.value }, 'new_corporation_name')} /></Field>}
+                {v.onboarding_method === 'lease_new_owner_corporation' && <ApplyWizardField id={`ap-newcorp-${i}`} label="Proposed name of your new corporation" err={e('new_corporation_name')} hint='Or type "numbered".'><input className="input" {...aria(`ap-newcorp-${i}`, e('new_corporation_name'), 'hint')} value={v.new_corporation_name} onChange={(ev) => set({ new_corporation_name: ev.target.value }, 'new_corporation_name')} /></ApplyWizardField>}
                 {v.title_status && v.title_status !== 'owned_outright' && (
                   <fieldset className={`field${e('finance_permission') ? ' has-error' : ''}`} style={{ border: 0, padding: 0, margin: 0 }}>
                     <legend className="label">Permission from your {v.title_status === 'leased' ? 'lease company' : 'lender'}</legend>
@@ -575,7 +575,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
             <section className="pt-card" aria-label="Your owner account">
               <h3 className="d4">Your owner account</h3>
               <p className="small">You sign in with {o.email} to follow each vehicle, sign your agreements and pay your invoices.</p>
-              <Field id="ap-pw" label="Choose a password" err={errs.password} hint="At least 10 characters."><PasswordInput className="input" {...aria('ap-pw', errs.password, 'hint')} value={password} onChange={(e) => { setPassword(e.target.value); clearErr('password'); }} autoComplete="new-password" /></Field>
+              <ApplyWizardField id="ap-pw" label="Choose a password" err={errs.password} hint="At least 10 characters."><PasswordInput className="input" {...aria('ap-pw', errs.password, 'hint')} value={password} onChange={(e) => { setPassword(e.target.value); clearErr('password'); }} autoComplete="new-password" /></ApplyWizardField>
               <p className="small muted">Already have an account? <Link href={`/sign-in?next=${encodeURIComponent('/list-your-car/apply')}`}>Sign in</Link> and your answers are kept.</p>
             </section>
           )}

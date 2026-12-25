@@ -43,7 +43,7 @@ export default async function RecruitLead({ params, searchParams }: { params: Pr
     </PageHead>
     <Tabs label="Lead" current={`${P}?tab=${tab}`} items={[[`${P}?tab=lead`, 'Lead'], [`${P}?tab=log`, 'Consent, calls and messages']]} />
     {tab === 'lead' && <>
-    <div className="ad-cols ad-cols--2">
+    <div className="adm-cols adm-cols--2">
       <Card title="Lead" testId="rc-summary">
         <Kv rows={[['Who', word(CONTACT_KINDS, l.contact_kind)], ['Car', l.vehicle_text], ['Ad', l.listing_url ? <a className="link" href={l.listing_url} target="_blank" rel="noopener noreferrer nofollow">{word(LISTING_SITES, l.listing_site) || l.listing_url}</a> : null],
           ['Phone', l.phone], ['Email', l.email], ['Status', dnc ? 'Do not contact' : LEAD_STATUS[l.status] ?? l.status], ['Added', d(l.created_at)], ['Note', l.message]]} />

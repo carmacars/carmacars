@@ -49,4 +49,7 @@ test('REQ-405: /cars filters by make, by model within the make, and by colour', 
   assert.deepEqual(frun({ col: ['White'] }), ['a', 'c']);
   assert.deepEqual(frun({ make: 'Toyota', col: ['White'] }), ['a']);
   assert.deepEqual(frun({ make: 'Honda', col: ['Black'] }), []);
+  // REQ-1017: in Trending a pinned car, then the cars with a studio (edited) first photo; a real but unedited photo does not lead
+  const led = [fcars[0]!, { ...fcars[1]!, cover: { generated: true } }, { ...fcars[2]!, pinned: true }];
+  assert.deepEqual(fleetRows(led, fbase, { avail: null, hasDates: false, sort: 'featured', labels: {}, makeOf: (c) => c.make, familyOf: (c) => c.fam, colourOf: (c) => c.colour }).map((r) => r.c.vehicle_id), ['c', 'b', 'a']);
 });

@@ -4,6 +4,7 @@ import { sitePath, targetFor } from './links.ts';
 import { LOCK_AFTER_MS, onBackground, onForeground, onUnlocked, type LockState } from './lock.ts';
 import { cancelled, createRequest, getRequest, none } from './passkey.ts';
 import { addDays, ago, carName, daysBetween, money, torontoDay, when } from './format.ts';
+import { mustChoosePortal, onlyPortal, tabsFor } from './roles.ts';
 import { packSnapshot, readSnapshot, SNAPSHOT_MAX_CHARS, SNAPSHOT_MAX_MS } from './snapshot.ts';
 
 const J = '3f2c1a9e-77aa-4b0e-9c1d-000000000001';
@@ -30,6 +31,8 @@ test('links: pages the app has open as screens', () => {
 });
 test('links: every other portal page is the page itself as a native screen, with its query (REQ-844)', () => {
   assert.deepEqual(targetFor('https://carmacars.ca/admin/bookings?status=on_rent'), { kind: 'screen', href: '/s?path=%2Fadmin%2Fbookings%3Fstatus%3Don_rent' });
+  // REQ-1328: the "On the phone with" alert keeps the company it opens
+  assert.deepEqual(targetFor('/staff/insurance-replacements?insurer_call=1a.2b'), { kind: 'screen', href: '/s?path=%2Fstaff%2Finsurance-replacements%3Finsurer_call%3D1a.2b' });
   assert.deepEqual(targetFor('/staff/tolls#x'), { kind: 'screen', href: '/s?path=%2Fstaff%2Ftolls' });
   assert.deepEqual(targetFor('/staffing'), { kind: 'web', path: '/staffing' });
   assert.deepEqual(targetFor('/pay/abc123'), { kind: 'web', path: '/pay/abc123' });
@@ -115,15 +118,15 @@ test('launch snapshot: shown at once only when it is the same shape, recent, and
   assert.equal(packSnapshot({ big: 'x'.repeat(SNAPSHOT_MAX_CHARS) }, null, now), null, 'too big to keep');
 });
 
-test('REQ-1123: widget data never holds a null (iOS app group storage stops the app on one, Dec 13 launch crash)', async () => {
+test('REQ-1123: widget data never holds a null (a property list cannot, Dec 13 launch crash), and never says "Sign in" before the app has spoken', async () => {
   const { glanceProps } = await import('../widgets/props.ts');
   const { readFileSync, readdirSync } = await import('node:fs');
   const { join, dirname } = await import('node:path');
   const { fileURLToPath } = await import('node:url');
   const noNull = (v: unknown): boolean => v !== null && (typeof v !== 'object' || Object.values(v as object).every(noNull));
-  const card = { who: 'renter', title: 'Your trip', big: 'Kia Soul', small: 'Return in', lines: [], path: '/account/bookings/CC-1', until: null };
-  for (const p of [glanceProps(null, true), glanceProps(card as never, false)]) assert.ok(noNull(p), JSON.stringify(p));
-  assert.deepEqual(JSON.parse(glanceProps(card as never, false).card), card);
+  const card = { who: 'renter', title: 'Your trip', path: '/account/bookings/CC-1', lead: { value: 'Kia Soul', label: 'Return in', tone: 'red', until: null, path: '/' }, stats: [], chart: null, next: [], nothing: '' };
+  for (const p of [glanceProps(null, 'out'), glanceProps(card as never, 'in')]) assert.ok(noNull(p), JSON.stringify(p));
+  assert.deepEqual(JSON.parse(glanceProps(card as never, 'in').board), card);
   // the starting data each widget registers at launch: no null literal in createWidget's last argument
   const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'widgets');
   let seen = 0;
@@ -132,8 +135,48 @@ test('REQ-1123: widget data never holds a null (iOS app group storage stops the 
     if (!m) continue;
     seen += 1;
     assert.ok(!/\bnull\b|\bundefined\b/.test(m[1] ?? ''), `${f}: ${m[1]}`);
+    assert.match(m[1] ?? '', /state: 'new'/, `${f} starts with "Open CarmaCars", not "Sign in"`);
   }
   assert.equal(seen, 2);
+});
+
+// Dec 13 to Dec 23: every store build was signed without the shared storage, so widgets said "Sign in" to people who were
+// signed in and a Live Activity was an empty black box. The build's own settings are read here as prebuild makes them.
+test('REQ-1123: the app and its widget share one keychain group, and the sign-in stays in the app\'s own', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { join, dirname } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+  const plugin = readFileSync(join(root, 'plugins/with-carmacars.js'), 'utf8');
+  assert.match(plugin, /\['keychain-access-groups'\] = \[`\$\{TEAM\}\.\$\{c\.ios\.bundleIdentifier\}`, WIDGET_GROUP\]/, 'the app\'s own group is first: new sign-ins are kept there');
+  const swift = readFileSync(join(root, 'plugins/WidgetsStorage.swift'), 'utf8');
+  assert.match(swift, /kSecAttrAccessGroup as String: group/);
+  assert.match(swift, /AfterFirstUnlockThisDeviceOnly/, 'readable on a locked phone');
+  // the same storage calls as the expo-widgets version installed
+  const calls = (s: string) => [...s.matchAll(/static func (set|get\w+|removeObject)\(([^)]*)\)/g)].map((m) => `${m[1]}(${m[2]})`).sort();
+  const installed = join(root, 'node_modules/expo-widgets/ios/WidgetsStorage.swift');
+  assert.deepEqual(calls(swift), calls(readFileSync(installed, 'utf8')));
+  const wf = readFileSync(join(root, '../../.github/workflows/apps-native.yml'), 'utf8');
+  assert.match(wf, /check-ipa-entitlements\.sh build\/CarmaCars\.ipa/, 'the signed app is checked before any upload');
+  // Dec 24: the box stayed after the app was opened. The changes to expo-widgets apply to the installed version, once however often prebuild runs
+  const { cpSync, mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { createRequire } = await import('node:module');
+  const lib = mkdtempSync(join(tmpdir(), 'expo-widgets-'));
+  cpSync(join(root, 'node_modules/expo-widgets/ios'), lib, { recursive: true });
+  const { neverEmpty } = createRequire(import.meta.url)('../../plugins/with-carmacars.js') as { neverEmpty(lib: string): void };
+  neverEmpty(lib); neverEmpty(lib);
+  const factory = readFileSync(join(lib, 'LiveActivityFactory.swift'), 'utf8');
+  assert.equal(factory.split('Self.clearEnded()').length - 1, 2, 'an activity iOS ended is taken away when the app starts and each time it looks');
+  assert.match(factory, /where activity\.activityState == \.ended \{\n\s+Task \{ await activity\.end\(nil, dismissalPolicy: \.immediate\) \}/);
+});
+
+test('REQ-1039: a #part or ?tab link belongs to the page it is on', async () => {
+  const { onPage } = await import('./links.ts');
+  assert.deepEqual(onPage('#deposits-back', '/staff/money?tab=todo'), { full: '/staff/money?tab=todo#deposits-back', to: '/staff/money?tab=todo', hash: 'deposits-back' });
+  assert.equal(onPage('/staff/money#statements', '/staff/money')?.hash, 'statements');
+  assert.equal(onPage('?tab=finance', '/staff/money?tab=todo')?.to, '/staff/money?tab=finance');
+  assert.equal(onPage('/staff/bookings', '/staff/money'), null);
 });
 
 test('REQ-1132: a tab without a button stays reachable (no href: null, which Expo Router 58 sends back home)', async () => {
@@ -143,4 +186,55 @@ test('REQ-1132: a tab without a button stays reachable (no href: null, which Exp
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'app', '(tabs)', '_layout.tsx'), 'utf8');
   assert.ok(!/href:[^,}]*\bnull\b/.test(src), 'href: null hides the screen as guarded: More > Account and settings went home (Dec 13)');
   assert.ok(/tabBarButton: \(\) => null/.test(src), 'a tab the account does not hold has no button');
+});
+
+test('REQ-1253: several portals mean the person picks one; the tabs follow the pick, never Admin by default', () => {
+  assert.equal(mustChoosePortal(['admin', 'owner'], null), true);
+  assert.equal(mustChoosePortal(['admin', 'owner'], 'gone'), true);
+  assert.equal(mustChoosePortal(['admin', 'owner'], 'owner'), false);
+  assert.equal(mustChoosePortal(['account'], null), false);
+  const r = { admin: true, owner: true, renter: false, va: null, va_functions: [], field: false, investor: false, staff: false } as never;
+  assert.equal(tabsFor(r, 'admin')[0], 'todo');
+  assert.deepEqual(tabsFor(r, 'owner').includes('todo'), false);
+  assert.equal(onlyPortal(r, 'owner').admin, false);
+});
+
+test('the page for an unknown address opens the website once, not again for every later screen (REQ-1281)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const src = readFileSync(fileURLToPath(new URL('../../app/+not-found.tsx', import.meta.url).href), 'utf8');
+  assert.match(src, /const \[path\] = useState\(usePathname\(\)\)/);
+  // on a page the website sends, a server action in a component's props is a description, not a function (Dec 24: every
+  // notification switch failed with "save is not a function")
+  const prefs = readFileSync(fileURLToPath(new URL('../ui/clients/settings/NotificationPrefs.tsx', import.meta.url).href), 'utf8');
+  assert.match(prefs, /typeof p\.save === 'function' \? await p\.save\(/);
+});
+
+test('REQ-1251: every screen with its own list or scroll can be pulled down to refresh', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../../', import.meta.url).href);
+  const screens = readdirSync(join(root, 'app'), { recursive: true }).map((f) => join('app', String(f))).filter((f) => f.endsWith('.tsx'));
+  assert.ok(screens.length > 20);
+  const still = [...screens, 'src/ui/page.tsx'].filter((f) => {
+    const src = readFileSync(join(root, f), 'utf8');
+    const scrolls = (src.match(/<(?:ScrollView|FlatList|SectionList)\b[^>]*/g) ?? []).some((tag) => !/\bhorizontal\b/.test(tag));
+    return scrolls && !/PullActions|RefreshControl|onRefresh/.test(src);
+  });
+  assert.deepEqual(still, []);
+});
+
+test('REQ-1190: a spoken quote shows what was found, and leaves out what was not said', async () => {
+  const { extractSpoken, spokenFinds } = await import('../../../../web/src/features/dictation/extract.ts');
+  const heard = extractSpoken('Quote for Sample Renter, pick up December 28 at 10 am, 5 days, total 450 dollars', new Date('2026-12-23T15:00:00Z'));
+  assert.deepEqual(spokenFinds(heard), [['Renter', 'Sample Renter'], ['Pickup', '2026-12-28 10:00'], ['Return', '2027-01-02 10:00'], ['Days', '5'], ['Total', '$450.00']]);
+});
+
+test('REQ-845: a staff list has the pull-down shortcuts too, whichever way it was opened', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const { pullListFor } = await import('../../../../web/src/features/pull-refresh/lists.ts');
+  for (const p of ['/staff', '/staff/bookings', '/staff/cars', '/staff/sales-leads']) assert.ok(pullListFor(p)?.actions.length, p);
+  assert.match(readFileSync(fileURLToPath(new URL('../ui/screen/portal-page.tsx', import.meta.url).href), 'utf8'), /given \?\? pullListFor\(base\)/);
 });

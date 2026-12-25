@@ -78,22 +78,33 @@ rembg_up() {
 # Supabase stack's own PostgREST's (the database address, the keys it checks tokens with), copied from the running
 # supabase-rest into rest-staff.env (mode 600); its pool size is in the compose file. The site uses it only once it is
 # ready (DB_STAFF_REST_URL in web.env), else everything stays on the public API: nothing here fails the deploy.
+# REQ-1059: the site's own API address (DB_REST_URL), or none (the public API)
+rest_web_url() {
+  if [ -n "$1" ]; then printf "DB_REST_URL='%s'\n" "$1" >> "$W/web.env"; say "own API: on (${1#http://})"
+  else say "own API: off (no PostgREST on the Docker network); the site uses the public API"; fi
+}
+pg_ready() { local i; for i in $(seq 1 20); do docker exec "$1" postgrest --ready > /dev/null 2>&1 && return 0; sleep 3; done; return 1; }
+
 rest_staff_up() {
   sed -i '/^DB_STAFF_REST_URL=/d; /^DB_REST_URL=/d' "$W/web.env"
   # REQ-1059 (Dec 19): the site's other database calls go to the stack's PostgREST on the Docker network, past Caddy, whose
   # reload during this deploy reset the site's open connections ("fetch failed", 4z17). When it does not answer, the
   # site keeps using the public API (web/src/lib/db/postgrest.ts directRest).
-  if [ "$(docker inspect -f '{{.State.Running}}' supabase-rest 2>/dev/null)" = true ]; then
-    printf "DB_REST_URL='http://supabase-rest:3000'\n" >> "$W/web.env"; say "own API: on (supabase-rest)"
-  else say "own API: off (supabase-rest is not running); the site uses the public API"; fi
+  # REQ-1059 (Dec 22): its own pool (carmacars-rest-web) once the settings are copied below, so clients of the public API
+  # can never hold the connections a page render needs; supabase-rest until then (rest_web_url)
+  local own=''
+  if [ "$(docker inspect -f '{{.State.Running}}' supabase-rest 2>/dev/null)" = true ]; then own='http://supabase-rest:3000'; fi
   # the compose file names rest-staff.env: it must exist (empty when off) or no service of the file starts
   [ -f "$W/rest-staff.env" ] || (umask 077; : > "$W/rest-staff.env")
   local envs
   envs=$(docker inspect supabase-rest --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null \
     | grep -E '^PGRST_(DB_URI|DB_SCHEMAS|DB_MAX_ROWS|DB_EXTRA_SEARCH_PATH|DB_ANON_ROLE|JWT_SECRET|DB_USE_LEGACY_GUCS|APP_SETTINGS_JWT_EXP)=' || true)
-  if ! grep -q '^PGRST_DB_URI=' <<<"$envs" || ! grep -q '^PGRST_JWT_SECRET=' <<<"$envs"; then say "staff pool: off (supabase-rest's settings could not be read)"; return 0; fi
-  if grep -q "'" <<<"$envs"; then say "staff pool: off (a setting holds a quote)"; return 0; fi
+  if ! grep -q '^PGRST_DB_URI=' <<<"$envs" || ! grep -q '^PGRST_JWT_SECRET=' <<<"$envs"; then say "staff pool: off (supabase-rest's settings could not be read)"; rest_web_url "$own"; return 0; fi
+  if grep -q "'" <<<"$envs"; then say "staff pool: off (a setting holds a quote)"; rest_web_url "$own"; return 0; fi
   (umask 077; sed -E "s/^([A-Z_]+)=(.*)$/\1='\2'/" <<<"$envs" > "$W/rest-staff.env")
+  if dcw up -d rest-web > /dev/null 2>&1 && pg_ready carmacars-rest-web; then own='http://carmacars-rest-web:3000'
+  else say "WARNING: site pool: carmacars-rest-web not ready; the site's calls use supabase-rest"; fi
+  rest_web_url "$own"
   dcw up -d rest-staff > /dev/null 2>&1 || { say "WARNING: staff pool: did not start; staff calls use the public API"; return 0; }
   local i
   for i in $(seq 1 20); do
@@ -210,6 +221,45 @@ caddy_site() {
   fi
   [ -n "$old" ] && rm -f "$old"
   say "Caddy serves: $(sed -n 's/ {$//p' "$S/caddy/sites/web.caddy" | grep -v '^[[:space:]#]' | head -1)"
+}
+
+# REQ-1359: this commit's Caddyfile on the server. It is checked with the same Caddy image, the one before it is kept in
+# state/, and it stays only when the website's own sign-in call still gets the sign-in service's answer (400 for a made-up
+# account); otherwise the one before it goes back. Runs once the new site is healthy, so the site itself makes the call.
+sign_in_answers() {
+  docker exec carmacars-web node -e '
+    const u = String(process.env.NEXT_PUBLIC_SUPABASE_URL).replace(/\/$/, ""), k = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    fetch(u + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: k, "content-type": "application/json" },
+      body: JSON.stringify({ email: "deploy-check@example.com", password: crypto.randomUUID() }), signal: AbortSignal.timeout(15000) })
+      .then((r) => process.exit(r.status === 400 ? 0 : 1), () => process.exit(1));' > /dev/null 2>&1
+}
+caddyfile_put() { # file: written in place (a single-file bind mount keeps its inode), then loaded
+  cat "$1" > "$S/caddy/Caddyfile"
+  if ! docker exec supabase-caddy cat /etc/caddy/Caddyfile | cmp -s - "$1"; then
+    # the mount still points at an older inode: the container is recreated so it mounts the file as it is now
+    /opt/carmacars/bin/dc up -d --no-deps --force-recreate caddy > /dev/null 2>&1 || return 1
+    sleep 5
+  fi
+  docker exec supabase-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --force > /dev/null 2>&1
+}
+caddyfile_sync() {
+  local keep i
+  cmp -s "$T/Caddyfile" "$S/caddy/Caddyfile" && return 0
+  if ! docker run --rm -e API_HOSTNAME=api.example.com -e ACME_EMAIL=admin@example.com -v "$T/Caddyfile:/etc/caddy/Caddyfile:ro" \
+       "$(docker inspect -f '{{.Config.Image}}' supabase-caddy)" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile > /dev/null 2>&1; then
+    say "WARNING: this commit's Caddyfile does not validate: the server keeps its own"; return 1
+  fi
+  sign_in_answers || { say "WARNING: the site's sign-in call had no answer before the change: the server keeps its Caddyfile"; return 1; }
+  keep="/opt/carmacars/state/Caddyfile.$(date -u +%Y%m%dT%H%M%SZ)"
+  if ! cp -p "$S/caddy/Caddyfile" "$keep" || ! cmp -s "$S/caddy/Caddyfile" "$keep"; then
+    say "WARNING: the server's Caddyfile could not be kept aside: nothing was changed"; return 1
+  fi
+  if caddyfile_put "$T/Caddyfile"; then
+    for i in 1 2 3; do sign_in_answers && { say "Caddyfile: this commit's is in place (the one before: $keep)"; return 0; }; sleep 2; done
+  fi
+  caddyfile_put "$keep" || true
+  if sign_in_answers; then say "WARNING: Caddyfile: the one before is back and answers"; else say "WARNING: Caddyfile: the one before is back; sign-in does not answer yet"; fi
+  return 1
 }
 
 # r50 hotfix2: Caddy must hand out the certificate on disk. A reload whose config text is unchanged is skipped, and a
@@ -365,6 +415,7 @@ case "${1:-}" in
     heal_agent_up
     tiles_up
     [ "$site_ok" = 1 ] || caddy_site
+    caddyfile_sync || true
     ai_local || say "OCR: the warm-up could not be started (reads go to the AI API until it is ready)"
     livekit_up || say "media server: not started (the calls use the outside link meanwhile)"
     caddy_cert_sync

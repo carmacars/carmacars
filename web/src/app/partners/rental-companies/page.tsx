@@ -1,6 +1,6 @@
 import Link from '@/components/Link';
 import { PARTNER_HUB_WORDS as W } from '@/features/site-pages/pages-b';
-import { PageHead } from '@/components/Blocks';
+import { SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { PARTNER_APPLY, PARTNER_HUB, PARTNER_INTENTS, partnerPath } from '@/features/partner-pages/content';
 import { partnerRoots } from '@/features/partner-pages/data';
@@ -12,7 +12,7 @@ import '@/styles/seo.css';
 export const revalidate = 86400;
 const trail: Trail = [['Home', '/'], ['Partner program']];
 export async function generateMetadata() {
-  return seoMeta({ title: 'Partner program for car rental companies in the US and Canada | CarmaCars', path: PARTNER_HUB,
+  return seoMeta({ title: 'Partner program for car rental companies, US and Canada | CarmaCars', path: PARTNER_HUB,
     description: 'Car rental companies: list your cars on CarmaCars and receive rental requests. No listing fee, commission only on a booked rental.' });
 }
 export default async function Page() {
@@ -22,7 +22,7 @@ export default async function Page() {
   return (
     <div className="p-landing p-partner-rental" data-page="partner-rental-hub">
       <JsonLd graph={[breadcrumbLd(trail, PARTNER_HUB)]} />
-      <PageHead trail={trail} h1={W.h1} lead={W.lead(t.brand ?? 'CarmaCars')} />
+      <SitePageHead trail={trail} h1={W.h1} lead={W.lead(t.brand ?? 'CarmaCars')} />
       <section className="section--tight"><div className="wrap landing__body stack">
         <p><Link className="btn btn--primary btn--lg" href={PARTNER_APPLY}>{W.apply}</Link></p>
         <h2 className="d2">{W.intentsH}</h2>

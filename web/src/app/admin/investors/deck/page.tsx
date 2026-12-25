@@ -25,7 +25,7 @@ export default async function AdminDeck() {
   const [search, traction] = await Promise.all([read<DeckSearch>('deck_search').catch(() => null), read<DeckTraction>('deck_traction').catch(() => null)]);
   return (<>
     <PageHead title="Investor deck"><Link className="btn btn--ghost btn--sm" href="/investor/deck" prefetch={false}>Open as investors see it</Link></PageHead>
-    <section className="ad-card" aria-labelledby="dk-set" data-testid="deck-settings">
+    <section className="adm-card" aria-labelledby="dk-set" data-testid="deck-settings">
       <h2 className="d4" id="dk-set">Settings</h2>
       <p className="small" data-testid="deck-visibility">{st.show_to_investors ? 'Investors see the deck in their portal now.' : 'Hidden from investors. Only Admins see it.'}{st.updated_by ? ` Last changed by ${st.updated_by}.` : ''}</p>
       <Act inline action="deck_settings_save" label="Save deck settings" testId="deck-save" done="Saved." refresh={['/admin/investors/deck', '/investor/deck', '/investor']} fields={[
@@ -33,10 +33,10 @@ export default async function AdminDeck() {
         { name: 'deck_multiplier', label: 'Multiplier on the money we invest (x)', type: 'number', value: Number(st.deck_multiplier), min: 0.01, max: 99.99, required: true,
           hint: 'The company\'s own figure on the Per car slide, shown as "3.2x" with its footnote (internal and unaudited).' },
         { name: 'deck_return_bps', label: 'Yearly percentage of the current offer', type: 'percent', value: st.deck_return_bps, required: true,
-          hint: 'The Live sheets calculator starts from it for an investor without an agreement. The deck states the terms of the raise (10 to 15% a year, or a 20 to 25% profit share). Each investor\'s percentage is the one in their agreement.' }
+          hint: 'The Live sheets calculator starts from it for an investor without an agreement. The deck states the terms of the raise (10 to 15% a year, or a 20 to 25% profit share that is not open yet). Each investor\'s percentage is the one in their agreement.' }
       ]} />
     </section>
-    <section className="ad-card" aria-labelledby="dk-sc" data-testid="deck-search-settings">
+    <section className="adm-card" aria-labelledby="dk-sc" data-testid="deck-search-settings">
       <h2 className="d4" id="dk-sc">Search Console on the deck</h2>
       <p className="small">Clicks and impressions come from Search Console by itself (the gsc workflow, every few hours). Indexed pages have no API: type the figure from Search Console &gt; Indexing &gt; Pages{search?.indexed_on ? ` (last typed ${search.indexed_on})` : search?.indexed_estimate ? ' (an estimate from a sample shows until you do)' : ''}.</p>
       <Act inline action="deck_search_indexed" label="Save indexed pages" testId="deck-search-indexed-save" done="Saved." refresh={['/admin/investors/deck', '/investor/deck']}

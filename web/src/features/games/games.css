@@ -239,3 +239,19 @@
 .ccg-pump__goal { font-size: var(--fs-sm); font-weight: 700; }
 .ccg-pump__nozzle { position: absolute; right: -22px; top: 46px; width: 18px; height: 70px; border: 4px solid var(--black); border-left: 0; border-radius: 0 14px 14px 0; }
 .ccg-pump__stop { touch-action: manipulation; user-select: none; }
+
+/* 7358 (REQ-1250): the cookie jar. A glass jar with a lid; the cookies are round brown dots with chips, piled from the bottom. */
+.ccg-row--3 > * { flex: 1 1 0; min-width: 0; }
+.ccg-jar { position: relative; width: 150px; height: 190px; margin-top: 4px; }
+.ccg-jar__lid { position: absolute; left: 14px; right: 14px; top: 0; height: 22px; background: var(--red-600); border: 3px solid var(--black); border-radius: 6px; z-index: 2; transition: transform 300ms var(--ease-out); }
+.ccg-jar.is-open .ccg-jar__lid { transform: translate(34px, -20px) rotate(18deg); }
+.ccg-jar__glass { position: absolute; left: 0; right: 0; top: 20px; bottom: 0; border: 4px solid var(--black); border-radius: 14px 14px 22px 22px; background: #f4f9ff; overflow: hidden; }
+.ccg-cookie { position: absolute; width: 17px; height: 17px; border-radius: 50%; background: #b8793a; border: 1.5px solid rgb(107 63 23 / 0.9);
+  background-image: radial-gradient(circle at 30% 35%, #3a2210 0 1.6px, transparent 2px), radial-gradient(circle at 68% 60%, #3a2210 0 1.6px, transparent 2px), radial-gradient(circle at 45% 78%, #3a2210 0 1.4px, transparent 2px); }
+.ccg-cookie.is-out { opacity: 0.55; }
+.ccg-jar__count { position: absolute; right: -6px; bottom: -6px; min-width: 48px; padding: 4px 10px; text-align: center; background: var(--black); color: var(--white); border-radius: 999px;
+  font-family: var(--font-display); font-size: 1.25rem; font-variant-numeric: tabular-nums; z-index: 3; }
+@media (prefers-reduced-motion: reduce) { .ccg-jar__lid { transition: none !important; } }
+/* An open chat panel and the game card never share the screen (Almash REQ-087: the discount game popup and the chat popup
+   overlapped). The card is only hidden, so the game keeps its state and returns when the chat closes. */
+body:has(.ccw-panel) .ccg { display: none; }

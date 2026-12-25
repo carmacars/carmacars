@@ -5,7 +5,7 @@ import { bookingPath } from '@/features/portal/status';
 import { rpc } from '@/lib/db/repo';
 import { siteUrl } from '@/lib/site';
 import { AccidentSheet } from '@/features/accident-card/AccidentCard';
-import { PrintButton } from '@/features/incident-cards/PrintButton';
+import { PrintButton } from '@/components/PrintButton';
 import type { AccidentCardData } from '@/features/accident-card/model';
 
 export const dynamic = 'force-dynamic';

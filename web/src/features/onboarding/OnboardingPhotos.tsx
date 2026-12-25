@@ -28,7 +28,7 @@ async function prepare(file: File): Promise<Blob> {
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Could not read the image'))), 'image/jpeg', 0.9));
 }
 
-function Photo({ p, ownerId, viewer, refresh, view, say }: { p: PhotoRow; ownerId: string; viewer: Viewer; refresh: string[]; view: string; say: (text: string) => void }) {
+function OnboardingPhotoThumb({ p, ownerId, viewer, refresh, view, say }: { p: PhotoRow; ownerId: string; viewer: Viewer; refresh: string[]; view: string; say: (text: string) => void }) {
   const id = useId().replace(/:/g, '');
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -83,7 +83,7 @@ function Photo({ p, ownerId, viewer, refresh, view, say }: { p: PhotoRow; ownerI
           </div>
         </div>
       )}
-      {msg && <p className={`small ${msg.ok ? '' : 'ad-err'}`} role={msg.ok ? 'status' : 'alert'} data-testid="onboarding-photo-msg">{msg.text}</p>}
+      {msg && <p className={`small ${msg.ok ? '' : 'adm-err'}`} role={msg.ok ? 'status' : 'alert'} data-testid="onboarding-photo-msg">{msg.text}</p>}
     </li>
   );
 }
@@ -115,7 +115,7 @@ function AddPhoto({ cars, refresh, ownerId }: { cars: Array<{ vehicle_id: string
               } catch (x) { setMsg({ ok: false, text: x instanceof Error ? x.message : 'The upload did not finish.' }); }
             }); }} /></div>
       </div>
-      {msg && <p className={`small ${msg.ok ? '' : 'ad-err'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
+      {msg && <p className={`small ${msg.ok ? '' : 'adm-err'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
     </details>
   );
 }
@@ -130,7 +130,7 @@ export function OnboardingPhotos({ photos, ownerId, viewer, refresh, cars = [], 
       <h2 className="d4" id="ob-photos-h">{title}</h2>
       <p className="small muted">{viewer === 'owner' ? 'The ownership permit, insurance and lender photos you or we added. A wrong one? Replace it or remove it: a new photo is checked again.'
         : 'The ownership permit, insurance and lender photos of the owner\'s cars. Replace or remove any of them (kept in the history); approve or mark one not accepted. A replaced photo is checked again.'}</p>
-      {list.length ? <ul className="ob-photos">{list.map((p) => <Photo key={p.id} p={p} ownerId={ownerId} viewer={viewer} refresh={refresh} view={view(p)} say={setNotice} />)}</ul>
+      {list.length ? <ul className="ob-photos">{list.map((p) => <OnboardingPhotoThumb key={p.id} p={p} ownerId={ownerId} viewer={viewer} refresh={refresh} view={view(p)} say={setNotice} />)}</ul>
         : <p className="small muted" data-testid="onboarding-photos-none">No photo yet.</p>}
       {notice && <p className="small" role="status" data-testid="onboarding-photo-msg">{notice}</p>}
       {viewer !== 'owner' && <AddPhoto cars={cars.filter((c) => !only || c.vehicle_id === only)} refresh={refresh} ownerId={ownerId} />}

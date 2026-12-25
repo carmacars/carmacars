@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { CHAUFFEUR } from '@/features/site-pages/pages-b';
-import { PageHead } from '@/components/Blocks';
+import { SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { ChauffeurForm } from '@/features/chauffeur/ChauffeurForm';
 import type { ChauffeurServices } from '@/features/chauffeur/schema';
@@ -23,7 +23,7 @@ export default async function ChauffeurRequest({ searchParams }: { searchParams:
   return (
     <div className="p-chauffeur-request">
       <JsonLd graph={[breadcrumbLd(trail, '/chauffeur/request')]} />
-      <PageHead trail={trail} h1={CHAUFFEUR.requestH1} lead={CHAUFFEUR.requestLead} />
+      <SitePageHead trail={trail} h1={CHAUFFEUR.requestH1} lead={CHAUFFEUR.requestLead} />
       <section className="section"><div className="wrap grid"><div className="c-7 s-8">
         <Suspense fallback={null}><ChauffeurForm vehicles={c.vehicles} initial={typeof sp.vehicle === 'string' ? sp.vehicle : null} today={torontoToday()} hstBps={c.hst_bps} /></Suspense>
       </div></div></section>

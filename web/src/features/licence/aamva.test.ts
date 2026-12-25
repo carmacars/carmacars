@@ -66,7 +66,7 @@ test('Ontario: the format, the family name\'s letter, the date of birth in the l
 
 test('the vision model\'s answer: only well-formed values; the quality and the side', () => {
   const r = fieldsFromModel({ side: 'front', quality: 'cut off', first_name: 'RILEY', last_name: 'DRIVER', date_of_birth: '1990-12-25', licence_number: 'd1234-5678-9901225',
-    licence_class: 'g', issued_on: '2022-02-30', expires_on: '2027-12-25', issuer: 'Ontario', address: '100 Example St, Toronto' });
+    licence_class: 'g***', issued_on: '2022-02-30', expires_on: '2027-12-25', issuer: 'Ontario', address: '100 Example St, Toronto' });
   assert.equal(r.quality, 'cut_off');
   assert.equal(r.side, 'front');
   assert.equal(r.fields.full_name, 'Riley Driver');

@@ -66,8 +66,8 @@ export function StudioSet({ vehicle }: { vehicle: string }) {
         </select>
       </div>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
-      <div className="ad-table-wrap" tabIndex={0} role="region" aria-label="The studio views of this car (scrolls sideways)">
-        <table className="ad-table" data-testid="studio-angles">
+      <div className="adm-table-wrap" tabIndex={0} role="region" aria-label="The studio views of this car (scrolls sideways)">
+        <table className="adm-table" data-testid="studio-angles">
           <caption className="sr-only">Each standard view: the one Gemini made and the car&apos;s own photos</caption>
           <thead><tr><th scope="col">View</th><th scope="col">Made by Gemini (AI)</th><th scope="col">The car&apos;s own photos</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
@@ -78,10 +78,10 @@ export function StudioSet({ vehicle }: { vehicle: string }) {
                   {g?.path ? <a href={photoUrl(g.path)} target="_blank" rel="noreferrer">
                     {/* eslint-disable-next-line @next/next/no-img-element -- a made view, shown small */}
                     <img src={photoUrl(g.path)} alt={`${a.label}, made by Gemini`} width={150} height={100} loading="lazy" /></a> : null}
-                  <p className="small"><span className="ad-b ad-b--light">AI</span> {stateWords(g)}</p>
+                  <p className="small"><span className="adm-b adm-b--light">AI</span> {stateWords(g)}</p>
                   {g?.state === 'flagged' && (g.reasons?.length || g.why) ? <p className="small muted">{(g.reasons ?? []).join(', ').replace(/_/g, ' ') || g.why}</p> : null}
                 </td>
-                <td>{a.originals.length ? <ul className="ad-photos">{a.originals.slice(0, 3).map((o) => <li key={o.id}>{o.path
+                <td>{a.originals.length ? <ul className="adm-photos">{a.originals.slice(0, 3).map((o) => <li key={o.id}>{o.path
                   ? <img src={photoUrl(o.path)} alt={`${a.label}, the car's own photo`} width={110} height={73} loading="lazy" /> /* eslint-disable-line @next/next/no-img-element */
                   : <span className="small muted">Not processed</span>}</li>)}</ul> : <span className="small muted">None: made from the car&apos;s other photos</span>}</td>
                 <td className="row" style={{ flexWrap: 'wrap' }}>

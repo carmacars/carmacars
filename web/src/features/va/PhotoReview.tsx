@@ -28,27 +28,27 @@ export function PhotoReview({ booking, shots, pickup, ret, staff }: { booking: s
         const x = s as Side | null;
         return x && x.missing.length ? <p key={l as string} className="alert alert--warn" role="status" data-testid={`missing-${String(l).toLowerCase()}`}><span className="alert__title">{l as string}: missing</span><span>{x.missing.map(nice).join(', ')}</span></p> : null;
       })}
-      <div className="ad-pr" data-testid="photo-review">
+      <div className="adm-pr" data-testid="photo-review">
         {shots.map((s) => (
-          <section key={s.shot} className="ad-pr__row" aria-label={nice(s.shot)}>
+          <section key={s.shot} className="adm-pr__row" aria-label={nice(s.shot)}>
             <h3>{s.seq}. {nice(s.shot)}</h3>
             {[['Pickup', pickup], ['Return', ret]].map(([l, side2]) => {
               const p = photo(side2 as Side | null, s.shot);
               return p?.src ? (
-                <figure key={l as string} className="ad-pr__cell" style={{ margin: 0 }}>
+                <figure key={l as string} className="adm-pr__cell" style={{ margin: 0 }}>
                   <button type="button" className="btn btn--quiet" style={{ padding: 0 }} onClick={() => setZoom({ src: p.src!, alt: `${l as string}: ${nice(s.shot)}` })} aria-label={`Enlarge the ${String(l).toLowerCase()} photo of the ${nice(s.shot)}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={p.src} alt={`${l as string}: ${nice(s.shot)}`} loading="lazy" />
                   </button>
                   <figcaption className="xs muted">{l as string}</figcaption>
                 </figure>
-              ) : <div key={l as string} className="ad-pr__cell is-missing">{side2 ? `${l as string}: missing` : `${l as string}: no report yet`}</div>;
+              ) : <div key={l as string} className="adm-pr__cell is-missing">{side2 ? `${l as string}: missing` : `${l as string}: no report yet`}</div>;
             })}
           </section>
         ))}
       </div>
       {(pickup || ret) && (
-        <form className="ad-form" data-testid="reshoot" onSubmit={(e) => { e.preventDefault(); start(async () => {
+        <form className="adm-form" data-testid="reshoot" onSubmit={(e) => { e.preventDefault(); start(async () => {
           const r = await vaAct('request_reshoot', { booking, which, shots: chosen, to: to || null });
           setMsg(r.ok ? { ok: true, text: 'Re-shoot asked for: the field job is on the board.' } : { ok: false, text: r.message });
           if (r.ok) router.refresh();
@@ -58,7 +58,7 @@ export function PhotoReview({ booking, shots, pickup, ret, staff }: { booking: s
             <select className="select" id="rs-which" value={which} onChange={(e) => { const w = e.target.value as 'pickup' | 'return'; setWhich(w); setChosen((w === 'return' ? ret : pickup)?.missing ?? []); }}>
               {pickup && <option value="pickup">Pickup</option>}{ret && <option value="return">Return</option>}</select></div>
           <fieldset className="field"><legend className="label">Shots to take again</legend>
-            <div className="ad-check__choice">{shots.map((s) => (
+            <div className="adm-check__choice">{shots.map((s) => (
               <label key={s.shot} className="check"><input type="checkbox" checked={chosen.includes(s.shot)} onChange={(e) => setChosen((c) => e.target.checked ? [...c, s.shot] : c.filter((x) => x !== s.shot))} /> <span>{nice(s.shot)}</span></label>))}</div></fieldset>
           <div className="field"><label className="label" htmlFor="rs-to">Field staff</label>
             <select className="select" id="rs-to" value={to} onChange={(e) => setTo(e.target.value)}><option value="">Whoever took the set</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
@@ -68,7 +68,7 @@ export function PhotoReview({ booking, shots, pickup, ret, staff }: { booking: s
         </form>
       )}
       {zoom && (
-        <button type="button" className="ad-pr__zoom" onClick={() => setZoom(null)} onKeyDown={(e) => { if (e.key === 'Escape') setZoom(null); }} aria-label="Close the enlarged photo" autoFocus>
+        <button type="button" className="adm-pr__zoom" onClick={() => setZoom(null)} onKeyDown={(e) => { if (e.key === 'Escape') setZoom(null); }} aria-label="Close the enlarged photo" autoFocus>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={zoom.src} alt={zoom.alt} />
         </button>

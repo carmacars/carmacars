@@ -42,22 +42,22 @@ export function RenterEdit({ x, startOpen = false }: { x: RenterForm; startOpen?
     setOpen(false); router.refresh();
   });
   const input = (k: K, type = 'text') => (
-    <div className="field ad-field" key={k}><label className="label" htmlFor={`re-${k}`}>{LABEL[k]}</label>
+    <div className="field adm-field" key={k}><label className="label" htmlFor={`re-${k}`}>{LABEL[k]}</label>
       <TypedInput className="input" id={`re-${k}`} type={type} value={f[k]} onChange={(e) => setF((s) => ({ ...s, [k]: e.target.value }))} data-testid={`re-${k}`} /></div>);
   return (
-    <section className="pt-card ad-card stack" aria-labelledby="re-h" data-testid="renter-edit">
+    <section className="pt-card adm-card stack" aria-labelledby="re-h" data-testid="renter-edit">
       <div className="pt-card__head"><h2 className="d4" id="re-h">Renter details</h2>
         {x.may_edit && !open && <button className="btn btn--ghost btn--sm" type="button" onClick={() => setOpen(true)} data-testid="re-open">Edit renter</button>}</div>
       {!open && <p className="small">{x.now.full_name} · {x.now.email ?? 'no email'} · {x.now.mobile ?? 'no phone'}{x.now.staff_note ? ` · Note: ${x.now.staff_note}` : ''}</p>}
       {open && <div className="stack">
-        <div className="ad-fields">
+        <div className="adm-fields">
           {input('full_name')}{input('email', 'email')}{input('mobile', 'tel')}{input('date_of_birth', 'date')}
           {input('licence_number')}{input('licence_expiry', 'date')}{input('licence_class')}{input('licence_issuer')}
           <AddressLookup idp="re-home" label="Find the home address" onParts={(pp) => setF((s) => ({ ...s, ...(pp.street ? { address_line1: pp.street } : {}), ...(pp.unit ? { address_line2: `Unit ${pp.unit}` } : {}), ...(pp.city ? { city: pp.city } : {}), ...(pp.postal_code ? { postal_code: pp.postal_code } : {}) }))} />
           {input('address_line1')}{input('address_line2')}{input('city')}{input('province')}{input('postal_code')}
-          <div className="field ad-field ad-field--wide"><label className="label" htmlFor="re-staff_note">Staff note (staff only)</label>
-            <textarea className="input ad-textarea" id="re-staff_note" value={f.staff_note} onChange={(e) => setF((s) => ({ ...s, staff_note: e.target.value }))} data-testid="re-staff_note" /></div>
-          <div className="field ad-field ad-field--wide"><label className="label" htmlFor="re-reason">Why (optional)</label><input className="input" id="re-reason" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="re-reason" /></div>
+          <div className="field adm-field adm-field--wide"><label className="label" htmlFor="re-staff_note">Staff note (staff only)</label>
+            <textarea className="input adm-textarea" id="re-staff_note" value={f.staff_note} onChange={(e) => setF((s) => ({ ...s, staff_note: e.target.value }))} data-testid="re-staff_note" /></div>
+          <div className="field adm-field adm-field--wide"><label className="label" htmlFor="re-reason">Why (optional)</label><input className="input" id="re-reason" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="re-reason" /></div>
         </div>
         {f.email.trim() !== (init.email ?? '') && <label className="check" htmlFor="re-link"><input id="re-link" type="checkbox" role="switch" className="switch" checked={sendLink} onChange={(e) => setSendLink(e.target.checked)} data-testid="re-link" /> <span>Email the renter a link to set a password at the new address</span></label>}
         <div className="row"><button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={save} data-testid="re-save">{pending ? 'Saving' : 'Save the renter'}</button>

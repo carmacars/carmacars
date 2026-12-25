@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { redirect } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
-import { PageHeader } from '@/features/portal/Chrome';
+import { ChromePageHeader } from '@/features/portal/Chrome';
 import { PortalTabs } from '@/features/portal-nav/PortalTabs';
 import { tabOf, type PageTab } from '@/features/portal-nav/tabs';
 import { rpc } from '@/lib/db/repo';
@@ -11,8 +11,8 @@ import { requireOwner } from '@/server/owner/data';
 import { viewAs } from '@/server/view-as';
 import { PackageSignForm } from '@/features/signing/PackageSignForm';
 import { partnerSignBooking } from '@/server/actions/partner-portal';
-import { PARTNER_PORTAL, ruleLines, type PartnerRules } from '@/features/partner-portal/rules';
-import { BlockForm, PolicyForm, PriceForm, UnblockButton } from '@/features/partner-portal/PartnerForms';
+import { availabilityWords, PARTNER_PORTAL, ruleLines, type PartnerRules } from '@/features/partner-portal/rules';
+import { AgreementFileForm, AvailabilityWayForm, BlockForm, FileRemoveButton, PolicyForm, PriceForm, UnblockButton, VinListForm } from '@/features/partner-portal/PartnerForms';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Partner desk', path: '/owner/partner', noindex: true, description: 'Your cars and prices, availability, rules, insurance and agreements.' });
@@ -27,12 +27,14 @@ export type PartnerDesk = {
   requests: Array<{ id: string; vehicle: string; base_cents: number; status: string; decision_note: string | null; created_at: string }>;
   blocks: Array<{ id: string; vehicle: string; starts_at: string; ends_at: string | null; note: string | null; mine: boolean }>;
   rules: PartnerRules | null; policies: Policy[]; agreements: Agreement[];
+  files: Array<{ id: string; kind: 'agreement' | 'vin_list'; title: string | null; document_id: string | null; vin_count: number; matched: number | null; created_at: string }>;
+  availability_method: { method: string | null; detail: string | null; updated_at: string | null } | null;
 };
 
 const T = PARTNER_PORTAL.tabs;
 const TABS: PageTab[] = [
   { key: 'cars', href: '/owner/partner', label: T.cars }, { key: 'availability', href: '/owner/partner?tab=availability', label: T.availability },
-  { key: 'agreements', href: '/owner/partner?tab=agreements', label: T.agreements }, { key: 'rules', href: '/owner/partner?tab=rules', label: T.rules }
+  { key: 'agreements', href: '/owner/partner?tab=agreements', label: T.agreements }, { key: 'files', href: '/owner/partner?tab=files', label: T.files }, { key: 'rules', href: '/owner/partner?tab=rules', label: T.rules }
 ];
 const STATE: Record<string, string> = { current: 'Current', expiring: 'Ends soon', expired: 'Ended' };
 
@@ -48,7 +50,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
   const toSign = d.agreements.filter((a) => a.can_sign).length;
   return (
     <>
-      <PageHeader kicker={`Partner portal · ${d.partner.partner_number}`} title={PARTNER_PORTAL.title} purpose={PARTNER_PORTAL.lead}
+      <ChromePageHeader kicker={`Partner portal · ${d.partner.partner_number}`} title={PARTNER_PORTAL.title} purpose={PARTNER_PORTAL.lead}
         action={<Link prefetch={false} className="btn btn--primary btn--sm" href="/owner/partner/add" data-testid="partner-add-car">{PARTNER_PORTAL.addCar}</Link>} testId="partner-desk" />
       <PortalTabs label="Partner desk" tabs={TABS} current={tab.key} counts={{ agreements: toSign }} />
 
@@ -67,7 +69,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
           ))}
           {d.requests.length > 0 && (
             <section className="pt-card stack-sm"><h2 className="d4">Price requests</h2>
-              <ul className="ad-list">{d.requests.map((r) => <li key={r.id}>{r.vehicle}: {money(r.base_cents)} a day, {r.status}{r.decision_note ? ` (${r.decision_note})` : ''}, {whenTo(r.created_at, false)}</li>)}</ul></section>
+              <ul className="adm-list">{d.requests.map((r) => <li key={r.id}>{r.vehicle}: {money(r.base_cents)} a day, {r.status}{r.decision_note ? ` (${r.decision_note})` : ''}, {whenTo(r.created_at, false)}</li>)}</ul></section>
           )}
         </section>
       )}
@@ -76,7 +78,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
         <section className="stack" data-testid="partner-availability">
           {!viewing && <section className="pt-card stack"><h2 className="d4">Block days</h2><BlockForm cars={approved} /></section>}
           <section className="pt-card stack-sm"><h2 className="d4">Days not free</h2>
-            {d.blocks.length === 0 ? <p className="muted">None.</p> : <ul className="ad-list">{d.blocks.map((b) => (
+            {d.blocks.length === 0 ? <p className="muted">None.</p> : <ul className="adm-list">{d.blocks.map((b) => (
               <li key={b.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                 <span>{b.vehicle}: {whenTo(b.starts_at, false)} to {b.ends_at ? whenTo(b.ends_at, false) : 'further notice'}{b.note ? ` (${b.note})` : ''}{b.mine ? '' : ', set by CarmaCars'}</span>
                 {b.mine && !viewing && <UnblockButton id={b.id} />}</li>))}</ul>}
@@ -105,6 +107,22 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
         </section>
       )}
 
+      {tab.key === 'files' && (
+        <section className="stack" data-testid="partner-files">
+          <section className="pt-card stack-sm"><h2 className="d4">How you keep track of availability</h2>
+            {!viewing ? <AvailabilityWayForm method={d.availability_method?.method ?? null} detail={d.availability_method?.detail ?? null} />
+              : <p>{availabilityWords(d.availability_method?.method)}</p>}</section>
+          <section className="pt-card stack-sm"><h2 className="d4">Your VIN list</h2>
+            {d.files.filter((f) => f.kind === 'vin_list').map((f) => (
+              <p key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.vin_count} VINs, sent {whenTo(f.created_at)}. {f.matched ?? 0} are cars on your page.</span>{!viewing && <FileRemoveButton id={f.id} />}</p>))}
+            {!viewing && <VinListForm />}</section>
+          <section className="pt-card stack-sm"><h2 className="d4">Your rental agreements</h2>
+            {d.files.filter((f) => f.kind === 'agreement').map((f) => (
+              <p key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.title ?? 'Rental agreement'}, sent {whenTo(f.created_at)}{f.document_id && <> · <Link prefetch={false} className="link" href={`/owner/documents/${f.document_id}`}>Open</Link></>}</span>{!viewing && <FileRemoveButton id={f.id} />}</p>))}
+            {!viewing && <AgreementFileForm />}</section>
+        </section>
+      )}
+
       {tab.key === 'rules' && (
         <section className="stack" data-testid="partner-rules">
           <section className="pt-card stack-sm"><h2 className="d4">Your rules for renters</h2>
@@ -114,7 +132,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
             <p className="small muted">They show on the renter&apos;s page only for your cars, and only the rules that apply.</p>
           </section>
           <section className="pt-card stack-sm" data-testid="partner-policies"><h2 className="d4">Insurance</h2>
-            {d.policies.length === 0 ? <p className="muted">No policy on file.</p> : <ul className="ad-list">{d.policies.map((p) => (
+            {d.policies.length === 0 ? <p className="muted">No policy on file.</p> : <ul className="adm-list">{d.policies.map((p) => (
               <li key={p.id}>{p.insurer} {p.policy_number}, {p.vehicle ?? 'every car'}, held by {p.holder}, ends {whenTo(p.ends_on, false)}: {STATE[p.state] ?? p.state}{p.verified ? ', verified' : ', waiting for our check'}{p.covers_renters ? ', covers renters' : ''}</li>))}</ul>}
             <p className="small muted">We warn you {d.warn_days} days before a policy ends.</p>
           </section>

@@ -77,7 +77,7 @@ export async function prepDo(action: 'field_prep_assign' | 'field_prep_cancel', 
   } catch (e) { return fail(e); }
 }
 
-export interface PayIdentity { legal_name: string | null; email: string | null; phone: string | null; sin: string | null; cheque: boolean; complete: boolean; missing: string[] }
+export interface PayIdentity { legal_name: string | null; email: string | null; phone: string | null; sin: string | null; cheque: boolean; complete: boolean; missing: string[]; /** 7349 (REQ-1258): paid with deductions, so the SIN is needed */ employee?: boolean }
 /** The pay details step: legal name, email, phone, SIN (encrypted here) and the void cheque (a private file under staff-pay/<user>/). */
 export async function payIdentitySave(form: FormData): Promise<R<PayIdentity>> {
   try {

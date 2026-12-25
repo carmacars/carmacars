@@ -163,12 +163,15 @@ select test.ok('paused: a person''s staff text falls back to email after text_re
 select test.ok('paused: an agent''s text that waited is skipped, not emailed', test.zrh2_status('agent_wait') like 'skipped|not sent: stale%');
 select test.ok('paused: an automatic staff text that waited is skipped', test.zrh2_status('alert_wait') like 'skipped|not sent: stale%');
 select test.eq('paused: a young staff text waits for the credits', test.zrh2_status('alert_young'), 'queued|');
+-- five texts an hour and a half past due: the backlog signal the self-heal engine would restart the website for
+select test.zrh2_text('bl' || g, '90 minutes') from generate_series(1, 5) g;
 select app.uptime_internal();
 select test.ok('paused: the site check "Texts: Quo account" fails with the reason',
   (select status = 'failing' and last_detail like 'Quo refuses every text since%Quo 402%' from uptime_checks where key = 'quo_credits'));
 select test.ok('paused: the self-heal engine has no texts backlog signal (it cannot add credits)',
   not exists (select 1 from app.heal_signals() x where x.key in ('phone_outbox_backlog', 'quo_credits')));
 update phone_provider_state set quo_ok_at = now() where id;
+select test.ok('not paused: the backlog signal is back (the test above is not empty)', exists (select 1 from app.heal_signals() x where x.key = 'phone_outbox_backlog'));
 select app.uptime_internal();
 select test.eq('credits back: the check is ok again', (select status from uptime_checks where key = 'quo_credits'), 'ok');
 select test.ok('the new functions are not open to browsers', not has_function_privilege('authenticated', 'app.texts_settle_staff(timestamptz)', 'execute')

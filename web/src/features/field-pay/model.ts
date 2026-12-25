@@ -22,27 +22,31 @@ export const plainMoney = (cents: unknown): string => ((Number(cents ?? 0) || 0)
 /** Whole minutes as decimal hours for a spreadsheet: 510 is 8.50. */
 export const decimalHours = (minutes: unknown): string => ((Number(minutes ?? 0) || 0) / 60).toFixed(2);
 
-/** One CSV field: quoted when it holds a comma, a quote or a line break; a leading =, +, - or @ is defused so a spreadsheet never runs it as a formula. */
+/** One CSV field: quoted when it holds a comma, a quote or a line break; a leading =, +, -, @, tab or line start is defused so a spreadsheet never runs it as a formula. */
 export function csvCell(v: unknown): string {
   let t = v === null || v === undefined ? '' : String(v);
-  if (/^[=+@]/.test(t) || (/^-/.test(t) && !/^-?\d+(\.\d+)?$/.test(t))) t = `'${t}`;
+  if (/^[=+@\t\r]/.test(t) || (/^-/.test(t) && !/^-?\d+(\.\d+)?$/.test(t))) t = `'${t}`;
   return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 }
 
+/** 7349 (REQ-1258): CPP, EI and income tax taken off an employee's pay; null for a contractor. */
+export interface PayDeductions { cpp_cents: number; ei_cents: number; tax_cents: number; total_cents: number }
+
 export interface PayCsvRow { statement: string | null; name: string; minutes: number; overtime_minutes: number; rate_cents: number; wage_cents: number; overtime_cents: number;
-  vacation_cents: number; commission_cents: number; gross_cents: number; status: string; paid_on: string | null; method: string | null; reference: string | null }
+  vacation_cents: number; commission_cents: number; gross_cents: number; net_cents: number; deductions: PayDeductions | null; status: string; paid_on: string | null; method: string | null; reference: string | null }
 
 /** The pay run as a CSV: one row per person, hours as decimals and money as plain decimals, with a total row. */
 export function payRunCsv(period: { start: string; end: string }, rows: PayCsvRow[]): string {
-  const head = ['Statement', 'Staff member', 'Period start', 'Period end', 'Hours', 'Overtime hours', 'Hourly rate', 'Wages', 'Overtime pay', 'Vacation pay', 'Commissions and referral fees', 'Total', 'Status', 'Paid on', 'How paid', 'Reference'];
+  const head = ['Statement', 'Staff member', 'Period start', 'Period end', 'Hours', 'Overtime hours', 'Hourly rate', 'Wages', 'Overtime pay', 'Vacation pay', 'Commissions and referral fees', 'Total before deductions', 'CPP', 'EI', 'Income tax', 'Net pay', 'Status', 'Paid on', 'How paid', 'Reference'];
   const lines = [head.map(csvCell).join(',')];
   for (const r of rows) {
     lines.push([r.statement ?? '', r.name, period.start, period.end, decimalHours(r.minutes), decimalHours(r.overtime_minutes), plainMoney(r.rate_cents), plainMoney(r.wage_cents), plainMoney(r.overtime_cents),
-      plainMoney(r.vacation_cents), plainMoney(r.commission_cents), plainMoney(r.gross_cents), r.status, r.paid_on ?? '', r.method ?? '', r.reference ?? ''].map(csvCell).join(','));
+      plainMoney(r.vacation_cents), plainMoney(r.commission_cents), plainMoney(r.gross_cents), plainMoney(r.deductions?.cpp_cents ?? 0), plainMoney(r.deductions?.ei_cents ?? 0), plainMoney(r.deductions?.tax_cents ?? 0), plainMoney(r.net_cents), r.status, r.paid_on ?? '', r.method ?? '', r.reference ?? ''].map(csvCell).join(','));
   }
   const sum = (f: (r: PayCsvRow) => number) => rows.reduce((a, r) => a + (f(r) || 0), 0);
   lines.push(['', 'Total', period.start, period.end, decimalHours(sum((r) => r.minutes)), decimalHours(sum((r) => r.overtime_minutes)), '', plainMoney(sum((r) => r.wage_cents)), plainMoney(sum((r) => r.overtime_cents)),
-    plainMoney(sum((r) => r.vacation_cents)), plainMoney(sum((r) => r.commission_cents)), plainMoney(sum((r) => r.gross_cents)), '', '', '', ''].map(csvCell).join(','));
+    plainMoney(sum((r) => r.vacation_cents)), plainMoney(sum((r) => r.commission_cents)), plainMoney(sum((r) => r.gross_cents)), plainMoney(sum((r) => r.deductions?.cpp_cents ?? 0)), plainMoney(sum((r) => r.deductions?.ei_cents ?? 0)),
+    plainMoney(sum((r) => r.deductions?.tax_cents ?? 0)), plainMoney(sum((r) => r.net_cents)), '', '', '', ''].map(csvCell).join(','));
   return lines.join('\r\n') + '\r\n';
 }
 

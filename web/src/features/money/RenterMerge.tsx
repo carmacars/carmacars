@@ -14,7 +14,7 @@ export function RenterMerge({ renterId, name, rows }: { renterId: string; name: 
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   if (!rows.length) return null;
   return (
-    <section className="pt-card ad-card stack" aria-labelledby="rm-h" data-testid="renter-merge">
+    <section className="pt-card adm-card stack" aria-labelledby="rm-h" data-testid="renter-merge">
       <h2 className="d4" id="rm-h">Possible duplicates of {name} ({rows.length})</h2>
       <p className="small muted">The same person entered twice? Merge the other record into this one: its bookings, licences, cards, payments, documents and messages move here, and any detail missing here is filled from it.</p>
       <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
@@ -43,7 +43,7 @@ export function RenterMerges({ rows, admin, base = '/admin/renters' }: { rows: M
   if (!rows.length) return null;
   const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
   return (
-    <section className="pt-card ad-card stack" aria-labelledby="rms-h" data-testid="renter-merges">
+    <section className="pt-card adm-card stack" aria-labelledby="rms-h" data-testid="renter-merges">
       <h2 className="d4" id="rms-h">Merged records ({rows.length})</h2>
       <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
         {rows.map((r) => (

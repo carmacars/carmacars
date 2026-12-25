@@ -118,10 +118,18 @@ export function cleanLens(raw: unknown): LensBatch | null {
  *  but a picture. Pure text work on purpose: the Worker and Node both run it. */
 export function sanitizeCopy(html: string): string {
   let s = html;
-  s = s.replace(/<(script|noscript|iframe|object|embed|frame|frameset|applet|base|meta|template)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, '');
-  s = s.replace(/<(script|iframe|object|embed|frame|base|meta|link\b[^>]*rel=["']?(?:preload|modulepreload|prefetch|dns-prefetch|preconnect))[^>]*>/gi, '');
+  // only elements that have an end tag: base, meta, embed and frame have none, so "up to the end tag or the end of the text" took
+  // the whole page with them, and the recorder puts a base first in every copy: every replay, heat map and live screen was blank (REQ-1245)
+  // again until nothing changes: a removed tag can leave the halves of another one side by side
+  for (let was = ''; was !== s;) {
+    was = s;
+    s = s.replace(/<(script|noscript|iframe|object|frameset|applet|template)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, '');
+    s = s.replace(/<(script|iframe|object|embed|frame|base|meta|link\b[^>]*rel=["']?(?:preload|modulepreload|prefetch|dns-prefetch|preconnect))[^>]*>/gi, '');
+  }
   s = s.replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
   s = s.replace(/\s(href|src|action|formaction|xlink:href|data|srcdoc)\s*=\s*(["']?)\s*(?:javascript|vbscript|data:text\/html)[^"'>\s]*\2/gi, ' $1="#"');
+  // link addresses go too: one can hold a private token (copies stored before the recorder dropped them)
+  s = s.replace(/<(?:a|area)\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi, (m) => m.replace(/\s((?:xlink:)?href)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ' $1="#"'));
   s = s.replace(/\sstyle\s*=\s*("[^"]*"|'[^']*')/gi, (m) => (/expression\s*\(|javascript:|url\(\s*["']?\s*javascript/i.test(m) ? '' : m));
   return maskText(s.replace(/>([^<]+)</g, (_m, t: string) => `>${maskText(t)}<`).replace(/^([^<]+)</, (_m, t: string) => `${maskText(t)}<`));
 }

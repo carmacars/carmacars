@@ -1,4 +1,5 @@
 'use client';
+import { ResultMsg } from '@/components/ui/Alerts';
 import { toStandardImage } from '@/features/uploads/standard-image';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { useState, useTransition } from 'react';
@@ -34,9 +35,6 @@ function useAct() {
     router.refresh();
   });
   return { msg, pending, run, setMsg };
-}
-function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
-  return m ? <p className={`alert ${m.ok ? 'alert--ok' : 'alert--error'} small`} role={m.ok ? 'status' : 'alert'}><span>{m.text}</span></p> : null;
 }
 
 /** The agreement is not signed: the renter signs on this phone (the e-signature; a paper copy is no longer recorded, 0720). */
@@ -113,7 +111,7 @@ function DriverCheck({ j, r, d }: { j: FieldJob; r: Resolve; d: Resolve['drivers
       <><button type="button" className="btn btn--primary fd-wide" disabled={pending || up || !allPhotos || !(c.name && c.photo && c.expiry && c.class) || (needExpiry && !exp)}
         onClick={confirm} data-testid={`fix-identity-confirm-${d.role}`} aria-describedby="why-readyresolve-107">{pending ? 'Saving' : 'The licence checks out'}</button><WhyDisabled id="why-readyresolve-107" why={((!allPhotos) || (!(c.name && c.photo && c.expiry && c.class)) || ((needExpiry && !exp))) ? 'Add every photo and fill in the name, licence class and expiry first' : null} /></>
       {!allPhotos && <p className="small muted">Take the {kinds.filter(([k]) => !have(k)).map(([, t]) => t.toLowerCase()).join(', ')} first.</p>}
-      <Msg m={msg} />
+      <ResultMsg res={msg} small />
     </section>
   );
 }
@@ -129,10 +127,10 @@ export function ResolveDeposit({ j, r, back }: { j: FieldJob; r: Resolve; back: 
   // hotfix 3650: card payments paused: no card hold here, the renter pays the deposit by e-Transfer or cash
   const cardState = useCardPayments();
   const b = j.booking!;
-  const long = (new Date(b.return_at).getTime() - new Date(b.pickup_at).getTime()) / 86_400_000 > 7;
+  // REQ-412: a hold whatever the length (0541, 7418): the processor saves no card without a payment, so "save the card" failed here
   const hold = () => startCard(async () => {
     setCardErr(null);
-    const x = await startCardRequest({ booking: b.booking_number, kind: long ? 'setup' : 'hold', channel: 'device', back });
+    const x = await startCardRequest({ booking: b.booking_number, kind: 'hold', channel: 'device', back });
     if (!x.ok) { setCardErr(x.message); return; }
     router.push(x.data.url);
   });
@@ -140,7 +138,7 @@ export function ResolveDeposit({ j, r, back }: { j: FieldJob; r: Resolve; back: 
     <div className="fd-fix stack" data-testid="fix-deposit">
       <p className="small">Deposit {money(r.deposit_cents)}{j.ready?.deposit === 'declined' ? ': the card was declined. Ask for another credit card in the renter’s name.' : '.'}</p>
       {!cardOn(cardState) ? <CardPausedNote compact card={cardState} bookingNumber={b.booking_number} depositCents={r.deposit_cents} /> : <><button type="button" className="btn btn--primary fd-wide" disabled={card} onClick={hold} data-testid="fix-deposit-card" aria-describedby="why-readyresolve-134">
-        {card ? 'Opening' : long ? 'Save the card on this phone (long rental)' : 'Card hold: hand this phone to the renter'}</button><WhyDisabled id="why-readyresolve-134" why={card ? 'Opening the card form' : null} /></>}
+        {card ? 'Opening' : 'Card hold: hand this phone to the renter'}</button><WhyDisabled id="why-readyresolve-134" why={card ? 'Opening the card form' : null} /></>}
       {cardErr && <p className="alert alert--error small" role="alert"><span>{cardErr}</span></p>}
       {r.deposit_methods.includes('e_transfer') && (
         <details className="fd-fix__more" data-testid="fix-deposit-etransfer">
@@ -171,7 +169,7 @@ export function ResolveDeposit({ j, r, back }: { j: FieldJob; r: Resolve; back: 
             onClick={() => run(() => fieldAct('deposit_pending_allow', { job: j.job.id, reason: owed.trim() }), 'Done. Go on with the check-in; the deposit stays owed.')} data-testid="fix-owed-save" aria-describedby="why-readyresolve-162">{pending ? 'Saving' : 'Let it go with the deposit owed'}</button><WhyDisabled id="why-readyresolve-162" why={((owed.trim().length < 5)) ? 'Say what is owed first (5 characters or more)' : null} /></>
         </div>
       </details>
-      <Msg m={msg} />
+      <ResultMsg res={msg} small />
     </div>
   );
 }
@@ -190,7 +188,7 @@ export function TrackerOverride({ j, r }: { j: FieldJob; r: Resolve }) {
         <label className="field"><span className="label">Reason</span><textarea className="input" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="fix-tracker-reason" placeholder="Underground parking, no signal; the office confirmed by phone" /><SpeakButton value={reason} onText={setReason} max={500} testId="fix-tracker-reason-speak" /></label>
         <><button type="button" className="btn btn--primary fd-wide" disabled={pending || reason.trim().length < 10}
           onClick={() => run(() => fieldAct('tracker_override', { job: j.job.id, reason: reason.trim() }), 'Recorded. An Admin was told. Go on.')} data-testid="fix-tracker-save" aria-describedby="why-readyresolve-183">{pending ? 'Saving' : 'Release without the tracker'}</button><WhyDisabled id="why-readyresolve-183" why={((reason.trim().length < 10)) ? 'Write the reason first (10 characters or more)' : null} /></>
-        <Msg m={msg} />
+        <ResultMsg res={msg} small />
       </div>
     </details>
   );

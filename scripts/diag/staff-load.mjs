@@ -18,7 +18,10 @@ async function one(url, key, body) {
   const t0 = Date.now();
   try {
     const r = await fetch(url, { method: 'POST', headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(30_000) });
-    const text = await r.text();
+    // the whole body is never buffered (a fleet read is large and this runs inside the live website's container): at most
+    // 8 KB is read, enough to name a pool error
+    let text = '';
+    if (r.body) { const rd = r.body.getReader(); const { value } = await rd.read(); if (value) text = new TextDecoder().decode(value.subarray(0, 8192)); await rd.cancel().catch(() => {}); }
     const code = r.ok ? 'ok' : (/PGRST003|acquiring connection/.test(text) ? 'pool' : String(r.status));
     return { ms: Date.now() - t0, code };
   } catch (e) { return { ms: Date.now() - t0, code: e?.name === 'TimeoutError' ? 'timeout30s' : 'network' }; }

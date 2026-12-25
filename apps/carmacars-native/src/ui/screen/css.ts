@@ -9,7 +9,7 @@ import { appSkin } from './app-skin';
 // inherited by the text inside it, as CSS color, font and alignment are.
 
 export type Comp = { tag: string; cls: string[] };
-export type Hints = { autocol?: boolean; flex?: boolean; grid?: boolean; cols?: number; tracks?: Array<number | 'fr' | 'auto'>; span?: number; block?: boolean; nolist?: boolean; gradient?: string; nowrap?: boolean };
+export type Hints = { autocol?: boolean; flex?: boolean; grid?: boolean; cols?: number; tracks?: Array<number | 'fr' | 'auto'>; span?: number; block?: boolean; nolist?: boolean; gradient?: string; nowrap?: boolean; swipe?: number | `${number}%` };
 export type Match = { v: ViewStyle; t: TextStyle; h: Hints; any: boolean; hide: boolean; set: Record<string, string>; raw: Record<string, string> };
 
 type Part = { tag: string | null; cls: string[] };
@@ -86,7 +86,7 @@ export function matchCss(tag: string, cls: string[], chain: Comp[] = EMPTY): Mat
     v.$raw = Object.keys(raw).length ? raw : undefined;
     v.$set = Object.keys(set).length ? set : undefined;
   }
-  const h: Hints = { autocol: !!v.$autocol, flex: !!v.$flex, grid: !!v.$grid, cols: (v.$cols as number) || undefined, tracks: (v.$tracks as Array<number | 'fr' | 'auto'>) || undefined, span: (v.$span as number) || undefined, block: !!v.$block, nolist: !!v.$nolist, gradient: v.$gradient as string | undefined, nowrap: !!t.$nowrap };
+  const h: Hints = { swipe: v.$autocol ? (v.$swipe as Hints['swipe']) ?? undefined : undefined, autocol: !!v.$autocol, flex: !!v.$flex, grid: !!v.$grid, cols: (v.$cols as number) || undefined, tracks: (v.$tracks as Array<number | 'fr' | 'auto'>) || undefined, span: (v.$span as number) || undefined, block: !!v.$block, nolist: !!v.$nolist, gradient: v.$gradient as string | undefined, nowrap: !!t.$nowrap };
   const vs: Record<string, unknown> = {}; for (const [x, y] of Object.entries(v)) if (!x.startsWith('$')) vs[x] = y;
   const ts: Record<string, unknown> = {}; for (const [x, y] of Object.entries(t)) if (!x.startsWith('$')) ts[x] = y;
   if (typeof t.$lh === 'number') ts.$lh = t.$lh;

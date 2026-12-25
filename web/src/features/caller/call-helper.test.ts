@@ -2,9 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { cardFromParam, handCall, isHand, searchDesk, type DeskInsurer } from './desk.ts';
 import {
-  HELP_PAGES, callTimer, callTimerWords, callerFirstName, faqSearch, greetingFor, greetingKey, helpParts, helperHref, splitCalls,
-  type CallHelp, type CallerRenter, type LiveCall
+  HELP_PAGES, bookingStatusWords, callTimer, callerHref, callTimerWords, callerFirstName, faqSearch, greetingFor, greetingKey, helpParts, helperHref, splitCalls,
+  claimGroups, claimHref, claimStanding, rateRowWords,
+  type CallHelp, type CallerRenter, type InsurerCard, type InsurerClaim, type LiveCall
 } from './model.ts';
 
 // r43 (migration 2720): the caller pop-up minimized to a chip, and the Call helper inside it: the greeting with the
@@ -134,4 +136,71 @@ test('the helper is wired: its read goes through the phone route, the Admin page
   for (const id of ['caller-minimize', 'caller-close', 'caller-chip', 'caller-chip-timer']) assert.ok(pop.includes(`data-testid="${id}"`), id);
   assert.match(pop, /e\.key !== 'Escape'/);
   assert.match(pop, /addEventListener\('pointerdown'/);
+});
+
+// 7362 (REQ-1264 to 1267): an insurance company on the phone
+const claim = (over: Partial<InsurerClaim> = {}): InsurerClaim => ({ booking_number: 'CC-10900', claim_number: 'C-77', renter: 'Rae Example', car: '2024 Kia Sorento', plate: null,
+  pickup_at: '2026-12-01T15:00:00Z', return_at: '2026-12-10T15:00:00Z', stage: 'on_rent', adjuster: 'Jane Doe', mine: false, claim_status: null, claim_status_at: null, claim_status_note: null,
+  authorized_daily_rate_cents: 7500, authorized_days: 10, invoice_number: null, balance_cents: null, last_note: null, ...over });
+const card = (adjuster: InsurerCard['adjuster']): InsurerCard => ({ insurer: { id: 'i1', name: 'Intact Insurance', claims_phone: null, billing_phone: null, claims_email: null, notes: null },
+  adjuster, claims: [], rates: { adjuster: [], insurer: [] }, log: [], last_contact_at: null });
+
+test('an insurance call is greeted by the adjuster\'s first name, never the company\'s', () => {
+  const adj = { id: 'a1', name: 'Jane Doe', email: null, phone: null, notes: null };
+  assert.equal(callerFirstName(call({ kind: 'insurer', renter: null, who: 'Jane Doe (Intact Insurance)', insurer: card(adj) })), 'Jane');
+  const company = call({ kind: 'insurer', renter: null, who: 'Intact Insurance', insurer: card(null) });
+  assert.equal(callerFirstName(company), null);
+  assert.equal(greetingFor(company, help), 'Thank you for calling CarmaCars, this is Robin, how can I help?');
+});
+
+test('claims: the adjuster\'s own first, each with where it stands and its page in the reader\'s portal', () => {
+  const g = claimGroups([claim({ mine: true }), claim({ booking_number: 'CC-10901' })]);
+  assert.deepEqual([g.mine.length, g.others.length], [1, 1]);
+  assert.equal(claimStanding(claim({ claim_status: 'call_back', claim_status_note: 'ask about the cheque' })), 'Call back needed: ask about the cheque');
+  assert.equal(claimStanding(claim({ stage: 'negotiating' })), 'negotiating');
+  assert.equal(claimHref('admin', 'CC-10900'), '/admin/insurance-replacements/CC-10900');
+  assert.equal(claimHref('va', 'CC-10900'), '/staff/insurance-replacements/CC-10900');
+});
+
+test('the rates authorized before read as the last rate and the range, by class', () => {
+  assert.equal(rateRowWords({ class_code: 'suv', class_label: 'SUV', lines: 3, bookings: 2, min_rate_cents: 7000, max_rate_cents: 8000, last_rate_cents: 7500, last_on: null }),
+    'SUV: last $75.00 a day (lowest $70.00, highest $80.00), 2 rentals');
+  assert.equal(rateRowWords({ class_code: null, class_label: null, lines: 1, bookings: 1, min_rate_cents: 6000, max_rate_cents: 6000, last_rate_cents: 6000, last_on: null }),
+    'Class not recorded: last $60.00 a day, 1 rental');
+});
+
+// REQ-1233 (Dec 16): the caller's name opens their page, every booking number is a link, and the pop-up has no Edit button
+test('REQ-1233: the name opens the renter, lead or owner page; statuses read in words; no Edit link in the helper', () => {
+  assert.equal(callerHref('admin', call()), '/admin/renters/r1');
+  assert.equal(callerHref('va', call()), '/staff/renters?id=r1');
+  assert.equal(callerHref('admin', call({ kind: 'lead', renter: null, lead_id: 'L1' })), '/admin/sales-leads/L1');
+  assert.equal(callerHref('va', call({ kind: 'lead', renter: null, lead_id: 'L1' })), '/staff/sales-leads/L1');
+  assert.equal(callerHref('admin', call({ kind: 'owner', renter: null, owner_id: 'O1' })), '/admin/owners/O1');
+  assert.equal(callerHref('va', call({ kind: 'unknown', renter: null })), null);
+  assert.equal(bookingStatusWords('pending_payment'), 'Waiting for payment');
+  assert.ok(!/settings\/call-helper/.test(readFileSync(fileURLToPath(new URL('./CallHelper.tsx', import.meta.url)), 'utf8')), 'the helper links nowhere to its settings from a live call');
+});
+
+// REQ-1324, REQ-1328: the Insurance tab's search, and the link in the "On the phone with" alert that opens the claims card.
+const DI = '11111111-1111-4111-8111-111111111111', DA = '22222222-2222-4222-8222-222222222222';
+const desk: DeskInsurer[] = [
+  { id: DI, name: 'Example Mutual', phone: '+18005550100', shown: '1-800-555-0100', email: null, open_claims: 2, last_contact_at: null,
+    adjusters: [{ id: DA, name: 'Jane Doe', phone: '+14165550101', shown: '416-555-0101', email: null, open_claims: 1 }, { id: 'b', name: 'Sam Poe', phone: null, shown: null, email: null, open_claims: 0 }] },
+  { id: 'x', name: 'Other Insurance', phone: null, shown: null, email: null, open_claims: 0, last_contact_at: null, adjusters: [] }];
+
+test('REQ-1324: the desk is searched by company, adjuster or number', () => {
+  assert.equal(searchDesk(desk, '').length, 2);
+  assert.deepEqual(searchDesk(desk, 'mutual').map((i) => i.adjusters.length), [2]);
+  assert.deepEqual(searchDesk(desk, 'jane').map((i) => i.adjusters.map((a) => a.name)), [['Jane Doe']]);
+  assert.deepEqual(searchDesk(desk, '416-555-0101').map((i) => i.id), [DI]);
+  assert.equal(searchDesk(desk, 'nobody').length, 0);
+});
+test('REQ-1328: the alert link opens one company, or its adjuster; anything else opens nothing', () => {
+  assert.deepEqual(cardFromParam(DI), { insurer_id: DI, adjuster_id: null });
+  assert.deepEqual(cardFromParam(`${DI}.${DA}`), { insurer_id: DI, adjuster_id: DA });
+  for (const v of [null, '', 'x', `${DI}.x`, `${DI}&a=b`]) assert.equal(cardFromParam(v), null);
+});
+test('REQ-1324: a card opened by hand is not a call', () => {
+  const c = handCall({ insurer: { id: DI, name: 'Example Mutual', claims_phone: '1-800-555-0100', billing_phone: null, claims_email: null, notes: null }, adjuster: null, claims: [], rates: { adjuster: [], insurer: [] }, log: [], last_contact_at: null }, '2026-12-24T15:00:00Z');
+  assert.ok(isHand(c)); assert.equal(c.live, false); assert.equal(c.who, 'Example Mutual');
 });

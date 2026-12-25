@@ -54,6 +54,8 @@ export interface CardCar {
   vehicle_id: string; slug: string; year: number | null; make: string; model: string; trim: string | null; colour: string | null; fuel: string; fuel_label: string;
   classes: string[]; class_text: string; body_style: string | null; seats: number | null; transmission: string | null; daily_rate_cents: number;
   instant_book: boolean; is_sample: boolean; hot: boolean;
+  /** REQ-1017: an Admin's pin, and a studio (edited) first photo: both lead the list (features/fleet/fleet-filter.ts) */
+  pinned?: boolean; edited?: boolean;
   /** REQ-849 which-car quiz (features/fleet/quiz.ts): the 18 to 20 rule and the featured nudge */
   allows_18_to_20: boolean; is_featured: boolean; popular: boolean; insurance_included: boolean; no_credit_card: boolean; car_code: string | null;
   /** the filters' make and model family (features/vin/car-identity) and colour, as the website's filters read them */
@@ -120,7 +122,7 @@ export interface BookResponses {
   };
   'book.check': { errors: Record<string, string> };
   'book.cards': Array<{ id: string; label: string }>;
-  'book.cardCheck': { result: 'covered' | 'not_covered' | 'review'; message: string } | null;
+  'book.cardCheck': { result: 'covered' | 'not_covered' | 'review'; message: string; /** 7527 (REQ-1344): how much the card covers */ lines?: string[] } | null;
   'book.draft': { data: Record<string, unknown>; step: number } | null;
   'book.draftSave': { savedAt: string };
   'book.address': { items: Array<{ id: string; label: string }>; limited: boolean };

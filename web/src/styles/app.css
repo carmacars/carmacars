@@ -22,7 +22,7 @@
 /* the footer with the Locations column (0061): six columns on a wide screen */
 @media (min-width: 72rem) { .footer-grid:has(> nav[aria-label="Locations"]) { grid-template-columns: 1.5fr repeat(6, 1fr); } }
 /* 0132: a fee typed by hand in a price table, and the payments in parts: small boxes that wrap on a phone */
-.ad-table .input--sm { width: 100%; max-width: 8rem; min-width: 4.5rem; }
+.adm-table .input--sm { width: 100%; max-width: 8rem; min-width: 4.5rem; }
 [data-testid^="mr-part-"] .row { flex-wrap: wrap; }
 [data-testid^="mr-part-"] .row > .input, [data-testid^="mr-part-"] .row > .select { flex: 1 1 8rem; min-width: 0; }
 /* 0132: the (i) beside a field or a price line; Release 21b: the label and its (i) on one line, the (i) a 44px touch target */
@@ -36,9 +36,9 @@
 .info__btn:focus-visible { outline: 2px solid var(--red-600); outline-offset: 2px; }
 .info__tip { position: absolute; z-index: 30; inset-block-start: calc(100% + .35rem); inset-inline-start: -.5rem; inline-size: min(18rem, calc(100vw - 16px)); padding: .6rem .7rem;
   background: var(--black); color: var(--white); font: 400 .85rem/1.4 inherit; border-radius: var(--r-2); box-shadow: 0 6px 18px rgb(0 0 0 / .2); white-space: normal; font-style: normal; }
-.ad-table td .info__tip, .ad-table th .info__tip { inset-inline-start: auto; inset-inline-end: -.5rem; }
-.ad-table .select--sm, .select.select--sm { inline-size: auto; min-inline-size: 7rem; }
-.ad-table td .row { flex-wrap: wrap; gap: .35rem; align-items: center; }
+.adm-table td .info__tip, .adm-table th .info__tip { inset-inline-start: auto; inset-inline-end: -.5rem; }
+.adm-table .select--sm, .select.select--sm { inline-size: auto; min-inline-size: 7rem; }
+.adm-table td .row { flex-wrap: wrap; gap: .35rem; align-items: center; }
 /* 0132: the editable price tables on a phone: each line on two rows (name and amount, then the box to change it) */
 @media (max-width: 40rem) {
   :is([data-testid="mr-price"], [data-testid="bf-lines"]) { inline-size: 100%; }
@@ -49,7 +49,7 @@
 }
 
 /* 0148: tables that scroll inside their card on a phone (Monthly periods), and the draft bar and Quick start that wrap */
-.ad-table-wrap { overflow-x: auto; max-inline-size: 100%; }
+.adm-table-wrap { overflow-x: auto; max-inline-size: 100%; }
 [data-testid="mr-quick"] .pt-card__head, [data-testid="unfinished-rentals"] li { flex-wrap: wrap; gap: var(--s-2); }
 [data-testid="mr-draft-bar"] > span { min-inline-size: 0; overflow-wrap: break-word; }
 
@@ -124,14 +124,24 @@
 .rsw__group ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 var(--s-3); }
 .rsw__group a { display: inline-flex; align-items: center; min-height: 36px; color: var(--text); text-underline-offset: 0.2em; }
 /* in a rail (Admin and staff): the roles and the other roles' pages one under the other */
-.ad__rail .rsw { padding: 0 var(--gutter) var(--s-3); }
+.adm__rail .rsw { padding: 0 var(--gutter) var(--s-3); }
 /* REQ-1116: the staff townhall line stood against the screen's left edge (both portals load this sheet) */
-.ad__rail > .th-link { margin: 0; padding: 0 var(--gutter) var(--s-3); }
-@media (min-width: 64rem) { .ad__rail > .th-link { padding-inline: var(--s-4); } }
-.ad__rail .rsw__groups { display: grid; gap: var(--s-2); }
-.ad__rail .rsw__group ul { display: grid; gap: 0; }
-@media (min-width: 64rem) { .ad__rail .rsw { padding-inline: var(--s-4); } .ad__rail .rsw__list { width: auto; } .ad__rail .rsw__list li { flex: 1 1 auto; } .ad__rail .rsw__role { width: 100%; } .ad__rail .rsw__list form { flex: 1 1 auto; } }
+.adm__rail > .th-link { margin: 0; padding: 0 var(--gutter) var(--s-3); }
+@media (min-width: 64rem) { .adm__rail > .th-link { padding-inline: var(--s-4); } }
+.adm__rail .rsw__groups { display: grid; gap: var(--s-2); }
+.adm__rail .rsw__group ul { display: grid; gap: 0; }
+@media (min-width: 64rem) { .adm__rail .rsw { padding-inline: var(--s-4); } .adm__rail .rsw__list { width: auto; } .adm__rail .rsw__list li { flex: 1 1 auto; } .adm__rail .rsw__role { width: 100%; } .adm__rail .rsw__list form { flex: 1 1 auto; } }
 @media print { .rsw { display: none; } }
 /* REQ-UPSELL: the "add days for the weekly rate" nudge under the estimate's lines */
 .estimate__nudge { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: var(--s-3) 0 0; padding: var(--s-3) var(--s-4); border-radius: var(--ui-r-card); background: var(--grey-100, rgb(0 0 0 / 0.05)); color: var(--black); font-size: var(--fs-sm); }
 .estimate__nudge span { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+
+/* REQ-1106: the profile checklist (ProfileChecklist.tsx) */
+.profile-missing__bar { height: 8px; border-radius: var(--ui-r-pill); background: var(--grey-100, rgb(0 0 0 / 0.08)); overflow: hidden; margin: var(--s-3) 0; }
+.profile-missing__bar span { display: block; height: 100%; background: var(--red-600); border-radius: var(--ui-r-pill); }
+.profile-missing__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.profile-missing__list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); min-width: 0; }
+.profile-missing__mark { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--grey-300, rgb(0 0 0 / 0.25)); display: grid; place-items: center; font-size: var(--fs-sm); }
+.profile-missing__list .is-done .profile-missing__mark { background: var(--black); border-color: var(--black); color: var(--white); }
+.profile-missing__label { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.profile-missing__list .is-done .profile-missing__label { color: var(--grey-600, rgb(0 0 0 / 0.6)); }

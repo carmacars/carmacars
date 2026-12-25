@@ -7,7 +7,7 @@ import { PLAN, SORTS, timeLeft, type Countdown, type Countdowns as Data, type Le
 // weekly, biweekly or monthly plan, the time left before the hold's authorization expires (and when the automatic
 // re-authorization runs, 24 hours before), before the deposit return promised to the renter, and before the next rental
 // payment (overdue once passed). Red within 24 hours or past, amber within 48. Soonest first, or sorted by one column.
-const tone = (l: Level) => (l === 'red' ? 'ad-flag ad-flag--red' : l === 'amber' ? 'ad-b ad-b--amber' : undefined);
+const tone = (l: Level) => (l === 'red' ? 'adm-flag adm-flag--red' : l === 'amber' ? 'adm-b adm-b--amber' : undefined);
 
 function Cell({ at, level, testId, now, children }: { at: string | null; level: Level; testId: string; now: number; children?: ReactNode }) {
   if (!at) return <span className="muted small">none</span>;
@@ -19,7 +19,7 @@ export function CountdownTable({ c, base, bookingBase, compact = false }: { c: D
   const now = Date.parse(c.now);
   return (
     <div className="stack" data-testid="finance-countdowns">
-      {base && <p className="row small" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>Sort: {SORTS.map(([k, l]) => <Link key={k} prefetch={false} scroll={false} className={k === c.sort ? 'link ad-b' : 'link'} href={`${base}${base.includes('?') ? '&' : '?'}sort=${k}`} aria-current={k === c.sort ? 'true' : undefined}>{l}</Link>)}</p>}
+      {base && <p className="row small" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>Sort: {SORTS.map(([k, l]) => <Link key={k} prefetch={false} scroll={false} className={k === c.sort ? 'link adm-b' : 'link'} href={`${base}${base.includes('?') ? '&' : '?'}sort=${k}`} aria-current={k === c.sort ? 'true' : undefined}>{l}</Link>)}</p>}
       <Table<Countdown & Record<string, unknown>> testId="countdowns" rows={rows as Array<Countdown & Record<string, unknown>>} rowKey={(r) => r.booking_id}
         empty="No hold, deposit return or plan payment is coming up." cols={[
           { key: 'booking_number', label: 'Booking', render: (r) => <><Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(r.booking_number)}?tab=money`}>{r.booking_number}</Link><br /><span className="xs muted">{r.plate ?? ''} {r.renter ?? ''}</span></> },

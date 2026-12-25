@@ -18,10 +18,10 @@
 .mt-car__head { display: flex; justify-content: space-between; gap: var(--s-2); align-items: flex-start; flex-wrap: wrap; }
 .mt-car__name { font-weight: 700; }
 .mt-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; margin: 0; padding: 0; }
-.mt-chips .ad-b { white-space: normal; }
+.mt-chips .adm-b { white-space: normal; }
 .mt-picks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 40rem) { .mt-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.mt-picks .ad-b { margin-left: 0.25rem; }
+.mt-picks .adm-b { margin-left: 0.25rem; }
 .mt-items { border: 0; padding: 0; margin: 0 0 var(--s-3); min-width: 0; }
 .mt-sub { margin: var(--s-2) 0 0 2.25rem; }
 .mt-summary { margin: var(--s-3) 0; }

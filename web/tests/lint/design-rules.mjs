@@ -4,7 +4,9 @@
 //   linear  a UI transition or animation with linear easing (spinners and progress bars say design-allow);
 //   hex     a solid border in a hex colour (borders use alpha colours: rgb(0 0 0 / 0.12), oklch(... / a), a token);
 //   input   a field (input, select, textarea) under 16px (iOS zooms in);
-//   slow    a transition or animation over 300 ms.
+//   slow    a transition or animation over 300 ms;
+//   width   contain-intrinsic-size: one length sets the width too, so the box passes the edge of a phone (Dec 22: the cards on
+//           /cars were 416 px wide on a 375 px phone). Use contain-intrinsic-height.
 // A line (or the line above it) with "design-allow" and a reason is let through: only true spinners, progress bars,
 // shimmer skeletons and live status lights. Release 50 (design zero) fixed every breach the code base had, so
 // design-rules.baseline.json is empty and any breach fails:
@@ -44,6 +46,7 @@ export function breaches(css) {
       for (const d of v.matchAll(/(?<![\w-])(\d*\.?\d+)(ms|s)\b/g)) { if (ms(d[1] + d[2]) > 300) { add('slow'); break; } }
     }
     if (/border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?\s*:[^;{}]*\bsolid\s+#[0-9a-f]{3,8}\b/i.test(text)) add('hex');
+    if (/contain-intrinsic-size\s*:/.test(text)) add('width');
   });
   // fields under 16px: a rule whose selector names a field and sets a smaller font size
   for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {

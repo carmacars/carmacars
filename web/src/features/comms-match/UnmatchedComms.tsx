@@ -1,3 +1,4 @@
+import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Card, PageHead, Table, t } from '@/features/admin/ui';
 
@@ -5,15 +6,33 @@ import { Card, PageHead, Table, t } from '@/features/admin/ui';
 // Sales, Fleet). A phone conversation from a number nobody knows (a payer who is not the renter, a friend calling for
 // them) or an email from an address on no renter or owner is tied here to its booking or renter, or marked not a
 // customer. The database decides (app.comms_link); a booking chosen also takes the conversation's calls and texts.
-export interface UnmatchedThread extends Record<string, unknown> { id: string; number: string; name: string | null; last_at: string; last_direction: string | null; preview: string | null; calls: number; texts: number }
-export interface UnmatchedEmail extends Record<string, unknown> { id: string; from: string; name: string | null; to: string | null; subject: string | null; preview: string | null; received_at: string }
+export interface UnmatchedThread extends Record<string, unknown> { id: string; number: string; name: string | null; last_at: string; last_direction: string | null; preview: string | null; calls: number; texts: number; insurer?: InsurerRentals | null }
+export interface UnmatchedEmail extends Record<string, unknown> { id: string; from: string; name: string | null; to: string | null; subject: string | null; preview: string | null; received_at: string; insurer?: InsurerRentals | null }
+/** 7363 (REQ-1235): an email or conversation from an insurer's address or phone, with that company's active rentals */
+export interface InsurerRentals { id: string; name: string; adjuster: string | null; rentals: Array<{ booking_number: string; claim_number: string | null; renter: string; car: string | null; stage: string; mine: boolean }> }
 export interface Unmatched { days: number; threads: UnmatchedThread[]; emails: UnmatchedEmail[] }
 
 const REFRESH = ['/admin/comms-unmatched', '/staff/comms-unmatched'];
 
+/** The insurer's active rentals, adjuster's own first: open one, or tie this email or conversation to it in one tap (REQ-1235). */
+function InsurerRentalsList({ kind, id, ins, base }: { kind: 'thread' | 'email'; id: string; ins: InsurerRentals; base: string }) {
+  return (
+    <div className="stack" data-testid="unmatched-insurer">
+      <p className="small"><b>Insurance: {ins.name}</b>{ins.adjuster ? `, ${ins.adjuster}` : ''}. {ins.rentals.length ? 'Its active rentals:' : 'No active rental with this company.'}</p>
+      <ul className="stack">{ins.rentals.map((r) => (
+        <li key={r.booking_number} className="small">
+          <Link prefetch={false} className="link" href={`${base}/insurance-replacements/${encodeURIComponent(r.booking_number)}`}>{r.booking_number}</Link>
+          {` ${r.claim_number ? `claim ${r.claim_number}, ` : ''}${r.renter}${r.car ? `, ${r.car}` : ''}, ${r.stage.replace(/_/g, ' ')}${r.mine ? ' (this adjuster)' : ''} `}
+          <Act ops action="comms_link" payload={{ kind, id, booking: r.booking_number }} label={`Tie to ${r.booking_number}`} variant="quiet" confirm={`Tie this ${kind === 'email' ? 'email' : 'conversation'} to ${r.booking_number}?`}
+            refresh={REFRESH} done={`Tied to ${r.booking_number}.`} testId={`unmatched-tie-${r.booking_number}`} />
+        </li>))}</ul>
+    </div>
+  );
+}
+
 function Tie({ kind, id }: { kind: 'thread' | 'email'; id: string }) {
   return (
-    <div className="ad-actions">
+    <div className="adm-actions">
       <Act ops action="comms_link" payload={{ kind, id }} label="Tie to a booking" title="Tie to a booking" variant="primary" refresh={REFRESH} done="Tied to the booking."
         fields={[{ name: 'booking', label: 'Booking number', required: true, placeholder: 'CC-10482', hint: 'Its calls, texts or email show on that booking and its renter.' }]} />
       <Act ops action="comms_link" payload={{ kind, id }} label="Tie to a renter" title="Tie to a renter" refresh={REFRESH} done="Tied to the renter."
@@ -24,7 +43,7 @@ function Tie({ kind, id }: { kind: 'thread' | 'email'; id: string }) {
   );
 }
 
-export function UnmatchedComms({ d }: { d: Unmatched }) {
+export function UnmatchedComms({ d, base = '/admin' }: { d: Unmatched; base?: '/admin' | '/staff' }) {
   return (
     <>
       <PageHead title="Unmatched calls, texts and emails" purpose={`From the last ${d.days} days: tie each one to its booking or renter.`} />
@@ -33,7 +52,7 @@ export function UnmatchedComms({ d }: { d: Unmatched }) {
           { key: 'number', label: 'Number', render: (r) => <>{r.number}{r.name ? <><br /><span className="muted">{r.name}</span></> : null}</> },
           { key: 'last_at', label: 'Last', render: (r) => t(r.last_at) },
           { key: 'preview', label: 'Last message', render: (r) => <>{r.preview ?? ''}<br /><span className="muted">{r.calls} calls, {r.texts} texts</span></> },
-          { key: 'id', label: '', render: (r) => <Tie kind="thread" id={r.id} /> }
+          { key: 'id', label: '', render: (r) => <>{r.insurer && <InsurerRentalsList kind="thread" id={r.id} ins={r.insurer} base={base} />}<Tie kind="thread" id={r.id} /></> }
         ]} />
       </Card>
       <Card title={`Emails (${d.emails.length})`} testId="unmatched-emails">
@@ -41,7 +60,7 @@ export function UnmatchedComms({ d }: { d: Unmatched }) {
           { key: 'from', label: 'From', render: (r) => <>{r.name ?? r.from}{r.name ? <><br /><span className="muted">{r.from}</span></> : null}</> },
           { key: 'received_at', label: 'Received', render: (r) => t(r.received_at) },
           { key: 'subject', label: 'Email', render: (r) => <><strong>{r.subject ?? '(no subject)'}</strong><br /><span className="muted">{r.preview ?? ''}</span></> },
-          { key: 'id', label: '', render: (r) => <Tie kind="email" id={r.id} /> }
+          { key: 'id', label: '', render: (r) => <>{r.insurer && <InsurerRentalsList kind="email" id={r.id} ins={r.insurer} base={base} />}<Tie kind="email" id={r.id} /></> }
         ]} />
       </Card>
     </>

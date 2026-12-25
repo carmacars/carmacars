@@ -122,12 +122,12 @@ export function CallRoom({ join, title, slides, side, sideTitle = 'Details', liv
   }
 
   if (phase === 'left') {
-    return (<div className="call-end pt-card ad-card stack" data-testid="call-left"><h2 className="d3">You left the call</h2>
+    return (<div className="call-end pt-card adm-card stack" data-testid="call-left"><h2 className="d3">You left the call</h2>
       <div className="row"><button type="button" className="btn btn--primary btn--sm" onClick={() => setPhase('lobby')} data-testid="call-rejoin">Join again</button>
         <a className="btn btn--ghost btn--sm" href={leaveHref}>Back</a></div></div>);
   }
   if (phase !== 'in') {
-    return (<div className="call-lobby pt-card ad-card stack" data-testid="call-lobby">
+    return (<div className="call-lobby pt-card adm-card stack" data-testid="call-lobby">
       <h2 className="d3">{title}</h2>
       <p className="small">Your camera and microphone open when you join. You can turn either off at any time.</p>
       <div className="call-lobby__opts">
@@ -148,7 +148,7 @@ export function CallRoom({ join, title, slides, side, sideTitle = 'Details', liv
     <div className="call" data-testid="call-room" data-provider={me?.provider}>
       <section className="call-stage" aria-label="Video">
         <ul className={`call-tiles call-tiles--${Math.min(people.length, 4)}`} data-testid="call-tiles">
-          {people.map((p) => <Tile key={p.identity} p={p} session={session} hand={!!hands[p.identity]} />)}
+          {people.map((p) => <CallRoomTile key={p.identity} p={p} session={session} hand={!!hands[p.identity]} />)}
         </ul>
         {error && <p className="alert alert--warn small" role="status"><span>{error}</span></p>}
         <div className="call-bar" role="toolbar" aria-label="Call controls" data-guide="call-controls">
@@ -201,7 +201,7 @@ export function CallRoom({ join, title, slides, side, sideTitle = 'Details', liv
   );
 }
 
-function Tile({ p, session, hand }: { p: Person; session: MediaSession | null; hand: boolean }) {
+function CallRoomTile({ p, session, hand }: { p: Person; session: MediaSession | null; hand: boolean }) {
   const v = useRef<HTMLVideoElement>(null);
   const [has, setHas] = useState(false);
   const src: 'screen' | 'camera' = p.screen ? 'screen' : 'camera';

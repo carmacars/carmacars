@@ -41,7 +41,7 @@ export function partyLines(q: BookingParties | null | undefined, opts: { staff?:
 export const PARTNER_PORTAL = {
   title: 'Partner',
   lead: 'Your cars and prices, the days a car is not free, your rules and insurance, and the agreements to sign.',
-  tabs: { cars: 'Cars and prices', availability: 'Availability', agreements: 'Agreements', rules: 'Rules and insurance' },
+  tabs: { cars: 'Cars and prices', availability: 'Availability', agreements: 'Agreements', files: 'Files and availability', rules: 'Rules and insurance' },
   review: { in_review: 'Waiting for our review', approved: 'Approved', declined: 'Not accepted', retired: 'No longer listed' } as Record<string, string>,
   priceNote: 'A new price goes to CarmaCars to approve. You see your own rate here, not what the renter pays.',
   blockNote: 'Blocked days are off the calendar at once. A day with a booking cannot be blocked: call us to change a booking.',
@@ -51,3 +51,13 @@ export const PARTNER_PORTAL = {
   addLead: 'The plate or VIN, the year, make and model, and your price a day. We fill in the rest and add the photos with you.',
   csvHelp: 'A spreadsheet (CSV) with the columns plate, vin, year, make, model, colour, daily, three_day, weekly (prices in dollars a day). Up to 200 cars at a time.',
 };
+
+// How a partner keeps track of which cars are free (REQ-1236): here, not in PartnerForms, because the server page reads it too.
+export const AVAILABILITY_WAYS: Array<[string, string, string]> = [
+  ['calendar', 'An online calendar', 'Send us the calendar link'],
+  ['spreadsheet', 'A spreadsheet', 'Send us the sheet link'],
+  ['fleet_software', 'Fleet or rental software', 'Name the software'],
+  ['phone', 'We keep it in our heads: call or text us', 'The number to call or text'],
+  ['email', 'We answer by email', 'The email to ask'],
+  ['none', 'We do not track it', '']];
+export const availabilityWords = (m: string | null | undefined) => AVAILABILITY_WAYS.find((w) => w[0] === m)?.[1] ?? 'Not told yet';

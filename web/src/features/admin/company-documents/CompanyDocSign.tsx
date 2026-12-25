@@ -25,10 +25,10 @@ export function CompanyDocFields({ document, version, keys, values, sent }: { do
   return (
     <form className="stack" onSubmit={(e) => { e.preventDefault(); save(); }} data-testid="cdoc-fields">
       {sent && <p className="small muted">Already sent for signing. Saving a change withdraws the requests and sends the new text to everyone again.</p>}
-      <div className="ad-grid ad-grid--2">{keys.map((k) => (
+      <div className="adm-grid adm-grid--2">{keys.map((k) => (
         <label key={k} className="field"><span className="label">{fieldLabel(k)}</span>
           <input className="input" value={v[k] ?? ''} maxLength={2000} onChange={(e) => setV((x) => ({ ...x, [k]: e.target.value }))} data-testid={`cdoc-field-${k}`} /></label>))}</div>
-      <p className="ad-actions"><button type="submit" className="btn btn--primary btn--sm" disabled={pending} aria-busy={pending || undefined} data-testid="cdoc-fields-save">
+      <p className="adm-actions"><button type="submit" className="btn btn--primary btn--sm" disabled={pending} aria-busy={pending || undefined} data-testid="cdoc-fields-save">
         {pending ? 'Saving' : missing.length ? 'Save the fill-ins' : 'Save and send for signing'}</button></p>
       {msg && <p className={msg.ok ? 'small' : 'error'} role={msg.ok ? 'status' : 'alert'} data-testid="cdoc-fields-msg">{msg.text}</p>}
     </form>
@@ -90,7 +90,7 @@ export function CompanyDocSign({ document, version, request, sha, title, signerN
       {cosign && <div className="stack" data-testid="cdoc-cosign">
         <label className="field"><span className="label">Your personal email (not the shared Admin login): we send a code to it, and it is printed with your signature</span>
           <input className="input" type="email" inputMode="email" autoComplete="email" maxLength={200} value={email} onChange={(e) => { setEmail(e.target.value); setConfirmed(null); }} data-testid="cdoc-personal-email" /></label>
-        <p className="ad-actions"><button type="button" className="btn btn--ghost btn--sm" disabled={!mailOk || busy} title={!mailOk ? 'Type your own email address first' : undefined} aria-busy={busy || undefined} onClick={sendCode} data-testid="cdoc-send-code">{codeFor ? 'Send a new code' : 'Send me a code'}</button></p>
+        <p className="adm-actions"><button type="button" className="btn btn--ghost btn--sm" disabled={!mailOk || busy} title={!mailOk ? 'Type your own email address first' : undefined} aria-busy={busy || undefined} onClick={sendCode} data-testid="cdoc-send-code">{codeFor ? 'Send a new code' : 'Send me a code'}</button></p>
         {codeFor && !emailOk && <div className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'center' }}>
           <input className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} data-testid="cdoc-code" />
           <button type="button" className="btn btn--primary btn--sm" aria-describedby="cdoc-why" disabled={code.length !== 6 || busy} onClick={checkCode} data-testid="cdoc-check-code">Confirm the code</button><WhyDisabled id="cdoc-why" why={code.length !== 6 && 'Type the 6-digit code from the email first.'} /></div>}
@@ -133,18 +133,18 @@ export function CompanyDocFill({ document, version, keys, values, slots }: {
         return (
           <section key={s.slot_id} className="stack" aria-label={`${s.name}'s part`} data-testid="cdoc-fill-slot">
             <h3 className="d4">{s.name}, {s.role_label}</h3>
-            {own.length > 0 && <div className="ad-grid ad-grid--2">{own.map((k) => (
+            {own.length > 0 && <div className="adm-grid adm-grid--2">{own.map((k) => (
               <label key={k} className="field"><span className="label">{fieldLabel(k)}</span>
                 <input className="input" value={v[k] ?? ''} maxLength={2000} onChange={(e) => setV((x) => ({ ...x, [k]: e.target.value }))} data-testid={`cdoc-fill-${k}`} /></label>))}</div>}
             {shared.length > 0 && <>
               <p className="label">{first ? 'Shared details (you fill them, the others confirm)' : 'Shared details to confirm'}</p>
               {first
-                ? <div className="ad-grid ad-grid--2">{shared.map((k) => (
+                ? <div className="adm-grid adm-grid--2">{shared.map((k) => (
                     <label key={k} className="field"><span className="label">{fieldLabel(k)}</span>
                       <input className="input" value={v[k] ?? ''} maxLength={2000} onChange={(e) => setV((x) => ({ ...x, [k]: e.target.value }))} data-testid={`cdoc-fill-${k}`} /></label>))}</div>
-                : <table className="ad-table"><tbody>{shared.map((k) => <tr key={k}><th scope="row">{fieldLabel(k)}</th><td>{values[k] || <span className="muted">Not filled in yet</span>}</td></tr>)}</tbody></table>}
+                : <table className="adm-table"><tbody>{shared.map((k) => <tr key={k}><th scope="row">{fieldLabel(k)}</th><td>{values[k] || <span className="muted">Not filled in yet</span>}</td></tr>)}</tbody></table>}
             </>}
-            <p className="ad-actions">
+            <p className="adm-actions">
               <button type="button" className="btn btn--primary btn--sm" disabled={pending} aria-busy={pending || undefined} onClick={() => submit(s, false)} data-testid="cdoc-fill-save">{first ? 'Save my part' : own.length ? 'Save my part' : 'Save'}</button>
               {!first && shared.length > 0 && <button type="button" className="btn btn--ghost btn--sm" disabled={pending || s.confirmed || shared.some((k) => !(values[k] ?? '').trim())} title={shared.some((k) => !(values[k] ?? '').trim()) ? 'Fill in every shared blank first' : undefined} onClick={() => submit(s, true)} data-testid="cdoc-fill-confirm">{s.confirmed ? 'Confirmed' : 'Confirm the shared details'}</button>}
             </p>

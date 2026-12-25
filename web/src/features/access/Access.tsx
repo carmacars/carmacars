@@ -5,7 +5,7 @@ import { rolesOf } from '@/server/door';
 import { viewAs } from '@/server/view-as';
 import { staffAccessReason, type StaffAccessReason } from '@/server/after-sign-in';
 import { PORTAL_HOME, portalsFor, type PortalKey } from '@/server/portals';
-import { rolesFor } from './roles';
+import { oneStaffRole, rolesFor } from './roles';
 import { RoleSwitcher } from './RoleSwitcher';
 import { NOT_OWNER } from '@/features/app-words/owner-cars';
 
@@ -26,7 +26,7 @@ export async function PortalSwitch({ current }: { current: PortalKey }) {
   if (!user) return null;
   const roles = await rolesOf(user.id).catch(() => null);
   if (!roles) return null;
-  const list = rolesFor(roles);
+  const list = oneStaffRole(rolesFor(roles));
   if (list.length < 2) return null;
   return <RoleSwitcher roles={list} activeFn={roles.va} portal={current === 'field' ? 'va' : current} />;
 }

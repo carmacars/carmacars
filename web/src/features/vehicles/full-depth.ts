@@ -44,7 +44,7 @@ export async function fullDepth(o: { p: Omit<YearPage, 'level'>; tree: PageTree;
   const depth = buildDepth({ path: c ? `${yearBase}/${c.slug}` : yearBase, facts, cars: inv.exact.map(depthCar), fallbackCars: [...inv.same_model, ...inv.similar].map(depthCar), place, pois,
     vehicle: { name, specs: rows, year: p.year, segment: p.vclass, maintenance: maint, safety: o.safety ?? null }, costFacts, events: c ? [] : upcomingEvents(events),
     related: { cars: [...inv.exact, ...inv.same_model, ...inv.similar].slice(0, 8).map((x) => ({ href: x.path, label: `${depthCar(x).name} for rent` })) },
-    omit: VEHICLE_DEPTH_OMIT });
+    brief: true, omit: VEHICLE_DEPTH_OMIT });
   const own = [...inv.exact, ...inv.same_model].filter((x) => !x.is_sample && x.daily_rate_cents > 0);
   const lo = own.length ? own.reduce((a, b) => (b.daily_rate_cents < a.daily_rate_cents ? b : a)) : null;
   const where = c ? `/${c.slug}` : '';

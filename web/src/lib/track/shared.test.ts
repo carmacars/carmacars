@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanBeacon, cleanBeat, isBeat, within } from './shared.ts';
+import { readdirSync, readFileSync } from 'node:fs';
+import { cleanBeacon, cleanBeat, isBeat, maskLinks, storedPage, storedPath, within } from './shared.ts';
 import { cleanLens, createRage, lensSkip, maskText, sanitizeCopy, signedInCookie } from '../../features/lens/model.ts';
 import { toView } from '../../features/live-map/model.ts';
 
@@ -78,6 +79,11 @@ test('REQ-1096 Lens rage click is three fast clicks close together', () => {
 test('REQ-1096 Lens copy is a picture: no script, no event attributes, and a bad batch is refused', () => {
   const out = sanitizeCopy('<p onclick="x()">Hi</p><script>alert(1)</script><a href="javascript:alert(1)">go</a><iframe src="//e"></iframe>');
   assert.ok(!/<script|onclick|javascript:|<iframe/i.test(out));
+  // REQ-1245: the page itself stays. The recorder puts a <base> first in every copy; it has no end tag, and taking it out took the whole page
+  const page = sanitizeCopy('<!doctype html><html><head><base href="https://carmacars.ca/"><meta charset="utf-8"><title>Cars</title></head><body><h1>Cars to rent</h1><embed src="x"><p>Pick one</p></body></html>');
+  assert.match(page, /<title>Cars<\/title><\/head><body><h1>Cars to rent<\/h1><p>Pick one<\/p><\/body><\/html>$/);
+  assert.ok(!/<base|<meta|<embed/.test(page));
+  assert.equal(sanitizeCopy('<p>a</p><me<base>ta http-equiv="refresh" content="0;url=//e"><p>b</p>'), '<p>a</p><p>b</p>');
   assert.equal(cleanLens({ sid: 'nope' }), null);
   assert.equal(cleanLens(null), null);
 });
@@ -89,6 +95,60 @@ test('REQ-1096 Lens never records booking flows, portals or a signed-in person\'
   assert.equal(signedInCookie('cc_cookie_choice=analytics; theme=dark'), false);
 });
 
+
+// REQ-1096: a page opened by a private link is never recorded, and its token is never stored. Read from the app's own routes, so a
+// new page fails here until it is skipped (lensSkip) or named public.
+const PUBLIC = /^\/(|about|airport-car-rental|body-shop|buy|cancellation-policy|car-rental|cars|chauffeur|compare|credit-card-rental-coverage|deals|delivery|detailing|events|faq|guides|how-it-works|makes|partners\/(body-shops|rental-companies|tow-trucks)|place-data|places|privacy|rent|rent-vs-own|rental-software|services|terms|trackers|turo-problems)(\/|$)/;
+test('REQ-1096 no private-link page can be recorded by Lens, and no link token is stored', () => {
+  const pages: string[] = [], calls: string[] = [];
+  const walk = (dir: URL, at: string) => {
+    for (const f of readdirSync(dir, { withFileTypes: true })) {
+      if (f.isDirectory()) walk(new URL(`${encodeURIComponent(f.name)}/`, dir), /^[(@]/.test(f.name) ? at : `${at}/${f.name}`);
+      else if (/^page\.tsx?$/.test(f.name)) pages.push(at || '/');
+      else if (f.name === 'route.ts' && /\[(token|key)\]/.test(at) && !at.startsWith('/files/')) calls.push(at); // /files needs a sign-in: its key is a record's id
+    }
+  };
+  walk(new URL('../../app/', import.meta.url), '');
+  const tokened = pages.filter((p) => /\[(token|key)\]/.test(p));
+  assert.ok(pages.length > 300 && tokened.length >= 14, `${pages.length} pages, ${tokened.length} private`);
+  for (const p of pages) {
+    const real = p.replace('[lang]', 'fr').replace(/\[(token|key)\]/g, 'SECRET').replace(/\[+[^\]]*\]+/g, 'x1');
+    if (/SECRET/.test(real)) {
+      for (const q of [real, `/fr${real}`]) { assert.equal(lensSkip(q), true, `Lens records ${q}`); assert.ok(!storedPath(q)!.includes('SECRET'), `the token of ${q} is stored`); }
+    } else if (!lensSkip(real)) assert.ok(PUBLIC.test(real.replace(/^\/fr(?=\/|$)/, '') || '/'), `${p} is recorded by Lens: skip it in lens/model.ts, or name it public here`);
+  }
+  // the server's error log keeps these addresses too, alone or quoted in a message or a stack, whatever the token's length
+  assert.ok(calls.length >= 12, `${calls.length} private calls`);
+  for (const p of [...tokened, ...calls]) for (const token of ['SECRET', 'SECRET'.repeat(80)]) {
+    const real = p.replace(/\[(token|key)\]/g, token).replace(/\[+[^\]]*\]+/g, 'x1');
+    assert.ok(!storedPage(`${real}?t=${token}`)!.includes('SECRET'), `the token of ${p} is stored`);
+    const text = maskLinks(`GET ${real} failed: "https://carmacars.ca${real}?t=${token}"\n    at go (https://carmacars.ca${real}:12:34)`);
+    assert.ok(!text.includes('SECRET') && text.endsWith(':12:34)'), text);
+  }
+  const ids = { sid: '11111111-1111-4111-8111-111111111111', vid: '22222222-2222-4222-8222-222222222222' };
+  assert.ok(!JSON.stringify([cleanBeacon({ ...ids, landing: '/pay/SECRET', events: [{ k: 'page_view', path: '/sign/agreement/SECRET?t=SECRET' }] }, null), cleanBeat({ ...ids, beat: 1, path: '/review/SECRET' })]).includes('SECRET'));
+  assert.equal(storedPath('/cars/toyota-corolla'), '/cars/toyota-corolla');
+  assert.ok(!/SECRET/.test(sanitizeCopy('<p><a title="a > b" class="x" href="https://carmacars.ca/pay/SECRET">Pay</a></p>')));
+});
+
+// REQ-1096: the forms, the games, the chat and the error logs keep an address only through storedPage and maskLinks
+test('REQ-1096 no private link is stored by an error log, a form, a game or the chat', async () => {
+  const kept = 'GET render /pay/[token]: boom at https://carmacars.ca/_next/static/chunks/app/pay/x-1.js:1:2 and /cars/kia?utm_source=x';
+  assert.equal(maskLinks(kept), kept);
+  assert.equal(storedPage(7), undefined);
+  for (const q of ['url=/pay/SECRET', 'path:/pay/SECRET', '[/pay/SECRET]', 'GET:/pay/SECRET', 'carmacars.ca/pay/SECRET', 'http://localhost:3000/pay/SECRET', '/api/m/v1/links/pay/SECRET', '{"path":"/fr/sign/driver/SECRET"}']) assert.ok(!maskLinks(q).includes('SECRET'), q);
+  assert.ok(!storedPage('/api/m/v1/links/pay/SECRET')!.includes('SECRET'));
+  const { parseSource } = await import('./source.ts');
+  assert.equal(parseSource(encodeURIComponent(JSON.stringify({ f: { landing: '/pay/SECRET' } })))!.f.landing, '/pay/private');
+  const { redact, stripUrl } = await import('../../features/bug-report/logs.ts');
+  assert.equal(stripUrl('/review/0b0e2f6a-1111-4222-8333-944455556666'), '/review/private');
+  assert.equal(redact('GET /pay/SECRET failed'), 'GET /pay/private failed');
+  const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+  for (const [file, uses] of [['instrumentation.ts', ['storedPage(request.path)', 'maskLinks(`${request.method}', 'maskLinks(e.stack)']], ['app/api/client-error/route.ts', ['storedPage(b.path)', 'maskLinks(v)']],
+    ['server/capture.ts', ['storedPage(input.page)']], ['server/actions/phone-gate.ts', ['storedPage(input.page)']], ['app/api/games/route.ts', ['storedPage(q.path)']],
+    ['app/api/chat/route.ts', ['storedPage(b.page)', 'storedPage(b.greeting_page)']], ['server/request.ts', ['maskLinks(from)']]] as const)
+    for (const u of uses) assert.ok(src(file).includes(u), `${file} no longer uses ${u}`);
+});
 
 // REQ-1090: a person on rent sits where the rented car is (its tracker), else where the visit or home city puts them
 test('an on-rent pin takes the tracker position of its car', () => {
@@ -106,7 +166,6 @@ test('an on-rent pin takes the tracker position of its car', () => {
 // reads at once ran past the 8 s limit. The page goes through staffLiveMap: layers apart, one read per person in flight,
 // kept CACHE_MS, the last good answer when the database is busy.
 test('REQ-1059: the staff Visitors page reads the live map through staffLiveMap only', async () => {
-  const { readFileSync } = await import('node:fs');
   const page = readFileSync(new URL('../../app/staff/visitors/page.tsx', import.meta.url), 'utf8');
   const lib = readFileSync(new URL('../../server/admin/live-map.ts', import.meta.url), 'utf8');
   assert.match(page, /staffLiveMap\(user\.id/);

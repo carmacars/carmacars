@@ -94,7 +94,7 @@ def build():
         'Rented with us before? A licence on file that is still valid is used again; nothing to upload.',
         f'The photo shows at once with a bar while it uploads (a few seconds on mobile data), and you can carry on. We read it in the background. Blurry or cut off? A message asks you to take it again: do it straight away. The licence details we read are filled in for you: check them and press {B("These are right")}, or {B("Change them")}.',
     ])
-    g.tip('You need your licence on file to accept the offer.')
+    g.tip('You need your licence on file to accept the offer. If the licence cannot be used, for example a G1, an expired one or an unclear photo, we email you what to send instead, and the same page shows it.')
     g.task('The main driver needs an Ontario licence', 'The main driver of a booking holds an Ontario licence. Drivers with a licence from elsewhere can drive as extra drivers.')
     g.steps([
         'If your licence is not from Ontario, your booking shows: "The main driver needs an Ontario licence. Add a driver with an Ontario licence as the main driver. You\'ll stay on the booking as an extra driver."',
@@ -338,7 +338,7 @@ def build():
         'At the return we check the odometer, fuel or charge, keys and cleanliness, take photos and compare with pickup. You sign on our screen.',
         f'The photo report of the pickup and the return is in your email, in Documents and on your booking ({B("Photo report")}): the times, the kilometres, the fuel, every photo and any damage. A late return, kilometres over the allowance or less fuel than at pickup are charged from these readings.',
         'We release the deposit balance after you return the car. If a toll, ticket or claim is still open, we may hold back what we expect it to cost for a while.',
-        'Your statement appears under Documents.',
+        f'Your statement appears under Documents. A charge after the return, or an invoice we sent you, shows under {B("Still to pay")} on Your trips and on the booking, each with its Pay button.',
     ])
 
     g.task('Review your trip', 'After the return we send you a link by email or text. It takes about a minute, and we help you write it.')

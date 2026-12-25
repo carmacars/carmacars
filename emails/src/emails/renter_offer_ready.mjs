@@ -7,7 +7,7 @@ export default {
   category: 'transactional',
   from: FROM.bookings,
   digest: false,
-  trigger: 'A booking_offers row is created with status sent by app.send_offer(), which moves the booking from requested to offered. Fires for every offer version: is_revised is true when the version is greater than 1 or an earlier offer was superseded, so this email also serves as the revised offer (there is no separate renter_offer_revised). has_adjustments is true when the offer differs from what the renter asked for; adjustments lists each difference.',
+  trigger: 'A booking_offers row is created with status sent by app.send_offer(), which moves the booking from requested to offered. Fires for every offer version: is_revised is true when the version is greater than 1 or an earlier offer was superseded, so this email also serves as the revised offer (there is no separate renter_offer_revised). has_adjustments is true when the offer differs from what the renter asked for; adjustments lists each difference. has_note is true when staff typed a message (or an edit says what changed): offer_note shows it, whatever else changed (REQ-1347).',
   timing: 'Immediate',
   subject: 'Your offer is ready: {{vehicle_name}}, {{pickup_date}}',
   preheader: 'Approve, sign and pay by {{offer_expires_at}} to confirm. Total {{total_amount}}.',
@@ -15,6 +15,7 @@ export default {
   sample: {
     is_revised: false,
     has_adjustments: true,
+    has_note: true,
     offer_note: 'The car comes back from another rental at 9:30, so we moved your pickup and return to 10:00. The price is unchanged.',
     adjustments: [
       { label: 'Pickup time', before: 'Fri, Oct 23, 9:00 am', after: 'Fri, Oct 23, 10:00 am' },
@@ -33,15 +34,19 @@ export default {
       { label: 'Return', value: '{{return_date}}', sub: '{{return_time}}' },
     ),
     when('has_adjustments', [
-      notice('alert', 'We changed part of your request', '{{offer_note}}'),
+      notice('alert', 'We changed part of your request', 'Check the new times below before you approve.'),
       compare('adjustments'),
+    ]),
+    when('has_note', [
+      notice('info', 'A message from our team', '{{offer_note}}'),
     ]),
     price({ each: 'line_items', total: ['Total to pay now', '{{total_amount}}'] }),
     facts(
       ['Pickup place', '{{pickup_place}}'],
       ['Return place', '{{return_place}}'],
       ['Kilometres included', '{{km_allowance}}, then {{overage_rate}} per km'],
-      ['Security deposit', '{{deposit_amount}}, a hold on the day of pickup, separate from the total'],
+      ['Security deposit', '{{deposit_amount}} on a credit card, a hold on the day of pickup, separate from the total'],
+      ['Paying by debit', 'A debit card is welcome. Choose debit when you pay: the deposit is higher with debit.'],
     ),
     button('Review, approve and pay', '@booking_offer'),
     when('licence_missing', [

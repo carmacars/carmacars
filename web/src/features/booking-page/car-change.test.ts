@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { carChangePayload, carLabel, previewLine, typedRental } from './car-change.ts';
+import { depositLine } from './booking-cars.ts';
 
 const P = { old_total_cents: 50000, total_cents: 42000, difference_cents: -8000, refund_cents: 8000, open_cents: 0 };
 
@@ -24,4 +25,11 @@ test('REQ-293: the preview says the total, and that a refund only goes to To do'
 test('a car in the list shows its rate sheet total and the difference', () => {
   assert.equal(carLabel({ vehicle_id: 'v', name: '2022 Kia Forte', plate: 'ABCD 123', total_cents: 42000, difference_cents: -8000 }),
     '2022 Kia Forte, ABCD 123: its rate sheet $420.00 (-$80.00)');
+});
+
+// REQ-1244: one deposit for every car of the booking
+test('REQ-1244: the deposit line says one deposit for all the cars', () => {
+  assert.equal(depositLine({ deposit: 'held', deposit_cents: 50000, cars: 3 }), 'Deposit held: $500.00, the same deposit for all 3 cars.');
+  assert.equal(depositLine({ deposit: 'held', deposit_cents: 50000, cars: 1 }), 'Deposit held: $500.00.');
+  assert.equal(depositLine({ deposit: 'none', deposit_cents: 0, cars: 2 }), 'No deposit on this booking.');
 });

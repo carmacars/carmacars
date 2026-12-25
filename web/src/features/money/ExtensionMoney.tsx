@@ -38,7 +38,7 @@ export function ExtensionMoney({ rows, booking, refresh, salespeople }: { rows: 
   });
   const to: Array<[string, string]> = [['', 'Choose who'], ...salespeople, ['admin', 'Admin']];
   return (
-    <section className="pt-card ad-card stack" data-testid="extension-money" aria-label="Extensions">
+    <section className="pt-card adm-card stack" data-testid="extension-money" aria-label="Extensions">
       <b className="small">Extensions</b>
       {shown.map((r) => {
         const m = r.money!;
@@ -49,7 +49,7 @@ export function ExtensionMoney({ rows, booking, refresh, salespeople }: { rows: 
               <span className={m.paid ? 'badge' : 'badge badge--grey'} data-testid={`extension-state-${r.seq}`}>{m.paid ? 'Paid' : 'Waiting for payment'}</span>
             </div>
             <span className="small muted">{how(m)}. Handled by {m.handler ?? 'nobody'}.</span>
-            <span className="ad-actions">
+            <span className="adm-actions">
               {!m.paid && m.may_charge && <button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={() => charge(r)} data-testid={`extension-charge-${r.seq}`}>Charge the card on file</button>}
               {!m.paid && <Act ops action="extension_record_payment" payload={{ extension: r.id }} label="Record a payment" testId={`extension-record-${r.seq}`} refresh={refresh} done="Recorded: the extension is confirmed."
                 fields={[{ name: 'method', label: 'How it was received', type: 'select', options: METHODS, required: true },
@@ -58,7 +58,7 @@ export function ExtensionMoney({ rows, booking, refresh, salespeople }: { rows: 
               <Act ops action="extension_assign" payload={{ extension: r.id }} label="Give to" testId={`extension-assign-${r.seq}`} refresh={refresh} done="Given."
                 fields={[{ name: 'to', label: 'Who handles it (the commission is theirs)', type: 'select', options: to, required: true }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} />
             </span>
-            {msg?.id === r.id && <p className={msg.ok ? 'small' : 'small ad-late'} role="status">{msg.text}</p>}
+            {msg?.id === r.id && <p className={msg.ok ? 'small' : 'small adm-late'} role="status">{msg.text}</p>}
           </div>
         );
       })}

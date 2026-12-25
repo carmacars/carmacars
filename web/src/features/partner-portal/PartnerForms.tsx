@@ -3,14 +3,15 @@ import { useActionState, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { Field } from '@/features/forms/Field';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 import { DateInput } from '@/components/DateInput';
 import { VinScan } from '@/features/vin/VinScan';
 import { Turnstile } from '@/features/forms/Turnstile';
 import { useForm } from '@/features/forms/useForm';
 import { partnerInviteSchema, type ActionResult } from '@/features/forms/schemas';
 import { useAct } from '@/features/portal/useAct';
-import { claimPartnerInvite, partnerBlock, partnerCarAdd, partnerCarsImport, partnerPolicy, partnerPrice, partnerPriceWithdraw, partnerUnblock } from '@/server/actions/partner-portal';
-import { PARTNER_PORTAL } from './rules';
+import { claimPartnerInvite, partnerAgreementFile, partnerAvailability, partnerBlock, partnerCarAdd, partnerCarsImport, partnerFileRemove, partnerPolicy, partnerPrice, partnerPriceWithdraw, partnerUnblock, partnerVinList } from '@/server/actions/partner-portal';
+import { AVAILABILITY_WAYS, PARTNER_PORTAL } from './rules';
 
 // REQ-989 (6433): the partner portal's forms. One file for the web; the app has its own screens on the same routes.
 const Alert = ({ r }: { r: ActionResult<unknown> | null | undefined }) =>
@@ -79,7 +80,7 @@ export function CsvImportForm() {
       <Field id="pc-file" label="CSV file"><input className="input" id="pc-file" name="file" type="file" accept=".csv,text/csv" /></Field>
       <div className="row"><button className="btn btn--ghost" type="submit" disabled={pending}>{pending ? 'Reading' : 'Add the cars from the file'}</button></div>
       {state?.ok && <div className="stack-sm" data-testid="partner-cars-import-result"><p>{state.data.added} added.</p>
-        <ul className="ad-list">{state.data.rows.filter((r) => !r.ok).map((r) => <li key={r.row}>Row {r.row}: {r.error}</li>)}</ul></div>}
+        <ul className="adm-list">{state.data.rows.filter((r) => !r.ok).map((r) => <li key={r.row}>Row {r.row}: {r.error}</li>)}</ul></div>}
     </form>
   );
 }
@@ -118,7 +119,7 @@ export function BlockForm({ cars }: { cars: Array<{ id: string; name: string }> 
   return (
     <form className="stack-sm" onSubmit={(ev) => { ev.preventDefault(); run(() => partnerBlock(v), (r) => { if (r.ok) { setV({ ...v, starts_on: '', ends_on: '', note: '' }); router.refresh(); } }); }} data-testid="partner-block-form">
       <Alert r={res} />
-      <Field id="pb-car" label="Car"><select className="select" id="pb-car" value={v.vehicle_id} onChange={(e) => setV({ ...v, vehicle_id: e.target.value })}>{cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+      <CarPicker id="pb-car" label="Car" cars={cars.map((c) => ({ id: c.id, label: c.name }))} value={v.vehicle_id} onChange={(id) => setV({ ...v, vehicle_id: id })} placeholder="Choose the car" required />
       <div className="field-row">
         <Field id="pb-from" label="First day"><DateInput type="date" className="input" id="pb-from" value={v.starts_on} onChange={(e) => setV({ ...v, starts_on: e.target.value })} /></Field>
         <Field id="pb-to" label="Last day"><DateInput type="date" className="input" id="pb-to" value={v.ends_on} onChange={(e) => setV({ ...v, ends_on: e.target.value })} /></Field>
@@ -143,7 +144,7 @@ export function PolicyForm({ cars }: { cars: Array<{ id: string; name: string }>
     <form className="stack" action={act} data-testid="partner-policy-form">
       <Alert r={state} />
       {state?.ok && <p className="alert alert--success" role="status"><span>Sent. We verify it and tell you.</span></p>}
-      <Field id="po-car" label="Covers"><select className="select" id="po-car" name="vehicle_id" defaultValue=""><option value="">Every car of mine</option>{cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+      <CarPicker id="po-car" label="Covers" name="vehicle_id" cars={cars.map((c) => ({ id: c.id, label: c.name }))} placeholder="Every car of mine" />
       <div className="field-row">{input('po-ins', 'insurer', 'Insurer')}{input('po-num', 'policy_number', 'Policy number')}</div>
       {input('po-holder', 'holder', 'Policy holder')}
       <div className="field-row">{input('po-from', 'starts_on', 'Starts', { type: 'date', optional: true })}{input('po-to', 'ends_on', 'Ends', { type: 'date' })}</div>
@@ -155,4 +156,55 @@ export function PolicyForm({ cars }: { cars: Array<{ id: string; name: string }>
       <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Sending' : 'Send the policy'}</button></div>
     </form>
   );
+}
+
+/** REQ-1236: one way to keep track of availability, and where to find it. */
+export function AvailabilityWayForm({ method, detail }: { method: string | null; detail: string | null }) {
+  const [state, act, pending] = useActionState(partnerAvailability, null);
+  const [m, setM] = useState(method ?? 'calendar');
+  const hint = AVAILABILITY_WAYS.find((w) => w[0] === m)?.[2] ?? '';
+  return (
+    <form className="stack" action={act} data-testid="partner-availability-way">
+      <Alert r={state} />
+      {state?.ok && <p className="alert alert--success" role="status"><span>Saved.</span></p>}
+      <Field id="pw-method" label="How do you keep track of which cars are free?"><select className="select" id="pw-method" name="method" value={m} onChange={(e) => setM(e.target.value)}>
+        {AVAILABILITY_WAYS.map((w) => <option key={w[0]} value={w[0]}>{w[1]}</option>)}</select></Field>
+      {m !== 'none' && input('pw-detail', 'detail', hint, { dv: detail ?? '', optional: m === 'phone' || m === 'email' })}
+      <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Saving' : 'Save'}</button></div>
+    </form>
+  );
+}
+
+/** REQ-1236: a rental agreement file. */
+export function AgreementFileForm() {
+  const [state, act, pending] = useActionState(partnerAgreementFile, null);
+  return (
+    <form className="stack" action={act} data-testid="partner-agreement-file">
+      <Alert r={state} />
+      {state?.ok && <p className="alert alert--success" role="status"><span>Sent. Thank you.</span></p>}
+      {input('pa-title', 'title', 'Name of the agreement', { optional: true })}
+      <Field id="pa-file" label="File (PDF, JPEG or PNG)"><input className="input" id="pa-file" name="file" type="file" accept="application/pdf,image/jpeg,image/png" /></Field>
+      <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Sending' : 'Send the agreement'}</button></div>
+    </form>
+  );
+}
+
+/** REQ-1236: the VIN list, pasted or as a CSV or text file. A new list replaces the old one. */
+export function VinListForm() {
+  const [state, act, pending] = useActionState(partnerVinList, null);
+  return (
+    <form className="stack" action={act} data-testid="partner-vin-list">
+      <Alert r={state} />
+      {state?.ok && <p className="alert alert--success" role="status"><span>Saved. This is now your list.</span></p>}
+      <Field id="pv-vins" label="VINs, one for each car" optional><textarea className="textarea" id="pv-vins" name="vins" rows={4} /></Field>
+      <Field id="pv-file" label="Or a CSV or text file" optional><input className="input" id="pv-file" name="file" type="file" accept=".csv,.txt,text/csv,text/plain" /></Field>
+      <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Saving' : 'Save the list'}</button></div>
+    </form>
+  );
+}
+
+export function FileRemoveButton({ id }: { id: string }) {
+  const router = useRouter();
+  const { pending, res, run } = useAct();
+  return <span className="row"><Alert r={res} /><button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => run(() => partnerFileRemove(id), (r) => r.ok && router.refresh())}>Remove</button></span>;
 }

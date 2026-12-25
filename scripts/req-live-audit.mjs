@@ -21,6 +21,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { staleReqs, staleLine } from './req-asked.mjs'
 import { fleetCarSlug } from './req-live-car.mjs'
+import { safeSqlDetail } from './req-live-safe.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BASE = (process.env.BASE_URL ?? 'https://carmacars.ca').replace(/\/$/, '')
@@ -192,11 +193,11 @@ if (has('--sql') && sqlChecks.length) {
   fs.writeFileSync(f, `select app.req_live_eval($reqlive$${JSON.stringify(sqlChecks)}$reqlive$::jsonb) as r`)
   let out = []
   try {
-    const raw = JSON.parse(execFileSync('bash', [path.join(root, 'scripts/deploy/sb.sh'), 'sql-file', f], { encoding: 'utf8', maxBuffer: 64 << 20 }))
+    const raw = JSON.parse(execFileSync('bash', [path.join(root, 'scripts/deploy/sb.sh'), 'sql-file', f], { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] }))
     out = typeof raw[0].r === 'string' ? JSON.parse(raw[0].r) : raw[0].r
   } catch (e) {
     // before migration 6530 is live: each check on its own (they are selects written in this repository)
-    if (!/req_live_eval/.test(String(e?.stderr ?? e?.message ?? e))) console.error('::warning title=req-live-audit::the sql checks could not run: ' + String(e?.message ?? e).slice(0, 200))
+    if (!/req_live_eval/.test(String(e?.stderr ?? e?.message ?? e))) console.error('::warning title=req-live-audit::the sql checks could not run (exit ' + (e?.status ?? 'unknown') + '); the text is hidden: this log is public')
     else {
       // before migration 6530 is live: the checks in batches of one select each; a batch with an error is split in two
       const sb = (q) => JSON.parse(execFileSync('bash', [path.join(root, 'scripts/deploy/sb.sh'), 'sql-file', q], { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] }))
@@ -217,7 +218,7 @@ if (has('--sql') && sqlChecks.length) {
   }
   for (const o of out) {
     const c = results.find((r) => r.id === o.id)?.checks[o.n]
-    if (c) Object.assign(c, { ok: o.ok, detail: o.detail, pendingSql: false })
+    if (c) Object.assign(c, { ok: o.ok, detail: safeSqlDetail(o.detail), pendingSql: false })
   }
 }
 
@@ -236,8 +237,8 @@ if (has('--report-db')) {
   const slim = results.filter((r) => r.checks.length && !r.checks.some((c) => c.pendingSql)).map(({ id, title, status, ok, failed }) => ({ id, title, status, ok, failed }))
   const stalePart = stale ? { stale: stale.map(({ id, title, status, age_days, idle_days }) => ({ id, title, status, age_days, idle_days })) } : {}
   fs.writeFileSync(f, `select app.req_live_audit_report($reqlive$${JSON.stringify({ results: slim, ...stalePart })}$reqlive$::jsonb) as r`)
-  try { console.log('Admin To dos: ' + execFileSync('bash', [path.join(root, 'scripts/deploy/sb.sh'), 'sql-file', f], { encoding: 'utf8' }).trim()) }
-  catch (e) { console.error('::error title=req-live-audit::could not report to the database: ' + String(e?.message ?? e).slice(0, 200)); process.exitCode = 1 }
+  try { console.log('Admin To dos: ' + execFileSync('bash', [path.join(root, 'scripts/deploy/sb.sh'), 'sql-file', f], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()) }
+  catch (e) { console.error('::error title=req-live-audit::could not report to the database (exit ' + (e?.status ?? 'unknown') + '); the text is hidden: this log is public'); process.exitCode = 1 }
 }
 
 const done = results.filter((r) => r.status === 'done')
@@ -251,4 +252,5 @@ if (stale) {
   for (const x of stale) console.log(staleLine(x))
 }
 if (has('--verbose')) for (const r of results.filter((x) => x.status !== 'done' || x.ok)) console.log(`${r.ok ? 'PASS' : r.owner ? 'OWNER' : r.checks.length ? 'OPEN' : 'NOCHECK'} ${r.id} [${r.status}] ${r.title}${r.ok ? '' : ': ' + r.failed.join('; ')}`)
-if (regress.length) process.exitCode = 1
+// REQ-1195: the workflow passes --soft, so a regression is an Admin To do and an annotation, not a failed-run alert on the owner's phone
+if (regress.length && !has('--soft')) process.exitCode = 1

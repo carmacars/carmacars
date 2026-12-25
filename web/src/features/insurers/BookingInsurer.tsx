@@ -25,17 +25,17 @@ export function BookingInsurer({ x }: { x: BookingInsurerData }) {
         ['Insurer', `${x.insurer?.name ?? ''}${x.bill_to === 'split' ? ' (the rental only)' : ' (the rental and the fees)'}`],
         ['Claim', x.claim_number ?? 'not given'],
         ['Daily rate', <span key="r" data-testid="booking-insurer-rate">{x.daily_rate_cents == null ? 'none' : $(x.daily_rate_cents)} <span className="small muted">{rateSource(x.rate_source ?? 'none')}</span></span>],
-        ...(x.differs ? [['Rate sheet', <span key="s" data-testid="booking-insurer-differs"><span className="ad-flag ad-flag--red">Differs</span> the sheet says {$(x.sheet_rate_cents)}; reason: {x.reason ?? 'none given'}</span>] as [string, React.ReactNode]] : []),
+        ...(x.differs ? [['Rate sheet', <span key="s" data-testid="booking-insurer-differs"><span className="adm-flag adm-flag--red">Differs</span> the sheet says {$(x.sheet_rate_cents)}; reason: {x.reason ?? 'none given'}</span>] as [string, React.ReactNode]] : []),
         ...(x.rate ? [['From the sheet', `${x.rate.class_label ?? x.rate.class_code}, from ${d(x.rate.effective_from)}: ${rateLine(x.rate)}`] as [string, string]] : []),
         ...(x.rate?.taxes_note ? [['Taxes', x.rate.taxes_note] as [string, string]] : []),
         ['Days covered', `${x.covered_days ?? 0}${x.authorized_days ? ` of ${x.authorized_days} authorized` : ''}${x.authorized_until ? `, until ${d(x.authorized_until)}` : ''}`],
         ['The insurer pays', `${$(x.share_cents ?? 0)} before HST (rental ${$(x.rental_share_cents ?? 0)}${x.fees_share_cents ? `, fees ${$(x.fees_share_cents)}` : ''}), HST ${$(x.hst_cents ?? 0)}`]]} />
       {x.booking_number && x.extra_fees ? <InsurerFeesCard booking={x.booking_number} fees={x.extra_fees} editable={!!x.extra_fees_editable} /> : null}
-      {x.invoices?.length ? <ul className="ad-list" data-testid="booking-insurer-invoices">{x.invoices.map((i) => (
+      {x.invoices?.length ? <ul className="adm-list" data-testid="booking-insurer-invoices">{x.invoices.map((i) => (
         <li key={i.id}><a className="link" href={`/files/insurer_invoice/${i.id}`}>{i.invoice_number}</a> <Badge s={i.status} />
-          <span className="ad-sub">{$(i.total_cents)}{i.balance_cents > 0 && i.status !== 'draft' ? `, ${$(i.balance_cents)} outstanding` : ''}{i.daily_rate_cents != null ? `, at ${$(i.daily_rate_cents)} a day` : ''}</span>
+          <span className="adm-sub">{$(i.total_cents)}{i.balance_cents > 0 && i.status !== 'draft' ? `, ${$(i.balance_cents)} outstanding` : ''}{i.daily_rate_cents != null ? `, at ${$(i.daily_rate_cents)} a day` : ''}</span>
           {/* r44: issue it from the booking: by email (the adjuster's email on the booking, else the insurer's billing email), or mark it sent */}
-          {i.status === 'draft' && <span className="ad-actions"><Act ops action="insurer_invoice_email" payload={{ id: i.id }} label="Send by email" variant="primary" testId="booking-insurer-invoice-email"
+          {i.status === 'draft' && <span className="adm-actions"><Act ops action="insurer_invoice_email" payload={{ id: i.id }} label="Send by email" variant="primary" testId="booking-insurer-invoice-email"
             confirm={`Email invoice ${i.invoice_number} to the adjuster's email on the booking (else the insurer's billing email) with a link to the PDF. The invoice is marked sent.`} refresh={[]} done="Sent. The invoice is issued." />
             <Act action="insurer_invoice_send" payload={{ id: i.id }} label="Mark sent (no email)" confirm="Record the invoice as sent without an email from here (sent another way)." refresh={[]} done="Marked sent. The invoice is issued." testId="booking-insurer-invoice-sent" /></span>}
           {' '}<Link prefetch={false} className="link small" href={`/admin/insurers?tab=invoices${i.status === 'draft' ? '&status=draft' : ''}`}>Insurer invoices</Link></li>))}</ul>

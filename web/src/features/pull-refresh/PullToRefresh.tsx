@@ -58,18 +58,22 @@ export function PullToRefresh() {
     return () => { delete d.dataset.ptr; };
   }, [on]);
 
-  // one cutout, read once the first time the pull is on, and kept warm
+  // one cutout, read once the first time the pull is on, and kept warm. REQ-939 (Dec 23): only once the page has loaded, so it
+  // never competes with what the page shows first (/list-your-car missed Google's 2.5 s by 23 ms); a pull before that has no car yet
   useEffect(() => {
     if (!on || reduce || mover) return;
     let dead = false;
-    fetch('/api/pull-mover').then((r) => (r.ok ? r.json() : null)).then((j: { mover?: PullCar | null; movers?: PullCar[] } | null) => {
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const read = () => fetch('/api/pull-mover').then((r) => (r.ok ? r.json() : null)).then((j: { mover?: PullCar | null; movers?: PullCar[] } | null) => {
       if (dead) return;
       fleet = (j?.movers?.length ? j.movers : j?.mover ? [j.mover] : []).filter((c) => c && typeof c.url === 'string');
       lastCar = nextCar(fleet.length, -1);
       for (const i of aheadCars(fleet.length, lastCar, nextCar)) { const c = fleet?.[i]; if (c) { const img = new Image(); img.src = c.url; } }
       setMover(fleet[lastCar] ?? null);
     }).catch(() => undefined);
-    return () => { dead = true; };
+    const loaded = () => { wait = setTimeout(read, 1500); };
+    if (document.readyState === 'complete') loaded(); else window.addEventListener('load', loaded, { once: true });
+    return () => { dead = true; clearTimeout(wait); window.removeEventListener('load', loaded); };
   }, [on, reduce, mover]);
 
   useEffect(() => {

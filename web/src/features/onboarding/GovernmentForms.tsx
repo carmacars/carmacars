@@ -40,8 +40,8 @@ export function GovernmentForms({ data, viewer, refresh, title = 'Government for
             : !c.due ? <p className="small muted" data-testid="government-forms-later">Made by themselves once the terms are approved.</p>
             : c.needed.length === 0 ? <p className="small muted" data-testid="government-forms-none">No registry form is needed for this method{c.method === 'transfer' ? ': the ownership is transferred on the back of the permit' : ''}.</p>
             : (
-              <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label={`Government forms of the ${c.name}`}>
-                <table className="ad-table ad-table--dense ad-table--cards ob-forms" role="table">
+              <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label={`Government forms of the ${c.name}`}>
+                <table className="adm-table adm-table--dense adm-table--cards ob-forms" role="table">
                   <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Form</th><th role="columnheader" scope="col">Status</th><th role="columnheader" scope="col">Signature</th><th role="columnheader" scope="col">Made</th><th role="columnheader" scope="col"><span className="vh">Download</span></th></tr></thead>
                   <tbody role="rowgroup">{c.needed.map((code) => {
                     const f = c.forms.find((x) => x.form_code === code);

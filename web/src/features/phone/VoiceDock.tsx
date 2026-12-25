@@ -6,6 +6,8 @@ import Link from '@/components/Link';
 import { answer, audioDevices, chooseMicrophone, chooseSpeaker, decline, dismiss, hangUp, openDialer, placeCall, redial, sendDigit, startVoice, subscribeVoice,
   setMinimized, toggleHold, toggleMute, voiceContacts, voicemailScript, voiceState, type AudioDevices, type VoiceContact, type VoiceState } from './voice';
 import { e164, prettyNumber } from './quo-links';
+import { useInsurerDesk } from './client';
+import { InsuranceTab } from './InsuranceTab';
 
 // The browser's phone (release 44, migration 2790), on every page of the staff and Admin portals. r50 hotfix 2: a call
 // screen like a phone's own: the contact's name and number, the timer, round buttons (Mute, Keypad, Speaker, Hold), the
@@ -36,7 +38,9 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
   const [padFor, setPadFor] = useState<number | null>(null);
   const [audioFor, setAudioFor] = useState<{ at: number; a: AudioDevices } | null>(null);
   const [typed, setTyped] = useState('');
-  const [tab, setTab] = useState<'keypad' | 'contacts'>('keypad');
+  // REQ-1324: the Insurance tab, only for who works insurance replacements (read when the dialer opens)
+  const [desk, reloadDesk] = useInsurerDesk(st.phase === 'dialing' && !quiet);
+  const tab = st.tab === 'insurance' && desk === 'refused' ? 'keypad' : st.tab ?? 'keypad';
   // the renter holds the device on a sign-now page: no Phone button over the initials and signature pads (CI 46134462776)
   const signing = (usePathname() ?? '').endsWith('/sign-now');
   // on a phone the round Phone button covered page controls (Dec 18, REQ-1173 check at 375): it tucks to an edge tab while the page
@@ -60,7 +64,7 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
   if (quiet) return null;
   if (st.phase === 'idle') {
     if (!dialer || signing) return null;
-    return <button type="button" className={`vc-launch${tuck ? ' vc-launch--tuck' : ''}`} onClick={() => { setTyped(''); setTab('keypad'); openDialer(); }} aria-label="Phone: call a number" title="Call a number" data-testid="voice-launch"><Ic d={PHONE} /></button>;
+    return <button type="button" className={`vc-launch${tuck ? ' vc-launch--tuck' : ''}`} onClick={() => { setTyped(''); openDialer(); }} aria-label="Phone: call a number" title="Call a number" data-testid="voice-launch"><Ic d={PHONE} /></button>;
   }
   const who = st.who ?? 'A caller';
   const pad = st.phase === 'in_call' && padFor === st.since;
@@ -95,10 +99,10 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
       {st.phase === 'dialing' && <>
         <div className="vc-head"><button type="button" className="vc-x" onClick={dismiss} aria-label="Close the keypad">×</button></div>
         <div className="vc-tabs" role="tablist" aria-label="Call by">
-          {(['keypad', 'contacts'] as const).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`vc-tab${tab === t ? ' is-on' : ''}`}
-            onClick={() => setTab(t)} data-testid={`voice-tab-${t}`}>{t === 'keypad' ? 'Keypad' : 'Contacts'}</button>)}
+          {([['keypad', 'Keypad'], ['contacts', 'Contacts'], ...((desk && desk !== 'refused') || tab === 'insurance' ? [['insurance', 'Insurance'] as const] : [])] as const).map(([t, label]) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`vc-tab${tab === t ? ' is-on' : ''}`}
+            onClick={() => openDialer(t)} data-testid={`voice-tab-${t}`}>{label}</button>)}
         </div>
-        {tab === 'contacts' ? <Contacts /> : <form className="vc-dial" onSubmit={(e) => { e.preventDefault(); dial(); }}>
+        {tab === 'insurance' ? <InsuranceTab desk={desk} reload={reloadDesk} /> : tab === 'contacts' ? <VoiceDockContacts /> : <form className="vc-dial" onSubmit={(e) => { e.preventDefault(); dial(); }}>
           <label className="vh" htmlFor="vc-number">Number to call</label>
           <input id="vc-number" className="vc-num" type="tel" inputMode="tel" autoComplete="off" autoFocus value={typed} placeholder="Enter a number"
             onChange={(e) => setTyped(e.target.value.replace(/[^0-9+*#()\s.-]/g, '').slice(0, 20))} data-testid="voice-number" />
@@ -154,7 +158,7 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
 }
 
 /** The contacts tab: the people called last, or a search by name or number; a tap calls (Sales: by the record, masked). */
-function Contacts() {
+function VoiceDockContacts() {
   const [q, setQ] = useState('');
   const [list, setList] = useState<VoiceContact[] | null | undefined>(undefined);
   useEffect(() => {

@@ -103,18 +103,18 @@ export function RecordService({ vehicleId, car: given, label = 'Record a service
     <>
       <button className={cls} type="button" onClick={open} disabled={pending} data-testid={testId} aria-haspopup="dialog">{pending && !car ? 'Opening' : label}</button>
       {done && <span className="small" role="status" data-testid={`${testId}-done`}>{done}</span>}
-      {!car && err && <span className="ad-err" role="alert">{err}</span>}
-      <dialog ref={dlg} className="ad-dialog mt-dialog" aria-labelledby={`${idp}-t`} data-testid={`${testId}-dialog`} onClose={() => setShown(false)}>
+      {!car && err && <span className="adm-err" role="alert">{err}</span>}
+      <dialog ref={dlg} className="adm-dialog mt-dialog" aria-labelledby={`${idp}-t`} data-testid={`${testId}-dialog`} onClose={() => setShown(false)}>
         <h2 className="d4" id={`${idp}-t`}>Record a service{car ? `: ${car.name}${car.plate ? ` ${car.plate}` : ''}` : ''}</h2>
         {car && shown && (
-          <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} data-testid={`${testId}-form`}>
+          <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} data-testid={`${testId}-form`}>
             <fieldset className="mt-items">
               <legend className="label">What was done</legend>
               <ul className="mt-picks">{items.map((i) => (
                 <li key={i.code}>
                   <label className="check" htmlFor={`${idp}-${i.code}`}>
                     <input id={`${idp}-${i.code}`} type="checkbox" checked={picked.includes(i.code)} onChange={(e) => toggle(i.code, e.target.checked)} data-item={i.code} />
-                    <span>{i.label} <span className={`ad-b ${STATUS_TONE[i.status]}`}>{STATUS_LABEL[i.status]}</span></span>
+                    <span>{i.label} <span className={`adm-b ${STATUS_TONE[i.status]}`}>{STATUS_LABEL[i.status]}</span></span>
                   </label>
                   {picked.includes(i.code) && i.kind === 'expiry' && (
                     <div className="field mt-sub"><label className="label" htmlFor={`${idp}-${i.code}-x`}>New expiry date</label>
@@ -125,7 +125,7 @@ export function RecordService({ vehicleId, car: given, label = 'Record a service
                     <div className="mt-sub">
                       <label className="check" htmlFor={`${idp}-nt`}><input id={`${idp}-nt`} type="checkbox" role="switch" className="switch" checked={Boolean(ex(i.code).new_tires)} onChange={(e) => setEx(i.code, { new_tires: e.target.checked })} /> <span>New tires put on (the old set is retired)</span></label>
                       {ex(i.code).new_tires ? (
-                        <div className="ad-fields">
+                        <div className="adm-fields">
                           <div className="field"><label className="label" htmlFor={`${idp}-ns`}>Kind</label>
                             <select className="select" id={`${idp}-ns`} value={ex(i.code).season ?? 'all_season'} onChange={(e) => setEx(i.code, { season: e.target.value as Season })}>{SEASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
                           <div className="field"><label className="label" htmlFor={`${idp}-nz`}>Size</label><input className="input" id={`${idp}-nz`} value={ex(i.code).size ?? ''} placeholder="225/45R17" onChange={(e) => setEx(i.code, { size: e.target.value })} /></div>
@@ -139,7 +139,7 @@ export function RecordService({ vehicleId, car: given, label = 'Record a service
                     </div>
                   )}
                   {picked.includes(i.code) && i.kind === 'seasonal' && (
-                    <div className="ad-fields mt-sub">
+                    <div className="adm-fields mt-sub">
                       <div className="field"><label className="label" htmlFor={`${idp}-sw`}>Set that went on</label>
                         <select className="select" id={`${idp}-sw`} value={ex(i.code).tire_set_id ?? ''} onChange={(e) => setEx(i.code, { tire_set_id: e.target.value })} aria-describedby={`${idp}-swh`}>
                           <option value="">{otherSets.length ? 'Choose the set' : 'No other set on file'}</option>
@@ -152,7 +152,7 @@ export function RecordService({ vehicleId, car: given, label = 'Record a service
                 </li>))}
               </ul>
             </fieldset>
-            <div className="ad-fields">
+            <div className="adm-fields">
               <div className="field"><label className="label" htmlFor={`${idp}-d`}>Date done</label><DateInput className="input" id={`${idp}-d`} type="date" required max={car.today} value={f.done_on} onChange={(e) => setF({ ...f, done_on: e.target.value })} /></div>
               <div className="field"><label className="label" htmlFor={`${idp}-km`}>Odometer (km)</label><input className="input" id={`${idp}-km`} inputMode="numeric" value={f.odometer} onChange={(e) => setF({ ...f, odometer: e.target.value.replace(/[^\d]/g, '') })} aria-describedby={`${idp}-kmh`} data-testid={`${testId}-km`} />
                 <p className="hint" id={`${idp}-kmh`}>Now about {kmText(car.current_km) || 'unknown'}. Empty: the reading of that day.</p></div>
@@ -174,9 +174,9 @@ export function RecordService({ vehicleId, car: given, label = 'Record a service
                   <option value="">{car.bookings.length ? 'Choose the rental' : 'No rental of this car yet'}</option>
                   {car.bookings.map((b) => <option key={b.id} value={b.id}>{b.booking_number}, {b.pickup_at.slice(0, 10)} to {b.return_at.slice(0, 10)}</option>)}
                 </select></div>}
-              <div className="field ad-field--wide"><label className="check" htmlFor={`${idp}-b`}><input id={`${idp}-b`} type="checkbox" role="switch" className="switch" checked={f.billed} onChange={(e) => setF({ ...f, billed: e.target.checked })} data-testid={`${testId}-billed`} /> <span>The bill is in: bill it now</span></label></div>
-              <div className="field ad-field--wide"><label className="label" htmlFor={`${idp}-r`}>Receipt (PDF or photo)</label><input className="input" id={`${idp}-r`} type="file" accept="application/pdf,image/jpeg,image/png" ref={file} /></div>
-              <div className="field ad-field--wide"><label className="label" htmlFor={`${idp}-n`}>Notes</label><textarea className="input ad-textarea" id={`${idp}-n`} rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></div>
+              <div className="field adm-field--wide"><label className="check" htmlFor={`${idp}-b`}><input id={`${idp}-b`} type="checkbox" role="switch" className="switch" checked={f.billed} onChange={(e) => setF({ ...f, billed: e.target.checked })} data-testid={`${testId}-billed`} /> <span>The bill is in: bill it now</span></label></div>
+              <div className="field adm-field--wide"><label className="label" htmlFor={`${idp}-r`}>Receipt (PDF or photo)</label><input className="input" id={`${idp}-r`} type="file" accept="application/pdf,image/jpeg,image/png" ref={file} /></div>
+              <div className="field adm-field--wide"><label className="label" htmlFor={`${idp}-n`}>Notes</label><textarea className="input adm-textarea" id={`${idp}-n`} rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></div>
             </div>
             <p className="small mt-summary" data-testid={`${testId}-summary`}>{billingWords((f.payer || car.default_payer) as Payer, f.billed, total, car.limit_cents, car.supply_type)}
               {total > 0 && <> Total <b className="num">${dollars(total)}</b>.</>}{kinds.has('seasonal') || kinds.has('tires') ? ' The tire set on the car is updated.' : ''}</p>

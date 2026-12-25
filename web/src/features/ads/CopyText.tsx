@@ -9,7 +9,7 @@ export function CopyText({ label, value, rows = 1, max, testId }: { label: strin
   const copy = () => { void navigator.clipboard?.writeText(value).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); };
   const over = max ? value.length > max : false;
   return (
-    <div className="field ad-field ad-field--wide">
+    <div className="field adm-field adm-field--wide">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
         <label className="label" htmlFor={`${id}-v`}>{label}</label>
         <span className={`small ${over ? '' : 'muted'}`} aria-live="polite">{max ? `${value.length} of ${max} characters` : `${value.length} characters`}{over ? ': too long' : ''}</span>

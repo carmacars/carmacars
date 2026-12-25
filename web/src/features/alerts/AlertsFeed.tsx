@@ -4,6 +4,7 @@ import Link from '@/components/Link';
 import { useEffect, useState, useTransition } from 'react';
 import { markAlertsRead, snoozeAlert } from '@/server/actions/alerts';
 import { ago, FILTERS, TIER_LABEL, type AlertFilter, type AlertItem } from './types';
+import { hotTone, kindWords, lineText, reasonsOf, scoreOf, TONE_WORDS, urgentIds } from './person';
 
 // The staff Alerts feed (migration 0466), behind the bell of the Admin and staff portals: every alert of the person,
 // newest first. Seeing one marks it read (REQ-900), so does opening it; urgent ones can be snoozed for 30 minutes (the phone alert comes again then
@@ -25,16 +26,19 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
   // REQ-900 (Dec 7): an alert is read once it has been on screen, so the bell clears by looking; it stays in the list
   // (Mark read, which hid it from the unread view, is no longer the only way). A moment's delay, so a flick past does not count.
   useEffect(() => {
-    const ids = initial.filter((x) => !x.read_at).map((x) => x.id).slice(0, 200);
+    const ids = initial.filter((x) => !x.read_at).flatMap((x) => x.ids ?? [x.id]).slice(0, 200);
     if (!ids.length) return;
     const t = window.setTimeout(() => read(ids), 1500);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const snooze = (id: string) => start(async () => {
-    const r = await snoozeAlert(id, 30);
+  // a joined card snoozes each of its urgent alerts (its newest one may not be the urgent one)
+  const snooze = (card: AlertItem) => start(async () => {
+    let r: Awaited<ReturnType<typeof snoozeAlert>> = { ok: true, data: null };
+    for (const id of urgentIds(card)) { const one = await snoozeAlert(id, 30); if (!one.ok || one.data) r = one; if (!one.ok) break; }
     if (!r.ok) { setMsg(r.message); return; }
-    setItems((xs) => xs.map((x) => (x.id === id ? { ...x, snoozed_until: r.data } : x)));
+    const until = r.data;
+    setItems((xs) => xs.map((x) => (x.id === card.id ? { ...x, snoozed_until: until } : x)));
     setMsg(r.data ? `Snoozed until ${hhmm(r.data)}. It comes again then.` : 'Already read.');
   });
 
@@ -64,7 +68,19 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
                 <Link prefetch={false} href={x.url || '/'} className="al__title" onClick={() => { if (!x.read_at) read(x.ids ?? [x.id]); }}>
                   {!x.read_at && <span className="vh">Unread: </span>}{x.title}
                 </Link>
-                {x.body && <p className="al__body">{x.body}</p>}
+                {x.lines && x.lines.length > 1 && <span className="al__n" data-testid="alert-count">{x.lines.length} alerts in a row</span>}
+                <Hot x={x} />
+                {x.lines && x.lines.length > 1
+                  ? (
+                    <ol className="al__lines" aria-label={`${x.lines.length} alerts, oldest first`} data-testid="alert-lines">
+                      {x.lines.map((l) => (
+                        <li key={l.id} className={l.read_at ? '' : 'is-unread'}>
+                          <time dateTime={l.created_at} suppressHydrationWarning>{hhmm(l.created_at)}</time>
+                          <span className="al__kind">{kindWords(l.code)}</span>
+                          <Link prefetch={false} href={l.url || '/'} className="al__text" onClick={() => { if (!x.read_at) read(x.ids ?? [x.id]); }}>{lineText(l)}</Link>
+                        </li>))}
+                    </ol>)
+                  : x.body && <p className="al__body">{x.body}</p>}
                 {x.names && x.ids && x.ids.length > 1 && <details className="al__who small" data-testid="alert-who"><summary>Who ({x.names.length})</summary>{x.names.join(', ')}</details>}
                 <p className="al__meta">
                   <span className={`al__tier al__tier--${x.tier}`}>{TIER_LABEL[x.tier]}</span>
@@ -75,7 +91,7 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
               </div>
               {!x.read_at && (
                 <div className="al__acts">
-                  {x.tier === 'urgent' && <button type="button" className="btn btn--ghost btn--sm" onClick={() => snooze(x.id)} disabled={pending} data-testid="alert-snooze">Snooze 30 min</button>}
+                  {x.tier === 'urgent' && <button type="button" className="btn btn--ghost btn--sm" onClick={() => snooze(x)} disabled={pending} data-testid="alert-snooze">Snooze 30 min</button>}
                   <button type="button" className="btn btn--quiet btn--sm" onClick={() => read(x.ids ?? [x.id])} disabled={pending} data-testid="alert-read">Mark read</button>
                 </div>
               )}
@@ -84,5 +100,27 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
         </ul>
       )}
     </section>
+  );
+}
+
+/** REQ-1248: a hot visitor alert shows the score out of 100, its colour band and the reasons. */
+function Hot({ x }: { x: AlertItem }) {
+  const l = x.code === 'staff_hot_visitor' ? x : x.lines?.find((y) => y.code === 'staff_hot_visitor');
+  if (!l) return null;
+  const src = { code: 'staff_hot_visitor', body: l.body, data: x.data };
+  const score = scoreOf(src);
+  const reasons = reasonsOf(src);
+  if (score === null && !reasons.length) return null;
+  const tone = score === null ? null : hotTone(score);
+  return (
+    <div className={`al__hot${tone ? ` al__hot--${tone}` : ''}`} data-testid="alert-hot">
+      {score !== null && tone && (
+        <p className="al__score" data-testid="alert-score"><b>{score}</b><span className="al__of" aria-hidden="true">/100</span><span className="vh"> out of 100,</span> <span className="al__band">{TONE_WORDS[tone]}</span>
+          <span className="al__meter" aria-hidden="true"><span style={{ width: `${Math.min(100, score)}%` }} /></span></p>)}
+      {reasons.length > 0 && (
+        <ul className="al__reasons" aria-label="Why this visitor is hot" data-testid="alert-reasons">
+          {reasons.map((r, i) => <li key={i} title={r.why}>{typeof r.weight === 'number' && <b>+{r.weight}</b>} {r.label}</li>)}
+        </ul>)}
+    </div>
   );
 }

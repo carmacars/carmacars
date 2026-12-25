@@ -44,10 +44,10 @@ export function TollEntry() {
     });
   };
   return (
-    <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} data-testid="toll-log-form">
-      <div className="ad-fields">
+    <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} data-testid="toll-log-form">
+      <div className="adm-fields">
         {FIELDS.map((f) => <FieldInput key={f.name} f={f} idp={idp} value={vals[f.name] ?? ''} set={(v) => setVals((s) => ({ ...s, [f.name]: v }))} fill={(patch) => setVals((s) => ({ ...s, ...patch }))} err={errs[f.name]} />)}
-        <div className="field ad-field ad-field--wide">
+        <div className="field adm-field adm-field--wide">
           <label className="label" htmlFor={`${idp}-file`}>The notice (PDF, JPEG or PNG, under 15 MB)</label>
           <input className="input" id={`${idp}-file`} type="file" accept="application/pdf,image/jpeg,image/png" data-testid="toll-log-file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-describedby={`${idp}-file-hint`} />
           <p className="hint" id={`${idp}-file-hint`}>Kept with the notice; it is the proof the renter or owner is sent.</p>

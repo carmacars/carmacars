@@ -4,7 +4,8 @@ import * as Crypto from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { Stack, useRouter } from 'expo-router';
-import { forgetLoaded, useApp, useLoad } from '@/app-state';
+import { forgetLoaded, reloadAllLoaded, useApp, useLoad } from '@/app-state';
+import { PullActions } from '@/ui/screen/pull-actions';
 import { torontoDay } from '@/logic/format';
 import { addDays, clock, longDate, MONTHS } from '@/logic/book/dates';
 import { emptyRequest, fromLink, requestKey, type Driver, type RequestForm } from '@/logic/book/form';
@@ -73,7 +74,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       if (!link.promo) { const g = (await gameMemory()).code; if (g && /^[A-Z0-9-]{3,40}$/.test(g)) link.promo = g; }
       const local = await readDraft();
       const fresh = !!local && ((!!params.slug && local.data.car !== params.slug) || (!!link.from && link.from !== local.data.from));
-      let base: RequestForm | null = local && !fresh ? { ...emptyRequest(), ...local.data } : null;
+      // a link to another car or other dates starts at step 1 with everything typed kept (the extras belong to the car)
+      let base: RequestForm | null = local ? { ...emptyRequest(), ...local.data, ...(params.slug && local.data.car !== params.slug ? { addons: [] } : {}) } : null;
       let st = local && !fresh ? local.step : 1;
       if (local?.key && !fresh) key.current = local.key;
       if (!base && session && !fresh) {
@@ -323,7 +325,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       <Stack.Screen options={{ title: '' }} />
       {bot.sheet}
       {game.popup}
-      <ScrollView ref={scroll} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
+      <PullActions onRefresh={reloadAllLoaded} refreshing={wiz.refreshing} list={(pl) => (
+      <ScrollView {...pl} ref={scroll} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
         <Text style={type.small}><Text style={s.link} onPress={() => router.push('/cars' as never)}>{WIZ.crumb}</Text> / {WIZ.title}</Text>
         <Text accessibilityRole="header" style={[type.h1, { marginTop: space.xs }]}>{WIZ.title}</Text>
         {!instant ? <RequestNotice /> : null}
@@ -456,7 +459,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                   <Sheet open={sheet === 'card'} onClose={() => setSheet('')} title={WIZ.whichCard}>
                     {(cards.data ?? []).map((c) => <Choice key={c.id} label={c.label} on={d.coverageCard === c.id} onPress={() => { set('coverageCard', c.id); setSheet(''); }} />)}
                   </Sheet>
-                  {cardCheck.data ? <Notice tone={cardCheck.data.result === 'covered' ? 'ok' : 'bad'}>{cardCheck.data.result === 'covered' ? cardCheck.data.message : WIZ.cardNo(cardCheck.data.message)}</Notice> : null}
+                  {cardCheck.data ? <Notice tone={cardCheck.data.result === 'covered' ? 'ok' : 'bad'}>{cardCheck.data.result === 'covered' ? cardCheck.data.message : WIZ.cardNo(cardCheck.data.message)}{(cardCheck.data.lines ?? []).map((l) => `\n${l}`).join('')}</Notice> : null}
                   <Check label={w.acks.card} on={d.coverageCardAck} onChange={(v) => set('coverageCardAck', v)} error={err('coverageCardAck')} testID="coverage-card-ack" />
                 </>) : null}
                 {insurerFields}
@@ -521,7 +524,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
               <Button label={WIZ.stuckClose} variant="ghost" onPress={() => setStuck('closed')} testID="stuck-help-close" />
             </Wrap>
           </View>) : null}
-      </ScrollView>
+      </ScrollView>)}>{null}</PullActions>
 
       {/* Your request (estimate): the website's side summary as a bar that opens the estimate */}
       <Pressable style={s.bar} onPress={() => setSheet('sum')} accessibilityRole="button" accessibilityLabel={`${WIZ.summary} ${WIZ.estimate}`} testID="rq-summary">

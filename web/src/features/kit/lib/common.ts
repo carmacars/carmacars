@@ -132,10 +132,10 @@ export const COMMON: Record<string, Bank> = {
     'At the handover we check your licence and the card in your name.',
     'A card in your name pays for the rental, and we see it with your licence at pickup.',
     'The card must be in the driver\'s name, and we check it with the licence in person.',
-    'A credit card in your name is needed, except on cars marked "no credit card needed", which take debit.',
+    'A credit card in your name, or a debit card you choose when you pay (the deposit is higher with debit).',
     'You show your original licence and your card when we hand you the keys.',
     'Your licence and the card you paid with come with you to the pickup.',
-    'Cars marked "no credit card needed" accept a debit card in your name; the others need a credit card.'
+    'No credit card? A debit card in your name works too, with a higher deposit and a fee you see before you pay.'
   ],
   'c.need.protect': [
     'Third-party liability is included in the rate. For damage to the car, you choose one of three options before pickup.',

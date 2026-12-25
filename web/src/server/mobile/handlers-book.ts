@@ -35,7 +35,7 @@ function card(c: CarRow, labels: Record<string, string>, photosMax = 5): CardCar
   return {
     vehicle_id: c.vehicle_id, slug: c.slug, year: c.year, make: c.make, model: c.model, trim: c.trim, colour: c.colour, fuel: c.fuel, fuel_label: FUEL_LABEL[c.fuel] ?? c.fuel,
     classes: c.classes, class_text: CC.classText(c.classes, labels), body_style: c.body_style, seats: c.seats, transmission: c.transmission, daily_rate_cents: c.daily_rate_cents,
-    instant_book: c.instant_book === true, is_sample: !!c.is_sample, allows_18_to_20: !!c.allows_18_to_20, is_featured: !!c.is_featured, hot: !!c.hot, popular: !!c.popular, insurance_included: !!c.insurance_included, no_credit_card: !!c.no_credit_card,
+    instant_book: c.instant_book === true, is_sample: !!c.is_sample, allows_18_to_20: !!c.allows_18_to_20, is_featured: !!c.is_featured, hot: !!c.hot, pinned: !!c.pinned, edited: !!c.cover?.generated, popular: !!c.popular, insurance_included: !!c.insurance_included, no_credit_card: !!c.no_credit_card,
     car_code: c.car_code ?? null, make_name: carMake(c.make), family: c.model_family || carIdentity(c.make, c.model, c.trim ?? null).model, colour_name: colourOf(c),
     cover: c.cover ? { url: photoUrl(c.cover.path), alt: c.cover.alt ?? '', sample: !!c.cover.sample, placeholder: !!c.cover.placeholder,
       facing: c.cover.cutout?.facing ?? (real ? (/right/.test(c.cover.shot ?? '') ? 'right' : 'left') : null),
@@ -234,7 +234,7 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
   'book.cards': async () => ok(await (await import('@/server/actions/booking')).coverageCards()),
   'book.cardCheck': async ({ body }) => {
     const r = await (await import('@/server/actions/booking')).coverageCardCheck({ car: body.car, from: body.from, to: body.to, card: body.card, ack: true });
-    return ok(r ? { result: r.result, message: r.message } : null);
+    return ok(r ? { result: r.result, message: r.message, lines: (await import('@/features/coverage/cards')).coverAmountLines(r) } : null);
   },
   'book.draft': async () => {
     const r = await (await import('@/server/actions/booking')).loadRequestDraft(null);

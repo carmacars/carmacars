@@ -63,7 +63,7 @@ export async function Timesheet({ userId, aal, from: fromIn, to: toIn, base }: {
           { key: 'started_at', label: 'Break', render: (r) => t(r.started_at) }, { key: 'ended_at', label: 'End', render: (r) => (r.ended_at ? t(r.ended_at) : 'Still on it') },
           { key: 'minutes', label: 'Time', num: true, render: (r) => hoursWords(r.minutes) },
           { key: 'reason', label: 'Reason', className: 'wrap', render: (r) => [r.reason, r.edit_reason ? `Changed: ${r.edit_reason}` : null].filter(Boolean).join(' · ') },
-          ...(v.admin ? [{ key: 'id', label: '', render: (r: BreakEntry) => <span className="ad-actions">
+          ...(v.admin ? [{ key: 'id', label: '', render: (r: BreakEntry) => <span className="adm-actions">
             <Act ops action="va_break_edit" payload={{ id: r.id }} label="Edit" refresh={refresh} done="Break changed." testId={`break-edit-${r.id}`}
               fields={[{ name: 'started_at', label: 'Start', type: 'datetime', required: true, value: r.started_at }, { name: 'ended_at', label: 'End', type: 'datetime', required: true, value: r.ended_at ?? undefined },
                 { name: 'reason', label: 'Why it is changed', type: 'text', required: true }]} />

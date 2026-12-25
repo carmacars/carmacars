@@ -9,7 +9,7 @@ import { pendingToken } from '@/server/capture';
 import { rpc } from '@/lib/db/repo';
 import { when } from '@/features/agreement/model';
 import { LinkedNotice } from '@/features/portal/LinkedNotice';
-import { More, PageHeader } from '@/features/portal/Chrome';
+import { More, ChromePageHeader } from '@/features/portal/Chrome';
 import { MyDiscounts } from '@/features/rewards/MyDiscounts';
 import type { SavedDiscount } from '@/features/rewards/discounts';
 import { PastTripCard, TripCard, TripHero, carTitle, ourAddress, tripPhoto } from '@/features/portal/trip';
@@ -26,6 +26,8 @@ import { PerkHint } from '@/features/rewards/RewardsClient';
 import { InstantHint } from '@/features/booking/BookChoice';
 import { CheckinCard } from '@/features/checkins/CheckinCard';
 import { renterCheckin } from '@/server/checkins';
+import { OwedList } from '@/features/portal/OwedList';
+import { homeOweRows, type RenterOwed } from '@/features/portal/owed';
 import { LoyaltyCard } from '@/features/loyalty/LoyaltyCard';
 
 type Links = { verified: boolean; new: Array<{ kind: string; detail: string | null; booking_number: string | null }>; driver_trips: Array<{ booking_number: string; status: string; pickup_at: string; return_at: string; vehicle_name: string; accepted: boolean }> };
@@ -47,10 +49,12 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     // r40 (2423): every discount code the renter holds (points, tier, free day, referral, our team's), with its status
     rpc('server_my_discounts' as never, { p_user: user.id } as never, { role: 'service_role' }).then((x) => x as unknown as SavedDiscount[]).catch(() => [] as SavedDiscount[])]);
   // r40 (2421): Platinum's Any car, any time, remembered on this device for the car page
-  const [anyCar, canInstant] = await Promise.all([
+  const [anyCar, canInstant, owed] = await Promise.all([
     rpc('my_any_car' as never, {} as never, { role: 'authenticated', userId: user.id }).catch(() => null) as Promise<unknown> as Promise<{ any_car?: boolean; hours?: number } | null>,
     // r50 (3900): the hint that lets the car page offer Book instantly on this device
-    rpc('server_instant_book_available' as never, { p_user: user.id } as never, { role: 'service_role' }).then((x) => x === true).catch(() => false)]);
+    rpc('server_instant_book_available' as never, { p_user: user.id } as never, { role: 'service_role' }).then((x) => x === true).catch(() => false),
+    // 7526 (REQ-1346): charges after a trip and invoices of their own, each with its Pay
+    rpc('renter_owed' as never, { p_by: user.id } as never, { role: 'service_role' }).then((x) => x as unknown as RenterOwed).catch(() => null)]);
   const cover = (slug: string | null) => fleet.find((c) => c.slug === slug)?.cover ?? null;
   const photo = (b: (typeof list)[number]) => tripPhoto(photos, b, cover(b.slug));
   const { current, upcoming, past, nearest } = group(list);
@@ -83,7 +87,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       {sp.welcome && <p className="alert alert--ok" role="status"><span className="alert__title">Account created</span><span>You are signed in.</span></p>}
       {sp.password && <p className="alert alert--ok" role="status"><span className="alert__title">Password saved</span><span>You are signed in with your new password.</span></p>}
       {links && links.new.length > 0 && <LinkedNotice bookings={links.new.filter((l) => l.kind === 'booking').map((l) => l.booking_number ?? '')} drivers={links.new.filter((l) => l.kind === 'driver').length} />}
-      <PageHeader title="Your trips" purpose={list.length ? 'Your next trip first, with what to do next. Then your other trips.' : undefined}
+      <ChromePageHeader title="Your trips" purpose={list.length ? 'Your next trip first, with what to do next. Then your other trips.' : undefined}
         action={list.length ? <Link prefetch={false} className="btn btn--ghost btn--sm" href="/cars"><PortalIcon name="car" size={18} />Book a car</Link> : undefined} />
       {!list.length ? (
         <EmptyState title="No trips yet" testId="trips-empty" action={<Link prefetch={false} className="btn btn--primary" href="/cars">Find a car<PortalIcon name="arrow" size={18} /></Link>}>
@@ -95,6 +99,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             extra={<>{phone && full && ['confirmed', 'on_rent'].includes(full.status) ? <a className="btn now__btn" href={`tel:${settings?.phone ?? phone}`} data-testid="now-call">Call us</a> : null}
               {/* 1150: the digital incident card of the trip in progress */}
               {full?.status === 'on_rent' ? <Link prefetch={false} className="btn now__btn" href={incidentHref(full.booking_number)} data-testid="now-incident-card">Incident card</Link> : null}</>} />}
+          <OwedList rows={homeOweRows(owed)} />
           {/* r40: one place for the to-dos: the stages, then what is still needed (1203) and the quick links (r32), one small button each */}
           {full && track && ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent'].includes(full.status) && (
             <PortalCard id="pt-track" title={stageSummary(track).text} testId="trip-steps"><StepTracker number={full.booking_number} stages={track} todos={todos(full.booking_number, stillNeededOf(full), quick)} /></PortalCard>

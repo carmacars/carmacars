@@ -40,10 +40,10 @@ export default async function FindCar({ searchParams }: { searchParams: Promise<
       {fn === 'fleet' && <Link prefetch={false} className="btn btn--ghost btn--sm" href="/staff/vehicles/incident-cards" data-testid="incident-cards-link">Incident cards</Link>}</PageHead>
     {q && q.length < 3 && <p className="small muted">Type at least 3 characters.</p>}
     {offers && q.length < 3 && <Card title="Available cars" testId="available-cars">
-      <nav className="ad-filters" aria-label="Whose car" data-testid="supply-filter">
+      <nav className="adm-filters" aria-label="Whose car" data-testid="supply-filter">
         {SUPPLY_FILTERS.map((x) => <Link key={x.key} prefetch={false} className={`btn btn--sm ${src === x.key ? 'btn--primary' : 'btn--ghost'}`} aria-current={src === x.key ? 'true' : undefined} href={chip(x.key)}>{x.label}</Link>)}
       </nav>
-      <form action="/staff/cars" className="ad-filters">
+      <form action="/staff/cars" className="adm-filters">
         {src !== 'all' && <input type="hidden" name="src" value={src} />}
         <label className="field"><span className="label">From</span><DateInput className="input" type="date" name="from" defaultValue={from} /></label>
         <label className="field"><span className="label">To</span><DateInput className="input" type="date" name="to" defaultValue={to} /></label>

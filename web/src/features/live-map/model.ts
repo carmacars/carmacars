@@ -409,6 +409,12 @@ export function withoutContact(v: MapView): MapView {
   return { ...v, contact: false, pins: v.pins.map((p) => ({ ...p, email: null, phone: null })) };
 }
 
+/** The Visitors page with one visit opened and scrolled into view (REQ-1246): ?id= is the visit the list opens. */
+export function visitorHref(portal: 'admin' | 'staff', session_id?: string | null): string {
+  const base = portal === 'admin' ? '/admin/visitors' : '/staff/visitors';
+  return session_id ? `${base}?id=${encodeURIComponent(session_id)}` : base;
+}
+
 /** Where the detail card's link goes in Admin: the booking, else the renter, else Live visitors (a visit), else the leads
  * page searched by the name (a form or a game with no renter yet). */
 export function adminHref(p: Pick<Pin, 'booking_number' | 'renter_id' | 'session_id' | 'name' | 'type'> & { roles?: string[]; owner_id?: string | null }): { href: string; label: string } {
@@ -416,15 +422,17 @@ export function adminHref(p: Pick<Pin, 'booking_number' | 'renter_id' | 'session
   // 0470: an owner (not also a renter) opens the owner's page, never "the renter"
   if (p.owner_id && cleanRoles(p.roles).includes('owner') && !cleanRoles(p.roles).includes('renter')) return { href: `/admin/owners/${encodeURIComponent(p.owner_id)}`, label: 'Open the owner' };
   if (p.renter_id && (!p.roles?.length || cleanRoles(p.roles).includes('renter'))) return { href: `/admin/renters/${encodeURIComponent(p.renter_id)}`, label: 'Open the renter' };
-  if (p.type === 'session' || (p.session_id && !p.name)) return { href: '/admin/visitors', label: 'Open in Visitors' };
+  if (p.type === 'session' || (p.session_id && !p.name)) return { href: visitorHref('admin', p.session_id), label: 'Open in Visitors' };
   return { href: p.name ? `/admin/leads?q=${encodeURIComponent(p.name)}` : '/admin/leads', label: p.roles?.length && notRenterOnly(p.roles) ? 'Open in Leads' : 'Open in Renter leads' };
 }
 
 /** Where the detail card's link goes in the staff portal (r27 consolidation): the booking, else the renter found by name
  * (Find a renter), else nothing: staff have no owner or lead pages of Admin's. */
-export function staffHref(p: Pick<Pin, 'booking_number' | 'renter_id' | 'name' | 'type'> & { roles?: string[] }): { href: string; label: string } | null {
+export function staffHref(p: Pick<Pin, 'booking_number' | 'renter_id' | 'name' | 'type'> & { roles?: string[]; session_id?: string | null }): { href: string; label: string } | null {
   if (p.booking_number) return { href: `/staff/bookings/${encodeURIComponent(p.booking_number)}`, label: `Open booking ${p.booking_number}` };
   if (p.renter_id && p.name && (!p.roles?.length || cleanRoles(p.roles).includes('renter'))) return { href: `/staff/renters?q=${encodeURIComponent(p.name)}`, label: 'Find the renter' };
+  // REQ-1246: a visit opens in the staff Visitors list too (customer service and Sales see it)
+  if (p.session_id) return { href: visitorHref('staff', p.session_id), label: 'Open in Visitors' };
   return null;
 }
 

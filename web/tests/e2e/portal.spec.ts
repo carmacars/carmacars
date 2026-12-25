@@ -67,6 +67,10 @@ test('renter portal: offer, approve, sign, pay, confirmed, documents, uploads, s
   await page.waitForURL(/\/account$/);
   await page.goto(`/book/${slug}?from=${range.from}&to=${range.to}&tf=10:00&tt=10:00`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Continue to driver details' }).click();
+  // REQ-357: a signed-in renter's request opens with what their profile holds, before anything is typed
+  await expect(page.locator('#rq-first')).toHaveValue('Morgan');
+  await expect(page.locator('#rq-last')).toHaveValue('Payer');
+  await expect(page.locator('#rq-email')).toHaveValue(email);
   await page.locator('#rq-first').fill('Morgan');
   await page.locator('#rq-last').fill('Payer');
   await page.locator('#rq-email').fill(email);

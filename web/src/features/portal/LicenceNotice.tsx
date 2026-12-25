@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { rpc } from '@/lib/db/repo';
 import { bookingPath } from '@/features/portal/status';
+import { acceptMissing } from '@/features/portal/verify-steps';
 import type { LicenceStatus } from '@/features/handover/types';
 
 // The driver's licence before the offer is accepted (migration 0130): front, back and the selfie, and the expiry after
@@ -15,7 +16,8 @@ export async function licenceState(bookingId: string, userId: string): Promise<L
 export function renterMissing(s: LicenceState | null): string[] | null {
   if (!s?.required) return null;
   const me = s.drivers.find((d) => d.role === 'renter');
-  return me && !me.licence.complete ? me.licence.missing : null;
+  const left = me && !me.licence.complete ? acceptMissing(me.licence.missing) : [];
+  return left.length ? left : null;
 }
 
 export function LicenceNotice({ number, missing, when }: { number: string; missing: string[] | null; when: 'request' | 'offer' | 'pay' }) {
