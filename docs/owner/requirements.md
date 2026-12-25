@@ -1780,7 +1780,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-088 Build and deploy off the OVH server
 - Status: in progress
-- Proof: infra/vps/scripts/install-ci-runner.sh (runner on our server); .github/workflows/ci.yml:99 (CI jobs on vars.CI_RUNNER), nightly.yml:23 and every scheduled workflow on vars.OPS_RUNNER (scripts/check-scheduled-runner.mjs); docs/runbooks/ci-runner.md; docs/ci-failure-roots.md:33. The repository is public until the runner is proven. Dec 24: the last CI runs still used GitHub runners. Left: the owner runs install-ci-runner.sh on a machine that is not the live server, sets CI_RUNNER and OPS_RUNNER to carma-ci, one full run goes green on it, then he makes the repository private (docs/owner/laptop.md, item 12). branch-check.yml uses the same runner setting as ci.yml
+- Proof: infra/vps/scripts/install-ci-runner.sh (runner on our server); .github/workflows/ci.yml:99 (CI jobs on vars.CI_RUNNER), nightly.yml:23 and every scheduled workflow on vars.OPS_RUNNER (scripts/check-scheduled-runner.mjs); docs/runbooks/ci-runner.md; docs/ci-failure-roots.md:33. The repository is public until the runner is proven. Dec 24: the last CI runs still used GitHub runners. Left: the owner runs install-ci-runner.sh on a machine that is not the live server, sets CI_RUNNER and OPS_RUNNER to carma-ci, one full run goes green on it, then he makes the repository private (docs/owner/laptop.md, item 10). branch-check.yml uses the same runner setting as ci.yml
 - Test: GAP
 - Asked: Nov 25 21:58
 - Owner (Nov 27, chat turn 6479): "But the CI runs fail often, don't they? What if I just use the Cloudflare server to do the work that the GitHub minutes work is doing"
@@ -2233,7 +2233,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-112 Secrets in GitHub for setup steps
 - Status: in progress
-- Proof: scripts/deploy/supabase.sh:287-304 reads the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the server vault); docs/runbooks/owner-setup-guide.md:31 gives the one paste and one click Dec 24: the secret AUTH_GOOGLE_CLIENT_SECRET is set (the deploy masks its value) and sign-in with Google redirects. Found: the guide also asked for the Google client of the calendar and the reviews, but no workflow read those two secrets, so the paste did nothing. ci.yml and deploy-vps.yml now pass them and scripts/deploy/supabase.sh keeps them in the vault. Left: this fix is live after its release; then the owner does part B2 of the guide, one paste a value (docs/owner/laptop.md, item 7).
+- Proof: scripts/deploy/supabase.sh:287-304 reads the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the server vault); docs/runbooks/owner-setup-guide.md:31 gives the one paste and one click Dec 24: the secret AUTH_GOOGLE_CLIENT_SECRET is set (the deploy masks its value) and sign-in with Google redirects. Found: the guide also asked for the Google client of the calendar and the reviews, but no workflow read those two secrets, so the paste did nothing. ci.yml and deploy-vps.yml now pass them and scripts/deploy/supabase.sh keeps them in the vault. Left: this fix is live after its release; then the owner does part B2 of the guide, one paste a value (docs/owner/laptop.md, item 5).
 - Test: web/src/lib/deploy-scripts.test.ts (REQ-112: every secret the guide names is read by a workflow)
 - Asked: Nov 12 (T4411)
 - Owner: "put the values into a GitHub secrets thing, so I literally just have to copy and paste it in and click submit"
@@ -3789,7 +3789,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-304 Incorporation referral for owners who need a corporation
 - Status: in progress
-- Proof: supabase/migrations/4511_r50op_owner_pipeline.sql:136-147 (incorporation_affiliate, off until the link is pasted; incorporation_referrals); web/src/app/go/incorporate/route.ts (tracked link); web/src/app/admin/settings/incorporation-referral/page.tsx Dec 24: the link, the recorded click, the commission and the Admin-only rule are tested. Left: the owner signs up at Ownr and pastes the link (docs/owner/laptop.md, item 15).
+- Proof: supabase/migrations/4511_r50op_owner_pipeline.sql:136-147 (incorporation_affiliate, off until the link is pasted; incorporation_referrals); web/src/app/go/incorporate/route.ts (tracked link); web/src/app/admin/settings/incorporation-referral/page.tsx Dec 24: the link, the recorded click, the commission and the Admin-only rule are tested. Left: the owner signs up at Ownr and pastes the link (docs/owner/laptop.md, item 13).
 - Test: supabase/tests/99_r50h2_referral_credits.sql (REQ-304 section)
 - Asked: Nov 24 (chat turn 6061)
 - Owner: "we need a referral setup of some sort, or affiliate setup of some sort, with a company that gives referral money for incorporations, so that whenever an owner needs to go the route of getting an incorporation, we are referring them to that website and getting a kickback or getting a bonus of some sort."
@@ -4009,7 +4009,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-322 iCal invites by email for town hall, interviews and shifts
 - Status: in progress
-- Proof: 5472, 5474 (invites, feeds), 5651 (the CarmaCars admin Google Calendar, app.admin_calendar_refresh); web/src/app/api/google/calendar/connect Dec 24: the one click could not work: the server has no Google client, so the button could only answer "no keys" (fix in REQ-112). Left: after that release, part B2 of docs/runbooks/owner-setup-guide.md, a deploy, then Connect Google Calendar in Admin > Hiring as rent@ (docs/owner/laptop.md, item 7). No browser test covers the feed and the invite. 7616: a manager's feed carries the interview calls too
+- Proof: 5472, 5474 (invites, feeds), 5651 (the CarmaCars admin Google Calendar, app.admin_calendar_refresh); web/src/app/api/google/calendar/connect Dec 24: the one click could not work: the server has no Google client, so the button could only answer "no keys" (fix in REQ-112). Left: after that release, part B2 of docs/runbooks/owner-setup-guide.md, a deploy, then Connect Google Calendar in Admin > Hiring as rent@ (docs/owner/laptop.md, item 5). No browser test covers the feed and the invite. 7616: a manager's feed carries the interview calls too
 - Test: supabase/tests/99_req564_admin_calendar.sql; supabase/tests/99_r50h_calendar.sql; supabase/tests/99_req787_meetings.sql
 - Asked: Nov 24 to 25 (chat turns 6083, 6217, 6271, 6273); again Nov 29 13:25
 - Owner: "why aren't interviews and town halls in everyone's google calendars" / "employee shifts should get added to the carmacars admin google calendar automatically ... admin is getting absolutely spammed with emails" / "I still don't see the interview or townhall in my calendar!" / "make sure everyone is being emailed iCal calendar invites"
@@ -5425,7 +5425,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-437 Stop paying for hosted Supabase
 - Status: in progress
-- Proof: Nov 29 before the pause: catalog.yml reads the server (sb.sh sql); gsc.yml and vps-health.yml no longer fall back to the hosted vault (server vault holds deploy_gsc_client_id, _client_secret, _refresh_token and deploy_resend_api_key; vps-ops pause-check run 46297800977). Hosted: 45 pg_cron jobs, 0 active; newest hosted row 2026-10-23; none after 2026-10-30. Hosted backups bucket 28 objects 203 MB = server 28 rows = R2 storage/current 28 objects (copy-backups-bucket run 40039129393, Oct 23). The owner pauses and downgrades in the dashboard. Dec 24: nothing left to build. Left: the owner pauses the project and picks the Free plan (docs/owner/laptop.md, item 9).
+- Proof: Nov 29 before the pause: catalog.yml reads the server (sb.sh sql); gsc.yml and vps-health.yml no longer fall back to the hosted vault (server vault holds deploy_gsc_client_id, _client_secret, _refresh_token and deploy_resend_api_key; vps-ops pause-check run 46297800977). Hosted: 45 pg_cron jobs, 0 active; newest hosted row 2026-10-23; none after 2026-10-30. Hosted backups bucket 28 objects 203 MB = server 28 rows = R2 storage/current 28 objects (copy-backups-bucket run 40039129393, Oct 23). The owner pauses and downgrades in the dashboard. Dec 24: nothing left to build. Left: the owner pauses the project and picks the Free plan (docs/owner/laptop.md, item 7).
 - Test: GAP (vps-ops pause-check is a manual read-only check, not a test)
 - Asked: Nov 1 (chat turns 2866; date inferred)
 - Owner: "I can stop paying for supabase right? You need to do that for me when u have access to Claude chrome."
@@ -6616,7 +6616,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 
 ### REQ-522 Secrets use SOPS; urgent hotfixes deploy at once; the partner handoff doc is kept complete
 - Status: in progress
-- Proof: docs/runbooks/sops-secrets.md, scripts/secrets/sops-init.sh, .sops.yaml (no key yet); docs/runbooks/release.md:20 (urgent hotfix rule); docs/ops/partner-handoff.md:9 (teamwork line) Dec 24: the hotfix rule, the handoff lines and the decrypt step of the deploy exist; no key and no encrypted file yet. Left: the owner step below (docs/owner/laptop.md, item 11). The current work section of the handoff document is up to date
+- Proof: docs/runbooks/sops-secrets.md, scripts/secrets/sops-init.sh, .sops.yaml (no key yet); docs/runbooks/release.md:20 (urgent hotfix rule); docs/ops/partner-handoff.md:9 (teamwork line) Dec 24: the hotfix rule, the handoff lines and the decrypt step of the deploy exist; no key and no encrypted file yet. Left: the owner step below (docs/owner/laptop.md, item 9). The current work section of the handoff document is up to date
 - Test: GAP
 - Asked: Nov 10 to 11 (chat turns 3705, 3741, 3745, 3765, 3770; dates inferred)
 - Owner: "Let’s use sops for GitHub secrets" (3705)
@@ -7030,12 +7030,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-546 Estimate Twilio-only cost and direct incoming calls
 - Status: in progress
 - Proof: docs/finance/phone-cost-comparison.md section 3 (real calls and minutes, Dec 22) from the vps-ops action call-volume; open: seats and numbers on the Quo bill, numbers on the Twilio bill
+- Proof: Dec 25 2026: read on the Quo billing page: one Business seat, US$33 a month. Still open: the numbers on the Twilio bill.
 - Test: to be added with the work
 - Asked: Dec 2 14:22
 - Owner: "estimate the number of calls and minutes and phone numbers ... is it cheaper to do incoming Twilio calls that are not forwarded"
 - Rule: Estimate monthly calls, minutes and numbers from real usage and compare Quo plus forwarding against Twilio-only with direct incoming calls. Report the numbers.
 - Done when: A cost comparison with real usage figures is in the queue doc and sent to the owner.
-- Proof: Dec 24 2026: the usage side is done. Left: the owner opens the Quo billing page and the Twilio numbers page (seats and numbers on each bill), then the comparison is finished.
+- Proof: Dec 24 2026: the usage side is done. Left: the owner opens the Twilio numbers page (numbers on the bill), then the comparison is finished.
 - Live check: owner open the Quo billing page and the Twilio numbers page on the laptop so Claude reads the seats and numbers, then choose Quo plus forwarding or Twilio only
 
 ### REQ-547 Sales voicemail script or automated voicemail with extension
@@ -7408,6 +7409,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-576 Email filters, trash and auto-responses fixed
 - Status: in progress
 - Proof: Prepared Dec 24: setup in scripts/rent-organiser.gs moves wanted mail (not promotions, social or spam) from the trash back to the inbox under the label BACK FROM TRASH, and the 8 AM digest lists mail that landed in the trash since the day before. Run against a fake Gmail. Gmail empties the trash after 30 days, so mail trashed Dec 3 is gone about Jan 2. Left: the owner signs in to rent@ and runs setup once; then the delete action is taken off each filter and the vacation responder is read (docs/owner/laptop.md, waiting item 2).
+- Proof: Dec 25 2026: read in the mailbox settings: rent@ has 7 filters and none of them deletes, so the filter part is done. The restore and the vacation responder stay open.
 - Test: none (tooling): a Google Apps Script that runs only inside the mailbox
 - Asked: Dec 3 16:20
 - Owner: "a ton of emails going to trash which is bad, take those out and don't do that again"
@@ -9500,7 +9502,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-789 Only mandatory tests, and an AI review that fixes reds before a deploy
 - Status: in progress
-- Proof: docs/testing.md (review, what was kept and why, before and after); .github/workflows/ci.yml (4 browser jobs, ai-review, ai-fix; deploy needs ai-review), audits.yml (nightly page audits), .github/ai/review.md, .github/ai/fix.md, scripts/ai-guard.sh, scripts/check-test-budget.mjs Dec 24: deploy run 51624203697 skipped the AI review (no CLAUDE_CODE_OAUTH_TOKEN) and took 30 min 37 s in ci.yml, over the 30 minute goal, plus 16 min 35 s in deploy-vps. Left: the owner adds the token (docs/owner/laptop.md, item 10), then one red run is repaired by itself and a run stays under 30 minutes.
+- Proof: docs/testing.md (review, what was kept and why, before and after); .github/workflows/ci.yml (4 browser jobs, ai-review, ai-fix; deploy needs ai-review), audits.yml (nightly page audits), .github/ai/review.md, .github/ai/fix.md, scripts/ai-guard.sh, scripts/check-test-budget.mjs Dec 24: deploy run 51624203697 skipped the AI review (no CLAUDE_CODE_OAUTH_TOKEN) and took 30 min 37 s in ci.yml, over the 30 minute goal, plus 16 min 35 s in deploy-vps. Left: the owner adds the token (docs/owner/laptop.md, item 8), then one red run is repaired by itself and a run stays under 30 minutes.
 - Test: scripts/check-test-budget.mjs; scripts/ai-guard.sh; the kept database suite and unit suite run locally; first live AI review and AI fix: GAP until the CLAUDE_CODE_OAUTH_TOKEN secret is added
 - Asked: Dec 6 03:34 UTC
 - Owner: "U need to implement in the cicd, an ai code review to do all testing and fix them all before deployment. The test suite is also insane, u need to cut it down a lot and make sure only the mandatory rules. The whole testing process needs a thorough review"
@@ -14273,7 +14275,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 16 2026 15:24 UTC (Abbas, held 15:26 until the reset; first filed as REQ-1215, recorded again Dec 21 by the REQ-1223 sweep)
 - Owner: "I want Saga City and 01 Motors to be contacted when we have requests for their cars in their respective WhatsApp group chats, the same way that we're doing it manually now. It should just be done automatically. but it should only show the information that is relevant to them. For example, the car and dates, and that's it."
 - Rule: a request for a partner's car posts the car and dates only, to that partner's WhatsApp group, through the CarmaCars WhatsApp relay.
-- Proof: built as REQ-1215: supabase/migrations/7225_req1215_partner_whatsapp_requests.sql (partner_wa_posts, car and dates only), web/src/app/api/whatsapp-relay/partner-requests/route.ts, infra/vps/wa-relay. A partner gets posts once its exact group name is set (Admin > Partners > Edit). Live check Dec 22: no partner has a group name yet and nothing was ever posted: the poster must be linked to the CarmaCars WhatsApp and both names set (docs/owner/laptop.md) Dec 24: the poster still waits for its link and nothing was sent. Left: the owner links the CarmaCars WhatsApp and sets both group names (docs/owner/laptop.md, item 8), then one test request.
+- Proof: built as REQ-1215: supabase/migrations/7225_req1215_partner_whatsapp_requests.sql (partner_wa_posts, car and dates only), web/src/app/api/whatsapp-relay/partner-requests/route.ts, infra/vps/wa-relay. A partner gets posts once its exact group name is set (Admin > Partners > Edit). Live check Dec 22: no partner has a group name yet and nothing was ever posted: the poster must be linked to the CarmaCars WhatsApp and both names set (docs/owner/laptop.md) Dec 24: the poster still waits for its link and nothing was sent. Left: the owner links the CarmaCars WhatsApp and sets both group names (docs/owner/laptop.md, item 6), then one test request.
 - Test: supabase/tests/61_01_motors_partner.sql
 - Done when: a real request on a 01 Motors car shows in its group within a minute, and one on a Sauga City car in Sauga's group, each with only the car and dates.
 - Live check: sql select (select count(*) >= 2 from partners where whatsapp_group_name is not null)
