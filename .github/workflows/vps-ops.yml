@@ -54,8 +54,8 @@ name: vps-ops
 #                        Counts only.
 #   call-volume          read only (REQ-546): phone calls and minutes per month, by direction and missed, the staff lines and
 #                        outside numbers used in the last 90 days. Totals only: no numbers, names or call details (public logs).
-#   api-answers          read only (REQ-1359): the answers of the API's account routes per day in Caddy's log, from our own server
-#                        and from elsewhere, and the busiest hour of one address. Counts only: no address, name or email.
+#   api-answers          read only (REQ-1359): are the sign-in routes closed from outside, and do the server's logs and the open
+#                        sessions show signs of guessing. Yes, no or unknown only: no count, address, name or email.
 #   etransfer-audit      read only: how each bank e-Transfer email reached the site, and e-Transfers counted twice. Booking and
 #                        receipt numbers, amounts and yes/no checks only: no names or addresses (public logs).
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
@@ -725,44 +725,69 @@ jobs:
           echo "::notice title=call-volume::$(sed -n '/^== last 90 days/{n;n;n;p}' /tmp/cv.txt) (calls | numbers | staff lines)"
 
   api-answers:
-    # REQ-1359: how the account routes answered. Counts only (public logs): never an address, a path value or a person.
+    # REQ-1359: yes, no or unknown only (public logs): never a count, an address or a person.
     if: inputs.action == 'api-answers'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Answers of the account routes from Caddy's log (read only, counts only)
+      - name: The sign-in routes asked once each from outside, with an empty body
+        run: |
+          for p in 'token?grant_type=password' otp verify signup factors; do
+            c=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{}' "https://api.carmacars.ca/auth/v1/$p" || true)
+            [ "$c" = 403 ] && echo "closed from outside, $p: yes" || echo "closed from outside, $p: no"
+          done
+          c=$(curl -s -m 20 -o /dev/null -w '%{http_code}' https://carmacars.ca/sign-in || true); [ "$c" = 200 ] && echo "the sign-in page opens: yes" || echo "the sign-in page opens: no"
+      - name: Signs of guessing in the server's logs and open sessions (read only, yes or no)
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
-          T=$(mktemp); trap 'rm -f "$T"' EXIT; chmod 600 "$T"
-          docker logs --since 1440h supabase-caddy 2>&1 | grep -F '/auth/v1/' > "$T" || true
-          LOG="$T" python3 - <<'PY'
-          import json, os, collections, ipaddress
-          C = collections.Counter; day = collections.defaultdict(C); hour = collections.defaultdict(C); per = C(); lines = bad = 0
-          KINDS = ('token', 'verify', 'otp', 'signup', 'factors')
-          for line in open(os.environ['LOG'], errors='ignore'):
-              try: j = json.loads(line[line.index('{'):]); r = j['request']; path, _, q = r['uri'].partition('?')
-              except Exception: bad += 1; continue
-              k = path.split('/auth/v1/')[-1].split('/')[0]
-              if r.get('method') != 'POST' or k not in KINDS: continue
-              if k == 'token': k = 'password' if 'grant_type=password' in q else 'refresh' if 'refresh_token' in q else 'token'
-              ip = r.get('client_ip') or r.get('remote_ip') or ''
-              try: src = 'own' if ipaddress.ip_address(ip).is_private else 'other'
-              except ValueError: src = 'other'
-              st = int(j.get('status') or 0); res = 'ok' if 200 <= st < 300 else '429' if st == 429 else 'refused' if 400 <= st < 500 else 'error'
-              lines += 1; d = line[:10].replace('/', '-'); day[d][(src, k, res)] += 1
-              if res == 'refused' and k != 'refresh': hour[src][(ip, line[:13])] += 1
-              if src == 'other' and k != 'refresh': per[(ip, res)] += 1
-          print(f'POST lines: {lines}, unreadable: {bad}')
-          for d in sorted(day):
-              print(d, '; '.join(f'{s} {k} {r} {n}' for (s, k, r), n in sorted(day[d].items())))
-          top = {s: max(hour[s].values(), default=0) for s in ('own', 'other')}
-          ref = [n for (_, r), n in per.items() if r == 'refused']
-          print(f'most refused in one hour from one address: own server {top["own"]}, elsewhere {top["other"]}')
-          print(f'addresses elsewhere with a refusal: {len(ref)}, with 20 or more: {sum(n >= 20 for n in ref)}, with an accepted answer: {len([1 for (_, r) in per if r == "ok"])}')
+          export T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; chmod 700 "$T"
+          for c in auth kong; do docker logs --timestamps supabase-$c > "$T/$c" 2>&1 || true; done
+          python3 - 2>/dev/null <<'PY' || echo "logs: unknown"
+          import json, os, re, collections, ipaddress, datetime
+          C = collections.Counter; yn = lambda b: 'yes' if b else 'no'
+          def own(ip):
+              try: return ipaddress.ip_address(ip).is_private
+              except ValueError: return False
+          def kind(path, q=''):
+              k = path.split('/auth/v1/')[-1].strip('/').split('/')[0]
+              if k == 'token': k = 'password' if 'password' in q else 'other'
+              return k if k in ('password', 'verify', 'otp', 'signup', 'factors') else None
+          def lines(f):
+              for line in open(os.environ['T'] + '/' + f, errors='ignore'):
+                  if re.match(r'\d{4}-\d\d-\d\dT\d\d', line): yield line
+          def auth(line):
+              try: j = json.loads(line[line.index('{'):]); st = int(j['status'])
+              except Exception: return None
+              k = kind(j.get('path', ''), str(j.get('grant_type', ''))) if j.get('method') == 'POST' else None
+              return (j.get('remote_addr') or '', k, st) if k else None
+          def kong(line):
+              m = re.search(r'(\S+) - \S+ \[[^]]*\] "POST (/auth/v1/[^ ?"]*)\??([^ "]*) [^"]*" (\d{3})', line)
+              k = m and kind(m[2], m[3])
+              return (m[1], k, int(m[4])) if k else None
+          now = datetime.datetime.now(datetime.timezone.utc)
+          for name, parse in (('auth', auth), ('kong', kong)):
+              first = None; seen = False; hour = C(); per = C(); every = C(); ok = False
+              for line in lines(name):
+                  first = first or line[:13]; r = parse(line)
+                  if not r: continue
+                  seen = True; ip, k, st = r
+                  if 400 <= st < 500:
+                      every[line[:13]] += 1
+                      if not own(ip): hour[(ip, line[:13])] += 1; per[ip] += 1
+                  elif 200 <= st < 300 and not own(ip) and k in ('password', 'verify'): ok = True
+              age = (now - datetime.datetime.strptime(first, '%Y-%m-%dT%H').replace(tzinfo=datetime.timezone.utc)).days if first else -1
+              print(f'{name} log goes back 1 day: {yn(age >= 1)}, 7 days: {yn(age >= 7)}, 30 days: {yn(age >= 30)}; holds sign-in answers: {yn(seen)}')
+              print(f'{name}: one address with 20 or more refusals in an hour: {yn(max(hour.values(), default=0) >= 20)}; with 100 or more in all: {yn(max(per.values(), default=0) >= 100)}')
+              print(f'{name}: an hour with 100 or more refusals from everywhere: {yn(max(every.values(), default=0) >= 100)}; a sign-in accepted that did not come through our server: {yn(ok)}')
           PY
+          Q() { local r; r=$(docker exec supabase-db psql -U supabase_admin -d postgres -XAtq -v ON_ERROR_STOP=1 -c "begin transaction read only; set local statement_timeout = '30s'; $2; rollback;" 2>/dev/null | head -1)
+            case "$r" in t) echo "$1: yes" ;; f) echo "$1: no" ;; *) echo "$1: unknown" ;; esac; }
+          Q "an open session made by a script (curl, python and the like)" "select exists (select 1 from auth.sessions where user_agent ~* '(curl|python|go-http|postman|wget|httpie|hydra|okhttp)')"
+          Q "an open session without a program name" "select exists (select 1 from auth.sessions where coalesce(user_agent, '') = '')"
+          Q "one person with 50 or more sessions opened in one day" "select exists (select 1 from auth.sessions group by user_id, created_at::date having count(*) >= 50)"
           REMOTE
           echo "::notice title=api-answers::done"
 
