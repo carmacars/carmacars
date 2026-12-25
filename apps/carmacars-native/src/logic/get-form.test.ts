@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { formQuery, formStart, tickKey } from './get-form.ts';
 
 test('REQ-1039: boxes of one name are ticked and sent one by one', () => {
@@ -9,4 +10,8 @@ test('REQ-1039: boxes of one name are ticked and sent one by one', () => {
   assert.equal(v[tickKey('method', 'cash')], undefined);
   assert.equal(formQuery({ ...v, [tickKey('method', 'cash')]: 'cash', q: '' }), 'tab=day&method=card&method=cash');
   assert.equal(formQuery({ ...v, [tickKey('method', 'card')]: '' }), 'tab=day');
+});
+
+test('REQ-1323: a filter form keeps its fields: only a row of links is drawn as chips', () => {
+  assert.match(readFileSync(new URL('../ui/screen/render.tsx', import.meta.url), 'utf8'), /tag !== 'form' && \(c\.includes\('adm-filters'\)[^\n]*<Chips/);
 });

@@ -107,7 +107,7 @@ function CarFold({ refs, facts, value, onChange }: { refs: NonNullable<Refs>; fa
   if (!carShows(refs, facts, value)) return null;
   const said = FIELDS.filter(([k]) => value[k]).map(([k, label]) => facets[k].find((o) => o.key === value[k])?.label ?? label).join(', ') || 'All cars';
   return (
-    <View style={{ marginBottom: space.md }}>
+    <View style={{ width: '100%', marginBottom: space.md }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Cars: ${said}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} testID="car-filter-open"
         style={({ pressed }) => [RAISED, { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, minHeight: 44 }, pressed && { backgroundColor: color.field }]}>
         <Icon name="car" size={18} tint={color.groupedText} />
