@@ -88,7 +88,7 @@ export const WhatsNew: ClientComp<Props> = ({ p, ctx }) => {
 };
 
 const s = StyleSheet.create({
-  back: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' },
+  back: { flex: 1, justifyContent: 'flex-end', backgroundColor: color.scrim },
   card: { maxHeight: '85%', width: '100%', maxWidth: 576, alignSelf: 'center', backgroundColor: color.white, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, overflow: 'hidden' },
   list: { flexShrink: 1 },
   item: { flexDirection: 'row', gap: space.sm, marginBottom: space.sm },

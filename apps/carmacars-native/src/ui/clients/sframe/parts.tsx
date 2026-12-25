@@ -40,7 +40,7 @@ export function HeadButton({ g, label, onPress, on = false, disabled = false, hi
       style={({ pressed }) => [s.row, pressed && { backgroundColor: color.field }, disabled && { opacity: 0.5 }]}>
       <Icon g={g} size={22} />
       <Text style={[type.body, { color: color.ink, fontFamily: font.text, fontSize: 17, flex: 1 }]} numberOfLines={1}>{label}</Text>
-      <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#C4C4C7" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><Path d="M9 6l6 6-6 6" /></Svg>
+      <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color.groupedMark} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><Path d="M9 6l6 6-6 6" /></Svg>
     </Pressable>
   );
   if (compact) return (
@@ -87,7 +87,7 @@ export function HtmlText({ html }: { html: string }): ReactNode {
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#C6C6C8' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.groupedLine },
   compact: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: TOUCH, paddingHorizontal: space.md, borderRadius: radius.pill, alignSelf: 'flex-start', flexShrink: 1 },
   dark: { minHeight: TOUCH, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: color.white, alignItems: 'center', justifyContent: 'center', flexGrow: 1 },

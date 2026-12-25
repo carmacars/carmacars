@@ -5,6 +5,7 @@
 .av__form { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: end; }
 .av__f { display: grid; gap: 2px; flex: 1 1 11rem; min-width: 0; font-size: 0.85rem; }
 .av__f .input, .av__f .select { width: 100%; min-height: 40px; font-size: 16px; }
+.av__f:has(.dp) { flex-basis: 15.5rem; } /* a date with its time is never cut (an iPad showed "Dec 25, 2026,") */
 .av__chk { display: inline-flex; gap: 6px; align-items: center; min-height: 40px; font-size: 0.9rem; }
 .av__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .av__car { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--grey-200); border-left: 5px solid var(--ok); border-radius: var(--ui-r-tile); overflow-wrap: break-word; }
@@ -19,3 +20,10 @@
 .av__none { padding: var(--s-2); color: var(--grey-600); }
 .av__list[aria-busy] { opacity: 0.6; }
 .av__all { justify-self: start; }
+/* REQ-1307: the calendar is under this list, 860 px down on a desktop: a free car is one line (its action at the end), as many across as fit; a phone shows three first */
+.av__list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
+.av__car.is-free { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.av__car.is-free .av__why { grid-column: 1; }
+.av__car.is-free .av__acts { grid-column: 2; grid-row: 1; }
+.av__car.is-free .av__badge { display: none; }
+@media (max-width: 39.99rem) { .av:has(.av__all[aria-expanded="false"]) .av__list > li:nth-child(n+4) { display: none; } }

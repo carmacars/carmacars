@@ -9,7 +9,7 @@
 .due-row__when { display: grid; gap: 2px; justify-items: start; font-variant-numeric: tabular-nums; }
 .due-row__kind { font-size: var(--fs-2xs); font-weight: 700; }
 .due-row__kind.is-return { color: var(--text-2); }
-.due-row__who { display: block; font-size: var(--fs-sm); }
+.due-row__who { display: block; font-size: var(--fs-sm); overflow-wrap: anywhere; } /* a long one-word surname made the page 7px wider than a phone (REQ-1307) */
 .due-row__needs { display: block; font-size: var(--fs-sm); font-weight: 600; color: var(--red-600); }
 .due-row__do { display: flex; gap: var(--s-2); align-items: center; flex-wrap: wrap; }
 @media (max-width: 40rem) {

@@ -182,7 +182,7 @@ export const PROFILE = {
   phone: 'Phone',
   address: 'Address',
   bank: 'Bank account',
-  bankEnding: (last4: string | null) => (last4 ? `ending ${last4}` : 'none on file'),
+  bankEnding: (last4: string | null) => (last4 ? `ending ${last4}` : 'none on file'), none: 'none on file',
   askUs: 'To update the rest of these, ask us; we confirm by phone.',
   filesAt: 'Your agreement, schedules and statements are under',
   filesLink: 'Documents',

@@ -6,6 +6,9 @@ import { door } from '@/server/door';
 import { addDays, shortDate, torontoParts, torontoToday } from '@/lib/dates';
 import { clockText, dayText } from '@/features/field-portal/model';
 import { fmtDuration } from './late';
+import { More } from '@/features/portal/Chrome';
+import { FieldTray } from '@/features/field-portal/FieldTray';
+import { fieldTray } from '@/server/field-tray';
 import { ReturnedButton } from './ReturnedButton';
 import { dayGlance, dueCounts, groupDue, needWords, showOf, type DueRow } from './due';
 import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
@@ -15,7 +18,8 @@ import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 // tap on a row opens its upload screen (the checklist with the photos). A returned car is also one tap: Returned.
 export async function HandoversDue({ userId, aal, base, show, closeHref }: { userId: string; aal?: 'aal1' | 'aal2' | null; base: '/admin' | '/staff'; show?: string;
   /** REQ-1300: Close ended trips, for the roles that open it */ closeHref?: string }) {
-  const rows = await door<DueRow[]>(userId, 'ops_read', 'handovers_due', {}, aal).catch(() => null);
+  // 7591 (REQ-953): the Camera tab's photos with no booking, for Fleet and Admins (null for anyone else)
+  const [rows, tray] = await Promise.all([door<DueRow[]>(userId, 'ops_read', 'handovers_due', {}, aal).catch(() => null), fieldTray(userId, aal)]);
   if (rows === null) return <p className="alert alert--error" role="alert"><span>The list did not load. Reload the page; if it stays empty, tell the office.</span></p>;
   const kind = showOf(show);
   const today = torontoToday();
@@ -40,6 +44,7 @@ export async function HandoversDue({ userId, aal, base, show, closeHref }: { use
         <Link prefetch={false} className="btn btn--sm btn--ghost" href={`${base}/old-photos?mode=bulk`} data-testid="due-bulk">Upload many photos</Link>
       </nav>
       <CarBar rows={groups.flatMap(([, list]) => list)} />
+      {tray && tray.total > 0 && <More summary={`Unsorted photos (${tray.total})`} testId="due-unsorted"><FieldTray tray={tray} bookings={[...new Map(rows.map((r) => [r.booking_number, { number: r.booking_number, label: `${r.booking_number}, ${r.vehicle}` }])).values()]} /></More>}
       {groups.length ? /* order: by day */ groups.map(([g, list]) => (
         <Card key={g} title={`${g === 'Late' || g === 'Today' || g === 'Tomorrow' ? g : shortDate(g)} (${list.length})`} tone={g === 'Late' ? 'warn' : undefined} testId={`due-group-${g}`}>
           <ul className="due-list">{/* order: the next handover first */ <CarItems rows={list}>{(r) => {

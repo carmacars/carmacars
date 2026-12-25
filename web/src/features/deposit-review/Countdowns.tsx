@@ -11,7 +11,7 @@ const tone = (l: Level) => (l === 'red' ? 'adm-flag adm-flag--red' : l === 'ambe
 
 function Cell({ at, level, testId, now, children }: { at: string | null; level: Level; testId: string; now: number; children?: ReactNode }) {
   if (!at) return <span className="muted small">none</span>;
-  return <span className="stack-xs"><span className={tone(level)} data-testid={testId} data-level={level ?? ''}>{timeLeft(at, now)}</span><span className="xs muted">{t(at)}</span>{children}</span>;
+  return <span className="cd-cell"><span className={tone(level)} data-testid={testId} data-level={level ?? ''}>{timeLeft(at, now)}</span><span className="xs muted">{t(at)}</span>{children}</span>;
 }
 
 export function CountdownTable({ c, base, bookingBase, compact = false }: { c: Data; base?: string; bookingBase: string; compact?: boolean }) {

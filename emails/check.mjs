@@ -258,13 +258,14 @@ for (const f of [...walk('src'), 'build.mjs', 'shots.mjs', 'check.mjs']) written
   }
   for (const e of cat.emails) {
     if (e.audience.startsWith('staff_') || BS_CODES.has(e.code)) continue;
+    const { GLOBALS: { support_phone } } = await import('./src/brand.mjs');
     const t = read('dist', e.code + '.txt');
     if ((await import(`./src/emails/${e.code}.mjs`)).default.noContact) {
       // REQ-613: an email marked noContact names no email address and no phone number
-      for (const no of ['contact@carmacars.ca', '289-312-5991']) if (t.includes(no) || read('templates', e.code + '.html').includes('{{support_phone}}')) p.push(`${e.code}: noContact but carries ${no}`);
+      for (const no of ['contact@carmacars.ca', support_phone]) if (t.includes(no) || read('templates', e.code + '.html').includes('{{support_phone}}')) p.push(`${e.code}: noContact but carries ${no}`);
       continue;
     }
-    for (const need of ['contact@carmacars.ca', '289-312-5991', 'Open 24 hours', 'within 2 hours', 'https://instagram.com/carmacars.ca', 'https://tiktok.com/@carmacars.ca']) if (!t.includes(need)) p.push(`${e.code}: footer lacks ${need}`);
+    for (const need of ['contact@carmacars.ca', support_phone, 'Open 24 hours', 'within 2 hours', 'https://instagram.com/carmacars.ca', 'https://tiktok.com/@carmacars.ca']) if (!t.includes(need)) p.push(`${e.code}: footer lacks ${need}`);
   }
   check('no info@ or rent@ anywhere; every customer email carries contact@, the phone, hours, reply time and Instagram and TikTok (an email marked noContact carries neither the address nor the phone)', p);
 }
@@ -276,7 +277,7 @@ for (const f of [...walk('src'), 'build.mjs', 'shots.mjs', 'check.mjs']) written
   const p = [];
   const { render, renderText } = await import('./src/engine.mjs');
   const { GLOBALS } = await import('./src/brand.mjs');
-  const live = { ...GLOBALS, company_address: '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8', support_phone: '289-312-5991' };
+  const live = { ...GLOBALS, company_address: '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8' };
   for (const e of cat.emails.filter((x) => x.audience === 'insurer')) {
     const mod = (await import(`./src/emails/${e.code}.mjs`)).default;
     const values = { ...live, ...(mod.sample || {}) };

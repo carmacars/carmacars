@@ -7,13 +7,14 @@ import { PhotoPicker } from './PhotoPicker';
 import { DashReading } from './DashReading';
 import { emptyReading, readingPayload, readingPhotos, readingProblem, readingValues } from './reading';
 import type { PickedPhoto } from './angles';
-import { handoverFieldPeople, oneScreenHandover, selfPickup } from '@/server/actions/self-handover';
+import { handoverFieldPeople, oneScreenHandover, selfPickup, trayWaiting } from '@/server/actions/self-handover';
 import { PickupIdentityStep } from '@/features/pickup-identity/PickupIdentityStep';
 import { reuseFuel, reuseNote } from './reuse';
 import { ReusePreview, type PreviewItem } from './ReusePreview';
 import { SkipPhotos } from './SkipPhotos';
 import { isOdometerDoubt } from './skip';
 import { GuidedShots } from './GuidedShots';
+import type { GuidedStep } from './steps';
 import { ConditionFound, anyFound, noneFound } from './ConditionFound';
 import { SpeakButton } from '@/features/dictation/SpeakButton';
 
@@ -30,10 +31,14 @@ const noop = () => () => {};
 const yes = () => true;
 const no = () => false;
 
-export function HandoverOneScreen({ booking, number, kind, who, refresh = [], isAdmin = false, initialPhotos = [] }: {
+export function HandoverOneScreen({ booking, number, kind, who, refresh = [], isAdmin = false, initialPhotos = [], steps, onSaved }: {
   booking: string; number: string; kind: 'pickup' | 'return'; who: 'staff' | 'renter'; refresh?: string[]; isAdmin?: boolean;
   /** 6415: photos already uploaded (the bulk upload matched them to this booking) */
   initialPhotos?: PickedPhoto[];
+  /** 7591 (REQ-955): the guided steps (an Admin's list; left out, the standard one) */
+  steps?: readonly GuidedStep[];
+  /** the check-in or check-out is saved */
+  onSaved?: () => void;
 }) {
   const router = useRouter();
   // the server and the first render in the browser show no time (#418 when the minute differed); then the time the page opened
@@ -57,6 +62,8 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
   const [people, setPeople] = useState<Array<{ id: string; name: string }>>([]);
   const [onBehalf, setOnBehalf] = useState('');
   useEffect(() => { if (who === 'staff') void handoverFieldPeople().then(setPeople); }, [who]);
+  // 7591 (REQ-953): photos put on this booking from the Unsorted tray are here already
+  useEffect(() => { if (who === 'staff') void trayWaiting(booking, kind).then((t) => { if (t.length) setPhotos((cur) => [...cur, ...t.filter((x) => !cur.some((y) => y.path === x.path))]); }); }, [who, booking, kind]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const pickup = kind === 'pickup';
@@ -110,7 +117,7 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
     const r = await oneScreenHandover({ booking, kind, at: instantOfTorontoInput(at) ?? '', odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: rd, deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, refresh, reused: !!reusedFrom, odometer_confirmed: sure || undefined, condition: kind === 'return' && anyFound(found) ? found : undefined });
     setMsg(r.ok ? { ok: true, text: (onBehalf ? `Entered for ${people.find((x) => x.id === onBehalf)?.name ?? 'the field person'}, who gets the credit. ` : '') + (pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.') } : { ok: false, text: r.message });
     setDoubted(!r.ok && isOdometerDoubt(r.message));
-    if (r.ok) { setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setFound(noneFound()); router.refresh(); }
+    if (r.ok) { onSaved?.(); setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setFound(noneFound()); router.refresh(); }
   });
   return (<>
     <form className="stack" data-testid={`one-screen-${kind}`} onSubmit={(e) => { e.preventDefault(); go(); }}>
@@ -126,7 +133,7 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
           note="The photos are copied under this booking. You can still add or remove photos before saving." />}
         {reusedFrom && <p className="small" data-testid={`os-${kind}-reused`}>{reusedFrom}</p>}</div>}
       {who === 'renter' && <div className="row"><button className="btn btn--ghost btn--sm" type="button" onClick={() => setGuided((g) => !g)} aria-pressed={guided} data-testid={`os-${kind}-guided-toggle`}>{guided ? 'Hide the step-by-step guide' : 'Guide me step by step'}</button></div>}
-      {guided && <GuidedShots scope="self-pickup" id={booking} photos={photos} onChange={setPhotos} onSkips={setSkipped} testId={`os-${kind}-guided`} />}
+      {guided && <GuidedShots scope="self-pickup" id={booking} photos={photos} onChange={setPhotos} onSkips={setSkipped} steps={steps} testId={`os-${kind}-guided`} />}
       <PhotoPicker scope={who === 'renter' ? 'self-pickup' : 'one-screen'} id={booking} photos={photos} onChange={setPhotos} onBusy={setBusy}
         label={who === 'renter' ? 'Photos of the car as you get it (all sides, inside, any damage)' : 'Photos (add to the renter\'s, if they took some)'} testId={`os-${kind}-photos`} />
       {pickup && <PickupIdentityStep booking={booking} who={who} call="ops_read" />}

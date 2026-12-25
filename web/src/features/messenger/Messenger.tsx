@@ -6,6 +6,7 @@ import Link from '@/components/Link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { poller } from '@/lib/poll/poll';
 import { fileUrl, msgDo, msgRead, msgUpload } from './client';
+import { countsChanged } from '@/features/alerts/counts';
 import {
   channelLabel, chatHeading, clockWhen, customerRows, customerThread, dayOf, FILTERS, typingWords, fillReply, KIND_WORDS, REPLY_WORDS, replyBy, replyChoices, shortWhen, sortRows, TICK_WORDS, ticks, waitWords,
   type Context, type CustomerRow, type CustomerThread, type Filter, type Item, type List, type Person, type QuickReply, type ReplyBy, type Row, type Side, type Thread
@@ -65,7 +66,7 @@ export function Messenger({ side, base = '', initialKey = null, initialQ = '', i
   const sel = sorted.find((r) => r.convo === key) ?? null;
 
   return (
-    <div className={`msg${side === 'staff' ? ' msg--info' : ''}${key ? ' msg--open' : ''}${info ? ' msg--infoopen' : ''}`} data-testid="messenger">
+    <div className={`msg${side === 'staff' ? ' msg--info' : side === 'owner' ? ' msg--one' : ''}${key ? ' msg--open' : ''}${info ? ' msg--infoopen' : ''}`} data-testid="messenger">
       {side !== 'owner' && (
         <nav className="msg__list" aria-label="Conversations">
           <div className="msg__top">
@@ -151,6 +152,10 @@ function MessengerChat({ side, convo, row, base, field, onBack, onChange, info, 
     const n = t?.items.length ?? 0;
     if (n !== count.current) { count.current = n; log.current?.scrollTo({ top: log.current.scrollHeight }); }
   }, [t]);
+  // REQ-1372: a conversation just opened: the list and the top bar's numbers read again now
+  const opened = t?.key ?? null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (opened) { onChange(); countsChanged(); } }, [opened]);
 
   const act = async (action: string, p: Record<string, unknown> = {}) => {
     try { await msgDo('staff', action, { key: convo, ...p }); await load(); onChange(); }

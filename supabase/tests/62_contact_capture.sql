@@ -270,6 +270,9 @@ update bookings b set requested_at = now(), request_details = coalesce(b.request
 select test.eq('customer service sees the tablet''s request, and the draft with a name: not the car looked at and left, not a draft from home',
   (select jsonb_array_length(b -> 'sent') || '|' || (b -> 'sent' -> 0 ->> 'number' = (select booking_number from bookings where id = (select id from cap_shop))) || '|' || (select string_agg(x ->> 'name' || ' ' || (x ->> 'from'), ',') from jsonb_array_elements(b -> 'started') x)
      from public.server_in_person_board(test.id('cap-shop-cs')) b), '1|true|Shop Sam 2031-05-02T10:00');
+select test.mk_user('cap-shop-sales', 'va', 'sales');
+select test.eq('REQ-495 Sales read the phone of an unfinished request masked, customer service whole',
+  (select string_agg((public.server_in_person_board(test.id(u)) -> 'started' -> 0 ->> 'contact' ~ '555.?0188')::text, '|' order by u) from unnest(array['cap-shop-cs', 'cap-shop-sales']) u), 'true|false');
 select test.throws('fleet staff do not read it', format('select public.server_in_person_board(%L)', test.id('cap-shop-fleet')), '%Not permitted%');
 select test.ok('the server''s call only', not has_function_privilege('anon', 'public.server_in_person_board(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.server_in_person_board(uuid)', 'execute'));
 update bookings b set requested_at = c.requested_at, request_details = c.request_details from cap_shop c where c.id = b.id;

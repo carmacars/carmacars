@@ -49,7 +49,8 @@
 }
 
 /* 0148: tables that scroll inside their card on a phone (Monthly periods), and the draft bar and Quick start that wrap */
-.adm-table-wrap { overflow-x: auto; max-inline-size: 100%; }
+/* relative: a visually hidden label in a far column was placed against the page and made the whole page wider */
+.adm-table-wrap { position: relative; overflow-x: auto; max-inline-size: 100%; }
 [data-testid="mr-quick"] .pt-card__head, [data-testid="unfinished-rentals"] li { flex-wrap: wrap; gap: var(--s-2); }
 [data-testid="mr-draft-bar"] > span { min-inline-size: 0; overflow-wrap: break-word; }
 
@@ -57,6 +58,18 @@
 .ho-photos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .ho-photos > li { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
 .ho-angles { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--s-1); }
+/* REQ-953, REQ-955 (7591): the camera in the page, the outline over it, and the unsorted photos */
+.cam-view { position: relative; min-block-size: 8rem; max-inline-size: 40rem; background: var(--black); border-radius: var(--r-2); overflow: hidden; }
+.cam-view video { display: block; inline-size: 100%; }
+.cam-view__outline { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
+.ft-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: var(--s-2); }
+.ft-grid label { display: grid; gap: var(--s-1); cursor: pointer; }
+.ft-grid img { inline-size: 100%; block-size: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-2); background: var(--grey-100); }
+.ft-grid input:checked + img { outline: 3px solid var(--red-600); outline-offset: 1px; }
+.ft-grid input:focus-visible + img { outline: 3px solid var(--black); outline-offset: 1px; }
+.gs-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-2); padding-block: var(--s-3); border-block-end: 1px solid var(--grey-200); }
+.gs-row > .field { flex: 1 1 11rem; min-inline-size: 0; }
+.gs-row > .field:nth-child(2) { flex: 3 1 18rem; }
 
 /* Choose a portal (0720): the brand mark, then one large card per portal, the last one used first */
 .cp { min-height: 100dvh; background: var(--surface); padding: var(--s-6) var(--s-4) var(--s-8); }
@@ -131,6 +144,18 @@
 .adm__rail .rsw__groups { display: grid; gap: var(--s-2); }
 .adm__rail .rsw__group ul { display: grid; gap: 0; }
 @media (min-width: 64rem) { .adm__rail .rsw { padding-inline: var(--s-4); } .adm__rail .rsw__list { width: auto; } .adm__rail .rsw__list li { flex: 1 1 auto; } .adm__rail .rsw__role { width: 100%; } .adm__rail .rsw__list form { flex: 1 1 auto; } }
+/* REQ-1307: a person with several roles had 360 px of frame before the page on a phone: the roles are one strip that slides
+   sideways (the roles wrap again from a tablet up), and on a short screen the other roles' pages sit beside it */
+@media (max-width: 63.99rem) {
+  .rsw__k { display: none; }
+  /* a shade at an edge while more roles lie past it (the row itself scrolls over the shade, so it goes at the end of the row) */
+  .rsw__list { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; background: linear-gradient(to right, var(--grey-100) 45%, transparent) left / 3.5rem 100% no-repeat local, linear-gradient(to left, var(--grey-100) 45%, transparent) right / 3.5rem 100% no-repeat local,
+    linear-gradient(to right, rgb(0 0 0 / 0.32), transparent) left / 1.25rem 100% no-repeat, linear-gradient(to left, rgb(0 0 0 / 0.32), transparent) right / 1.25rem 100% no-repeat, var(--grey-100); }
+  .rsw__list::-webkit-scrollbar { display: none; }
+  .rsw__list li { flex: none; }
+  .rsw__more > summary { min-height: 44px; }
+}
+@media (min-width: 40rem) and (max-width: 63.99rem) { .adm__rail .rsw { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-4); } .adm__rail .rsw__more[open] { flex: 1 0 100%; } }
 @media print { .rsw { display: none; } }
 /* REQ-UPSELL: the "add days for the weekly rate" nudge under the estimate's lines */
 .estimate__nudge { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: var(--s-3) 0 0; padding: var(--s-3) var(--s-4); border-radius: var(--ui-r-card); background: var(--grey-100, rgb(0 0 0 / 0.05)); color: var(--black); font-size: var(--fs-sm); }

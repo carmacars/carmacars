@@ -69,7 +69,7 @@ export function OwnerReview({ data, trackers }: { data: ReviewData; trackers: bo
       })}
       {a.res && !a.res.ok && <p className="alert alert--error" role="alert"><span>{a.res.message}</span></p>}
       {a.res?.ok && <p className="alert alert--ok" role="status" data-testid="review-saved"><span>{W.saved}</span></p>}
-      <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
+      <div className="row">
         <><button className="btn btn--ghost" type="submit" disabled={a.pending || (!data.editable && !data.cars.some((c) => c.editable))} data-testid="review-save" aria-describedby="why-ownerreview-70">{a.pending ? W.saving : W.save}</button><WhyDisabled id="why-ownerreview-70" why={(((!data.editable && !data.cars.some((c) => c.editable)))) ? W.nothing : null} /></>
         <Link prefetch={false} className="btn btn--primary" href="/owner/sign" data-testid="review-sign">{W.sign}</Link>
       </div>

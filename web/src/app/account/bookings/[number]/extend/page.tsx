@@ -29,7 +29,7 @@ export default async function ExtendPage({ params }: { params: Promise<{ number:
   const cardOff = !cardOn(card);
   const r = torontoParts(b.return_at);
   const open = b.extensions.find((e) => ['requested', 'approved'].includes(e.status));
-  const custom = <ExtendForm number={b.booking_number} returnDate={r.date} returnTime={hm(Math.round(r.minutes / 30) * 30 % 1440)} approved={null} />;
+  const custom = <ExtendForm number={b.booking_number} returnDate={r.date} returnTime={hm(r.minutes)} approved={null} />;
   return (
     <>
       <Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back>

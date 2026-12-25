@@ -1,10 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { CHECK_EVERY_MS, decide } from '@/lib/new-version';
+import { CHECK_EVERY_MS, TRIED_KEY, decide } from '@/lib/new-version';
 
 const MINE = process.env.NEXT_PUBLIC_BUILD ?? '';
 const typing = () => { const e = document.activeElement; return !!e && (e.matches('input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable="true"]')); };
+// no storage (private mode): counts as tried, so the page never reloads itself without a memory of it
+const tried = (live: string | null) => { try { return sessionStorage.getItem(TRIED_KEY); } catch { return live; } };
 const dialog = () => !!document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]');
 
 /** A page of an older build after a deploy (lib/new-version.ts): it reloads itself when nothing would be lost; otherwise a
@@ -19,8 +21,8 @@ export function NewVersion() {
     const check = async () => {
       if (gone) return;
       const live = await fetch('/api/build', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => (j?.build as string) ?? null).catch(() => null);
-      const d = decide({ mine: MINE, live, typing: typing(), dialog: dialog(), hidden: document.visibilityState === 'hidden' });
-      if (d === 'reload') { gone = true; window.location.reload(); } else if (d === 'notice') setStale(true);
+      const d = decide({ mine: MINE, live, typing: typing(), dialog: dialog(), hidden: document.visibilityState === 'hidden', tried: tried(live) });
+      if (d === 'reload' && live) { gone = true; try { sessionStorage.setItem(TRIED_KEY, live); } catch { setStale(true); return; } window.location.reload(); } else if (d === 'notice') setStale(true);
     };
     const seen = () => { if (document.visibilityState === 'visible') void check(); };
     const t = window.setInterval(check, CHECK_EVERY_MS);

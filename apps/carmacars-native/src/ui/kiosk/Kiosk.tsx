@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { forgetLoaded, useApp, useLoad } from '@/app-state';
 import { KIOSK as K, kioskQuiet, type KioskScreenName } from '@/logic/book/web';
-import { color, space, type } from '@/theme';
+import { color, radius, space, type } from '@/theme';
 import { Busy, Button, Failed, Notice } from '@/ui/kit';
 import { PageScreen } from '@/ui/page';
 import { RequestWizard, type WizardParams } from '@/ui/book/Wizard';
@@ -87,8 +87,9 @@ function Tablet({ token }: { token: string }) {
     token, answers,
     pick: (slug, dates) => { setParams({ slug, ...dates }); go('form'); },
     read: setReading, hold: (on) => { held.current = on; }, touch: () => { touched.current = Date.now(); },
-    sent: (r) => { clear(); setSent(r); go('sent'); }
-  }), [token, clear]);
+    sent: (r) => { clear(); setSent(r); go('sent'); },
+    again: next
+  }), [token, clear, next]);
   const touch = () => { touched.current = Date.now(); if (left !== null) setLeft(null); return false; };
 
   return (
@@ -96,7 +97,7 @@ function Tablet({ token }: { token: string }) {
       <View style={{ flex: 1, backgroundColor: screen === 'welcome' ? color.black : color.white }} onStartShouldSetResponderCapture={touch} testID={`kiosk-${screen}`}>
         {screen === 'welcome' ? (<>
           <Pressable accessibilityRole="button" accessibilityLabel={K.start} onPress={() => go('cars')} style={s.mid} testID="kiosk-start">
-            <Image source={require('../../../assets/icon.png')} style={{ width: 96, height: 96, borderRadius: 21 }} resizeMode="contain" />
+            <Image source={require('../../../assets/icon.png')} style={{ width: 96, height: 96, borderRadius: radius.lg }} resizeMode="contain" />
             <Text accessibilityRole="header" style={[type.d1, s.c, { color: color.white }]}>{K.hello}</Text>
             <Text style={[type.lead, s.c, s.w, { color: color.quiet }]}>{K.line}</Text>
             <View style={s.btns}><Button size="lg" label={K.start} onPress={() => go('cars')} /></View>
@@ -105,7 +106,7 @@ function Tablet({ token }: { token: string }) {
         </>) : null}
         {screen === 'cars' || screen === 'form' ? (<>
           <View style={[s.bar, { paddingTop: inset.top + space.sm }]}>
-            <Image source={require('../../../assets/icon.png')} style={{ width: 36, height: 36, borderRadius: 8 }} resizeMode="contain" />
+            <Image source={require('../../../assets/icon.png')} style={{ width: 36, height: 36, borderRadius: radius.md }} resizeMode="contain" />
             <View style={{ flex: 1 }} />
             {screen === 'form' ? <Bar label={K.cars} onPress={() => go('cars')} testID="kiosk-cars-again" /> : null}
             <Bar label={K.again} onPress={() => (screen === 'form' ? setAsking(true) : next())} testID="kiosk-again" />

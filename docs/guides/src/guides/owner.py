@@ -159,6 +159,7 @@ def build():
         f'Open {P("Account", "Banking")}. Under Automatic debit of your fees, press {B("Set up pre-authorized debit")}.',
         f'Enter the name on the account, your institution, transit and account numbers. Read the agreement, tick the box and press {B("Save the bank account")}.',
         'Airwallex, our payment processor, sends two small deposits to your account and emails you a link to confirm them. This takes 1 to 3 business days. Banking shows the account as being confirmed, then shows the next debit.',
+        'No button there? Bank debit is not offered at the moment, and Banking says so. Your fees come off your next payout, or you pay an invoice by card from its page.',
     ], shot=S('owner/07-banking-desktop', 0, 280, 1440, 960, pins=[(1, 1385, 485)]))
 
     g.task('Pay an invoice now')

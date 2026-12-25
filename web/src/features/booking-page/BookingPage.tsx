@@ -18,7 +18,7 @@ import { CarChange } from './CarChange';
 import { BookingCars, type BookingCarsData } from './BookingCars';
 import type { CarOptions } from './car-change';
 import { DepositSettle } from '@/features/admin/DepositSettle';
-import { depositChip, depositPendingLine, depositStatus, type DepositPending } from '@/features/money/deposit-words';
+import { depositChip, depositPendingLine, depositStatus, placedHold, type DepositPending } from '@/features/money/deposit-words';
 import { DocumentReview } from '@/features/admin/DocumentReview';
 import '@/features/admin/todo/todo.css';
 import { GeneratedFiles } from '@/features/admin/GeneratedFiles';
@@ -428,7 +428,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
               storageKey={`sale-${b.booking_number}`} testId="sale-steps-ms" label={`Steps from the sale to the pickup of ${b.booking_number}`} finish="Customer on the road" fold />
           </Card></div>);
         // REQ-1299: a request that still needs its offer: the steps fold, so the offer form is not a screen lower
-        return !can.admin && b.status === 'requested' ? <More summary="From sale to pickup" testId="sale-steps-fold">{steps}</More> : steps;
+        // REQ-1307: once the car is out the steps are history: the Money and Documents tabs were two phone screens lower
+        return (!can.admin && b.status === 'requested') || ['on_rent', 'returned', 'closed'].includes(String(b.status)) ? <More summary="From sale to pickup" testId="sale-steps-fold">{steps}</More> : steps;
       })()}
       <ClaimBanner />
       <ReplacedNote chain={chain} portal={portal} />
@@ -614,8 +615,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
               {!['cancelled', 'no_show', 'expired', 'declined'].includes(b.status) && Number(b.deposit_cents ?? 0) > 0 && !(b as unknown as R).deposit_waived_at && <Act key="dep-waive" action="waive_deposit" payload={P} label="Waive the deposit" refresh={[base]} testId="bm-waive"
                 done="Waived. It is in the booking history. Nothing is sent to the renter."
                 fields={[{ name: 'amount_cents', label: 'Amount to waive (empty: all that is still owed)', type: 'money' }, { name: 'reason', label: 'Why it is waived', type: 'text', required: true }]} />}
-              {!['cancelled', 'no_show', 'expired', 'declined'].includes(b.status) && <DepositChange key="dep-change" number={b.booking_number} nowCents={Number(b.deposit_cents ?? 0)} held={moneyByPart.deposit_pay_method === 'card'} refresh />}
-              <MoreActions key="deposit-more" label="More" testId="deposit-more">
+              {!['cancelled', 'no_show', 'expired', 'declined'].includes(b.status) && <DepositChange key="dep-change" number={b.booking_number} nowCents={Number(b.deposit_cents ?? 0)} held={!!placedHold(moneyByPart)} hold={placedHold(moneyByPart)} refresh />}
+              <MoreActions key="deposit-more" start label="More" testId="deposit-more">
               {/* 0262: the deposit with a debit or prepaid card, for this booking */}
               {moneyByPart.debit_deposit?.takes && <Act key="dep-debitdep" action="booking_debit_deposit" payload={{ booking: b.booking_number }} label="Change the debit deposit" refresh={refresh} testId="booking-debit-deposit"
                 fields={[{ name: 'amount_cents', label: 'Deposit with a debit or prepaid card (empty: the standard multiple)', type: 'money' }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} />}

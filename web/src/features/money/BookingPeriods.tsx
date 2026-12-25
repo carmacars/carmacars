@@ -20,7 +20,7 @@ export function BookingPeriods({ rows, booking }: { rows: PeriodRow[]; booking: 
     <section className="pt-card adm-card stack" aria-labelledby="periods-h" data-testid="booking-periods">
       <h2 className="d4" id="periods-h">Monthly periods ({rows.length})</h2>
       <p className="small muted">A rental this long is cut into periods.</p>
-      <div className="adm-table-wrap" tabIndex={0} role="region" aria-label="The periods (scrolls sideways)"><table className="adm-table"><caption className="sr-only">Periods</caption>
+      <div className="adm-table-wrap" tabIndex={0} role="region" aria-label="The periods (scrolls sideways)"><table className="adm-table"><caption className="vh">Periods</caption>
         <thead><tr><th scope="col">Period</th><th scope="col">Dates</th><th scope="col">Days</th><th scope="col">Share</th><th scope="col">Agreement</th></tr></thead>
         <tbody>{/* order: the periods of one rental in turn */ rows.map((r) => (
           <tr key={r.seq} data-testid="period-row">

@@ -456,8 +456,7 @@ select pg_temp.patch_fn('app.pdf_job_already_done(pdf_jobs)', $a$    else false 
     else false end$b$);
 
 -- ================================================================ 6. the emails: who gets them, the attached copy, its 7-day link
-select pg_temp.patch_fn('app.notification_recipients(app_events, notification_catalogue)', E'begin\n  if p_c.code = ''insurer_car_registration'' then', $b$begin
-  if p_c.code = 'pdf_sign_request' then
+select pg_temp.patch_fn('app.notification_recipients(app_events, notification_catalogue)', $a$  if p_c.code = 'insurer_car_registration' then$a$, $b$  if p_c.code = 'pdf_sign_request' then
     return query select 'partner'::text, null::uuid, p_event.payload ->> 'to_email', p_event.payload ->> 'to_name', null::uuid, null::uuid, true;
     return;
   end if;

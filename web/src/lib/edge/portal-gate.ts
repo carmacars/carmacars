@@ -43,7 +43,10 @@ export function kioskHold(method: string, url: string, headers: { get(name: stri
   if (method !== 'GET' && method !== 'HEAD') return null;
   if (!HELD.test(headers.get('cookie') ?? '')) return null;
   const path = new URL(url).pathname;
+  // the page's own calls pass; an API address typed in the address bar would show its answer as a page
+  if (path.startsWith('/api/') && headers.get('sec-fetch-dest') === 'document') return '/kiosk';
   // a file (an icon, a photo, a script): never a page of ours, whose addresses have no extension
-  if (HELD_OPEN.test(path) || /\.[a-z0-9]{2,11}$/i.test(path)) return null;
+  // not /auth/oauth: a provider still signed in on the tablet would let a customer in as that staff member
+  if ((HELD_OPEN.test(path) && !path.startsWith('/auth/oauth')) || /\.[a-z0-9]{2,11}$/i.test(path)) return null;
   return '/kiosk';
 }

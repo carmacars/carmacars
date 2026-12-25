@@ -3,7 +3,7 @@ import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useAct } from '../act';
-import { color, space, type } from '@/theme';
+import { color, font, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { Appear, Badge, Button, Card, Check, Field, H3, Notice, P, Row, Small } from '@/ui/kit';
 import { Muted, MsgNotice, confirmThen, when, type Msg } from './_ui';
@@ -68,7 +68,7 @@ export const ChannelPartners: ClientComp<{ s: ChannelState }> = ({ p, ctx }) => 
           <Muted>A listing partner gets the two ticked boxes only: its key reads prices and availability and cannot send or cancel anything (REQ-624).</Muted>
           {newestFirst(pt.keys, 'created_at').map((k) => (
             <View key={k.id} style={{ marginTop: space.sm }}>
-              <Text style={[type.body, { fontFamily: 'Courier' }]}>{k.prefix}…</Text>
+              <Text style={[type.body, { fontFamily: font.mono }]}>{k.prefix}…</Text>
               <Small>{k.scopes.join(', ')} · made {when(k.created_at)} · used {when(k.last_used_at)}{k.revoked_at ? ` · revoked ${when(k.revoked_at)}` : ''}</Small>
               {!k.revoked_at ? <View style={{ alignItems: 'flex-start', marginTop: space.xs }}><Button label="Revoke" variant="danger" disabled={pending} testID="channel-key-revoke"
                 onPress={() => confirmThen('Revoke this key? The partner is refused at once.', () => void run('channel_key_revoke', { id: k.id }, 'Key revoked.'))} /></View> : null}

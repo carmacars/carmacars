@@ -1,5 +1,7 @@
 /* The investor portal's design (October 24, 2026): the hero's growth chart, the investment cards, the deck tile. */
-.iv-frame { max-width: 45rem; }
+/* 60rem: the six links stand in one row and the statements table fits (at 45rem the menu wrapped and the last columns were cut) */
+.iv-frame { max-width: 60rem; }
+@media (min-width: 64rem) { .pt .iv-frame { max-width: 64rem; } }
 @media (min-width: 64rem) { .pt .iv-frame:has(.iv-home) { max-width: 80rem; } }
 .iv-hero-chart { display: grid; gap: var(--s-3); min-width: 0; padding: var(--s-4); border-radius: var(--pu-radius-sm); background: rgb(255 255 255 / 0.04); border: 1px solid var(--pu-line-ink); }
 .iv-hero-chart .pu-area__grid { stroke: rgb(255 255 255 / 0.12); }

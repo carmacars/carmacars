@@ -24,7 +24,8 @@ export default async function VaCalendar({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHead title="Calendar" kicker={fn === 'fleet' ? 'Double-click a row for a new block' : 'Read only'} />
-      <Suspense><AvailabilityView data={avail.d} error={avail.e} from={av.af} to={av.at} base="/staff" canOffer={fn === 'cs' || fn === 'sales'} /></Suspense>
+      {/* Growth and Finance may read the calendar but not the free cars: no form that only answers with an error */}
+      {!/availability is for/.test(avail.e ?? '') && <Suspense><AvailabilityView data={avail.d} error={avail.e} from={av.af} to={av.at} base="/staff" canOffer={fn === 'cs' || fn === 'sales'} /></Suspense>}
       {/* the vehicle page is open to Fleet and customer service only (vaPage of /va/vehicles/[id]) */}
       <Suspense><MasterCalendar initial={data} cars={cars} vehicleLinks={fn === 'fleet' || fn === 'cs'} /></Suspense>
     </>

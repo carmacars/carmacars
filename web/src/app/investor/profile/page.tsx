@@ -35,8 +35,8 @@ export default async function Profile() {
     <div className="stack">
       <ChromePageHeader title={PROFILE.title} purpose={PROFILE.purpose} />
       <section className="pt-card" aria-labelledby="ct-t"><h2 className="d4" id="ct-t">{PROFILE.contact}</h2>
-        <dl className="pt-dl"><div><dt>{PROFILE.name}</dt><dd>{h.investor.legal_name}</dd></div><div><dt>{PROFILE.email}</dt><dd>{h.investor.email ?? ''}</dd></div><div><dt>{PROFILE.phone}</dt><dd>{h.investor.phone ?? ''}</dd></div>
-          <div><dt>{PROFILE.address}</dt><dd>{h.investor.address ?? ''}</dd></div><div><dt>{PROFILE.bank}</dt><dd>{PROFILE.bankEnding(h.bank_last4)}</dd></div></dl>
+        <dl className="pt-dl"><div><dt>{PROFILE.name}</dt><dd>{h.investor.legal_name}</dd></div><div><dt>{PROFILE.email}</dt><dd>{h.investor.email ?? ''}</dd></div><div><dt>{PROFILE.phone}</dt><dd>{h.investor.phone ?? PROFILE.none}</dd></div>
+          <div><dt>{PROFILE.address}</dt><dd>{h.investor.address ?? PROFILE.none}</dd></div><div><dt>{PROFILE.bank}</dt><dd>{PROFILE.bankEnding(h.bank_last4)}</dd></div></dl>
         <p className="small">{PROFILE.askUs}</p>
       </section>
       {sp && <SelfProfile data={sp} />}

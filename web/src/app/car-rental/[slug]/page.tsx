@@ -18,13 +18,14 @@ import { fill, getTokens, siteUrl } from '@/lib/site';
 import OG from '@/features/seo/og-images.json';
 import { getHub } from '@/features/places/data';
 import { HubPage, hubMeta } from '@/features/places/HubPage';
-import { DepthSections } from '@/features/seo/Depth';
+import { DepthSections, GlanceBand } from '@/features/seo/Depth';
+import { factStat } from '@/features/seo/board';
 import { metaOr, titleFromPath } from '@/features/seo/meta-fallback';
 import { ReadyCars } from '@/features/seo/ReadyCars';
 import { SiteReviews } from '@/features/seo/SiteReviews';
 import { KitFold, KitPrices, KitSection, KitSticky, KitTrust } from '@/features/seo/kit/Kit';
 import { ServicePromo } from '@/features/services/ServicePromo';
-import { landingData, withCopy } from '@/features/seo/landing-data';
+import { pricedTitle, landingData, withCopy } from '@/features/seo/landing-data';
 import { AddonCards } from '@/features/services/AddonCards';
 import { BusinessInfo } from '@/features/seo/BusinessInfo';
 import { landingServiceLd } from '@/features/seo/landing-ld';
@@ -67,7 +68,7 @@ async function landingMeta(slug: string) {
   const { p, hub } = await load(slug);
   if (!p) return hubMeta(hub!);
   const t = await getTokens();
-  const m = await seoMeta({ title: fill(p.copy.seo_title, t), description: fill(p.copy.meta_description, t), path: p.path, noindex: !p.indexable,
+  const m = await seoMeta({ title: pricedTitle(p, fill(p.copy.seo_title, t)), description: fill(p.copy.meta_description, t), path: p.path, noindex: !p.indexable,
     image: OG.pages.includes(p.slug) ? `${siteUrl()}/og/pages/${p.slug}.png` : null, imageAlt: fill(p.copy.h1, t) });
   // release 36: the language versions of the landing page (only the ready languages)
   return withLanguages(m, await langAlternates(p.path, siteUrl()));
@@ -76,7 +77,7 @@ async function landingMeta(slug: string) {
 export default async function LandingPage({ params }: Params) {
   const { p, hub } = await load((await params).slug);
   if (!p) return <HubPage h={hub!} />;
-  const { s, t, bf, placeLinks, F, labels, trail, reading, fleet, town, depth, faq, prices, addonCodes, answerLead, answerRows, carsH, carsP, want, sectionsH, hereH, moreH } = await landingData(p);
+  const { s, t, bf, placeLinks, F, labels, trail, reading, fleet, town, depth, faq, prices, addonCodes, answerLead, answerRows, carsH, carsP, want, sectionsH, hereH, moreH, facts } = await landingData(p);
   const graph: object[] = [breadcrumbLd(trail, p.path), faqLd(faq),
     { '@type': 'ItemList', name: F(p.copy.h1), numberOfItems: p.cars.length,
       itemListElement: p.cars.slice(0, 12).map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: siteUrl() + c.path, name: `${c.year ? `${c.year} ` : ''}${c.make} ${c.model}`, ...(c.cover ? { image: absUrl(c.cover.path) } : {}) })) }];
@@ -97,14 +98,7 @@ export default async function LandingPage({ params }: Params) {
           </p>
         </div>
       </section>
-      <section className="facts on-dark" aria-label="Prices here">
-        <div className="wrap"><dl className="facts__list">
-          {p.min_daily_cents !== null && <div><dt>From</dt><dd><span className="num">{money(p.min_daily_cents)}</span> a day</dd></div>}
-          {p.min_weekly_cents !== null && <div><dt>Weekly from</dt><dd className="num">{money(p.min_weekly_cents)}</dd></div>}
-          {p.min_monthly_cents !== null && <div><dt>{F('{{monthDays}} days from')}</dt><dd className="num">{money(p.min_monthly_cents)}</dd></div>}
-          {p.min_delivery_cents !== null && <div><dt>{p.airport ? 'Airport delivery from' : 'Delivery from'}</dt><dd><span className="num">{money(p.min_delivery_cents)}</span>{p.delivery_per_km_cents > 0 ? ' plus distance' : ''}{p.airport?.surcharge_cents ? ` plus ${money(p.airport.surcharge_cents)}` : ''}</dd></div>}
-        </dl></div>
-      </section>
+      <GlanceBand stats={facts.map(factStat)} d={depth} />
       <AnswerBlock lead={answerLead} rows={answerRows}
         updated={p.lastmod} />
 
@@ -131,7 +125,7 @@ export default async function LandingPage({ params }: Params) {
             </div>
           </KitSection>
         )}
-        <KitSection id="detail" kicker={W.detailKicker} h={W.detailH}><DepthSections d={depth} open={0} /></KitSection>
+        <KitSection id="detail" kicker={W.detailKicker} h={W.detailH}><DepthSections d={depth} glance={false} /></KitSection>
         <BusinessInfo prices={{ dailyCents: p.min_daily_cents, weeklyCents: p.min_weekly_cents, monthlyCents: p.min_monthly_cents, deliveryCents: p.min_delivery_cents }} />
         <SiteReviews />
         {faq.length > 0 && (

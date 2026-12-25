@@ -444,8 +444,8 @@ select test.ok('6433: row-level security and the audit trigger on the four new t
 -- and the profit is the renter's charge less it.
 update partners set payout_basis = 'purchase' where id = test.zzpp_v('pid')::uuid;
 select test.eq('7455 the partner''s own home says how it is paid', app.owner_portal_home(test.id('zzpp_partner')) #>> '{partner,payout_basis}', 'purchase');
-select test.ok('7455 a partner pays no fees, so its payout never waits for an invoice option; the bank still counts',
-  (select not ('invoice_choice' = any (b)) and 'bank' = any (b) from app.owner_payout_blockers((select owner_id from partners where id = test.zzpp_v('pid')::uuid)) b));
+select test.ok('7455 a partner''s payout still waits for the invoice option (REQ-1061): nothing releases it without an Admin',
+  (select 'invoice_choice' = any (b) and 'bank' = any (b) from app.owner_payout_blockers((select owner_id from partners where id = test.zzpp_v('pid')::uuid)) b));
 insert into bookings (id, booking_number, booking_type, status, vehicle_id, renter_id, pickup_at, return_at, original_return_at, billable_days, rental_charge_cents,
                       daily_rate_cents, weekend_rate_cents, weekly_rate_cents, monthly_rate_cents, rate_applied, km_allowance_per_day, km_allowance_total, overage_cents_per_km, deposit_cents,
                       subtotal_at_booking_cents)

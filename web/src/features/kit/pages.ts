@@ -4,7 +4,7 @@ import type { KitValues } from './engine.ts';
 import { type KitPage, type PageKind, type SpecIn, type VehicleIn, baseTags, placeFacts, termFacts, vehicleFacts, withArticle } from './facts.ts';
 import type { Hub } from '../places/data.ts';
 
-const TOKENS = ['brand', 'city', 'maxDays', 'weekFrom', 'minAge', 'fullAge', 'licence', 'depLead', 'notice', 'offerHours', 'hst', 'airports', 'delMin', 'reply', 'pet'] as const;
+const TOKENS = ['brand', 'city', 'maxDays', 'weekFrom', 'minAge', 'fullAge', 'licence', 'payWays', 'depWhen', 'DepWhen', 'notice', 'offerHours', 'hst', 'airports', 'delMin', 'reply', 'pet'] as const;
 /** Only the site tokens the library uses (an empty one makes its sentences skip). */
 export function kitTokens(t: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = {};

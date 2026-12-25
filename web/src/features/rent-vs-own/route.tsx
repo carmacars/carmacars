@@ -1,10 +1,12 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
 import { SeoShell } from '@/features/seo/Shell';
+import { VizChart } from '@/features/seo/viz/Viz';
 import { seoMeta } from '@/features/seo/meta';
 import { getMaintenance } from '@/features/seo/depth-data';
 import { closestPath } from '@/features/vehicles/data';
 import { rpc } from '@/lib/db/repo';
+import { nameOfSlugs } from '@/features/vin/car-identity';
 import { money } from '@/lib/format';
 import { getClasses, getFleet, getSettings } from '@/lib/site';
 import { ownLines, type OwnInputs } from './calc';
@@ -62,6 +64,7 @@ export async function RentVsOwn({ make, model, year, city }: { make: string; mod
       {lines.length > 0 && (
         <section className="car-sec landing__sec" aria-labelledby="h-own" data-testid="own-costs">
           <h2 className="d2" id="h-own">The monthly cost of owning</h2>
+          <div className="vz"><VizChart c={{ caption: `${name}, by the month`, bars: lines.filter((l) => l.monthly_cents > 0).sort((a, b) => b.monthly_cents - a.monthly_cents).map((l) => ({ label: l.label, value: l.monthly_cents, text: money(l.monthly_cents) })) }} /></div>
           <div className="table-scroll" tabIndex={0} role="region" aria-label="The monthly cost of owning">
             <table className="data data--min"><thead><tr><th scope="col">Cost</th><th scope="col">A month</th><th scope="col">How</th><th scope="col">Source</th></tr></thead>
               <tbody>{lines.map((l) => <tr key={l.key}><th scope="row">{l.label}</th><td data-label="A month">{money(l.monthly_cents)}</td><td data-label="How">{l.basis}</td><td data-label="Source">{l.source_url ? <a className="link" href={l.source_url} rel="nofollow noopener">{l.source}</a> : l.source}</td></tr>)}
@@ -82,7 +85,10 @@ export async function RentVsOwn({ make, model, year, city }: { make: string; mod
 export async function RentVsOwnHub() {
   let rows: Array<{ path: string }> = [];
   try { rows = (((await rpc('sitemap_families', {})) ?? []) as unknown as Array<{ path: string }>); } catch { /* none */ }
-  const models = rows.map((r) => /^\/rent-vs-own\/([^/]+)\/([^/]+)\/(\d{4})$/.exec(r.path)).filter(Boolean).map((m) => ({ href: m![0], label: `${m![3]} ${m![1]} ${m![2]}`.replace(/-/g, ' ') })).slice(0, 300);
+  const pages = rows.map((r) => /^\/rent-vs-own\/([^/]+)\/([^/]+)\/(\d{4})$/.exec(r.path)).filter((m) => m !== null);
+  const years = pages.map((m) => Number(m[3])), lo = Math.min(...years), hi = Math.max(...years);
+  const facts: Array<[string, string]> = pages.length ? [['Models compared', String(new Set(pages.map((m) => `${m[1]}/${m[2]}`)).size)], ['Makes of car', String(new Set(pages.map((m) => m[1])).size)], [lo === hi ? 'Model year' : 'Model years', lo === hi ? String(lo) : `${lo} to ${hi}`]] : [];
+  const models = pages.map((m) => ({ href: m[0], label: `${m[3]} ${nameOfSlugs(m[1]!, m[2]!)}` })).slice(0, 300);
   return <SeoShell path="/rent-vs-own" testId="rent-vs-own-hub" trail={[['Home', '/'], ['Renting vs owning']]} h1="Renting vs owning a car in Toronto"
-    lead={['The monthly cost of owning a popular model, line by line with sources, against renting one by the month.']} links={models} linksTitle="Models" />;
+    lead={['The monthly cost of owning a popular model, line by line with sources, against renting one by the month.']} facts={facts} links={models} linksTitle="Models" />;
 }

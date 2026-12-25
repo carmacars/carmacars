@@ -13,7 +13,7 @@ import { DateInput } from '@/components/DateInput';
 export function CancelForm({ number }: { number: string }) {
   const [typed, setTyped] = useState('');
   const a = useAct<{ refundCents: number | null }>();
-  if (a.res?.ok) return <div className="pt-ok" role="status"><h2 className="d4">Booking cancelled</h2><p>We have your cancellation. Any refund is sent to your card within 10 business days.</p><p><a className="btn btn--primary" href={`/account/bookings/${encodeURIComponent(number)}`}>Back to the booking</a></p></div>;
+  if (a.res?.ok) return <div className="pt-ok" role="status"><h2 className="d4">Booking cancelled</h2><p>We have your cancellation. Any refund goes back the way you paid, within 10 business days. Your booking page shows where it is.</p><p><a className="btn btn--primary" href={`/account/bookings/${encodeURIComponent(number)}`}>Back to the booking</a></p></div>;
   return (
     <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => cancelBooking(number, typed)); }}>
       <div className={`field${a.err('confirm') ? ' has-error' : ''}`}>
@@ -32,7 +32,7 @@ function DateTime({ id, label, date, time, onDate, onTime, min }: { id: string; 
       <legend className="label" style={{ marginBottom: 'var(--s-2)' }}>{label}</legend>
       <div className="field"><label className="label small" htmlFor={`${id}-d`}>Date</label><DateInput className="input" type="date" id={`${id}-d`} value={date} min={min} onChange={(e) => onDate(e.target.value)} /></div>
       <div className="field"><label className="label small" htmlFor={`${id}-t`}>Time</label>
-        <select className="select" id={`${id}-t`} value={time} onChange={(e) => onTime(e.target.value)}>{timeSlots().map((t) => <option key={t} value={t}>{clock(t)}</option>)}</select></div>
+        <select className="select" id={`${id}-t`} value={time} onChange={(e) => onTime(e.target.value)}>{/* REQ-1314: a booking at 4:15 keeps its own time in the list, never shows as 12:00 a.m. */[...new Set([time, ...timeSlots()])].sort().map((t) => <option key={t} value={t}>{clock(t)}</option>)}</select></div>
     </fieldset>
   );
 }

@@ -3,7 +3,7 @@ import { newestFirst } from '@/ui/clients/common/rules';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Badge, Button, Card, Field, H3, Row, Small } from '@/ui/kit';
-import { color, space, type } from '@/theme';
+import { color, font, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { Disclosure, MsgLine, useBusy, usePeopleFn, type Msg } from './bits';
 import { whenToronto } from './rules';
@@ -47,7 +47,7 @@ export const GovFormEditor: ClientComp<{ fill: string; canEdit: boolean; fields:
           {shown.map((f) => (
             <Pressable key={`${f.target}:${f.name}`} testID="gov-form-pick" accessibilityRole="button" accessibilityLabel={`Change ${f.label}`} accessibilityState={{ selected: f.name === name }} onPress={() => pick(f)}
               style={{ minHeight: 48, paddingVertical: space.sm, borderBottomWidth: 1, borderColor: color.line, backgroundColor: f.name === name ? color.field : color.white }}>
-              <Text style={[type.small, { fontFamily: 'inter-600', color: color.ink }]}>{f.label}{f.page ? `, page ${f.page}` : ''}</Text>
+              <Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{f.label}{f.page ? `, page ${f.page}` : ''}</Text>
               <Text style={type.small}>{f.value ?? 'empty'}</Text>
               {f.edited ? <Row><Badge label="Changed by hand" tone="muted" />{f.records !== undefined ? <Small>records: {f.records ?? 'empty'}</Small> : null}</Row> : null}
             </Pressable>))}

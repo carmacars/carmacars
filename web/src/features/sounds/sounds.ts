@@ -38,22 +38,17 @@ export function pick(seen: Seen | null, now: Marks, prefs: Prefs): SoundKind | n
   return KINDS.find((k) => fresh.has(k) && !prefs.off.includes(k)) ?? null;
 }
 
+/** What to show for a read: what sounds, or a new notification while its sound is off (muting takes the sound, not the
+ *  pop-up). A muted lead, visitor or chat with no notification stays quiet. */
+export function show(seen: Seen | null, now: Marks, sounded: SoundKind | null): SoundKind | null {
+  if (sounded || !seen || !now.alert || num(now.alert.at) <= seen.alert) return sounded;
+  return KINDS.includes(now.alert.kind) ? now.alert.kind : 'alert';
+}
+
 /** REQ-1192 (owner Dec 15: "I hear alerts and I don't see an alert pop up"): a new thing always shows a line on screen,
  *  the sound is the extra and only plays in a tab that was clicked. Nothing new: neither. */
 export function cue(kind: SoundKind | null, canSound: boolean): { pill: string | null; sound: boolean } {
   return kind ? { pill: KIND_LABEL[kind], sound: canSound } : { pill: null, sound: false };
-}
-
-/** What the line on screen says: a notification by its own title with a link to it, else the kind's words. `latest` is the
- *  person's newest unread alert (/api/alerts/latest); one older than the mark is not the thing that just arrived. */
-export function pillWords(kind: SoundKind, seen: Seen | null, now: Marks, latest: { title: string; url: string | null; created_at: string } | null): { message: string; href: string | null } {
-  const at = num(now.alert?.at);
-  const fresh = at > (seen?.alert ?? 0) && latest && Date.parse(latest.created_at) >= at - 1000;
-  return fresh ? { message: latest.title, href: latest.url } : { message: KIND_LABEL[kind], href: null };
-}
-/** The kinds that show a line: sounds off silences the sound, not the line; only visitors follow the sound switch. */
-export function pillPrefs(p: Prefs): Prefs {
-  return { on: true, off: !p.on || p.off.includes('visitor') ? ['visitor'] : [] };
 }
 
 /** The person's choices as kept in the browser; anything unreadable is the default (all sounds on). */

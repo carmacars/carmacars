@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { KIOSK as K } from './kiosk-copy';
 import { SENT_FOR_MS } from './rules';
 
-/** The sign-in page as the customer tablet's way out (REQ-1306, ?next=/kiosk): no site menu around it, a way back, and
+/** The sign-in page (and its second step) as the customer tablet's way out (REQ-1306, ?next=/kiosk): no site menu around it, a way back, and
  *  back to the tablet by itself when nobody touches it for a minute. Nothing on any other sign-in. */
 export function TabletSignIn() {
   const on = useSearchParams().get('next') === '/kiosk';
@@ -19,7 +19,7 @@ export function TabletSignIn() {
   }, [on]);
   if (!on) return null;
   return (<>
-    <style>{'.site-header, .site-footer, .ccw, .cookie, .auth .tabs { display: none !important; }'}</style>
+    <style>{'.site-header, .site-footer, .ccw, .cookie, .auth .tabs, .oauth { display: none !important; }'}</style>
     {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full load: nothing of the page before stays in memory */}
     <p><b>{K.modeTitle}</b>. <a className="link" href="/kiosk" data-testid="tablet-back">{K.back}</a></p>
   </>);

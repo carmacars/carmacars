@@ -116,7 +116,8 @@ export function ReusePreview({ items, from, readings, note, busy, onUse, onCance
 // ---------------------------------------------------------------- HandoverOneScreen
 type Picked = { bucket: string; path: string; angle: string | null; uri?: string };
 const nowLocal = () => localParts(new Date().toISOString());
-export const HandoverOneScreen: ClientComp<{ booking: string; number: string; kind: 'pickup' | 'return'; who: 'staff' | 'renter'; isAdmin?: boolean }> = ({ p, ctx }) => {
+export const HandoverOneScreen: ClientComp<{ booking: string; number: string; kind: 'pickup' | 'return'; who: 'staff' | 'renter'; isAdmin?: boolean;
+  /** REQ-953: the Camera tab's photos, already sent, and what to do once they are on the report */ initialPhotos?: Picked[]; onSaved?: () => void }> = ({ p, ctx }) => {
   const { fn } = useCall();
   const { booking, kind, who, isAdmin = false } = p;
   const pickup = kind === 'pickup';
@@ -127,7 +128,9 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
   const [dashUri, setDashUri] = useState<string | null>(null);
   const [selfieUri, setSelfieUri] = useState<string | null>(null);
   const [note, setNote] = useState('');
-  const [photos, setPhotos] = useState<Picked[]>([]);
+  const [photos, setPhotos] = useState<Picked[]>(p.initialPhotos ?? []);
+  // REQ-953 (7591): photos put on this booking from the Unsorted tray are here already
+  useEffect(() => { if (who === 'staff') void fn<Picked[]>('sfield.trayWaiting', { booking, kind }).then((r) => { if (r.ok && r.data?.length) setPhotos((cur) => [...cur, ...r.data.filter((x) => !cur.some((y) => y.path === x.path))]); }); }, [who, booking, kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(0);
   const [dep, setDep] = useState(''); const [owed, setOwed] = useState(''); const [sig, setSig] = useState('');
   const [people, setPeople] = useState<Array<{ id: string; name: string }>>([]);
@@ -187,7 +190,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
     const r = await fn('booking.oneScreenHandover', { booking, kind, at, odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: readingPayload(reading), deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, odometer_confirmed: sure || undefined, reused: !!reusedFrom });
     setMsg(r.ok ? { ok: true, text: (onBehalf ? `Entered for ${people.find((x) => x.id === onBehalf)?.name ?? 'the field person'}, who gets the credit. ` : '') + (pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.') } : { ok: false, text: r.message });
     setDoubted(!r.ok && isOdometerDoubt(r.message));
-    if (r.ok) { setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setDashUri(null); setSelfieUri(null); ctx.reload(); }
+    if (r.ok) { p.onSaved?.(); setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setDashUri(null); setSelfieUri(null); ctx.reload(); }
   });
   const angles = ANGLES.filter(([k]) => !['odometer', 'fuel'].includes(k));
   return (

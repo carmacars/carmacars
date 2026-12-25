@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { KIOSK } from '@/logic/book/web';
 import { Animated, Easing, Linking, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
@@ -376,7 +377,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       <Stack.Screen options={{ title: '' }} />
       {bot.sheet}
       {game.popup}
-      <Over open={waiting} title={WIZ.waitTitle} body={WIZ.waitBody}><Button size="lg" label={sending ? WIZ.sending : WIZ.tryNow} busy={sending} onPress={() => again.current()} testID="kiosk-waiting" /></Over>
+      <Over open={waiting} title={WIZ.waitTitle} body={WIZ.waitBody}><Button size="lg" label={sending ? WIZ.sending : WIZ.tryNow} busy={sending} onPress={() => again.current()} testID="kiosk-waiting" />
+        <Button size="lg" variant="ghost" label={KIOSK.again} onPress={() => kiosk?.again()} testID="kiosk-waiting-again" /></Over>
       <PullActions onRefresh={reloadAllLoaded} refreshing={wiz.refreshing} list={(pl) => (
       <ScrollView {...pl} ref={scroll} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
         {kiosk ? null : <Text style={type.small}><Text style={s.link} onPress={() => router.push('/cars' as never)}>{WIZ.crumb}</Text> / {WIZ.title}</Text>}

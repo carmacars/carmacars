@@ -4,11 +4,11 @@ import { CHUNK_GUARD_SCRIPT, RELOAD_KEY } from './chunk-guard.ts';
 import { decide } from './new-version.ts';
 
 // A fake window: the guard's listeners, a session store, fetch and reload counted.
-function fakeWindow(stored: Record<string, string> = {}) {
+function fakeWindow(stored: Record<string, string> = {}, keeps = true) {
   const on: Record<string, Array<(e: unknown) => void>> = {};
   const w = {
     location: { href: 'https://carmacars.ca/cars/x#dates', origin: 'https://carmacars.ca', reloads: 0, reload() { this.reloads++; } },
-    sessionStorage: { getItem: (k: string) => stored[k] ?? null, setItem: (k: string, v: string) => { stored[k] = v; } },
+    sessionStorage: { getItem: (k: string) => stored[k] ?? null, setItem: (k: string, v: string) => { if (!keeps) throw new Error('no storage'); stored[k] = v; } },
     fetches: [] as Array<[string, RequestInit]>,
     fetch(u: string, o: RequestInit) { this.fetches.push([u, o]); return Promise.resolve(); },
     setTimeout: () => 0,
@@ -32,6 +32,10 @@ test('a missing chunk of this site reloads the page once, fresh from the server'
   w.fire('error', { target: { tagName: 'LINK', rel: 'stylesheet', href: '/_next/static/css/a.css' } });
   await tick();
   assert.equal(w.location.reloads, 1, 'never twice');
+  const b = fakeWindow({}, false);
+  b.w.fire('error', { target: { tagName: 'SCRIPT', src: 'https://carmacars.ca/_next/static/chunks/app/x-1a2b.js' } });
+  await tick();
+  assert.equal(b.w.location.reloads, 0, 'a browser that keeps no mark would reload for ever (REQ-1343)');
 });
 
 test('a chunk error on a client navigation reloads; other errors do not', async () => {
@@ -47,8 +51,8 @@ test('a chunk error on a client navigation reloads; other errors do not', async 
   assert.equal(a.w.location.reloads, 1);
 });
 
-test('a reload in the last minute: no second one (a real outage never loops)', async () => {
-  const { w } = fakeWindow({ [RELOAD_KEY]: String(Date.now() - 5000) });
+test('a reload in the last 10 minutes: no second one (a real outage never loops)', async () => {
+  const { w } = fakeWindow({ [RELOAD_KEY]: String(Date.now() - 9 * 60_000) });
   w.fire('error', { target: { tagName: 'SCRIPT', src: '/_next/static/chunks/main.js' } });
   await tick();
   assert.equal(w.location.reloads, 0);
@@ -82,6 +86,9 @@ test('new version: a new build reloads when nothing would be lost, else shows th
   assert.equal(decide({ ...base, live: 'b2', typing: true }), 'notice');
   assert.equal(decide({ ...base, live: 'b2', dialog: true }), 'notice');
   assert.equal(decide({ ...base, live: 'b2', hidden: true }), 'notice');
+  // REQ-1343: a kept copy of the old build came back after the reload; it reloaded on every tap
+  assert.equal(decide({ ...base, live: 'b2', tried: 'b2' }), 'notice');
+  assert.equal(decide({ ...base, live: 'c3', tried: 'b2' }), 'reload', 'the next deploy may reload once again');
 });
 
 // REQ-422: on the company's server an earlier build's files stay beside the new build's for the window, then go
@@ -103,4 +110,15 @@ test('earlier builds\' static files are kept 8 days across deploys, then removed
   assert.ok(!fs.existsSync(path.join(c, 'chunks', 'old.js')) && fs.existsSync(path.join(c, 'chunks', 'new.js')));
   assert.equal(keepAssets(c, undefined), null);
   fs.rmSync(t, { recursive: true, force: true });
+});
+
+test('REQ-1302: an answer that stopped before the page woke up reloads it once; after that the page handles it', async () => {
+  const message = 'Minified React error #412; visit https://react.dev/errors/412';
+  for (const [awake, reloads] of [[false, 1], [true, 0]] as const) for (const kind of ['error', 'unhandledrejection']) {
+    const { w } = fakeWindow();
+    if (awake) (w as { __ccKeep?: () => void }).__ccKeep = () => undefined;
+    w.fire(kind, kind === 'error' ? { target: w, message: `Uncaught Error: ${message}` } : { reason: new Error(message) });
+    await tick();
+    assert.equal(w.location.reloads, reloads);
+  }
 });

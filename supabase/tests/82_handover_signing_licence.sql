@@ -85,6 +85,27 @@ select test.eq('licence: the next request of the same renter reuses it, verified
   (select array_to_string(m, ', ') from ho_gate_b) || '/' || (select count(*) from verification_uploads where booking_id = test.hob('b') and status = 'approved')
     || '/' || (select (identity_verified_on is not null)::text from booking_drivers where booking_id = test.hob('b') and role = 'renter')
     || '/' || (select count(*) from booking_events where booking_id = test.hob('b') and kind = 'licence_reused'), '/3/true/1');
+-- 7611 (REQ-1312): with the licence not needed before payment (the live setting) a returning renter's licence is still reused
+insert into test.ho select 'b2', (app.submit_booking_request(test.ho_req('b2', 'ana.ho@example.test', 'Ana Licence', 100)) ->> 'booking_id')::uuid;
+create temp table ho_before as select booking_licence_before_payment v from program_settings limit 1;
+update program_settings set booking_licence_before_payment = false;
+create temp table ho_gate_b2 as select app.licence_gate(test.hob('b2')) as m;
+update program_settings set booking_licence_before_payment = (select v from ho_before);
+select test.eq('licence: reused for a returning renter with the "before payment" setting off, and nothing blocks the offer',
+  (select cardinality(m) from ho_gate_b2) || '/' || (select count(*) from verification_uploads where booking_id = test.hob('b2') and status = 'approved'), '0/3');
+-- and once staff refuse it, it never comes back by itself
+update verification_uploads set status = 'rejected', reject_reason = 'blurry', reviewed_by = test.id('ho_cs') where booking_id = test.hob('b2') and kind in ('licence_front', 'licence_back');
+select app.licence_gate(test.hob('b2'));
+select test.eq('licence: a rejected licence is not reused again on the same booking',
+  (select string_agg(kind || ':' || status, ',' order by kind) from verification_uploads where booking_id = test.hob('b2') and kind in ('licence_front', 'licence_back')), 'licence_back:rejected,licence_front:rejected');
+-- 7611 (REQ-1312): the page asks again when the answer was lost: one file, one document
+create function test.ho_twice() returns text language sql as $$
+  select (public.renter_register_upload(test.hob('b2'), test.hou('b2'), 'licence_front', 'renters/ho/twice.jpg', repeat('d', 64), 'image/jpeg', 'identity', test.hod('b2')) ->> 'ok') $$;
+select test.ho_twice() || '/' || test.ho_twice() as twice \gset
+select test.eq('upload: the same file registered twice answers yes twice and keeps one document', :'twice' || '/' || (select count(*) from documents where storage_path = 'renters/ho/twice.jpg'), 'true/true/1');
+select app.staff_document_register(test.id('ho_cs'), jsonb_build_object('booking', test.hob('b2'), 'kind', 'other', 'path', 'staff/ho/twice.pdf', 'mime', 'application/pdf')) from generate_series(1, 2);
+select test.eq('upload: nor does a staff document double', (select count(*) from documents where storage_path = 'staff/ho/twice.pdf'), 1::bigint);
+update bookings set status = 'declined' where id = test.hob('b2');   -- three open requests at most
 select test.eq('licence: the files are kept until this rental''s retention',
   (select bool_and(d.purge_after >= (select return_at from bookings where id = test.hob('b'))) from documents d
     join verification_uploads u on u.document_id = d.id where u.booking_id = test.hob('b')), true);

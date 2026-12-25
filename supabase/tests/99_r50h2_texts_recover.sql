@@ -168,6 +168,11 @@ select test.zrh2_text('bl' || g, '90 minutes') from generate_series(1, 5) g;
 select app.uptime_internal();
 select test.ok('paused: the site check "Texts: Quo account" fails with the reason',
   (select status = 'failing' and last_detail like 'Quo refuses every text since%Quo 402%' from uptime_checks where key = 'quo_credits'));
+-- 7337: "since" is the start of the outage, not the latest refused probe
+update uptime_checks set failing_since = timestamptz '2026-12-01 10:00 America/Toronto' where key = 'quo_credits';
+select app.uptime_internal();
+select test.ok('paused: the check says when the outage started',
+  (select last_detail like 'Quo refuses every text since Dec 01 10:00:%' from uptime_checks where key = 'quo_credits'));
 select test.ok('paused: the self-heal engine has no texts backlog signal (it cannot add credits)',
   not exists (select 1 from app.heal_signals() x where x.key in ('phone_outbox_backlog', 'quo_credits')));
 update phone_provider_state set quo_ok_at = now() where id;

@@ -74,7 +74,7 @@ export function BookingFees({ x, withBalance = true }: { x: Fees; /** r29: false
       <div className="pt-card__head"><h2 className="d4" id="bf-h">Fees</h2>
         {x.may_edit && !edit && <button className="btn btn--ghost btn--sm" type="button" onClick={() => setEdit(true)} data-testid="bf-edit">Change or add a fee</button>}</div>
       {rows.length === 0 ? <p className="small muted">No fees on this booking.</p> : (
-        <table className="adm-table" data-testid="bf-lines"><caption className="sr-only">Fees</caption>
+        <table className="adm-table" data-testid="bf-lines"><caption className="vh">Fees</caption>
           <thead><tr><th scope="col">Fee</th><th scope="col" className="num">Amount</th>{edit && <th scope="col">New amount ($)</th>}</tr></thead>
           <tbody>{rows.map((l) => (
             <tr key={l.key} data-testid={`bf-line-${l.key}`}>

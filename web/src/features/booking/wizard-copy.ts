@@ -27,7 +27,7 @@ export const WIZ = {
   mobile: 'Mobile number', mobileHint: 'For questions about this request only.', change: 'Change',
   dob: 'Date of birth', month: 'Month', day: 'Day', year: 'Year', ageHint: (minAge: string) => `Drivers must be ${minAge} or older at pickup. Age sets the young driver fee.`,
   drivers: 'Additional drivers', driversHint: (pct: string, licence: string) => `${pct} of the car’s daily rate, a day, for each one. Each one needs a ${licence} licence and signs the agreement.`,
-  fewer: 'Fewer additional drivers', more: 'More additional drivers', onFile: 'Drivers on your profile:', add: (n: string) => `Add ${n}`, driverN: (n: number) => `Additional driver ${n}`,
+  fewer: 'Fewer additional drivers', more: 'More additional drivers', onFile: 'Drivers on your profile:', add: (n: string) => `Add ${n}`, driverN: (n: number) => `Additional driver ${n}`, removeDriver: 'Remove this driver',
   heard: 'How did you hear about us?', chooseOne: 'Choose one', back: 'Back', toLicence: 'Continue to licence',
   // step 3
   s3: 'Licence and coverage', licenceOnFile: (w: string) => `Licence on your profile: ${w}.`, updateBefore: ' Update it before pickup.', home: (w: string) => `Home address: ${w}.`,

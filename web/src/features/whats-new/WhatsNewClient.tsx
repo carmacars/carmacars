@@ -24,7 +24,8 @@ export function WhatsNewClient({ portal, who, release, date, summary, items, aut
   const asked = useRef(autoOpen); // still to be shown by itself
   const must = mustRead(portal);
   const can = mayDismiss({ must, own, seenEnd });
-  const held = must && mustWait(path, phase);
+  // the other portals: a renter about to approve, sign or pay is never stopped by it, it waits for their next page (REQ-1042)
+  const held = must ? mustWait(path, phase) : /\/(offer|checkout|sign|pay|verify|extend|addons|pickup|check-in)(\/|$)/.test(path);
   const key = `cc-wn:${portal}:${who}`;
 
   const check = useCallback(() => { const l = list.current; if (l && endReached(l.scrollTop, l.clientHeight, l.scrollHeight)) setSeenEnd(true); }, []);

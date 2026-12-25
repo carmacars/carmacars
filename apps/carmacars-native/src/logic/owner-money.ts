@@ -67,7 +67,7 @@ export interface OwnerMoney {
     payouts: Array<{ id: string; kind: string; amount_cents: number; method: string; scheduled_for: string; status: string; merged_into?: string | null }>;
     payment_methods: Array<{ id: string; kind: string; status: string; brand_or_bank: string | null; last4: string | null; is_default: boolean }>;
     payout_accounts: Array<{ id: string; method: string; account_last4: string | null; e_transfer_email: string | null; is_current: boolean; verified_at: string | null; submitted_at: string }>;
-    auto_debit: { mandate: boolean; bank: string | null; bank_last4: string | null; paused: boolean; next_debit_on: string | null; next_debit_cents: number; processing_cents: number; next_notice_on: string; next_cycle_on: string; terms: DebitTerms };
+    auto_debit: { mandate: boolean; bank: string | null; bank_last4: string | null; paused: boolean; next_debit_on: string | null; next_debit_cents: number; processing_cents: number; next_notice_on: string; next_cycle_on: string; terms: DebitTerms; setup_refused?: boolean };
   };
   month_to_date: MonthToDate | null;
   extras: { from: string; to: string; lines: Array<{ line: string; cents: number }>; repairs: Array<{ id: string; on_date: string; car: string; description: string; cents: number; paid_by_label: string }> } | null;

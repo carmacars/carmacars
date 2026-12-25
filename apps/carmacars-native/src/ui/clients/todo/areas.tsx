@@ -47,8 +47,8 @@ export const TodoAreas: ClientComp<{ sections: AreaSection[] }> = ({ p, ctx, kid
                 <Text style={[type.body, { fontFamily: font.displayHeavy, color: color.ink }]}>{s.label}</Text>
                 <Text style={type.small}>{s.summary}</Text>
               </View>
-              <Text style={[type.body, { color: s.counts[1] ? color.red : '#6E6E73', fontVariant: ['tabular-nums'] }]}>{s.lines.length}</Text>
-              <View style={{ transform: [{ rotate: isOpen ? '90deg' : '0deg' }] }}><Icon name="next" size={16} tint="#C4C4C7" /></View>
+              <Text style={[type.body, { color: s.counts[1] ? color.red : color.groupedText, fontVariant: ['tabular-nums'] }]}>{s.lines.length}</Text>
+              <View style={{ transform: [{ rotate: isOpen ? '90deg' : '0deg' }] }}><Icon name="next" size={16} tint={color.groupedMark} /></View>
             </Pressable>
             {isOpen ? <Appear>{s.lines.map((l) => <Fragment key={l.key}>{drawn(l.node)}</Fragment>)}</Appear> : null}
           </View>

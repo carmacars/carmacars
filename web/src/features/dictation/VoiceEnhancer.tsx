@@ -2,10 +2,10 @@
 import { useEffect, useRef, useState } from 'react';
 import '@/features/bug-report/bug-report.css';
 import { supportsRecording, useDictation } from '@/features/bug-report/dictate';
-import { joinSpoken } from '@/features/bug-report/dictate-core';
+import { joinSpoken, speakSpot } from '@/features/bug-report/dictate-core';
 
 // REQ-1190: one "Speak" button for every long text box in the staff and Admin portals (notes about a customer, invoice and ticket
-// notes, tolls, bookings, messages), without touching each form: when a text area is focused a button shows in its bottom right corner (REQ-1302: under it, it covered the form's own button); the words
+// notes, tolls, bookings, messages), without touching each form: when a text area is focused a button shows above it, at its right edge (never under it: that is where Send is); the words
 // are added to the end of what is typed, through the browser's own input event so the form's state sees them. A box opts out
 // with data-voice="off" (passwords, search); short boxes (under 3 rows and under 200 characters) are left alone.
 // Where a form already has its own Speak button (SpeakButton), data-voice="own" keeps this one away from it.
@@ -30,7 +30,7 @@ export function VoiceEnhancer() {
   const dict = useDictation((t) => { if (target.current) put(target.current, t); });
   useEffect(() => {
     if (!supportsRecording()) return;
-    const place = (el: HTMLTextAreaElement) => { const r = el.getBoundingClientRect(); setBox({ el, top: Math.min(r.bottom - 48, window.innerHeight - 48), right: Math.max(8, document.documentElement.clientWidth - r.right + 8) }); };
+    const place = (el: HTMLTextAreaElement) => { const at = speakSpot(el.getBoundingClientRect(), document.documentElement.clientWidth); setBox(at && { el, ...at }); };
     const onIn = (e: FocusEvent) => { if (eligible(e.target)) { if (dict.state === 'idle') target.current = e.target; place(e.target); } };
     const onOut = (e: FocusEvent) => { const next = e.relatedTarget as HTMLElement | null; if (!next?.closest?.('[data-voice-button]') && dict.state === 'idle') setBox(null); };
     const onMove = () => { if (target.current && document.activeElement === target.current) place(target.current); };

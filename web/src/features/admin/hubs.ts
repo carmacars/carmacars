@@ -159,8 +159,8 @@ export const STAFF_HUBS: Hub[] = [
   // REQ-1187: Fleet has them under Cars; Finance's Expenses item
   { key: 'car-costs', label: 'Expenses', tabs: [{ href: '/staff/expenses', label: 'Expenses', fns: 'finance' }, { href: '/staff/maintenance', label: 'Maintenance', fns: 'finance' }, { href: '/staff/company-claims', label: 'Our claims', fns: 'finance' }] },
   // r50 hotfix 2: the Academy and the demo portals are one Me item (a Me section has at most five items)
-  // REQ-1339: Meetings and Townhall are one link, as in Admin, so Send to sign has a link of its own on Me
-  { key: 'staff-meetings', label: 'Meetings', tabs: [{ href: '/staff/meetings', label: 'Meetings', fns: 'cs fleet finance sales growth field' }, { href: '/staff/townhall', label: 'Townhall', fns: 'cs fleet finance sales growth field' }] },
+  // REQ-1339: Meetings and Townhall are one link, as in Admin, so Send to sign has a link of its own on Me. Growth opens the Townhall often: its own link (REQ-984)
+  { key: 'staff-meetings', label: 'Meetings', tabs: [{ href: '/staff/meetings', label: 'Meetings', fns: 'cs fleet finance sales growth field' }, { href: '/staff/townhall', label: 'Townhall', fns: 'cs fleet finance sales field' }] },
   { key: 'learn', label: 'Academy', tabs: [{ href: '/staff/academy', label: 'Academy', fns: 'cs fleet finance sales growth field' }, { href: '/staff/demo', label: 'Demo portals', fns: 'cs fleet finance sales growth field' }] },
   { key: 'numbers', label: 'My numbers', tabs: [{ href: '/staff/scorecard', label: 'Scorecard', fns: 'cs fleet finance sales growth' }, { href: '/staff/my-sales', label: 'My sales', fns: 'cs fleet finance sales' },
     // r48 (3261): the staff member's own rewards
@@ -265,7 +265,7 @@ export const STAFF_SECTIONS: Section[] = [
   { key: 'finance', label: 'Finance', items: ['money', 'owner-money', { href: '/staff/tolls', label: 'Tolls and tickets', fns: 'finance' }, 'car-costs'] },
   { key: 'bookings', label: 'Bookings', items: [{ href: '/staff/bookings', label: 'Bookings', fns: OFFICE }, { href: '/staff/handovers', label: 'Check-ins and check-outs', fns: 'cs fleet sales' }, { href: '/staff/calendar', label: 'Calendar', fns: OFFICE }, { href: '/staff/cars', label: 'Find a car', fns: OFFICE },
     { href: '/staff/renters', label: 'Find a renter', fns: 'cs fleet finance' }, { href: '/staff/card-coverage', label: 'Card coverage', fns: OFFICE }] },
-  { key: 'me', label: 'Me', items: ['numbers', 'hours', 'staff-meetings', 'learn', { href: '/staff/send-to-sign', label: 'Send to sign', fns: `${OFFICE} growth field` }, { href: '/staff/field/sales', label: 'My sales', fns: 'field' }, { href: '/staff/field/referrals', label: 'Referrals', fns: 'field' }, { href: '/staff/field/profile', label: 'Profile', fns: 'field' }, { href: '/staff/bug-reports', label: 'My bug reports', fns: `${OFFICE} growth` }] }
+  { key: 'me', label: 'Me', items: ['numbers', 'hours', 'staff-meetings', { href: '/staff/townhall', label: 'Townhall', fns: 'growth' }, 'learn', { href: '/staff/send-to-sign', label: 'Send to sign', fns: `${OFFICE} growth field` }, { href: '/staff/field/sales', label: 'My sales', fns: 'field' }, { href: '/staff/field/referrals', label: 'Referrals', fns: 'field' }, { href: '/staff/field/profile', label: 'Profile', fns: 'field' }, { href: '/staff/bug-reports', label: 'My bug reports', fns: `${OFFICE} growth` }] }
 ];
 
 /** Actions that are buttons on a page, not menu items (r27 consolidation): each with its parent page. They stay one search away. */

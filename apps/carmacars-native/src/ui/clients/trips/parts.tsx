@@ -133,7 +133,7 @@ export function Head({ title, count, note }: { title: string; count?: number; no
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
         <Text accessibilityRole="header" style={[type.h2, { fontSize: 20 }]}>{title}</Text>
         {/* the count as plain grey words, no black bubble (REQ-998 design pass) */}
-        {count !== undefined ? <Text style={{ fontFamily: font.medium, fontSize: 17, color: '#6E6E73', fontVariant: ['tabular-nums'] }}>{count}</Text> : null}
+        {count !== undefined ? <Text style={{ fontFamily: font.medium, fontSize: 17, color: color.groupedText, fontVariant: ['tabular-nums'] }}>{count}</Text> : null}
       </View>
       {note ? <Text style={[type.small, { marginTop: 2 }]}>{note}</Text> : null}
     </View>

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { Button, Check, Field, H3, Notice, Small } from '@/ui/kit';
 import { Pick, useCall, useCopy } from './_ui';
-import { color, type } from '@/theme';
+import { color, font, type } from '@/theme';
 import type { ClientComp } from '../types';
 
 const SCOPES = ['bookings:read', 'bookings:write', 'owners:read', 'owners:write', 'requests:read', 'requests:write', 'admin:read', 'admin:write'] as const;
@@ -37,7 +37,7 @@ export const NewKey: ClientComp<{ admins: Array<{ user_id: string; email: string
       {made ? (
         <View testID="api-key-secret">
           <Notice tone="ok">{`${made.name}: copy the key now. It is shown only this once; CarmaCars keeps only a fingerprint of it.`}</Notice>
-          <Text selectable style={[type.body, { color: color.ink, fontFamily: 'Courier' }]}>{made.secret}</Text>
+          <Text selectable style={[type.body, { color: color.ink, fontFamily: font.mono }]}>{made.secret}</Text>
           <Button label={copied ? 'Copied' : 'Copy the key'} variant="outline" onPress={() => copy(made.secret)} />
         </View>
       ) : null}

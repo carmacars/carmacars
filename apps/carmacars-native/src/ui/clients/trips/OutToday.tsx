@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { todayGroups, todayNeeds, type Today, type TodayRow } from '@/shared';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, textSize, type } from '@/theme';
 import { Card } from '@/ui/kit';
 import type { ClientComp, ClientCtx } from '../types';
 import { CarFilterBar, useCarKeeps } from '../common/car-filter';
@@ -58,5 +58,5 @@ const TONE: Record<Tone, { bg: string; fg: string }> = { red: { bg: color.red, f
 const st = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs },
   chip: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill },
-  word: { fontFamily: font.semi, fontSize: 12 }
+  word: { fontFamily: font.semi, fontSize: textSize.xs }
 });
