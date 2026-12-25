@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { Act } from '@/features/admin/Act';
 import { GeminiRedoCar } from '@/features/listing/Showroom';
+import { PhotoViews } from '@/features/listing/PhotoViews';
 import { MoreActions } from '@/features/admin/NextStep';
 import { TiresForm } from '@/features/vehicles/TiresForm';
 import { Registration, type RegistrationData } from '@/features/vehicles/Registration';
@@ -303,6 +304,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
           </Card>
           <ListingWarnings w={ls} vehicleId={id} name={v.name} ownerId={v.owner?.id ?? null} intakeId={v.intake ? String(v.intake.id) : null} refresh={refresh} />
           <CarCopyPanel d={await ops<CarCopyData>('car_copy', { vehicle: id }).catch(() => null)} slug={slug} />
+          <div className="adm-span-2"><PhotoViews vehicle={id} /></div>
         </div>
       )}
       {/* 0237: the registration and the car's documents */}
@@ -436,6 +438,7 @@ async function StaffVehicle({ ctx, id, sp }: { ctx: PageCtx; id: string; sp: Rec
         {!ls.missing.length && !ls.checklist.length && <p className="small muted">Nothing open.</p>}
         {can.publish && ls.can_publish && ls.can_act && <Act ops action="listing_publish_now" payload={{ vehicle_id: id }} label="Publish now" variant="primary" refresh={[base]} testId="va-publish" done="Published." />}
       </Card>}
+      {tab === 'listing' && can.publish && <PhotoViews vehicle={id} />}
       {tab === 'maintenance' && maint && <CarMaintenancePanel m={maint} base="/staff" autoRecord={sp.record === '1'} />}
       {tab === 'profit' && <ProfitExtras userId={user.id} aal={aal} level="vehicle" id={id} sp={sp} base={`${base}?tab=profit`} />}
       {tab === 'records' && (c.supply_type ?? 'program_owner') === 'program_owner' && <GovernmentForms data={await own<GovData>('government_forms', { vehicle_id: id }).catch(() => null)} viewer="staff" refresh={[base]} only={id} />}

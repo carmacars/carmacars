@@ -526,6 +526,7 @@ Count: 512 web pages, 259 with their own native screen, the rest drawn through t
 | /admin/shift-claims | /s?path=/admin/shift-claims | native (screen route) |
 | /admin/similar-cars | /s?path=/admin/similar-cars | native (screen route) |
 | /admin/staff | /s?path=/admin/staff | native (screen route) |
+| /admin/staff/[id] | /s?path=/admin/staff/[id] | native (screen route) |
 | /admin/staff/[id]/sales | /s?path=/admin/staff/[id]/sales | native (screen route) |
 | /admin/staff/[id]/scorecard | /s?path=/admin/staff/[id]/scorecard | native (screen route) |
 | /admin/staff/rewards | /s?path=/admin/staff/rewards | native (screen route) |

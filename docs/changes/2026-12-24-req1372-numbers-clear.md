@@ -1,6 +1,6 @@
 # REQ-1372: a number goes away once it is opened
 
-The Messages and Alerts numbers showed 99+. A customer conversation now counts for nobody once any staff member opens it, its alerts are read for everyone, opening the page an alert points at reads that alert, and opening Alerts clears the bell. A conversation with no reply yet still says Waiting. Staff chats count for each person. What had piled up counts as read; no message or alert is deleted. Migration 7636.
+The Messages and Alerts numbers showed 99+. A customer conversation now counts for nobody once any staff member opens it, its alerts are read for everyone, opening the page an alert points at reads that alert, and opening Alerts clears the bell. A conversation with no reply yet still says Waiting. Staff chats count for each person. What had piled up counts as read; no message or alert is deleted. Migration 7643.
 
 ## Guides
 No guide change: no button, page or path changes its name.

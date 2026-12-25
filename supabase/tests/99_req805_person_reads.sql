@@ -51,37 +51,37 @@ select test.eq('badge: reading a conversation counts again at once',
 select test.ok('badge: the read conversation no longer counts',
   (select r.unread = 0 from app.msg_list_rows(test.id('m1053cs')) r where r.convo = 'r:' || test.id('renter:m1053a')));
 
--- 7636 (REQ-1372): a customer conversation any staff member opened counts for no one; an opened page reads its alert.
+-- 7643 (REQ-1372): a customer conversation any staff member opened counts for no one; an opened page reads its alert.
 -- Fixtures start with "n1372"; every address is example.test.
 select test.mk_user('n1372a', 'va', 'cs'); select test.mk_user('n1372b', 'va', 'cs');
 select test.mk_renter('n1372r');
 insert into messages (direction, channel, body, renter_id, status, occurred_at)
   values ('inbound', 'email', 'n asks', test.id('renter:n1372r'), 'received', app.msg_staff_epoch() + interval '1 second');
-select test.eq('7636: unread for the second person before anyone opens it',
+select test.eq('7643: unread for the second person before anyone opens it',
   (select r.unread from app.msg_list_rows(test.id('n1372b')) r where r.convo = 'r:' || test.id('renter:n1372r')), 1);
 select app.staff_alert('msg_handover', 'user', test.id('n1372b'), 'n1372', 'Handed to you', 'x',
   jsonb_build_object('assigned_to', test.id('n1372b'), 'path_staff', '/staff/messages?c=r:' || test.id('renter:n1372r')));
 select app.staff_alert('msg_handover', 'user', test.id('n1372b'), 'n1372page', 'Open the page', 'x',
   jsonb_build_object('assigned_to', test.id('n1372b'), 'path_staff', '/staff/leads/n1372'));
 select app.process_events(100000);
-select test.eq('7636: two alerts wait', app.server_alert_unread(test.id('n1372b')), 2);
-select test.eq('7636: the Messages list alone reads no conversation alert', public.server_alert_seen(test.id('n1372b'), '/staff/messages'), 2);
+select test.eq('7643: two alerts wait', app.server_alert_unread(test.id('n1372b')), 2);
+select test.eq('7643: the Messages list alone reads no conversation alert', public.server_alert_seen(test.id('n1372b'), '/staff/messages'), 2);
 select public.server_msg(test.id('n1372a'), 'thread', jsonb_build_object('key', 'r:' || test.id('renter:n1372r')));
-select test.eq('7636: opened by one, unread for no one, still waiting',
+select test.eq('7643: opened by one, unread for no one, still waiting',
   (select r.unread || ':' || (r.waiting_since is not null)::text from app.msg_list_rows(test.id('n1372b')) r where r.convo = 'r:' || test.id('renter:n1372r')), '0:true');
-select test.eq('7636: and its alert is read for the other person', app.server_alert_unread(test.id('n1372b')), 1);
-select test.eq('7636: opening the page an alert points at reads it', public.server_alert_seen(test.id('n1372b'), '/staff/leads/n1372?tab=x'), 0);
+select test.eq('7643: and its alert is read for the other person', app.server_alert_unread(test.id('n1372b')), 1);
+select test.eq('7643: opening the page an alert points at reads it', public.server_alert_seen(test.id('n1372b'), '/staff/leads/n1372?tab=x'), 0);
 select app.staff_alert('msg_handover', 'user', test.id('n1372b'), 'n1372rec', 'One record', 'x',
   jsonb_build_object('assigned_to', test.id('n1372b'), 'path_staff', '/staff/leads?lead=n1372'));
 select app.staff_alert('msg_handover', 'user', test.id('n1372b'), 'n1372g', 'Team', 'x',
   jsonb_build_object('assigned_to', test.id('n1372b'), 'path_staff', '/staff/messages?c=g:n1372'));
 select app.process_events(100000);
-select test.eq('7636: the list of a page does not read a record that was not opened', public.server_alert_seen(test.id('n1372b'), '/staff/leads'), 2);
-select test.eq('7636: a conversation key written as %3A is the same page', public.server_alert_seen(test.id('n1372b'), '/staff/messages?c=g%3An1372'), 1);
-select test.eq('7636: the record itself reads it', public.server_alert_seen(test.id('n1372b'), '/staff/leads?lead=n1372'), 0);
+select test.eq('7643: the list of a page does not read a record that was not opened', public.server_alert_seen(test.id('n1372b'), '/staff/leads'), 2);
+select test.eq('7643: a conversation key written as %3A is the same page', public.server_alert_seen(test.id('n1372b'), '/staff/messages?c=g%3An1372'), 1);
+select test.eq('7643: the record itself reads it', public.server_alert_seen(test.id('n1372b'), '/staff/leads?lead=n1372'), 0);
 insert into messages (direction, channel, body, renter_id, status, occurred_at)
   values ('inbound', 'email', 'n asks again', test.id('renter:n1372r'), 'received', clock_timestamp() + interval '1 second');
-select test.eq('7636: a new message counts again',
+select test.eq('7643: a new message counts again',
   (select r.unread from app.msg_list_rows(test.id('n1372a')) r where r.convo = 'r:' || test.id('renter:n1372r')), 1);
 
 -- 7403 (REQ-1053): the date search and the Messages list stay fast: the per-car price functions never read all of program_settings,

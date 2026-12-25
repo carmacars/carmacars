@@ -37,6 +37,8 @@ export type StaffRead = 'toll_read_context' | 'toll_read' | 'toll_read_queue' | 
   | 'photo_r48_set'
   // r50 (3701): every published car's nine studio views side by side with the gate's verdict
   | 'photo_r48_grid'
+  // REQ-144 (7602): what each of a car's own photos shows
+  | 'photo_views'
   // R50 hotfix 2 (5143, 5144): expenses from receipts, ownership permits in bulk
   | 'expense_context' | 'expense_entries' | 'permit_uploads';
 export async function staffRead<T = Record<string, unknown>>(what: StaffRead, p: Record<string, unknown> = {}): Promise<R<T>> {
@@ -49,7 +51,7 @@ export async function staffDo<T = Record<string, unknown>>(action: string, p: Re
     const data = await door<T>(user.id, 'ops_do', action, p, aal);
     for (const x of refresh) revalidatePath(x);
     // a plate decision changes what the car's public page shows
-    if (action === 'photo_plate_record' || action === 'photo_showroom' || action === 'photo_r45_redo' || action === 'photo_r48_angle' || action === 'photo_r48_scene' || action === 'photo_render_backfill' || action === 'listing_cover_set' || action === 'listing_angle_decide') { revalidatePath('/cars/[slug]', 'page'); revalidatePath('/cars'); revalidatePath('/', 'layout'); }
+    if (action === 'photo_plate_record' || action === 'photo_view_set' || action === 'photo_showroom' || action === 'photo_r45_redo' || action === 'photo_r48_angle' || action === 'photo_r48_scene' || action === 'photo_render_backfill' || action === 'listing_cover_set' || action === 'listing_angle_decide') { revalidatePath('/cars/[slug]', 'page'); revalidatePath('/cars'); revalidatePath('/', 'layout'); }
     return { ok: true, data };
   } catch (e) { return fail(e); }
 }

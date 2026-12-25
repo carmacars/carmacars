@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { AREAS, DENY, denyHits, filterUpdates, forPage, parseNote, type Update } from './updates.ts';
+import { pickPopup, showFor, type WnData } from '../../lib/whats-new.ts';
 
 const data = JSON.parse(readFileSync(new URL('./updates-data.json', import.meta.url), 'utf8')) as Update[];
 
@@ -68,4 +69,15 @@ test("What's new for investors: nothing on the deny list, from the committed wha
   for (const f of feed) for (const t of f.items.length ? f.items : [f.summary]) assert.deepEqual(denyHits(t), [], t);
   const kept = investorFeed([{ items: ['A new screen', 'Paid $5 more to Almash'], summary: 'x' }, { items: [], summary: 'Turo trips import' }]);
   assert.deepEqual(kept.map((f) => f.items), [['A new screen']]);
+});
+
+test("What's new opens again when the same day gains lines, and only then (REQ-1042)", () => {
+  const day = (date: string, staff: string[]) => ({ date, seq: 0, summary: 's', sections: { staff } });
+  const data: WnData = { releases: { u20261223: day('2026-12-23', ['old']), u20261224: day('2026-12-24', ['a', 'b']) } };
+  assert.deepEqual(pickPopup(data, 'staff', [])?.items, ['a', 'b', 'old']);
+  assert.equal(pickPopup(data, 'staff', [])?.release, 'u20261224-2');
+  assert.equal(pickPopup(data, 'staff', ['u20261224-2']), null);
+  assert.equal(pickPopup(data, 'staff', ['u20261224']), null, 'a day seen before the number was kept');
+  assert.deepEqual(pickPopup(data, 'staff', ['u20261224-1'])?.items, ['a', 'b'], 'not the day before it');
+  assert.equal(showFor(data, 'u20261224-1', 'staff')?.release, 'u20261224-2', 'an open pop-up of an older build is still marked');
 });

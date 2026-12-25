@@ -6369,6 +6369,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      channel_posted_cars: {
+        Row: {
+          id: string;
+          partner_id: string;
+          ref: string;
+          lead_id: string | null;
+          car: Json;
+          agreed_text: string;
+          agreed_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          partner_id: string;
+          ref: string;
+          lead_id?: string | null;
+          car: Json;
+          agreed_text: string;
+          agreed_at: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          partner_id?: string;
+          ref?: string;
+          lead_id?: string | null;
+          car?: Json;
+          agreed_text?: string;
+          agreed_at?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       chat_conversations: {
         Row: {
           id: string;
@@ -17596,6 +17629,7 @@ export type Database = {
           checked_at: string | null;
           updated_at: string;
           created_at: string;
+          app: string | null;
         };
         Insert: {
           id?: string;
@@ -17606,6 +17640,7 @@ export type Database = {
           checked_at?: string | null;
           updated_at?: string;
           created_at?: string;
+          app?: string | null;
         };
         Update: {
           id?: string;
@@ -17616,6 +17651,7 @@ export type Database = {
           checked_at?: string | null;
           updated_at?: string;
           created_at?: string;
+          app?: string | null;
         };
         Relationships: [];
       };
@@ -17629,6 +17665,7 @@ export type Database = {
           last_hash: string | null;
           sent_at: string | null;
           created_at: string;
+          app: string | null;
         };
         Insert: {
           id?: string;
@@ -17639,6 +17676,7 @@ export type Database = {
           last_hash?: string | null;
           sent_at?: string | null;
           created_at?: string;
+          app?: string | null;
         };
         Update: {
           id?: string;
@@ -17649,6 +17687,7 @@ export type Database = {
           last_hash?: string | null;
           sent_at?: string | null;
           created_at?: string;
+          app?: string | null;
         };
         Relationships: [];
       };
@@ -44094,10 +44133,11 @@ export type Database = {
       server_listing_result: { Args: { p_job: string; p: Json }; Returns: Json };
       server_live_activity_done: { Args: { p_id: string; p_hash: string; p_drop?: boolean }; Returns: undefined };
       server_live_activity_due: { Args: { p_limit?: number }; Returns: Json };
-      server_live_activity_register: { Args: { p_user: string; p_kind: string; p_activity: string; p_token: string }; Returns: undefined };
+      server_live_activity_register: { Args: { p_user: string; p_kind: string; p_activity: string; p_token: string; p_app?: string }; Returns: undefined };
       server_live_activity_start_done: { Args: { p_id: string; p_trip_hash: string; p_work_hash: string; p_drop?: boolean }; Returns: undefined };
       server_live_activity_start_due: { Args: { p_limit?: number }; Returns: Json };
-      server_live_activity_start_register: { Args: { p_user: string; p_token: string }; Returns: undefined };
+      server_live_activity_start_register: { Args: { p_user: string; p_token: string; p_app?: string }; Returns: undefined };
+      server_live_facts: { Args: { p_user: string }; Returns: Json };
       server_live_topics: { Args: { p_user: string; p_scopes: string[] }; Returns: Json };
       server_log_contact_block: { Args: { p_by: string; p_channel: string; p_detail: string }; Returns: undefined };
       server_manual_rental_sign_charge: { Args: { p_booking: string; p_by: string }; Returns: Json };

@@ -253,6 +253,21 @@ select app.hiring_resends_run(now());
 select test.eq('the job sends it once', (select result from hiring_resends where application_id = test.id('app:fe-ref2')), 'sent');
 select test.eq('and never again', app.hiring_resends_run(now()), 0);
 
+-- REQ-366 (5506): a passed applicant who has not booked a call gets one follow-up after 48 hours, never two; one who booked gets none
+insert into job_applications (id, role_id, status, full_name, email, invited_at, slot_id)
+select test.id('app:fe-' || k), (select id from hiring_roles where slug = 'va-fleet-operations'), 'invited', 'Fe Book ' || k, 'fe.book.' || k || '@applicants.example.org', timestamptz '2026-03-02 10:00-05' + d, null
+  from (values ('late', interval '0'), ('fresh', interval '60 hours')) v(k, d);
+insert into ai_interviews (application_id, role_id, questions, expires_at, state, live_call_at)
+select a.id, a.role_id, '[]'::jsonb, timestamptz '2026-03-20 10:00-05', 'scored', a.invited_at from job_applications a where a.full_name like 'Fe Book %';   -- both passed the interview and were asked to book a call
+create temp table fe_fu as select app.hiring_book_followup(timestamptz '2026-03-05 10:00-05') n;
+select test.eq('48 hours with no call booked: one follow-up, a newer invitation none',
+  (select n from fe_fu) || '/' || (select string_agg(a.full_name, ',') from app_events e join job_applications a on a.id = e.entity_id
+    where e.dedupe_key like 'applicant_invited:%:followup' and a.full_name like 'Fe Book %'), '1/Fe Book late');
+insert into fe_fu select app.hiring_book_followup(timestamptz '2026-03-05 11:00-05');
+select test.eq('never a second one to the same person', (select string_agg(n::text, ',') from fe_fu) || '/' || (select count(*) from app_events e
+  where e.entity_id = test.id('app:fe-late') and e.dedupe_key like '%:followup'), '1,0/1');
+delete from job_applications where full_name like 'Fe Book %';
+
 -- WhatsApp: the member tag, the links, the Sales group for who passed the Sales path
 select test.suite('99 r48 FE: onboarding WhatsApp and the academy');
 update staff_profiles set functions = '{sales}' where user_id = test.id('fe_sales');
