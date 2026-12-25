@@ -8,6 +8,8 @@
 #   wa-relay.sh pair <phone>      link the CarmaCars Business number: prints an 8-letter code to type in WhatsApp Business >
 #                                 Linked devices > Link with phone number (waits up to 10 minutes)
 #   wa-relay.sh status            what the poster is doing, and how many posts wait, were sent, failed
+#   wa-relay.sh keep-newest       before a first link after a long wait: of the waiting updates only the newest is left to post; the
+#                                 older ones move to sent/ (kept there, never deleted), so the group does not get them all at once
 #   wa-relay.sh post <text>       one post now (a test line)
 # Environment: VPS_SSH_KEY (as web-vps.sh). The number is typed when pairing; it is not kept in the repository.
 set -euo pipefail
@@ -101,6 +103,20 @@ pair() {
   die "not linked after 10 minutes: run the pair action again"
 }
 
+keep_newest() {
+  vps_ssh "sudo bash -s" <<REMOTE
+set -euo pipefail
+cd $ST/outbox
+newest="\$(ls u*.json 2>/dev/null | sort | tail -n 1)"
+n=0
+for f in *.json; do
+  [ -e "\$f" ] && [ "\$f" != "\$newest" ] || continue
+  mv -n "\$f" ../sent/ && n=\$((n + 1))
+done
+echo "[wa-relay] waiting: \${newest:-nothing}; \$n older kept in sent/, not posted"
+REMOTE
+}
+
 post() {
   local text="${1:-}" id; [ -n "$text" ] || die "post needs the text"
   id="t$(date -u +%Y%m%d%H%M%S)"
@@ -116,6 +132,7 @@ case "$cmd" in
   announce) install_relay; announce ;;
   pair) pair "${1:-}" ;;
   status) status ;;
+  keep-newest) keep_newest ;;
   post) post "${1:-}" ;;
-  *) die "usage: wa-relay.sh install | announce | pair <phone> | status | post <text>" ;;
+  *) die "usage: wa-relay.sh install | announce | pair <phone> | status | keep-newest | post <text>" ;;
 esac
