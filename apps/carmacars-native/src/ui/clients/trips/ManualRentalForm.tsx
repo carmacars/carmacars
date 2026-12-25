@@ -8,14 +8,14 @@ import type { ClientComp } from '../types';
 import { AddressInput, DateOnly, DateTime, Details, Info, Pick, Toggle } from './parts';
 import { AddonPicker, InsurerFeesFields, OwnerChoice, RenterOnFile, ShortNoticeWaiver, SourcedChoice, TaxModeToggle, useTaxMode } from './rental-parts';
 import { BILL_TO_INFO, PRICE_TAX_LABEL, money, ownerChoiceInitial, ownerChoicePayload, priceFlags, type Choice, type OwnerDefaults, type PriceTaxSplit } from './pure/format';
-import { beforeTax, convertTyped, linesBeforeTax, shownAmount, solveRental, totalDifference, type TaxMode } from './pure/tax-included';
-import { FEE_LABEL, lineHelp } from './pure/price-help';
-import { addonsPayload, type AddonChoice, type AddonOption } from './pure/addons-model';
-import { prefillRate, rateCheck, rateLine, type SheetRate } from './pure/insurer-rates';
-import { INSURER_FEES, insurerFeesPayload, isInsurerFee, rateProblem } from './pure/insurer-fees';
+import { beforeTax, convertTyped, linesBeforeTax, shownAmount, solveRental, totalDifference, type TaxMode } from '../../../../../../web/src/features/sales/taxIncluded.ts';
+import { FEE_LABEL, lineHelp } from '../../../../../../web/src/features/offers/help.ts';
+import { addonsPayload, type AddonChoice, type AddonOption } from '../../../../../../web/src/features/addons/model.ts';
+import { prefillRate, rateCheck, rateLine, type SheetRate } from '../../../../../../web/src/features/insurers/rates.ts';
+import { INSURER_FEES, insurerFeesPayload, isInsurerFee, rateProblem } from '../../../../../../web/src/features/insurers/fees.ts';
 import { DEPOSIT_PAY, PART_METHODS, RENTAL_LINE, RENTAL_PAID_BY, droppedByPrice, feeOverrides, lineKey, lineLive, liveFees, needsReference, paidSoFar, paymentOf, periodShares, youngBand,
-  type DepositPay, type LineChoices, type PayPart, type RentalPaidBy } from './pure/offers-model';
-import { CONTACT_OPTIONAL_NOTE, DOB_OPTIONAL_HINT, contactOptional, dobOptional, emailOptional, EMAIL_OPTIONAL_NOTE, renterProblem } from './pure/renter-contact';
+  type DepositPay, type LineChoices, type PayPart, type RentalPaidBy } from '../../../../../../web/src/features/offers/model.ts';
+import { CONTACT_OPTIONAL_NOTE, DOB_OPTIONAL_HINT, contactOptional, dobOptional, emailOptional, EMAIL_OPTIONAL_NOTE, renterProblem } from '../../../../../../web/src/features/supply/renter-contact.ts';
 import { CarPick } from '../common/car-pick';
 import { VoiceFill } from '@/ui/speak';
 

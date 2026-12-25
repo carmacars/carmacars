@@ -6,6 +6,7 @@ import { WhenField } from '@/ui/inputs';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { dollars, dollarsText, fmtDay, Pick, Problem, Sheet, pctOf, toCents, useAct } from './lib';
+import { type CarPay } from '../../../../../../web/src/features/owner-billing/terms-shared.ts';
 
 // Owner terms per car: one card per car with its Insurance Fee and Tracker Fee a month, management fee (Revenue Share),
 // Install Fee and Management Mode, and since when they apply. Edit turns the card into fields; Review asks the database what
@@ -17,9 +18,6 @@ interface Period extends Money { from: string | null; to: string | null; source:
 interface Change { id: string; kind: string; status: string; created_at: string; notice_on: string; effective_from: string; before: Money; after: Money; reason: string | null; cancelled_reason: string | null;
   signed_method: string | null; owner_signed_at: string | null; notice: boolean; label: string; can_cancel?: boolean; mode_before?: string | null; mode_after?: string | null; method_after?: string | null }
 type Opts = Record<string, Array<{ method: string; label: string; recommended: boolean }>>;
-interface CarPay { arrangement: 'revenue_share' | 'flat_monthly'; monthly_cents: number | null; since: string | null; until: string | null;
-  next: { arrangement: 'revenue_share' | 'flat_monthly'; monthly_cents?: number; from: string; until?: string | null } | null;
-  periods: Array<{ id: string; monthly_cents: number; from: string; to: string | null; current: boolean; future: boolean; reason?: string | null; ended_reason?: string | null; by?: string | null; at: string }>; may_set: boolean; earliest?: string | null }
 interface CarTermsRow { vehicle_id: string; name: string; plate: string | null; shareholder: boolean; state: 'not_set' | 'pending' | 'signed' | 'fixed'; enrolled: boolean; schedule_number: string | null; signed_at: string | null; mode: string; method: string | null;
   current: Required<Money>; since: string | null; scheduled: Period[]; periods: Period[]; changes: Change[]; awaiting: { change_id: string; effective_from: string; created_at: string } | null;
   mode_next?: { mode: string; from: string; status: string } | null; mode_change?: { may: boolean; options: Opts | null; notice_days: number } | null; pay?: CarPay | null;

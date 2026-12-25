@@ -5,19 +5,13 @@ import { Appear, Badge, Button, Chip, Empty, Notice, Row, Small, Wrap } from '@/
 import { hhmm, useCall } from './_ui';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
+import { ago } from '../../../../../../web/src/features/alerts/types.ts';
 
 type Tier = 'urgent' | 'normal' | 'digest';
 interface Item { id: string; code: string; tier: Tier; title: string; body: string | null; url: string; created_at: string; read_at: string | null; snoozed_until: string | null; group: string; ids?: string[]; names?: string[] }
 type Filter = 'all' | 'unread' | 'urgent';
 const FILTERS: Array<[Filter, string]> = [['all', 'All'], ['unread', 'Unread'], ['urgent', 'Urgent']];
 const TIER_LABEL: Record<Tier, string> = { urgent: 'Urgent', normal: 'Alert', digest: 'For the digest' };
-function ago(iso: string, now = Date.now()): string {
-  const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86_400) return `${Math.floor(s / 3600)} h ago`;
-  return new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'America/Toronto' });
-}
 
 export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: string }> = ({ p, ctx }) => {
   const [items, setItems] = useState(p.initial);

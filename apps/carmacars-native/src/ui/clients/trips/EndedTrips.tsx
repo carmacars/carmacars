@@ -5,7 +5,7 @@ import { Button, Card, Check, Field, H2, Small } from '@/ui/kit';
 import { usePortalAct } from '@/api/portal';
 import type { ClientComp } from '../types';
 import { DateTime, Go, Pick } from './parts';
-import { DEPOSIT_WORDS, depositChoices, moneyLine, pastDue, type EndedRow } from './pure/ended';
+import { DEPOSIT_WORDS, depositChoices, moneyLine, pastDue, type EndedRow } from '../../../../../../web/src/features/past-trips/ended.ts';
 
 // Close ended trips (web/src/features/past-trips/EndedTrips.tsx): tick trips past their return, mark them returned on
 // time, late at a time, or a no-show, choose the deposit decision, and Close. Nothing is released by itself: the decision

@@ -175,7 +175,13 @@ const seen = new Set();
 const shared = (file, from) => {
   if (seen.has(file)) return; seen.add(file);
   if (!existsSync(file)) { ok(false, `${from} imports ${path.relative(WEB, file)}, which does not exist`); return; }
-  for (const m of readFileSync(file, 'utf8').matchAll(/^(?:import|export)(?!\s+type\b)[^;'"]*?from\s+'([^']+)'/gm)) {
+  const text = readFileSync(file, 'utf8');
+  // a file loaded later (await import) is in the app's bundle too, so the same rule holds for it
+  for (const [, spec] of text.matchAll(/\bawait import\('([^']+)'\)/g)) {
+    if (spec.startsWith('.')) shared(path.resolve(path.dirname(file), spec), path.relative(WEB, file));
+    else ok(APP_PACKAGES.has(spec), `web/src/${path.relative(WEB, file)} is shared with the app but loads '${spec}'`);
+  }
+  for (const m of text.matchAll(/^(?:import|export)(?!\s+type\b)[^;'"]*?from\s+'([^']+)'/gm)) {
     const spec = m[1];
     if (spec.startsWith('.')) shared(path.resolve(path.dirname(file), spec), path.relative(WEB, file));
     else ok(spec === 'react' || APP_PACKAGES.has(spec), `web/src/${path.relative(WEB, file)} is shared with the app but imports '${spec}'`);

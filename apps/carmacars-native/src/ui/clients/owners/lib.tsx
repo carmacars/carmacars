@@ -11,6 +11,8 @@ import { useAct as useFileAct } from '../act';
 import { color, radius, space, type } from '@/theme';
 import { Button, Chip, Notice, Small, Wrap } from '@/ui/kit';
 import { LongPick, MANY } from '../money/parts';
+export { toCents, dollars, pctOf, hstOf } from '../../../../../../web/src/features/owner-billing/shared.ts';
+export { fmtDay } from '../../../../../../web/src/features/owner-billing/terms-shared.ts';
 
 export type { ActResult };
 
@@ -26,15 +28,6 @@ export function moneyText(cents: number | null | undefined): string {
   if (typeof cents !== 'number' || !Number.isFinite(cents)) return '';
   return dollarsText(cents).replace(/\.00$/, '');
 }
-export function toCents(v: string): number {
-  const s = String(v ?? '').replace(/[$,\s]/g, '');
-  if (!/^-?\d+(\.\d{0,2})?$/.test(s)) return Number.NaN;
-  return Math.round(Number(s) * 100);
-}
-export const dollars = (c: number | null | undefined) => (c === null || c === undefined || Number.isNaN(c) ? '' : (c / 100).toFixed(2));
-export const pctOf = (bps: number | null | undefined) => (bps === null || bps === undefined ? '' : String(+(bps / 100).toFixed(2)));
-export const hstOf = (cents: number, bps: number) => Math.round((cents * bps) / 10000);
-export const fmtDay = (iso?: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }) : '');
 export const fmtWhen = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(iso)) : '');
 export const torontoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
