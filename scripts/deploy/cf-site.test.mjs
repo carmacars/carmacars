@@ -249,6 +249,9 @@ test('caddyfile_sync: puts the new file in, goes back when sign-in stops answeri
   const remote = fs.readFileSync(path.join(HERE, 'web-vps-remote.sh'), 'utf8');
   const fn = remote.slice(remote.indexOf('sign_in_answers() {'), remote.indexOf('\n}\n', remote.indexOf('caddyfile_sync() {')) + 3).replaceAll('/opt/carmacars/state', '$S/state');
   assert.match(remote, /start "\$TAG"[\s\S]*caddyfile_sync \|\| true\n/);
+  // REQ-1359: Caddy listens on IPv4 only, where it sees the caller's own address
+  const ports = /container_name: supabase-caddy[\s\S]*?ports:\n((?: {6}- .*\n)+)/.exec(fs.readFileSync(path.join(HERE, '../../infra/vps/supabase/docker-compose.yml'), 'utf8'))?.[1].trim().split('\n') ?? [];
+  assert.ok(ports.length === 3 && ports.every((x) => x.trim().startsWith('- 0.0.0.0:')), 'Caddy is published on IPv4 only');
   const run = ({ now = 'OLD', valid = true, answers = () => 'true', reload = true, keeps = true }) => {
     const S = fs.mkdtempSync(path.join(os.tmpdir(), 'cfs-'));
     for (const d of ['caddy', 'state', 't']) fs.mkdirSync(path.join(S, d));

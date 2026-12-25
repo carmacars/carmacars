@@ -41,17 +41,17 @@ export function CardTable({ rows }: { rows: CardRow[] }) {
             {shown.map((c) => (
               <tr key={c.id} data-testid={`card-${c.issuer}-${c.card}`.toLowerCase().replace(/[^a-z0-9]+/g, '-')}>
                 <th scope="row"><span className="cc-issuer">{c.issuer}{c.country === 'US' ? ' (US)' : ''}</span><span className="cc-card">{c.card}</span></th>
-                <td><span title={COVERAGE_HINT[c.coverage]}>{COVERAGE_LABEL[c.coverage]}</span></td>
-                <td className={c.max_msrp_cents ? 'num' : undefined}>{valueLimit(c)}</td>
-                <td>{daysLimit(c)}</td>
-                <td className="cc-ex">
+                <td data-label="Pays"><span title={COVERAGE_HINT[c.coverage]}>{COVERAGE_LABEL[c.coverage]}</span></td>
+                <td className={c.max_msrp_cents ? 'num' : undefined} data-label="Car value limit">{valueLimit(c)}</td>
+                <td data-label="Longest rental">{daysLimit(c)}</td>
+                <td className="cc-ex" data-label="">
                   {c.exclusions && <p><b>Excluded:</b> {c.exclusions}</p>}
                   {c.conditions && <p><b>To use it:</b> {c.conditions}</p>}
                   {c.car_sharing && <p><b>Car sharing:</b> {c.car_sharing}</p>}
                   {c.note && <p className="muted">{c.note}</p>}
                 </td>
-                <td>{c.guide_url ? <a className="link" href={c.guide_url} target="_blank" rel="noopener noreferrer">{c.issuer}&apos;s guide<span className="vh"> for the {c.card} (opens in a new tab)</span></a> : <span className="muted">Ask the issuer</span>}</td>
-                <td>
+                <td data-label="Official guide">{c.guide_url ? <a className="link" href={c.guide_url} target="_blank" rel="noopener noreferrer">{c.issuer}&apos;s guide<span className="vh"> for the {c.card} (opens in a new tab)</span></a> : <span className="muted">Ask the issuer</span>}</td>
+                <td data-label="Last checked">
                   <span className="cc-date">{checkedOn(c.last_checked)}</span>
                   <span className={`small cc-src${c.issuer_checked ? '' : ' muted'}`}>{c.issuer_checked ? 'In the issuer’s document' : <>Unverified{c.source_url ? <>: <a className="link" href={c.source_url} target="_blank" rel="noopener noreferrer">source</a></> : null}</>}</span>
                 </td>

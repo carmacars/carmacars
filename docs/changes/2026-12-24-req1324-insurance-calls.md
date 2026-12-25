@@ -7,7 +7,7 @@ The phone has an Insurance tab with every company and adjuster, and the claims c
 
 ## For admins
 - The phone button has an **Insurance** tab: every company and adjuster, open claims first, with **Call** and **Claims**
-- **Bookings** > **Insurance** has **Call an insurer**; its **Rates** tab has **Download for Quo**, the contacts file for the Quo app
+- **Bookings** > **Insurance** has **Call an insurer**; the companies are in the Quo contacts by name too
 - On an insurance call in the Quo app you get a notification: tap it for the open claims and notes
 - An unknown caller can be saved as an insurance company or adjuster
 - Adjusters can have a second phone

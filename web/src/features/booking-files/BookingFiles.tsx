@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- private signed photos, not optimised */
 'use client';
+import { isNetworkError, LOST_CONNECTION } from '@/lib/client-error/network';
 import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toStandardImage } from '@/features/uploads/standard-image';
@@ -45,7 +46,7 @@ export function BookingFiles({ booking, files, staff }: { booking: string; files
         const res = await fetch('/api/booking-files', { method: 'POST', body: fd });
         const j = (await res.json().catch(() => null)) as { ok: boolean; message?: string } | null;
         if (!res.ok || !j?.ok) { failed = j?.message ?? 'The upload did not finish. Try again.'; break; }
-      } catch (e) { failed = e instanceof Error ? e.message : 'The upload did not finish. Try again.'; break; }
+      } catch (e) { failed = isNetworkError(e) ? LOST_CONNECTION : e instanceof Error ? e.message : 'The upload did not finish. Try again.'; break; }
     }
     setBusy('');
     if (failed) setError(failed); else { setNote(''); setAmount(''); }

@@ -748,6 +748,16 @@ select test.eq('P the return job follows the booking, and its field staff member
 create table test.op_ap5 as select app.calendar_apply_change(test.b('opP2'), test.id('op_admin'), jsonb_build_object('return_at', test.at('2031-08-22 10:00')), 'changed their mind, agreed by phone', true) as r;
 select test.eq('P moving it back the next day: less to pay becomes a refund request waiting for approval',
   (select reason || '/' || status || '/' || amount_cents from refunds where id = (select (r ->> 'refund_id')::uuid from test.op_ap5)), 'other/pending_approval/13560');
+-- REQ-1310 (7607): the days stand only on a line that holds the whole rental charge, never on the first price kept beside a difference line
+begin;
+select app.ntf_lines(test.b('opP2'), 'booking') -> 0 ->> 'label' as op_days_before \gset
+update bookings set rental_charge_cents = rental_charge_cents + 11000 where id = test.b('opP2');
+insert into booking_line_items (booking_id, charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage)
+  select id, 'rental_charge', 'Rental charge: difference after a change of booking', 1, 11000, 11000, true, 1430, (select revenue_class from fee_types where code = 'rental_charge'), 'booking' from bookings where id = test.b('opP2');
+select string_agg(e ->> 'label', ' + ' order by e ->> 'label') as op_days_after from jsonb_array_elements(app.ntf_lines(test.b('opP2'), 'booking')) e where e ->> 'label' like 'Rental%' \gset
+rollback;
+select test.eq('P REQ-1310: an email line says the days only when it holds the whole rental charge', :'op_days_before' || ' / ' || :'op_days_after',
+  'Rental charge, 2 days / Rental charge + Rental charge: difference after a change of booking');
 -- a car on rent: only a later return, as an extension the renter pays first
 select test.eq('P a car on rent: moving the pickup is refused; a later return is an extension',
   (select r ->> 'action' from (select app.calendar_preview_change(test.b('opW'), jsonb_build_object('pickup_at', test.at('2031-07-11 10:00'))) as r) x) || '/'

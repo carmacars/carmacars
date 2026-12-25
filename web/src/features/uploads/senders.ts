@@ -1,6 +1,8 @@
 import { confirmOwnerUpload, createOwnerUpload } from '@/server/actions/owner';
 import type { UploadKind } from '@/features/owner/OwnerUpload';
 import { toStandardImage } from './standard-image';
+import { sendFile } from './send';
+import { SendError } from './send-file';
 import { Refused } from './outbox-core';
 import type { Job, Result } from './outbox-core';
 
@@ -27,16 +29,18 @@ export async function sendForm(job: Job): Promise<Result> {
 /** An owner's document: a short-lived link straight to private storage, then recorded (server/actions/owner.ts). */
 export async function sendOwnerDoc(job: Job): Promise<Result> {
   const file = job.blob as File;
-  const pdf = file.type === 'application/pdf';
+  const pdf = file.type === 'application/pdf' || file.name?.toLowerCase().endsWith('.pdf');
   let body: Blob;
   try { body = pdf ? file : await toStandardImage(file); }
   catch (e) { throw new Refused(e instanceof Error ? e.message : 'That file could not be read.'); }
-  const t = await createOwnerUpload(job.args.vehicle!, job.args.kind as UploadKind, pdf ? 'application/pdf' : 'image/jpeg', body.size);
-  if (!t.ok) throw new Refused(t.message);
-  const put = await fetch(t.data.url, { method: 'PUT', body, headers: t.data.headers });
-  if (!put.ok) throw new Error('busy');
-  const c = await confirmOwnerUpload(t.data.ticket);
-  if (!c.ok) throw new Refused(c.message);
+  // REQ-1312: up to three tries, each with a new link, the last through our own server
+  try {
+    await sendFile({ body, link: () => createOwnerUpload(job.args.vehicle!, job.args.kind as UploadKind, pdf ? 'application/pdf' : 'image/jpeg', body.size), confirm: confirmOwnerUpload });
+  } catch (e) {
+    // no signal or a slow one: the queue tries again later; a refusal is shown
+    if (e instanceof SendError && e.why !== 'answer' && e.why !== 'refused') throw new Error('busy');
+    throw new Refused(e instanceof Error ? e.message : 'The file could not be uploaded.');
+  }
   return { path: job.id };
 }
 

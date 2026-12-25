@@ -2,9 +2,10 @@
 // (16:01 to 16:04 UTC: /admin, /admin/requests, /sign-in) were React error 441, a server render that failed while the
 // database was swamped by a scraper; the button "Reload the page" fixed each. A page of an older deploy (a tab left
 // open: a server action or a script of the previous build) fails the same way. Both are reloaded once, by themselves,
-// at most once a minute per tab (sessionStorage), so a real outage never loops. No imports: unit tested in Node.
+// at most once in 10 minutes per tab (REQ-1343; one mark for every automatic reload, lib/chunk-guard.ts), so a real outage never loops.
 
-export const RECOVER_KEY = 'cc-error-reload';
+import { RELOAD_GAP_MS, RELOAD_KEY } from '../chunk-guard.ts';
+export const RECOVER_KEY = RELOAD_KEY;
 /** A page of an older deploy: a server action, a script or a stylesheet the new build does not have. */
 export const STALE_BUILD = /Failed to find Server Action|Server Action .* was not found|UnrecognizedActionError|older or newer deployment|ChunkLoadError|Loading (CSS )?chunk|Failed to load chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|An unexpected response was received from the server/i;
 /** The server could not finish the page (React 441 in production, or the network dropped the answer). */
@@ -15,16 +16,16 @@ export type Recovery = 'reload' | 'none';
 export function recoveryFor(e: { message?: string; digest?: string } | null | undefined, lastReloadAt: number, now: number): Recovery {
   const m = String(e?.message ?? '');
   if (!(STALE_BUILD.test(m) || SERVER_RENDER.test(m) || (!!e?.digest && /omitted in production|#441/.test(m)))) return 'none';
-  return now - lastReloadAt < 60_000 ? 'none' : 'reload';
+  return now - lastReloadAt < RELOAD_GAP_MS ? 'none' : 'reload';
 }
 
 /** In the browser: reload the page once (fresh) when the crash is one a reload fixes; true when it is reloading. */
 export function recoverInBrowser(e: { message?: string; digest?: string }): boolean {
   if (typeof window === 'undefined') return false;
   let last = 0;
-  try { last = Number(window.sessionStorage.getItem(RECOVER_KEY)) || 0; } catch { /* private mode: once per page */ }
+  try { last = Number(window.sessionStorage.getItem(RECOVER_KEY)) || 0; } catch { /* no storage: the write below refuses the reload */ }
   if (recoveryFor(e, last, Date.now()) !== 'reload') return false;
-  try { window.sessionStorage.setItem(RECOVER_KEY, String(Date.now())); } catch { /* nothing kept */ }
+  try { window.sessionStorage.setItem(RECOVER_KEY, String(Date.now())); } catch { return false; /* a browser that keeps no mark would reload for ever (REQ-1343) */ }
   void import('./keep-input').then((k) => k.keepInputs()).catch(() => undefined);
   window.setTimeout(() => window.location.reload(), 1200);
   return true;
@@ -49,7 +50,9 @@ export function causeOf(e: { message?: string; digest?: string } | null | undefi
   if (SERVER_BUSY.test(m) || (!!e?.digest && /omitted in production/.test(m))) return 'server';
   return 'device';
 }
-/** Seconds before the next automatic try: 5, 10, 20, 40, then every 60. */
+/** Quiet checks before the page gives up and leaves it to the button (REQ-1343: it reloaded itself for ever). */
+export const QUIET_CHECKS = 6;
+/** Seconds before the next quiet check: 5, 10, 20, 40, then every 60. */
 export function retryDelayS(attempt: number): number {
   return Math.min(60, 5 * 2 ** Math.max(0, attempt));
 }

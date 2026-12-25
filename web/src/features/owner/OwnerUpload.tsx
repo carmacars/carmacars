@@ -2,6 +2,7 @@
 import { useEffect, useId } from 'react';
 import { useRouter } from 'next/navigation';
 import { useOutbox } from '@/features/uploads/outbox';
+import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 
 // A vehicle document from a phone camera or a file: photos are re-encoded in the browser (which strips location data)
 // and sent straight to private storage with a short-lived link, behind the person (features/uploads), then recorded.
@@ -32,7 +33,7 @@ export function OwnerUpload({ vehicleId, kind, title, hint, done }: { vehicleId:
       <div className="pt-card__head"><h3 className="d4">{title}</h3>{have && <span className="badge badge--outline">Received</span>}</div>
       <p className="small muted" id={`${id}-hint`}>{hint}</p>
       <label className={`btn ${have ? 'btn--ghost' : 'btn--primary'} btn--sm`} htmlFor={`${id}-file`}>{busy ? `Sending ${busy}: you can carry on` : have ? 'Add another page' : 'Take photos or choose files'}</label>
-      <input id={`${id}-file`} type="file" multiple accept="image/jpeg,image/png,application/pdf" onChange={pick} aria-describedby={`${id}-hint ${id}-err`} aria-label={`${title}: choose photos or a PDF`} />
+      <input id={`${id}-file`} type="file" multiple accept={PHOTO_ACCEPT} onChange={pick} aria-describedby={`${id}-hint ${id}-err`} aria-label={`${title}: choose photos or a PDF`} />
       <p className="error" role="alert" id={`${id}-err`}>{error}</p>
     </div>
   );
