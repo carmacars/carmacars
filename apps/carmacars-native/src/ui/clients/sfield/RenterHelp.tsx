@@ -177,7 +177,7 @@ export const HelpSearch: ClientComp<Record<string, never>> = ({ ctx }) => {
 
 const s = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
-  tile: { flexBasis: '47%', flexGrow: 1, borderRadius: radius.md, padding: space.md },
+  tile: { width: '47%', flexGrow: 1, borderRadius: radius.md, padding: space.md },
   tileV: { fontFamily: font.displayHeavy, fontSize: 20 },
   qr: { width: 240, height: 240, alignSelf: 'center', marginVertical: space.md, backgroundColor: color.white },
   result: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TOUCH + 8, paddingVertical: space.sm, paddingHorizontal: space.md, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, marginBottom: space.sm }

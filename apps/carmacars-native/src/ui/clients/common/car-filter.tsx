@@ -53,7 +53,7 @@ export function CarFilterFields({ facts, value, onChange, testID = 'car-filter' 
   const shown = FIELDS.filter(([k]) => facets[k].length > 1 || value[k]);
   return shown.length ? (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.sm }}>
-      {shown.map(([k, label, all]) => <View key={k} style={{ flexGrow: 1, flexBasis: '46%' }}>
+      {shown.map(([k, label, all]) => <View key={k} style={{ flexGrow: 1, width: '46%' }}>
         <Picker label={label} value={value[k]} options={[['', all], ...facets[k].map((o): [string, string] => [o.key, o.label])]} onChange={(v) => onChange(withCarChoice(value, k, v))} testID={`${testID}-${k}`} compact /></View>)}
     </View>) : null;
 }

@@ -297,6 +297,9 @@ function Block({ n }: { n: SNode }) {
     if (el && INLINE.has(el.tag) && !parent.container && Number(v.borderRadius) >= 50 && v.alignSelf === undefined && v.width === undefined) v.alignSelf = 'flex-start';
     // a share of a row counts only in a row (in a column it would be a height)
     if (m0.own?.flexBasis !== undefined && !parent.row) { delete v.flexBasis; delete v.flexGrow; delete v.flexShrink; }
+    // as a width, not a basis: the phone works a basis in % out once and keeps it when the row gets another width (an iPhone Duo
+    // that is opened, a phone that is turned), a width every time. check-app.mjs asks the same of every style
+    if (typeof v.flexBasis === 'string' && v.width === undefined) { v.width = v.flexBasis; delete v.flexBasis; }
     return { ...m0, v, t: r ? { ...m0.t, ...r.t } : m0.t };
   }, [m0, vars, parent.gap, parent.row, parent.container]); // eslint-disable-line react-hooks/exhaustive-deps
   const scope = useMemo(() => (el && m ? { vars, chain: [...parent.chain, { tag: el.tag, cls }], text: { ...passText(parent.text, m.t), ...(el.tag === 'a' ? s.plain : {}) }, tight: parent.tight || cls.some((c) => TIGHT.includes(c)), parentText: parent.text, row: m.v.flexDirection === 'row', mid: m.v.flexDirection === 'row' && m.v.alignItems === 'center', fixedH: typeof m.v.height === 'number', container: !!(m.h.flex || m.h.grid), even: !!(m.h.grid && m.h.autocol), cell: !!(parent.cell && m.h.grid && (m.h.cols ?? 1) <= 1 && !m.h.tracks && el.kids.filter((k) => k.t !== 'text' || k.v.trim()).length === 1), gap: m0?.gap, inSpaced: !!parent.gap } : parent.gap ? { ...parent, gap: undefined, inSpaced: true } : parent), [parent, el, m, m0, vars]);
@@ -1216,7 +1219,7 @@ const s = StyleSheet.create({
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, shadowColor: color.black, shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   cardHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, marginBottom: space.sm },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
-  tile: { flexGrow: 1, flexBasis: '45%', borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, backgroundColor: color.white, gap: 2 },
+  tile: { flexGrow: 1, width: '45%', borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, backgroundColor: color.white, gap: 2 },
   note: { borderRadius: radius.md, padding: space.md, backgroundColor: color.field, marginBottom: space.md },
   empty: { padding: space.lg, alignItems: 'center' },
   emptyRow: { flexDirection: 'row', gap: space.md },

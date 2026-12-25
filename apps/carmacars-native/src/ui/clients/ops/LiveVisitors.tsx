@@ -80,7 +80,7 @@ export const LiveVisitors: ClientComp<{ initial: LiveData; portal: 'admin' | 'va
   const visitorsToday = data.today.visitors ?? data.today.sessions;
   const untracked = data.today.untracked ?? 0;
   const tile = (k: string, v: string | number, s?: string, id?: string) => (
-    <View key={k} style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: color.field, borderRadius: 12, padding: space.md }}>
+    <View key={k} style={{ flexGrow: 1, width: '45%', backgroundColor: color.field, borderRadius: 12, padding: space.md }}>
       <Text style={type.small}>{k}</Text><Text testID={id} style={[type.h2, { marginTop: 0, marginBottom: 0 }]}>{v}</Text>{s ? <Text style={type.small}>{s}</Text> : null}
     </View>);
   return (

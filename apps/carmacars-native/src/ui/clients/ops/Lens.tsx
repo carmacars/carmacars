@@ -95,7 +95,7 @@ function Overview({ days, onHeat }: { days: number; onHeat: (p: { path: string; 
   const ai = d.channels.filter((c) => c.group === 'ai').reduce((a, c) => a + c.sessions, 0);
   const top = Math.max(1, ...d.channels.map((c) => c.sessions));
   const tile = (k: string, v: string | number, s?: string) => (
-    <View key={k} style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: color.field, borderRadius: 12, padding: space.md }}>
+    <View key={k} style={{ flexGrow: 1, width: '45%', backgroundColor: color.field, borderRadius: 12, padding: space.md }}>
       <Text style={type.small}>{k}</Text><Text style={[type.h2, { marginTop: 0, marginBottom: 0 }]}>{v}</Text>{s ? <Text style={type.small}>{s}</Text> : null}
     </View>);
   return (

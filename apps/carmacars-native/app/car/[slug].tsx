@@ -201,7 +201,7 @@ export default function CarScreen() {
           </View>
           <Section id="rates" title="Rates" mark={mark}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              {w.rates.rows.map(([k, v, n]) => <View key={k} accessible accessibilityLabel={`${k}: ${v}. ${n ?? ''}`} style={[s.tile, s.rate, big && { flexBasis: '100%' }]}><Text style={s.rateK}>{k}</Text><Text style={s.rateV}>{v}</Text>{n ? <Text style={s.rateN}>{n}</Text> : null}</View>)}
+              {w.rates.rows.map(([k, v, n]) => <View key={k} accessible accessibilityLabel={`${k}: ${v}. ${n ?? ''}`} style={[s.tile, s.rate, big && { width: '100%' }]}><Text style={s.rateK}>{k}</Text><Text style={s.rateV}>{v}</Text>{n ? <Text style={s.rateN}>{n}</Text> : null}</View>)}
             </View>
             {/* the tiles say the price; tax stays in sight, the small print opens on a tap */}
             {w.clarity.length ? <Text style={[type.body, { color: color.ink, marginVertical: 14 }]}>{w.clarity[w.clarity.length - 1]}</Text> : null}
@@ -376,7 +376,7 @@ const s = StyleSheet.create({
   second: { minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.nightMid, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg },
   tile: { borderRadius: 16, backgroundColor: color.wash, padding: 14 },
   tickRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 }, tickT: { flex: 1, fontFamily: font.medium, fontSize: textSize.sub, lineHeight: 20, color: color.ink },
-  rate: { flexGrow: 1, flexBasis: '46%', gap: 1 }, rateK: { fontFamily: font.semi, fontSize: textSize.sm, lineHeight: 19, color: color.ink }, rateV: { fontFamily: font.displayHeavy, fontSize: textSize.figure, lineHeight: 30, letterSpacing: -0.5, color: color.ink, fontVariant: ['tabular-nums'] }, rateN: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 17, color: color.groupedText },
+  rate: { flexGrow: 1, width: '46%', gap: 1 }, rateK: { fontFamily: font.semi, fontSize: textSize.sm, lineHeight: 19, color: color.ink }, rateV: { fontFamily: font.displayHeavy, fontSize: textSize.figure, lineHeight: 30, letterSpacing: -0.5, color: color.ink, fontVariant: ['tabular-nums'] }, rateN: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 17, color: color.groupedText },
   has: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.pill, backgroundColor: color.wash, paddingHorizontal: 12, paddingVertical: 8 },
   make: { fontFamily: font.semi, fontSize: textSize.lead, lineHeight: 24, letterSpacing: -0.3, color: COLOR['grey-400'] },
   navItem: { paddingVertical: space.lg },
