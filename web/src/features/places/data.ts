@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { rpc } from '@/lib/db/repo';
 import type { CarRow } from '@/lib/types';
 import { getStudioCovers } from '@/lib/site';
+import { todaysPage } from '@/lib/pay-words';
 import { withStudio } from '@/lib/studio-covers';
 import type { Counts } from '@/features/seo/data';
 
@@ -34,7 +35,8 @@ export interface ShopServices { services: Array<{ code: string; name: string; de
 export interface PlaceRoots { tops: PlaceBrief[]; cities: PlaceBrief[]; attribution: { geonames: boolean; osm: boolean } }
 
 export const getHub = cache(async (vertical: Vertical, term: string, place: string) => {
-  const [h, covers] = await Promise.all([rpc('place_hub', { p_vertical: vertical, p_term: term, p_place: place }) as unknown as Promise<Hub | null>, getStudioCovers()]);
+  const [raw, covers] = await Promise.all([rpc('place_hub', { p_vertical: vertical, p_term: term, p_place: place }) as unknown as Promise<Hub | null>, getStudioCovers()]);
+  const h = raw && { ...raw, term: todaysPage(raw.term), written: todaysPage(raw.written) };
   // r48 (3040): a card with a sample photo shows real studio covers of the cars on the page in turn
   return h && Array.isArray(h.cars) ? { ...h, cars: withStudio(h.cars, covers) } : h;
 });
@@ -64,6 +66,6 @@ export const getPlaceAltNames = cache(async (slug: string) => {
 export const getPlaceAltIndex = cache(async () => {
   try { return new Map((((await rpc('place_alt_name_index', {}, { role: 'service_role' })) ?? []) as unknown as Array<{ slug: string; names: string[] }>).map((x) => [x.slug, x.names] as const)); } catch { return new Map<string, string[]>(); }
 });
-export const getTerms = cache(async () => ((await rpc('place_terms_public', {})) ?? []) as unknown as TermRow[]);
+export const getTerms = cache(async () => todaysPage(((await rpc('place_terms_public', {})) ?? []) as unknown as TermRow[]));
 /** The slugs among these that are places with pages (a landing page links to its place pages only once the place is loaded). */
 export const placesKnown = cache(async (slugs: string[]) => (slugs.length ? (((await rpc('places_known', { p_slugs: slugs })) ?? []) as unknown as string[]) : []));

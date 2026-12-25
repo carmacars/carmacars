@@ -202,6 +202,7 @@ migrate() {
   # REQ-1378: 0001 to 0003 are the baseline, the whole schema for a fresh test database. The live database ran the migrations it
   # was folded from (supabase/migrations-folded.txt, in git history), so it never runs the baseline: a history without
   # every one of them is not ours to migrate. A new server is restored from a backup, never built from the baseline.
+  [ -s "$ROOT/supabase/migrations-folded.txt" ] || die "supabase/migrations-folded.txt is missing"
   missing=$(comm -23 <(cut -d_ -f1 "$ROOT/supabase/migrations-folded.txt" | sort -u) <(sort -u <<<"$applied") | tr '\n' ' ')
   [ -z "$missing" ] || die "The migration history lacks folded migrations (${missing:0:200}); restore the database from a backup first"
   for f in "$ROOT"/supabase/migrations/*.sql; do

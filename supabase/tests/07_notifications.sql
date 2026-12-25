@@ -300,6 +300,24 @@ select app.notify_reminders(test.at('2031-07-02 05:00'));
 select test.eq('D 5.5 hours before: one reminder, saying how long is left',
   test.ev('renter_offer_reminder', test.id('booking:NT-7')) || '/' || (select payload ->> 'time_left' from app_events where code = 'renter_offer_reminder' and entity_id = test.id('booking:NT-7')),
   '1/5 hours');
+-- 7609 (REQ-1313): the pickup is more than 2 hours past, so no "approve before it ends" to the renter
+select test.mk_booking('NT-7P', 'NT1', 'nt_rob', '2031-06-25 10:00', '2031-07-04 10:00', 'offered');
+insert into booking_offers (booking_id, version, sent_at, expires_at, vehicle_id, pickup_at, return_at, billable_days, rental_charge_cents,
+                            discount_cents, deposit_cents, subtotal_cents, hst_cents, total_cents, insurer_share_cents, renter_due_cents, terms, line_items)
+select test.id('booking:NT-7P'), 1, o.sent_at, o.expires_at, o.vehicle_id, test.at('2031-06-25 10:00'), test.at('2031-07-04 10:00'), 9, 90000, 0, 100000, 90000, 11700,
+       101700, 0, 101700, '{}', '[]' from booking_offers o where o.booking_id = test.id('booking:NT-7');
+update bookings set current_offer_version = 1, offer_expires_at = test.at('2031-07-02 10:00') where id = test.id('booking:NT-7P');
+select app.notify_reminders(test.at('2031-07-02 05:30'));
+select test.eq('D an offer whose pickup is past sends no reminder to approve it', test.ev('renter_offer_reminder', test.id('booking:NT-7P')), 0::bigint);
+-- 7611 (REQ-1313): the offer ended a minute ago and the job has not run yet: the renter can already ask to reopen it (tried and undone)
+begin;
+set local session_replication_role = replica;
+update bookings set offer_expires_at = now() - interval '1 minute' where id = test.id('booking:NT-7P');
+set local session_replication_role = origin;
+select (public.server_renter_ask_reopen((select booking_number from bookings where id = test.id('booking:NT-7P'))) ->> 'ok') as nt_ok \gset
+select status::text as nt_st from bookings where id = test.id('booking:NT-7P') \gset
+rollback;
+select test.eq('D an offer just past its time can be asked to reopen before the job closes it', :'nt_ok' || '/' || :'nt_st', 'true/expired');
 select test.mk_booking('NT-8', 'NT1', 'nt_rob', '2031-07-20 10:00', '2031-07-22 10:00', 'requested');
 update bookings set requested_at = test.at('2031-07-05 10:00') where id = test.id('booking:NT-8');
 select app.notify_reminders(test.at('2031-07-05 11:55'));

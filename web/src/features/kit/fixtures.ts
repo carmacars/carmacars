@@ -6,7 +6,7 @@ import type { KitPage } from './facts.ts';
 import { hubKit, vehicleKit, type VehiclePageIn } from './pages.ts';
 
 export const TOKENS: Record<string, string> = {
-  brand: 'CarmaCars', city: 'Toronto', maxDays: '30', weekFrom: '5', minAge: '18', fullAge: '26', licence: 'G2 and G', depLead: '48 hours', notice: '2 hours',
+  brand: 'CarmaCars', city: 'Toronto', maxDays: '30', weekFrom: '5', minAge: '18', fullAge: '26', licence: 'G2 and G', payWays: 'credit card, debit card or e-Transfer', depWhen: 'at 8 am on pickup day', DepWhen: 'At 8 am on pickup day', notice: '2 hours',
   offerHours: '24', hst: '13%', airports: 'Toronto Pearson and Billy Bishop', delMin: '$75', reply: 'We reply within 2 hours', pet: '$150'
 };
 

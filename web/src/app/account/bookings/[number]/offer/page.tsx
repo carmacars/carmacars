@@ -12,6 +12,7 @@ import { Back, Dl, PriceBreakdown, placeText } from '@/features/portal/Blocks';
 import { Countdown } from '@/features/portal/Countdown';
 import { OfferActions } from '@/features/portal/OfferActions';
 import { AskReopen } from '@/features/portal/AskReopen';
+import { OFFER_PICKUP_PASSED, closedOffer, offerLapsed, pickupPassed } from '@/features/offers/pickup-passed';
 import { LicenceNotice, licenceState, renterMissing } from '@/features/portal/LicenceNotice';
 import { myBooking } from '@/server/portal/data';
 import { cardPaymentsOn } from '@/server/card-provider';
@@ -33,7 +34,6 @@ export default async function OfferPage({ params }: { params: Promise<{ number: 
   const offlineDeposit = depState && depState.offline_cents !== depState.card_cents ? depState.offline_cents : null;
   // hotfix 3650: card payments paused: the offer says it is paid by e-Transfer (the deposit by e-Transfer or cash)
   const cardOff = !(await cardPaymentsOn());
-  const last = b.offers[b.offers.length - 1];
   const f = await getFacts();
   const addr = ourAddress(await getSettings());
   const c = (f as unknown as { cancellation?: { grace_bps: number; early_bps: number; mid_bps: number; late_bps: number; grace_hours: number; early_hours: number; late_hours: number } }).cancellation;
@@ -44,23 +44,24 @@ export default async function OfferPage({ params }: { params: Promise<{ number: 
     `${c.late_hours} to ${c.early_hours} hours before pickup: ${pc(c.mid_bps)} back`,
     `Less than ${c.late_hours} hours before pickup: ${c.late_bps ? pc(c.late_bps) : 'no refund'}`
   ] : [];
-  if (b.status !== 'offered' || !o || o.status !== 'sent') {
-    const taken = last?.status === 'withdrawn' && b.status === 'requested';
+  const lapsed = offerLapsed(b);
+  if (lapsed || b.status !== 'offered' || !o || o.status !== 'sent') {
+    const gone = closedOffer(lapsed ? { ...b, status: 'expired' } : b);
+    const ended = lapsed || b.status === 'expired';
     return (
       <>
         <Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back>
-        <h1 className="d2">{b.status === 'expired' || last?.status === 'expired' ? 'This offer has expired' : taken ? 'This offer was withdrawn' : 'No offer to review'}</h1>
+        <h1 className="d2">{gone.title}</h1>
         <div className="pt-card pt-card--next">
-          <p>{b.status === 'expired' || last?.status === 'expired' ? 'The offer was not approved in time. Ask us to reopen it below, or call or message us.'
-            : taken ? 'Someone else confirmed this car for these dates first, or we changed the terms. Nothing was charged. We will send you a new offer.'
-            : b.status === 'requested' ? 'We are preparing your offer. It arrives by email and here.' : 'This booking has moved on from the offer.'}</p>
-          {b.status === 'expired' && <AskReopen number={b.booking_number} />}
-          <p><Link prefetch={false} className="btn btn--primary" href={bookingPath(b.booking_number)}>Back to the booking</Link></p>
+          <p>{gone.text}</p>
+          {ended && <AskReopen number={b.booking_number} needPickup={pickupPassed(b.pickup_at)} />}
+          <p><Link prefetch={false} className={`btn ${ended ? 'btn--ghost' : 'btn--primary'}`} href={bookingPath(b.booking_number)}>Back to the booking</Link></p>
         </div>
       </>
     );
   }
   const changes = offerChanges(b);
+  const past = pickupPassed(o.pickup_at);
   const lines = (o.line_items ?? []).filter((l) => l.amount_cents !== 0 || l.charge_type === 'rental_charge');
   const substituted = o.vehicle && b.request.vehicle && `${o.vehicle.make} ${o.vehicle.model}` !== `${b.request.vehicle.make} ${b.request.vehicle.model}`;
   return (
@@ -73,6 +74,7 @@ export default async function OfferPage({ params }: { params: Promise<{ number: 
             <p className="pt-kicker">Offer, version {o.version}</p>
             <h1 className="d2">Your offer for the {o.vehicle ? `${o.vehicle.year ? `${o.vehicle.year} ` : ''}${o.vehicle.make} ${o.vehicle.model}` : carName(b)}</h1>
           </header>
+          {past && <p className="alert alert--warn" role="note" data-testid="offer-pickup-past"><span className="alert__title">{OFFER_PICKUP_PASSED.title}</span><span>{OFFER_PICKUP_PASSED.text}</span></p>}
           <p className="pt-note" data-testid="offer-hold-rule"><b>This offer does not hold the car until you approve it.</b> Once you approve, the car is booked for you; you then sign and pay before pickup. If someone else approves it first, we will offer you another.</p>
           {o.message && <section className="pt-card" aria-labelledby="pt-msg"><h2 className="d4" id="pt-msg">Message from our team</h2><p>{o.message}</p></section>}
           {changes.length > 0 && (
@@ -101,7 +103,7 @@ export default async function OfferPage({ params }: { params: Promise<{ number: 
         <aside className="pt-split__aside stack-lg">
           <section className="pt-card" aria-labelledby="pt-price"><h2 className="d4" id="pt-price">Price</h2>
             <PriceBreakdown lines={lines} hst={o.hst_cents} total={o.renter_due_cents} totalLabel="Total due at booking" insurer={o.insurer_share_cents || undefined} deposit={o.deposit_cents} />
-            <OfferActions number={b.booking_number} version={o.version} licenceMissing={!!missing?.length} />
+            <OfferActions number={b.booking_number} version={o.version} licenceMissing={!!missing?.length} pickupPast={past} />
           </section>
         </aside>
       </div>

@@ -1,6 +1,6 @@
-# The repository is about 42% smaller
+# The repository is about 44% smaller
 
-REQ-1378. No screen, email or price changes.
+REQ-1378. No screen, email or price changes, but one link: the jobs in a staff calendar feed opened a missing page and now open the field portal.
 
 ## For Admin
 - Nothing to do. A test database is ready in seconds instead of minutes, so releases are checked faster.

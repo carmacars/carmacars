@@ -27,7 +27,8 @@ export function hubAnswerLead(o: { h1: string; brand: string; where: string | nu
 }
 
 function money(cents: number) {
-  return `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+  const d = cents % 100 ? 2 : 0;
+  return `$${(cents / 100).toLocaleString('en-CA', { minimumFractionDigits: d, maximumFractionDigits: d })}`;
 }
 
 /** The business information block of every search page (REQ-170, the owner Nov 28 19:57): the same name, address and

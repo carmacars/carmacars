@@ -42,6 +42,11 @@ export function runGuard(role) {
       if (!read(BOOKING_READS)) needs.push('the booking or request (get_booking, list_bookings or list_requests)');
       if (!read(RECORD_READS)) needs.push('our own messages and calls with them (message_thread or list_comms)');
     }
+    // REQ-1174: a booking is entered on an Admin's word (the site checks whose item it is); the renter and the car's calendar are read first
+    if (t === 'add_rental') {
+      if (!seen.has('list_bookings') && !seen.has('get_booking')) needs.push('whether the renter is already on file (list_bookings)');
+      if (!seen.has('car_calendar')) needs.push('the car\'s calendar (car_calendar)');
+    }
     if (PAYMENT_WRITES.includes(t)) {
       if (!read(BOOKING_READS)) needs.push('the booking (get_booking)');
       if (!read(PAYMENT_READS)) needs.push('the payments (get_booking_invoice or etransfer_receipts)');

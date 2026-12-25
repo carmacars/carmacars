@@ -2,6 +2,7 @@
 import { useId, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
+import { orLost } from '@/lib/client-error/network';
 import { renterChoosePay } from '@/server/actions/etransfer-renter';
 import { debitFeeLine, payOptions, type PayChoiceState, type PayMethod } from './pay-choice';
 
@@ -19,7 +20,7 @@ export function PayChoice({ number, state }: { number: string; state: PayChoiceS
     if (m === s.choice && s.chosen) return;
     run(async () => {
       setMsg(null);
-      const r = await renterChoosePay(number, m);
+      const r = await orLost(renterChoosePay(number, m));
       if (!r.ok) { setMsg(r.message); return; }
       setS(r.data);
       router.refresh();

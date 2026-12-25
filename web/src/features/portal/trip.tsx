@@ -7,6 +7,8 @@ import { CarPhoto, LiveCountdown, PhotoHero, PortalIcon, StatCard, StatGrid } fr
 import { StatusBadge, placeText } from './Blocks';
 import { awaitingSignature, bookingPath, carName } from './status';
 import { mapLink, shortWhen, tripClock } from './trip-model';
+import { ourPlace } from './our-place';
+import type { DepositView } from './after-trip';
 import type { BookingSummary, MyBooking } from './types';
 import { StockFigure, stockAlt, stockNote, stockPhoto } from '@/features/vehicles/photo';
 
@@ -34,13 +36,13 @@ export const ourAddress = (s: SiteSettings | null) => {
 
 function TripPlace({ label, at, place, method, pickup, address, testId }: { label: string; at: string; place: string | null; method: string; pickup: boolean; address: string | null; testId: string }) {
   const map = mapLink(place ?? address);
-  return <StatCard variant="tile" icon="pin" label={label} value={shortWhen(at)} sub={placeText(place, method, pickup)} href={map ?? undefined} testId={testId} />;
+  return <StatCard variant="tile" icon="pin" label={label} value={shortWhen(at)} sub={placeText(ourPlace(place, address), method, pickup)} href={map ?? undefined} testId={testId} />;
 }
 
 /** The trip hero: the photo with the name and the status on glass, the clock, then pickup, return and the key numbers. */
-export async function TripHero({ b, photo, titleAs = 'h1', settings, next, children, kmDriven, prepaidFuel, href }: {
+export async function TripHero({ b, photo, titleAs = 'h1', settings, next, children, kmDriven, prepaidFuel, href, deposit }: {
   b: BookingSummary | MyBooking; photo: Photo | null; titleAs?: 'h1' | 'h2'; settings: SiteSettings | null; next?: ReactNode; children?: ReactNode;
-  kmDriven?: number | null; prepaidFuel?: boolean; href?: string;
+  kmDriven?: number | null; prepaidFuel?: boolean; href?: string; /** where the deposit is (after-trip.ts); null: none on this booking */ deposit?: DepositView | null;
 }) {
   const clock = tripClock(b);
   const addr = ourAddress(settings);
@@ -61,7 +63,8 @@ export async function TripHero({ b, photo, titleAs = 'h1', settings, next, child
         <StatCard variant="tile" icon="gauge" label="Kilometres" value={b.km_allowance_total ? `${b.km_allowance_total.toLocaleString('en-CA')} km` : 'Unlimited'}
           sub={kmDriven !== null && kmDriven !== undefined ? `${kmDriven.toLocaleString('en-CA')} km driven` : b.km_allowance_total && b.overage_cents_per_km ? `included, then ${money(b.overage_cents_per_km, { cents: true })} per km` : 'included'} testId="trip-km" />
         <StatCard variant="tile" icon="fuel" label="Fuel" value={prepaidFuel ? 'Prepaid' : 'Same as pickup'} sub={prepaidFuel ? 'return it at any level' : 'return it with the same fuel or charge'} testId="trip-fuel" />
-        {live && b.deposit_cents > 0 && <StatCard variant="tile" icon="shield" label="Deposit" value={money(b.deposit_cents)} sub={b.status === 'on_rent' ? 'held, released after the return' : 'taken at pickup'} />}
+        {live && (deposit === undefined ? b.deposit_cents > 0 && <StatCard variant="tile" icon="shield" label="Deposit" value={money(b.deposit_cents)} sub="refundable" />
+          : deposit && <StatCard variant="tile" icon="shield" label="Deposit" value={money(deposit.amount_cents)} sub={deposit.tile} testId="trip-deposit" />)}
         <StatCard variant="tile" icon="calendar" label="Length" value={`${b.billable_days} ${b.billable_days === 1 ? 'day' : 'days'}`} sub={`${when(b.pickup_at, false)} to ${when(b.return_at, false)}`} />
       </StatGrid>
       {children}

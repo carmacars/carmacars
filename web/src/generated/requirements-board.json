@@ -3153,10 +3153,10 @@
   "id": "REQ-318",
   "title": "Response time budget on phone",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Nov 25 (chat turn 6165)",
   "done_when": "the budget is written per page, met on phone, and checked by a test.",
-  "reason": "",
+  "reason": "Dec 25: the nightly check (run 51691210185) found a car page over its budget (first byte p75 793 ms; measured live 0.6 to 2.3 s, although Next.js had it kept). Car pages now answer from the website entry's own copy for 30 minutes and a change retires it (page-cache.ts CAR_TTL_...",
   "test": "web/src/lib/response-budget.test.ts; web/src/lib/db/friendly.test.ts; web/src/lib/edge/page-cache.test.ts"
  },
  {
@@ -4753,10 +4753,10 @@
   "id": "REQ-478",
   "title": "The investor portal shows the terms and numbers of the shorter pitch deck, and the deck itself",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 8 (chat turn 3358; date inferred)",
   "done_when": "Option 1 matches the Investment Agreement and Option 2 says it is not open yet, live; each portal number matches the deck; the deck opens from the investor portal.",
-  "reason": "Dec 24: two options, Option 1 as docs/source/v2_investment.md states it, Option 2 marked not open yet (web/src/features/app-words/investor-pitch.ts, migration 7568). Earlier: web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); De...",
+  "reason": "",
   "test": "web/src/features/investor/library.test.ts"
  },
  {
@@ -10576,7 +10576,7 @@
   "status": "in progress",
   "asked": "Dec 20 2026 15:31 UTC (heal incident 698 \"Texts not going out\", escalated to Abbas; coordinator brief): \"Find the real cause, fix it, deploy as a hotfix, and confirm the queue drains. Before the backlog sends, drop texts that are now stale or harmful to send late; send the rest. Add a self-heal or alert so a stuck outbox is caught within minutes.\"",
   "done_when": "no queued text of kind staff is older than text_stale_minutes on the live site; while phone service is paused the site check quo_credits is failing and heal_signals has no phone_outbox_backlog signal; once phone service has credits the queue drains.",
-  "reason": "migrations/7336_req1228_texts_wait_for_quo_credits.sql; .github/workflows/vps-ops.yml (action texts-check, read only)",
+  "reason": "migrations/7336_req1228_texts_wait_for_quo_credits.sql; migrations/7337_req1228_quo_pause_start_time.sql (the check names when the outage started); .github/workflows/vps-ops.yml (action texts-check, read only)",
   "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1228 block)"
  },
  {
@@ -10626,8 +10626,8 @@
   "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "He types one line, the agent enters the booking, the Agent desk shows it.",
-  "reason": "Dec 20 check: built Dec 18 (7224, live in 4z15): one Tell an agent box on web/src/app/admin/agents (AgentsPanel.tsx), app.agent_tell, Agent desk by state, WhatsApp from an Admin number becomes a request (7294). Open: the agent entering the booking itself is the agents thread's...",
-  "test": "supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request)"
+  "reason": "migrations/7564_req1174_agent_enters_booking.sql (Dec 24: the Sales agent enters the booking with add_rental, only while the item it runs was written by an active Admin; app.agent_guard, app.agent_rental_problem), office-agent/roles.json, office-agent/briefs/sales.md....",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request, 7564 block); office-agent/agent.test.mjs"
  },
  {
   "id": "REQ-1175",
@@ -11583,10 +11583,10 @@
   "id": "REQ-1283",
   "title": "Every employee can open every pay statement, with the deductions (Dec 22 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 22 2026 20:58 UTC, Abbas",
   "done_when": "on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.",
-  "reason": "migrations/7572_req1283_leavers_keep_their_pay_statements.sql; migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx",
+  "reason": "",
   "test": "supabase/tests/99_r35c_payroll.sql (section 10, REQ-1283)"
  },
  {
@@ -11827,7 +11827,117 @@
   "asked": "Dec 24 2026 20:45 and 21:01 UTC (Abbas)",
   "done_when": "on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.",
   "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/integrations/payments/payment-account-provider.ts; web/src/lib/card-js.ts; web/src/features/money/CardPayForm.tsx; migrations/7458_req1309_invoice_pay_trouble.sql",
-  "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (A chauffeur client pays the invoice link by card)"
+  "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (step 4: a chauffeur client pays the invoice link by card)"
+ },
+ {
+  "id": "REQ-1310",
+  "title": "The main driver is charged once (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "a live request with the main driver typed again as an extra driver has no additional driver fee.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7606_req1310_main_driver_once.sql; migrations/7607_req1310_rental_charge_words.sql; web/src/features/booking/request-options.ts",
+  "test": "supabase/tests/08_booking_app.sql (REQ-1310); supabase/tests/09_operations.sql (7607); web/src/features/booking/refusal.test.ts"
+ },
+ {
+  "id": "REQ-1311",
+  "title": "Free dates, free cars and the total with HST (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "on the live site taken dates show the next free dates and other free cars, and the total says HST is in it.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/features/booking/; web/src/features/car/",
+  "test": "web/src/features/booking/refusal.test.ts; web/tests/e2e/request.spec.ts"
+ },
+ {
+  "id": "REQ-1312",
+  "title": "Licence and ID uploads recover (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "an upload cut off on a phone finishes by itself on the live site.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7611_req1313_licence_reuse_lapsed_offer.sql; web/src/features/uploads/send-file.ts",
+  "test": "web/src/features/uploads/pickers.test.ts; supabase/tests/82_handover_signing_licence.sql (7611); supabase/tests/16_owner_portal.sql (7611)"
+ },
+ {
+  "id": "REQ-1313",
+  "title": "From offer to paid without dead ends (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "an expired offer on the live site can be asked for again in one tap.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7609_req1313_offer_words.sql; migrations/7610_req1313_nothing_due_todo.sql; migrations/7611_req1313_licence_reuse_lapsed_offer.sql",
+  "test": "supabase/tests/06_request_to_book.sql (7609, 7610); supabase/tests/07_notifications.sql (7609, 7611); web/src/features/portal/sign-pay.test.ts"
+ },
+ {
+  "id": "REQ-1314",
+  "title": "The renter sees where their money is after pickup (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "a renter on a returned booking reads the deposit's state on the live site.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7612_req1314_renter_after_trip.sql; migrations/7613_req1314_pay_what_is_due.sql; web/src/features/portal/after-trip.ts",
+  "test": "supabase/tests/99_portal_emails_deposits.sql (7612); web/src/features/portal/trip-model.test.ts"
+ },
+ {
+  "id": "REQ-1315",
+  "title": "The booking page answers the top questions without a message (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "the live booking page shows pickup, what to bring, extension and deposit answers.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/features/portal/",
+  "test": ""
+ },
+ {
+  "id": "REQ-1316",
+  "title": "The website chat answers what was asked (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "\"call me\" in the live chat raises the To do, and 7 seats lists only cars with 7 or more.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7605_req1316_chat_callback.sql; web/src/features/chat/",
+  "test": "web/src/features/chat/rules.test.ts (REQ-1316); supabase/tests/99_phone_gate.sql (7605)"
+ },
+ {
+  "id": "REQ-1317",
+  "title": "Public pages say today's rules (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "no public page on the live site says the deposit is taken an hour before pickup.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7608_req1317_public_payment_words.sql; migrations/7614_req1317_deposit_day_guides.sql; web/src/lib/pay-words.ts; web/src/features/fleet/car-search.ts",
+  "test": "web/src/features/fleet/quiz.test.ts; web/src/features/vin/car-identity.test.ts; supabase/tests/14_web_app.sql"
+ },
+ {
+  "id": "REQ-1318",
+  "title": "Every renter screen looks finished (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "the live screens match on iPhone, iPhone Duo, iPad and a computer, both ways up.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/styles/core.css; web/src/features/",
+  "test": ""
+ },
+ {
+  "id": "REQ-1319",
+  "title": "Public pages carry their styles once (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "the live home page has its styles once.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/lib/edge/css-once.ts; web/scripts/node-smoke.mjs",
+  "test": "web/src/lib/edge/nonce-stream.test.ts"
+ },
+ {
+  "id": "REQ-1320",
+  "title": "No placeholder label on a picture people see (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:43 UTC (Abbas); the label itself found Dec 25 by the app test",
+  "done_when": "the live /how-it-works, /contact, /delivery and /list-your-car pages and the app's own pages name no picture with the label.",
+  "reason": "built Dec 25, waiting for its release and a live check: prototype/tools/make-standins.mjs draws no label; web/scripts/slot-plates.mjs copies the drawings to web/public/site-plates; web/src/lib/photo.ts and web/src/server/mobile/content.ts use them; both pages looked at on Dec ...",
+  "test": "scripts/check-text.sh (fails on the label in web/public, prototype/assets and apps)"
  },
  {
   "id": "REQ-1331",
@@ -11886,7 +11996,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:15 UTC (Abbas)",
   "done_when": "each role in each business has an agent that takes a real item, and each business has a live site and a working app build.",
-  "reason": "CarmaCars part: 7562_req1330_field_agent.sql (role field, schedule_detail, booking requests to Sales), 7563_req1330_one_conversation.sql (one conversation per person, answers to emails with no lead, Sales kept out of a lead whose person another salesperson has), office-agent/r...",
+  "reason": "CarmaCars part: 7562_req1330_field_agent.sql (role field, schedule_detail, booking requests to Sales), 7563_req1330_one_conversation.sql (one conversation per person, answers to emails with no lead, Sales kept out of a lead whose person another salesperson has), 7567_owner_mes...",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks); web/src/features/agents/model.test.ts; office-agent/agent.test.mjs"
  },
  {
@@ -11963,21 +12073,21 @@
   "id": "REQ-1342",
   "title": "Home page sections are not too tall (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 13 2026 23:54 UTC (Abbas)",
   "done_when": "each home page section is checked at 375 and 1440 px and the tall ones are shorter.",
-  "reason": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+  "reason": "built on Dec 24, waiting for its release and a live check: the home page is 28% shorter at 375 px (13,971 to 9,898) and 32% at 1440 px (10,238 to 6,912); web/src/app/page.tsx",
   "test": ""
  },
  {
   "id": "REQ-1343",
   "title": "No white error page or missing refresh animation while browsing (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 13 2026 21:25 UTC (Abbas)",
   "done_when": "the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.",
-  "reason": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-  "test": ""
+  "reason": "built and tested on Dec 24, waiting for its release and a check on a real iPhone: at most one automatic reload in 10 minutes and none without a kept mark (web/src/lib/chunk-guard.ts, web/src/lib/client-error/recover.ts, web/src/lib/edge/page-cache.ts), and photos away from the...",
+  "test": "web/src/lib/chunk-guard.test.ts; web/src/lib/client-error/recover.test.ts; web/src/lib/edge/page-cache-stale.test.ts (REQ-1343)"
  },
  {
   "id": "REQ-1344",
@@ -12046,8 +12156,18 @@
   "status": "in progress",
   "asked": "Dec 24 2026 21:07 UTC (Abbas)",
   "done_when": "a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.",
-  "reason": "scripts/deploy/web-vps-remote.sh caddyfile_sync; migrations/7595_req1359_database_permissions.sql, web/src/server/sign-in-ip.ts twoStepPaused, web/src/features/handover/angles.ts reportPhotoKey; waiting for its deploy",
-  "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts"
+  "reason": "scripts/deploy/web-vps-remote.sh caddyfile_sync; migrations/7595_req1359_database_permissions.sql, web/src/server/sign-in-ip.ts twoStepPaused, web/src/features/handover/angles.ts reportPhotoKey (live in 4z89); migrations/7662_req1359_settings_reads.sql, waiti...",
+  "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; supabase/tests/99_hotfix_card_off.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts"
+ },
+ {
+  "id": "REQ-1372",
+  "title": "A number goes away once the alert or message is opened (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 (Abbas)",
+  "done_when": "on the live site a staff member opens a conversation and a second staff member's Messages number drops, and opening an alert's page lowers the bell.",
+  "reason": "not built until live: migrations/7643_req1372_numbers_clear_once_opened.sql, web/src/features/alerts/BellLive.tsx",
+  "test": "supabase/tests/99_req805_person_reads.sql (7643)"
  },
  {
   "id": "REQ-1354",
@@ -12088,5 +12208,15 @@
   "done_when": "the count is about half of the first one, the full test suite passes, and the live site runs that build.",
   "reason": "scripts/squash-migrations.mjs; migrations-folded.txt; scripts/deploy/database.sh (migrate)",
   "test": "web/src/lib/deploy-scripts.test.ts (REQ-1378); the whole database suite on a database built from the baseline"
+ },
+ {
+  "id": "REQ-1376",
+  "title": "The connector finds an owner's open application, so an approval needs no portal page (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 01:24 UTC (Abbas)",
+  "done_when": "on the live site get_owner for an owner with a waiting application returns that application's id.",
+  "reason": "migrations/7664_req1376_owner_applications_lookup.sql (app.api_owner_row)",
+  "test": "supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)"
  }
 ]

@@ -291,7 +291,7 @@ export const EXTRA: Record<string, Bank> = {
   'c.need.deposit': [
     'We hold the deposit shortly before pickup and release it after the return.',
     'A deposit is held before each rental; the amount is on the car\'s page.',
-    'The deposit comes about {{depLead}} before you get the car, not at booking.'
+    'The deposit comes {{depWhen}}, not at booking.'
   ],
   'c.del.pickup': [
     'Prefer to collect it? Pickup at our Toronto location is free.',
