@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Modal, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { color, space, type } from '@/theme';
 
 // The customer tablet's full-screen question (REQ-1306): Still there?, Start again?, No connection.

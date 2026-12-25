@@ -1,0 +1,37 @@
+import Link from '@/components/Link';
+import { GetForm } from '@/components/GetForm';
+import { pageMeta } from '@/features/seo/meta';
+import { requireStaff, sessionAal, door } from '@/server/door';
+import { when } from '@/features/agreement/model';
+import { checkRows, type CheckRow } from '@/features/field/check-list';
+
+export const dynamic = 'force-dynamic';
+export const metadata = pageMeta({ title: 'Check-in', path: '/staff/field/check-in', noindex: true, description: 'Your check-ins and check-outs to do, late ones first.' });
+
+// REQ-1390: every check-in and check-out still to do, one tap from the screen that does it.
+export default async function FieldCheckIn({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const [{ user }, sp] = await Promise.all([requireStaff('field', '/staff/field/check-in'), searchParams]);
+  const all = await door<CheckRow[]>(user.id, 'field_read', 'check_list', {}, await sessionAal()).catch(() => null);
+  const q = (sp.q ?? '').trim();
+  const rows = checkRows(all ?? [], q);
+  return (
+    <>
+      <header className="fd-home"><h1 className="fd-home__h">Check-in</h1></header>
+      {/* the header already searches every booking: this filter is for a list too long to scan */}
+      {((all?.length ?? 0) > 5 || q) && <GetForm action="/staff/field/check-in" role="search" className="fp-form">
+        <div className="field"><label className="label" htmlFor="ci-q">Name, plate or booking number</label>
+          <input id="ci-q" name="q" className="input" defaultValue={q} autoComplete="off" data-testid="check-q" /></div>
+        <button type="submit" className="btn btn--ghost fd-wide">Search</button>
+      </GetForm>}
+      {all === null ? <p className="error" role="alert">The list did not load. <Link prefetch={false} className="link" href="/staff/field/check-in">Try again</Link>.</p>
+        : rows.length === 0 ? <p className="small" data-testid="check-none">{q ? 'No check-in or check-out of yours matches that.' : 'Nothing to check in or out.'}</p>
+        : <ul className="fp-results" data-testid="check-list">{/* order: late ones first, then by time */ /* cars: a field person's own jobs, searched by name, plate or number */ rows.map((r) => (
+          <li key={r.id}><Link prefetch={false} href={`/staff/field/jobs/${r.id}`} data-testid={`check-${r.booking_number}`}>
+            <b>{r.kind === 'pickup' ? 'Check-in' : 'Check-out'}{r.late ? ', late' : ''}: {r.renter ?? 'Renter'}</b>
+            <span className="small">{when(r.at)} · {r.car}{r.plate ? `, ${r.plate}` : ''}. {r.booking_number}</span>
+          </Link></li>))}
+        </ul>}
+      <p className="small"><Link prefetch={false} className="link" href="/staff/field/help">Not on this list? Find any booking</Link></p>
+    </>
+  );
+}

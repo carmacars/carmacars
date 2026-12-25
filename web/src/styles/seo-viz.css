@@ -157,7 +157,7 @@
     .vz-card, .vz-stat { animation: vz-rise 240ms var(--ease-in-out) both; animation-timeline: view(); animation-range: entry 0% entry 50%; }
   }
 }
-@keyframes vz-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes vz-rise { from { transform: translateY(10px); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .vz-more > summary::after, .vz-chips a { transition: none; } }
 
 .vz-more .vz-chips { margin-top: var(--s-2); }

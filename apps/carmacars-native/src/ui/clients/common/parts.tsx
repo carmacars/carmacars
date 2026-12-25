@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Modal } from '@/ui/modal';
 import * as Haptics from 'expo-haptics';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
-import { useOnDark, type ButtonPlace } from '@/ui/screen/place';
-import { Button, useReducedMotion } from '@/ui/kit';
+import { RowPlace, rowLook, useButtonPlace, useOnDark, type ButtonPlace } from '@/ui/screen/place';
+import { Icon } from '@/ui/icons';
+import { Button, FIELD_BOX, useReducedMotion } from '@/ui/kit';
 import type { ClientCtx, ClientProps } from '../types';
 
 // Parts the common counterparts share: the button with the website's success morph and error nudge, the bottom sheet
@@ -45,33 +47,40 @@ export function MorphButton({ label, onPress, look = 'primary', busy, busyLabel,
   const onDark = useOnDark();
   const dark = place ? onDark : null;
   const lite = dark && look !== 'primary' && look !== 'danger';
+  const row = place === 'row' || place === 'hero' ? rowLook(place, look === 'primary') : null;
   useEffect(() => { if (morph && !morph.ok) shake(); }, [morph]); // eslint-disable-line react-hooks/exhaustive-deps
   const done = morph?.ok ? `✓ ${(morph.word ?? 'Done').replace(/\.$/, '')}` : null;
   return (
     <Animated.View style={[{ transform: [{ translateX: x }] }, style]}>
-      <Button label={busy ? (busyLabel ?? 'Working') : done ?? label} onPress={onPress} variant={place === 'card' && look !== 'danger' ? 'text' : variantOf(look)} busy={busy} disabled={disabled || !!done}
+      {row ? <Button label={busy ? (busyLabel ?? 'Working') : done ?? label} onPress={onPress} {...row} size="sm" flat busy={busy} disabled={disabled || !!done} hint={disabled ? why ?? undefined : undefined} testID={testID} style={[row.style, morph && !morph.ok && { borderWidth: 1.5, borderColor: color.red }]} /> : <Button label={busy ? (busyLabel ?? 'Working') : done ?? label} onPress={onPress} variant={place === 'card' && look !== 'danger' ? 'text' : variantOf(look)} busy={busy} disabled={disabled || !!done}
         flat={!!place} size={place === 'head' ? 'sm' : 'md'}
         hint={disabled ? (why ?? 'Fill in what is marked as needed on this screen first') : undefined} testID={testID}
         textStyle={lite || (dark && place === 'card') ? { color: color.white } : dark === 'red' && look === 'primary' ? { color: color.black } : undefined}
-        style={[look === 'danger' && { backgroundColor: color.redPressed }, lite ? { borderColor: 'rgba(255,255,255,0.7)' } : null, dark === 'red' && look === 'primary' ? { backgroundColor: color.white } : null, morph && !morph.ok && { borderWidth: 1.5, borderColor: color.red }]} />
+        style={[look === 'danger' && { backgroundColor: color.redPressed }, lite ? { borderColor: 'rgba(255,255,255,0.7)' } : null, dark === 'red' && look === 'primary' ? { backgroundColor: color.white } : null, morph && !morph.ok && { borderWidth: 1.5, borderColor: color.red }]} />}
       {disabled && why ? <Text style={[type.small, { marginTop: -space.xs, marginBottom: space.sm }]}>{why}</Text> : null}
     </Animated.View>
   );
 }
 
+/** The kit's button in the look of its place: a quiet chip among a row's own buttons, itself elsewhere. */
+export function RowButton({ variant = 'primary', ...p }: Parameters<typeof Button>[0]) {
+  const place = useButtonPlace();
+  return place === 'row' || place === 'hero' ? <Button {...p} {...rowLook(place, variant === 'primary')} size="sm" flat /> : <Button variant={variant} {...p} />;
+}
+
 /** A bottom sheet: the website's dialog on a phone. The title is its heading; a tap outside or Close shuts it. */
-export function Sheet({ open, title, onClose, children, testID }: { open: boolean; title: string; onClose: () => void; children: ReactNode; testID?: string }) {
+export function Sheet({ open, title, onClose, children, testID, grouped }: { /** cards of rows on the grey page, as the iPhone's own settings */ grouped?: boolean; open: boolean; title: string; onClose: () => void; children: ReactNode; testID?: string }) {
   const reduce = useReducedMotion();
   return (
     <Modal visible={open} transparent animationType={reduce ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <Pressable style={s.back} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
-        <View style={s.sheet} testID={testID} accessibilityViewIsModal>
+        <View style={[s.sheet, grouped && { backgroundColor: color.grouped }]} testID={testID} accessibilityViewIsModal>
           <View style={s.head}>
             <Text accessibilityRole="header" style={[type.h3, { flex: 1, flexShrink: 1 }]}>{title}</Text>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={s.x} hitSlop={6}><Text style={[type.h3, { color: color.muted }]}>{'×'}</Text></Pressable>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={s.x} hitSlop={6}><View style={s.xIn}><Icon name="close" size={16} tint={color.ink} stroke={2.2} /></View></Pressable>
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xl }}>{children}</ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xl }}><RowPlace.Provider value={null}>{children}</RowPlace.Provider></ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -89,7 +98,7 @@ export function Picker({ label, value, options, onChange, error, placeholder, te
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} accessibilityHint={error ?? undefined} onPress={() => setOpen(true)}
         style={[s.box, compact && { minHeight: TOUCH }, !!error && { borderColor: color.red }]}>
         <Text style={[type.body, { flex: 1, color: color.ink }]} numberOfLines={1}>{shown}</Text>
-        <Text style={[type.body, { color: color.muted }]}>{'▾'}</Text>
+        <Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       <Sheet open={open} title={label} onClose={() => setOpen(false)}>
         {options.map(([v, l]) => (
@@ -128,7 +137,8 @@ const s = StyleSheet.create({
   back: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
   sheet: { maxHeight: '88%', backgroundColor: color.white, paddingHorizontal: space.lg, paddingTop: space.md, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm },
+  xIn: { width: 32, height: 32, borderRadius: 16, backgroundColor: color.pressSoft, alignItems: 'center', justifyContent: 'center' },
   x: { minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' },
-  box: { minHeight: TOUCH + 2, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: radius.sm, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md },
+  box: { ...FIELD_BOX, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   opt: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, borderRadius: radius.sm }
 });

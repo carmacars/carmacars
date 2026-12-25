@@ -1,3 +1,5 @@
+import { Extra } from '@/components/Extra';
+import { UploadTray } from '@/features/uploads/UploadTray';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { getSettings } from '@/lib/site';
@@ -41,6 +43,7 @@ export default async function Returned({ params }: { params: Promise<{ token: st
         </>)}
         <p><Link className="link" href="/account">Your bookings</Link></p>
       </div>
+      <Extra><UploadTray /></Extra>
     </section>
   );
 }

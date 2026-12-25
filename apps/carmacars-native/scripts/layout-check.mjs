@@ -7,6 +7,7 @@
 //   truncated   words shortened with "..." (a label or figure that does not fit its place)
 //   small       a button or link under 32 pt high (a finger needs 44)
 //   overlap     two controls on top of each other
+//   narrow      on an iPad, a page that uses less than half of the width (REQ-1323)
 //   words       two pieces of text drawn over each other (Abbas, Dec 24: "has text overlapping")
 //   unreadable  words nearly the colour of what is behind them (contrast under 1.6, REQ-1116)
 // Runs on the app's web export beside a local site, as scripts/tap-test.mjs:
@@ -116,6 +117,12 @@ const inspect = () => page.evaluate(() => {
         }
       }
     }
+  }
+  // REQ-1323: a wide iPad whose page stands in a strip at the left (the site's menu column, with the menu taken out)
+  if (vw >= 768) {
+    const r = els.filter((e) => ownText(e) && !e.closest('[role=tablist],[role=tab],[data-testid=bottom-bar]')).map((e) => e.getBoundingClientRect()).filter((x) => x.top > 80 && x.bottom < innerHeight - 120);
+    const edge = Math.max(0, ...r.map((x) => x.right));
+    if (r.length > 8 && edge < vw / 2) found.push({ kind: 'narrow', what: `the page ends at ${Math.round(edge)} of ${vw}` });
   }
   const ctl = els.filter((e) => e.matches('[role=button],[role=link],a[href],button,[role=switch],[role=tab]'));
   // a link inside a bigger link (the 44 pt line around a lone link) is tapped through that one, and a link inside a

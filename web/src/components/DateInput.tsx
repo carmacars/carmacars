@@ -135,7 +135,7 @@ export function DateInput({ type, value: valueProp, defaultValue, min: minProp, 
   return (
     <div className={`dp${extra ? ` ${extra}` : ''}`} style={style} ref={wrap}>
       <input {...rest} ref={field} id={id} type="text" data-value={value} inputMode="numeric" autoComplete="off" className="input dp__text" value={shown} required={p.required} disabled={p.disabled}
-        placeholder={p.placeholder ?? (kind === 'date' ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:MM')}
+        placeholder={p.placeholder ?? (kind === 'date' ? 'Choose a date' : 'Choose a date and time')}
         autoFocus={p.autoFocus}
         onFocus={(e) => {
           if (!value || text !== null) return;

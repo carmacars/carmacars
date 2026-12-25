@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { Image } from 'expo-image';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Button, Small } from '@/ui/kit';
@@ -10,6 +11,7 @@ import { SLICE2_CLIENTS } from '../index';
 import type { ClientCtx } from '../types';
 import { initial, phoneHref, photoPath, type Car, type CarPhoto } from '../../../../../../web/src/features/bookings-now/model.ts';
 import { Tip } from '../common/info-tip';
+import { Icon } from '@/ui/icons';
 
 // The small parts the trips screens share (Bookings > Now, Add a rental, Past trips, the Calendar): the website's select,
 // switch, radio, date and time box, (i) tip, <details>, address lookup and car photo, drawn for a phone.
@@ -25,7 +27,7 @@ export function Pick({ label, value, options, onChange, hint, testID, hideLabel,
       {hideLabel ? null : <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>}
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} accessibilityHint="Opens the choices" onPress={() => setOpen(true)} style={s.box}>
         <Text style={[type.body, { color: color.ink, flexShrink: 1 }]} numberOfLines={2}>{shown}</Text>
-        <Text style={[type.body, { color: color.muted }]} accessibilityElementsHidden importantForAccessibility="no">{'▾'}</Text>
+        <Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       {hint ? <Small style={{ marginTop: space.xs }}>{hint}</Small> : null}
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
@@ -101,8 +103,7 @@ export function DateTime({ label, value, onChange, hint, min, testID }: { label:
 export function DateOnly({ label, value, onChange, hint, testID }: { label: string; value: string; onChange: (v: string) => void; hint?: string; testID?: string }) {
   return (
     <View style={{ marginBottom: space.sm }}>
-      <WhenField label={label} mode="date" value={value} onChange={onChange} testID={testID} />
-      {value ? <Pressable accessibilityRole="button" accessibilityLabel={`Clear ${label}`} onPress={() => onChange('')} style={{ minHeight: TOUCH, justifyContent: 'center', marginTop: -space.sm }}><Text style={[type.small, { color: color.red }]}>Clear</Text></Pressable> : null}
+      <WhenField label={label} mode="date" value={value} onChange={onChange} testID={testID} onClear={value ? () => onChange('') : undefined} />
       {hint ? <Small>{hint}</Small> : null}
     </View>
   );
@@ -119,7 +120,7 @@ export function Details({ summary, children, start = false, testID }: { summary:
   return (
     <View testID={testID} style={{ marginBottom: space.sm }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={summary} onPress={() => setOpen(!open)} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
-        <Text style={[type.small, { color: color.red, textDecorationLine: 'underline' }]}>{open ? '▾ ' : '▸ '}{summary}</Text>
+        <Text style={[type.small, { color: color.red }]}>{open ? '▾ ' : '▸ '}{summary}</Text>
       </Pressable>
       {open ? children : null}
     </View>
@@ -240,7 +241,7 @@ export function Contact({ phone, name, booking, ctx }: { phone: string | null | 
 /** A link that opens a site path in its native screen. */
 export function Go({ label, href, ctx, testID }: { label: string; href: string; ctx: ClientCtx; testID?: string }) {
   return <Pressable testID={testID} accessibilityRole="link" accessibilityLabel={label} onPress={() => ctx.open(href)} hitSlop={8} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
-    <Text style={[type.body, { color: color.red, textDecorationLine: 'underline', fontFamily: font.semi }]}>{label}</Text></Pressable>;
+    <Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{label}</Text></Pressable>;
 }
 
 export type { Car };

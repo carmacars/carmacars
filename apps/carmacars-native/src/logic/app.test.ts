@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sitePath, targetFor } from './links.ts';
-import { LOCK_AFTER_MS, onBackground, onForeground, onUnlocked, type LockState } from './lock.ts';
+import { ownMessages, sitePath, targetFor } from './links.ts';
+import { isSensitive, LOCK_AFTER_MS, onBackground, onForeground, onUnlocked, type LockState } from './lock.ts';
 import { cancelled, createRequest, getRequest, none } from './passkey.ts';
 import { addDays, ago, carName, daysBetween, money, torontoDay, when } from './format.ts';
 import { mustChoosePortal, onlyPortal, tabsFor } from './roles.ts';
@@ -28,6 +28,14 @@ test('links: pages the app has open as screens', () => {
   assert.deepEqual(targetFor('/deals/boxing-day'), screen('/deal/boxing-day'));
   assert.deepEqual(targetFor('/cars?from=2026-12-20&to=2026-12-22'), screen('/cars?from=2026-12-20&to=2026-12-22'));
   assert.deepEqual(targetFor('/cars?from=x&to=y'), screen('/cars'));
+});
+test('links: Messages opens the app\'s own screen for a person with one portal, never the wrong side of one with two (REQ-1323)', () => {
+  const at = (p: string) => (targetFor(p) as { href: string }).href;
+  assert.equal(ownMessages(at('/owner/messages'), { owner: true }), '/inbox');
+  assert.equal(ownMessages(at('/account/messages'), {}), '/inbox');
+  assert.equal(ownMessages(at('/account/messages'), { owner: true }), at('/account/messages'));
+  assert.equal(ownMessages(at('/owner/messages'), { owner: true, admin: true }), at('/owner/messages'));
+  assert.equal(ownMessages('/owner/money', { owner: true }), '/owner/money');
 });
 test('links: every other portal page is the page itself as a native screen, with its query (REQ-844)', () => {
   assert.deepEqual(targetFor('https://carmacars.ca/admin/bookings?status=on_rent'), { kind: 'screen', href: '/s?path=%2Fadmin%2Fbookings%3Fstatus%3Don_rent' });
@@ -70,6 +78,8 @@ test('app lock: locks after five minutes away and at a cold start, only when it 
   assert.equal(onUnlocked(away(LOCK_AFTER_MS)).locked, false);
   // still locked when the app is opened again without unlocking
   assert.equal(onForeground(lock({ locked: true }), t).locked, true);
+  // REQ-1323: money that leaves asks for the face at that moment, through an assistant's door too
+  assert.deepEqual([isSensitive('payout_approve'), isSensitive('common.va', { action: 'refund_issue' }), isSensitive('common.va', { action: 'task_done' }), isSensitive('lead_claim')], [true, true, false, false]);
 });
 
 test('passkeys: the phone is asked for a key bound to the site, kept on the phone, with the screen lock', () => {
@@ -119,14 +129,29 @@ test('launch snapshot: shown at once only when it is the same shape, recent, and
 });
 
 test('REQ-1123: widget data never holds a null (a property list cannot, Dec 13 launch crash), and never says "Sign in" before the app has spoken', async () => {
-  const { glanceProps } = await import('../widgets/props.ts');
+  const { choicesOf, fitPics, glanceProps, glanceTimeline, keepWidget, picsOf, PIC_MAX, PICS_MAX } = await import('../widgets/props.ts');
   const { readFileSync, readdirSync } = await import('node:fs');
   const { join, dirname } = await import('node:path');
   const { fileURLToPath } = await import('node:url');
   const noNull = (v: unknown): boolean => v !== null && (typeof v !== 'object' || Object.values(v as object).every(noNull));
-  const card = { who: 'renter', title: 'Your trip', path: '/account/bookings/CC-1', lead: { value: 'Kia Soul', label: 'Return in', tone: 'red', until: null, path: '/' }, stats: [], chart: null, next: [], nothing: '' };
-  for (const p of [glanceProps(null, 'out'), glanceProps(card as never, 'in')]) assert.ok(noNull(p), JSON.stringify(p));
-  assert.deepEqual(JSON.parse(glanceProps(card as never, 'in').board), card);
+  const pic = (url: string) => ({ url, width: 480, height: 190 });
+  const car = { note: 'Check-out', name: 'Kia Soul', time: '2:00 p.m.', late: false, path: '/', pic: pic('a') };
+  const face = { key: 'trip', name: 'My booking', label: 'Return in', value: '', until: '2026-12-24T19:00:00.000Z', chip: null, path: '/', icon: 'out' as const, car, stats: [], next: [{ ...car, pic: pic('b') }, { ...car, pic: null }, car], nothing: '', money: false };
+  const p = glanceProps([face], 'in', '2026-12-24T15:00:00.000Z', 'trip', { a: 'x' });
+  for (const x of [glanceProps(null, 'out'), glanceProps([], 'in'), p]) assert.ok(noNull(x) && Object.values(x).every((v) => typeof v === 'string'), JSON.stringify(x));
+  assert.deepEqual(JSON.parse(p.faces), [face]);
+  // it draws again when the countdown ends and when the figures are a day old
+  assert.deepEqual(glanceTimeline(p, Date.parse('2026-12-24T15:00:00.000Z')).map((e) => e.date.toISOString()), ['2026-12-24T15:00:00.000Z', '2026-12-24T19:00:00.000Z', '2026-12-25T11:00:01.000Z']);
+  // REQ-1369: the car on the stage first, each picture once, and never more than the keychain and a widget's memory hold
+  assert.deepEqual(picsOf([face]), ['a', 'b']);
+  assert.deepEqual(Object.keys(fitPics([{ url: 'big', src: 'x'.repeat(PIC_MAX + 1) }, ...['a', 'b', 'c', 'd', 'e'].map((url) => ({ url, src: 'x'.repeat(PICS_MAX / 4) }))])), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(choicesOf([face]), [{ name: 'Automatic', value: 'auto' }, { name: 'My booking', value: 'trip' }]);
+  // REQ-1123: a refused widget is created again once, and only a second refusal is told, once
+  let made = 0; let told = 0; const hear = () => { told += 1; }; const no = async () => { throw new Error('without a layout'); };
+  assert.equal(await keepWidget(async (w: number) => (w ? true : no()), () => 0, () => { made += 1; return 1; }, hear), true);
+  assert.equal(told, 0);
+  assert.equal(await keepWidget(no, () => 0, () => { made += 1; return 1; }, hear), false);
+  assert.equal(made, 2); assert.equal(told, 1);
   // the starting data each widget registers at launch: no null literal in createWidget's last argument
   const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'widgets');
   let seen = 0;
@@ -243,4 +268,41 @@ test('REQ-845: a staff list has the pull-down shortcuts too, whichever way it wa
   const { pullListFor } = await import('../../../../web/src/features/pull-refresh/lists.ts');
   for (const p of ['/staff', '/staff/bookings', '/staff/cars', '/staff/sales-leads']) assert.ok(pullListFor(p)?.actions.length, p);
   assert.match(readFileSync(fileURLToPath(new URL('../ui/screen/portal-page.tsx', import.meta.url).href), 'utf8'), /given \?\? pullListFor\(base\)/);
+});
+
+test('REQ-1323: the iPhone Duo keeps one strip free for the clock and camera; no other phone or tablet has one', async () => {
+  const { railOf } = await import('./rail.ts');
+  assert.deepEqual(railOf({ top: 0, right: 84, bottom: 34, left: 0 }), { side: 'right', width: 84 }); // folded, and open
+  assert.deepEqual(railOf({ top: 0, right: 0, bottom: 34, left: 84 }), { side: 'left', width: 84 });
+  for (const i of [{ top: 82, right: 0, bottom: 34, left: 0 }, { top: 59, right: 0, bottom: 34, left: 0 }, { top: 0, right: 62, bottom: 21, left: 62 }, { top: 24, right: 0, bottom: 20, left: 0 }]) assert.equal(railOf(i), null);
+});
+
+test('REQ-1359: answers typed on a shared phone go at sign-out and before another person, and stay for the same one', async () => {
+  const { draftsFor, isDraft } = await import('./drafts.ts');
+  assert.deepEqual(draftsFor('a', 'b'), { who: 'b', clear: true });
+  assert.deepEqual(draftsFor('a', 'a'), { who: 'a', clear: false });
+  assert.deepEqual(draftsFor('a', null), { who: 'a', clear: false }); // the session ran out
+  assert.deepEqual(draftsFor(null, 'b'), { who: 'b', clear: false }); // typed before signing in
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const src = fileURLToPath(new URL('../', import.meta.url).href);
+  // every file the app keeps in its document folder is a draft that is cleared, or one of these: a field person's photos not sent yet
+  // (kept under the id of who took them, shown to and sent by that person only) and the games' memory
+  const names = readdirSync(src, { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f)).flatMap((f) => [...readFileSync(`${src}/${f}`, 'utf8').matchAll(/Paths\.document, [`']([^`'$]+)/g)].map((m) => m[1]!));
+  assert.ok(names.length >= 5);
+  for (const n of names) assert.ok(isDraft(n) || isDraft(`${n}x.json`) || ['field-photos', 'camera-queue.json', 'camera-', 'game-memory.json'].includes(n), n);
+  const state = readFileSync(`${src}/app-state.tsx`, 'utf8');
+  assert.match(state, /async signOut\(\)[^\n]*forgetLoaded\(\); wipeDrafts\(\);/);
+});
+
+test('REQ-1323: a screen gets the same action function on every render, so an effect that names it runs once', async () => {
+  const { readFileSync } = await import('node:fs');
+  // Dec 25: a new function each time made the car filter ask, answer and draw without end, and the app stood still
+  assert.match(readFileSync(new URL('../api/portal.ts', import.meta.url).pathname, 'utf8'), /return useCallback\(async [\s\S]+\}, \[api\]\);/);
+});
+
+test('REQ-1356: a list whose page set no limit keeps its rows (the limit arrives as null)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const s = readFileSync(new URL('../ui/screen/c/features/admin/SortTable.tsx', import.meta.url).pathname, 'utf8');
+  assert.ok(s.includes('.slice(0, p.max ?? undefined)') && s.includes('fold == null'), 'null read as 0 left every car list empty');
 });

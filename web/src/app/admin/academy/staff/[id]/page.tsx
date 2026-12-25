@@ -34,7 +34,7 @@ export default async function AcademyPerson({ params }: { params: Promise<{ id: 
   const voided = await adminRead<Array<{ id: string; section: string; at: string; voided: boolean; words: string; seconds: number | null }>>(user.id, 'academy_voided', { user_id: id }).catch(() => []);
   return (
     <>
-      <PageHead title={p.user.name} kicker="Academy" purpose={p.user.email}><Link prefetch={false} className="btn btn--sm btn--quiet" href="/admin/academy">All staff</Link></PageHead>
+      <PageHead record title={p.user.name} kicker="Academy" purpose={p.user.email}><Link prefetch={false} className="btn btn--sm btn--quiet" href="/admin/academy">All staff</Link></PageHead>
       {gate && gate.sections > 0 && <AcademyGateCard g={gate} refresh={[here]} />}
       {!p.paths.length && <p className="muted">No path: give this person a staff function in Settings &gt; Staff.</p>}
       {/* order: the learning paths in course order */ p.paths.map((path) => (

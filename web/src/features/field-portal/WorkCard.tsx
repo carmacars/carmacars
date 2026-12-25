@@ -7,12 +7,13 @@ import { maps } from '@/features/field/format';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 import { StartChecklist } from '@/features/field/StartChecklist';
 import { cardSteps, cardTitle, clockText, lateDay, nextStep, officeNote, type Card } from './model';
+import type { CarPic } from '@/features/phone/Phone';
 import { AddonTicks, CarUpdate, CleanCheck, PhotoStart, PrepItems } from './Steps';
 
 // One card of the Today list (r35 part X): one car and time. The time, what it is, the car and its plate, the steps of the card
 // ticked as they are done, one big button for the next step (it opens that step right on the card), and the rest folded under
 // More: the place in maps, the renter's call or text, helping the renter, what stops the pickup.
-export function WorkCard({ c, now }: { c: Card; now: number }) {
+export function WorkCard({ c, now }: { c: Card; now: number; /** the car's picture, drawn in the app only */ pic?: CarPic | null; /** the one to do now: its button is the screen's red one */ first?: boolean }) {
   const [open, setOpen] = useState(false);
   const step = nextStep(c);
   const steps = cardSteps(c);

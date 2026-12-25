@@ -28,6 +28,7 @@ export default async function SocialDrafts({ searchParams }: { searchParams: Pro
   const d = await read<Data>('social_drafts', { week: sp.week && /^\d{4}-\d{2}-\d{2}$/.test(sp.week) ? sp.week : undefined });
   const refresh = ['/admin/marketing/social'];
   const days = Array.from({ length: 7 }, (_, i) => addDays(d.week, i));
+  const short = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   const label = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
   return (<>
     <PageHead kicker="Sales and marketing" title="Social drafts" purpose="Facebook and Instagram drafts. Nothing posts until approved.">
@@ -35,10 +36,10 @@ export default async function SocialDrafts({ searchParams }: { searchParams: Pro
     </PageHead>
     {/* r48 (3263): the monthly content calendar takes the place of the week's drafts while it is on */}
     <p className="small"><Link prefetch={false} className="link" href="/admin/marketing/calendar" data-testid="content-calendar-link">Content calendar: the month of posts to approve</Link></p>
-    <nav className="row" aria-label="Weeks" style={{ gap: '0.75rem', alignItems: 'center', margin: '0 0 1rem' }}>
-      <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/marketing/social?week=${addDays(d.week, -7)}`}>Previous week</Link>
-      <b>Week of {label(d.week)}</b>
-      <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/marketing/social?week=${addDays(d.week, 7)}`}>Next week</Link>
+    <nav className="rw-cal__nav" aria-label="Weeks" style={{ justifyContent: 'flex-start', margin: '0 0 1rem' }}>
+      <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/marketing/social?week=${addDays(d.week, -7)}`} aria-label="Previous week">Previous</Link>
+      <b>Week of {short(d.week)}</b>
+      <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/marketing/social?week=${addDays(d.week, 7)}`} aria-label="Next week">Next</Link>
       {mondayOf(d.today) !== d.week && <Link prefetch={false} className="link small" href="/admin/marketing/social">This week</Link>}
     </nav>
     {sp.added !== undefined && <p className="small" role="status" data-testid="ads-week-written">{sp.added === '0' ? 'Every day that can be drafted already has its draft.' : `${sp.added} drafts written.`}</p>}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState as PhoneState, BackHandler, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState as PhoneState, BackHandler, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

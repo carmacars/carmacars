@@ -16,7 +16,7 @@ export default async function Settings() {
   const s = await read<{ problems: Array<{ message: string; href?: string | null }> }>('settings');
   // setup that needs a key only the owner's accounts can give (Release 22): listed until it is done
   if (!walletReady()) s.problems.push({ message: 'Add to Apple Wallet is hidden until CarmaCars has an Apple Pass Type ID certificate. The GitHub action Native apps, platform wallet-cert, makes it and stores it; the next deploy shows the button on every confirmed booking.', href: null });
-  if (!googleWalletReady()) s.problems.push({ message: 'Add to Google Wallet (the stamp card and the booking pass) is hidden until Google Wallet is set up. In the Google Pay and Wallet console, create an issuer account and accept the terms, then in Google Cloud create a service account, add it as a user of the issuer, and add deploy_google_wallet_issuer_id, deploy_google_wallet_sa_email and deploy_google_wallet_sa_key to the vault (the key is the PKCS#8 PEM). It is free.' });
+  if (!googleWalletReady()) s.problems.push({ message: 'Add to Google Wallet (the stamp card and the booking pass) is hidden until Google Wallet is set up. It is free: a Google Wallet issuer account and its key are still to be added.' });
   return (
     <>
       <PageHead title="Settings" kicker="Changes reach the public site at once" purpose="Everything you can change without a developer. Type to find one." />

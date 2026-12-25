@@ -8,6 +8,8 @@ import { Tabs } from '@/features/admin/ui';
 import { door, rolesOf } from '@/server/door';
 import { currentUser } from '@/server/portal/data';
 import { FieldJobsBoard, type Board } from '@/features/va/FieldJobs';
+import { PhoneWork } from '@/features/phone/Work';
+import { bookingPics } from '@/server/car-pics';
 import type { CalVehicle } from '@/features/va/carboard';
 import { requestNow } from '@/features/va/lanes';
 import { carPhotos } from '@/server/car-photos';
@@ -41,7 +43,7 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
     read<{ vehicles: CalVehicle[] }>('calendar', { from: new Date(now - 86_400_000).toISOString(), to: new Date(now + 2 * 86_400_000).toISOString() }).then((c) => c.vehicles).catch(() => [] as CalVehicle[]),
     // 0910: trips still open after their return time
     door<{ rows: unknown[] }>(user.id, 'ops_read', 'past_trips', {}, aal).then((x) => x.rows.length).catch(() => 0)]);
-  const photos = await carPhotos([...b.unscheduled, ...b.jobs]);
+  const [photos, bookPics] = await Promise.all([carPhotos([...b.unscheduled, ...b.jobs]), bookingPics(b.no_shift_days.map((x) => x.booking_number))]);
   // r35 part X (0930): each person's list of the day with its completion, and the onboarding prep
   // 1068: the live calls of field applicants who passed the AI interview, in the hour before the townhall
   const [wl, prep, calls] = await Promise.all([door<WorkLists>(user.id, 'ops_read', 'field_work_lists', {}, aal).catch(() => null), door<PrepList>(user.id, 'ops_read', 'field_prep', {}, aal).catch(() => null),
@@ -53,13 +55,13 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
   const tab = sp.tab === 'people' || sp.tab === 'feed' ? sp.tab : 'jobs';
   return (
     <>
-      {past > 0 && <p className="alert alert--warn" role="status" data-testid="past-trips-banner"><span>{past} {past === 1 ? 'trip is' : 'trips are'} still open after the return time. <Link prefetch={false} className="link" href="/staff/past-trips">Unfinished check-outs</Link></span></p>}
+      {past > 0 && <PhoneWork grouped testId="past-trips-banner" rows={[{ id: 'past', icon: 'swap', urgent: true, title: 'Unfinished check-outs', sub: 'Still open after the return time', right: String(past), href: '/staff/past-trips' }]}><p className="alert alert--warn" role="status" data-testid="past-trips-banner"><span>{past} {past === 1 ? 'trip is' : 'trips are'} still open after the return time. <Link prefetch={false} className="link" href="/staff/past-trips">Unfinished check-outs</Link></span></p></PhoneWork>}
       {/* REQ-483 (5852): Fleet plans next week's shifts by hand, as an Admin does */}
-      <p className="row"><Link prefetch={false} className="btn btn--primary btn--sm" href="/staff/fleet/plan" data-testid="plan-week-link">Plan next week&apos;s shifts</Link></p>
+      <PhoneWork rows={[]}><p className="row"><Link prefetch={false} className="btn btn--primary btn--sm" href="/staff/fleet/plan" data-testid="plan-week-link">Plan next week&apos;s shifts</Link></p></PhoneWork>
       <Tabs label="Fleet" current={`/staff/fleet?tab=${tab}`} items={[['/staff/fleet?tab=jobs', 'Jobs'], ['/staff/fleet?tab=people', 'Prep and onboarding'], ['/staff/fleet?tab=feed', 'Shift feed']]} />
       {tab === 'jobs' && <>
       {wl && <WorkListsPanel w={wl} />}
-      <FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/staff" focus={focus} />
+      <FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/staff" focus={focus} bookPics={bookPics} />
       <MissingHandovers userId={user.id} aal={aal} mode="fleet" base="/staff" />
       </>}
       {tab === 'people' && <>

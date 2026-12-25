@@ -59,5 +59,7 @@ export const FNS: Record<string, PortalFn> = {
   },
   'ops.phoneRead': async (p) => answer(await phoneGet(new Request(url('/api/staff/phone', p)))),
   'ops.phoneDo': async (p) => answer(await phonePost(post('/api/staff/phone', p))),
+  // REQ-1173: Reply channels, Run the live check
+  'ops.replyProbe': async () => answer(await (await import('@/app/api/admin/reply-probe/route')).POST(post('/api/admin/reply-probe', {}))),
   'ops.agent': async (p) => answer(await agentsPost(post('/api/agents', p)))
 };

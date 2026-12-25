@@ -38,7 +38,7 @@ export default async function Guides() {
         : <p className="small muted">No automatic run yet. The first one starts after the next update of the site.</p>}
     </Card>
     <Card title="The PDF, printed from the published guide">
-      <p className="small">The <b>guides-pdf</b> workflow prints the PDF from the published guide. You can also upload one on the guide&apos;s page.</p>
+      <p className="small">The PDF is printed from the published guide. You can also upload one on the guide&apos;s page.</p>
     </Card>
   </>);
 }

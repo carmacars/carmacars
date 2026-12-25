@@ -3,8 +3,12 @@ import { CarBar, CarItems, SortBar, SortedItems } from '@/components/portal-ui/S
 import type { ListId } from '@/lib/lists';
 import { OWNER_TRIP } from '@/features/request-history/model';
 import { CarLine, Chip, Who } from './parts';
-import { BILL_WORDS, money, when, type Car } from './model';
+import { BILL_WORDS, day, money, when, type Car } from './model';
 import type { Card, Cards } from './cards';
+import { PhoneWork } from '@/features/phone/Work';
+import { carRefs } from '@/features/car-picker/model';
+import type { CarPic, PhonePill } from '@/features/phone/Phone';
+import { PILL } from './phone-rows';
 
 // All bookings (Release 26 part 2, migration 0332), for an Admin and for staff alike: one clean row per booking in place
 // of the table. The status in plain words, the car with its photo, the renter with Call and Text, the dates, the money
@@ -31,8 +35,20 @@ function moneyWords(c: Card | undefined, total: number | null | undefined): { te
   return { text: `${money(m.open_cents)} to pay`, tone: m.state === 'soon' ? 'dark' : 'amber' };
 }
 
-export function BookingRows({ rows, cards, base, at, empty, testId = 'bookings', list }: { /** REQ-1336: a Sort control and the remembered choice; without it the rows stay in the page's order */ list?: ListId; rows: BookingRow[]; cards: Cards; base: string; at: number; empty: string; testId?: string }) {
-  if (!rows.length) return <p className="bn-none" data-testid={`${testId}-empty`}>{empty}</p>;
+export function BookingRows({ rows, cards, pics = {}, base, at, empty, testId = 'bookings', list }: { /** REQ-1336: a Sort control and the remembered choice; without it the rows stay in the page's order */ list?: ListId; rows: BookingRow[]; cards: Cards; /** the app's pictures of the cars, by car */ pics?: Record<string, CarPic>; base: string; at: number; empty: string; testId?: string }) {
+  if (!rows.length) return <PhoneWork rows={[]} empty={{ icon: 'car', title: empty }} testId={`${testId}-empty`}><p className="bn-none" data-testid={`${testId}-empty`}>{empty}</p></PhoneWork>;
+  const phone = rows.map((r) => {
+    const c = cards[r.id];
+    const [word, tone] = r.awaiting_signature ? ['Waiting for signature', 'amber' as const] : STATUS[r.status] ?? [r.status.replace(/_/g, ' '), 'quiet' as const];
+    const mw = moneyWords(c, r.total_due_at_booking_cents);
+    const bill = c?.bill_to ?? r.bill_to ?? 'renter';
+    const over = ['closed', 'cancelled', 'declined', 'expired', 'no_show'].includes(r.status);
+    const pills: PhonePill[] = [{ label: word, tone: r.status === 'on_rent' ? 'ink' : PILL[tone] }, ...(r.late ? [{ label: r.late, tone: 'red' as const }] : []), ...(mw.text && !over ? [{ label: mw.text, tone: PILL[mw.tone] }] : []),
+      ...(bill !== 'renter' && mw.text !== 'Insurer billed' ? [{ label: BILL_WORDS[bill] ?? bill }] : []), ...(c?.owner_trip ? [{ label: OWNER_TRIP, tone: 'warn' as const }] : []), ...(c?.placeholder ? [{ label: 'Placeholder' }] : r.blocks_calendar === false ? [{ label: 'Not blocking' }] : []),
+      ...(r.tags ?? []).map(([label, k]) => ({ label, tone: PILL[k] })), ...(r.found ? [{ label: `Found by ${r.found}` }] : [])];
+    return { id: r.id, href: `${base}/bookings/${encodeURIComponent(r.booking_number)}`, title: c?.car.name ?? r.vehicle_name, sub: `${r.renter_name ?? 'No renter'} \u00b7 ${r.booking_number}`, note: `${day(r.pickup_at)} to ${day(r.return_at)}`,
+      pic: (c && pics[c.car.id]) || null, pills, testId: `bk-${r.booking_number}` };
+  });
   const row = (r: BookingRow) => {
     const c = cards[r.id];
     const car: Car = c?.car ?? { id: r.id, name: r.vehicle_name, code: null, plate: null, photo: null };
@@ -56,11 +72,13 @@ export function BookingRows({ rows, cards, base, at, empty, testId = 'bookings',
       </article>
     );
   };
-  return (<>
+  return (
+    <PhoneWork rows={phone} cars={carRefs(rows)} testId={testId}>
     {list ? <SortBar list={list} rows={rows} /> : <CarBar rows={rows} />}
     <div className="bk-rows" role="list" data-testid={testId}>
       <div className="bk-rows__head" aria-hidden="true"><span>Booking</span><span>Car</span><span>Renter</span><span>Dates</span><span>Money</span><span>Bill to</span></div>
       {list ? <SortedItems list={list} rows={rows}>{row}</SortedItems> : <CarItems rows={rows}>{row}</CarItems>}
     </div>
-  </>);
+    </PhoneWork>
+  );
 }

@@ -39,7 +39,7 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
   const pdfView = pdfMode ? <PdfLayoutEditor document={d.id} version={v.id} readOnly signers={(v.signers ?? []).map((x) => ({ name: x.name, role_label: x.role_label }))} initial={v.fields[PDF_LAYOUT_KEY] ?? ''}
     mine={mine ? (v.signers ?? []).findIndex((x) => x.request_id === mine.request_id) : undefined} /> : null;
   return (<>
-    <PageHead title={d.title} kicker={<Link className="link" prefetch={false} href="/admin/company-documents">Company documents</Link>}
+    <PageHead record title={d.title} kicker={<Link className="link" prefetch={false} href="/admin/company-documents">Company documents</Link>}
       purpose={`${d.kind_label}. Version ${v.version}, ${v.file_kind === 'signable' ? statusLabel(v.status).toLowerCase() : 'a PDF'}. Only Admins can see it.`}>
       {v.has_file && <a className="btn btn--ghost btn--sm" href={`/admin/company-documents/file/${v.id}`} target="_blank" rel="noreferrer" data-testid="cdoc-open-current">{v.status === 'signed' ? 'Open the signed copy' : 'Open'}</a>}
     </PageHead>

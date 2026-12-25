@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, Field, H3, Pair, Row, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
+import { space } from '@/theme';
 import { identityMode } from '../../../../../../web/src/features/portal/identity.ts';
 import { Status, useCall } from './_ui';
 import type { ClientComp } from '../types';
@@ -34,7 +35,7 @@ function RenterIdentity({ d, reload }: { d: Ident; reload: () => void }) {
       {mode === 'pending' ? <Small>{`Correction waiting to be checked against your licence: ${d.pending!.requested_name}${d.pending!.requested_dob ? `, born ${d.pending!.requested_dob}` : ''}.`}</Small> : null}
       {mode !== 'pending' && !open ? (
         <View>
-          <Small>{mode === 'edit' ? 'You can change your name and date of birth until your licence is verified.' : 'Your licence is verified: a change is checked against it by our team.'}</Small>
+          <Small style={{ marginBottom: space.sm }}>{mode === 'edit' ? 'You can change your name and date of birth until your licence is verified.' : 'Your licence is verified: a change is checked against it by our team.'}</Small>
           <Button label={mode === 'edit' ? 'Edit my name and date of birth' : 'Ask for a correction'} variant="outline" onPress={() => { setOpen(true); setMsg(null); }} testID="ri-open" />
         </View>
       ) : null}
@@ -42,7 +43,7 @@ function RenterIdentity({ d, reload }: { d: Ident; reload: () => void }) {
         <View>
           <Field label="Full legal name" help="As on your driver's licence." error={msg && !msg.ok ? msg.text : undefined} value={name} onChangeText={setName} testID="ri-name" />
           <WhenField label="Date of birth" mode="date" value={dob} onChange={setDob} testID="ri-dob-input" />
-          <Small>As on your driver's licence.</Small>
+          <Small style={{ marginTop: -space.sm, marginBottom: space.md }}>As on your driver's licence.</Small>
           {mode === 'request' ? <Field label="Why it changes" help="For example a typo or a legal name change." value={reason} onChangeText={setReason} testID="ri-reason" /> : null}
           <Row><Button label={busy ? 'Saving' : mode === 'edit' ? 'Save' : 'Send the correction'} busy={busy} onPress={() => void save()} testID="ri-save" /><Button label="Cancel" variant="outline" onPress={() => setOpen(false)} /></Row>
         </View>
@@ -79,7 +80,7 @@ export const SelfProfile: ClientComp<{ data: Data; password?: boolean }> = ({ p,
   const at = (w: 'display' | 'name') => (msg?.ok && msg.where === w ? { ok: true, text: msg.text } : null);
   return (
     <Card testID="self-profile">
-      <H3>Your name and password</H3>
+      <H3 style={{ marginBottom: space.md }}>Your name and password</H3>
       <Field label="Display name" help="How you are greeted in your portal. Not used on agreements." error={err('display')} value={display} maxLength={80} onChangeText={setDisplay} testID="sp-display" />
       <Button label={busy ? 'Saving' : 'Save my display name'} busy={busy} onPress={() => void saveDisplay()} testID="sp-display-save" />
       <Status s={at('display')} />
@@ -88,7 +89,7 @@ export const SelfProfile: ClientComp<{ data: Data; password?: boolean }> = ({ p,
         : data.pending
         ? <Small>{`Name change waiting for an Admin: ${data.pending.requested_name}.`}</Small>
         : !asking
-          ? <View><Small>The name on your signed agreements is changed by an Admin.</Small><Button label="Request a name change" variant="outline" onPress={() => { setAsking(true); setMsg(null); }} testID="sp-name-open" /></View>
+          ? <View><Small style={{ marginBottom: space.sm }}>The name on your signed agreements is changed by an Admin.</Small><Button label="Request a name change" variant="outline" onPress={() => { setAsking(true); setMsg(null); }} testID="sp-name-open" /></View>
           : <View>
             <Field label="Full legal name" help="As it should appear on your agreements." error={err('name')} value={name} onChangeText={setName} testID="sp-name" />
             <Field label="Why" help="For example a marriage, a legal change or a typo." value={reason} onChangeText={setReason} testID="sp-reason" />
@@ -96,7 +97,7 @@ export const SelfProfile: ClientComp<{ data: Data; password?: boolean }> = ({ p,
             {!name.trim() ? <Small>Enter the name first</Small> : null}
           </View>}
       <Status s={at('name')} />
-      {p.password !== false ? <Button label="Change my password" variant="outline" onPress={() => ctx.open('/reset-password')} testID="sp-password" /> : null}
+      {p.password !== false ? <Button label="Change my password" variant="outline" style={{ marginTop: space.sm }} onPress={() => ctx.open('/reset-password')} testID="sp-password" /> : null}
     </Card>
   );
 };

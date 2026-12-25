@@ -5,7 +5,7 @@
 // app.guide_release_section for that portal and slug. Fix: add a migration with GUIDES markers and run
 // node supabase/seed/gen-guides.mjs NNNN (it publishes every chapter that differs from its base).
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 const a = process.argv.slice(2);
 const base = a.includes('--base') ? a[a.indexOf('--base') + 1] : 'origin/main';
 const git = (...x) => execFileSync('git', x, { encoding: 'utf8', maxBuffer: 1 << 29 });
@@ -18,6 +18,13 @@ const last = readFileSync('supabase/migrations-folded.txt', 'utf8').trim().split
 if (!had.has(`${DIR}/${last}`) && !had.has(`${DIR}/0001_baseline_schema.sql`)) {
   const fold = git('log', '-1', '--format=%H', '--diff-filter=A', '--', `${DIR}/0001_baseline_schema.sql`).trim();
   sql += git('diff', '--diff-filter=A', base, `${fold}^1`, '--', DIR);
+}
+// Dec 25: a 3.5 MB guides migration passed every test and was refused by the live database's API ("Request body is too large"; 3.0 MB went through)
+const MAX = 2_600_000;
+const big = added.filter((f) => !/\/000\d_baseline_/.test(f) && statSync(f).size > MAX); // the baseline is never sent to the live database (REQ-1378)
+if (big.length) {
+  console.error(`guides: too big to send to the live database in one piece (over ${MAX / 1e6} MB): ${big.join(', ')}\nSplit it: GUIDES_BASE=<the live commit> GUIDES_ONLY=portal/slug,... node supabase/seed/gen-guides.mjs NNNN in two migrations.`);
+  process.exit(1);
 }
 const missing = [];
 for (const portal of ['renter', 'owner', 'admin', 'va', 'field', 'investor']) {

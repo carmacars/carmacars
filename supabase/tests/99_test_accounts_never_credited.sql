@@ -66,9 +66,9 @@ select test.eq('clean-up: the real lead, owner and task are unassigned; the test
 insert into leads (kind, name, email, source, pipeline_stage, followup_stopped_at, followup_stop_reason, created_at)
 values ('owner_program', 'Quinn Early', 'tac_quinn@example.test', 'web', 'new', now(), 'On file before the automatic follow-ups', now() - interval '6 days'),
        ('owner_program', 'Rae Moved', 'tac_rae@example.test', 'web', 'contacted', now(), 'On file before the automatic follow-ups', now() - interval '6 days');
-select test.eq('follow up now: one Admin task for the lead nobody moved', app.owner_leads_follow_up_now(), 1);
-select test.eq('follow up now: in the Admin queue, high, with the lead; the lead says so',
+select test.eq('follow up now: one task for the lead nobody moved', app.owner_leads_follow_up_now(), 1);
+select test.eq('follow up now: with Sales (REQ-1377), high, with the lead; the lead says so',
   (select t.queue || '/' || t.priority || '/' || (t.title = 'Follow up now: Quinn Early') from tasks t where t.related_table = 'leads' and t.related_id = (select id from leads where email = 'tac_quinn@example.test'))
-  || '/' || (select followup_stop_reason from leads where email = 'tac_quinn@example.test'), 'admin/high/true/On file before the automatic follow-ups: an Admin follows up (To do)');
+  || '/' || (select followup_stop_reason from leads where email = 'tac_quinn@example.test'), 'sales/high/true/On file before the automatic follow-ups: an Admin follows up (To do)');
 select test.eq('follow up now: once', app.owner_leads_follow_up_now(), 0);
 update staff_profiles set is_active = true where user_id in (select user_id from tac_off);

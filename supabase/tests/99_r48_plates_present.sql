@@ -222,3 +222,28 @@ select test.throws('a view that is not on the list is refused', format('select a
 select test.eq('the guide of each view', (select string_agg(coalesce(substring(app.photo_r48_guide(test.id('vehicle:gs19_car'), s) from '-(q-[a-z]+|[a-z]+)\.jpg$'), 'none'), ',' order by n)
   from unnest(array['left', 'front_left', 'rear_left', 'front', 'rear', 'dashboard', 'front_seats', 'wheel']) with ordinality u(s, n)),
   'side,q-front,q-rear,front,rear,dash,seats,wheel');
+
+-- ---------------------------------------------------------------- REQ-1369 (7632): the widgets' cars: each car's own cutout of a photo
+-- that is live; a car without one is left out (never another car's picture); the server only
+create or replace function test.w7588() returns jsonb language sql as $$
+  select public.server_widget_cars('{}', array[test.id('vehicle:pm51_a'), test.id('vehicle:rp40_b')]) -> 'cars' $$;
+select test.eq('7632: a photo that is not live gives a widget nothing', test.w7588(), '{}'::jsonb);
+update vehicle_photos set r48 = true, r45 = jsonb_build_object('redo_live', processed_path) where id = (select side from pm51_p);
+select test.eq('7632: a widget gets the car''s own cutout, and nothing for a car without one', test.w7588(),
+  jsonb_build_object(test.id('vehicle:pm51_a')::text, jsonb_build_object('path', 'site/cutouts/' || test.id('vehicle:pm51_a') || '/left-abc.webp', 'width', 1200, 'height', 500)));
+select test.ok('7632: the server only', not has_function_privilege('authenticated', 'public.server_widget_cars(text[], uuid[])', 'execute')
+  and not has_function_privilege('anon', 'public.server_widget_cars(text[], uuid[])', 'execute'));
+
+-- migration 7732 (REQ-1394): a live studio view never takes the car's real photos off its page (fixtures start with rs28_)
+select test.mk_owner('rs28_olive');
+select test.mk_vehicle('rs28_car', 'rs28_olive');
+insert into vehicle_photos (id, vehicle_id, angle, shot_type, original_path, processed_path, status, sort_order, is_cover, plate_status, is_public, background_status, ai_generated, r48, provider, preset_version)
+values (test.id('rs28_front'), test.id('vehicle:rs28_car'), 'front_left', 'front_left', 'rs28/o1.jpg', 'rs28/1.jpg', 'approved', 0, true, 'not_visible', true, 'done', false, false, 'local', 'studio_v1'),
+       (test.id('rs28_more'), test.id('vehicle:rs28_car'), 'other', 'other', 'rs28/2.jpg', 'rs28/2.jpg', 'approved', 1, false, 'not_visible', true, 'done', false, false, null, null);
+create or replace function test.rs28_page() returns text language sql as $$
+  select coalesce(string_agg(right(e ->> 'path', 5), ' ' order by n), '') from jsonb_array_elements(app.public_listing_photos(test.id('vehicle:rs28_car'))) with ordinality t(e, n)
+   where e ->> 'path' like 'rs28/%' $$;
+select test.eq('7732: before a studio view, the two real photos', test.rs28_page(), '1.jpg 2.jpg');
+insert into vehicle_photos (id, vehicle_id, angle, shot_type, original_path, processed_path, status, sort_order, plate_status, is_public, background_status, ai_generated, r48, r45)
+values (test.id('rs28_side'), test.id('vehicle:rs28_car'), 'left', 'left', 'rs28/s.jpg', 'rs28/s.jpg', 'approved', 2, 'not_visible', true, 'done', true, true, jsonb_build_object('redo_live', 'rs28/s.jpg'));
+select test.eq('7732: the studio view leads and both real photos stay', test.rs28_page(), 's.jpg 1.jpg 2.jpg');

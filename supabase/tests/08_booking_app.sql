@@ -1156,12 +1156,13 @@ select test.eq('E the wrong amount is refused',
   (select (v ->> 'reason') || '/' || (v ->> 'action') || '/' || (v ->> 'expected_cents') from app.confirm_extension_payment(test.ba('e1:x'), '{"payment_id": "pi_e1x"}', 30000) v),
   'amount_mismatch/refund_payment/32205');
 select test.keep('e1:paid', app.confirm_extension_payment(test.ba('e1:x'), '{"payment_id": "pi_e1x", "charge_id": "ch_e1x"}', 32205));
+-- 7703: the booking's rental charge gains the 3 days of rental alone ($80 a day); the rest of the $285 is the daily charges sold with them
 select test.eq('E paid before the return time: the extension is confirmed in writing and the booking''s return time, days, rental charge and mileage allowance move',
   (select (v ->> 'ok') || '/' || (v ->> 'billable_days') from test.out('e1:paid') v)
   || '/' || (select (return_at = test.wsoon('13 days')) || ':' || billable_days || ':' || rental_charge_cents || ':' || km_allowance_total || ':' || rate_applied
                     || ':' || (original_return_at = test.wsoon('10 days')) from bookings where id = test.ba('e1'))
   || '/' || (select status || ':' || (paid_at is not null) || ':' || (confirmed_in_writing_at is not null) || ':' || (payment_id is not null) from booking_extensions where id = test.ba('e1:x')),
-  'true/10/true:10:84500:2000:weekly:true/confirmed:true:true:true');
+  'true/10/true:10:80000:2000:weekly:true/confirmed:true:true:true');
 select test.eq('E the extension''s charges are lines of their own, tied to its payment; the payment is an extension payment',
   (select string_agg(charge_type || '=' || amount_cents || '+' || hst_cents || ':' || stage || ':' || (extension_id = test.ba('e1:x')) || ':' || (payment_id is not null), ' ' order by amount_cents desc)
      from booking_line_items where booking_id = test.ba('e1') and stage = 'extension')

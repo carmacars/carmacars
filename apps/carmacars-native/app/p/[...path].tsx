@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
-import { Busy, Failed } from '@/ui/kit';
+import { Busy, Failed, Screen } from '@/ui/kit';
 import { navTitle, PageMissing, PageScreen } from '@/ui/page';
 import { publicSlots } from '@/ui/public';
 
@@ -13,7 +13,7 @@ export default function PathPage() {
   const site = '/' + (Array.isArray(path) ? path.join('/') : path ?? '') + (q ? `?${q}` : '');
   const { api } = useApp();
   const doc = useLoad(`page:${site}`, () => api.call('content.path', { query: { path: site } }));
-  if (doc.loading) return <Busy label="Loading" />;
+  if (doc.loading) return <Screen grouped><Busy label="Loading" /></Screen>;
   if (!doc.data) return doc.code === 'not_found' ? <PageMissing /> : <Failed message={doc.error ?? 'This page could not be loaded.'} onRetry={doc.reload} />;
   return (
     <>

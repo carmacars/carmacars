@@ -161,7 +161,7 @@ button.pu-bar { cursor: pointer; }
 .pu-bars__labels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s-2); font-size: var(--fs-2xs); color: var(--text-2); text-align: center; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .pu-bars__labels .is-on { color: var(--text); }
 /* twelve months on a phone: every other label, always the newest; the chosen one is said over its bar */
-@media (max-width: 40rem) { .pu-bars__labels.is-dense > :nth-last-child(even) { visibility: hidden; } .pu-bars__labels.is-dense { gap: 0; } .pu-bars__labels.is-dense > * { overflow: visible; white-space: nowrap; } }
+@media (max-width: 79.99rem) { .pu-bars__labels.is-dense > :nth-last-child(even) { visibility: hidden; } .pu-bars__labels.is-dense { gap: 0; } .pu-bars__labels.is-dense > * { overflow: visible; white-space: nowrap; } }
 .pu-spark { display: block; width: 100%; height: 2.5rem; }
 .pu-spark path.pu-spark__line { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .pu-spark path.pu-spark__area { fill: currentColor; opacity: 0.12; }

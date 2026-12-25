@@ -1,6 +1,7 @@
 // Mirrors features/admin/company-documents/CompanyDocSign.tsx: the fill-ins, send again, signing and the signers' own fill-ins.
 // Signing is the platform's signing steps (PackageSignForm.tsx with EsignFlow.tsx, the website's session and actions), then
 // companyDocumentSign with exactly the fields the website sends.
+import { InnerScroll } from '@/ui/modal';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Button, Check, Field, Notice, Row, Small, H3 } from '@/ui/kit';
@@ -75,13 +76,13 @@ export const CompanyDocSign: ClientComp<{ document: string; version: string; req
   const sign = (input: PackageInput) => fn<{ signed: number; message?: string; next?: string }>('companyDocumentSign', { document: p.document, version: p.version, request: p.request, sha: p.sha, acknowledged: ack, personalEmail: p.cosign ? email : undefined, input }) as Promise<PackageResult>;
   return (
     <View>
-      <ScrollView testID="cdoc-read" accessibilityLabel={`${p.title}: read to the end`} nestedScrollEnabled scrollEventThrottle={64}
+      <InnerScroll testID="cdoc-read" accessibilityLabel={`${p.title}: read to the end`} nestedScrollEnabled scrollEventThrottle={64}
         onScroll={(e) => { const n = e.nativeEvent; if (n.contentOffset.y + n.layoutMeasurement.height >= n.contentSize.height - 24) setRead(true); }}
         onContentSizeChange={(_w, h) => { if (h < 480) setRead(true); }}
         style={{ maxHeight: 480, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, padding: space.md, marginBottom: space.md }}>
         {kids}
         <Small>End of the document.</Small>
-      </ScrollView>
+      </InnerScroll>
       <Check label={`I have read it and had the chance to get legal advice.${!read ? ' Scroll to the end of the document first.' : ''}`} on={ack} onChange={(x) => { if (read) setAck(x); }} testID="cdoc-ack" />
       {p.cosign ? (
         <View testID="cdoc-cosign">

@@ -2,6 +2,7 @@
 import { isNetworkError, LOST_CONNECTION } from '@/lib/client-error/network';
 import { useId, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { sendEach } from '@/features/uploads/outbox';
 import './onboarding.css';
 import { onboardingPhotoAdd, onboardingPhotoRemove, onboardingPhotoReplace, onboardingPhotoReview } from '@/server/actions/onboarding';
 import type { Viewer } from './steps';
@@ -106,7 +107,9 @@ function AddPhoto({ cars, refresh, ownerId }: { cars: Array<{ vehicle_id: string
           <select className="select" id={`${id}-k`} value={kind} onChange={(e) => setKind(e.target.value)}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
         <div className="field"><label className="label" htmlFor={`${id}-f`}>Photo or PDF</label>
           <input className="input" id={`${id}-f`} type="file" accept="image/jpeg,image/png,application/pdf" disabled={pending} data-testid="onboarding-photo-add"
-            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; start(async () => {
+            multiple onChange={(e) => { const all = [...(e.target.files ?? [])]; const f = all[0]; e.target.value = ''; if (!f) return;
+              if (all.length > 1) { sendEach('onboarding', `onboarding:${car}:${kind}`, all, { vehicle_id: car, owner_id: ownerId, kind, paths: JSON.stringify(refresh) }, 'Onboarding photos'); setMsg({ ok: true, text: `Sending ${all.length}: you can carry on.` }); return; }
+              start(async () => {
               try {
                 const body = await prepare(f);
                 const fd = new FormData(); fd.set('vehicle_id', car); fd.set('owner_id', ownerId); fd.set('kind', kind); fd.set('paths', JSON.stringify(refresh));

@@ -14,7 +14,7 @@ const tid = (c: CardRow) => `card-${c.issuer}-${c.card}`.toLowerCase().replace(/
 function Ext({ url, label, hint }: { url: string; label: string; hint: string }) {
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={label} accessibilityHint={hint} onPress={() => void Linking.openURL(url)} hitSlop={8} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
-      <Text style={[type.body, { color: color.red, textDecorationLine: 'underline' }]}>{label}</Text>
+      <Text style={[type.body, { color: color.red }]}>{label}</Text>
     </Pressable>
   );
 }

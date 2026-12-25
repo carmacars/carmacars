@@ -32,7 +32,7 @@ export function SeoActionsView({ data, settingsHref, gscFlash }: { data: SeoData
       </div>
       <p className="small muted" data-testid="seo-goal-line">At the last 28 days&apos; pace the month brings about {num(g.pace_30d)} clicks, {goalShare(g.share_bps)} of {num(g.target)}.</p>
       <Table list="seo-weeks" testId="seo-weeks" caption="Clicks by week" rows={[...data.weeks].reverse() as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.week)}
-        empty="Search Console has not reported yet (the gsc workflow runs every three hours)."
+        empty="Search Console has not reported yet (it is read every three hours)."
         cols={[{ key: 'week', label: 'Week of', render: (r) => d(String(r.week)) }, { key: 'clicks', label: 'Clicks', num: true, render: (r) => num(Number(r.clicks)) }, { key: 'impressions', label: 'Impressions', num: true, render: (r) => num(Number(r.impressions)) }]} />
     </Card>
     <Card title="Best queries" testId="seo-queries"><Table order="a ranking, most clicks first" testId="seo-queries-table" caption="Best queries" rows={data.top_queries as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.key)} cols={rowCols('Query') as never} empty="No query figures yet." /></Card>
@@ -61,7 +61,7 @@ export function SeoActionsView({ data, settingsHref, gscFlash }: { data: SeoData
           { key: 'inspected', label: 'Inspected', num: true }, { key: 'indexed', label: 'Indexed', num: true },
           { key: 'crawled', label: 'Crawled, not indexed', num: true }, { key: 'discovered', label: 'Discovered, not indexed', num: true }, { key: 'unknown', label: 'Unknown to Google', num: true }
         ]} />
-      <p className="small muted">Search Console&apos;s Pages report has no API; this is the sample the gsc workflow inspects with the URL Inspection API (2,000 a day). {data.digest.on ? 'A weekly digest goes to the alert address on Monday mornings.' : 'The weekly digest is off in Program settings.'}</p>
+      <p className="small muted">Search Console&apos;s Pages report has no API; this is the sample checked address by address (2,000 a day). {data.digest.on ? 'A weekly digest goes to the alert address on Monday mornings.' : 'The weekly digest is off in Program settings.'}</p>
     </Card>
   </>);
 }

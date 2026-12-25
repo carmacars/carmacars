@@ -29,7 +29,7 @@ export default function Pay() {
   const { busy, error, act } = useAct();
   const [gift, setGift] = useState<GiftState | null>(null);
   const [cardMsg, setCardMsg] = useState<string | null>(null);
-  if (v.loading) return <Busy label="Opening sign and pay" />;
+  if (v.loading) return <Screen grouped><Busy label="Opening sign and pay" /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'This page could not be loaded.'} onRetry={v.reload} />;
   const c = v.data;
   const g = gift ?? c.gift;
@@ -64,7 +64,7 @@ export default function Pay() {
   };
 
   return (
-    <Screen testID="pay" onRefresh={again} refreshing={v.refreshing}>
+    <Screen grouped testID="pay" onRefresh={again} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${c.number}` }} />
       <RenterTop />
       <StepHead kicker={c.kicker} title={c.title} meta={c.head.meta} photo={c.head.photo} />
@@ -98,13 +98,13 @@ export default function Pay() {
       {c.step !== 'sign' ? (
         <Section testID="sign-pay-signed-card">
           <P><Text style={{ fontFamily: font.semi }}>Signed{c.signed_at ? ` ${c.signed_at}` : ''}.</Text></P>
-          {c.agreement_doc ? <Text style={[type.body, { color: color.red, textDecorationLine: 'underline' }]} onPress={() => go(`/account/documents/${c.agreement_doc}`)}>Your agreement (PDF)</Text> : null}
+          {c.agreement_doc ? <Text style={[type.body, { color: color.red }]} onPress={() => go(`/account/documents/${c.agreement_doc}`)}>Your agreement (PDF)</Text> : null}
           {c.step === 'drivers' ? <P style={{ marginTop: space.sm }}>Waiting for {c.waiting.join(', ')} to sign: each has a signing link by email.</P> : null}
         </Section>
       ) : (
         <View testID="sign-pay-sign">
           {c.summary ? <Strip rows={c.summary} label="Summary" testID="sign-summary" /> : null}
-          <Small style={{ marginVertical: space.sm }}>Car, dates or price not right? <Text style={{ color: color.red, textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => router.push(`/trip/${number}` as never)}>Message us from your booking</Text> before you sign.</Small>
+          <Small style={{ marginVertical: space.sm }}>Car, dates or price not right? <Text style={{ color: color.red }} accessibilityRole="link" onPress={() => router.push(`/trip/${number}` as never)}>Message us from your booking</Text> before you sign.</Small>
           {c.details ? (<Section next testID="complete-details-box">
             <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.xs }]}>Complete your details</Text>
             <DetailsForm number={number} d={c.details} then="sign" onDone={again} />
@@ -117,7 +117,7 @@ export default function Pay() {
         {!c.paying ? (
           <Section testID="sign-pay-pay-locked"><P>The {c.card_off ? 'e-Transfer details open' : 'card form opens'} here as soon as {c.step === 'drivers' ? 'every driver has signed' : 'you sign'}. {c.deposit_line}</P></Section>
         ) : c.pushed_back ? (
-          <Section title="Nothing to pay" next testID="pay-pushed-back"><P>{c.pushed_back}</P></Section>
+          <Section title="Nothing to pay" testID="pay-pushed-back"><P>{c.pushed_back}</P></Section>
         ) : (<>
           {c.pay_choice ? (
             <Section title="How you pay" testID="pay-choice">

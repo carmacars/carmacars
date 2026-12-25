@@ -194,7 +194,7 @@ function Kpis({ k }: { k: Kpi | undefined }) {
     ['Collected this month', k?.collected_month_cents === null || k?.collected_month_cents === undefined ? '' : compactMoney(k.collected_month_cents), null]
   ];
   return (
-    <Group testID="lm-kpis" label="Today at a glance">
+    <Group testID="lm-kpis" label="Today at a glance" style={{ alignItems: 'stretch' }}>
       {items.filter(([, v]) => v !== '').map(([label, v, sub]) => (
         <View key={label} style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: color.field, borderRadius: 12, padding: space.md }}>
           <Text style={[type.h2, { marginTop: 0, marginBottom: 0 }]}>{v}</Text><Text style={type.small}>{label}</Text>{sub ? <Text style={[type.small, { color: sub.startsWith('+') ? color.ok : sub.startsWith('-') ? color.red : color.muted }]}>{sub}</Text> : null}

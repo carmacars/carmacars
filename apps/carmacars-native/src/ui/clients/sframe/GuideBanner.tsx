@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { color, font, space, type } from '@/theme';
+import { color, font, radius, space, textSize, type } from '@/theme';
 import { Button } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { useFn } from './parts';
@@ -31,9 +31,9 @@ export function GuideBannerView({ name, busy, onOpen, onDismiss }: { name: strin
 }
 
 const s = StyleSheet.create({
-  // the website's .gd-banner (guides.css): black, a 5 px red bar on the left, white words, small pill buttons
-  banner: { gap: space.sm, paddingVertical: space.md, paddingHorizontal: space.md, marginBottom: space.md, backgroundColor: color.black, borderLeftWidth: 5, borderLeftColor: color.red },
-  text: { ...type.body, fontFamily: font.semi, fontSize: 14, color: color.white },
+  // the website's .gd-banner in the app's own card: black, white words, small pill buttons
+  banner: { gap: space.sm, marginBottom: space.md, backgroundColor: color.night, borderRadius: radius.lg, padding: space.lg },
+  text: { ...type.body, fontFamily: font.semi, fontSize: textSize.body, color: color.white },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },
   btn: { minHeight: 44, marginBottom: 0, paddingHorizontal: space.md }
 });

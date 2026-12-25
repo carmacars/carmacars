@@ -25,9 +25,9 @@ function SortPrefs({ saved, partner, kids }: { saved: SavedSorts; partner?: { id
 registerClient('features/admin/SortTable.tsx#SortPrefs', ({ p, kids }) => <SortPrefs saved={(p.saved ?? {}) as SavedSorts} partner={p.partner as { id: string; key: string } | undefined} kids={kids} />);
 
 /** The first `fold` rows, the rest behind More, as the website (SortTable.tsx: Folded). */
-function Folded({ rows, fold, foldId }: { rows: SNode[]; fold?: number; foldId?: string }) {
+function Folded({ rows, fold, foldId }: { rows: SNode[]; fold?: number | null; foldId?: string }) {
   const [all, setAll] = useState(false);
-  if (fold === undefined || all || rows.length <= fold) return <Nodes nodes={rows} />;
+  if (fold == null || all || rows.length <= fold) return <Nodes nodes={rows} />;
   return <><Nodes nodes={rows.slice(0, fold)} /><Button label={`${rows.length - fold} more`} variant="ghost" size="sm" onPress={() => setAll(true)} testID={foldId} /></>;
 }
 
@@ -41,10 +41,10 @@ function SortedRows({ p, kids, path }: { p: { values: SortValues[]; cars?: Array
 }
 registerClient('features/admin/SortTable.tsx#SortedRows', ({ p, kids, ctx }) => <SortedRows p={p as never} kids={kids} path={ctx.path} />);
 
-// REQ-1356: rows that keep their own order, with only the car filter
-function CarRows({ p, kids, path }: { p: { cars: Array<string | null> | null; max?: number; fold?: number; foldId?: string }; kids?: SNode[]; path: string }) {
+// REQ-1356: rows that keep their own order, with only the car filter. A limit the page did not set arrives as null
+function CarRows({ p, kids, path }: { p: { cars: Array<string | null> | null; max?: number | null; fold?: number | null; foldId?: string }; kids?: SNode[]; path: string }) {
   const keeps = useCarKeeps(path, p.cars);
   const rows = kids ?? [];
-  return <Folded rows={(rows.length === p.cars?.length ? rows.filter((_, i) => keeps(i)) : rows).slice(0, p.max)} fold={p.fold} foldId={p.foldId} />;
+  return <Folded rows={(rows.length === p.cars?.length ? rows.filter((_, i) => keeps(i)) : rows).slice(0, p.max ?? undefined)} fold={p.fold} foldId={p.foldId} />;
 }
 registerClient('features/admin/SortTable.tsx#CarRows', ({ p, kids, ctx }) => <CarRows p={p as never} kids={kids} path={ctx.path} />);

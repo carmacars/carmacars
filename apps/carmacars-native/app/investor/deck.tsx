@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { FlatList, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useWindow } from '@/ui/layout';
 import { Stack, useRouter } from 'expo-router';
 import { ABOUT, BUSINESS_LINES, COMPETITORS, COVER, DECK_PAGE, DEMAND, DIFFERENCE, FOOTNOTES, PER_CAR, PITCH_MODEL, PLATFORM, PLATFORM_TODAY, RAISE, SLIDES, dollars, monthlyInterest, perCarRevenue,
   type DeckSearch, type DeckTraction, type PitchSlide } from '@/logic/investor';
@@ -23,7 +24,7 @@ export default function InvestorDeck() {
   if (!l.data) return <><Stack.Screen options={{ title: DECK_PAGE.title }} /><Gate l={l} label="Loading the deck" failed="The deck could not be loaded." /></>;
   const d = l.data;
   return (
-    <Screen testID="investor-deck" onRefresh={l.reload} refreshing={l.refreshing}>
+    <Screen grouped testID="investor-deck" onRefresh={l.reload} refreshing={l.refreshing}>
       <Stack.Screen options={{ title: DECK_PAGE.title }} />
       {!d.shown ? (
         <Panel testID="deck-closed">
@@ -50,7 +51,7 @@ function DeckVideo({ uri }: { uri: string }) {
 
 // ---------------------------------------------------------------- the pager (features/deck/DeckFrame.tsx)
 function Pitch({ multiplier }: { multiplier: number }) {
-  const { width } = useWindowDimensions();
+  const { width } = useWindow();
   const w = width;
   const list = useRef<FlatList<number>>(null);
   const [cur, setCur] = useState(0);

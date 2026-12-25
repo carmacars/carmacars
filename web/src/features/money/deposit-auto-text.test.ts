@@ -11,6 +11,7 @@ test('off or nothing: no line', () => {
 });
 test('scheduled, held and failed say where the hold is', () => {
   assert.equal(depositAutoText({ status: 'scheduled', due_at: 'X', amount_cents: 50000 }, when, money), 'Deposit hold of $500.00 placed automatically on the card on file at X.');
+  assert.equal(depositAutoText({ status: 'held', at: 'X' }, () => '8:00 a.m.', money), 'Deposit hold placed automatically on the card on file 8:00 a.m.');
   assert.match(depositAutoText({ status: 'held', at: 'Y', amount_cents: 50000 }, when, money)!, /placed automatically on the card on file at Y/);
   assert.match(depositAutoText({ status: 'failed', error: 'Your card was declined.' }, when, money)!, /^Deposit not taken: .*Your card was declined\..*take it now/);
   assert.match(depositAutoText({ status: 'no_card' }, when, money)!, /No usable card on file/);

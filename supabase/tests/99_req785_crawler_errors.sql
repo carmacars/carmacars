@@ -390,7 +390,7 @@ select test.throws('14 a listing that is not live cannot be checked', $$select t
 select test.wp('{"outcome": "live", "live_url": "https://example.test/carma"}');
 select test.throws('14 a problem needs its reason', $$select test.wp('{"outcome": "differs"}')$$);
 select test.wp('{"outcome": "differs", "note": "The old phone number"}');
-select test.eq('14 a wrong listing is an Admin To do', (select queue || '|' || status from tasks where dedupe_key = 'web_presence_fix:' || (select id from web_presence_targets where name = 'Req1334 page')), 'admin|open');
+select test.eq('14 a wrong listing is a To do on the website list', (select queue || '|' || status from tasks where dedupe_key = 'web_presence_fix:' || (select id from web_presence_targets where name = 'Req1334 page')), 'tech|open');
 update web_presence_targets set checked_at = now() - interval '8 days' where name = 'Req1334 page';
 select test.ok('14 the page is due again after a week', app.presence_check_due() -> 'pages' @> '[{"url": "https://example.test/carma"}]');
 select app.presence_check_store(jsonb_build_array(jsonb_build_object('id', (select id from web_presence_targets where name = 'Req1334 page'), 'result', 'unreadable')));

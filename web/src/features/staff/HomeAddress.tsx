@@ -1,3 +1,4 @@
+import { PhoneWork } from '@/features/phone/Work';
 import Link from '@/components/Link';
 import { door } from '@/server/door';
 import { HomeAddressForm } from './HomeAddressForm';
@@ -18,10 +19,11 @@ export async function homeAddressOf(userId: string, portal: 'va' | 'field'): Pro
  *  every staff page); the form itself is on the profile, and in front of Add a rental and signing. */
 export function HomeAddressBanner({ portal }: { portal: 'va' | 'field' }) {
   return (
+    <PhoneWork grouped testId="home-address-banner" rows={[{ id: 'home', icon: 'home', title: 'Add your home address', sub: 'Before your first rental', href: portal === 'field' ? '/staff/field/profile#home-t' : '/staff/profile#home-t' }]}>
     <p className="alert alert--warn" role="status" data-testid="home-address-banner" style={{ marginBottom: 'var(--s-4)' }}><span>
       Add your home address before your first rental.{' '}
       <Link prefetch={false} className="link" href={portal === 'field' ? '/staff/field/profile#home-t' : '/staff/profile#home-t'}>Add it</Link></span>
-    </p>
+    </p></PhoneWork>
   );
 }
 

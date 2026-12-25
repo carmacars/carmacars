@@ -1,6 +1,7 @@
 // Mirrors web/src/features/deck/DeckFrame.tsx
 import { Children, isValidElement, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Animated, Modal, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import * as Print from 'expo-print';
 import { ImageFormat, makeImageFromView } from '@shopify/react-native-skia';
 import { color, motion, radius, space, type } from '@/theme';

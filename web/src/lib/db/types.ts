@@ -1391,8 +1391,13 @@ export type Database = {
           handled_set_by: string | null;
           handled_set_at: string | null;
           handled_reason: string | null;
+          rental_part_cents: number | null;
+          kept_return_at: string | null;
+          kept_days: number | null;
+          sold_lines: Json | null;
+          given_back: string[];
         };
-        Insert: Insert<Database['public']['Tables']['booking_extensions']['Row'], 'id' | 'status' | 'requested_at' | 'fees_difference_cents' | 'hst_cents' | 'total_cents' | 'payment_id' | 'paid_at' | 'confirmed_in_writing_at' | 'confirmed_by' | 'deposit_hold_captured' | 'requested_by' | 'note' | 'lines' | 'approved_by' | 'approved_at' | 'declined_by' | 'declined_at' | 'decline_reason' | 'option_code' | 'pricing' | 'regular_total_cents' | 'auto_approved' | 'rolling' | 'handled_by' | 'handled_queue' | 'handled_set_by' | 'handled_set_at' | 'handled_reason'>;
+        Insert: Insert<Database['public']['Tables']['booking_extensions']['Row'], 'id' | 'status' | 'requested_at' | 'fees_difference_cents' | 'hst_cents' | 'total_cents' | 'payment_id' | 'paid_at' | 'confirmed_in_writing_at' | 'confirmed_by' | 'deposit_hold_captured' | 'requested_by' | 'note' | 'lines' | 'approved_by' | 'approved_at' | 'declined_by' | 'declined_at' | 'decline_reason' | 'option_code' | 'pricing' | 'regular_total_cents' | 'auto_approved' | 'rolling' | 'handled_by' | 'handled_queue' | 'handled_set_by' | 'handled_set_at' | 'handled_reason' | 'rental_part_cents' | 'kept_return_at' | 'kept_days' | 'sold_lines' | 'given_back'>;
         Update: Partial<Database['public']['Tables']['booking_extensions']['Row']>;
         Relationships: [];
       };
@@ -4297,6 +4302,21 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['email_reply_to']['Row']>;
         Relationships: [];
       };
+      email_senders: {
+        Row: {
+          id: string;
+          pattern: string;
+          name: string;
+          kind: string;
+          category: string | null;
+          is_active: boolean;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['email_senders']['Row'], 'id' | 'category' | 'is_active' | 'created_by' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['email_senders']['Row']>;
+        Relationships: [];
+      };
       email_suppressions: {
         Row: {
           id: string;
@@ -5586,6 +5606,15 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['guides']['Row']>;
         Relationships: [];
       };
+      handover_ai_use: {
+        Row: {
+          day: string;
+          n: number;
+        };
+        Insert: Insert<Database['public']['Tables']['handover_ai_use']['Row'], 'n'>;
+        Update: Partial<Database['public']['Tables']['handover_ai_use']['Row']>;
+        Relationships: [];
+      };
       handover_readings: {
         Row: {
           id: string;
@@ -5629,6 +5658,17 @@ export type Database = {
         };
         Insert: Insert<Database['public']['Tables']['handover_resolutions']['Row'], 'id' | 'field_job_id' | 'driver_id' | 'reason' | 'details' | 'payment_id' | 'task_id' | 'created_at'>;
         Update: Partial<Database['public']['Tables']['handover_resolutions']['Row']>;
+        Relationships: [];
+      };
+      handover_saves: {
+        Row: {
+          key: string;
+          user_id: string;
+          result: Json;
+          at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['handover_saves']['Row'], 'at'>;
+        Update: Partial<Database['public']['Tables']['handover_saves']['Row']>;
         Relationships: [];
       };
       heal_actions: {
@@ -5994,8 +6034,11 @@ export type Database = {
           created_at: string;
           insurer_id: string | null;
           adjuster_id: string | null;
+          filed_as: string | null;
+          lead_id: string | null;
+          vendor_invoice_id: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['inbound_emails']['Row'], 'id' | 'from_name' | 'to_address' | 'subject' | 'body' | 'received_at' | 'automated' | 'renter_id' | 'owner_id' | 'booking_id' | 'match_how' | 'linked_by' | 'linked_at' | 'created_at' | 'insurer_id' | 'adjuster_id'>;
+        Insert: Insert<Database['public']['Tables']['inbound_emails']['Row'], 'id' | 'from_name' | 'to_address' | 'subject' | 'body' | 'received_at' | 'automated' | 'renter_id' | 'owner_id' | 'booking_id' | 'match_how' | 'linked_by' | 'linked_at' | 'created_at' | 'insurer_id' | 'adjuster_id' | 'filed_as' | 'lead_id' | 'vendor_invoice_id'>;
         Update: Partial<Database['public']['Tables']['inbound_emails']['Row']>;
         Relationships: [];
       };
@@ -14648,8 +14691,9 @@ export type Database = {
           description: string | null;
           auto_close: string;
           auto_close_note: string | null;
+          admin_only: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['task_rules']['Row'], 'priority' | 'due_kind' | 'due_amount' | 'procedure_no' | 'completion_rule' | 'description' | 'auto_close_note'>;
+        Insert: Insert<Database['public']['Tables']['task_rules']['Row'], 'priority' | 'due_kind' | 'due_amount' | 'procedure_no' | 'completion_rule' | 'description' | 'auto_close_note' | 'admin_only'>;
         Update: Partial<Database['public']['Tables']['task_rules']['Row']>;
         Relationships: [];
       };
@@ -17048,7 +17092,7 @@ export type Database = {
         Row: {
           id: string;
           source: string;
-          submitted_by: string;
+          submitted_by: string | null;
           vendor: string | null;
           invoice_number: string | null;
           invoice_on: string;
@@ -17076,7 +17120,7 @@ export type Database = {
           filed_at: string | null;
           created_at: string;
         };
-        Insert: Insert<Database['public']['Tables']['vendor_invoices']['Row'], 'id' | 'vendor' | 'invoice_number' | 'amount_cents' | 'hst_cents' | 'category' | 'description' | 'hints' | 'match' | 'document_id' | 'sha256' | 'status' | 'note' | 'vehicle_id' | 'owner_id' | 'company_expense_id' | 'created_expense' | 'charge_owner' | 'markup_bps' | 'markup_chosen' | 'charge_cents' | 'owner_invoice_id' | 'owner_invoice_line_id' | 'filed_by' | 'filed_at' | 'created_at'>;
+        Insert: Insert<Database['public']['Tables']['vendor_invoices']['Row'], 'id' | 'submitted_by' | 'vendor' | 'invoice_number' | 'amount_cents' | 'hst_cents' | 'category' | 'description' | 'hints' | 'match' | 'document_id' | 'sha256' | 'status' | 'note' | 'vehicle_id' | 'owner_id' | 'company_expense_id' | 'created_expense' | 'charge_owner' | 'markup_bps' | 'markup_chosen' | 'charge_cents' | 'owner_invoice_id' | 'owner_invoice_line_id' | 'filed_by' | 'filed_at' | 'created_at'>;
         Update: Partial<Database['public']['Tables']['vendor_invoices']['Row']>;
         Relationships: [];
       };
@@ -17096,8 +17140,9 @@ export type Database = {
           reviewed_by: string | null;
           reviewed_at: string | null;
           page_kind: string | null;
+          auto_approved_at: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['verification_uploads']['Row'], 'id' | 'driver_id' | 'status' | 'reject_reason' | 'identity_verification_id' | 'coverage_proof_id' | 'uploaded_by' | 'uploaded_at' | 'reviewed_by' | 'reviewed_at' | 'page_kind'>;
+        Insert: Insert<Database['public']['Tables']['verification_uploads']['Row'], 'id' | 'driver_id' | 'status' | 'reject_reason' | 'identity_verification_id' | 'coverage_proof_id' | 'uploaded_by' | 'uploaded_at' | 'reviewed_by' | 'reviewed_at' | 'page_kind' | 'auto_approved_at'>;
         Update: Partial<Database['public']['Tables']['verification_uploads']['Row']>;
         Relationships: [];
       };
@@ -19022,6 +19067,7 @@ export type Database = {
       server_email_capped: { Args: never; Returns: Json };
       server_email_lead: { Args: { p: Json }; Returns: Json };
       server_email_lead_inbox: { Args: { p_inbox: string }; Returns: string };
+      server_email_vendor_invoice: { Args: { p: Json }; Returns: Json };
       server_error_log: { Args: { p: Json }; Returns: string };
       server_esign_certificate: { Args: { p_context: string; p_refs: string[] }; Returns: Json };
       server_esign_certificate_for_booking: { Args: { p_booking: string }; Returns: Json };
@@ -19079,7 +19125,11 @@ export type Database = {
       server_guide_upkeep_run: { Args: { p: Json }; Returns: Json };
       server_guide_upkeep_sections: { Args: { p_run: string }; Returns: Json };
       server_guided_steps: { Args: never; Returns: Json };
+      server_handover_ai_take: { Args: never; Returns: boolean };
+      server_handover_angle: { Args: { p_path: string; p_angle: string }; Returns: undefined };
+      server_handover_angle_move: { Args: { p_by: string; p_path: string; p_angle: string }; Returns: undefined };
       server_handover_field_people: { Args: { p_user: string }; Returns: Json };
+      server_handover_unsorted: { Args: { p_booking: string }; Returns: Json };
       server_hire_auto_done: { Args: { p_app: string; p: Json }; Returns: Json };
       server_hire_auto_due: { Args: { p_limit?: number }; Returns: Json };
       server_hiring_apply: { Args: { p: Json; p_ip?: string }; Returns: Json };
@@ -19428,6 +19478,7 @@ export type Database = {
       server_review_google_sync_finish: { Args: { p: Json }; Returns: Json };
       server_review_helper: { Args: { p_token: string }; Returns: Json };
       server_review_helper_act: { Args: { p_token: string; p_act: string }; Returns: Json };
+      server_review_photos_add: { Args: { p_booking: string; p_by: string; p_photos: Json }; Returns: Json };
       server_review_photos_set: { Args: { p_booking: string; p_by: string; p_photos: Json }; Returns: Json };
       server_rewards_game: { Args: { p_by: string; p_action: string; p?: Json }; Returns: Json };
       server_rideshare_docs: { Args: { p_by: string; p_booking: string }; Returns: Json };
@@ -19436,6 +19487,8 @@ export type Database = {
       server_rolling_links_due: { Args: never; Returns: Json };
       server_rolling_payreq: { Args: { p_booking: string; p_token_sha256: string }; Returns: Json };
       server_row_car_photos: { Args: { p_vehicles: string[] }; Returns: Json };
+      server_save_record: { Args: { p_user: string; p_key: string; p_result: Json }; Returns: undefined };
+      server_save_seen: { Args: { p_user: string; p_key: string }; Returns: Json };
       server_schedule_change_attach: { Args: { p_change: string; p_path: string; p_sha256: string }; Returns: string };
       server_schedule_change_sign: { Args: { p_by: string; p: Json }; Returns: Json };
       server_schedule_change_signed_facts: { Args: { p_change: string }; Returns: Json };
@@ -19584,6 +19637,7 @@ export type Database = {
       server_webhook_event_finish: { Args: { p_provider: string; p_event_id: string; p_result?: Json; p_error?: string }; Returns: undefined };
       server_whatsapp_call_claim: { Args: { p_call: string }; Returns: boolean };
       server_whatsapp_vendor_invoice: { Args: { p: Json }; Returns: Json };
+      server_widget_cars: { Args: { p_bookings: string[]; p_vehicles: string[] }; Returns: Json };
       server_withdraw_account_deletion: { Args: { p_user: string }; Returns: Json };
       server_witnessed_form_facts: { Args: { p_by: string; p_code: string; p_vehicle?: string }; Returns: Json };
       service_facts: { Args: never; Returns: Json };
