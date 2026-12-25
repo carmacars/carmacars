@@ -14573,3 +14573,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; web/src/features/money/interac-dkim.ts
 - Test: supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts
 - Done when: on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.
+
+### REQ-1375 The To do lists stay clean for every role: no repeats (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 00:40 UTC (Abbas)
+- Owner: "Do this and also fix the alerts shit. If it's opened then it shouldn't be numbered there anymore. And if anyone opens a message, it shouldn't show as a number to ANYONE anymore. And the to dos need cleaning up on your end for every kind of staff and admin and shit. And fix all bug reports"
+- Scope: this item is the To do sentence. The alert numbers and the bug reports are separate work.
+- Rule: one new follow-up per person and one new "Answer Email" per person (one somebody holds or assigned, or one about a booking, is left alone); a follow-up closes once they book; a past "not acknowledged" job alarm is not raised beside the booking's own pickup or return To do.
+- Proof: supabase/migrations/7654_req1375_todo_repeats.sql (built, not live yet: it ships with the next release)
+- Test: supabase/tests/99_offer_claims.sql (7654 block)
+- Done when: on the live site no person has two new, unassigned follow-ups or "Answer Email" To dos outside a booking, and no past "not acknowledged" job alarm sits beside its booking's pickup or return To do.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7654')

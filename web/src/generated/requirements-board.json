@@ -12038,5 +12038,15 @@
   "done_when": "on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.",
   "reason": "migrations/7548_req1354_etransfer_pairs_itself.sql; web/src/features/money/interac-dkim.ts",
   "test": "supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts"
+ },
+ {
+  "id": "REQ-1375",
+  "title": "The To do lists stay clean for every role: no repeats (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 00:40 UTC (Abbas)",
+  "done_when": "on the live site no person has two new, unassigned follow-ups or \"Answer Email\" To dos outside a booking, and no past \"not acknowledged\" job alarm sits beside its booking's pickup or return To do.",
+  "reason": "migrations/7654_req1375_todo_repeats.sql (built, not live yet: it ships with the next release)",
+  "test": "supabase/tests/99_offer_claims.sql (7654 block)"
  }
 ]
