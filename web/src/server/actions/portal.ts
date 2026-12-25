@@ -11,12 +11,14 @@ import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { storage, type Bucket } from '@/integrations/storage';
 import { readLicence } from '@/server/licence-read';
 import { consents, CONSENT_VERSION, consentLine, SIGN_STATEMENT } from '@/features/agreement/model';
+import { offerLapsed } from '@/features/offers/pickup-passed';
 import { bookingPath } from '@/features/portal/status';
 import { addedLive, type MyBooking } from '@/features/portal/types';
 import type { CardProductCheck } from '@/features/coverage/types';
 import type { ActionResult } from '@/features/forms/schemas';
 import { requestMeta } from '@/server/request';
 import { readToken, sha256Hex, signToken } from '@/server/links';
+import { NOT_ARRIVED } from '@/features/uploads/send-file';
 import { findBooking, requireUser } from '@/server/portal/data';
 import { openAgreement } from '@/server/portal/agreement';
 import { renterSignStop } from '@/server/portal/renter-details';
@@ -53,6 +55,7 @@ export async function approveOffer(number: string, version: number): Promise<R> 
   let target = '';
   try {
     const { userId, b } = await mine(number);
+    if (b.status === 'expired' || offerLapsed(b)) return fail('This offer has expired. Ask us to reopen it on this page.', 'stale');
     if (b.status !== 'offered' || b.current_offer_version !== version) return fail('This offer was updated. Review the new version.', 'stale');
     // a confirmed account (a confirmed email, or a phone verified with a code; 0091)
     if (!(await accountGate(userId, 'accept')).ok) return fail(GATE_MESSAGE, 'unconfirmed');
@@ -607,7 +610,7 @@ export async function confirmUpload(ticket: string, details: Record<string, stri
   if (user.id !== t.u) return fail('Not permitted');
   const s = await storage();
   const bytes = await s.get(t.bucket, t.key);
-  if (!bytes) return fail('The file did not arrive. Try again.');
+  if (!bytes) return fail('The file did not arrive. Try again.', NOT_ARRIVED);
   // the real type and size, checked after upload (13-security.md section 7); a mismatch is deleted
   if (bytes.byteLength > MAX_BYTES || !magicOk(bytes, t.ct)) {
     await s.remove(t.bucket, t.key);
@@ -712,7 +715,8 @@ export async function protectionProofUpload(number: string, contentType: string,
     if (!(size > 0 && size <= MAX_BYTES)) return fail('The file must be under 10 MB.');
     const key = `renters/${userId}/${b.id}/protection-${crypto.randomUUID()}.${TYPES[contentType]}`;
     const up = await (await storage()).signedUploadUrl('documents', key, contentType, 300);
-    const ticket = await signToken('protection', { b: b.id, key, ct: contentType, u: userId }, 300);
+    // REQ-1312: the proof is picked first and the policy details typed after: 5 minutes was often not enough to finish the form
+    const ticket = await signToken('protection', { b: b.id, key, ct: contentType, u: userId }, 2 * 3600);
     return { ok: true, data: { ...up, ticket } };
   } catch (e) { return fail(dbMessage(e)); }
 }
@@ -739,7 +743,7 @@ export async function changeProtection(number: string, p: ProtectionInput): Prom
         if (!t || t.u !== userId || t.b !== b.id) return fail('The upload link expired. Choose the file again.', 'expired');
         const s = await storage();
         const bytes = await s.get('documents', t.key);
-        if (!bytes) return fail('The file did not arrive. Try again.');
+        if (!bytes) return fail('The file did not arrive. Try again.', NOT_ARRIVED);
         if (bytes.byteLength > MAX_BYTES || !magicOk(bytes, t.ct)) { await s.remove('documents', t.key); return fail('That file is not a photo or PDF we can read. Try another.'); }
         Object.assign(q, { proof_path: t.key, proof_bucket: 'documents', proof_mime: t.ct, proof_sha256: await sha256Hex(bytes) });
       }

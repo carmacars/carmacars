@@ -17,7 +17,7 @@ export interface EntityFacts {
   fleet: { realCars: number; classes: Array<{ label: string; count: number; fromDailyCents: number }>; fromDailyCents: number | null; fromWeeklyCents: number | null;
     fromMonthlyCents: number | null; deliveryFromCents: number | null };
   drivers: { minAge: number; licence: string; youngBands: string };
-  policy: { maxDays: number; weekFrom: number; deposits: string; hst: string; cancellation: string; noticeHours: string; depositLead: string };
+  policy: { maxDays: number; weekFrom: number; deposits: string; hst: string; cancellation: string; noticeHours: string; depositWhen: string; payWays: string; depositOther: string };
   airports: string[];
   chauffeurFromCents: number | null; chauffeurMinHours: number | null;
   services: FactLink[]; locations: FactLink[]; uses: FactLink[]; guides: FactLink[]; pages: FactLink[];
@@ -61,6 +61,7 @@ export function keyFacts(f: EntityFacts): Array<[string, string]> {
     ['Where', `${f.address}. Serving ${f.serviceArea}.`],
     ['Price from', f.fleet.fromDailyCents ? `${money(f.fleet.fromDailyCents)} a day${f.fleet.fromWeeklyCents ? `, ${money(f.fleet.fromWeeklyCents)} a week` : ''}, before HST (${f.policy.hst}). Each car shows its own rates and deposit.` : 'Each car shows its own rates and deposit.'],
     ['How to book', 'Choose a car and send a request online. No payment to request; you pay once we confirm the car and the price.'],
+    ['Payment', f.policy.payWays ? `${f.policy.payWays.replace(/^./, (x) => x.toUpperCase())}` : null],
     ['Drivers', `${f.drivers.minAge} and up, ${f.drivers.licence}`],
     ['Hours', f.hours],
     ['Phone', f.phone]
@@ -128,7 +129,8 @@ export function llmsFullTxt(f: EntityFacts): string {
   out.push(`- Fleet and live rates: ${abs(f, '/cars')}`, '');
   out.push('## Renting', '', `- Drivers: ${f.drivers.minAge} and up, ${f.drivers.licence}${f.drivers.youngBands ? `; young driver fees for ${f.drivers.youngBands}` : ''}`,
     `- Booking length: 1 to ${f.policy.maxDays} days; ${f.policy.weekFrom} days or more use the weekly rate`,
-    `- Deposits: ${f.policy.deposits}, shown on each car's page and taken${f.policy.depositLead ? ` about ${f.policy.depositLead}` : ''} before pickup, never at the request`,
+    `- Deposits: ${f.policy.deposits}, shown on each car's page and taken ${f.policy.depositWhen || 'on pickup day'}, never at the request${f.policy.depositOther ? `. ${f.policy.depositOther.replace(/\.$/, '')}` : ''}`,
+    ...(f.policy.payWays ? [`- Payment: ${f.policy.payWays}, in the renter's own name, once the price is confirmed`] : []),
     `- Notice: book at least ${f.policy.noticeHours} ahead`,
     `- Cancellation: ${f.policy.cancellation}`,
     '- How to book: choose a car, send a request (no payment), approve the confirmed offer, verify your licence, then pick up or have it delivered', '');

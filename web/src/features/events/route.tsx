@@ -7,7 +7,7 @@ import { depthCar, getDepthFacts, getPois } from '@/features/seo/depth-data';
 import { getClasses, getFleet, getSettings, siteUrl } from '@/lib/site';
 import { rpc } from '@/lib/db/repo';
 import { getEvent, getEvents } from './data';
-import { eventCopy } from './copy';
+import { eventCopy, monthsInLine } from './copy';
 
 // An event page (release 36, part 5): the event's row, the cars ready to book, getting there and parking near the
 // venue (place_pois), the requirements, real reviews, questions. Edge copy only.
@@ -54,6 +54,6 @@ export async function eventsHubShell(): Promise<ShellProps> {
   const [all, s] = await Promise.all([getEvents(), getSettings()]);
   return { path: '/events', testId: 'events', trail: [['Home', '/'], ['Events']], h1: 'Rent a car for Toronto events',
     lead: [`Festivals, games, concerts and shows across Toronto and the GTA. ${s.brand_name} delivers the car to your address, a hotel or the airport, or you pick it up in Toronto.`],
-    links: all.map((x) => ({ href: `/events/${x.slug}`, label: `${x.name}, ${x.usual_months.toLowerCase()}` })), linksTitle: 'Events' };
+    links: all.map((x) => ({ href: `/events/${x.slug}`, label: `${x.name}, ${monthsInLine(x.usual_months)}` })), linksTitle: 'Events' };
 }
 export async function EventsHub() { return <SeoShell {...await eventsHubShell()} />; }

@@ -65,6 +65,8 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
   'renter.balancePay': async ({ params }) => {
     const { b } = await mine(params.number!);
     const form = new FormData(); form.set('booking', b.id);
+    // REQ-1314: what the app shows is the part due on a payment plan; without a plan this is the whole balance
+    form.set('part', 'due');
     // the action ends in redirect() to the pay page: the mobile API answers with that address as next (respond.ts)
     return (await import('@/server/actions/balance')).renterPayBalance(form);
   },

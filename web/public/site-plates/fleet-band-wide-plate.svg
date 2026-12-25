@@ -10,5 +10,4 @@
 <ellipse cx="960" cy="612.8" rx="1248" ry="120" fill="url(#pool)"/>
 <rect y="559" width="2400" height="2" fill="#fff" opacity=".1"/>
 <path d="M 0,560 L 480,464 L 1080,528 L 1680,432 L 2400,520 V 560 Z" fill="#0e0e0e"/><path d="M 0,656 H 2400" stroke="#fff" stroke-opacity=".4" stroke-width="6.4" stroke-dasharray="192 144"/><path d="M 0,720 H 2400" stroke="#fff" stroke-opacity=".4" stroke-width="6.4" stroke-dasharray="192 144"/><rect x="1560" y="512" width="1200" height="3" fill="#D0111B" opacity=".9"/>
-
 </svg>

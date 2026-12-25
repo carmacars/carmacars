@@ -1,6 +1,7 @@
 // The which-car quiz (owner request, Dec 9 2026): a few questions on the fleet filters. Plain code, no model.
 // The answers turn into hard limits (budget, seats, gearbox, age rule, fuel) and a score that orders the rest.
-// No imports: the app's Cars tab reads this file as it is (REQ-844, APP+WEB rule).
+// The app's Cars tab reads this file as it is (REQ-844, APP+WEB rule).
+import { gearboxOf } from './car-search.ts';
 
 /** What the quiz reads of a car (the website's CarRow and the app's CardCar both have it). */
 export interface QuizCar { daily_rate_cents: number; allows_18_to_20: boolean; seats: number | null; transmission: string | null; fuel: string;
@@ -28,7 +29,7 @@ export function fits(c: QuizCar, a: Quiz): boolean {
   const st = c.seats ?? 0;
   if (a.seats === '5' && st < 5) return false;
   if (a.seats === '7' && st < 6) return false;
-  if (a.trans !== 'any' && c.transmission !== a.trans) return false;
+  if (a.trans !== 'any' && gearboxOf(c.transmission) !== a.trans) return false;
   const f = norm(c.fuel);
   if (a.fuel === 'efficient' && !GREEN.has(f)) return false;
   if (a.fuel === 'electric' && f !== 'electric') return false;

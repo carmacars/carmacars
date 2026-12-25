@@ -59,12 +59,12 @@ export function scraperGuard(method: string, pathname: string, cf: CfLike | unde
   return 'check';
 }
 
-/** The check page: sets the cookie for a day and reloads; without JavaScript a link does the same after the cookie. */
+/** The check page: sets the cookie for a day and reloads, once (REQ-1343: a browser whose cookie does not reach us looped); without JavaScript a link does the same after the cookie. */
 export function checkPage(headers: Record<string, string> = {}): Response {
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     + '<title>CarmaCars</title><style>body{margin:0;font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;background:#f7f7f5;color:#1b1b1b}</style></head>'
     + '<body><main><p>One moment, loading the page.</p><noscript><p>Turn on JavaScript, or <a href="">open the page</a>.</p></noscript></main>'
-    + `<script>document.cookie="${CHECK_COOKIE}=1; Path=/; Max-Age=86400; SameSite=Lax; Secure";if(document.cookie.indexOf("${CHECK_COOKIE}=")>-1)location.reload();else document.querySelector("main p").textContent="Allow cookies for carmacars.ca to open this page."</script></body></html>`;
+    + `<script>document.cookie="${CHECK_COOKIE}=1; Path=/; Max-Age=86400; SameSite=Lax; Secure";var k="cc-check",seen=1;try{seen=Date.now()-(Number(sessionStorage.getItem(k))||0)<600000;sessionStorage.setItem(k,String(Date.now()))}catch(e){}if(document.cookie.indexOf("${CHECK_COOKIE}=")>-1&&!seen)location.reload();else document.querySelector("main p").innerHTML='Allow cookies for carmacars.ca, then <a href="">open the page</a>.'</script></body></html>`;
   return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...headers } });
 }
 
