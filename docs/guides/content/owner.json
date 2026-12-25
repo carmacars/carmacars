@@ -87,7 +87,7 @@
    "slug": "your-car-on-your-iphone",
    "title": "Your car on your iPhone",
    "blurb": "The earnings pass and the Lock Screen.",
-   "body_md": "Your earnings in Apple Wallet, and the Lock Screen while your car is out.\n\n4. In the app, open **Earnings** and press \"Add my earnings to Apple Wallet\". The pass changes by itself when your earnings change.\n5. While your car is on rent, the Lock Screen says your car is out. On its last day it counts down to the return. Tap it to open your cars.\n"
+   "body_md": "Your earnings in Apple Wallet, and the Lock Screen while your car is out.\n\n4. In the app, open **Earnings** and press \"Add my earnings to Apple Wallet\". The pass changes by itself when your earnings change.\n5. While your car is on rent, the Lock Screen says your car is out. On its last day it counts down to the return. Tap it to open your cars.\n\nThe CarmaCars button for Control Center on an iPhone (iOS 18 or newer), or the CarmaCars tile in Quick Settings on Android, opens what needs you now. Add it once from the edit screen there.\n"
   },
   {
    "kind": "reference",

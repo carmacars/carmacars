@@ -6,6 +6,8 @@
 - `web/src/lib/moved-paths.ts`: one list of old addresses for the website's redirects and the app's screens. Alerts for a signed agreement, a return, a statement and 21 more opened an empty screen in the app.
 - Alerts written with no link (bank account needed, sign reminder, buyout, gift card and about 25 more) open the page they are about. Field staff get the field portal's page.
 - `scripts/check-notification-map.mjs` fails when an alert opens no page. The owner's weekly summary and "your code ends tomorrow" now reach the phone too.
+- REQ-084: a CarmaCars button for Control Center, the Lock Screen corner and the Action button (iOS 18), and a Quick Settings tile on Android, from app 1.0.38. It says the widget's first figure, never an amount.
+- The app on a Simulator or an emulator sends no error report: our picture runs filed 83 alerts on Dec 24.
 
 ## Guides
 `renter/wallet-lock-screen-and-your-own-tracker`, `owner/your-car-on-your-iphone`, `admin/fill-a-form-by-voice-and-passes-for-your-phone`, `va/fill-a-form-by-voice-and-passes-for-your-phone`, `field/your-next-job-on-the-lock-screen`

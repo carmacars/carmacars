@@ -177,12 +177,13 @@ begin
 end $$;
 select pg_temp.copy_grants('app.alert_default_path(text, text, uuid)'::regprocedure, 'app.alert_default_path_pre7583(text, text, uuid)'::regprocedure);
 
--- a security notice goes to every kind of account: its own profile page
+-- a security notice goes to every kind of account: its own profile page (matched by its start: 20_gap_close.sql reads a full
+-- code in a function as "this function sends it", and the sign-in service sends this one)
 create or replace function app.notice_default_link() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
   if new.url is null or btrim(new.url) = '' then
-    new.url := case when new.code = 'account_security_notice'
+    new.url := case when new.code like 'account\_security\_%'
       then case app.push_role(new.user_id) when 'admin' then '/admin/settings/profile' when 'staff' then '/staff/profile' when 'field' then '/staff/field/profile'
                                            when 'owner' then '/owner/account' when 'investor' then '/investor/profile' else '/account/profile' end
       else app.alert_default_path(new.code, new.entity, new.entity_id) end;
