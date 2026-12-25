@@ -1,4 +1,5 @@
 -- 99: migration 0194 (docs/changes/2026-10-30-self-hosted-usage-safeupdate.md). The production server runs pg_safeupdate
+-- REQ-1372 (Dec 25): it caught app.msg_opened clearing msg_badge without a WHERE before the release; keep the check over every function.
 -- (an UPDATE or DELETE without a WHERE clause fails); it is not loaded here, so the functions are read instead: none
 -- may update or delete without WHERE. The IndexNow sweep (claim and report, every path that writes its row) runs.
 -- Settings > Usage speaks of our own server, not a Supabase plan, and the retired egress service is hidden.
