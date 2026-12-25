@@ -28,3 +28,16 @@ renter: signed in
 admin: signed in
 21:10:40 admin 1/12 /more
 21:11:21 admin 2/12 /todo
+21:11:35 admin 3/12 /s?path=%2Fadmin%2Fmessages
+21:12:04 admin 4/12 /s?path=%2Fadmin%2Fsettings
+21:12:44 admin 5/12 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+21:12:58 admin 6/12 /bookings
+21:13:13 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
+21:13:28 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+21:14:03 admin 9/12 /fleet
+21:14:20 admin 10/12 /s?path=%2Fadmin%2Fsales-leads
+21:14:33 admin 11/12 /s?path=%2Fadmin%2Fhandovers
+21:14:45 admin 12/12 /s?path=%2Fadmin%2Frequests
+cs: signed in
+21:15:13 cs 1/12 /more
+21:15:53 cs 2/12 /s?path=%2Fstaff
