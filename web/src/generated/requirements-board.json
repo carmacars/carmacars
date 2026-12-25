@@ -12037,6 +12037,6 @@
   "asked": "Dec 24 2026 23:55 UTC (Abbas)",
   "done_when": "on a phone, website and app, the assigned field person sees \"Good to go\" or \"Not yet\" at the top of the check-in, marks the ID as a match or not, and no routine ID To do goes to an Admin for a job with a field person.",
   "reason": "migrations/7627_req1367_id_at_the_door.sql, web/src/features/field/ReadyCard.tsx, web/src/features/field/IdMatch.tsx, apps/carmacars-native/src/ui/clients/sfield/IdMatch.tsx",
-  "test": "supabase/tests/99_req1367_id_at_the_door.sql, web/src/features/field/ready.test.ts"
+  "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts"
  }
 ]
