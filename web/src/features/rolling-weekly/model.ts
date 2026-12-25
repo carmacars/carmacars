@@ -1,3 +1,4 @@
+import { weekdayDateClockTo } from '@/lib/clock';
 // Long-term rentals paid weekly (release 48, migration 2981): the state the booking page reads (rolling_weekly_state) and
 // its words. No imports: unit tested in Node (model.test.ts).
 
@@ -7,7 +8,7 @@ export interface RollingState {
   next: { total_cents: number; new_return_at: string; link_sent: boolean } | null;
 }
 
-const when = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const when = (iso: string) => weekdayDateClockTo(iso);
 
 /** The card's line: what the booking does now, in plain words. */
 export function rollingWords(x: RollingState): { line: string } {

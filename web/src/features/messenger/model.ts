@@ -1,3 +1,4 @@
+import { clockTo, dayClockTo } from '@/lib/clock';
 // Messages (REQ-982, REQ-983; migration 6490): the shapes the server sends and the rules both the website and the app
 // use (web/src/features/messenger and apps/carmacars-native/src/ui/clients/msg). Pure: no imports.
 
@@ -90,11 +91,11 @@ export function shortWhen(iso: string | null, now: number): string {
   const m = Math.max(0, Math.round((now - t) / 60000));
   if (m < 1) return 'now';
   if (m < 60) return `${m} min`;
-  if (m < 24 * 60) return new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' });
+  if (m < 24 * 60) return clockTo(iso);
   if (m < 7 * 24 * 60) return new Date(iso).toLocaleDateString('en-CA', { weekday: 'short', timeZone: 'America/Toronto' });
   return new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'America/Toronto' });
 }
-export const clockWhen = (iso: string) => new Date(iso).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' });
+export const clockWhen = (iso: string) => dayClockTo(iso);
 /** How long a customer has waited: "12 min", "3 h 5 min". */
 export function waitWords(iso: string | null, now: number): string | null {
   if (!iso) return null;

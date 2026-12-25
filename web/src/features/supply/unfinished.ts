@@ -1,3 +1,4 @@
+import { dayClockTo } from '@/lib/clock';
 // Unfinished rentals (0148; r48 ops): where a draft opens, its words, and how many show before "Show older". Pure.
 export interface Draft { id: string; kind: 'rental' | 'offer'; /** 5120: 'insurer' for an insurance replacement's short form */ form?: string | null; title: string | null; quick: boolean; updated_at: string; by: string | null; mine: boolean; vehicle: string | null; held_until: string | null; missing: string[] }
 export type DraftBase = '/admin' | '/staff' | '/staff/field';
@@ -6,7 +7,7 @@ export const draftHref = (r: Pick<Draft, 'id' | 'kind'> & { form?: string | null
   r.form === 'insurer' ? `${base === '/staff/field' ? '/staff' : base}/insurance-replacements/new?draft=${r.id}`
   : r.kind === 'offer' ? `${base === '/staff/field' ? '/staff' : base}/offers/new?draft=${r.id}` : `${base === '/staff/field' ? '/staff/field/rentals' : `${base}/bookings`}/new?draft=${r.id}`;
 
-const when = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const when = (iso: string) => dayClockTo(iso);
 /** "You · Nov 20, 3:40 p.m. · 2024 Kia Forte": who saved it last, when, and the car when the title is the renter. */
 export const draftLine = (r: Pick<Draft, 'mine' | 'by' | 'updated_at' | 'title' | 'vehicle'>) =>
   [r.mine ? 'You' : r.by ?? 'Someone', when(r.updated_at), r.title && r.vehicle && r.vehicle !== r.title ? r.vehicle : null].filter(Boolean).join(' · ');

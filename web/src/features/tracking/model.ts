@@ -1,6 +1,7 @@
 // Fleet tracking (migration 0400): what the database's one read (ops_read tracker_fleet) returns, each car's state in
 // words, and demo mode (the simulator's positions, trips and alerts laid over the real cars, never written anywhere).
 // Imports only the simulator: unit tested in Node (model.test.ts).
+import { weekdayClockTo } from '@/lib/clock';
 import { simAt, simFleet, simTrip } from './sim.ts';
 
 export interface CarPhoto { path: string; variants?: Array<{ width: number; path: string }> | null; alt?: string; sample?: boolean }
@@ -63,7 +64,7 @@ export function stateLine(c: TrackedCar, now: number): string {
 }
 /** Toronto time, short: "Sat 3:40 pm". */
 export function when(iso: string | null | undefined): string {
-  return iso ? new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+  return iso ? weekdayClockTo(iso) : '';
 }
 
 export const ALERT: Record<AlertKind, { label: string; tone: 'red' | 'amber' | 'grey' }> = {

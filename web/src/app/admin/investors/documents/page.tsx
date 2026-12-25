@@ -1,3 +1,4 @@
+import { dateClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
@@ -10,7 +11,7 @@ import { shownKinds, versionLine, type Library } from '@/features/investor/libra
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Investor documents', path: '/admin/investors/documents', noindex: true, description: 'The business documents investors see in their portal.' });
 
-const when = (s: string) => new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Toronto' }).format(new Date(s));
+const when = (s: string) => dateClockTo(s);
 
 // Admin > Investors > Documents (r50, migration 4300): the business plan, the financial forecast, the pitch deck, the
 // feature decks and any section added here. Add a document, or replace one: every version is kept below it, investors see

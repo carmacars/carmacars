@@ -1,3 +1,4 @@
+import { clockTo } from '@/lib/clock';
 // REQ-1123 (Abbas Dec 12 20:51Z: "make sure all iphone features are being tapped into", "And widgets and what not r being
 // used"): what the app's home and lock screen widgets and the trip's Live Activity show, worded once on the server and read
 // by the app (apps/carmacars-native src/widgets). One card per kind of account the person has, most pressing first:
@@ -92,7 +93,7 @@ export interface LiveFacts {
 }
 type Row = NonNullable<GlanceInput['handovers']>[number];
 const LIVE_WINDOW_MS = 24 * 3600_000;
-const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' });
+const clock = (iso: string) => clockTo(iso);
 const dollars = (cents: number) => `$${Math.round(cents / 100).toLocaleString('en-CA')}`;
 
 /** The cards and the Live Activity's trip, in the order a widget shows them (the first card is the small widget's). */

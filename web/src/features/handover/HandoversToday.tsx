@@ -1,3 +1,4 @@
+import { clockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Card } from '@/features/admin/ui';
@@ -10,7 +11,7 @@ import { carRefs } from '@/features/car-picker/model';
 import { bookingPics } from '@/server/car-pics';
 import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
-const clock = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const clock = (iso: string) => clockTo(iso);
 type Row = { booking_number: string; kind: 'pickup' | 'return'; at: string; vehicle: string; renter: string | null; late: boolean; minutes_late?: number };
 
 // Today's check-ins and check-outs on the staff Today list (migration 0130): each opens its checklist in one tap.

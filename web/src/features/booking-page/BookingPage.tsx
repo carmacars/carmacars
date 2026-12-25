@@ -1,3 +1,4 @@
+import { clockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
 import { getSettings } from '@/lib/site';
@@ -347,7 +348,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   // REQ-1323: the same facts for the app's top of a booking (PhoneBooking), with the car's picture
   const pic = b.vehicle_id ? (await carPics([{ vehicle_id: b.vehicle_id }]))[b.vehicle_id] ?? null : null;
   const dayOf = (at: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(at)).replace(/[.,]/g, '');
-  const timeOf = (at: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(at)).replace(/\.m\./, 'm');
+  const timeOf = (at: string) => clockTo(at).replace(/\.m\./, 'm');
   const TONE: Record<string, PhonePill['tone']> = { requested: 'warn', offered: 'warn', pending_payment: 'warn', confirmed: 'ok', on_rent: 'ok', returned: 'grey', closed: 'grey' };
   const phonePills: PhonePill[] = [{ label: label(b.status), tone: TONE[String(b.status)] ?? 'grey' }, ...(depChip ? [{ label: depChip.text, tone: /red|late|fail/.test(String(depChip.tone)) ? 'red' as const : 'grey' as const }] : []),
     ...(etOpen ? [{ label: 'e-Transfer reported, waiting for Finance', tone: 'warn' as const }] : []), ...(!notOwner ? [{ label: 'Owner trip', tone: 'warn' as const }] : []), ...(instantBooking ? [{ label: 'Instant booking' }] : hist?.book_choice === 'instant' ? [{ label: hist.book_choice_note ?? 'Asked to book instantly' }] : []),
