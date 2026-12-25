@@ -10626,8 +10626,8 @@
   "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "He types one line, the agent enters the booking, the Agent desk shows it.",
-  "reason": "Dec 20 check: built Dec 18 (7224, live in 4z15): one Tell an agent box on web/src/app/admin/agents (AgentsPanel.tsx), app.agent_tell, Agent desk by state, WhatsApp from an Admin number becomes a request (7294). Open: the agent entering the booking itself is the agents thread's...",
-  "test": "supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request)"
+  "reason": "migrations/7564_req1174_agent_enters_booking.sql (Dec 24: the Sales agent enters the booking with add_rental, only while the item it runs was written by an active Admin; app.agent_guard, app.agent_rental_problem), office-agent/roles.json, office-agent/briefs/sales.md....",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request, 7564 block); office-agent/agent.test.mjs"
  },
  {
   "id": "REQ-1175",
@@ -11886,7 +11886,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:15 UTC (Abbas)",
   "done_when": "each role in each business has an agent that takes a real item, and each business has a live site and a working app build.",
-  "reason": "CarmaCars part: 7562_req1330_field_agent.sql (role field, schedule_detail, booking requests to Sales), 7563_req1330_one_conversation.sql (one conversation per person, answers to emails with no lead, Sales kept out of a lead whose person another salesperson has), office-agent/r...",
+  "reason": "CarmaCars part: 7562_req1330_field_agent.sql (role field, schedule_detail, booking requests to Sales), 7563_req1330_one_conversation.sql (one conversation per person, answers to emails with no lead, Sales kept out of a lead whose person another salesperson has), 7567_owner_mes...",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks); web/src/features/agents/model.test.ts; office-agent/agent.test.mjs"
  },
  {

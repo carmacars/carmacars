@@ -6765,7 +6765,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 
 ### REQ-536 Follow up on every unanswered Quo and WhatsApp thread and every missed-you text
 - Status: in progress
-- Proof: Queue and alerts for new items: 1061 (app.job_unanswered), web/src/features/unanswered/Unanswered.tsx; the connector can now reply (7042, REQ-523). Not done: the follow-up rounds themselves (messages to send). 7563_req1330_one_conversation.sql: the sweep queues each waiting person once, with their other waiting conversations named, and emails from unknown senders since Dec 24 2026; a conversation handed back is not queued again because its leads were joined
+- Proof: Queue and alerts for new items: 1061 (app.job_unanswered), web/src/features/unanswered/Unanswered.tsx; the connector can now reply (7042, REQ-523). Not done: the follow-up rounds themselves (messages to send). 7563_req1330_one_conversation.sql: the sweep queues each waiting person once, with their other waiting conversations named, and emails from unknown senders since Dec 24 2026; a conversation handed back is not queued again because its leads were joined 7566_req536_later_chat_answers_by_email.sql: a visitor who left the site gets a later chat answer by email too, not only the first staff line
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks)
 - Asked: Nov 11 (date inferred), chat turns 3851, 3906, 3909, 3914, 3921
 - Owner: "Go ahead and do a follow up on all previous quo messages ware I have not responded to a missed call or message. And also respond to WhatsApp messages" | "I also want all the sorry we missed you texts from before to be followed up with" | "Follow up on the follow up"
@@ -12040,6 +12040,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7332_req1022_agent_handbacks_one_per_subject.sql; supabase/tests/99_req556_manager_invite_door.sql (7332 block).
 - Checked: Dec 23 2026 live count: 733 open, 328 of them on 96 bookings. 150 are of types only a person may close (money, documents, live rentals), and 36 were items the agents handed back unread while they were paused on Dec 22. 7423: those items go back to the agents and their empty To dos close. The pile stays over 400 until people work the money and booking To dos, so the status is back to in progress.
 - Proof: supabase/migrations/7423_req1022_paused_items_go_back.sql; supabase/tests/99_req556_manager_invite_door.sql (7423 block).
+- Checked: Dec 24 2026: 652 open, 95 of them agent hand-backs about conversations. 7565: the hourly sweep closes a hand-back once a person answered or a later agent run finished the conversation, or its own To do is closed; not when only the agent answered, a person has it, or it is about money. Status stays in progress until the live count is the real work only.
+- Proof: supabase/migrations/7565_req1022_answered_handbacks_close.sql; supabase/tests/99_req556_manager_invite_door.sql (7565 block).
 - Checked: Dec 24 2026 live count: 644 open (733 on Dec 23). Causes of copies found: 28 visitor follow-ups for 15 people, yesterday's daily round open beside today's, and a hand-back closing by itself 2 days after it was made even when an agent had just added a note. 7598: one follow-up per person, one open round per role, the 2 days count from the last note, the copies of now folded once.
 - Proof: supabase/migrations/7598_req1022_one_follow_up_per_person.sql; supabase/tests/99_req556_manager_invite_door.sql (7598 blocks). Left: people work the To dos of live bookings (more than half of the pile) and the money ones; the count must fall under 400.
 
@@ -13122,8 +13124,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7599')
 
 ### REQ-1174 A clear way to tell the agents about a booking to enter (WhatsApp idea)
-- Test: supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request)
-- Proof: Dec 20 check: built Dec 18 (7224, live in 4z15): one Tell an agent box on web/src/app/admin/agents (AgentsPanel.tsx), app.agent_tell, Agent desk by state, WhatsApp from an Admin number becomes a request (7294). Open: the agent entering the booking itself is the agents thread's (REQ-1217/1218).
+- Test: supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request, 7564 block); office-agent/agent.test.mjs
+- Proof: Dec 20 check: built Dec 18 (7224, live in 4z15): one Tell an agent box on web/src/app/admin/agents (AgentsPanel.tsx), app.agent_tell, Agent desk by state, WhatsApp from an Admin number becomes a request (7294).
+- Proof: supabase/migrations/7564_req1174_agent_enters_booking.sql (Dec 24: the Sales agent enters the booking with add_rental, only while the item it runs was written by an active Admin; app.agent_guard, app.agent_rental_problem), office-agent/roles.json, office-agent/briefs/sales.md. Open: the deploy, the office runner with the new brief, and one real booking entered from one line. By WhatsApp it needs the owner's number as the phone of his Admin account.
 - Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "I have no idea how to interact with the agents, but every time there is a booking that has to be input, I don’t know where to message to tell the agents to get it done. It’s kind of annoying that I have no visuals on anything, but maybe we should be using the Karma Car’s WhatsApp as a way to speak to the agent. That’s just my suggestion."
@@ -14487,7 +14490,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 20:15 UTC (Abbas)
 - Owner: "Make sure you build the agents for every single type of staff, for every single build, and then also make sure that the apps and websites are all built for every single business."
 - Rule: every staff role in every business has an agent; every business has its website and app.
-- Proof: CarmaCars part: 7562_req1330_field_agent.sql (role field, schedule_detail, booking requests to Sales), 7563_req1330_one_conversation.sql (one conversation per person, answers to emails with no lead, Sales kept out of a lead whose person another salesperson has), office-agent/roles.json, office-agent/briefs/field.md, scripts/deploy/agents.sh (a key only for a role that has none). Not done: the field agent is off until it passes its academy and an Admin switches it on; the other businesses are built in their own projects
+- Proof: CarmaCars part: 7562_req1330_field_agent.sql (role field, schedule_detail, booking requests to Sales), 7563_req1330_one_conversation.sql (one conversation per person, answers to emails with no lead, Sales kept out of a lead whose person another salesperson has), 7567_owner_messages_to_customer_service.sql (every owner message to Customer service), office-agent/roles.json, office-agent/briefs/field.md, scripts/deploy/agents.sh (a key only for a role that has none). Not done: the field agent is off until it passes its academy and an Admin switches it on; the other businesses are built in their own projects
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks); web/src/features/agents/model.test.ts; office-agent/agent.test.mjs
 - Done when: each role in each business has an agent that takes a real item, and each business has a live site and a working app build.
 

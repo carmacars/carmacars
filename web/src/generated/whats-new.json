@@ -1286,6 +1286,7 @@
      "Update the app to 1.0.36 to see your next check-in or check-out on the Lock Screen. Older versions no longer show it there.",
      "The phone widget now shows today's check-ins and check-outs with times, or your leads if you work in Sales.",
      "Calls on the website connect right after you sign in: no need to reload the page first.",
+     "To do: an agent's hand-back about a conversation closes by itself once one of us has answered the customer. Hand-backs about money stay until a person closes them.",
      "Guide me: drag the card by its top line when it is in the way; it also keeps clear of the call panel",
      "Fill by voice is now on added rentals, invoices and expenses too: say it, check what was heard, press Fill the form.",
      "Finance: a toll that could not be billed opens a To do with the reason.",
@@ -1333,6 +1334,7 @@
      "Calls on the website connect right after you sign in: no need to reload the page first.",
      "Reply channels: Text shows Not connected, with the reason, while the phone provider refuses texts.",
      "Promo calendar: one To do names the events in the next four months that still need their dates.",
+     "Site health > Agent desk > Tell an agent: start with \"Book\", then the renter, the car, the start, the end and the price. The Sales agent enters the booking unpaid and answers with its number. You record the payment.",
      "Guide me: drag the card by its top line when it is in the way; it also keeps clear of the call panel",
      "Fill by voice is now on added rentals, tolls and tickets, all invoices and expenses: say it, check what was heard, press Fill the form.",
      "Gemini studio: the three-quarter views now come with their own angle drawing.",
@@ -1404,10 +1406,13 @@
      "Coming back to the pay page after a first visit always gives a card form that opens."
     ],
     "admins": [
+     "Agent desk: a car owner's message always goes to the Customer service agent, whatever words it uses.",
+     "The Field dispatch agent works for field staff: it gives field jobs to a person on shift and closes the ones that are done. It never records a pickup or a return.",
      "In Settings > Channel partners a key has a new box: Send cars their visitors want to list with us. It is off until you tick it."
     ],
     "staff": [
-     "Owner leads can now come from a partner site. The lead's message names the site and the car."
+     "Owner leads can now come from a partner site. The lead's message names the site and the car.",
+     "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
     ]
    }
   }
