@@ -1,0 +1,26 @@
+Fri Dec 25 04:56:34 UTC 2026
+ 4:56  up 5 mins, 1 user, load averages: 278.69 117.45 51.42
+Load Avg: 332.79, 151.18, 66.79 
+CPU usage: 78.88% user, 21.11% sys, 0.0% idle 
+SharedLibs: 266M resident, 81M data, 78M linkedit.
+MemRegions: 66098 total, 908M resident, 283M private, 631M shared.
+PhysMem: 7084M used (1642M wired, 885M compressor), 73M unused.
+VM: 318T vsize, 57G framework vsize, 0(0) swapins, 0(0) swapouts.
+Networks: packets: 432238/612M in, 10141/1874K out.
+Disks: 321779/7369M read, 105736/3432M written.
+
+PID   COMMAND         %CPU MEM 
+2735  SimRenderServer 0.0  125M
+1064  Runner.Worker   0.0  97M 
+2738  SimMetalHost    0.0  93M 
+1048  Runner.Listener 0.0  76M 
+2747  SpringBoard     0.0  74M 
+166   WindowServer    0.0  64M 
+397   Siri AI         0.0  55M 
+2688  diskimagesiod   0.0  48M 
+532   sirittsd        0.0  31M 
+239   syspolicyd      0.0  31M 
+123   mds             0.0  31M 
+356   ControlCenter   0.0  28M 
+361   Finder          0.0  27M 
+3052  fitcored        0.0  26M 
