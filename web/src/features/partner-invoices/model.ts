@@ -31,3 +31,11 @@ export function moveLine<T>(lines: T[], i: number, by: -1 | 1): T[] {
   const out = lines.slice(); [out[i], out[j]] = [out[j]!, out[i]!];
   return out;
 }
+
+/** REQ-1346: the invoice builder opens with the booking's renter. Another name takes the renter's email and phone away (an
+ *  insurer's invoice must not reach the renter); the renter's name again brings them back. What staff typed stays. */
+export function billTo<T extends { to_name: string; to_email: string; to_phone: string }>(f: T, renter: { to_name?: string; to_email?: string; to_phone?: string }, name: string): T {
+  const same = (n: string) => n.trim().toLowerCase() === (renter.to_name ?? '').trim().toLowerCase();
+  const pick = (now: string, theirs: string | undefined) => (!theirs || (now && now !== theirs) ? now : same(name) ? theirs : '');
+  return { ...f, to_name: name, to_email: pick(f.to_email, renter.to_email), to_phone: pick(f.to_phone, renter.to_phone) };
+}

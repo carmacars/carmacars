@@ -365,8 +365,8 @@ select pg_temp.patch_fn('app.server_jobs_due_pre0760()'::regprocedure, $o$exists
   $n$exists (select 1 from app.deposit_reauth_due(1)) or exists (select 1 from app.deposit_releases_due(1))$n$);
 
 -- Edit the booking (and change_booking of the connector) never changes the deposit under a card hold in place: the hold would stay
--- at the old amount. The way is the deposit panel, which replaces the hold (hold_reauth_finish_sys sets app.hold_change for its own edit)
-select pg_temp.patch_fn('app.booking_staff_edit(uuid, jsonb)'::regprocedure, $o$begin
+-- at the old amount (7525 wrapped the function: the text is in the inner one). The way is the deposit panel, which replaces the hold (hold_reauth_finish_sys sets app.hold_change for its own edit)
+select pg_temp.patch_fn('app.booking_staff_edit_pre7525(uuid, jsonb)'::regprocedure, $o$begin
   if jsonb_typeof(c) <> 'object'$o$, $n$begin
   if c ? 'deposit_cents' and exists (
        select 1 from bookings x join deposits d on d.booking_id = x.id

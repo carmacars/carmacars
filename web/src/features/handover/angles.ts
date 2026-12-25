@@ -21,3 +21,8 @@ export function photoKey(scope: PhotoScope, id: string, uuid: string, png: boole
   if (scope === 'field-tray') return `field-tray/${uuid}.${png ? 'png' : 'jpg'}`;
   return `${scope === 'owner-handoff' ? 'vehicles' : 'bookings'}/${id}/${scope}/${uuid}.${png ? 'png' : 'jpg'}`;
 }
+
+/** REQ-1359: a field photo's file has a name of its own (uuid), so an upload the database refuses never replaces a kept one. */
+export function reportPhotoKey(owner: string, leg: string, shot: string, seq: number | null, uuid: string, png: boolean): string {
+  return `${owner}/${leg}/${seq === null ? '' : `${seq}-`}${shot}-${uuid.slice(0, 8)}.${png ? 'png' : 'jpg'}`;
+}

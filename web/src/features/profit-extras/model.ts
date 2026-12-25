@@ -1,5 +1,6 @@
 // Kickbacks and repair costs in the profit numbers (release 29, C2; migration 0581). Pure: the views, the CSV route
 // and the unit tests share it.
+import { csvCell } from '../field-pay/model.ts';
 export type Level = 'business' | 'owner' | 'vehicle';
 export interface Line { line: string; kind: 'revenue' | 'cost' | 'memo'; cents: number }
 export interface Kickback { on_date: string; vehicle_id: string | null; car: string | null; line: string; cents: number; invoice_id?: string; invoice_number?: string | null; partner?: string; claim_id?: string | null }
@@ -22,7 +23,6 @@ export function period(sp: Record<string, string | undefined>): { from: string |
   return { from: ok(sp.from), to: ok(sp.to) };
 }
 
-const cell = (v: unknown) => { const t = String(v ?? ''); return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
 const money = (c: number | null | undefined) => (Number(c ?? 0) / 100).toFixed(2);
 /** The CSV of one view: the lines, then every kickback and repair cost row. */
 export function toCsv(x: Extras): string {
@@ -31,5 +31,5 @@ export function toCsv(x: Extras): string {
   rows.push(['Total', `${x.from} to ${x.to}`, '', 'Net (kickbacks less repair costs)', '', money(x.net_cents), '', '', '', '', '']);
   for (const k of x.kickbacks) rows.push(['Kickback', k.on_date, k.car ?? '(no car)', k.line, '', money(k.cents), '', '', k.invoice_number ?? '', k.partner ?? '', '']);
   for (const r of x.repairs) rows.push(['Repair cost', r.on_date, r.car, r.vendor, r.description, money(r.cents), money(r.tax_cents), paidByLabel(r.paid_by), '', '', r.claim_number ?? '']);
-  return rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+  return rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }

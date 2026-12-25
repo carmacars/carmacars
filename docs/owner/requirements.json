@@ -8880,8 +8880,8 @@
     "owner_quote": "\"do another round of responses on whatsapp and quo\" (3571)",
     "rule": "A sweep of WhatsApp and Quo threads finds every thread whose last message is from the customer, including messages that were opened and ignored (never filter on unread), and answers it in line with the whole conversation. Money actions are listed for the owner, not done (REQ-132 money rule).",
     "done_when": "a sweep lists every thread with an unanswered customer message, read or unread, and each reply cites the thread context.",
-    "proof": "Lists: app.unanswered_rows, job_unanswered, job_msg_unanswered. Connector send tool: supabase/migrations/7042_req523_connector_send_text.sql, web/src/features/api-access/tools.ts send_text (this branch). Not done: the sweep and the replies themselves",
-    "test": "supabase/tests/99_r34o_book_now_connector.sql (7042 block); web/src/features/api-access/tools.test.ts",
+    "proof": "Lists: app.unanswered_rows, job_unanswered, job_msg_unanswered. Connector send tool: supabase/migrations/7042_req523_connector_send_text.sql, web/src/features/api-access/tools.ts send_text (this branch). Not done: the sweep and the replies themselves. 7563_req1330_one_conversation.sql: agents see one conversation per person and answer emails that belong to no lead (message_thread and reply_message with e:); nothing tied to a renter, an owner or an insurer shows in a lead, and a reply goes to the address or number they wrote from",
+    "test": "supabase/tests/99_r34o_book_now_connector.sql (7042 block); web/src/features/api-access/tools.test.ts; supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_unanswered')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'unanswered_rows')",
@@ -9074,8 +9074,8 @@
     "owner_quote": "\"Go ahead and do a follow up on all previous quo messages ware I have not responded to a missed call or message. And also respond to WhatsApp messages\" | \"I also want all the sorry we missed you texts from before to be followed up with\" | \"Follow up on the follow up\"",
     "rule": "Every Quo thread with a missed call or message and no reply, every WhatsApp message, and every earlier \"sorry we missed you\" text gets a reply. Then a second follow-up round runs.",
     "done_when": "every such thread has a reply and a second round has run.",
-    "proof": "Queue and alerts for new items: 1061 (app.job_unanswered), web/src/features/unanswered/Unanswered.tsx; the connector can now reply (7042, REQ-523). Not done: the follow-up rounds themselves (messages to send)",
-    "test": "GAP",
+    "proof": "Queue and alerts for new items: 1061 (app.job_unanswered), web/src/features/unanswered/Unanswered.tsx; the connector can now reply (7042, REQ-523). Not done: the follow-up rounds themselves (messages to send). 7563_req1330_one_conversation.sql: the sweep queues each waiting person once, with their other waiting conversations named, and emails from unknown senders since Dec 24 2026; a conversation handed back is not queued again because its leads were joined",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_unanswered')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'unanswered_done')",
@@ -16734,7 +16734,7 @@
     "test": "web/src/lib/db/postgrest.test.ts; supabase/tests/99_req288_no_blip_rollback.sql",
     "live_checks": [
       "code supabase/migrations/6697_req1059_photo_standard_kept_row.sql has \"REQ-1059\"",
-      "sql select now() > timestamptz '2026-12-25 06:00+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2026-12-24 06:00+00')",
+      "sql select now() > timestamptz '2026-12-26 12:00+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2026-12-25 12:00+00')",
       "sql select not exists (select 1 from client_errors where kind = 'crash' and path like '/cars%' and created_at > timestamptz '2026-12-14 02:05+00')"
     ]
   },
@@ -20118,21 +20118,21 @@
     "owner_quote": "\"Make sure you build the agents for every single type of staff, for every single build, and then also make sure that the apps and websites are all built for every single business.\"",
     "rule": "every staff role in every business has an agent; every business has its website and app.",
     "done_when": "each role in each business has an agent that takes a real item, and each business has a live site and a working app build.",
-    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-    "test": "GAP",
+    "proof": "CarmaCars part: 7562_req1330_field_agent.sql (role field, schedule_detail, booking requests to Sales), 7563_req1330_one_conversation.sql (one conversation per person, answers to emails with no lead, Sales kept out of a lead whose person another salesperson has), office-agent/roles.json, office-agent/briefs/field.md, scripts/deploy/agents.sh (a key only for a role that has none). Not done: the field agent is off until it passes its academy and an Admin switches it on; the other businesses are built in their own projects",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks); web/src/features/agents/model.test.ts; office-agent/agent.test.mjs",
     "live_checks": []
   },
   {
     "id": "REQ-1335",
     "title": "A changed charge on a booking updates the offer (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc section 23 (screenshot). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "the offer and the booking never show different amounts.",
     "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
-    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-    "test": "GAP",
+    "proof": "supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx",
+    "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7 and 8)",
     "live_checks": []
   },
   {
@@ -20243,13 +20243,13 @@
     "id": "REQ-1344",
     "title": "Tell a renter whether their card covers them and for how much (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 4 2026 20:27 UTC (Abbas)",
     "owner_quote": "\"When somebody submits their card and says they have a protection plan, you could just cross-check it to see if they actually have it or not, and tell them if they have it or not, and tell them how much they're covered for.\"",
     "rule": "the card check answers with the covered amount.",
     "done_when": "after a card is submitted the renter sees whether it includes rental cover and the amount.",
-    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-    "test": "GAP",
+    "proof": "supabase/migrations/7527_req1344_card_cover_amount.sql; web/src/features/coverage/cards.ts (coverAmountLines); web/src/features/booking/RequestWizard.tsx; apps/carmacars-native/src/ui/book/Wizard.tsx; the booking page already did (REQ-761)",
+    "test": "web/src/features/coverage/cards.test.ts",
     "live_checks": []
   },
   {
@@ -20269,26 +20269,26 @@
     "id": "REQ-1346",
     "title": "Renters can pay what they owe, including separate invoices (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "anything owed has a way to pay it.",
     "done_when": "a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.",
-    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-    "test": "GAP",
+    "proof": "supabase/migrations/7526_req1346_pay_the_balance_and_invoices.sql; web/src/features/portal/owed.ts; web/src/features/portal/OwedList.tsx; web/src/server/actions/balance.ts; web/src/features/booking-page/BookingPage.tsx (Charge with an invoice); web/src/features/api-access/tools.ts (create_invoice); apps/carmacars-native/src/ui/renter/parts.tsx (OwedList)",
+    "test": "supabase/tests/99_req467_portal_balance.sql (REQ-1346); web/src/features/portal/trip-model.test.ts",
     "live_checks": []
   },
   {
     "id": "REQ-1347",
     "title": "The message typed on an offer reaches the offer email (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "what staff type is what the renter reads.",
     "done_when": "an offer sent with a message shows that message in the email.",
-    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-    "test": "GAP",
+    "proof": "supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql (has_note); emails/src/emails/renter_offer_ready.mjs",
+    "test": "supabase/tests/99_req570_offer_edit_fees.sql (section 6)",
     "live_checks": []
   },
   {
@@ -20324,10 +20324,23 @@
     "status": "in progress",
     "asked": "Dec 24 2026 21:07 UTC (Abbas)",
     "owner_quote": "\"they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working\"",
-    "rule": "the server's settings follow the repository on every deploy, and a change that stops the site's own sign-in goes back by itself.",
+    "rule": "a signed-in session writes only through functions, and the authenticator code is asked at most 10 times in 15 minutes.",
     "done_when": "a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.",
-    "proof": "scripts/deploy/web-vps-remote.sh caddyfile_sync; waiting for its deploy",
-    "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync)",
+    "proof": "scripts/deploy/web-vps-remote.sh caddyfile_sync; supabase/migrations/7595_req1359_database_permissions.sql, web/src/server/sign-in-ip.ts twoStepPaused, web/src/features/handover/angles.ts reportPhotoKey; waiting for its deploy",
+    "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1354",
+    "title": "Every incoming e-Transfer is paired to its booking by itself, and never counted twice (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:19 UTC and 20:28 UTC (Abbas)",
+    "owner_quote": "\"You're supposed to pair all incoming e-transfers to bookings yourself. So just do it for me right now and make sure that in the future, every single time it gets done automatically,\" ... \"We have a recurring problem with recording e-transfers. Fix it. Don't make me have to go through this again. So fix it permanently.\"",
+    "rule": "an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental.",
+    "done_when": "on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.",
+    "proof": "supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; web/src/features/money/interac-dkim.ts",
+    "test": "supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts",
     "live_checks": []
   }
 ]

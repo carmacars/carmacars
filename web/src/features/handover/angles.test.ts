@@ -2,7 +2,7 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ANGLES, photoKey } from './angles.ts';
+import { ANGLES, photoKey, reportPhotoKey } from './angles.ts';
 import { STANDARD_STEPS, newStepKey, stepsOf, stepsProblem } from './steps.ts';
 
 test('the fifteen suggested angles, in the order the owner listed them', () => {
@@ -26,4 +26,11 @@ test('REQ-955: the guided steps: every angle by default, the saved list when it 
   assert.match(newStepKey(mine), /^[a-z_]{2,30}$/);
   assert.notEqual(newStepKey(mine), mine[1]!.key);
   assert.match(stepsProblem([mine[0]!, mine[0]!])!, /same/);
+});
+
+test('REQ-1359: the same shot uploaded twice gets two files, so a kept photo is never replaced', () => {
+  const key = (uuid: string) => reportPhotoKey('bookings/b1', 'return', 'front', 3, uuid, false);
+  assert.equal(key('0a1b2c3d-0000-4000-8000-000000000000'), 'bookings/b1/return/3-front-0a1b2c3d.jpg');
+  assert.notEqual(key('0a1b2c3d-0000-4000-8000-000000000000'), key('9f8e7d6c-0000-4000-8000-000000000000'));
+  assert.equal(reportPhotoKey('vehicles/v1', 'other', 'signature', null, '0a1b2c3d-0000', true), 'vehicles/v1/other/signature-0a1b2c3d.png');
 });
