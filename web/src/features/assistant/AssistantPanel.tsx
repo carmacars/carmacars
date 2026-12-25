@@ -17,9 +17,9 @@ let seq = 0;
 const nid = () => `a${++seq}`;
 
 const HINTS: Record<Portal, string[]> = {
-  admin: ['What needs doing today?', 'Which cars are free from 2026-11-02 to 2026-11-04?', 'Send an offer for the Corolla to Jane Doe, Nov 2 10:00 to Nov 4 10:00', 'What does booking R-000123 owe?'],
-  va: ['What needs doing today?', 'Find booking R-000123', 'Add a rental of the Corolla for Jane Doe, Nov 2 10:00 to Nov 4 10:00', 'Create a task: call the renter back about the deposit'],
-  field: ['What needs doing today?', 'Who has the Tesla?', 'Is the Corolla free from 2026-11-02 to 2026-11-04?']
+  admin: ['Who is picking up tomorrow?', 'Which cars are overdue?', 'Which SUV is free this weekend?', 'Who owes us money?', 'How do I extend a rental?'],
+  va: ['What needs doing today?', 'Who is picking up tomorrow?', 'Which cars are free this weekend?', 'How do I extend a rental?'],
+  field: ['What needs doing today?', 'What is coming back today?', 'What are my shifts?', 'What do I do when the renter is late?']
 };
 
 // r48 speed: the frames load this through AssistantLauncher (the button alone) the first time it is opened, so the panel's
@@ -95,7 +95,7 @@ export function AssistantPanel({ portal, greeting, openSignal = 0, trigger = tru
           {!items.length && (
             <div className="as-empty small">
               {greeting && <p data-testid="assistant-greeting"><b>Hi {greeting}.</b></p>}
-              <p>Ask about today&apos;s work, bookings, cars, renters, owners and invoices. Changes come as a card for you to confirm; nothing runs until you do.</p>
+              <p>Ask about bookings, cars, money or how something is done. Nothing changes until you confirm.</p>
               <ul className="as-hints">{HINTS[portal].map((h) => <li key={h}><button type="button" className="link" onClick={() => send(h)}>{h}</button></li>)}</ul>
             </div>)}
           {items.map((i) => (i.from === 'me'
