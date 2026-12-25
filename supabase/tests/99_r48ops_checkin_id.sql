@@ -218,9 +218,12 @@ insert into booking_events (booking_id, kind, from_status, to_status, actor_type
 values (test.id('booking:IAD-2'), 'verification', 'confirmed', 'confirmed', 'staff', '{"face": "match"}', now() - interval '3 days');
 select test.ok('an old match does not count', app.id_at_door_last(test.id('booking:IAD-2')) is null);
 -- the G1 case below stands alone: close any licence To do the earlier steps left
-update tasks set status = 'done', completed_at = now() where type = 'licence_exception' and booking_id = test.id('booking:IAD-2') and status in ('open', 'in_progress', 'waiting');
+update tasks set status = 'done', completed_at = now() where task_type = 'licence_exception' and booking_id = test.id('booking:IAD-2') and status in ('open', 'in_progress', 'waiting');
 -- a G1 at the door: nothing is approved, and an office To do is made
-update field_jobs set assigned_to = test.id('iad_field') where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery');
+insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at, status)   -- date-safe: the handover is today
+select 'handover', b.id, b.vehicle_id, test.id('iad_field'), now(), 'scheduled' from bookings b where b.id = test.id('booking:IAD-2')
+   and not exists (select 1 from field_jobs j where j.booking_id = b.id and j.kind in ('handover', 'delivery'));
+update field_jobs set assigned_to = test.id('iad_field'), scheduled_at = now(), status = 'scheduled' where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery');   -- date-safe: the handover is today
 create temp table iad_g1 as select app.register_verification_upload(test.id('booking:IAD-2'), test.id('iad_cs'), 'licence_front', test.id('driver:iad_r'),
   'renters/iad/g1-' || gen_random_uuid() || '.jpg', repeat('f', 64), 'image/jpeg', null, 'identity') as id;
 insert into licence_reads (booking_id, driver_id, upload_id, side, source, quality, first_name, last_name, date_of_birth, licence_number, licence_class, expires_on, issuer)

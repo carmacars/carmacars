@@ -107,7 +107,7 @@ select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedur
   $o$  return jsonb_build_object('approved', v_ok, 'refused', v_refused,$o$,
   $n$  if p ->> 'face' = 'match' and jsonb_array_length(v_refused) = 0 then perform app.log_door_id(j.booking_id, p_user, 'match'); end if;   -- 7627
   if p ->> 'face' = 'match' and jsonb_array_length(v_refused) > 0   -- 7627: no office To do is behind the job, so make one (unless one is already open)
-     and not exists (select 1 from tasks t where t.type = 'licence_exception' and t.booking_id = j.booking_id and t.status in ('open', 'in_progress', 'waiting')) then
+     and not exists (select 1 from tasks t where t.task_type = 'licence_exception' and t.booking_id = j.booking_id and t.status in ('open', 'in_progress', 'waiting')) then
     select * into b from bookings where id = j.booking_id;
     perform app.raise_task(p_type => 'licence_exception', p_title => format('%s: a licence the field staff member may not approve', b.booking_number),
       p_detail => (v_refused -> 0 ->> 'message') || '. The renter is at the handover. Decide it: open the booking, Documents.',
