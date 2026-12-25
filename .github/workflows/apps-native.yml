@@ -16,7 +16,7 @@ on:
       platform:
         description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; wallet-cert = Apple's Wallet certificate, made and kept in the server's vault, so the next website deploy shows Add to Apple Wallet; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, sim-tour, sim-devices, sim-widgets, android-widgets, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, sim-tour, sim-devices, sim-video, sim-widgets, android-widgets, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -44,8 +44,11 @@ on:
         type: boolean
         default: false
       apps_run:
-        description: sim-widgets and sim-devices, the run whose built apps (and kept answers) to use again (one day), so a change to the check itself needs no new build
+        description: sim-widgets, sim-devices and sim-video, the run whose built apps (and kept answers) to use again (one day), so a change to the check itself needs no new build
         default: ''
+      who:
+        description: sim-video only, the portals to film (a JSON list)
+        default: '["public","renter","owner","investor","sales","cs","fleet","finance","field","admin"]'
 
 # The workflow's token only reads the repository.
 permissions:
@@ -706,7 +709,7 @@ jobs:
         with: { name: devices-answers, path: apps/carmacars-native/build/answers.tgz, retention-days: 1, if-no-files-found: warn }
 
   devices-app:
-    if: inputs.platform == 'sim-devices' && inputs.apps_run == ''
+    if: (inputs.platform == 'sim-devices' || inputs.platform == 'sim-video') && inputs.apps_run == ''
     runs-on: xcode-27
     timeout-minutes: 75
     defaults:
@@ -761,6 +764,69 @@ jobs:
       - name: Its pictures and result
         if: always()
         run: bash scripts/tour-shots.sh "${{ github.run_id }}-${{ matrix.kind }}"
+
+  # The walkthrough films (Abbas, Dec 24: "record a video for me of all of it"): walk-plan.mjs goes through every screen and button
+  # on Linux and keeps the answers, then each Mac films one portal of the real app (made-up people only). This repository is
+  # public, so a film leaves the Mac encrypted: a key made for the run, itself encrypted for scripts/walk-video/video.pub.
+  video-site:
+    if: inputs.platform == 'sim-video' && inputs.apps_run == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: node emails/build.mjs > /dev/null
+      - uses: ./.github/actions/full-stack
+      - name: The app's web export, the plan and the kept answers
+        working-directory: apps/carmacars-native
+        env: { APP_API_URL: "http://localhost:4610", DATABASE_URL: "postgresql://postgres@127.0.0.1:54322/carmacars", NODE_PATH: "${{ github.workspace }}/web/node_modules", WHO: "${{ join(fromJSON(inputs.who), ',') }}" }
+        run: |
+          npm ci --no-audit --no-fund
+          npm i --no-save --legacy-peer-deps --no-audit --no-fund react-native-web@0.21.4 "react-dom@$(node -p "require('react/package.json').version")"
+          npx expo export --platform web --output-dir build/web > /dev/null
+          node scripts/real-photos.mjs || echo "::warning::sample pictures instead of car photos"
+          node scripts/walk-plan.mjs --who "$WHO" --minutes 45
+          tar -czf build/answers.tgz -C build answers
+      - uses: actions/upload-artifact@v4
+        with: { name: devices-answers, path: apps/carmacars-native/build/answers.tgz, retention-days: 1 }
+
+  video:
+    needs: [video-site, devices-app]
+    if: inputs.platform == 'sim-video' && !cancelled() && ((needs.video-site.result == 'success' && needs.devices-app.result == 'success') || inputs.apps_run != '')
+    runs-on: xcode-27
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 2   # the store builds need the other Macs
+      matrix:
+        who: ${{ fromJSON(inputs.who) }}
+    permissions:
+      contents: read
+      actions: read     # the built app of an earlier run
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "devices-*", merge-multiple: true, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: The Simulator
+        run: bash scripts/sim-devices.sh boot phone
+      - name: Film
+        timeout-minutes: 120
+        run: |
+          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+          node scripts/sim-video.mjs --udid "$SIM" --who "${{ matrix.who }}" --out build/video --minutes 100
+      - name: Encrypt
+        if: always()
+        run: |
+          openssl rand -hex 32 > "$RUNNER_TEMP/k"
+          tar -cf - -C build/video . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$RUNNER_TEMP/k" -out build/video.enc
+          openssl pkeyutl -encrypt -pubin -inkey scripts/walk-video/video.pub -in "$RUNNER_TEMP/k" -out build/video.key; rm "$RUNNER_TEMP/k"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "video-${{ matrix.who }}", retention-days: 1, compression-level: 0, path: "apps/carmacars-native/build/video.enc\napps/carmacars-native/build/video.key" }
 
   # REQ-1123: seen with data, not judged from the code (Abbas Dec 23: the widgets still said "Sign in", and a black box). The
   # app talks to a few saved answers (scripts/widget-check/api.json), not to a site and a database: with those beside it the

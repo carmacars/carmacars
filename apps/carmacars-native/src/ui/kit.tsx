@@ -233,12 +233,18 @@ function CardPress({ children, onPress, style, label, testID }: { children: Reac
 /** The red glow in the corner of the website's dark hero panels (admin-ui.css .adm-today::before, the renter's Now panel):
  *  radial-gradient(90% 120% at 100% 0%, rgb(208 17 27 / 0.28), transparent 60%). Put it first inside a dark View with
  *  overflow hidden; it draws behind the rest and takes no touches. */
-export function Glow({ id = 'glow', tone = 'corner' }: { id?: string; tone?: 'corner' | 'red' }) {
+export function Glow({ id = 'glow', tone = 'corner' }: { id?: string; tone?: 'corner' | 'red' | 'shade' }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
-          {tone === 'red' ? (
+          {tone === 'shade' ? (
+            // over the top of a photo, so the bar's white buttons are read on a white wall too
+            <LinearGradient id={id} x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+              <Stop offset="0" stopColor="#000000" stopOpacity={0.62} />
+              <Stop offset="1" stopColor="#000000" stopOpacity={0} />
+            </LinearGradient>
+          ) : tone === 'red' ? (
             // the brand's red panel (the pull to refresh band, the site's red hero buttons): deep red to red, corner to corner
             <LinearGradient id={id} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
               <Stop offset="0" stopColor="#8E0A12" stopOpacity={1} />
