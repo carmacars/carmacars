@@ -330,6 +330,7 @@ export function RequestWizard(p: WizardProps) {
     // a fresh security-check token just before sending (single use, 5 minutes: a long form or a second try outlives one)
     const token = form.current ? await freshTurnstileToken(form.current) : (publicEnv.turnstileMode !== 'cloudflare' ? FAKE_TOKEN : null);
     if (!token && kiosk && !navigator.onLine) { setSending(false); wait(); return; }
+    if (!token && kiosk) setWaiting(false);
     if (!token) { setSending(false); setFailure('Our security check did not load in this browser (a content blocker or a privacy setting such as iCloud Private Relay can block it). Turn it off for carmacars.ca or try another browser; your request is kept.'); return; }
     // a request sent before the autosave's pause still closes its draft: the draft is saved first when it has no id yet
     if (!meta.current.draftId) {
