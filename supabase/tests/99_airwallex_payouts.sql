@@ -508,7 +508,7 @@ select test.eq('7581: staff pay goes to the account as entered; the preview says
 -- the two settings: two-step sign-in, a ceiling, never the connector; any day lifts the call window only
 create function test.apo_set(p_aal text, p jsonb) returns text language sql as $$ select format($s$select public.door(%L, %L, 'admin_save', 'program_settings', jsonb_build_object('key', null, 'values', %L::jsonb)) ->> %L$s$, test.id('apo_a1'), p_aal, p, (select min(k) from jsonb_object_keys(p) k)) $$;
 select test.ok('7581: ' || v.p || ' without two-step sign-in', test.apo_try('', test.apo_set(v.aal, v.p::jsonb)) like 'Sign in with two-step sign-in first%')
-  from (values ('aal1', '{"api_payout_daily_cap_cents": 60000}'), ('', '{"api_payout_daily_cap_cents": 60000}'), ('aal1', '{"api_payout_window": "call"}')) v(aal, p);
+  from (values ('aal1', '{"api_payout_daily_cap_cents": 60000}'), ('', '{"api_payout_daily_cap_cents": 60000}'), ('aal1', '{"api_payout_window": "any_day"}')) v(aal, p);
 select test.eq('7581: another setting needs none', test.apo_try('', test.apo_set('aal1', '{"api_calls_per_minute": 599}')), '599');
 select test.eq('7581: a dated row of a later day is asked too', test.apo_try('', format($$select public.door(%L, 'aal1', 'admin_save', 'program_settings', jsonb_build_object('key', null, 'effective_from', app.today() + 3, 'values', '{"api_payout_window": "any_day"}'::jsonb))::text$$, test.id('apo_a1'))) like 'Sign in with two-step%', true);
 select test.ok('7581: more than $50,000 a day', test.apo_try('', test.apo_set('aal2', '{"api_payout_daily_cap_cents": 5000001}')) like '%api_payout_daily_cap_cents_check%');
