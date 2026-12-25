@@ -60,3 +60,24 @@ owner: signed in
 13:59:19 owner 9/12 /owner/documents
 13:59:31 owner 10/12 /owner/payouts
 13:59:45 owner 11/12 /owner/vehicles/add
+13:59:57 owner 12/12 /owner/guide
+field: signed in
+14:00:46 field 1/12 /more
+14:01:18 field 2/12 /s?path=%2Fstaff%2Ffield
+14:01:31 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
+14:01:44 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
+14:01:58 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
+14:02:11 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
+  FAIL field /s?path=%2Fstaff%2Ffield%2Fold-photos: a pull at the top refreshes
+14:02:29 field 7/12 /s?path=%2Fstaff%2Ffield%2Fnow
+14:02:42 field 8/12 /s?path=%2Fstaff%2Ffield%2Fhelp
+14:02:52 field 9/12 /s?path=%2Fstaff%2Ffield%2Fguide
+14:03:16 field 10/12 /s?path=%2Fstaff%2Ffield%2Ftraining
+14:03:28 field 11/12 /s?path=%2Fstaff%2Ffield%2Fprofile
+14:03:45 field 12/12 /s?path=%2Fstaff%2Ffield%2Frewards
+renter: signed in
+14:04:34 renter-text 1/5 /trips
+14:04:36 renter-text 2/5 /trip/S-00001/chat
+14:04:39 renter-text 3/5 /chat
+14:04:42 renter-text 4/5 /trip/S-00001
+14:04:44 renter-text 5/5 /cars
