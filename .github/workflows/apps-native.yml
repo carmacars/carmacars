@@ -401,7 +401,7 @@ jobs:
           cp -R build/shots "$d/$GITHUB_RUN_ID"
           git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" add -A
           git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" commit -qm "app shots $GITHUB_RUN_ID [skip ci]"
-          git -C "$d" push -q "$REPO" app-shots:app-shots
+          git -C "$d" push -q "$REPO" app-shots:app-shots || { for _ in 1 2 3 4 5; do sleep $((RANDOM % 20)); git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" pull -q --rebase "$REPO" app-shots && git -C "$d" push -q "$REPO" app-shots:app-shots && break; done; }
           echo "::notice title=shots::https://raw.githubusercontent.com/${{ github.repository }}/app-shots/$GITHUB_RUN_ID/"
       - name: Screenshots to App Store Connect (the version being prepared; they replace the old ones)
         if: inputs.upload
@@ -503,7 +503,7 @@ jobs:
           mkdir -p "$d/voip"; cp "$RUNNER_TEMP/carmacars-voip.certSigningRequest" "$d/voip/"
           git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" add -A
           git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" commit -qm "VoIP certificate request $GITHUB_RUN_ID [skip ci]"
-          git -C "$d" push -q "$REPO" app-shots:app-shots
+          git -C "$d" push -q "$REPO" app-shots:app-shots || { for _ in 1 2 3 4 5; do sleep $((RANDOM % 20)); git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" pull -q --rebase "$REPO" app-shots && git -C "$d" push -q "$REPO" app-shots:app-shots && break; done; }
           echo "::notice title=voip::request at https://raw.githubusercontent.com/${{ github.repository }}/app-shots/voip/carmacars-voip.certSigningRequest"
       - name: Twilio push credentials
         if: inputs.platform == 'voip-push'

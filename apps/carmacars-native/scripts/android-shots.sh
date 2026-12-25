@@ -25,7 +25,7 @@ for s in "1-home|" "2-cars|cars" "3-car|cars/$slug" "4-request|book?car=$slug" "
   if adb shell dumpsys activity activities | grep -E "(top|m)ResumedActivity" | grep -q GrantPermissionsActivity; then
     adb exec-out screencap -p > "$OUT/$file.png"; echo "::error::the app asks for a permission as /$path opens"; exit 1
   fi
-  demo enter; demo clock -e hhmm 0941; demo battery -e level 100 -e plugged false; demo network -e wifi show -e level 4; demo notifications -e visible false
+  demo enter; demo clock -e hhmm 0941; demo battery -e level 100 -e plugged false; demo network -e wifi show -e level 4 -e fully true; demo notifications -e visible false
   sleep 1
   adb exec-out screencap -p > "$OUT/$file.png"
 done
