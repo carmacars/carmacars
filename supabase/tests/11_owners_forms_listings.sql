@@ -321,6 +321,7 @@ begin
     update owner_private_details set licence_number = null where owner_id = ((select r from ofl_app) ->> 'owner_id')::uuid;
   else
     update vehicles set plate = null where id = test.ofl_v(1);
+    set constraints all immediate; -- the forms follow the car when the change is saved
   end if;
   raise exception using errcode = 'P0001', message = coalesce(app.gov_forms_wait(test.ofl_v(1)) ->> 'button', 'nothing');
 exception when raise_exception then return sqlerrm;
