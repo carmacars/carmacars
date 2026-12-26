@@ -10239,6 +10239,8 @@ export type Database = {
           server_action: string | null;
           server_attempts: number;
           server_last_error: string | null;
+          server_unclear: boolean;
+          server_put_back: boolean;
           server_attempted_at: string | null;
           card_funding: string | null;
           reason_code: string | null;

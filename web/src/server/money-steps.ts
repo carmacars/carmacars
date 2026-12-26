@@ -80,7 +80,8 @@ export function outcomeOf(step: MoneyStep, r: { status?: string; id?: string; ch
     case 'refund':
       return r.status === 'succeeded' || r.status === 'pending' || r.status === 'requires_action'
         ? { ok: true, refund_id: r.id ?? null, refund_status: r.status === 'succeeded' ? 'succeeded' : 'pending', intent_id: step.intentId }
-        : { ok: false, error: r.failureReason ?? `Stripe answered ${r.status ?? 'nothing'}` };
+        // REQ-1446: a refund the processor answered as not made; an exception says nothing of the kind unless it is a refusal
+        : { ok: false, refused: true, error: r.failureReason ?? `Stripe answered ${r.status ?? 'nothing'}` };
   }
 }
 

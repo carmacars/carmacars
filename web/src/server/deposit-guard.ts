@@ -7,6 +7,7 @@ import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { airwallexSweep } from '@/server/airwallex-sweep';
 import { siteUrl } from '@/lib/site';
 import { newPayToken, payTokenHash } from '@/server/pay-token';
+import { refusalIsFinal } from '@/server/payout-steps';
 import { outcomeOf, settlementOrder, stepFor, type MoneyFacts, type MoneyOutcome } from '@/server/money-steps';
 import { autoHoldStep, releaseHold, replaceHold, type HoldReplaced, type ReleaseIo } from '@/server/deposit-auto';
 import { reopenSavedLink, settlePayreq, trySavedHold, type SavedHoldTry } from '@/server/paylink';
@@ -55,7 +56,8 @@ export async function runMoneyAction(paymentId: string, depth = 0): Promise<{ ok
       case 'charge': out = outcomeOf(step, await p.chargeOffSession({ customerId: step.customerId, paymentMethodId: step.methodId, amountCents: step.amountCents, description: step.description, metadata: step.metadata, idempotencyKey: step.key })); break;
     }
   } catch (e) {
-    out = { ok: false, error: e instanceof Error ? e.message : 'Stripe could not be reached' };
+    // REQ-1446: a timeout or a lost connection is not a refusal: the refund may have been made
+    out = { ok: false, refused: refusalIsFinal(e), error: e instanceof Error ? e.message : 'Stripe could not be reached' };
   }
   const done = (await call('server_money_action_finish', { p_payment: paymentId, p: { ...out, error: out.error ? String(out.error).slice(0, 300) : null } })) as Finish;
   // what comes next: the deposit charged to the saved card after a lapse, or the balance followed up
