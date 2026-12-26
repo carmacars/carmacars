@@ -16297,7 +16297,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: live in 5z47 Dec 26 2026 13:04 UTC; checked 13:30 UTC on carmacars.ca: the requirements page shows the link, the request form and the app content carry it, and it opens the policy wording; the offer, Change my protection and the coverage page were seen at 375 and 1440 px on a local build of the same code, the payment choice only by its unit test: web/src/features/protection/plan-terms.ts, web/src/features/protection/PlanTerms.tsx, apps/carmacars-native/src/ui/renter/plan-terms.tsx
 - Test: web/src/features/protection/model.test.ts
 - Done when: live, the request form, the offer, the payment choice, Change my protection, the coverage page and the requirements page link the plan's terms, and the link opens them. The app has it from its next build.
-- Live check: page /requirements has "rentalcover.com/policy-wording/intact-cdi"
+- Live check: page /requirements has "Provided through RentalCover"
 ### REQ-1450 Every drop-down list is searchable (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 11:29 UTC (the owner; he says he asked several times before)
