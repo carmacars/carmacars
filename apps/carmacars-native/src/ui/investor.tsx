@@ -8,7 +8,7 @@ import type { RouteId } from '@/shared';
 import { openSite } from '@/native';
 import { BLENDED, INVESTOR_NAV, INVESTOR_NAV_LABEL, compact, cents, day, figure, growth, headline, monthWords, NO_ACCESS, SEARCH, TRACTION, trendBars, tractionBars, change, WHATS_NEW, type DeckSearch, type DeckTraction } from '@/logic/investor';
 import { color, font, motion, radius, shadow, space, textSize, type } from '@/theme';
-import { Appear, Busy, Button, Card, Empty, Failed, Notice, Row, Screen, Small, useReducedMotion, Wrap } from '@/ui/kit';
+import { Appear, Busy, Button, Card, Empty, Failed, Notice, Row, Screen, Small, useReducedMotion, Wrap, SegTabs } from '@/ui/kit';
 import { Icon, type IconName } from '@/ui/icons';
 import { IconTile, ItemRow, RAISED } from '@/ui/look';
 import { ListGroup, ListRow } from '@/ui/list';
@@ -162,20 +162,9 @@ export function More({ summary, children }: { summary: string; children: ReactNo
   );
 }
 
-/** The page's tabs (PortalTabs): chips in a row that scrolls. */
+/** The page's tabs (PortalTabs): the website's segmented row. */
 export function Tabs<K extends string>({ tabs, current, onChange, counts = {} }: { tabs: ReadonlyArray<{ key: K; label: string }>; current: K; onChange: (k: K) => void; counts?: Partial<Record<K, number>> }) {
-  return (
-    <FadeRow style={{ marginBottom: space.md, flexGrow: 0 }} contentContainerStyle={{ gap: space.sm }}>
-      {tabs.map((t) => {
-        const on = t.key === current; const n = counts[t.key];
-        return (
-          <Pressable key={t.key} hitSlop={4} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(t.key)} style={[s.tab, on && { backgroundColor: color.black, borderColor: color.black }]} testID={`tab-${t.key}`}>
-            <Text style={[type.label, { color: on ? color.white : color.ink }]}>{t.label}{n ? `  ${n}` : ''}</Text>
-          </Pressable>
-        );
-      })}
-    </FadeRow>
-  );
+  return <SegTabs style={{ marginBottom: space.md }} current={current} onPick={onChange} items={tabs.map((t) => ({ ...t, count: counts[t.key], testID: `tab-${t.key}` }))} />;
 }
 
 /** A document row (portal-ui DocumentRow): badge, title, its meta line, an amount, and what a tap does. */

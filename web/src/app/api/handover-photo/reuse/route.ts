@@ -4,7 +4,7 @@ import { door } from '@/server/door';
 import { rpc } from '@/lib/db/repo';
 import { realUser } from '@/server/portal/data';
 import { photoKey } from '@/features/handover/angles';
-import { reuseAngles, type ReuseSource } from '@/features/handover/reuse';
+import { heldPreview, reuseAngles, type ReuseSource } from '@/features/handover/reuse';
 import { UUID } from '@/features/returns/claim';
 import { foreignOrigin } from '@/lib/security/same-origin';
 
@@ -14,7 +14,7 @@ import { foreignOrigin } from '@/lib/security/same-origin';
 export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'no-store' };
 
-async function source(req: Request, booking: string, kind: 'pickup' | 'return' | null): Promise<{ src: ReuseSource; renter: boolean; err?: undefined } | { err: NextResponse; src?: undefined; renter?: undefined }> {
+async function source(req: Request, booking: string, kind: 'pickup' | 'return' | null, preview = false): Promise<{ src: ReuseSource; renter: boolean; err?: undefined } | { err: NextResponse; src?: undefined; renter?: undefined }> {
   if (foreignOrigin(req.headers.get('origin'), req.headers.get('host'), req.headers.get('sec-fetch-site'))) return { err: NextResponse.json({ ok: false, message: 'Not permitted.' }, { status: 403, headers: H }) };
   const user = await realUser();
   if (!user) return { err: NextResponse.json({ ok: false, message: 'Sign in first.' }, { status: 401, headers: H }) };
@@ -28,6 +28,8 @@ async function source(req: Request, booking: string, kind: 'pickup' | 'return' |
     if (!own) return { err: NextResponse.json({ ok: false, message: e instanceof Error ? e.message : 'Not permitted.' }, { status: 403, headers: H }) };
     src = own as unknown as ReuseSource; renter = true;
   }
+  const held = heldPreview(src, renter, preview);
+  if (held) return { err: NextResponse.json(held, { headers: H }) };
   if (!src.found) return { err: NextResponse.json({ ok: false, message: src.why ?? 'Nothing to reuse.' }, { status: 404, headers: H }) };
   return { src, renter };
 }
@@ -49,7 +51,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { booking?: unknown; kind?: unknown; preview?: unknown };
   const booking = String(body.booking ?? '');
   const kind = kindOf(body.kind);
-  const r = await source(req, booking, kind);
+  const r = await source(req, booking, kind, body.preview === true);
   if (r.err) return r.err;
   const src = r.src;
   const st = await storage();
