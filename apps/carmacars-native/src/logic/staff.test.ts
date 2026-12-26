@@ -26,6 +26,10 @@ test('handover: a pickup needs every photo, the readings, the licence and card c
   assert.equal(firstProblem(pickup, done({ staff_signature_ref: null })), 'Sign as CarmaCars staff.');
 });
 
+test('handover: a booking with no card asks for no look at a card', () => {
+  assert.ok(sections(pickup, done({ card_seen: false })).some((s) => s.problems.includes('Check the card.')));
+  assert.equal(sections({ ...pickup, noCard: true }, done({ card_seen: false })).some((s) => s.problems.includes('Check the card.')), false);
+});
 test('handover: an unattended pickup asks for no renter signature and no licence check', () => {
   const j = { ...pickup, unattended: true };
   assert.equal(sections(j, emptyDraft()).some((s) => s.key === 'checks'), false);

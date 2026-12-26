@@ -255,7 +255,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
   const never = !pickup && doubt?.kind === 'below';
   const odoOk = (r.odometer_km ?? 0) > 0 && !(doubt && (!r.odometer_confirmed || never));
   const readingsOk = odoOk && r.fuel_pct !== undefined && (r.keys_count ?? 0) >= 1 && (pickup || Boolean(r.cleanliness));
-  const atCarOk = r.renter_present === true && r.licence_seen === true && (r.card_seen === true || j.booking?.booking_type === 'owner');
+  const atCarOk = r.renter_present === true && r.licence_seen === true && (r.card_seen === true || j.booking?.booking_type === 'owner' || !j.booking?.card);
   const signOk = pickup ? Boolean((unattended || r.renter_signature_ref) && r.staff_signature_ref)
     : Boolean(r.staff_signature_ref) && (later || Boolean(r.renter_signature_ref || (r.renter_declined_to_sign && (r.renter_decline_reason ?? '').trim()) || r.renter_present === false));
   const trackerOk = Boolean(j.tracker.reporting || j.tracker.override);
@@ -308,12 +308,12 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
         <Tick label="This is the renter named on the booking" on={r.renter_present === true} set={(v) => set({ renter_present: v })} testID="tick-renter" />
         <Tick label="I checked the original licence: the name and photo match, and it is not expired" on={r.licence_seen === true} set={(v) => set({ licence_seen: v })} testID="tick-licence" />
         {(j.booking?.drivers ?? []).map((d) => <Small key={d.name}><B>{d.name}</B> · licence {d.licence_number ?? ''} · class {d.licence_class ?? ''} · expires {d.licence_expiry ?? ''}</Small>)}
-        {j.booking?.booking_type !== 'owner' ? <Tick label={j.booking?.card?.last4 ? `I have seen the physical card ending in ${j.booking.card.last4} in the renter's name` : 'No card on this booking: paid by e-Transfer or cash'} on={r.card_seen === true} set={(v) => set({ card_seen: v })} testID="tick-card" /> : null}
+        {j.booking?.booking_type !== 'owner' && j.booking?.card ? <Tick label={`I have seen the physical card ending in ${j.booking.card.last4} in the renter's name`} on={r.card_seen === true} set={(v) => set({ card_seen: v })} testID="tick-card" /> : null}
         <Fold summary="Something is wrong" testID="person-wrong">
           <Small style={{ marginBottom: space.sm }}>Each of these stops the handover and tells the office at once.</Small>
           <Button label="This is not the renter" variant="outline" onPress={() => block('The person is not the renter on the booking')} />
           <Button label="The licence does not match or has expired" variant="outline" onPress={() => block('The licence does not match or has expired')} />
-          {j.booking?.booking_type !== 'owner' ? <Button label="The card was not shown" variant="outline" onPress={() => block('The Card on File was not shown')} /> : null}
+          {j.booking?.booking_type !== 'owner' && j.booking?.card ? <Button label="The card was not shown" variant="outline" onPress={() => block('The Card on File was not shown')} /> : null}
           <Button label="The renter seems unfit to drive" variant="outline" onPress={() => block('The renter seems unfit to drive')} />
         </Fold>
       </View>) },
