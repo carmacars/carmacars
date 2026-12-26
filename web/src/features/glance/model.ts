@@ -304,12 +304,11 @@ const before = (app: string | null, build: number[]) => {
   const n = (app ?? '').split(' ')[0]!.split('.').map(Number);
   return n.length === 3 && (build.map((x, i) => (n[i] ?? 0) - x).find((x) => x !== 0) ?? 0) < 0;
 };
-/** An Admin's card (Dec 25: "Dynamic Island is still not set up there either") starts one build after the one that opens its own
- *  page: it goes back to that build once a picture shows an ended card gone from it, so the empty box cannot come back. */
-const ADMIN_CARD = [1, 0, 39];
+/** An Admin's card (Dec 25: "Dynamic Island is still not set up there either") starts at the build that opens its own page. That
+ *  build takes an ended card away (seen on the Simulator, run 51874345757, Dec 26), so the empty box cannot come back. */
 const OWN_PAGE = [1, 0, 38];
 export const glanceForApp = (v: GlanceView, app: string | null): GlanceView =>
-  before(app, v.board?.who === 'admin' ? ADMIN_CARD : DRAWS_ACTIVITIES) ? { ...v, trip: null, work: null } : v;
+  before(app, v.board?.who === 'admin' ? OWN_PAGE : DRAWS_ACTIVITIES) ? { ...v, trip: null, work: null } : v;
 /** REQ-1364: from this build the work card carries its own page, so a tap opens what the card says now; older builds open the
  *  page the card was started with. */
 export const cardHasOwnPage = (app: string | null): boolean => !!app && !before(app, OWN_PAGE);
