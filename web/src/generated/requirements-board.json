@@ -13376,7 +13376,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 11:19 UTC (the owner)",
   "done_when": "the owner has the audit and each fix he picks is live on the website and in the app.",
-  "reason": "audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.",
+  "reason": "audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Fixed: sound switch knob (web/src/styles/push.css, REQ-788). App matched to the website: tab rows, Visitors map panel, on/off switches and links (apps/carmacars-native/src/ui/screen/render.tsx, clients/ops/LiveMap.tsx, ...",
   "test": ""
  },
  {
