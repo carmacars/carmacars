@@ -509,11 +509,11 @@ test('REQ-1464: a message never says that no money is needed while the booking a
   const dep = [{ number: 'CC-1', owed_cents: 0, deposit_cents: 50000 }], bal = [{ number: 'CC-2', owed_cents: 36, deposit_cents: 0 }];
   for (const s of ["Please don't send the $1,000 deposit.", 'No deposit is needed.', 'The deposit is not required.', "You don't need to pay the deposit.", 'Your deposit was waived.', 'We do not require a deposit.']) assert.match(deniesMoney(s, dep) ?? 'sent', /asks for a deposit of \$500 by credit card or \$1,000 by debit/, s);
   for (const s of ['You have no balance.', 'Nothing is owed.', 'You are all paid.', 'You owe nothing.', 'No need to pay anything.']) assert.match(deniesMoney(s, bal) ?? 'sent', /still has \$0\.36 to pay/, s);
-  for (const s of ['The deposit is $500 on credit or $1,000 by debit.', 'Pay the deposit here: carmacars.ca/account', 'The rental is paid. The deposit is next.', "Don't worry, the car is yours.", 'If you do not pay the deposit by Friday, the car goes to the next person.', 'No need to send it again.', 'No extra deposit is needed for a second driver.']) assert.equal(deniesMoney(s, dep), null, s);
+  for (const s of ['The deposit is $500 on credit or $1,000 by debit.', 'Pay the deposit here: carmacars.ca/account', 'The rental is paid. The deposit is next.', "Don't worry, the car is yours.", 'If you do not pay the deposit by Friday, the car goes to the next person.', 'No need to send it again.', 'No extra deposit is needed for a second driver.', 'We do not need a deposit from the second driver.', 'Do not pay by e-transfer, the card link works.']) assert.equal(deniesMoney(s, dep), null, s);
   for (const s of ['Your car is ready once the balance is paid.', 'Please get the balance paid by Friday.']) assert.equal(deniesMoney(s, bal), null, s);
   for (const s of ['No deposit is needed.', 'Nothing is owed.']) assert.equal(deniesMoney(s, []), null, s);
   const { offerNote } = await import('./plain-words.mjs');
   for (const s of ['The deposit is $777 and there is a 9% fee.', 'Pick it up Sunday.', 'Be here at 3 pm.', 'No deposit is needed.']) assert.ok(offerNote(s), s);
-  assert.equal(offerNote('The Outlander is yours. First to pay gets it.'), null);
+  for (const s of ['The Outlander is yours. First to pay gets it.', 'The 2023 Cadillac is yours.']) assert.equal(offerNote(s), null, s);
   assert.deepEqual([4.7, 4.81, 6].map((today) => dayAlmostUsed({ dailyCap: 6, today })), [false, true, true]);
 });

@@ -200,7 +200,9 @@ const show = (c) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigit
  *  not to send a deposit that the confirmed booking asks for). */
 const NO_DEPOSIT = /\b(?:no|without (?:a|any)) (?:security |damage )?deposit\b|\bdeposits?\b[^.!?]{0,30}\b(?:is|are|was)(?: not|n't)\b[^.!?]{0,15}\b(?:needed|required|necessary|due)\b|\bdeposits?\b[^.!?]{0,30}\b(?:is|are|was) (?:waived|optional|zero|\$0)|\b(?:don't|do not|doesn't|does not|no need to|needn't|not have to) (?:\w+ ){0,3}(?:send|pay|transfer|leave|make|need|require)\b[^.!?]{0,40}\bdeposit\b/i;
 const NO_BALANCE = /\b(?:no|zero|\$0) (?:\w+ )?balance\b|\bbalance (?:is|was|has been) (?:now )?(?:zero|\$0|cleared|settled|paid)\b|\bnothing (?:is |more |else |left )*(?:owed|due|to pay|owing|outstanding)\b|\bowe (?:us )?nothing\b|\b(?:you are|you're|it is|it's) (?:now )?(?:fully|all) paid\b|\bpaid in full\b/i;
-const NO_SENDING = /\b(?:don't|do not|no need to) (?:\w+ ){0,3}(?:send|pay|transfer)\b[^.!?]{0,30}(?:\$\s?\d|\b(?:money|payment|e-?transfer|balance|anything|now|yet)\b)/i;
+const NO_SENDING = /\b(?:don't|do not|no need to) (?:\w+ ){0,3}(?:send|pay|transfer)\b(?! (?:\w+ )?(?:by|with|via|through)\b)[^.!?]{0,30}(?:\$\s?\d|\b(?:money|payment|e-?transfer|balance|anything|now|yet)\b)/i;
+/** "No deposit from the second driver": about somebody else than who pays. */
+const OTHERS = /\b(?:second|other|additional|extra|another) drivers?\b/i;
 /** "Once the balance is paid", "if you do not pay the deposit": it still asks for the money. */
 const STILL_ASKS = /\b(?:once|when|until|after|if|before|as soon as|unless)\b/i;
 /** Why a message that says no money is needed is wrong for these bookings, or null. due: [{ number, owed_cents, deposit_cents }], what each still asks for. */
@@ -208,7 +210,7 @@ export function deniesMoney(body, due = []) {
   const dep = due.find((d) => d.deposit_cents > 0), bal = due.find((d) => d.owed_cents > 0);
   for (const s of tidy(body).split(/(?<=[.!?])\s+/)) {
     if (STILL_ASKS.test(s)) continue;
-    if (dep && (NO_DEPOSIT.test(s) || NO_SENDING.test(s))) return `Booking ${dep.number} asks for a deposit of ${show(dep.deposit_cents)} by credit card or ${show(dep.deposit_cents * 2)} by debit, and it is not in yet. Never say that it is not needed.`;
+    if (dep && ((NO_DEPOSIT.test(s) && !OTHERS.test(s)) || NO_SENDING.test(s))) return `Booking ${dep.number} asks for a deposit of ${show(dep.deposit_cents)} by credit card or ${show(dep.deposit_cents * 2)} by debit, and it is not in yet. Never say that it is not needed.`;
     if (bal && (NO_BALANCE.test(s) || NO_SENDING.test(s))) return `Booking ${bal.number} still has ${show(bal.owed_cents)} to pay. Never say that nothing is owed.`;
   }
   return null;
@@ -217,7 +219,7 @@ export function deniesMoney(body, due = []) {
 /** The note on an offer or a decline (REQ-1464): the offer itself shows its price, deposit and dates, so the note names none and cannot differ. */
 export function offerNote(words) {
   const x = tidy(words);
-  const odd = /\$\s?\d[\d,.]*|\b\d[\d,.]* ?(?:dollars|bucks|cad|%|percent)|\b\d{1,2}(?::\d{2})? ?[ap]\.?m\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b/i.exec(x)?.[0] ?? NO_DEPOSIT.exec(x)?.[0];
+  const odd = /\$\s?\d[\d,.]*|\b\d[\d,.]* ?(?:(?:dollars|bucks|cad|percent)\b|%)|\b\d{1,2}(?::\d{2})? ?[ap]\.?m\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b/i.exec(x)?.[0] ?? NO_DEPOSIT.exec(x)?.[0];
   return odd ? `"${odd}": the offer shows the price, the deposit and the dates by itself. Leave amounts, percentages, days, times and the deposit out of its note.` : null;
 }
 

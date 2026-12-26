@@ -127,15 +127,13 @@ export async function plainHeld(tool: string, args: unknown, facts: () => Promis
   const a = (args && typeof args === 'object' ? args : {}) as Record<string, unknown>;
   const keys = (WORDS[tool] ?? []).filter((k) => typeof a[k] === 'string' && String(a[k]).trim());
   if (!keys.length) return null;
-  // words the owner or the co-owner wrote themselves go as they are: with the id of their message, and never from an agent
-  if (APPROVABLE.includes(tool) && /\bcmsg_\w{10,}/.test(String(a.words_approved ?? '')) && !(await agent())) return null;
   const f = await facts();
   // an offer's message and a chosen or usual email are read as an email; a car owner reads about their own agreement
   const text = APPROVABLE.includes(tool) && !f.owner && !/^e:/i.test(String(a.convo ?? '')) && !(a.by === 'email' || (!a.by && tool === 'reply_message' && f.by === 'email'));
   const turn = text ? notYourTurn(f.items) : null;
   const why = (turn && !(/^\s*(?:sorry|correction)\b/i.test(String(a.body)) && !(await agent())) ? turn : null)
     ?? keys.map((k) => plainWords(a[k], { places: f.places, owner: f.owner, text, sent: text ? sentToday(f.items) : [] })).find(Boolean);
-  return why ? `REQ-1459: not sent. ${why}${APPROVABLE.includes(tool) ? ' (Words the owner wrote themselves go with words_approved: the id of their message. Never from an agent.)' : ''}` : null;
+  return why ? `REQ-1459: not sent. ${why}` : null;
 }
 
 /** Why a connector call may not go on, or null. agent: whether the key is a role agent's (asked only when an approval is given). */

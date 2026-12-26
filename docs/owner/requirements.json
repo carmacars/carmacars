@@ -21583,7 +21583,7 @@
     "status": "in progress",
     "asked": "Dec 26 2026 19:21 and 19:24 UTC (the owner)",
     "owner_quote": "\"There are still customers not getting responses.\" and \"Make sure all of these misses and problems are being fixed permanently across all agents and across all businesses.\"",
-    "rule": "a customer waits until a real answer (words that say something, or a call of 30 seconds or more) comes after their newest message, on every channel. A run covers only what was there when it began, a done mark only what was on the screen. No message says that a deposit or balance is not needed while the booking asks for it. The Admins hear when 80% of the day's money is used.",
+    "rule": "a customer waits until a real answer (words that say something, an offer or a yes or no that a person decided, or a call in which we spoke) comes after their newest message, on every channel. A number that said STOP waits for no text. A run covers only what was there when it began, a done mark only what was on the screen. No message says that a deposit or balance is not needed while the booking asks for it. The Admins hear when 80% of the day's money is used.",
     "done_when": "it is live, a day passes in which no customer waits longer than the alert time without an alert, WhatsApp is in the same list, and the other Almash brands follow the same rules.",
     "proof": "supabase/migrations/7861_req1464_who_is_really_waiting.sql, web/src/features/unanswered/Unanswered.tsx, web/src/features/api-access/plain-words.mjs (deniesMoney), office-agent/mcp-relay.mjs, office-agent/agent.mjs (dayAlmostUsed)",
     "test": "supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs",

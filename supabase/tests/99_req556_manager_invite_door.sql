@@ -1645,9 +1645,9 @@ select test.eq('REQ-1459: every sales text is short, has the link and leaves nob
 -- 7861 (REQ-1464): who waits is worked out from the newest message of the customer
 select test.eq('REQ-1464: words that only say that somebody will answer are no answer', (select string_agg(b, ' | ') from unnest(array[
     'Hi Rita, thanks for your message. We''ll get back to you shortly.', 'A person will reply shortly.', 'Got your message, thanks! We are on it.', 'Sorry we missed your call. We will call you back.',
-    'One moment please.', 'Hi Rita, it''s CarmaCars. Sorry we missed your call. We will call you back.', 'We will confirm it here. Reply STOP to opt out.', 'Thanks! Someone from our team will confirm this.', 'Got your message, thanks! Your offer, payment and booking are here: carmacars.ca/account', 'We are checking on that for you.']) b where not app.msg_stall(b)), null);
+    'One moment please.', 'Hi Rita, it''s CarmaCars. Sorry we missed your call. We will call you back.', 'We will confirm it here. Reply STOP to opt out.', 'Thanks! Someone from our team will confirm this.', 'Got your message, thanks! Your offer, payment and booking are here: carmacars.ca/account', 'We are checking on that for you.', 'One of our agents will call you back shortly.', 'We are on it.']) b where not app.msg_stall(b)), null);
 select test.eq('REQ-1464: words that say something are an answer', (select string_agg(b, ' | ') from unnest(array[
-    'Hi Rita, the total is $450.00 with tax.', 'Yes.', 'Thanks for your message. The Outlander is free on Sunday. Want it?', 'We will call you back. The deposit is $300 by credit card.', 'Pick it up at 3 pm.', 'Sorry, that car is booked on Sunday.', 'Our team is open 9 to 6.', 'An extra person is $10 to add.', 'Send your licence and we will confirm.', '$450', '']) b where app.msg_stall(b)), null);
+    'Hi Rita, the total is $450.00 with tax.', 'Yes.', 'Thanks for your message. The Outlander is free on Sunday. Want it?', 'We will call you back. The deposit is $300 by credit card.', 'Pick it up at 3 pm.', 'Sorry, that car is booked on Sunday.', 'Our team is open 9 to 6.', 'An extra person is $10 to add.', 'Send your licence and we will confirm.', '$450', 'We will be there.', 'Someone is on the way with the keys.', 'They will be open on Monday.', 'I will call them and extend it for you.', 'The insurer will contact you on Monday.', '']) b where app.msg_stall(b)), null);
 select test.mk_renter('mw1464_' || k, false) from unnest(array['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) k;
 update renters r set mobile = '416-555-146' || n, email = 'mw1464_' || k || '@mw1464.test' from unnest(array['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) with ordinality x(k, n) where r.id = test.id('renter:mw1464_' || k);
 insert into phone_threads (id, number, renter_id, last_at) select test.id('mw1464_t' || k), '+1416555146' || n, test.id('renter:mw1464_' || k), now() from unnest(array['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) with ordinality x(k, n);   -- date-safe: a wait
@@ -1682,9 +1682,41 @@ select test.eq('REQ-1464: it covers the one that was', pg_temp.mw('phone'), 'a,b
 select test.ok('REQ-1464: and they do not come back in the other list', not exists (select 1 from app.waiting_elsewhere() where convo = 'r:' || test.id('renter:mw1464_f')));
 -- every channel alerts once
 insert into messages (direction, channel, body, renter_id, occurred_at, status) values ('inbound', 'portal', 'mw1464 can I keep it?', test.id('renter:mw1464_c'), now() - interval '20 minutes', 'received');   -- date-safe: a wait
-select app.job_unanswered(), app.job_unanswered();
+select app.job_unanswered_elsewhere(), app.job_unanswered_elsewhere();
 select test.eq('REQ-1464: a portal message that waits raises one alert, as a text does', (select count(distinct dedupe) from (select payload ->> 'alert_title' as dedupe from app_events where payload ->> 'rule' = 'staff_unanswered' and payload ->> 'alert_title' ilike 'mw1464 c is waiting%') x), 1::bigint);
 select test.ok('REQ-1464: and it is on the Unanswered page', app.unanswered_view(test.id('rq1338_admin'), '{}') -> 'others' @> jsonb_build_array(jsonb_build_object('convo', 'r:' || test.id('renter:mw1464_c'), 'kind', 'message')));
+-- as the site sends them: through its outbox, which writes the kind on the text (the release check of Dec 26: an answered renter was still waiting)
+select test.mk_renter('mw1464_' || k, false) from unnest(array['i', 'j', 'k', 'l', 'm', 'n', 'o', 'p']) k;
+update renters r set mobile = '416-555-148' || n, email = 'mw1464_' || k || '@mw1464.test' from unnest(array['i', 'j', 'k', 'l', 'm', 'n', 'o', 'p']) with ordinality x(k, n) where r.id = test.id('renter:mw1464_' || k);
+insert into phone_threads (id, number, renter_id, last_at, opted_out_at) select test.id('mw1464_t' || k), '+1416555148' || n, test.id('renter:mw1464_' || k), now(), case when k = 'l' then now() end   -- date-safe: a wait
+  from unnest(array['i', 'j', 'k', 'l', 'm', 'n', 'o', 'p']) with ordinality x(k, n);
+insert into phone_activity (quo_id, kind, direction, thread_id, renter_id, body, started_at)
+  select 'mw1464-' || k, 'text', 'in', test.id('mw1464_t' || k), test.id('renter:mw1464_' || k), 'How much for 3 days?', now() - interval '40 minutes' from unnest(array['i', 'j', 'k', 'l', 'm', 'n', 'o', 'p']) k;   -- date-safe: a wait
+do $$
+declare x record; o phone_outbox;
+begin
+  for x in select * from (values ('i', 'staff', null, 'It is $450.00 with tax.'), ('j', 'notify', 'renter_offer_ready', 'Your Outlander: $450.00. First to pay gets it: carmacars.ca/account'),
+      ('k', 'notify', 'renter_booking_reminder', 'Your trip is soon. The steps are in your booking.'), ('p', 'auto_reply', null, 'We will get back to you shortly.')) v(k, kind, code, body) loop
+    o := app.phone_outbox_put((select t.number from phone_threads t where t.id = test.id('mw1464_t' || x.k)), x.body, x.kind, null, test.id('renter:mw1464_' || x.k), x.code);
+    perform public.server_phone_sent(jsonb_build_object('id', o.id, 'ok', true, 'quo_id', 'mw1464-out-' || x.k));
+  end loop;
+end $$;
+insert into phone_activity (quo_id, kind, direction, thread_id, renter_id, started_at, answered_at, duration_seconds, transcript) values   -- date-safe: a wait
+  ('mw1464-m1', 'call', 'out', test.id('mw1464_tm'), test.id('renter:mw1464_m'), now() - interval '30 minutes', now() - interval '30 minutes', 22, null),
+  ('mw1464-o1', 'call', 'out', test.id('mw1464_to'), test.id('renter:mw1464_o'), now() - interval '30 minutes', now() - interval '30 minutes', 22, '[{"who":"them","text":"Leave a message after the tone"}]');
+insert into msg_notes (convo, body, author_id) values ('r:' || test.id('renter:mw1464_n'), 'mw1464 note for the team', test.id('ag1217_admin'));
+select test.eq('REQ-1464: a text or an offer sent through the site and a short call with us are answers; a reminder, "we''ll get back to you", a voicemail greeting and a note are not; a number that said STOP waits for nobody',
+  (select string_agg(k, ',' order by k) from unnest(array['i', 'j', 'k', 'l', 'm', 'n', 'o', 'p']) k where exists (select 1 from app.agent_waits(test.id('ag1217_admin'), now()) w where w.convo = 'r:' || test.id('renter:mw1464_' || k)))
+  || ' ' || (select string_agg(k, ',' order by k) from unnest(array['i', 'j', 'k', 'l', 'm', 'n', 'o', 'p']) k where exists (select 1 from app.unanswered_rows() u where u.thread_id = test.id('mw1464_t' || k))), 'k,n,o,p k,n,o,p');
+update phone_threads set answered_mark_at = now() where id = test.id('mw1464_tk');
+select test.ok('REQ-1464: Mark answered keeps the agents away too', not exists (select 1 from app.agent_waits(test.id('ag1217_admin'), now()) w where w.convo = 'r:' || test.id('renter:mw1464_k')));
+-- an offer by email answers, and a portal message with a note of ours after it still waits
+insert into messages (direction, channel, body, renter_id, occurred_at, status, template_code) values   -- date-safe: a wait
+  ('inbound', 'portal', 'mw1464 how much for a week?', test.id('renter:mw1464_i'), now() - interval '20 minutes', 'received', null), ('inbound', 'portal', 'mw1464 and with a child seat?', test.id('renter:mw1464_l'), now() - interval '20 minutes', 'received', null),
+  ('outbound', 'email', 'Your offer is $900.00.', test.id('renter:mw1464_i'), now() - interval '10 minutes', 'sent', 'renter_offer_ready');
+insert into msg_notes (convo, body, author_id) values ('r:' || test.id('renter:mw1464_l'), 'mw1464 note for the team', test.id('ag1217_admin'));
+select test.eq('REQ-1464: an offer by email answers; a portal message waits with a note after it, and a STOP by text does not close it',
+  (select string_agg(k || coalesce(w.preview, ''), ',') from unnest(array['i', 'l']) k join app.waiting_elsewhere() w on w.convo = 'r:' || test.id('renter:mw1464_' || k)), 'l');
 -- the day's money
 do $$
 declare h text := encode(sha256('rq6150-secret-cs'::bytea), 'hex'); r jsonb;
