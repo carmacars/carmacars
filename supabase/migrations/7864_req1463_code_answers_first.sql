@@ -16,7 +16,7 @@ $$;
 
 select pg_temp.patch_fn('public.server_auto_reply_gate(jsonb)'::regprocedure,
   $q$o.kind = 'staff' and o.created_at > now() - interval '2 hours')$q$,
-  $q$o.kind = 'staff' and not app.is_agent_user(o.sent_by) /* 7864 */ and o.created_at > now() - interval '2 hours')$q$);
+  $q$o.kind = 'staff' and o.sent_by is not null and not app.is_agent_user(o.sent_by) /* 7864 */ and o.created_at > now() - interval '2 hours')$q$);
 select pg_temp.patch_fn('app.auto_reply_staff_replied_pre2814(text,text,timestamptz)'::regprocedure,
   $q$o.kind = 'staff' and o.sent_by is not null and o.created_at > v_since)$q$,
   $q$o.kind = 'staff' and o.sent_by is not null and not app.is_agent_user(o.sent_by) /* 7864 */ and o.created_at > v_since)$q$);
@@ -89,7 +89,9 @@ begin
   if v_convo is null then return true; end if;
   with i as materialized (select x.* from app.msg_items_raw(v_convo, 60) x where x.at > now() - interval '14 days'),
        s as (select max(i.at) as at from i where i.dir in ('in', 'out') and case when i.at > app.waits_from() then app.msg_talks(i.id, i.dir, i.channel, i.body) else i.dir = 'out' end),
-       n as (select i.at from i where i.dir = 'in' and not app.msg_closer(i.body) and (i.channel <> 'call' or i.body like '%Voicemail:%'))
+       n as (select i.at from i where i.dir = 'in' and not app.msg_closer(i.body) 
+              -- a missed call before their text is what the text is about; one after it is a new ask
+              and (i.channel <> 'call' or i.body like '%Voicemail:%' or i.at > (select max(j.at) from i j where j.dir = 'in' and j.channel <> 'call')))
   select (select s.at from s), (select count(*) from n), (select count(*) from n, s where n.at > coalesce(s.at, '-infinity'::timestamptz)) into v_said, v_all, v_open;
   -- a text is on file before it is answered; an email may not be yet
   return v_open = 1 or (v_open = 0 and (v_all = 0 or p_channel = 'email'));
@@ -98,9 +100,12 @@ select pg_temp.patch_fn('public.server_auto_reply_record(jsonb)'::regprocedure, 
     v_status := 'skipped'; v_reason := 'more than this one message waits, or somebody answered: an agent has all of it';
   elsif v_a <> '' and v_sure then$q$);
 -- the same when an answer held for the night is due
-select pg_temp.patch_fn('app.server_phone_due_pre0096(integer)'::regprocedure, $q$  with due as ($q$, $q$  with late as (update phone_outbox x set status = 'skipped', status_reason = 'More than this one message waits, or somebody answered'   -- 7864
-                 where x.status = 'queued' and x.kind = 'auto_reply' and x.send_after <= now() and not app.one_message_waits('sms', x.to_number) returning x.id)
-  update auto_replies a set status = 'skipped', reason = 'somebody answered first, or more messages came' from late where a.outbox_id = late.id;
+select pg_temp.patch_fn('app.server_phone_due_pre0096(integer)'::regprocedure, $q$  with due as ($q$, $q$  with late as (update phone_outbox x set status = 'skipped', status_reason = 'More than this one message waits, somebody answered, or the booking changed'   -- 7864
+                 where x.status = 'queued' and x.kind = 'auto_reply' and x.send_after <= now()
+                   and exists (select 1 from auto_replies a where a.outbox_id = x.id   -- an answer, not the missed-call text; and still true: the offer may have ended in the night
+                                and (not app.one_message_waits('sms', x.to_number) or (a.model = 'own-booking' and app.own_booking_facts('sms', x.to_number) ->> 'number' is null)))
+                returning x.id)
+  update auto_replies a set status = 'skipped', reason = 'somebody answered first, more messages came, or the booking changed' from late where a.outbox_id = late.id;
   with due as ($q$);
 revoke all on function app.one_message_waits(text, text) from public, anon, authenticated;
 grant execute on function app.one_message_waits(text, text) to service_role;

@@ -46,13 +46,13 @@ export function ownAnswer(text: string, facts: OwnFacts | null): string | null {
   // an offer is not a booking yet: the first to pay gets the car
   const offered = b.status === 'offered' ? ` First to pay gets it: ${page}/offer` : '';
   const pickup = !out && b.pickup_place ? `Pickup is at ${b.pickup_place}, ${b.pickup}.${offered}` : null;
-  const back = b.return_place ? `Bring the ${b.car} back to ${b.return_place}, ${b.return}.` : null;
+  const back = !offered && b.return_place ? `Bring the ${b.car} back to ${b.return_place}, ${b.return}.` : null;
   const left = b.owed_cents > 0 ? `${money(b.owed_cents)} is left to pay for the rental. Pay it here: ${page}` : null;
   switch (ownTopic(text)) {
     case 'pickup place': return pickup;
     case 'return place': return back;
     case 'place': return out ? back : pickup;
-    case 'return time': return `The ${b.car} is due back ${b.return}.${offered}`;
+    case 'return time': return offered ? null : `The ${b.car} is due back ${b.return}.`;
     case 'pickup time': return out ? null : offered ? `The ${b.car} is offered to you from ${b.pickup}.${offered}` : `Your ${b.car} pickup is ${b.pickup}.`;
     case 'extend': return out ? `Pick your new return day here and see the price before you pay: ${page}/extend` : null;
     // a car that is out may have more to pay than the rental: an agent reads it all

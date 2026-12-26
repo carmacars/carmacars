@@ -1767,6 +1767,15 @@ select test.eq('REQ-1463: a second message before the answer: neither is answere
 select test.eq('REQ-1463: nor after it', pg_temp.ow_answer('The brakes grind and it smells like smoke'), 'skipped');
 do $$ begin perform app.server_phone_due_pre0096(50); end $$;
 select test.eq('REQ-1463: an answer held for the night is dropped when more came', (select string_agg(distinct o.status || '/' || a.status, ',') from phone_outbox o join auto_replies a on a.outbox_id = o.id where o.to_number = '+14165551471' and o.kind = 'auto_reply'), 'skipped/skipped');
+-- the missed-call text that waited for the morning still goes, and a call after the question is a second ask
+insert into phone_outbox (thread_id, to_number, body, kind, status, send_after) values (test.id('ow1463_t'), '+14165551471', 'Sorry we missed your call.', 'auto_reply', 'queued', now() - interval '1 second');
+do $$ begin perform app.server_phone_due_pre0096(50); end $$;
+select test.ok('REQ-1463: a held missed-call text is not an answer and still goes', exists (select 1 from phone_outbox where to_number = '+14165551471' and body = 'Sorry we missed your call.' and status <> 'skipped'));
+delete from phone_outbox where to_number = '+14165551471' and body = 'Sorry we missed your call.';
+delete from phone_activity where quo_id = 'ow1463-q2';
+select test.eq('REQ-1463: with that one gone, one message waits again', app.one_message_waits('sms', '+14165551471'), true);
+insert into phone_activity (quo_id, kind, direction, thread_id, renter_id, missed, started_at) values ('ow1463-c', 'call', 'in', test.id('ow1463_t'), test.id('renter:ow1463'), true, now() - interval '30 seconds');   -- date-safe: a wait
+select test.eq('REQ-1463: a missed call after the question: an agent has both', app.one_message_waits('sms', '+14165551471'), false);
 select test.ok('REQ-1463: and they still wait for an agent', exists (select 1 from app.unanswered_rows() u where u.thread_id = test.id('ow1463_t')));
 -- whose booking it is
 update phone_threads set renter_id = null where id = test.id('ow1463_t');
