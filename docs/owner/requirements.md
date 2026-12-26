@@ -16225,3 +16225,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, waits for the release: supabase/migrations/7818_req1445_calls_follow_the_number.sql
 - Test: supabase/tests/99_req814_automated_senders.sql
 - Done when: live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.
+
+### REQ-1447 The Protection Plan's RentalCover policy is bought automatically (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:31 UTC (the owner)
+- Owner: "Yeah, we buy the protection plan ourselves from Rental Cover, right? You were always supposed to build it so that it can be done automated, but I don't think you ever got to it. So maybe work on that if you can. But yeah, we're buying it ourselves at the moment." and "No need to worry about every car that's out on the plan right now. We've sorted that ourselves already. What I'm telling you to do is to use their API so that the rental cover can be purchased automatically moving forward."
+- Rule: a paid Protection Plan booking confirmed from 7820 on gets its RentalCover policy bought through their API, once, never retried by itself. It is not bought for a car or driver their rules exclude, nor above what the renter paid. Otherwise an Admin To do carries the details, the number is recorded on the booking, the document goes under Photos and files, and a pickup within 24 hours with no policy raises an urgent To do. Earlier bookings are left alone.
+- Proof: supabase/migrations/7820_req1447_protection_plan_policy_buying.sql, web/src/server/cover-buy.ts, web/src/integrations/rentalcover/client.ts, web/src/features/cover-policy. Open: RentalCover partner access (API key, production address, their yes to invoicing us); nothing is bought until then.
+- Test: supabase/tests/99_r35h_rentalcover.sql; web/src/integrations/rentalcover/client.test.ts
+- Live check: sql select exists (select 1 from pg_proc where proname = 'server_cover_sweep')
+- Done when: live with their key, a paid plan booking shows a policy number without anyone buying it.

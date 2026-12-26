@@ -44,6 +44,8 @@ export function jobsForTick(plan: { full: boolean; minute: number }, due: JobsDu
   add(due.payouts, '/api/jobs/payouts');
   // REQ-1129 (6760): field staff expense cards frozen or unfrozen at Airwallex, their purchases read
   add(due.staff_cards, '/api/jobs/staff-cards');
+  // REQ-1447 (7820): paid Protection Plans get their RentalCover policy, or a To do to buy it
+  add(true, '/api/jobs/cover');
   // the retention purge once an hour on the second tick, the usage guard on the third
   add(plan.minute >= 5 && plan.minute < 10, '/api/jobs/purge');
   add(plan.minute >= 10 && plan.minute < 15, '/api/jobs/usage');

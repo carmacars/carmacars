@@ -3541,6 +3541,38 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['cookie_consents']['Row']>;
         Relationships: [];
       };
+      cover_autobuy: {
+        Row: {
+          one: boolean;
+          from_at: string;
+          connected_at: string | null;
+        };
+        Insert: Insert<Database['public']['Tables']['cover_autobuy']['Row'], 'one' | 'from_at' | 'connected_at'>;
+        Update: Partial<Database['public']['Tables']['cover_autobuy']['Row']>;
+        Relationships: [];
+      };
+      cover_policies: {
+        Row: {
+          booking_id: string;
+          status: string;
+          reason: string | null;
+          reference: string | null;
+          policy_number: string | null;
+          wording_url: string | null;
+          cost_cents: number | null;
+          from_at: string;
+          to_at: string;
+          bought_by: string | null;
+          sent: boolean;
+          vehicle_id: string | null;
+          ages: number[] | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['cover_policies']['Row'], 'reason' | 'reference' | 'policy_number' | 'wording_url' | 'cost_cents' | 'bought_by' | 'sent' | 'vehicle_id' | 'ages' | 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['cover_policies']['Row']>;
+        Relationships: [];
+      };
       coverage_affiliate: {
         Row: {
           singleton: boolean;
@@ -18669,6 +18701,8 @@ export type Database = {
       cover_name_get: { Args: { p_vehicle: string }; Returns: Json };
       cover_name_mark: { Args: { p_photo: string; p_named: string }; Returns: undefined };
       cover_name_save: { Args: { p: Json }; Returns: Json };
+      cover_policy_get: { Args: { p_by: string; p_booking: string }; Returns: Json };
+      cover_policy_record: { Args: { p_by: string; p_booking: string; p_number: string }; Returns: undefined };
       coverage_affiliate_public: { Args: never; Returns: Json };
       crawler_guard: { Args: never; Returns: boolean };
       delivery_origin: { Args: never; Returns: Json };
@@ -19105,6 +19139,8 @@ export type Database = {
       server_confirm_extension_payment: { Args: { p_extension: string; p_processor: Json; p_amount_cents: number; p_by: string }; Returns: Json };
       server_contact_blocks: { Args: { p_user: string }; Returns: Json };
       server_contact_source_set: { Args: { p_lead?: string; p_booking_number?: string; p_chauffeur_ref?: string; p?: Json }; Returns: string };
+      server_cover_result: { Args: { p: Json }; Returns: undefined };
+      server_cover_sweep: { Args: { p: Json }; Returns: Json };
       server_coverage_card_network: { Args: { p_booking: string }; Returns: Json };
       server_coverage_choice_check: { Args: { p: Json }; Returns: Json };
       server_coverage_click: { Args: { p: Json; p_ip?: string }; Returns: Json };
