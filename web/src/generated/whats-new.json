@@ -1842,7 +1842,8 @@
     ],
     "admins": [
      "Ask the assistant how to extend a rental and it shows the steps for a new return date.",
-     "Write Only a person writes to this renter in a booking's notes to stop every automatic message and every agent for that renter."
+     "Write Only a person writes to this renter in a booking's notes to stop every automatic message and every agent for that renter.",
+     "Agents no longer tell a customer that a time is not confirmed or that nobody is at the shop. They ask you who hands over the car."
     ]
    }
   }

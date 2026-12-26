@@ -21478,6 +21478,19 @@
     ]
   },
   {
+    "id": "REQ-1423",
+    "title": "An agent never tells a customer that nobody is here, and never brings up a refund (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 02:19 UTC (the owner, about CC-11009)",
+    "owner_quote": "\"Why would you tell them that we're not here and we can't accommodate something when we are here? ... You shouldn't be so quick to try to offer refunds and stuff like that, and you should be careful with how you're wording things\"",
+    "rule": "every paid or offered pickup is on. A doubt about who hands the car over goes to a person inside, never to the customer. No agent raises a refund or a cancellation.",
+    "done_when": "the agents on the server run with these instructions.",
+    "proof": "office-agent/briefs/common.md, office-agent/briefs/sales.md",
+    "test": "office-agent/agent.test.mjs",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1409",
     "title": "No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -21488,7 +21501,9 @@
     "done_when": "it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.",
     "proof": "web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md. Live since Dec 26 00:33 UTC (5z22), wider wording since 03:12 UTC (5z26): previews of the CC-10023 words and of both sentences found later were refused at 03:15 UTC with the reason shown, an ordinary answer passed; the agents started at 03:19 UTC, after it",
     "test": "web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "doc office-agent/briefs/common.md has \"Never promise free days\""
+    ]
   },
   {
     "id": "REQ-1411",

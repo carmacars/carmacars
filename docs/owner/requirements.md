@@ -15914,6 +15914,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select bool_and(public.server_agent_person_only((select k.key_hash from api_keys k join agent_roles ar on ar.user_id = k.user_id where ar.role = 'cs' and k.revoked_at is null limit 1), jsonb_build_object('to', r.mobile)) is not null) from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'CC-10023'
 - Live check: sql select not app.person_only('nobody@people.example', '+14165550199')
 
+### REQ-1423 An agent never tells a customer that nobody is here, and never brings up a refund (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 02:19 UTC (the owner, about CC-11009)
+- Owner: "Why would you tell them that we're not here and we can't accommodate something when we are here? ... You shouldn't be so quick to try to offer refunds and stuff like that, and you should be careful with how you're wording things"
+- Found: the Sales agent's instructions of Dec 25 told it to hold every offer for a pickup within 24 hours, to say that no time was confirmed and to ask for another time.
+- Rule: every paid or offered pickup is on. A doubt about who hands the car over goes to a person inside, never to the customer. No agent raises a refund or a cancellation.
+- Proof: office-agent/briefs/common.md, office-agent/briefs/sales.md
+- Test: office-agent/agent.test.mjs
+- Done when: the agents on the server run with these instructions.
+
 ### REQ-1409 No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)
 - Status: done
 - Asked: Dec 25 2026 23:31 UTC and 23:32 UTC (the owner, about CC-10023)
@@ -15924,6 +15934,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts
 - Found Dec 26: the live check refused the three messages of CC-10023, but let "do not worry about further payments or outstanding balances" through (typed by hand that evening), and a refusal came back as "blocked by a firewall" without its reason. Both fixed. A booking note "Only a person writes to this renter" now stops every agent message to that renter.
 - Done when: it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.
+- Live check: doc office-agent/briefs/common.md has "Never promise free days"
 
 ### REQ-1411 Everything that is built is checked, tried and reviewed before it is called done (Dec 25 2026)
 - Status: in progress
