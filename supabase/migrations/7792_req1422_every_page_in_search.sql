@@ -42,7 +42,18 @@ delete from app.sitemap_reads_cache where name = 'tracker_install_places';
 drop function public.vehicle_tier_sitemap(integer, bigint, integer);
 drop function app.vehicle_tier_sitemap_unslotted(integer, bigint, integer);
 
--- no ring: every place is in search; the daily job takes in the places added since
+-- no ring: every place is in search. A place joins the moment it is added; the daily job takes in one switched back on
+create function app.sitemap_ring_place_added() returns trigger
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  if (app.settings()).sitemap_place_ring is null then
+    insert into app.sitemap_ring_place (place_id) select n.id from added n where n.is_active and n.kind > 2 and n.kind <> 8 on conflict do nothing;
+  end if;
+  return null;
+end $$;
+revoke all on function app.sitemap_ring_place_added() from public, anon, authenticated;
+grant execute on function app.sitemap_ring_place_added() to service_role;
+create trigger places_sitemap_ring after insert on places referencing new table as added for each statement execute function app.sitemap_ring_place_added();
 select pg_temp.patch_fn('app.sitemap_ring_tick(timestamptz)'::regprocedure,
   $o$return jsonb_build_object('changed', false, 'why', 'no ring: every place is listed');$o$,
   $n$return jsonb_build_object('changed', false, 'why', 'no ring: every place is listed', 'places', app.sitemap_ring_refresh());$n$);
