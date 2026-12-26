@@ -62,6 +62,8 @@ export async function ReviewPage({ d: v, report, base, tollsHref, refresh }: { d
     { name: 'amount_cents', label: 'Amount to bill (if an issue)', type: 'money', value: it.finance?.amount_cents ?? it.fleet?.amount_cents ?? undefined },
     { name: 'note', label: it.item === 'tolls' ? 'What the toll operator shows (required for an issue)' : 'Your note (required for an issue)', type: 'textarea', value: it.finance?.note ?? '' }];
   const done = st?.stage === 'done';
+  const byNumber = (r: Place) => !!v.number_places?.includes(r.key);
+  const numberLeft = v.places.filter((r) => byNumber(r) && !r.check);
   return (
     <div className="stack-lg" data-testid="deposit-review" data-guide="deposit-review">
       <Card title="Where it stands" testId="dr-state" guide="dr-state" aside={<span className={`adm-b ${done ? '' : 'adm-b--amber'}`}>{stageWords(st)}</span>}>
@@ -86,13 +88,22 @@ export async function ReviewPage({ d: v, report, base, tollsHref, refresh }: { d
 
       {v.exists && <Card title="The checklist" testId="dr-items" guide="dr-items">
         <p className="small muted">Fleet checks each item first, then Finance double-checks it. An issue needs a note; put the amount to bill when you know it.</p>
+        {(['fleet', 'finance'] as const).map((side) => {
+          const fine = v.fine?.[side] ?? [];
+          return fine.length > 1 && <div key={side} className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
+            <Act ops action="deposit_review_sign" payload={{ ...P, side, items: fine }} label={`These are fine: sign ${fine.length} items${v.may.admin ? ` for ${side === 'fleet' ? 'Fleet' : 'Finance'}` : ''}`} variant="primary" testId={`dr-sign-fine-${side}`} refresh={refresh} done="Signed." />
+            <span className="small">{v.items.filter((r) => fine.includes(r.item)).map((r) => r.label).join(', ')}</span>
+          </div>;
+        })}
         <Table<ReviewItem & Record<string, unknown>> order="the checks in the order they are done" rows={v.items as Array<ReviewItem & Record<string, unknown>>} rowKey={(r) => r.item} cols={[
           { key: 'label', label: 'Item', render: (r) => <b>{r.label}</b> },
           { key: 'facts', label: 'What the site knows', className: 'wrap', render: (r) => <span className="small">{factLines(r).join('. ')}{r.facts.suggest === 'issue' ? <> <span className="adm-b adm-b--amber">check</span></> : null}</span> },
           { key: 'fleet', label: 'Fleet', className: 'wrap', render: (r) => <span className="stack-xs" data-guide={v.may.fleet && !r.finance && !r.fleet ? 'dr-todo' : undefined}><span className="small" data-testid={`dr-fleet-${r.item}`}>{signWords(r.fleet)}</span>
+            {' '}
             {v.may.fleet && !r.finance && <Act ops action="deposit_review_sign" payload={{ ...P, side: 'fleet', item: r.item }} label={r.fleet ? 'Change' : 'Sign'} variant={r.fleet ? 'quiet' : 'primary'}
               testId={`dr-sign-fleet-${r.item}`} fields={fleetFields(r)} refresh={refresh} done="Signed." />}</span> },
           { key: 'finance', label: 'Finance', className: 'wrap', render: (r) => <span className="stack-xs" data-guide={v.may.finance && r.fleet && !r.finance && (v.may.admin || !r.fleet_by_me) ? 'dr-todo' : undefined}><span className="small" data-testid={`dr-finance-${r.item}`}>{signWords(r.finance)}</span>
+            {' '}
             {v.may.finance && r.fleet && (v.may.admin || !r.fleet_by_me) && <Act ops action="deposit_review_sign" payload={{ ...P, side: 'finance', item: r.item }} label={r.finance ? 'Change' : 'Double-check'} variant={r.finance ? 'quiet' : 'primary'}
               testId={`dr-sign-finance-${r.item}`} fields={financeFields(r)} refresh={refresh} done="Checked." />}</span> }]} />
       </Card>}
@@ -101,11 +112,12 @@ export async function ReviewPage({ d: v, report, base, tollsHref, refresh }: { d
         <CheckTools rin={v.rin} tollUrl={v.toll_url} places={[]} readHref={`${tollsHref}/read`} settingsHref={v.may.admin && tollsHref.startsWith('/admin') ? '/admin/settings/program' : null} />
         <p className="small">1. Highway tolls: <a className="link" href={v.toll_url} target="_blank" rel="noreferrer" data-testid="dr-toll-link">open the 407 ETR account</a>, search plate <b>{v.plate ?? 'unknown'}</b> for {d(v.pickup_at)} to {d(v.checked_in_at ?? v.return_at)}, upload any statement, then double-check the Highway tolls item above.</p>
         <p className="small">2. Tickets: open each place, search the plate for the same dates, and record it below. For a ticket, upload a screenshot, then mark A ticket.</p>
+        {numberLeft.length > 0 && <div className="row"><Act ops action="deposit_review_ticket" payload={{ ...P, result: 'number_only' }} label={`Record ${numberLeft.length} that need a ticket number`} testId="dr-number-only" refresh={refresh} done="Recorded." /></div>}
         <Table<Place & Record<string, unknown>> order="the places to check, in order" rows={v.places as Array<Place & Record<string, unknown>>} rowKey={(r) => r.key} cols={[
           { key: 'name', label: 'Place', render: (r) => <a className="btn btn--ghost btn--sm" href={r.url} target="_blank" rel="noreferrer" data-testid={`dr-open-${r.key}`}>{r.name}</a> },
-          { key: 'check', label: 'Found', className: 'wrap', render: (r) => r.check ? <span className="small" data-testid={`dr-place-${r.key}`}>{r.check.result === 'ticket' ? 'A ticket (logged)' : 'None found'}{r.check.note ? `: ${r.check.note}` : ''} · {r.check.by ?? ''}, {t(r.check.at)}</span> : <span className="small muted">not checked</span> },
+          { key: 'check', label: 'Found', className: 'wrap', render: (r) => r.check ? <span className="small" data-testid={`dr-place-${r.key}`}>{r.check.result === 'ticket' ? 'A ticket (logged)' : r.check.result === 'number_only' ? 'Needs a ticket number, not searched' : 'None found'}{r.check.note ? `: ${r.check.note}` : ''} · {r.check.by ?? ''}, {t(r.check.at)}</span> : <span className="small muted">{byNumber(r) ? 'can only be searched with a ticket number' : 'not checked'}</span> },
           { key: 'act', label: '', render: (r) => r.check?.result === 'ticket' ? <Link prefetch={false} className="link small" href={tollsHref}>Open in Tolls and tickets</Link> : <span className="adm-actions" data-guide={r.check ? undefined : 'dr-place-todo'}>
-            <Act ops action="deposit_review_ticket" payload={{ ...P, place: r.key, result: 'none_found' }} label="None found" testId={`dr-none-${r.key}`} refresh={refresh} done="Recorded." />
+            {!byNumber(r) && <Act ops action="deposit_review_ticket" payload={{ ...P, place: r.key, result: 'none_found' }} label="None found" testId={`dr-none-${r.key}`} refresh={refresh} done="Recorded." />}
             <Act ops action="deposit_review_ticket" payload={{ ...P, place: r.key, result: 'ticket' }} label="A ticket" testId={`dr-ticket-${r.key}`} refresh={refresh} done="Logged."
               fields={[{ name: 'kind', label: 'Kind', type: 'select', required: true, options: TICKET_KINDS, value: 'parking' }, { name: 'amount_cents', label: 'Amount', type: 'money', required: true },
                 { name: 'occurred_at', label: 'When it happened', type: 'datetime', required: true }, { name: 'notice_number', label: 'Notice number', type: 'text' }, { name: 'note', label: 'Note', type: 'textarea' }]} /></span> }]} />

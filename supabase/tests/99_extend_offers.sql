@@ -334,3 +334,19 @@ select test.eq('pay link: a repeat of the same payment changes nothing',
   (public.server_payreq_settle(current_setting('app.ex_link')::uuid, jsonb_build_object('id', 'pi_test_ex_link2', 'status', 'succeeded', 'amount', 1)) ->> 'repeat'), 'true');
 select test.throws('pay link: a confirmed extension has nothing to pay',
   format('select public.renter_extension_payreq(%L, %L, %L)', current_setting('app.ex_link_ext'), test.id('ex_ivan'), encode(sha256('ex-link-e'::bytea), 'hex')));
+-- 7842 (REQ-1454): the car comes back before the old return time with an approved, unpaid extension: it and its link close at once
+select test.mk_booking('EX-EARLY', 'ex_l', 'ex_ivan', test.ext('-1 day'), test.ext('6 hours'), 'on_rent');
+update bookings set bill_to = 'renter', card_on_file_id = null where booking_number = 'EX-EARLY';
+insert into booking_extensions (booking_id, seq, status, previous_return_at, new_return_at, previous_days, new_days,
+    previous_rental_charge_cents, new_rental_charge_cents, rental_difference_cents, total_cents, approved_at, auto_approved)
+select b.id, 1, 'approved', b.return_at, b.return_at + interval '3 days', b.billable_days, b.billable_days + 3, b.rental_charge_cents, b.rental_charge_cents + 33400, 33400, 37742, now(), true
+  from bookings b where b.booking_number = 'EX-EARLY';
+select set_config('app.ex_early', (public.renter_extension_payreq((select id from booking_extensions where booking_id = test.id('booking:EX-EARLY')), test.id('ex_ivan'), encode(sha256('ex-early'::bytea), 'hex')) ->> 'id'), false);
+select app.lapse_extensions(now());
+select test.eq('early return: while the car is out the extension can be paid', (select e.status || '/' || q.status from booking_extensions e join payment_requests q on q.extension_id = e.id where q.id = current_setting('app.ex_early')::uuid), 'approved/open');
+insert into condition_reports (vehicle_id, booking_id, kind, performed_by_role) select vehicle_id, id, 'return', 'staff' from bookings where booking_number = 'EX-EARLY';
+update bookings set status = 'returned', checked_in_at = now() where booking_number = 'EX-EARLY';
+select test.eq('early return: the unpaid extension and its pay link are closed with the return',
+  (select e.status || '/' || q.status || '/' || (public.server_payreq_still_owed(q.id) ->> 'ok') from booking_extensions e join payment_requests q on q.extension_id = e.id where q.id = current_setting('app.ex_early')::uuid), 'lapsed/cancelled/false');
+select test.ok('early return: said once in the booking history', (select count(*) = 1 from booking_events where booking_id = test.id('booking:EX-EARLY') and note like 'Extension 1 to % closed: the car is back%'));
+select test.eq('a paid extension is not touched by the return', (select e.status from booking_extensions e where e.id = current_setting('app.ex_link_ext')::uuid and app.extensions_close_at_return(e.booking_id) = 0), 'confirmed');
