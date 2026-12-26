@@ -29,8 +29,8 @@ function nodes(name) {
 }
 const tap = async (re, name) => { const n = nodes(name).find((x) => re.test(x.words) && x.w); if (n) { sh(`input tap ${n.x} ${n.y}`); await sleep(2500); } return !!n; };
 
-show('admin'); go = PATH;
-let note = null; let go = null; // the page the app is told to open next
+let note = null; let go = PATH; // the page the app is told to open next
+show('admin');
 const ask = createServer((req, res) => { let t = ''; req.on('data', (d) => { t += d; }); req.on('end', () => { note = JSON.parse(t || '{}').note ?? ''; res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(go ? { path: go } : { done: true })); go = null; }); }).listen(4602);
 adb('wait-for-device'); adb('install', '-r', '-g', apk); adb('reverse', 'tcp:3000', 'tcp:3000'); adb('reverse', 'tcp:4602', 'tcp:4602');
 const start = () => sh(`monkey -p ${APP} -c android.intent.category.LAUNCHER 1`);

@@ -410,8 +410,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             {receipts.length > 0 && <div className="stack" data-testid="money-receipts"><p className="pu-eyebrow">Receipts</p><DocumentList plain>{newestFirst(receipts, 'at').map((r) => <DocumentRow key={r.key} external accent title={r.title} meta={when(r.at, false)} href={r.href} />)}</DocumentList></div>}
           </MoneyCard>
           {after && b.status !== 'cancelled' && <PlanCard plan={plan} payAll={!cardOff && balanceAll > balanceDue ? { booking: b.id, cents: balanceAll } : null} />}
-          {/* REQ-1430: before the car is out the money card already says how and when the deposit is taken */}
-          {!tripOver && dep && dep.state !== 'waived' && !(dep.state === 'to_come' && b.status !== 'on_rent') && <DepositCard v={dep} number={b.booking_number} />}
+          {/* REQ-1430: while the price details are open (before booking is paid) their deposit line says it all; after that they fold, so the card shows */}
+          {!tripOver && dep && dep.state !== 'waived' && !(dep.state === 'to_come' && ['requested', 'offered', 'pending_payment'].includes(b.status) && !b.insurance_replacement) && <DepositCard v={dep} number={b.booking_number} />}
         </aside>
       </div>
     </>

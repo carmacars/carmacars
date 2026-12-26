@@ -49,14 +49,14 @@ async function freeCar(sql: Sql, start: number, days: number, past = 0) {
   const ymd = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
   return { id: rows[0].id as string, from: ymd(from), to: ymd(to) };
 }
-async function seedRequest(sql: Sql, renter: { id: string; email: string }, vehicle: string, from: string, to: string) {
+async function seedRequest(sql: Sql, renter: { id: string; email: string }, vehicle: string, from: string, to: string, coverage = 2) {
   // today's 10:00 once it is less than the two-hour notice away: the next half hour that is (any time of day)
   let pickup = `${from}T10:00:00-04:00`;
   if (new Date(pickup).getTime() < Date.now() + 130 * 60_000) pickup = new Date(Math.ceil((Date.now() + 150 * 60_000) / 1_800_000) * 1_800_000).toISOString();
   const req = {
     request_key: randomUUID(), vehicle_id: vehicle, pickup_at: pickup, return_at: `${to}T10:00:00-04:00`, booking_type: 'standard',
     pickup_method: 'collected', return_method: 'returned', pickup_location: { kind: 'our_location' }, return_location: { kind: 'our_location' },
-    coverage_option: 2, extras: { winter_tire: false, baby_seats: 0 },
+    coverage_option: coverage, extras: { winter_tire: false, baby_seats: 0 },
     renter: { email: renter.email, full_name: 'Riley Renter', mobile: '+16475550123', date_of_birth: '1988-03-14', licence_class: 'G', licence_issuer: 'ON' }, additional_drivers: [],
     consents: { terms: { accepted: true, version: 'e2e', text: 'I agree.' }, privacy: { accepted: true, version: 'e2e', text: 'I agree.' }, marketing: { opted_in: false, version: 'e2e', text: 'No.' } },
     details: { source: 'e2e' }
@@ -298,7 +298,7 @@ test('waiting for payment and not signed: sign now on this device; the rental an
   const admin = await mkUser(sql, 'pb', 'admin');
   const renter = await mkUser(sql, 'rpb', 'renter');
   const car = await freeCar(sql, 30, 3);
-  const req = await seedRequest(sql, renter, car.id, car.from, car.to);
+  const req = await seedRequest(sql, renter, car.id, car.from, car.to, 3); // the Protection Plan: card coverage takes no cash (REQ-1424)
   await sql`select app.send_offer(${req.booking_id}::uuid, ${admin.id}::uuid)`;
   await giveLicence(sql, req.booking_id);
   await sql`select app.approve_offer(b.id, b.current_offer_version, ${renter.id}::uuid) from bookings b where b.id = ${req.booking_id}`;

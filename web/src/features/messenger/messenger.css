@@ -93,3 +93,4 @@
 }
 /* shown before the server has it (reel DhUZ49IRRj7) */
 .msg__b--sending { opacity: 0.6; }
+.msg__avatar svg { width: 22px; height: 22px; }
