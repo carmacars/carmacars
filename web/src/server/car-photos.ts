@@ -13,6 +13,20 @@ export async function siteCovers(): Promise<Record<string, Photo>> {
   const fleet = await getFleet().catch(() => []);
   return Object.fromEntries(fleet.flatMap((c) => (c.cover && !c.cover.placeholder ? [[c.vehicle_id, c.cover] as const] : [])));
 }
+/** A read's cars, each `car` with its id, with the photo of the car's card on the website: a car with no photo of its own has the drawing
+ *  its card shows, not a letter. The read's own photo stays for a car that is not on the website. */
+export async function withCovers<T>(read: Promise<T>): Promise<T> {
+  const [x, covers] = await Promise.all([read, siteCovers()]);
+  const walk = (o: unknown): void => {
+    if (!o || typeof o !== 'object') return;
+    const c = o as { id?: unknown; photo?: unknown };
+    const p = 'photo' in c && typeof c.id === 'string' ? covers[c.id] : undefined;
+    if (p) c.photo = { path: p.path, variants: p.variants ?? null, alt: p.alt };
+    else Object.values(o).forEach(walk);
+  };
+  walk(x);
+  return x;
+}
 /** Its address at least `width` wide: the server's WebP copy, or the drawing as it is. */
 const coverUrl = (p: Photo, width: number) => fitPath(p.path, FIT_WIDTHS.find((w) => w >= width) ?? 1800, p.alt) ?? photoUrl(p.path);
 
