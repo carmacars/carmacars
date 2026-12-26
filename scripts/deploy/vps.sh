@@ -11,6 +11,8 @@
 #   127.0.0.1:$VPS_KONG_PORT (18000)  -> Kong on the server (the Supabase API, without DNS or TLS)
 #   127.0.0.1:$VPS_META_PORT (18085)  -> pg-meta (SQL as JSON rows, like the Management API's database/query)
 #   127.0.0.1:$VPS_PG_PORT   (15432)  -> Postgres (pg_dump, psql, the seed script and imports)
+# VPS_LOCAL=1 (REQ-1410, infra/vps/bin/drive-backup): this shell is on the server itself, as root. Commands run here, there is
+# no SSH and no tunnel (the caller gives the three ports the server listens on).
 set -euo pipefail
 
 _VPS_HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -90,6 +92,7 @@ _vps_retry() { # command... (ssh or scp): its stderr is shown as it comes and ke
 
 # vps_ssh <command...>: one command on the server as the ubuntu user (sudo for root). Stdin is passed through.
 vps_ssh() {
+  if [ "${VPS_LOCAL:-}" = 1 ]; then bash -c "$*"; return; fi
   _vps_ssh_setup
   _vps_retry ssh "${VPS_SSH_OPTS[@]}" "$VPS_USER@$(vps_host)" "$@"
 }
@@ -111,6 +114,7 @@ vps_scp() { # src... dest(remote path)
 
 # The tunnels (idempotent). Exports SB_URL/SQL_API_URL for this shell and, in Actions, for later steps of the job.
 vps_tunnel() {
+  [ "${VPS_LOCAL:-}" != 1 ] || return 0
   _vps_ssh_setup
   local host; host=$(vps_host)
   if ! ssh "${VPS_SSH_OPTS[@]}" -O check "$VPS_USER@$host" 2>/dev/null; then
@@ -121,6 +125,13 @@ vps_tunnel() {
     ssh "${VPS_SSH_OPTS[@]}" -O forward -L "127.0.0.1:$VPS_META_PORT:127.0.0.1:8085" "$VPS_USER@$host" 2>/dev/null || true
     ssh "${VPS_SSH_OPTS[@]}" -O forward -L "127.0.0.1:$VPS_PG_PORT:127.0.0.1:5432" "$VPS_USER@$host" 2>/dev/null || true
   fi
+}
+
+# REQ-1410: the files of the nightly copy on Google Drive in one archive, for the deploy (web-vps.sh) and vps-ops. On the
+# server: unpacked in /opt/carmacars/drive-backup, then its own "install".
+drive_backup_files() { # out.tgz
+  tar -C "$VPS_ROOT" -czf "$1" infra/vps/bin/drive-backup infra/vps/systemd/carmacars-drive-backup.service infra/vps/systemd/carmacars-drive-backup.timer \
+    scripts/backup/backup.sh scripts/backup/keep.sh scripts/deploy/lib.sh scripts/deploy/vps.sh
 }
 
 # One value from the server's secret .env (never printed; masked in Actions).

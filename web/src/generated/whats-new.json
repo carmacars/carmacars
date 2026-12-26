@@ -1761,7 +1761,9 @@
      "Holiday greetings: Marketing, Promo calendar, Holiday greetings lists every holiday we email people on, with the gift, the words and a test to yourself.",
      "Settings > Usage has a card \"AI this month\": what the site's AI cost, by job.",
      "Car texts and guide chapters that keep failing are no longer asked again all day.",
-     "An agent can no longer promise a renter free days, a credit, a refund or a paused charge. It hands the question back to you."
+     "An urgent alert, A payment page changed without a release, tells you if a script or a security setting on a payment page is not the one we released.",
+     "An agent can no longer promise a renter free days, a credit, a refund or a paused charge. It hands the question back to you.",
+     "The backups can now have a second, encrypted copy on the company's Google Drive. Open Self-healing, press Connect Google Drive and allow it once, signed in to Google as rent@."
     ],
     "renters": [
      "The What's new note no longer opens on top of your offer, signing or payment page. It waits for your next page.",
