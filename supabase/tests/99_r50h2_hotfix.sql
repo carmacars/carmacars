@@ -231,7 +231,7 @@ delete from request_claims where booking_id = test.id('booking:H2F-RQB');
 update bookings set notes = concat_ws(E'\n', notes, 'Only a person writes to this renter') where booking_number = 'H2F-RQB';
 insert into h2f_known (step, got) select 'person only', app.request_to_instant(test.id('booking:H2F-RQB')) ->> 'reason';
 update bookings set notes = null where booking_number = 'H2F-RQB';
-update booking_drivers set licence_expiry = current_date - 1 where booking_id = test.id('booking:H2F-RQB');
+update booking_drivers set licence_expiry = date '2020-01-01' where booking_id = test.id('booking:H2F-RQB');
 insert into h2f_known (step, got) select 'expired', test.h2f_left('H2F-RQB');
 select test.h2f_photo('H2F-RQB', 'licence_front');
 select test.h2f_photo('H2F-RQB', 'licence_back');
