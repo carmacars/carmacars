@@ -16285,6 +16285,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, any list with more than five choices has a search box on every page of the website and portals, and in the app build that carries it.
 - Live check: code web/src/app/layout.tsx has "<SearchableSelects />"
 
+### REQ-1451 The Protection Plan's RentalCover policy is bought automatically (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:31 UTC (the owner)
+- Owner: "Yeah, we buy the protection plan ourselves from Rental Cover, right? You were always supposed to build it so that it can be done automated, but I don't think you ever got to it. So maybe work on that if you can. But yeah, we're buying it ourselves at the moment." and "No need to worry about every car that's out on the plan right now. We've sorted that ourselves already. What I'm telling you to do is to use their API so that the rental cover can be purchased automatically moving forward."
+- Rule: a paid Protection Plan booking confirmed from 7838 on gets its RentalCover policy bought through their API, once, never retried by itself. Buying ships switched off, with a daily limit an Admin sets ($500 to start). It is not bought for a car or driver their rules exclude, unpaid, nor above what the renter paid. Otherwise an Admin To do carries the details, the number is recorded on the booking, the document goes under Photos and files, and a pickup within 24 hours with no policy raises an urgent To do. Earlier bookings are left alone.
+- Proof: supabase/migrations/7838_req1451_protection_plan_policy_buying.sql, web/src/server/cover-buy.ts, web/src/integrations/rentalcover/client.ts, web/src/features/cover-policy. Open: RentalCover partner access (API key, production address, their yes to invoicing us); nothing is bought until then.
+- Test: supabase/tests/99_r35h_rentalcover.sql; web/src/integrations/rentalcover/client.test.ts
+- Live check: sql select exists (select 1 from pg_proc where proname = 'server_cover_sweep')
+- Done when: live with their key, a paid plan booking shows a policy number without anyone buying it.
+### REQ-1452 The Protection Plan is offered on all of our own cars (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:21 UTC (the owner)
+- Owner: "The AMG GTC that we have should offer protection plan, and I think there's still quite a lot of other cars that should also be offered for protection plan. At the minimum, all of our own cars should be available with protection plan."
+- Found: only two of our own cars lack it (2019 AMG GT C, 2026 Lincoln Navigator), both over the $90,000 cap. RentalCover's restricted vehicle types page excludes luxury, exotic and high-performance cars and several makes, and its terms cover drivers 19 to 75. The owner answered on Dec 26 11:34 UTC: "We know they cover these". Built: migration 7839 offers every own car unless its switch is off, and gives eight 01 Motors cars market values.
+- Done when: every car of ours (not a partner's) that RentalCover will insure offers the plan in the request form, and any it will not insure is named to the owner.
+- Proof: supabase/migrations/7839_req1452_own_cars_always_offered_the_plan.sql
+- Test: supabase/tests/99_r35h_rentalcover.sql (REQ-1452)
+
 ### REQ-1453 Nothing automatic is texted to an insurance company (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 13:17 UTC (the coordinator, from the owner's standing rule that only a person writes to an insurer)
