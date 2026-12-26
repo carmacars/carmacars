@@ -89,7 +89,7 @@ export const OWNER_DOCS_H: AreaHandlers<keyof typeof OWNER_DOCS> = {
     if (!UUID.test(vehicle)) return notFound();
     const data = (await rpc('owner_gov_forms_to_sign', { p_by: me(c).id, p: { vehicle_id: vehicle } } as never, SR).catch(() => null)) as unknown as { vehicle_id: string; vehicle_name: string; plate: string | null; signer_name: string; due: boolean; forms: SignForm[] } | null;
     if (!data) return notFound();
-    const { needsSignature, signBadge, signSummary } = await import('@/features/onboarding/sign-state');
+    const [{ needsSignature, signBadge, signSummary }, { readableMissing }] = await Promise.all([import('@/features/onboarding/sign-state'), import('@/features/onboarding/missing')]);
     const nameOf = (f: SignForm) => `${f.form_code}${f.title ? `: ${f.title.replace(f.form_code, '').replace(/^[\s:,-]+/, '')}` : ''}`;
     const todo = data.forms.filter((f) => needsSignature(f.state, f.signable));
     const titles = todo.map(nameOf);
@@ -97,7 +97,7 @@ export const OWNER_DOCS_H: AreaHandlers<keyof typeof OWNER_DOCS> = {
       vehicle_name: data.vehicle_name, plate: data.plate, due: data.due,
       summary: signSummary(data.forms.map((f) => ({ sign_state: f.state, signable: f.signable })), 'owner'),
       forms: data.forms.map((f) => ({ fill: f.fill, form_code: f.form_code, name: nameOf(f), official: f.official, state: f.state, signable: f.signable, signed_at: f.signed_at, badge: signBadge(f.state, f.signable),
-        needed: needsSignature(f.state, f.signable), data_sheet: f.data_sheet })),
+        needed: needsSignature(f.state, f.signable), missing: readableMissing(f.missing), data_sheet: f.data_sheet })),
       specs: todo.map((f, i) => ({ fill: f.fill, sha: f.sha256, title: titles[i]! })),
       sign: todo.length ? await signBox({ docs: todo.map((f, i) => ({ kind: 'govform' as const, ref: f.fill, sha: f.sha256, title: titles[i]! })), role: 'owner', signer: data.signer_name,
         docsLabel: todo.length > 1 ? `these ${todo.length} documents` : 'the document', consent: GOV_SIGN.consent(titles), button: GOV_SIGN.button(todo.length) }) : null

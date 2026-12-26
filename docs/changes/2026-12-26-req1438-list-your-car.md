@@ -19,14 +19,21 @@ An owner's application was filled in from start to finish on a test copy, in the
   dropped by the app's copy of that component. Three more were lost the same way: the uploads of a photo shoot job, the
   candidate's details beside an interview call, and the warning that an agreement still has blanks before it is signed.
   `apps/carmacars-native/scripts/check-app.mjs` now fails when a copy does not take such a part.
+- An owner who had signed Form A for one car could not sign the package for the next: "Something went wrong", on the site and in
+  the app. 5613 asks for the form again when a car joins, and the new form was refused because the approved one was still in
+  its place. Migration 7845 lets the form signed last take its place; the first stays on file.
+- The government forms page said "Some values are still missing" and "Every government form for this car is signed" together. It
+  names what is missing, says what CarmaCars fills in, and opens the plate step when the plate is the one missing.
 
-Test: `web/src/features/owner/fleet-route.test.ts` (the birth year). The rest is layout, tried by hand from the first step to
+Test: `supabase/tests/99_r33_fleet_supplier.sql` part 11 (Form A for the next car), `web/src/features/owner/fleet-route.test.ts` (the birth year). The rest is layout, tried by hand from the first step to
 the application number.
 
 ## Guides
 No guide change: no button, path or step changed.
 
 ## For Owners
+- Adding another car: you can sign its agreements when you have signed for a car before.
+- The government forms page says what is still missing and who adds it.
 - Listing a car: if you come back to a saved application, the last page asks for your licence number and you submit from there.
 
 ## For Admin
