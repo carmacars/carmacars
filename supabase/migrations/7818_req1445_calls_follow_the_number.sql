@@ -1,8 +1,8 @@
--- 7816 (REQ-1442, Dec 26 2026): a phone number that sat on the wrong renter's driver record filed another renter's calls
+-- 7818 (REQ-1445, Dec 26 2026): a phone number that sat on the wrong renter's driver record filed another renter's calls
 -- and texts under them, and an agent answered with the wrong name. When the number on a driver record that was never the
 -- renter's own phone is corrected, its calls and texts go to the renter who has it and was renting at the time. A phone
 -- a renter really had keeps its history, and what a person tied or moved by hand is left as they set it.
--- SCHEMA_MARKER 7816.
+-- SCHEMA_MARKER 7818.
 do $$ begin perform set_config('lock_timeout', '8s', true); end $$;
 
 create function app.phone_calls_follow_number(p_number text, p_from uuid) returns integer
@@ -44,8 +44,8 @@ declare
   d text := pg_get_functiondef('app.renter_contact_update(uuid,jsonb)'::regprocedure);
   a text := E'      perform app.phone_thread_for(v_old);\n    end if;\n';
 begin
-  if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception '7816: renter_contact_update has changed'; end if;
-  execute replace(d, a, a || E'    -- 7816: a number that was only on the driver record, never this renter''s own phone\n'
+  if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception '7818: renter_contact_update has changed'; end if;
+  execute replace(d, a, a || E'    -- 7818: a number that was only on the driver record, never this renter''s own phone\n'
     || E'    if app.phone_e164(v_before ->> \'driver_phone\') is distinct from app.phone_e164(v_before ->> \'phone\') then\n'
     || E'      perform app.phone_calls_follow_number(v_before ->> \'driver_phone\', r.id);\n    end if;\n');
 end $$;

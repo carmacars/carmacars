@@ -16188,11 +16188,28 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'in_person_face_match')
 - Done when: live, after an in-person signing the check-in shows the ID matched with no further press.
 
-### REQ-1442 Calls and texts are filed under the renter who has the number (Dec 26 2026)
+### REQ-1441 One design kit across the website and the app: audit (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:19 UTC (the owner)
+- Owner: "And also, like, I feel like the design kit is like not consistent across the entire website and app. Like, for example, like the buttons, a lot of them are 2D, like the red ones, and a lot of them are 3D in like random places. Like it's not fully consistent across the entire website and app for design kit. Like with the animations for buttons and the UI, UX, and like special stuff like charts, drop downs, multi-choice stuff, buttons hasn't been consistent across everything. Do a thorough audit and tell me what things should change. I like how everything looks, but I'm just a bit concerned about the inconsistencies."
+- Rule: audit and report first; no design change until the owner picks it. Decided Dec 26 11:27 UTC (decision card "Which solid red buttons should be raised (3D)?"): "Only the big ones", so the raised edge stays as it is.
+- Proof: audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.
+- Test: GAP
+- Done when: the owner has the audit and each fix he picks is live on the website and in the app.
+### REQ-1440 Picture descriptions follow the car's record (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)
+- Owner: "every single new cutout or photo is automatically getting metadata... make sure you go back and you do all the previous ones too."
+- Rule: a corrected car colour reaches stored alt texts, the page copy's alt texts, waiting studio jobs and the descriptions inside the public files. A placeholder year is not left inside an already published file.
+- Proof: supabase/migrations/7815_req1440_photo_words_follow_the_record.sql
+- Test: supabase/tests/99_r48_plates_present.sql (7815)
+- Done when: on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.
+
+### REQ-1445 Calls and texts are filed under the renter who has the number (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)
 - Owner: "There are a ton of errors and bug reports all over the website. Make sure you resolve everything."
 - Rule: when a number that was only on a renter's driver record, never their own phone, is corrected, its calls and texts made during another renter's rental go to that renter and booking. A phone the renter really had keeps its history, and anything tied or moved by hand stays as set.
-- Proof: built, waits for the release: supabase/migrations/7816_req1442_calls_follow_the_number.sql
+- Proof: built, waits for the release: supabase/migrations/7818_req1445_calls_follow_the_number.sql
 - Test: supabase/tests/99_req814_automated_senders.sql
 - Done when: live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.

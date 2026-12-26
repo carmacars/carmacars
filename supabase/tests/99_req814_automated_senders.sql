@@ -467,7 +467,7 @@ update leads set status = 'spam', handled_at = now(), payload = coalesce(payload
 update leads set handled_at = null where email = 'renter.r1412@people.example';
 select test.eq('set aside is undone', (select status from leads where email = 'renter.r1412@people.example'), 'contacted');
 
--- REQ-1442 (7816): correcting a renter's number moves the calls and texts of the wrong number to the renter who has it
+-- REQ-1445 (7818): correcting a renter's number moves the calls and texts of the wrong number to the renter who has it
 select test.mk_renter('c1442_right');
 select test.mk_renter('c1442_wrong');
 update renters set mobile = '4165550777' where id = test.id('renter:c1442_right');

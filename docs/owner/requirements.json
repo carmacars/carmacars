@@ -21858,7 +21858,33 @@
     ]
   },
   {
-    "id": "REQ-1442",
+    "id": "REQ-1441",
+    "title": "One design kit across the website and the app: audit (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 11:19 UTC (the owner)",
+    "owner_quote": "\"And also, like, I feel like the design kit is like not consistent across the entire website and app. Like, for example, like the buttons, a lot of them are 2D, like the red ones, and a lot of them are 3D in like random places. Like it's not fully consistent across the entire website and app for design kit. Like with the animations for buttons and the UI, UX, and like special stuff like charts, drop downs, multi-choice stuff, buttons hasn't been consistent across everything. Do a thorough audit and tell me what things should change. I like how everything looks, but I'm just a bit concerned about the inconsistencies.\"",
+    "rule": "audit and report first; no design change until the owner picks it. Decided Dec 26 11:27 UTC (decision card \"Which solid red buttons should be raised (3D)?\"): \"Only the big ones\", so the raised edge stays as it is.",
+    "done_when": "the owner has the audit and each fix he picks is live on the website and in the app.",
+    "proof": "audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1440",
+    "title": "Picture descriptions follow the car's record (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)",
+    "owner_quote": "\"every single new cutout or photo is automatically getting metadata... make sure you go back and you do all the previous ones too.\"",
+    "rule": "a corrected car colour reaches stored alt texts, the page copy's alt texts, waiting studio jobs and the descriptions inside the public files. A placeholder year is not left inside an already published file.",
+    "done_when": "on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.",
+    "proof": "supabase/migrations/7815_req1440_photo_words_follow_the_record.sql",
+    "test": "supabase/tests/99_r48_plates_present.sql (7815)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1445",
     "title": "Calls and texts are filed under the renter who has the number (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -21866,7 +21892,7 @@
     "owner_quote": "\"There are a ton of errors and bug reports all over the website. Make sure you resolve everything.\"",
     "rule": "when a number that was only on a renter's driver record, never their own phone, is corrected, its calls and texts made during another renter's rental go to that renter and booking. A phone the renter really had keeps its history, and anything tied or moved by hand stays as set.",
     "done_when": "live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.",
-    "proof": "built, waits for the release: supabase/migrations/7816_req1442_calls_follow_the_number.sql",
+    "proof": "built, waits for the release: supabase/migrations/7818_req1445_calls_follow_the_number.sql",
     "test": "supabase/tests/99_req814_automated_senders.sql",
     "live_checks": []
   }

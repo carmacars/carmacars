@@ -13360,13 +13360,33 @@
   "test": "supabase/tests/99_req487_foreign_licence.sql"
  },
  {
-  "id": "REQ-1442",
+  "id": "REQ-1441",
+  "title": "One design kit across the website and the app: audit (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:19 UTC (the owner)",
+  "done_when": "the owner has the audit and each fix he picks is live on the website and in the app.",
+  "reason": "audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.",
+  "test": ""
+ },
+ {
+  "id": "REQ-1440",
+  "title": "Picture descriptions follow the car's record (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)",
+  "done_when": "on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.",
+  "reason": "migrations/7815_req1440_photo_words_follow_the_record.sql",
+  "test": "supabase/tests/99_r48_plates_present.sql (7815)"
+ },
+ {
+  "id": "REQ-1445",
   "title": "Calls and texts are filed under the renter who has the number (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)",
   "done_when": "live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.",
-  "reason": "built, waits for the release: migrations/7816_req1442_calls_follow_the_number.sql",
+  "reason": "built, waits for the release: migrations/7818_req1445_calls_follow_the_number.sql",
   "test": "supabase/tests/99_req814_automated_senders.sql"
  }
 ]
