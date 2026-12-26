@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded, toEighths, type HandoverDefaults } from './one-screen.ts';
 import { missingAtDoor, moneyLines } from './ready.ts';
-import { checkRows, type CheckRow } from './check-list.ts';
+import { checkGroups, checkRows, type CheckRow } from './check-list.ts';
 
 const d = (o: Partial<HandoverDefaults> = {}): HandoverDefaults => ({ odometer_km: 48210, odometer_from: 'tracker', fuel_pct: 74, fuel_from: 'tracker', keys_count: 2, keys_from: 'last_report', cleanliness: null, tracker_at: '2026-11-12T15:00:00Z', ...o });
 
@@ -91,6 +91,14 @@ test('REQ-1390: the Check-in search finds by name, plate or booking number', () 
   const row = { id: '1', renter: 'Ana Li', plate: 'ABCD 123', booking_number: 'CC-1' } as CheckRow;
   for (const q of ['', 'ana', 'abcd123', 'cc1']) assert.equal(checkRows([row], q).length, 1);
   assert.equal(checkRows([row], 'bo').length, 0);
+});
+
+test('BR-507: the Check-in page starts with today, then the newest late one, then what is coming up', () => {
+  const row = (id: string, at: string, due: boolean, late: boolean) => ({ id, at, due, late }) as CheckRow;
+  const g = checkGroups([row('old', '2026-11-20T20:00:00Z', true, true), row('late', '2026-12-24T01:00:00Z', true, true), row('today2', '2026-12-27T03:00:00Z', true, false),
+    row('today1', '2026-12-26T20:00:00Z', true, false), row('next', '2026-12-28T15:30:00Z', false, false)]);
+  assert.deepEqual(g.map((x) => [x.title, ...x.rows.map((r) => r.id)]), [['Today', 'today1', 'today2'], ['Late', 'late', 'old'], ['Coming up', 'next']]);
+  assert.deepEqual(checkGroups([]), []);
 });
 
 test('REQ-1300: a reading that cannot be right is confirmed first', () => {

@@ -26,13 +26,22 @@ select pg_temp.patch_fn('app.etransfer_receipt_unmatched_ask(uuid)', '  return v
   end if;
   return v;$b$);
 
--- a sender we know: the same name (two words or more) already paid for one renter, and only for that one. As good as the renter's own name.
--- Found Dec 26: a renter who pays every week from a bank account with a short name was asked about every week
-select pg_temp.patch_fn('app.etransfer_candidates(uuid)', $a$from 'CC[^0-9A-Z]{0,2}([0-9]{4,7})') num$a$, $b$from 'CC[^0-9A-Z]{0,2}([0-9]{4,7})') num,
-           (select case when count(distinct x.renter_id) = 1 then min(x.renter_id::text)::uuid end from etransfer_receipts p join bookings x on x.id = p.booking_id
-             where p.id <> e.id and p.source = 'bank_email' and p.status = 'recorded' and cardinality(app.name_words(e.sender_name)) >= 2 and app.name_words(p.sender_name) = app.name_words(e.sender_name)
-               and (p.recorded_payment_ids = '{}' or exists (select 1 from manual_payments m where m.payment_id = any (p.recorded_payment_ids) and m.voided_at is null))
-               and app.etransfer_sender_known(e.sender_name) is null) payer$b$);
-select pg_temp.patch_fn('app.etransfer_candidates(uuid)', 'app.etransfer_names_close(r.sender_name, bd.full_name)) name_full,', $b$app.etransfer_names_close(r.sender_name, bd.full_name))
-             or coalesce(b.renter_id = r.payer, false) name_full, coalesce(b.renter_id = r.payer, false) paid_before,$b$);
-select pg_temp.patch_fn('app.etransfer_candidates(uuid)', 'case when s.name_full then', $b$case when s.paid_before then 'this sender paid for this renter before' when s.name_full then$b$);
+-- a sender we know: the same name (two words or more) already paid for one renter, and only for that one, and is nobody else we know. It
+-- counts as the renter's own name only for exactly what the booking owes. Found Dec 26: a renter who pays every week from a bank
+-- account with a short name was asked about every week
+create function app.etransfer_payer(p_receipt uuid) returns uuid
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  with e as (select id, sender_name n, app.name_words(sender_name) w from etransfer_receipts where id = p_receipt),
+  h as (select case when count(distinct b.renter_id) = 1 then min(b.renter_id::text)::uuid end renter from e join etransfer_receipts p on p.id <> e.id and app.name_words(p.sender_name) = e.w join bookings b on b.id = p.booking_id
+         where p.source = 'bank_email' and p.status = 'recorded' and cardinality(e.w) >= 2
+           and (p.recorded_payment_ids = '{}' or exists (select 1 from manual_payments m where m.payment_id = any (p.recorded_payment_ids) and m.voided_at is null)))
+  select h.renter from h, e where h.renter is not null and app.etransfer_sender_known(e.n) is null
+     and not exists (select 1 from renters o where o.id <> h.renter and o.merged_into is null and app.etransfer_names_close(e.n, o.legal_name))
+     and not exists (select 1 from booking_drivers d join bookings b on b.id = d.booking_id where b.renter_id <> h.renter and app.etransfer_names_close(e.n, d.full_name))
+$$;
+revoke all on function app.etransfer_payer(uuid) from public, anon, authenticated;
+grant execute on function app.etransfer_payer(uuid) to service_role;
+select pg_temp.patch_fn('app.etransfer_candidates(uuid)', $a$from 'CC[^0-9A-Z]{0,2}([0-9]{4,7})') num$a$, $b$from 'CC[^0-9A-Z]{0,2}([0-9]{4,7})') num, app.etransfer_payer(e.id) payer$b$);
+select pg_temp.patch_fn('app.etransfer_candidates(uuid)', 'app.etransfer_names_close(r.sender_name, bd.full_name)) name_full,', 'app.etransfer_names_close(r.sender_name, bd.full_name)) name_full, coalesce(b.renter_id = r.payer, false) paid_before,');
+select pg_temp.patch_fn('app.etransfer_candidates(uuid)', 'coalesce(s.name_full, false)', 'coalesce(s.name_full, false) or (s.paid_before and s.fits and s.over = 0)');
+select pg_temp.patch_fn('app.etransfer_candidates(uuid)', 'case when s.name_full then', $b$case when s.paid_before and s.fits and s.over = 0 then 'this sender paid for this renter before' when s.name_full then$b$);

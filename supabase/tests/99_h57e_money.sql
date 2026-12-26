@@ -576,6 +576,19 @@ end $$;
 select test.h57_first('f14in', 'Aurel Minibank', 14);
 select test.h57_in('f15in', 'AUREL MINIBANK', test.h57_part(15));
 select test.eq('REQ-1468: the same sender''s next e-Transfer is recorded by itself', test.h57v('f15in') ->> 'status' || '/' || (select match_how like '%this sender paid for this renter before%' from etransfer_receipts where id = (test.h57v('f15in') ->> 'id')::uuid), 'recorded/true');
+-- a renter who paid for a friend once stays himself, and any other amount of a known sender is no proof
+select test.h57_offer(repeat('f', 18), 'Lucinda Farraday', 'f18.h57@example.test', make_interval(days => 234));
+select test.h57_offer(repeat('f', 19), 'Magnus Thorvald', 'f19.h57@example.test', make_interval(days => 240));
+create function test.h57_late(p_n integer) returns text language sql as $$   -- a second booking of that renter
+  select test.h57_offer(repeat('f', p_n + 6), (select legal_name from renters where id = (test.h57b(repeat('f', p_n))).renter_id), 'x' || p_n || '.h57@example.test', make_interval(days => 246 + p_n))::text;
+  update bookings set renter_id = (test.h57b(repeat('f', p_n))).renter_id where id = (test.h57b(repeat('f', p_n + 6))).id;
+  select 'ok' $$;
+select test.h57_in('f18in', 'Magnus Thorvald', 5000, jsonb_build_object('memo', (test.h57b(repeat('f', 18))).booking_number));
+select test.h57_in('f18own', 'Magnus Thorvald', test.h57_part(18));   -- what is left on the friend's booking, exactly
+select test.h57_late(14);
+select test.h57_in('f14odd', 'Aurel Minibank', 6100);
+select test.eq('REQ-1468: a renter who once paid for a friend pays his own booking; a known sender''s other amount is not recorded by itself',
+  (select b.booking_number = (test.h57b(repeat('f', 19))).booking_number from etransfer_receipts e left join bookings b on b.id = e.booking_id where e.id = (test.h57v('f18own') ->> 'id')::uuid)::text || '/' || (test.h57v('f14odd') ->> 'status'), 'true/unmatched');
 select test.h57_first('f16in', 'Aurel Minibank', 16);
 select test.h57_in('f17in', 'Aurel Minibank', test.h57_part(17));
 select test.eq('REQ-1468: a sender who paid for two renters is neither''s', test.h57v('f17in') ->> 'status' || '/' || (select count(*) from app.etransfer_candidates((test.h57v('f17in') ->> 'id')::uuid) k where k.name_full), 'unmatched/0');

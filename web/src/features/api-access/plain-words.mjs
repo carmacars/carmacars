@@ -122,7 +122,8 @@ const spoke = (i) => i.channel === 'call' && /^call, [1-9]/i.test(tidy(i.body));
 export function notYourTurn(items, now = Date.now()) {
   const at = (i) => Date.parse(i.at) || 0, newest = (list) => Math.max(0, ...list.map(at));
   const theirs = (items ?? []).filter((i) => i.dir === 'in');
-  const after = ours(items, now).filter((i) => at(i) > newest(theirs));
+  // REQ-1470: the website's own answer in a chat stops nobody: an agent or a person may follow it at once
+  const after = ours(items, now).filter((i) => i.by !== 'Assistant' && at(i) > newest(theirs));
   if (after.length > 1) return 'We already wrote to them twice today with no answer. Send nothing more until they reply: finish as done.';
   const wrote = newest(theirs.filter((i) => !spoke(i)));
   const last = Math.max(newest(after), newest((items ?? []).filter((i) => spoke(i) && at(i) > wrote)));
