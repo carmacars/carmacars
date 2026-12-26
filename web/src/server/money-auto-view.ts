@@ -14,3 +14,7 @@ export async function moneyAutoSet(userId: string, aal: string, mode: string): P
 export async function moneyAutoAllow(userId: string, aal: string, kind: string, item: string, reason: string): Promise<void> {
   await rpc('server_money_auto_allow' as never, { p_by: userId, p_aal: aal, p_kind: kind, p_item: item, p_reason: reason } as never, SR);
 }
+
+export async function moneyAutoUnconfirmed(by: string, owner: string): Promise<{ id: string; last4: string | null; holder: string | null } | null> {
+  return (await rpc('server_money_auto_unconfirmed' as never, { p_by: by, p_owner: owner } as never, { role: 'service_role' })) as never;
+}
