@@ -1909,6 +1909,8 @@
      "The no credit card pages show all your cars, including the lowest priced ones.",
      "A renter who is extending and has not paid yet is shown as keeping the car, not as late.",
      "You get an alert when visitors on the site at once, or requests in a day, reach a milestone.",
+     "An e-Transfer up to $1 over what is owed is now recorded by itself",
+     "Unclear e-Transfers go to the website AI and the Finance agent before you get a To do",
      "A signature with a different name and a different drawing is now one To do.",
      "\"Job not acknowledged\" To dos close by themselves once the handover or return is recorded.",
      "One alert a day for a visitor. Return time and failed debit alerts no longer arrive twice.",
@@ -1971,6 +1973,7 @@
      "Mark answered covers what you saw on the screen. If the customer writes again, they come back to the list.",
      "Mark a renter as keeping the car, with the time they pay by. The car is late again after that time.",
      "Mark a renter as keeping the car, with the time they pay by. The car is late again after that time.",
+     "You get a Match e-Transfer To do only when the site, its AI and the Finance agent could not place it",
      "A signature with a different name and a different drawing is now one To do.",
      "Notification settings: the sound switches look right again when they are on."
     ],

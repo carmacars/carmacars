@@ -22267,5 +22267,18 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7863')"
     ]
+  },
+  {
+    "id": "REQ-1468",
+    "title": "An e-Transfer is matched by code, then the website AI, then an agent, and only then a person (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 20:27 UTC (the owner)",
+    "owner_quote": "\"You shouldn't ever be asking me that question. You should just be matching it automatically. And it should be done through code, and then through the website AI, and then through an agent, and then you ask a human. There's a lot of steps before you ask a human.\"",
+    "rule": "the AI and the agent only point at a booking. The database decides: a proven e-Transfer, a booking with its own evidence, at most $20 over what is owed (an agent also takes an amount the texts of that booking name, paid before the extra day is added), never when another booking fits as well, never for a sender who is another customer, an owner or a partner, never the same e-Transfer twice. Each one is written in the booking history with who matched it and why, and voiding the payment puts the e-Transfer back.",
+    "done_when": "on the live site an e-Transfer up to $1 over what is owed is recorded by itself within minutes, and every new To do \"Match e-Transfer\" from a proven bank email shows that the AI and the agent looked first.",
+    "proof": "supabase/migrations/7866_req1468_etransfer_slightly_over.sql; supabase/migrations/7867_req1468_etransfer_ai_then_agent.sql; web/src/server/etransfer-judge.ts",
+    "test": "supabase/tests/99_h57e_money.sql (REQ-1468)",
+    "live_checks": []
   }
 ]
