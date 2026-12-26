@@ -25,7 +25,7 @@ export function icsOf(events: CalendarEvent[], now = new Date().toISOString()): 
 /** The pickup and return events of Add to calendar (the booking page and the app build the same two). page: the booking's address. */
 export function calendarEvents(number: string, car: string, pickup: string, ret: string, place: string, page = ''): CalendarEvent[] {
   return [
-    { uid: `${number}-pickup`, title: `Pick up ${car} (${number})`, start: pickup, minutes: 30, place, details: `CarmaCars booking ${number}. Bring your original licence and the card you paid with.${page ? ` ${page}` : ''}` },
+    { uid: `${number}-pickup`, title: `Pick up ${car} (${number})`, start: pickup, minutes: 30, place, details: `CarmaCars booking ${number}. Bring your original licence, and your card if you paid by card.${page ? ` ${page}` : ''}` },
     { uid: `${number}-return`, title: `Return ${car} (${number})`, start: ret, minutes: 30, place, details: `CarmaCars booking ${number}. Return it with the same fuel or charge.${page ? ` ${page}` : ''}` }
   ];
 }
