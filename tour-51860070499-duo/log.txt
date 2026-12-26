@@ -45,3 +45,8 @@ owner: signed in
 00:04:32 owner 4/12 /owner/money
 00:05:13 owner 5/12 /chat
 00:06:08 owner 6/12 /owner/vehicles
+00:07:46 owner 7/12 /owner/statements
+00:08:57 owner 8/12 /owner/invoices
+00:09:41 owner 9/12 /owner/documents
+00:10:28 owner 10/12 /owner/payouts
+00:11:27 owner 11/12 /owner/vehicles/add
