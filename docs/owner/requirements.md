@@ -16081,7 +16081,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: where the app's screen is clearly better than the phone website, the website takes the app's layout and flow. Buttons, colours and motion stay the design kit's. Booking and check-in screens belong to their own threads.
 - Proof: web/src/styles/pages.css and portal-mobile.css (REQ-1432 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/src/features/owner-path/OwnerPath.tsx. Not live yet. Live in 5z36 Dec 26 2026 08:43Z: public pages checked at 375 and 1440. Not yet seen live: the renter bottom bar, renter messages and owner Money (checked on the release build with test accounts).
 - Test: GAP (layout only; docs/testing.md gives layout no test)
-- Done when: live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline.
+- Fix, Dec 26 2026 11:19 UTC: the owner, "The car isn't visible on the homepage on mobile on the website anymore." The search card covered it after this layout. The hero car now stands between the headline and the card (web/src/styles/pages.css).
+- Done when: live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline with the whole hero car showing above it.
 ### REQ-1429 The website chat is interactive: car cards, like or not, car types by buttons, saved to the renter's profile (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:57 UTC (the owner)
