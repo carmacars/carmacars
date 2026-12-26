@@ -1,6 +1,8 @@
 -- 7872 (REQ-1390, staff bug report BR-507, Dec 26 2026): a check-in left the Check-in page the moment it was recorded, so the
 -- field person could not find the car they had just handed over. The page now also asks for what was done: the person's own
 -- check-ins and check-outs recorded in the last 7 days, newest first, one row for each, whoever recorded it.
+-- The to-do list also kept a return under its first date after the rental was extended (a car due today stood first, as weeks
+-- late): a return whose own day has passed now goes by the booking's return time when that is later.
 set local check_function_bodies = off;
 
 create function app.field_check_done(p_user uuid) returns jsonb
@@ -30,6 +32,14 @@ begin
     raise exception '7872: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
   end if;
   execute replace(d, p_old, p_new);
+end $$;
+
+do $$
+declare v_at text := $q$(case when j.kind in ('return_check_in', 'pickup_from_renter') and app.local_date(j.scheduled_at) < app.today() then greatest(j.scheduled_at, b.return_at) else j.scheduled_at end)$q$;
+begin
+  perform pg_temp.patch_fn('app.field_check_list(uuid)'::regprocedure,
+    $q$'at', j.scheduled_at, 'due', app.local_date(j.scheduled_at) <= app.today(), 'late', app.local_date(j.scheduled_at) < app.today(),$q$,
+    format($q$'at', %1$s, 'due', app.local_date(%1$s) <= app.today(), 'late', app.local_date(%1$s) < app.today(),$q$, v_at));
 end $$;
 
 do $$

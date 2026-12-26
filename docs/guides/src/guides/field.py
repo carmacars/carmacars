@@ -182,6 +182,7 @@ def build():
     g.task('Take the car back')
     g.steps([
         f'Open Check-in when nobody recorded the pickup of a returned car. Press {B("It is back: start the check-out")}. The pickup is recorded at the booked time first.',
+        'Check-in lists the cars of today first, then late ones, then what is coming up.',
         f'A check-in or check-out you already did stays on Check-in for a week, under {B("Done in the last 7 days")}: tap it to open it again.',
         'Car and keys received: confirm you have the car and its keys.',
         'Odometer, then Fuel or charge, as at pickup.',

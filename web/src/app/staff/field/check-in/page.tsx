@@ -4,12 +4,12 @@ import { GetForm } from '@/components/GetForm';
 import { pageMeta } from '@/features/seo/meta';
 import { requireStaff, sessionAal, door } from '@/server/door';
 import { when } from '@/features/agreement/model';
-import { checkRows, type CheckRow } from '@/features/field/check-list';
+import { checkGroups, checkRows, type CheckRow } from '@/features/field/check-list';
 
 export const dynamic = 'force-dynamic';
-export const metadata = pageMeta({ title: 'Check-in', path: '/staff/field/check-in', noindex: true, description: 'Your check-ins and check-outs to do, late ones first, and the ones just done.' });
+export const metadata = pageMeta({ title: 'Check-in', path: '/staff/field/check-in', noindex: true, description: 'Your check-ins and check-outs to do, today first, then late ones, and the ones just done.' });
 
-// REQ-1390: every check-in and check-out still to do, one tap from the screen that does it, then the ones done in the last 7 days.
+// REQ-1390: every check-in and check-out still to do, today first (BR-507), one tap from the screen that does it, then the ones done in the last 7 days.
 export default async function FieldCheckIn({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user }, sp] = await Promise.all([requireStaff('field', '/staff/field/check-in'), searchParams]);
   const aal = await sessionAal();
@@ -28,7 +28,9 @@ export default async function FieldCheckIn({ searchParams }: { searchParams: Pro
       </GetForm>}
       {all === null ? <p className="error" role="alert">The list did not load. <Link prefetch={false} className="link" href="/staff/field/check-in">Try again</Link>.</p>
         : rows.length === 0 ? <p className="small" data-testid="check-none">{q ? 'No check-in or check-out of yours matches that.' : 'Nothing to check in or out.'}</p>
-        : <ul className="fp-results" data-testid="check-list">{/* order: late ones first, then by time */ /* cars: a field person's own jobs, searched by name, plate or number */ rows.map((r) => (
+        : <div data-testid="check-list">{checkGroups(rows).map((g) => <section key={g.title} aria-label={g.title}>
+          <h2 className="d4">{g.title}</h2>
+          <ul className="fp-results">{/* order: checkGroups */ /* cars: a field person's own jobs, searched by name, plate or number */ g.rows.map((r) => (
           <li key={r.id}>{r.unrecorded ? <div className="fp-result" data-testid={`check-unrecorded-${r.booking_number}`}>
             <b>Check-out{r.late ? ', late' : ''}: {r.renter ?? 'Renter'}</b>
             <span className="small">{when(r.at)} · {r.car}{r.plate ? `, ${r.plate}` : ''}. {r.booking_number}. The check-in was never recorded.</span>
@@ -38,7 +40,8 @@ export default async function FieldCheckIn({ searchParams }: { searchParams: Pro
             <b>{r.kind === 'pickup' ? 'Check-in' : 'Check-out'}{r.late ? ', late' : ''}: {r.renter ?? 'Renter'}</b>
             <span className="small">{when(r.at)} · {r.car}{r.plate ? `, ${r.plate}` : ''}. {r.booking_number}</span>
           </Link>}</li>))}
-        </ul>}
+          </ul></section>)}
+        </div>}
       {/* BR-507: what was just done stays in sight, to open again */}
       {recent === null ? <p className="error" role="alert">What was done did not load. <Link prefetch={false} className="link" href="/staff/field/check-in">Try again</Link>.</p>
         : done.length > 0 && <section aria-labelledby="ci-done">

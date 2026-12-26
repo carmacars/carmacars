@@ -237,6 +237,16 @@ select test.eq('BR-507: a check-in just recorded is in the done list, its check-
 select test.eq('BR-507: the to-do list holds only its check-out', test.iad_back(), 'return false');
 update bookings set handed_over_at = now() - interval '8 days' where id = test.id('booking:IAD-3');   -- date-safe: 8 days ago is outside the 7 days
 select test.eq('BR-507: it leaves the done list after 7 days', test.iad_done(), 'none');
+-- the job keeps its first date when a rental is extended: the list goes by the booking's own return
+create function test.iad_late(p_no text) returns text language sql volatile as $$
+  select string_agg(concat_ws(' ', x ->> 'late', x ->> 'due'), ',') from jsonb_array_elements(test.iad_door('field_read', 'check_list')) x where x ->> 'booking_number' = p_no and x ->> 'kind' = 'return' $$;
+select test.mk_booking('IAD-4', 'IADC', 'iad_r', test.iadd(0), test.iadd(72), 'on_rent');
+select test.mk_booking('IAD-5', 'IADC', 'iad_r', test.iadd(-172), test.iadd(-72), 'on_rent');
+delete from field_jobs where booking_id in (test.id('booking:IAD-4'), test.id('booking:IAD-5'));
+insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at, status)
+select 'return_check_in', b.id, b.vehicle_id, test.id('iad_field'), now() - interval '400 hours', 'scheduled' from bookings b where b.id in (test.id('booking:IAD-4'), test.id('booking:IAD-5'));   -- date-safe: whole days away from today
+select test.eq('BR-507: an extended rental is not late under its first date', test.iad_late('IAD-4'), 'false false');
+select test.eq('BR-507: one past its own return still is', test.iad_late('IAD-5'), 'true true');
 select test.ok('BR-507: the done list is the server''s only', not has_function_privilege('authenticated', 'app.field_check_done(uuid)', 'execute'));
 select test.ok('REQ-1390: the list is the server''s only', not has_function_privilege('authenticated', 'app.field_check_list(uuid)', 'execute'));
 
