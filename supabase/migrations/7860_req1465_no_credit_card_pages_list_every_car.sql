@@ -1,4 +1,4 @@
--- REQ-1464 (owner, Dec 26 2026, reel Dha6EDxvjBE: relevance and intent): the "no credit card" pages listed only the
+-- REQ-1465 (owner, Dec 26 2026, reel Dha6EDxvjBE: relevance and intent): the "no credit card" pages listed only the
 -- cars marked no_credit_card (from $270 a day) and said other cars need a credit card. Every car takes debit
 -- (renter_pay_choice, app.booking_card_ok) or e-Transfer, as each car's own page says. The pages now list every car.
 update seo_pages set match = '{"all": true}', facts = facts || jsonb_build_object('rule', 'every car: a debit card or an e-Transfer in the renter''s name pays; only credit card coverage needs a credit card'),
