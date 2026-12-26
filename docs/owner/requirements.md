@@ -15852,6 +15852,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7769_req1406_holiday_greetings.sql; supabase/migrations/7789_req1406_text_stop_holds_marketing_email.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx
 - Test: supabase/tests/99_req352_money_followups.sql (REQ-1406)
 - Done when: live, the first greeting reached the marketing audience on its holiday, and Admin shows how many it reached.
+- Live check: sql select exists (select 1 from marketing_contacts m where app.email_texted_stop(m.email))
+- Live check: sql select not exists (select 1 from phone_threads t join renters r on r.id = t.renter_id or app.phone_e164(r.mobile) = t.number left join users u on u.id = r.user_id where t.opted_out_at is not null and (app.greeting_may_email(r.email) or app.greeting_may_email(u.email)))
+- Live check: sql select not exists (select 1 from renters r where r.sms_opt_out_at is not null and app.greeting_may_email(r.email))
+- Live check: sql select (with a as materialized (select clock_timestamp() as t), b as materialized (select count(*) as c from a cross join marketing_contacts m where case when a.t is not null then app.greeting_may_email(m.email) end) select b.c > 0 and clock_timestamp() - a.t < interval '60 seconds' from a cross join b)
+- Live check: sql select exists (select 1 from cron.job j where j.jobname = 'carmacars-holiday-greetings' and j.active and not exists (select 1 from pg_db_role_setting s where s.setrole in (0, (select oid from pg_roles where rolname = j.username)) and s.setdatabase in (0, (select oid from pg_database where datname = j.database)) and array_to_string(s.setconfig, ',') ~ 'statement_timeout=[1-9]'))
+- Live check: sql select (select d.status = 'succeeded' from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'carmacars-holiday-greetings' and d.end_time is not null order by d.start_time desc limit 1)
+- Live check: sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.username = (select username from cron.job where jobname = 'carmacars-holiday-greetings') and d.status = 'succeeded' and d.end_time - d.start_time > interval '20 seconds')
 
 ### REQ-1402 A car the owner asks to see higher leads the lists (Dec 25 2026)
 - Status: done
