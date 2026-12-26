@@ -9,7 +9,7 @@ import { addOwnerPlate, adminSavePayoutAccount, bookOwnCar, giveExitNotice, requ
 import { TypedInput } from '@/components/DateInput';
 import { InfoTip } from '@/components/InfoTip';
 import { PAYOUT_FORM } from '@/features/app-words/owner-money';
-import { OWNER_PROFILE } from '@/features/app-words/owner-account';
+import { MISSING_DETAILS, OWNER_PROFILE } from '@/features/app-words/owner-account';
 
 // Small owner forms: exit notice, payout details, contact details, booking my own car.
 function Input({ id, label, value, set, err, hint, info, ...props }: { id: string; label: string; value: string; set: (v: string) => void; err?: string; hint?: string; info?: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value'>) {
@@ -130,7 +130,7 @@ export function PayoutForm({ ownerId }: { ownerId?: string } = {}) {
   );
 }
 
-export function OwnerProfileForm({ initial }: { initial: OwnerProfileInput }) {
+export function OwnerProfileForm({ initial, missing = [] }: { initial: OwnerProfileInput; missing?: string[] }) {
   const router = useRouter();
   const a = useAct();
   const [v, setV] = useState<OwnerProfileInput>(initial);
@@ -142,6 +142,9 @@ export function OwnerProfileForm({ initial }: { initial: OwnerProfileInput }) {
       <AddressFields idp="ow-pr" value={v as unknown as Record<string, unknown>} onChange={(p) => setV((x) => ({ ...x, ...p }))} keys={{ street: 'address_line1', unit: 'address_line2', city: 'city', province: 'province', postal_code: 'postal_code' }}
         errors={{ address_line1: a.err('address_line1'), city: a.err('city'), province: a.err('province'), postal_code: a.err('postal_code') }} />
       {f('hst_number', OWNER_PROFILE.hst, { placeholder: OWNER_PROFILE.hstPlaceholder, info: 'hst_number' })}
+      {missing.length > 0 && <div className="stack" data-testid="owner-missing-details"><p className="pt-note">{OWNER_PROFILE.missing(missing)}</p>
+        {missing.filter((m) => MISSING_DETAILS[m]).map((m) => { const k = MISSING_DETAILS[m]!; return <div key={k}>{f(k, m, k === 'date_of_birth' ? { type: 'date', autoComplete: 'bday' } : { autoComplete: 'off' })}</div>; })}
+        {missing.some((m) => MISSING_DETAILS[m]) && <p className="small muted">{OWNER_PROFILE.missingOnce}</p>}</div>}
       <ProblemMsg res={a.res} hideWithFieldErrors />
       {a.res?.ok && <p className="alert alert--ok" role="status"><span>{OWNER_PROFILE.saved}</span></p>}
       <button className="btn btn--primary" type="submit" disabled={a.pending}>{a.pending ? OWNER_PROFILE.saving : OWNER_PROFILE.save}</button>

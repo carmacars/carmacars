@@ -136,7 +136,10 @@ create function test.rr_fines(p_user text, p_side text) returns text language sq
   select coalesce((select string_agg(x, ',') from jsonb_array_elements_text(test.rr_read(p_user, 'deposit_review', '{"booking": "RR-F"}') #> array['fine', p_side]) x), '-') $$;
 grant execute on all functions in schema test to authenticated, anon, service_role;
 update bookings set checked_in_at = return_at, fuel_in_pct = null, odometer_in_km = null where id = test.dgb('RR-F');
-select test.eq('one tap: a reading that is missing is not "fine"', test.rr_fines('rr_fleet', 'fleet'), 'late,tickets,tolls');
+select test.eq('one tap: a reading that is missing is not "fine", nor tickets and tolls nobody has checked yet (7850)', test.rr_fines('rr_fleet', 'fleet'), 'late');
+insert into deposit_review_ticket_checks (booking_id, place_key, place_name, result, checked_by) select test.dgb('RR-F'), x, initcap(x), 'none_found', test.id('rr_fin') from unnest(array['toronto', 'burlington']) x;
+select test.eq('one tap: tickets once the cities are clear, tolls not before the 407 account was read', test.rr_fines('rr_fleet', 'fleet'), 'late,tickets');
+insert into toll_account_checks (checked_through, note) values (test.dgl(-12)::date, 'RR-F');
 insert into condition_reports (vehicle_id, booking_id, kind, performed_by_role, cleanliness) values (test.id('vehicle:RRB'), test.dgb('RR-F'), 'return', 'staff', 'clean');
 update condition_reports set completed_at = now() where booking_id = test.dgb('RR-F') and kind = 'return';
 update bookings set fuel_out_pct = 100, fuel_in_pct = 100, odometer_out_km = 1000, odometer_in_km = 1050 where id = test.dgb('RR-F');
@@ -160,6 +163,7 @@ select test.throws('one tap: Finance checks the toll operator itself', $$select 
 select test.rr_fine('rr_fin', 'finance', array['fuel', 'km', 'late', 'cleaning']);
 select test.eq('one tap: the deposit stays held until the rest is checked', (select (app.drr_state(test.dgb('RR-F')) ->> 'finance_signed')) || ':' ||
   (select count(*) from jsonb_array_elements(app.deposit_blockers(test.dgb('RR-F'))) x where x ->> 'kind' = 'review'), '4:1');
+delete from toll_account_checks where note = 'RR-F';
 
 -- 7842: "Review done" on a photo review is the review (no screen ever recorded one, so it was always refused)
 select test.mk_booking('RR-P', 'RRB', 'rr_r', test.dgl(-24), test.dgl(-22), 'returned');

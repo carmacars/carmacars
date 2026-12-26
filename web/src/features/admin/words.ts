@@ -21,7 +21,7 @@ export function plain(s: unknown): string {
 /** "Last figure 3:16 p.m." already ends with a stop: a sentence never gets a second one. */
 export const stop = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
 
-/** A code of one or two words as a label: "co_registrant" is "Co registrant". */
+/** A code of one or two words as a label: "self_managed" is "Self managed". */
 export const sentence = (s: unknown): string => { const w = typeof s === 'string' ? s.replace(/_/g, ' ').trim() : ''; return w.charAt(0).toUpperCase() + w.slice(1); };
 
 /** A staff function or a queue: "cs" is "Customer service". */

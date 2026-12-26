@@ -319,6 +319,7 @@ def build():
     g.steps([
         'Update your email, phone and address, then press Save.',
         'On your agreements shows your legal name and how you are enrolled. A change to these means new agreements, so call or message us.',
+        'When a detail your agreements need is missing (a licence number, a date of birth, a corporation number), the contact form names it and has a box for it. Check it before you save: once it is on file, only we can change it.',
     ], shot=S('owner/15-profile-desktop', 0, 280, 1440, 1080, pins=[(1, 175, 947), (2, 1057, 393)]))
 
     g.task('Texts or email', f'On {P("Account", "Profile")}, under {B("Messages")}, choose {B("Email")}, {B("Text")} or {B("Both")}: new bookings, payouts, invoices and documents to sign by a short text with a link. Texts need a phone you verified with a code. Statements, invoices and signed documents are always emailed too. Reply STOP to any text to stop them.')

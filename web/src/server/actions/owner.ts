@@ -211,7 +211,8 @@ export async function adminSavePayoutAccount(ownerId: string, p: PayoutInput): P
   } catch (e) { return fail(dbMessage(e)); }
 }
 
-export interface OwnerProfileInput { email: string; phone: string; address_line1: string; address_line2?: string; city: string; province: string; postal_code: string; hst_number?: string }
+export interface OwnerProfileInput { email: string; phone: string; address_line1: string; address_line2?: string; city: string; province: string; postal_code: string; hst_number?: string;
+  /** REQ-1456: a detail still missing on file; the database takes it only then */ licence_number?: string; date_of_birth?: string; corporation_name?: string; corporation_number?: string; signing_officer_name?: string; signing_officer_title?: string }
 export async function saveOwnerProfile(p: OwnerProfileInput): Promise<R> {
   const fe: Record<string, string> = {};
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email ?? '')) fe.email = 'Enter an email address.';
@@ -220,6 +221,8 @@ export async function saveOwnerProfile(p: OwnerProfileInput): Promise<R> {
   if (!/^\+[1-9]\d{7,14}$/.test(phone)) fe.phone = 'Enter a phone number, for example 647-555-0142.';
   for (const k of ['address_line1', 'city', 'province', 'postal_code'] as const) if (!String(p[k] ?? '').trim()) fe[k] = 'Required.';
   if (p.hst_number && !/^\d{9}RT\d{4}$/i.test(p.hst_number.replace(/\s/g, ''))) fe.hst_number = 'An HST number looks like 123456789RT0001.';
+  if (p.licence_number?.trim() && !/^[A-Z0-9][A-Z0-9 -]{4,24}$/i.test(p.licence_number.trim())) fe.licence_number = 'Enter the number as it is on the card.';
+  if (p.date_of_birth && !/^\d{4}-\d{2}-\d{2}$/.test(p.date_of_birth)) fe.date_of_birth = 'Enter the date of birth.';
   if (Object.keys(fe).length) return invalid(fe);
   try {
     const { user } = await owner();
