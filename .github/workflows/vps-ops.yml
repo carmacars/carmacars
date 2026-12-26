@@ -66,6 +66,7 @@ name: vps-ops
 #                        outside numbers used in the last 90 days. Totals only: no numbers, names or call details (public logs).
 #   api-answers          read only (REQ-1359): are the sign-in routes closed from outside, and do the server's logs and the open
 #                        sessions show signs of guessing. Yes, no or unknown only: no count, address, name or email.
+#   default-accounts     read only (REQ-1408, PCI DSS 2.2.2): no vendor default account works on the server. One verdict only.
 #   etransfer-audit      read only: how each bank e-Transfer email reached the site, and e-Transfers counted twice. Booking and
 #                        receipt numbers, amounts and yes/no checks only: no names or addresses (public logs).
 #   app-push-check       read only (REQ-1364): do the phones of Admins and staff have alerts on, what did Firebase and Apple answer, and
@@ -77,7 +78,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, server-backup-copy, drive-backup-run, drive-backup-restore-test, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, app-push-check, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit]
+        options: [backup-report, server-backup-copy, drive-backup-run, drive-backup-restore-test, api-answers, default-accounts, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, app-push-check, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -994,6 +995,19 @@ jobs:
           fi
           REMOTE
           echo "::notice title=api-answers::done"
+
+  default-accounts:
+    # REQ-1408: scripts/diag/default-accounts.sh says what it reads; one verdict, no detail (public logs)
+    if: inputs.action == 'default-accounts'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Default accounts (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          out=$(vps_ssh 'sudo bash -s' < scripts/diag/default-accounts.sh)
+          echo "::notice title=default-accounts::$out"
 
   sign-in-lock:
     # REQ-1359: scripts/diag/sign-in-lock.sh says what it does; without confirm it only reads
