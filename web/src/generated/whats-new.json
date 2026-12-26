@@ -1867,7 +1867,8 @@
      "A check-in saved with no reading says on the report what it starts from. No km is charged from it.",
      "If an expiry, age, province or name problem remains after an in-person signing, it still waits for you.",
      "The same on your phone: \"Open the signing page\" until the next app version.",
-     "Live visitors on a phone: the notes under the figures stay in their own column."
+     "Live visitors on a phone: the notes under the figures stay in their own column.",
+     "The agents always reply. When you close an \"An agent needs a person\" To do, write the outcome in the note: the agent tells the customer."
     ],
     "staff": [
      "In the phone app, photos, documents and voice notes are sent again. Update the app first. Job photos still waiting on your phone go when you open it.",
@@ -1888,7 +1889,9 @@
      "A renter can now accept the car's last check-out as their check-in.",
      "A licence that shows \"Received\" needs nothing more from the renter.",
      "Sign now on this device in the phone app shows \"Open the signing page\". Press it, sign in once, then hand over the phone. The next app version signs by itself.",
-     "After a call ends on your phone, the caller card leaves room for the page. Tap the page to make the card small."
+     "After a call ends on your phone, the caller card leaves room for the page. Tap the page to make the card small.",
+     "When you close an \"An agent needs a person\" To do, write the outcome in the note: the agent tells the customer.",
+     "When you close an \"An agent needs a person\" To do, write the outcome in the note: the agent tells the customer."
     ],
     "renters": [
      "With your credit card's coverage, the rental and deposit are paid by that card. Choosing e-Transfer or debit switches you to the Protection Plan, and you see the new total first.",

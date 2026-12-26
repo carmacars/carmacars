@@ -13130,6 +13130,26 @@
   "test": "supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs"
  },
  {
+  "id": "REQ-1442",
+  "title": "The agents always reply; needing help never leaves a customer waiting (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:23 UTC and 11:30 UTC (the owner)",
+  "done_when": "it is live, and a day of agent runs shows no customer left without an answer.",
+  "reason": "web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/agent.mjs (answerAnyway), office-agent/briefs/common.md, migrations/7816_req1442_agents_always_answer.sql",
+  "test": "web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql"
+ },
+ {
+  "id": "REQ-1443",
+  "title": "The agents always lead a customer to sign and pay, and never tell anyone not to (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:36 UTC (the owner)",
+  "done_when": "the agents on the server run with it.",
+  "reason": "office-agent/guardrails.mjs (STOPS_A_SALE), office-agent/briefs/common.md, office-agent/roles.json",
+  "test": "office-agent/agent.test.mjs"
+ },
+ {
   "id": "REQ-1409",
   "title": "No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

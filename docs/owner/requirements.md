@@ -15957,12 +15957,32 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs
 - Done when: the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.
 
+### REQ-1442 The agents always reply; needing help never leaves a customer waiting (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:23 UTC and 11:30 UTC (the owner)
+- Owner: "It seems like quite a few customers are going unanswered. Is the agent turned off right now or something?" and "the agents should always reply. There shouldn't be a moment where they're waiting for a human to respond. They should just always have a response. If they need help, then they still respond. They don't ignore it. That's the wrong process, right?"
+- Found: the agents were on, with no failed run. The REQ-1409 check stopped plain facts, and after one stopped message the agent could send that customer nothing more. A renter passed to a person was not answered again for 12 hours, a wait that ended without an answer was never tried again, and nobody told the agent when the person was finished.
+- Rule: every customer gets an answer, at any hour. A stopped message is written again without the part about money or time. A run that still ends without an answer sends a short holding message, by code. When help is needed it comes in the background: the To do goes to a person, and the agent goes back to the customer with the outcome when it is closed. Whoever writes again is answered again. At the daily limit the holding message still goes out, and the answer follows after midnight. Half of each day's budget is kept for customers.
+- Proof: web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/agent.mjs (answerAnyway), office-agent/briefs/common.md, supabase/migrations/7816_req1442_agents_always_answer.sql
+- Test: web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql
+- Done when: it is live, and a day of agent runs shows no customer left without an answer.
+
+### REQ-1443 The agents always lead a customer to sign and pay, and never tell anyone not to (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:36 UTC (the owner)
+- Owner: "Don't ever tell someone not to sign agreements anymore. Your goal should always be to sell and get someone to sign. ... the goal is to get people to close, right? So you shouldn't be trying to delay the process or trying to dilly-dally. You should just be doing things ASAP and trying to convince the customer to close."
+- Found: the Customer service agent wrote "please don't approve or pay that offer" to a customer who had asked for another car.
+- Rule: an agent answers at once, then names the next step to book: approve, sign, pay. A message that tells a customer not to sign, approve, accept or pay, or to wait with it, is refused by code. What it says stays true: no made-up hurry, coverage or price. A customer who wants to cancel gets that done, and the right car is offered.
+- Proof: office-agent/guardrails.mjs (STOPS_A_SALE), office-agent/briefs/common.md, office-agent/roles.json
+- Test: office-agent/agent.test.mjs
+- Done when: the agents on the server run with it.
+
 ### REQ-1409 No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)
 - Status: done
 - Asked: Dec 25 2026 23:31 UTC and 23:32 UTC (the owner, about CC-10023)
 - Owner: "She has to pay for those dates. ... The 2-day credit is the most that we can do for her." and "But you can't be promising like [that]. That can never, ever, ever, ever happen again."
 - Found: "nothing more is charged until the new tires are on" went to the renter twice from the Admin connector and once from the Customer service agent, which repeated our earlier message. Nothing in the code looked at what a message promised.
-- Rule: no agent and no thread promises or repeats free days, a paused, stopped or waived charge, a credit or a refund unless the owner or the co-owner approved that exact thing. When a car has a fault, the message says that a person will confirm any adjustment. The connector refuses any other message: an agent hands it back to a person, and an Admin's key sends one only with promise_approved (who approved it, when and in what words), which stays in the connector's log. After one stopped message an agent sends that customer nothing more in the run. The live chat's model answers pass the same check, and a person answers instead.
+- Rule: no agent and no thread promises or repeats free days, a paused, stopped or waived charge, a credit or a refund unless the owner or the co-owner approved that exact thing. When a car has a fault, the message says that a person will confirm any adjustment. The connector refuses any other message: an agent hands it back to a person, and an Admin's key sends one only with promise_approved (who approved it, when and in what words), which stays in the connector's log. After a stopped message an agent answers only the rest (REQ-1442). The live chat's model answers pass the same check, and a person answers instead.
 - Proof: web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md. Live since Dec 26 00:33 UTC (5z22), wider wording since 03:12 UTC (5z26): previews of the CC-10023 words and of both sentences found later were refused at 03:15 UTC with the reason shown, an ordinary answer passed; the agents started at 03:19 UTC, after it
 - Test: web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts
 - Found Dec 26: the live check refused the three messages of CC-10023, but let "do not worry about further payments or outstanding balances" through (typed by hand that evening), and a refusal came back as "blocked by a firewall" without its reason. Both fixed. A booking note "Only a person writes to this renter" now stops every agent message to that renter.

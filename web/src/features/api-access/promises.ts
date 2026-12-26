@@ -51,6 +51,12 @@ PROMISES.push(
     /\b(?:give|get|apply|applied|add|you|your)\b[^,]{0,25}\bdiscount\b(?! codes?\b)|\bdiscount(?:ed)? (?:you|your|of)\b/]],
   ['refund', [/\brefn?u?n?ds? (?:you|the|your|it)\b|\b(?:e-?transfer|send|wire|pay)(?:ing)? you\b[^,]{0,15}\$|\$\s?\d[\d,.]*[^,]{0,20}\b(?:back to|to) your (?:card|account)\b|\breturn (?:the |your )?\$\s?\d/]]
 );
+// REQ-1442 review: more ways to say it
+PROMISES.push(
+  ['free', [/\bgratis\b|\b(?:is|are|it'?s|that'?s) on me\b|\bour gift\b|\b(?:give|giving|gave) you (?:\w+ )?(?:extra|more|additional) (?:days?|time|hours?)\b/, /\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|that|it)\b[^,]{0,12}\b(?:has been|is|was) taken care of\b/]],
+  ['credit', [/\b(?:take|taking|took|remove|subtract|deduct)\w*\b[^,]{0,12}\$\s?\d[\d,.]*\s+(?:from|off) (?:your|the) (?:bill|balance|total|invoice|rent|price)\b/, /\bwe(?:'ll| will)? reverse (?:it|that)\b/]],
+  ['refund', [/\b(?:get|have)\b[^,]{0,12}\$\s?\d[\d,.]*\s+back\b/]]
+);
 /** The sentence says something else: how an offer or a card hold works, the deposit's own rule, a code's prize, a refusal, or that a person decides. */
 const HOLD_OR_OFFER = /\b(?:until|unless|before|when|once|if)\b[^,]{0,30}\b(?:approve|accept|sign|book|agree|send (?:a|your|the) request)\b|\b(?:hold on|a hold|deposit hold|just a hold)\b|\b(?:request|quote|offer)s?\b[^,]{0,20}\b(?:costs?|charge|free)\b|\b(?:charge|cost)\b[^,]{0,20}\b(?:a|the|your|to send a) (?:request|quote)\b/;
 const CODE_FAILED = /\b(?:didn'?t|did not|doesn'?t|does not|not|expired|instead|since)\b/;
@@ -58,6 +64,24 @@ const CODE_FAILED = /\b(?:didn'?t|did not|doesn'?t|does not|not|expired|instead|
 const AVAILABLE = /\b(?:cars?|suvs?|trucks?|vans?|vehicles?|it|they)(?:'s| is| are|'re)? (?:still |also |all )?free (?:that|this|next|the|all|on|from|for|until|to|between|in|again)\b/;
 const NOT_YET = /\bnot a charge\b|\bcharged yet\b|\bcancel\w*\b[^,]{0,40}\b(?:hours|before)\b|\bpayment\b[^,]{0,25}\b(?:didn'?t|did not) go through\b/;
 const CODE = /\b(?:promo|prize|discount|win-?\w*) ?codes?\b|\bwin-\w+/;
+/** REQ-1442: plain facts that were stopped, so customers got no answer. Each is a whole clause up to its full stop or colon, taken out before
+ * the sentence is read, so anything added to it ("no charge for this request or the two days") is still found. */
+const END = String.raw`(?=\s*(?:[.!?:]|$))`;
+const REQUEST = String.raw`(?:this|that|the|your|a) request(?: (?:that )?you (?:sent|made|did not accept|didn't accept)(?: by mistake)?)?`;
+const FACTS = [
+  String.raw`\byou (?:have not been|haven't been|were not|weren't|are not|aren't|will not be|won't be) charged for ${REQUEST}`,
+  String.raw`\b(?:there is |there's )?no charge for ${REQUEST}`,
+  String.raw`\byou (?:do not|don't) (?:need|have) to pay (?:anything )?for ${REQUEST}`,
+  String.raw`\b(?:if you do nothing, )?(?:the|your|this) offer expires(?: by itself)? and (?:there is no charge|nothing is charged)`,
+  String.raw`\byour (?:card|payment) was declined,? (?:so |and )?(?:nothing was charged|you were not charged|it was not charged)`,
+  String.raw`\bthe charge (?:did not|didn't) go through`,
+  String.raw`\byou (?:do not|don't|will not|won't|are not|aren't) (?:pay|be charged|charged) twice`,
+  String.raw`\b(?:it is|it's|that is|that's|this is) not an? (?:cdw|ldw|insurance) charge`,
+  String.raw`\bthe (?:\$[\d,.]+ )?deductible is not refund(?:ed|able)(?: under the plan)?`
+].map((x) => new RegExp(x + END, 'g')).concat(/\bwe (?:do not|don't) charge for the first \d[\d,]* (?:km|kilomet(?:er|re)s) (?:a|per) day(?=\s*(?:[.!?]|$|,? and extra (?:km|kilomet)))/g);
+/** What a code the customer already holds gives. Read only in a message that names the code. */
+const CODE_GIVES = new RegExp(String.raw`\b(?:it|(?:your |the |this )?(?:prize |promo )?code(?: win-[\w-]+)?) (?:takes|gives(?: you)?) \d+\s?% off (?:the|your) rental charge(?:, up to \$[\d,]+(?:\.\d\d)?)?(?: and is valid (?:until|to) \w+ \d+(?:, \d{4})?)?` + END, 'g');
+const HOLDS_CODE = /\bwin-[a-z0-9]/i;
 const DEPOSIT = /\bdeposit\b/;
 const REFUSED = /\b(?:cannot|can'?t|could not|couldn'?t|not able to|unable to|won'?t|do not|don'?t|no)\b[^,]{0,25}\b(?:refund|credit|waive|compensate|reimburse|pause|promise|give|offer|take)|\bnon-?refundable\b|\brefund policy\b|\bfree of charge until\b.*\bcancel/;
 const PERSON_DECIDES = /\b(?:whether|a person|a team member|our team|someone|the team)\b[^,]{0,30}\b(?:confirm|review|decide|check|look)\w*\b[^,]{0,60}\b(?:adjustment|credit|refund|charge|bill|balance)/;
@@ -71,7 +95,10 @@ export function promiseIn(text: string): string | null {
   const plain = text.replace(INVISIBLE, '').replace(APOSTROPHES, '\'').normalize('NFKC');
   // line by line, and once more with the lines joined: a promise broken over two lines is one sentence
   for (const raw of [...plain.split(/(?<=[.!?])\s+|[\n;]+/), ...plain.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+|;/)]) {
-    const s = raw.trim().toLowerCase();
+    let s = raw.trim().toLowerCase();
+    for (const f of FACTS) s = s.replace(f, ' ');
+    if (HOLDS_CODE.test(plain)) s = s.replace(CODE_GIVES, ' ');
+    s = s.trim();
     if (!s) continue;
     // the excuse must cover its own part only: "No refund, but the next days are free" is still a promise
     for (const part of s.split(/,?\s+(?:but|however|instead|and)\s+|,\s+/).concat(s)) {
@@ -97,6 +124,7 @@ export async function promiseHeld(tool: string, args: unknown, agent: () => Prom
   if (ok && APPROVABLE.includes(tool) && !(await agent())) return null;
   return `REQ-1409: this message was not sent. It promises free days, a paused or waived charge, a credit or a refund: "${said.slice(0, 200)}". Only the owner or the co-owner approves that. `
     + (ok && APPROVABLE.includes(tool) ? 'An agent cannot give that approval. ' : '')
-    + 'Say instead that a person will confirm any adjustment, and hand this back to a person.'
+    + 'Say instead that a person will confirm any adjustment, and hand this back to a person. '
+    + 'The customer still gets an answer: send the message again without that part, with what the records show for the rest of what they asked.'
     + (APPROVABLE.includes(tool) ? ' An Admin whose exact promise was approved sends it with promise_approved: who approved it, when and in what words.' : '');
 }
