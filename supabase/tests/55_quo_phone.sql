@@ -153,11 +153,12 @@ create or replace function test.qmail(p_code text, p_key text, p_category text d
 delete from phone_outbox where kind in ('booking', 'notify');
 update users set phone = '+14165550101', phone_verified_at = now() where id = test.id('qp_rita');
 update program_settings set sms_quiet_hours = false, sms_alerts_enabled = true;
-select test.qmail('renter_offer_ready', 'qp-mail-1');
+insert into notification_outbox (code, category, priority, audience, booking_id, renter_id, payload, dedupe_key)
+values ('renter_offer_ready', 'transactional', 2, 'renter', test.id('booking:QP-1'), test.id('renter:qp_rita'), '{"first_name": "Rita", "pickup_date": "Tue, Dec 29", "total_amount": "$339.00"}', 'qp-mail-1');
 select test.eq('an offer email: a text to the renter''s verified phone, with the booking link and the STOP line on the first one',
-  (select format('%s|%s|%s', to_number, status, body like format('CarmaCars: your offer for the %s is ready. Review and accept: %s/account/bookings/QP-1/offer Reply STOP to opt out.',
-     app.vehicle_name(test.id('vehicle:qp_car')), (app.settings()).notify_base_url)) from phone_outbox where dedupe_key = 'sms:qp-mail-1'),
-  '+14165550101|queued|t');
+  (select format('%s|%s|%s', to_number, status, body) from phone_outbox where dedupe_key = 'sms:qp-mail-1'),
+  format('+14165550101|queued|Hi Rita, the %s is yours from Tue, Dec 29 for $339.00. First to pay gets it: %s/account/bookings/QP-1/offer CarmaCars Reply STOP to opt out.',
+     app.vehicle_name(test.id('vehicle:qp_car')), (app.settings()).notify_base_url));
 select test.qmail('renter_payment_receipt', 'qp-mail-2');
 select test.eq('the next text has no STOP line; the amount comes from the email', (select body from phone_outbox where dedupe_key = 'sms:qp-mail-2'),
   format('CarmaCars: payment of $113.00 received for booking QP-1. Receipt: %s/account/bookings/QP-1', (app.settings()).notify_base_url));
