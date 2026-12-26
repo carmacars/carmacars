@@ -13620,7 +13620,6 @@
   "test": "supabase/tests/99_req785_crawler_errors.sql, web/src/features/api-access/files.test.ts"
  },
  {
-<<<<<<< HEAD
   "id": "REQ-1466",
   "title": "A renter keeping the car is not shown as late (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -13629,7 +13628,8 @@
   "done_when": "it is live and a car marked as keeping is not counted in \"cars late back\".",
   "reason": "migrations/7863_req1466_keeping_the_car_is_not_late.sql",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1466 part)"
-=======
+ },
+ {
   "id": "REQ-1469",
   "title": "Fewer repeated messages and To dos (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -13638,6 +13638,5 @@
   "done_when": "live, a form on the site followed by our own message sends no \"We have your details\", and no booking has two open signature checks.",
   "reason": "built and tested on the branch, waiting for its release: migrations/7869_req1469_one_confirmation.sql, migrations/7870_req1469_fewer_todos.sql, web/src/features/api-access/plain-words.mjs",
   "test": "supabase/tests/99_phone_gate.sql, web/src/features/api-access/tools.test.ts"
->>>>>>> origin/release/train5z63
  }
 ]
