@@ -16012,11 +16012,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: it is live, and a day of texts to customers shows none over 300 characters, none with an address, a price, a deposit or a day that differs from the booking, and none with the word partner.
 
 ### REQ-1462 A call we made is never a missed call (Dec 26 2026)
-- Quote: "Do u see the issue here" (Dec 26 2026, with a picture of a renter's texts: our offer, our own 10 second call, then "this is the CarmaCars assistant. Sorry we missed your call.")
-- Rule: Only an incoming call that nobody answered gets the automatic missed-call text. A call we made never does, answered or not. Nobody we texted or called in the last hour gets it: a voicemail, a third try or a pickup today goes to a person instead. The text is short: no "assistant", no booking number, no "we will get back to you"; a call back is promised only to who asked for one. Quo's own missed-call text stays on.
-- Cause: Quo's transcript and summary of a call do not say who called; the website read that as an incoming call and the database wrote it over the call we made.
-- Done when: a call we make that reaches a voicemail stays an outgoing call and sends nothing, live, and the text a caller gets follows the wording above.
 - Status: in progress
+- Asked: Dec 26 2026 18:40 UTC (the owner)
+- Owner: "Do u see the issue here", with a picture of a renter's texts: our offer, our own 10 second call, then "this is the CarmaCars assistant. Sorry we missed your call."
+- Rule: Only an incoming call that nobody answered gets the automatic missed-call text. A call we made never does, answered or not. Nobody we texted or called in the last hour gets it: a voicemail, a third try or a pickup today goes to a person instead. The text is short: no "assistant", no booking number, no "we will get back to you"; a call back is promised only to who asked for one. Quo's own missed-call text stays on.
+- Found: Quo's transcript and summary of a call do not say who called; the website read that as an incoming call and the database wrote it over the call we made.
+- Done when: a call we make that reaches a voicemail stays an outgoing call and sends nothing, live, and the text a caller gets follows the wording above.
 - Proof: web/src/features/phone/webhook.ts, web/src/features/phone/missed-reply.ts, supabase/migrations/7859_req1462_our_own_call_is_not_a_missed_call.sql
 - Test: web/src/features/phone/phone.test.ts, web/src/features/phone/rules.test.ts, supabase/tests/99_req600_insurer_rental_edits.sql
 
