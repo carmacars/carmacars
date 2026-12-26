@@ -315,9 +315,15 @@ test('REQ-1323: back in the app after 10 minutes the cars are read again, a port
   assert.deepEqual([tooOld(undefined, 9e6), tooOld(0, 9 * 60_000), tooOld(0, 11 * 60_000)], [false, false, true]);
 });
 test("REQ-1323: the app's own TextInput still knows which field is typed in (a chat did not open on an iPhone Duo without it)", async () => {
-  const { createRequire } = await import('node:module'); const need = createRequire(import.meta.url);
+  // CI runs this file with nothing installed, so both packages are stand-ins
+  const Module = (await import('node:module')).default as unknown as { _load: (name: string, ...rest: unknown[]) => unknown; createRequire: (at: string) => (name: string) => any };
   const State = { currentlyFocusedInput: () => null };
-  const at = need.resolve('react-native'); const kept = need.cache[at];
-  need.cache[at] = { id: at, filename: at, loaded: true, exports: { Text: () => null, TextInput: Object.assign(() => null, { State }) } } as never;
-  try { assert.equal(need('../rn.js').TextInput.State, State); assert.equal(typeof need('../rn.js').ScrollView, 'function', 'a page makes room for the keyboard'); } finally { if (kept) need.cache[at] = kept; else delete need.cache[at]; }
+  const fake: Record<string, unknown> = { react: { createContext: () => ({}), createElement: () => null },
+    'react-native': { Text: () => null, TextInput: Object.assign(() => null, { State }), ScrollView: () => null, Platform: { OS: 'ios' } } };
+  const load = Module._load;
+  Module._load = (name, ...rest) => fake[name] ?? load(name, ...rest);
+  try {
+    const rn = Module.createRequire(import.meta.url)('../rn.js');
+    assert.equal(rn.TextInput.State, State); assert.equal(typeof rn.ScrollView, 'function', 'a page makes room for the keyboard');
+  } finally { Module._load = load; }
 });

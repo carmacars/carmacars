@@ -15820,12 +15820,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/assistant/assistant.test.ts, supabase/tests/60_usage_guard_assistant.sql
 - Done when: the 20 questions tried live on Dec 25 (2 answered then) are asked again live and at least 18 are answered right, each role gets its own answers and no more, and staff can extend a rental, answer a renter and close a task from the assistant with a card to confirm.
 
+### REQ-1408 The card security form (PCI) is right, and what it says is true (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 23:22 and 23:37 UTC (the owner)
+- Owner: "Just get it done early." "Get the AirWallex form all finished up."
+- Rule: the form Airwallex filled in is signed only when every answer is true. The payment pages are checked once a day from outside: a script that is not on the list, a script file that changed without a release or a changed security header alerts the Admins at once. The list of scripts with their reasons, the list of providers and the plan for a theft of card data are written. No one but an Admin ticks, signs or sends the form.
+- Proof: built, waits for the release and the first check on the live site: supabase/migrations/7777_req1408_payment_page_watch.sql, web/src/lib/security/payment-page.ts, web/src/server/payment-page.ts, docs/security/payment-pages.md, docs/security/card-data-incident-plan.md
+- Test: supabase/tests/99_req556_manager_invite_door.sql, web/src/lib/security/csp.test.ts
+- Done when: live, a daily check is recorded as good, Airwallex has corrected the form, and an Admin has signed it before Feb 15 2027.
+
 ### REQ-1405 The errors and false alarms the alerts showed (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 21:51 UTC (the owner)
 - Owner: "There are a ton of errors and bug reports all over the website. Make sure you resolve everything. Look through the alerts as well so you can get a good idea."
 - Rule: every alert is fixed at its cause or, when it is a false alarm, the check that raises it is corrected. An offer reopened with new dates is priced for those dates. A coverage proof is asked only from a renter who has one to send. A page closed while it loads is not a crash. A rollback's incident closes once a newer build runs. A To do with nothing left to do closes by itself with its reason (the car went out again, the renter has the car, the wanted dates are over, the request was sent, a second To do says the same); one about money, a claim or a car that is not back stays for a person. Live checks of REQ-464, 886, 888, 985, 1082 and 1112 follow the live texts and settings.
-- Proof: built, waits for the release and the check on the live site: supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, supabase/migrations/7779_req1405_return_without_pickup.sql (BR-506), supabase/migrations/7781_req1405_rollback_incident_closes.sql, web/src/features/booking/retry.ts, web/src/lib/client-error/noise.ts
+- Proof: built, waits for the release and the check on the live site: supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, supabase/migrations/7779_req1405_return_without_pickup.sql (BR-506), supabase/migrations/7781_req1405_rollback_incident_closes.sql, supabase/migrations/7785_req1405_licence_photos_read_again.sql, web/src/features/booking/retry.ts, web/src/lib/client-error/noise.ts
 - Test: supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, supabase/tests/99_r48ops_checkin_id.sql, web/src/lib/client-error/noise.test.ts, web/src/features/booking/book-choice.test.ts
 - Done when: live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates. The hourly sweep closes finished and duplicate To dos of these kinds.
 
@@ -15904,6 +15913,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: none (docs): the live checks read CLAUDE.md
 - Done when: CLAUDE.md of this repo and of every Almash repo on main carries the rule.
 - Live check: doc CLAUDE.md has "Check every build before it is done"
+### REQ-1410 A second copy of the backups on the company's Google Drive (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:15 UTC (the owner)
+- Owner: "And yeah, put in the Google Drive, why not?"
+- Rule: the backups have a second copy off the server, on the company rent@ Google Drive, beside Cloudflare R2. Everything is encrypted on the server before it leaves; no key is ever uploaded; the folder is never shared; free space is checked first; what is fetched back must open and restore; it runs every night by itself, without a laptop. The only human step is one Google "Allow" by an Admin signed in to Google as rent@.
+- Proof: supabase/migrations/7780_req1410_backup_copy_on_drive.sql, infra/vps/bin/drive-backup, web/src/features/self-heal/DriveCard.tsx, .github/workflows/vps-ops.yml (drive-backup-run, drive-backup-restore-test), docs/backups.md. Not live yet
+- Test: supabase/tests/41_calendar_recovery_uptime.sql (REQ-1410), web/src/features/self-heal/model.test.ts
+- Done when: the Drive is connected, a nightly copy was made without a laptop, and a database copy fetched back from Drive was restored with equal table counts.
+
 
 ### REQ-1412 Only real customers become leads (Dec 25 2026)
 - Status: in progress

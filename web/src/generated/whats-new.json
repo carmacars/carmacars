@@ -1757,7 +1757,9 @@
      "Confirm works again for publishing a car, setting rates, sending a payment link and confirming a toll.",
      "Fewer false alarms: coverage proof To do's for renters with the Protection Plan close by themselves.",
      "Holiday greetings: Marketing, Promo calendar, Holiday greetings lists every holiday we email people on, with the gift, the words and a test to yourself.",
-     "An agent can no longer promise a renter free days, a credit, a refund or a paused charge. It hands the question back to you."
+     "An urgent alert, A payment page changed without a release, tells you if a script or a security setting on a payment page is not the one we released.",
+     "An agent can no longer promise a renter free days, a credit, a refund or a paused charge. It hands the question back to you.",
+     "The backups can now have a second, encrypted copy on the company's Google Drive. Open Self-healing, press Connect Google Drive and allow it once, signed in to Google as rent@."
     ],
     "renters": [
      "The What's new note no longer opens on top of your offer, signing or payment page. It waits for your next page.",
