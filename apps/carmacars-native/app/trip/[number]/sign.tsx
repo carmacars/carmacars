@@ -10,6 +10,7 @@ import { Text, View } from 'react-native';
 import { color, font, space, type } from '@/theme';
 import { Pair, Small } from '@/ui/kit';
 import { Moment } from '@/ui/account/parts';
+import { DetailsForm } from '@/ui/renter/booking';
 import { useView } from '@/ui/renter/load';
 import { useKept } from '@/ui/use-kept';
 
@@ -33,6 +34,10 @@ export default function Sign() {
   if (!doc.data) return <Failed message={doc.error ?? 'The agreement could not be opened.'} onRetry={doc.reload} />;
   const a = doc.data;
   if (a.status !== 'open') return <Screen grouped><Notice tone="ok" title="Signed">This agreement is signed. The signed copy is in your documents.</Notice><Button label="Back to my trip" onPress={() => router.replace(`/trip/${number}` as never)} /></Screen>;
+  // an instant booking opens this screen first: the blanks that stop a signature are asked before the reading, as on the site
+  if (co.data?.details) return (
+    <Screen grouped testID="sign-details"><Stack.Screen options={{ title: 'Sign your agreement' }} /><H2>Complete your details</H2>
+      <DetailsForm number={number} d={co.data.details} then="sign" onDone={() => { co.reload(); doc.reload(); }} /></Screen>);
   const ready = s?.stage === 'ready';
 
   const finish = async () => {
