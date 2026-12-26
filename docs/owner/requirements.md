@@ -16496,3 +16496,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_phone_gate.sql, web/src/features/api-access/tools.test.ts
 - Done when: live, a form on the site followed by our own message sends no "We have your details", and no booking has two open signature checks.
 - Live check: sql select to_regprocedure('app.contact_confirm_drop(text,text)') is not null and to_regprocedure('app.tg_one_signature_check()') is not null
+
+### REQ-1470 Every request and lead is answered at once: code, the website's AI, an agent, then the owner (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 21:47 and 21:48 UTC (the owner)
+- Owner: "Why aren't the agents working". "Requests are coming in, leads are coming in, and they're not getting responded to. It should never be notifying you of this manually. It should all get auto responses from code, and then from out to AI, and then the agents, and then it should go to me."
+- Owner, Dec 26 21:57 UTC: "Go ahead and turn the agents on and make sure that people's leads and inquiries and requests are being responded to."
+- Owner, Dec 26 22:01 UTC: "The A class that is available right now is 01 Motors, and it's an A35, not an A220. and it requires them to have their own insurance. or to have a credit card with the rental coverage."
+- Rule: a new request gets its offer from code in about two minutes when the car is free, the price is unchanged and nothing needs a person. Everything else goes to the Sales agent after 3 minutes, before other To dos. A recent lead gets one follow-up. An agent can read the booking of the person it writes to. The website's own answer in a chat does not stop an agent. A car with an open "offer_hold" To do is offered by a person only. A car whose Protection Plan switch is off is offered only on the renter's own insurance or a covered credit card.
+- Proof: built and tested on the branch, waiting for its release: supabase/migrations/7875_req1470_requests_answered_at_once.sql, office-agent/agent.mjs, office-agent/briefs/sales.md, web/src/features/api-access/plain-words.mjs
+- Test: supabase/tests/99_r50h2_hotfix.sql, supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs
+- Done when: live, a real request got its offer from code within 3 minutes, and an agent sent an offer or an answer to somebody with an open booking.
+- Live check: sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'carmacars-request-offers' and d.status = 'succeeded') and not exists (select 1 from api_keys k join agent_roles r on r.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and not k.scopes @> array['bookings:read'])

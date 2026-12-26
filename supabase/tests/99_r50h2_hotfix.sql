@@ -168,6 +168,45 @@ select test.eq('a request whose total would change when it is sent waits for a p
 select test.ok('the text after a request keeps every point: a request, an estimate (REQ-822), then the next step for that request (REQ-1420)',
   (select body like '%not a booking%' and body like '%estimate%' and body like '%{{next_step}} {{link}}%' from sms_templates where code = 'renter_request_received'));
 
+-- ---------------------------------------------------------------- 6a. code answers a new request with the offer (7875, REQ-1470)
+create function test.h2f_new(b text, r text, d1 interval) returns void language plpgsql as $f$
+begin
+  perform test.mk_booking(b, 'H2FA', r, test.h2ft(d1), test.h2ft(d1 + interval '2 days'), 'requested');
+  update bookings set created_at = now() - interval '2 minutes' where booking_number = b;
+  insert into tasks (queue, task_type, title, booking_id) values ('cs', 'booking_request', b, test.id('booking:' || b));
+end $f$;
+create function test.h2f_got(b text) returns text language sql as $f$ select b1.status || ':' || b1.instant_book || ':' || (select count(*) from booking_offers o where o.booking_id = b1.id) || ':' || (select t.status from tasks t where t.booking_id = b1.id and t.task_type = 'booking_request')
+  from bookings b1 where b1.booking_number = b $f$;
+select test.mk_renter('h2f_r70');
+select test.h2f_new('H2F-A1', 'h2f_r70', interval '70 days');
+select app.job_request_offers(); select app.job_request_offers();
+select test.eq('REQ-1470: a new request with an unfinished profile gets its offer from code, once, and the To do closes', test.h2f_got('H2F-A1'), 'offered:false:1:done');
+select test.h2f_new('H2F-A2', 'h2f_r70', interval '80 days');
+insert into tasks (queue, task_type, title, vehicle_id) values ('admin', 'offer_hold', 'h2f hold', test.id('vehicle:H2FA'));
+select app.job_request_offers();
+select test.eq('REQ-1470: a car on hold is offered by nobody but a person', test.h2f_got('H2F-A2'), 'requested:false:0:open');
+select test.throws('REQ-1470: ...not by code in any other way', format('select app.issue_offer(%L, null, null, null)', test.id('booking:H2F-A2')), '%on hold%');
+update tasks set status = 'done', completed_at = now() where title = 'h2f hold';
+update bookings set request_note = 'Can you deliver it?' where booking_number = 'H2F-A2';
+select app.job_request_offers();
+select test.eq('REQ-1470: a request with a question waits for an agent, who reads it', test.h2f_got('H2F-A2'), 'requested:false:0:open');
+update bookings set request_note = null where booking_number = 'H2F-A2';
+update tasks set assigned_to = (select user_id from renters where id = test.id('renter:h2f_r70')) where booking_id = test.id('booking:H2F-A2');
+select app.job_request_offers();
+select test.eq('REQ-1470: a request somebody took is theirs', test.h2f_got('H2F-A2'), 'requested:false:0:open');
+update tasks set assigned_to = null where booking_id = test.id('booking:H2F-A2');
+update vehicles set rentalcover_mode = 'off' where id = test.id('vehicle:H2FA');
+select app.job_request_offers();
+select test.eq('REQ-1470: a car without the Protection Plan is not offered before the renter names their own coverage', test.h2f_got('H2F-A2'), 'requested:false:0:open');
+update vehicles set rentalcover_mode = null where id = test.id('vehicle:H2FA');
+update bookings set coverage_option = 3 where booking_number = 'H2F-A2';
+update vehicles set rentalcover_mode = 'off' where id = test.id('vehicle:H2FA');
+select test.throws('REQ-1470: ...nor by a person on the Protection Plan', format('select app.issue_offer(%L, test.id(''h2f_admin''), null, null)', test.id('booking:H2F-A2')), '%own insurance%');
+update vehicles set rentalcover_mode = null where id = test.id('vehicle:H2FA');
+update bookings set coverage_option = null where booking_number = 'H2F-A2';
+select app.job_request_offers();
+select test.eq('REQ-1470: once the hold is closed the offer goes', test.h2f_got('H2F-A2'), 'offered:false:1:done');
+
 -- ---------------------------------------------------------------- 6b. "Book right away" for a first-time renter (7790, REQ-1420)
 create function test.h2f_say(b text) returns text language sql as $f$ select (x ->> 'book_now') || '|' || (x ->> 'next_step') || '|' || (x ->> '_url')
   from app.notification_payload('renter_request_received', jsonb_populate_record(null::app_events, jsonb_build_object('id', 1, 'code', 'renter_request_received', 'entity', 'booking', 'entity_id', test.id('booking:' || b), 'payload', '{}'::jsonb)), '{"audience": "renter", "name": "Maya Test"}') x $f$;
