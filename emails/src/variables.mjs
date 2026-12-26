@@ -20,6 +20,8 @@ export const SAMPLES = {
 
   // Booking
   booking_number: v('CC-10482', 'Agreement and booking number shown to the customer.'),
+  book_now: v(true, 'True while the renter can turn this request into an offer now, by finishing the profile or with one press (REQ-1420, 7790): the email leads with that step.'),
+  next_step: v('Final step to book right away: finish your profile and your request turns into an offer by itself.', 'The one next step of a request, in one sentence (7790).'),
   licence_missing: v(true, 'True while the renter\'s driver\'s licence (front, back, selfie) is not all on the booking (r32, migration 0681): the email links to the upload.'),
   vehicle_name: v('2024 Honda Civic Sport', 'Year, make, model and trim.'),
   vehicle_image_url: v('', 'Public listing photo, 1200px wide or more. Leave empty when there is none; the dark name block shows instead.'),

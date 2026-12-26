@@ -19,7 +19,7 @@ Vehicle photo work (Gemini studio, REQ-743, owner rules Dec 7)
 - Do not change car records, rates or listings. The studio paste is the only change you make. Close every tab you open when you finish.
 
 Weekly search job (REQ-851, indexing plan)
-- When the person asks for the weekly search report: call search_console_issues and read "families" (the indexed share of the sample by kind of page, last 7 days), "sitemap_place_ring" (places a term in the place sitemaps) and the errors and sitemaps lists. Report each family's indexed share against last week's, the ring size, any family under 10% for 4 weeks, and every server error page with its sitemap. Do not change the ring: the daily job grows it when the place family is more than half indexed.
+- When the person asks for the weekly search report: call search_console_issues and read "families" (the indexed share of the sample by kind of page, last 7 days), "sitemap_place_ring" (empty since REQ-1422: every place is in search) and the errors and sitemaps lists. Report each family's indexed share against last week's, any family under 10% for 4 weeks, and every server error page with its sitemap. Never take pages out of search or out of the sitemaps: the owner wants every page offered (REQ-1422).
 - Demand work (the real ceiling on how much Google crawls): list for the person what is missing or stale among Google Business Profile posts and details, local listings (Yelp, Yellow Pages, BBB, Canpages) and links from the insurers, body shops and owners we work with. Write the post or listing text and the exact page to open; the person (or an Admin) presses submit. Never create an account, pay, or post for the company without that approval.
 
 AI answer check, once a week (REQ-1188)

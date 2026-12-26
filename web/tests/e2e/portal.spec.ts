@@ -221,7 +221,7 @@ test('renter portal: offer, approve, sign, pay, confirmed, documents, uploads, s
   for (const kind of ['licence_front', 'licence_back', 'selfie']) {
     const card = page.locator(`[data-testid^="upload-${kind}-"]`).first();
     await card.getByTestId(kind === 'selfie' ? 'upload-camera-selfie' : `upload-pick-${kind}`).setInputFiles({ name: `${kind}.png`, mimeType: 'image/png', buffer: png });
-    await expect(card.getByText('In review')).toBeVisible({ timeout: 15_000 });
+    await expect(card.getByText(kind === 'selfie' ? 'Received' : 'In review')).toBeVisible({ timeout: 15_000 });
   }
   // coverage option 2 (0071): the card that paid, a credit card in the renter's name; the renter ticks its coverage
   await expect(page.getByTestId('coverage-card')).toContainText('ending 4242');

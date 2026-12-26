@@ -4,6 +4,7 @@ import { instantWhyNot } from './book-choice-rules.ts';
 import { retryOnce } from './retry.ts';
 import { upsell, upsellText } from './upsell.ts';
 import { missingAction, missingSummary, type ProfileMissing } from '../portal/profile-missing.ts';
+import { bookNowWords, popupDue, type InstantPath } from './book-now.ts';
 
 test('r50 (3900): Book instantly is open only to a renter who may book at once, for a car and dates that can be booked at once', () => {
   assert.equal(instantWhyNot({ canBookNow: true, carOk: true }), null);
@@ -59,6 +60,18 @@ test('REQ-1106: the profile checklist counts what is done, says what an open req
   assert.equal(missingAction(it('identity', false, 'pending'), m.requests).href, null);
   assert.equal(missingAction(m.items[3]!, []).href, null);
   assert.equal(missingAction(m.items[0]!, m.requests).href, null);
+});
+
+// REQ-1420: Book right away is offered only where the database says it can happen, and its pop-up shows once a day
+test('book right away: never promised to a request a person answers, and the pop-up comes at most once a day', () => {
+  const p = (state: InstantPath['state']): InstantPath => ({ state, items: [] });
+  assert.equal(bookNowWords(p('no')), null);
+  assert.equal(bookNowWords(null), null);
+  assert.equal(bookNowWords(p('checking'))?.cta, null);
+  assert.ok(bookNowWords(p('todo'))?.cta && bookNowWords(p('ready'))?.cta);
+  const now = 1_800_000_000_000;
+  assert.deepEqual([popupDue(p('todo'), null, now), popupDue(p('todo'), String(now - 3600e3), now), popupDue(p('todo'), String(now - 25 * 3600e3), now)], [true, false, true]);
+  assert.deepEqual([popupDue(p('no'), null, now), popupDue(p('checking'), null, now), popupDue(null, null, now)], [false, false, false]);
 });
 
 test('REQ-1405: one dropped price answer is asked again once, two are an error, and nothing is asked for a page that is gone', async () => {

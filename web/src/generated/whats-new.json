@@ -1672,6 +1672,9 @@
      "A car that is back shows on Check-in even when its pickup was never recorded. Press \"It is back: start the check-out\".",
      "Customers now get a greeting on each holiday, often with a small code and points. Sales sees the list under Marketing, Promo calendar.",
      "Billing emails, sales pitches, job mail and sign-in codes no longer show up as leads. \"Open again\" brings back one that was set aside.",
+     "A renter who finishes the profile gets the offer by itself when the car is free at the same price. You get an alert.",
+     "A renter who asks how to book faster: open the request and press Finish and book right away.",
+     "A selfie waiting for review holds nothing up. Do not tell a renter their ID is still being checked because of it.",
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
     ],
     "admins": [
@@ -1759,6 +1762,7 @@
      "It gets everyday work done, each with a card to confirm: \"Extend CC-10991 to Jan 5\", \"Tell the renter of CC-10991 the car is ready\", \"Note on CC-10991: wants a child seat\", \"Close the task about the keys\".",
      "Confirm works again for publishing a car, setting rates, sending a payment link and confirming a toll.",
      "Fewer false alarms: coverage proof To do's for renters with the Protection Plan close by themselves.",
+     "Email campaigns opens again: it no longer times out while it counts who may get a campaign.",
      "Holiday greetings: Marketing, Promo calendar, Holiday greetings lists every holiday we email people on, with the gift, the words and a test to yourself.",
      "Settings > Usage has a card \"AI this month\": what the site's AI cost, by job.",
      "Car texts and guide chapters that keep failing are no longer asked again all day.",
@@ -1801,6 +1805,8 @@
      "Your messages show the moment you press Send.",
      "We send you a greeting on the holidays, often with a small code, and points on your profile.",
      "7789: somebody who texted STOP gets no marketing email either (campaigns, greetings and follow-ups), until they text START. Booking, payment and account emails still go.",
+     "Book right away: after you send a request, finish your profile and it turns into an offer you can approve, sign and pay. You can skip this step.",
+     "Once your licence passes, we tell you right away, and nothing about your ID is left \"under review\".",
      "A red check now confirms each finished step: booked, signed, paid.",
      "Car pages now describe the exact car in the photos: its doors, its seats and whether the roof opens.",
      "Every car's page now describes that car: its shape, its seats and what it is good for.",
@@ -1838,11 +1844,18 @@
    "sections": {
     "staff": [
      "In the phone app, photos, documents and voice notes are sent again. Update the app first. Job photos still waiting on your phone go when you open it.",
-     "Ask the assistant how to extend a rental and it shows the steps for a new return date."
+     "Ask the assistant how to extend a rental and it shows the steps for a new return date.",
+     "A long rental's next agreement now also covers any earlier days the renter did not sign for. A signed agreement is never cancelled by the next one.",
+     "New To do: a car is out and nothing is signed for today. Read the booking notes before you ask the renter.",
+     "A renter we do not email can sign the next 30 days on your device: open the booking and press Sign now on this device.",
+     "Customer service and fleet can add photos to a car that is already on the site. They show after the plate check."
     ],
     "admins": [
      "Ask the assistant how to extend a rental and it shows the steps for a new return date.",
+     "Every car on rent with nothing signed for today shows as a To do, once for each 30-day period.",
      "Write Only a person writes to this renter in a booking's notes to stop every automatic message and every agent for that renter.",
+     "You can add photos to a car that is already on the site. They show after the plate check.",
+     "Every page is in search and in the sitemaps again. Settings > Vehicle pages shows the counts, and one switch per kind takes it out.",
      "Agents no longer tell a customer that a time is not confirmed or that nobody is at the shop. They ask you who hands over the car."
     ]
    }

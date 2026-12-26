@@ -1723,6 +1723,7 @@ export type Database = {
           ends_at: string;
           days: number;
           amount_cents: number;
+          kept_cents: number | null;
           status: string;
           send_after: string | null;
           agreement_id: string | null;
@@ -1734,7 +1735,7 @@ export type Database = {
           charge_payment_id: string | null;
           charge_status: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['booking_periods']['Row'], 'id' | 'amount_cents' | 'status' | 'send_after' | 'agreement_id' | 'issued_at' | 'attempts' | 'last_error' | 'created_at' | 'updated_at' | 'charge_payment_id' | 'charge_status'>;
+        Insert: Insert<Database['public']['Tables']['booking_periods']['Row'], 'id' | 'amount_cents' | 'kept_cents' | 'status' | 'send_after' | 'agreement_id' | 'issued_at' | 'attempts' | 'last_error' | 'created_at' | 'updated_at' | 'charge_payment_id' | 'charge_status'>;
         Update: Partial<Database['public']['Tables']['booking_periods']['Row']>;
         Relationships: [];
       };
@@ -12615,11 +12616,12 @@ export type Database = {
           voided_at: string | null;
           void_reason: string | null;
           period_seq: number | null;
+          covers_from_seq: number | null;
           rendered_pickup: Json | null;
           rendered_snapshot: Json | null;
           signed_snapshot: Json | null;
         };
-        Insert: Insert<Database['public']['Tables']['rental_agreements']['Row'], 'id' | 'offer_version' | 'status' | 'countersigner_user_id' | 'opened_by' | 'opened_at' | 'renter_signed_at' | 'completed_at' | 'voided_at' | 'void_reason' | 'period_seq' | 'rendered_pickup' | 'rendered_snapshot' | 'signed_snapshot'>;
+        Insert: Insert<Database['public']['Tables']['rental_agreements']['Row'], 'id' | 'offer_version' | 'status' | 'countersigner_user_id' | 'opened_by' | 'opened_at' | 'renter_signed_at' | 'completed_at' | 'voided_at' | 'void_reason' | 'period_seq' | 'covers_from_seq' | 'rendered_pickup' | 'rendered_snapshot' | 'signed_snapshot'>;
         Update: Partial<Database['public']['Tables']['rental_agreements']['Row']>;
         Relationships: [];
       };
@@ -18811,6 +18813,7 @@ export type Database = {
       renter_protection_options: { Args: { p_booking: string; p_by: string }; Returns: Json };
       renter_register_upload: { Args: { p_booking: string; p_by: string; p_kind: string; p_storage_path: string; p_sha256: string; p_mime_type: string; p_storage_bucket: string; p_driver?: string; p_details?: Json }; Returns: Json };
       renter_reply_booking_info: { Args: { p_request: string; p_by: string; p_reply: string }; Returns: undefined };
+      renter_request_book_now: { Args: { p_booking: string; p_by: string }; Returns: Json };
       renter_request_booking_change: { Args: { p_booking: string; p_by: string; p_changes: Json; p_note?: string }; Returns: string };
       renter_request_extension: { Args: { p_booking: string; p_by: string; p_new_return: string; p_note?: string }; Returns: string };
       renter_request_note: { Args: { p_booking: string; p_by: string; p_body: string }; Returns: Json };
@@ -19564,6 +19567,7 @@ export type Database = {
       server_reply_probe_record: { Args: { p: Json }; Returns: number };
       server_request_account_deletion: { Args: { p_user: string; p_reason?: string }; Returns: Json };
       server_request_failures: { Args: { p_by: string }; Returns: Json };
+      server_request_instant_path: { Args: { p_number: string; p_user?: string; p_token?: string; p_visitor?: string }; Returns: Json };
       server_request_notify_channel: { Args: { p_booking_number: string; p_channel: string; p_user?: string }; Returns: Json };
       server_request_profile: { Args: { p_user: string }; Returns: Json };
       server_resume_form_draft: { Args: { p_link_token: string; p_user?: string; p_device_label?: string }; Returns: Json };
@@ -19803,8 +19807,8 @@ export type Database = {
       vehicle_stock_photo: { Args: { p_make: string; p_model?: string; p_year?: number }; Returns: Json };
       vehicle_takes_debit: { Args: { p_vehicle: string }; Returns: boolean };
       vehicle_tier_files_count: { Args: never; Returns: number };
+      vehicle_tier_lists: { Args: never; Returns: Json };
       vehicle_tier_page: { Args: { p_make: string; p_model: string; p_year: number; p_trim: string; p_place: string; p_colour: string }; Returns: Json };
-      vehicle_tier_sitemap: { Args: { p_file: number; p_after: number; p_limit: number }; Returns: Json };
       vehicle_tiers: { Args: never; Returns: Json };
       vehicle_trim_page: { Args: { p_make: string; p_model: string; p_year: number; p_trim: string }; Returns: Json };
       vehicle_year_page: { Args: { p_make: string; p_model: string; p_year: number }; Returns: Json };

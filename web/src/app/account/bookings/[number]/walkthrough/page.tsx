@@ -6,7 +6,7 @@ import { getSettings } from '@/lib/site';
 import { when } from '@/features/agreement/model';
 import { Back } from '@/features/portal/Blocks';
 import { bookingPath } from '@/features/portal/status';
-import { licenceInReview, stillNeededOf } from '@/features/portal/still-needed';
+import { licenceCleared, licenceInReview, stillNeededOf } from '@/features/portal/still-needed';
 import { StepHeader } from '@/features/portal/trip';
 import { mapLink } from '@/features/portal/trip-model';
 import { myBooking, myTripPhotos } from '@/server/portal/data';
@@ -34,7 +34,7 @@ export default async function RentalWalkthrough({ params }: { params: Promise<{ 
     overageText: b.overage_cents_per_km ? money(b.overage_cents_per_km, { cents: true }) : null,
     prepaidFuel: (addons?.items ?? []).some((a) => a.prepaid_fuel), phone: s.phone_display ?? s.phone ?? null, roadside: s.roadside_phone_display ?? s.roadside_phone ?? null,
     mapsPickup: mapLink(b.pickup_place), mapsReturn: mapLink(b.return_place), handedOver: !!b.handed_over_at, checkedIn: !!b.checked_in_at,
-    licenceInReview: licenceInReview(stillNeededOf(b))
+    licenceInReview: licenceInReview(stillNeededOf(b)), licenceCleared: licenceCleared(stillNeededOf(b))
   };
   return (<>
     <Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back>

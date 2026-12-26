@@ -64,7 +64,7 @@ insert into r35sec_anon_ok values
   ('vehicle_buy_extras'), ('vehicle_classes'), ('vehicle_fleet_makes'), ('vehicle_hub_path'), ('vehicle_is_available'),
   ('vehicle_make_index'), ('vehicle_make_page'), ('vehicle_makes'), ('vehicle_model_page'), ('vehicle_photos_public'),
   ('vehicle_sitemap'), ('vehicle_sitemap_files'), ('vehicle_sitemap_index'), ('vehicle_sitemap_tree'), ('vehicle_stock_photo'),
-  ('vehicle_tier_files_count'), ('vehicle_tier_page'), ('vehicle_tier_sitemap'), ('vehicle_tiers'), ('vehicle_trim_page'),
+  ('vehicle_tier_files_count'), ('vehicle_tier_page'), ('vehicle_tiers'), ('vehicle_trim_page'),
   ('vehicle_year_page'),
   -- r35/r36 public reads (2140 checked each: read-only, public page data only)
   ('airport_pages'), ('calc_rental_charge_tiers'), ('delivery_to_point'), ('fleet_popular_ids'), ('rent_vs_own_inputs'),

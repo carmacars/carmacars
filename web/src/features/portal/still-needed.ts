@@ -38,6 +38,12 @@ export const licenceInReview = (s: StillNeeded | null): boolean => {
   return l.some((i) => i.status === 'review') && l.every((i) => i.status === 'review' || i.status === 'done');
 };
 
+/** REQ-1421: every licence and selfie is done (a passed licence counts its selfie: the face is matched at the car). */
+export const licenceCleared = (s: StillNeeded | null): boolean => {
+  const l = (s?.items ?? []).filter((i) => /^(licence|selfie):/.test(i.key));
+  return l.length > 0 && l.every((i) => i.status === 'done');
+};
+
 /** Rejected first (it needs sending again), then needed, then under review, then done; the database's order within each. */
 export function orderNeeds(items: NeedItem[]): NeedItem[] {
   return items.map((i, n) => ({ i, n })).sort((a, b) => ORDER[a.i.status] - ORDER[b.i.status] || a.n - b.n).map((x) => x.i);
