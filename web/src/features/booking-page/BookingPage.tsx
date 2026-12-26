@@ -1,6 +1,7 @@
 import { clockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
+import { CoverPolicyCard } from '@/features/cover-policy/CoverPolicyCard';
 import { getSettings } from '@/lib/site';
 import { ourAddress } from '@/features/portal/trip';
 import Link from '@/components/Link';
@@ -741,6 +742,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
             { key: 'identity_verified_on', label: 'Identity', render: (r: R) => r.identity_verified_on ? `Verified${r.identity_method === 'in_person' ? ' in person' : ''}`
               : can.verifyInPerson && ['confirmed', 'pending_payment'].includes(String(b.status)) ? <Act ops action="verify_driver_in_person" payload={{ booking_driver_id: r.id }} label="Verified in person" testId={`verify-in-person-${String(r.role)}`} refresh={[base]}
                   fields={[{ name: 'note', label: 'What you checked (the licence seen, its number, the face matched)', type: 'text', required: true }]} /> : 'Not verified' }] : [])]} /></Card>
+          {can.admin && notOwner && <CoverPolicyCard bookingId={String(b.id)} path={base} />}
           {notOwner && <Card title="Photos and files" testId="booking-files-card"><BookingFilesCard bookingId={String(b.id)} staff /></Card>}
           {can.admin && <Card title="Documents"><Table list="booking-documents" rows={b.documents ?? []} empty="No documents." cols={[{ key: 'title', label: 'Title', render: (r) => <Link prefetch={false} className="link" href={`/admin/documents/${r.id}`}>{String(r.title ?? label(r.kind))}</Link> }, { key: 'kind', label: 'Kind', render: (r) => label(r.kind) }, { key: 'created_at', label: 'Added', render: (r) => t(r.created_at) }]} /></Card>}
           {can.driverLinks && <Card title="Additional drivers' signing links"><DriverLinks rows={driverLinks} refresh={[base]} /></Card>}
