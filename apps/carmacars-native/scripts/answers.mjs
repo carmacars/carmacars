@@ -32,12 +32,13 @@ function page(web, req, res) {
   const f = [at, `${at}.html`].find((x) => existsSync(x) && statSync(x).isFile()) ?? path.join(web, 'index.html');
   res.writeHead(200, { 'content-type': TYPE[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); res.end(readFileSync(f));
 }
-const ofSite = (u) => /^\/(api|_local|sample-photos|site-plates|cutout|_next\/image|brand|media)\b/.test(u);
+const ofSite = (u) => /^\/(api|_local|sample-photos|addon-photos|photos|site-plates|cutout|_next\/image|brand|media)\b/.test(u);
+const PICTURE = /(?<=["'(]|localhost:\d+)\/(?:_local\/vehicle-public|sample-photos|addon-photos|photos|site-plates|brand)\/[^"'\\ )?]+\.(?:svg|jpe?g|png|webp)/g;
 const listen = (server, port) => new Promise((done) => { server.listen(port, () => done(server)); });
 
 export function record({ dir, up, port, web }) {
   mkdirSync(path.join(dir, 'files'), { recursive: true });
-  const people = new Map(); // access token to email
+  const people = new Map(); const pictures = new Set(); // access token to email; the pictures asked for
   return listen(createServer(async (req, res) => {
     if (web && !ofSite(req.url)) return page(web, req, res);
     const body = await bodyOf(req); const token = req.headers.authorization?.replace(/^Bearer /, '');
@@ -55,13 +56,16 @@ export function record({ dir, up, port, web }) {
       // six people at once: "too many" is asked again, else the walk finds a page with no answer
       for (let n = 0; n < 4 && req.method === 'GET' && (r.status === 429 || r.status >= 500); n += 1) { await new Promise((d) => { setTimeout(d, 3000); }); r = await ask(); }
       // a photo real-photos.mjs gave a sample car: the public one
-      if (r.status === 404 && req.url.startsWith(LOCAL)) r = await fetch(`${LIVE}/storage/v1/object/public/vehicle-public/${req.url.slice(LOCAL.length)}`);
+      if (r.status >= 400 && req.url.startsWith(LOCAL)) r = await fetch(`${LIVE}/storage/v1/object/public/vehicle-public/${req.url.slice(LOCAL.length)}`);
+      if (r.status >= 400 && req.url.startsWith('/photos/')) r = await fetch(LIVE + req.url);
     } catch { res.writeHead(502); res.end(); return undefined; }
     const type = r.headers.get('content-type') ?? ''; let out = Buffer.from(await r.arrayBuffer());
     res.writeHead(r.status, { 'content-type': type, 'cache-control': 'no-store', ...(r.headers.get('location') ? { location: r.headers.get('location') } : {}) }); res.end(out);
     const said = isText(type) ? json(out) : null; const email = /\/auth\/(sign-in|refresh)$/.test(req.url) ? json(body)?.email ?? people.get(json(body)?.refresh_token) : null;
     if (email && said?.data?.access_token) { people.set(said.data.access_token, email); people.set(said.data.refresh_token, email); }
     if (r.status >= 500 || r.status === 429) { console.log(`NOT KEPT ${r.status} ${req.method} ${req.url.split('?')[0]}`); return undefined; }
+    // a phone shows more of a list than the browser that asked: every picture an answer names is kept too
+    if (/json/.test(type)) for (const [at] of out.toString('utf8').matchAll(PICTURE)) if (!pictures.has(at)) { pictures.add(at); setTimeout(() => { void fetch(`http://localhost:${port}${at}`).then((x) => x.arrayBuffer()).catch(() => {}); }, pictures.size * 40); }
     if (isText(type)) out = Buffer.from(out.toString('utf8').replaceAll(up, SITE).replaceAll(`http://localhost:${port}`, SITE));
     const file = sha(out); writeFileSync(path.join(dir, 'files', file), out);
     const q = question(req, body, people.get(token));
