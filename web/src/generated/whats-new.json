@@ -1838,11 +1838,13 @@
    "sections": {
     "staff": [
      "In the phone app, photos, documents and voice notes are sent again. Update the app first. Job photos still waiting on your phone go when you open it.",
-     "Ask the assistant how to extend a rental and it shows the steps for a new return date."
+     "Ask the assistant how to extend a rental and it shows the steps for a new return date.",
+     "Customer service and fleet can add photos to a car that is already on the site. They show after the plate check."
     ],
     "admins": [
      "Ask the assistant how to extend a rental and it shows the steps for a new return date.",
-     "Write Only a person writes to this renter in a booking's notes to stop every automatic message and every agent for that renter."
+     "Write Only a person writes to this renter in a booking's notes to stop every automatic message and every agent for that renter.",
+     "You can add photos to a car that is already on the site. They show after the plate check."
     ]
    }
   }

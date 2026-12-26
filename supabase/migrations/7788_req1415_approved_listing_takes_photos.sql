@@ -9,7 +9,7 @@ as $$
   select p_by is not null and app.user_may_list(p_by, p_vehicle, 'review')
      and exists (select 1 from vehicle_listings l where l.vehicle_id = p_vehicle and l.status in ('published', 'paused'))
 $$;
-revoke all on function app.listing_live_add(uuid, uuid) from public;
+revoke all on function app.listing_live_add(uuid, uuid) from public, anon, authenticated;
 grant execute on function app.listing_live_add(uuid, uuid) to service_role;
 
 create function pg_temp.patch_by_text(p_prefix text, p_old text, p_new text) returns void language plpgsql as $$
