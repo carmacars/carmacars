@@ -12,5 +12,12 @@
   "tapped": true,
   "ourList": true,
   "saw": "touchstart:LABEL(cannot stop) focusin:BUTTON(cannot stop) focusin:DIALOG(cannot stop) touchend:LABEL(stopped)"
+ },
+ {
+  "who": "visitor",
+  "where": "/list-your-car/apply",
+  "tapped": true,
+  "ourList": true,
+  "saw": "touchstart:SELECT(cannot stop) focusin:DIALOG(cannot stop) touchend:SELECT(stopped) focusin:BUTTON(cannot stop)"
  }
 ]
