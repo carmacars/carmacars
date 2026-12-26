@@ -16,7 +16,7 @@ on:
       platform:
         description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; wallet-cert = Apple's Wallet certificate, made and kept in the server's vault, so the next website deploy shows Add to Apple Wallet; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; store-status = where each App Store version, its pictures and its review stand, read only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = version's newest build to App Review with the listing texts and, with apps_run set, that screenshots run's pictures; a version still waiting in line is withdrawn first)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, store-status, sim-tour, sim-devices, sim-video, web-video, sim-widgets, android-widgets, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, store-status, sim-tour, sim-devices, sim-video, sim-sign, web-video, sim-widgets, android-widgets, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -804,7 +804,7 @@ jobs:
         with: { name: devices-answers, path: apps/carmacars-native/build/answers.tgz, retention-days: 1, if-no-files-found: warn }
 
   devices-app:
-    if: (inputs.platform == 'sim-devices' || inputs.platform == 'sim-video') && inputs.apps_run == ''
+    if: (inputs.platform == 'sim-devices' || inputs.platform == 'sim-video' || inputs.platform == 'sim-sign') && inputs.apps_run == ''
     runs-on: ${{ inputs.mac }}
     timeout-minutes: 75
     defaults:
@@ -958,6 +958,33 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "video-${{ matrix.who }}", retention-days: 1, compression-level: 0, path: "apps/carmacars-native/build/video.enc\napps/carmacars-native/build/video.key" }
+
+  # REQ-1428: a document signed with a finger on the real app; the pictures and the signature that arrived stay one day. The page
+  # and its answers are made up by the check (scripts/sign-check).
+  sign:
+    needs: [devices-app]
+    if: inputs.platform == 'sim-sign' && !cancelled() && (needs.devices-app.result == 'success' || inputs.apps_run != '')
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read     # the built app of an earlier run
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: devices-app, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - run: |
+          mkdir -p build/answers/files; cp scripts/sign-check/index.jsonl build/answers/; cp scripts/sign-check/files/* build/answers/files/; tar -czf build/answers.tgz -C build answers
+          bash scripts/sim-devices.sh boot phone
+      - run: node scripts/sim-sign.mjs --udid "$SIM" --out build/sign
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: sign, path: apps/carmacars-native/build/sign, retention-days: 1 }
 
   # REQ-1123: seen with data, not judged from the code (the owner Dec 23: the widgets still said "Sign in", and a black box). The
   # app talks to a few saved answers (scripts/widget-check/api.json), not to a site and a database: with those beside it the

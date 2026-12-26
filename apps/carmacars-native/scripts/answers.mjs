@@ -76,8 +76,8 @@ function longer(o) {
 }
 
 /** Answers from the folder. `log` holds every question of the app with its time, in order: { t, ask, status }.
- *  `photos` (film-photos.mjs): real car photos in place of the drawings. */
-export async function replay({ dir, port, web, photos }) {
+ *  `photos` (film-photos.mjs): real car photos in place of the drawings. `mine(req, body)`: an answer made up by the check itself. */
+export async function replay({ dir, port, web, photos, mine }) {
   const exact = new Map(); const loose = new Map(); const people = new Map(); const log = [];
   for (const l of readFileSync(path.join(dir, 'index.jsonl'), 'utf8').split('\n').filter(Boolean)) {
     const a = JSON.parse(l); exact.set(a.exact, a); loose.set(a.loose, a);
@@ -87,6 +87,7 @@ export async function replay({ dir, port, web, photos }) {
     if (photos && req.url.startsWith('/sample-photos/film/')) { const b = await photos.bytes(req.url).catch(() => null); res.writeHead(b ? 200 : 404, { 'content-type': 'image/jpeg' }); res.end(b ?? undefined); return undefined; }
     if (web && !ofSite(req.url)) return page(web, req, res);
     const body = await bodyOf(req); const signIn = /\/auth\/(sign-in|refresh)$/.test(req.url);
+    const own = mine?.(req, body); if (own) { log.push({ t: Date.now(), ask: `${req.method} ${req.url}`, status: 200 }); res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(own)); return undefined; }
     const q = question(req, body, people.get(req.headers.authorization?.replace(/^Bearer /, '')));
     if (signIn) q.exact = q.loose = `sign-in ${json(body)?.email ?? people.get(json(body)?.refresh_token)}`;
     const a = exact.get(q.exact) ?? loose.get(q.loose);
