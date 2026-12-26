@@ -137,9 +137,9 @@ create function test.rr_fines(p_user text, p_side text) returns text language sq
 grant execute on all functions in schema test to authenticated, anon, service_role;
 update bookings set checked_in_at = return_at, fuel_in_pct = null, odometer_in_km = null where id = test.dgb('RR-F');
 select test.eq('one tap: a reading that is missing is not "fine", nor tickets and tolls nobody has checked yet (7850)', test.rr_fines('rr_fleet', 'fleet'), 'late');
-insert into deposit_review_ticket_checks (booking_id, place_key, place_name, result, checked_by) select test.dgb('RR-F'), x, initcap(x), 'none_found', test.id('rr_fin') from unnest(array['toronto', 'burlington']) x;
+insert into deposit_review_ticket_checks (booking_id, place_key, place_name, result, checked_by) select test.dgb('RR-F'), x ->> 'key', x ->> 'name', 'none_found', test.id('rr_fin') from jsonb_array_elements((app.settings()).deposit_review_ticket_places) x where x ->> 'lookup' is distinct from 'number';
 select test.eq('one tap: tickets once the cities are clear, tolls not before the 407 account was read', test.rr_fines('rr_fleet', 'fleet'), 'late,tickets');
-insert into toll_account_checks (checked_through, note) values (test.dgl(-12)::date, 'RR-F');
+insert into toll_account_checks (checked_through, note, plates) values (test.dgl(-12)::date, 'RR-F', (select array_agg(app.norm_plate(plate)) from vehicles where plate is not null));
 insert into condition_reports (vehicle_id, booking_id, kind, performed_by_role, cleanliness) values (test.id('vehicle:RRB'), test.dgb('RR-F'), 'return', 'staff', 'clean');
 update condition_reports set completed_at = now() where booking_id = test.dgb('RR-F') and kind = 'return';
 update bookings set fuel_out_pct = 100, fuel_in_pct = 100, odometer_out_km = 1000, odometer_in_km = 1050 where id = test.dgb('RR-F');
@@ -163,6 +163,13 @@ select test.throws('one tap: Finance checks the toll operator itself', $$select 
 select test.rr_fine('rr_fin', 'finance', array['fuel', 'km', 'late', 'cleaning']);
 select test.eq('one tap: the deposit stays held until the rest is checked', (select (app.drr_state(test.dgb('RR-F')) ->> 'finance_signed')) || ':' ||
   (select count(*) from jsonb_array_elements(app.deposit_blockers(test.dgb('RR-F'))) x where x ->> 'kind' = 'review'), '4:1');
+-- 7871: a search counts when the ticket could show, and one read says what was checked for each rental
+select test.eq('coverage: this rental is fully checked', (select (x ->> 'tolls_open') is null and (x ->> 'tickets_clear')::boolean from jsonb_array_elements(app.ticket_coverage(test.id('rr_fin')) -> 'rows') x where x ->> 'booking' = 'RR-F'), true);
+select test.throws('coverage: Finance or an Admin only', $$select app.ticket_coverage(test.id('rr_fleet'))$$, 'Finance or an Admin');
+update deposit_review_ticket_checks set checked_at = checked_at - interval '11 days' where booking_id = test.dgb('RR-F');
+select test.eq('coverage: searched the day after the return only: open again', (select string_agg(p.place_key, ',' order by p.place_key) from app.booking_ticket_places(test.dgb('RR-F')) p where not p.clear and p.place_key in ('toronto', 'burlington', 'markham')), 'burlington,toronto');
+select test.ok('coverage: and the tickets are not clear', not app.tickets_clear(test.dgb('RR-F')), null);
+update deposit_review_ticket_checks set checked_at = checked_at + interval '11 days' where booking_id = test.dgb('RR-F');
 delete from toll_account_checks where note = 'RR-F';
 
 -- 7842: "Review done" on a photo review is the review (no screen ever recorded one, so it was always refused)

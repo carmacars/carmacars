@@ -276,9 +276,9 @@ select test.eq('AP approved: signing and payment in progress, with who, when and
 select test.throws('AP it cannot be approved twice', $$select app.approve_offer(test.b('c1'), 3, test.id('rq_amy'))$$, 'no open offer');
 select test.throws('AP approved terms stand still too', $$update bookings set rental_charge_cents = 1 where id = test.b('c1')$$, 'withdraw it');
 select test.throws('AP pending payment does not go back to offered', $$update bookings set status = 'offered' where id = test.b('c1')$$, 'cannot go from pending_payment to offered');
--- 0540: an accepted booking is booked: approval takes the car (payment and pickup are badges, not the reason)
-select test.eq('AP approval blocks the calendar (accepted is booked, 0540)',
-  app.vehicle_is_available(test.id('vehicle:RQ3'), test.at('2029-03-05 10:00'), test.at('2029-03-09 10:00')), false);
+-- 7856: only the payment takes the car, not the approval
+select test.eq('AP approval alone leaves the car available (7856)',
+  app.vehicle_is_available(test.id('vehicle:RQ3'), test.at('2029-03-05 10:00'), test.at('2029-03-09 10:00')), true);
 
 -- signed and paid: confirmed, and only now on the calendar
 select test.throws('CF not confirmed until the agreement is signed', $$update bookings set status = 'confirmed' where id = test.b('c1')$$, 'agreement is signed');
@@ -352,10 +352,10 @@ select app.set_blocks_calendar(test.b('T'), false, test.id('rq_cs'), 'dates not 
 select app.send_offer(test.b('T'), test.id('rq_cs'));
 select app.approve_offer(test.b('T'), 1, test.id('rq_gus'));
 select test.rq_ready('A');
--- 0540: A's acceptance already took the car: the overlapping offers X and Y went back to staff then
-select test.eq('K before anything is confirmed: A accepted; X and Y back to requested; the rest as they were',
+-- 7856: A's acceptance takes nothing: the overlapping offers X and Y stay out until A is confirmed
+select test.eq('K before anything is confirmed: A accepted; every offer still out',
   test.st('A') || ' ' || test.st('X') || ' ' || test.st('Y') || ' ' || test.st('Z') || ' ' || test.st('W') || ' ' || test.st('V') || ' ' || test.st('T'),
-  'pending_payment requested requested requested offered offered pending_payment');
+  'pending_payment offered offered requested offered offered pending_payment');
 select test.lives('K the first booking is confirmed', $$update bookings set status = 'confirmed' where id = test.b('A')$$);
 select test.eq('K after confirming, every other offered or pending payment booking on those dates is back with staff',
   test.st('X') || ' ' || test.st('Y'), 'requested requested');

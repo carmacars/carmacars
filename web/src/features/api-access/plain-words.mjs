@@ -122,12 +122,28 @@ const spoke = (i) => i.channel === 'call' && /^call, [1-9]/i.test(tidy(i.body));
 export function notYourTurn(items, now = Date.now()) {
   const at = (i) => Date.parse(i.at) || 0, newest = (list) => Math.max(0, ...list.map(at));
   const theirs = (items ?? []).filter((i) => i.dir === 'in');
-  const after = ours(items, now).filter((i) => at(i) > newest(theirs));
+  // REQ-1470: the website's own answer in a chat stops nobody: an agent or a person may follow it at once
+  const after = ours(items, now).filter((i) => i.by !== 'Assistant' && at(i) > newest(theirs));
   if (after.length > 1) return 'We already wrote to them twice today with no answer. Send nothing more until they reply: finish as done.';
   const wrote = newest(theirs.filter((i) => !spoke(i)));
   const last = Math.max(newest(after), newest((items ?? []).filter((i) => spoke(i) && at(i) > wrote)));
   const min = Math.floor((now - last) / 60_000);
   return last && min < 60 ? `Somebody here wrote to them or spoke with them ${Math.max(0, min)} minutes ago, after their last message. Send nothing now: finish as done, and say who answered.` : null;
+}
+
+const AMOUNT = /\$\s?\d[\d,]*(?:\.\d\d)?/g;
+const CHASING = /\b(?:due|owe[ds]?|owing|overdue|balance|outstanding|reminder)\b/i;
+const RECEIPT = /\b(?:received|we got|paid in full|thanks? (?:you )?for (?:your |the )?payment|nothing (?:is )?(?:due|owing|owed)|no (?:balance|amount) (?:is )?(?:due|owing))\b/i;
+const amounts = (s) => (String(s ?? '').match(AMOUNT) ?? []).map((a) => Number(a.replace(/[$,\s]/g, '')));
+
+/** REQ-1469 (the owner, Dec 26: "repetitive and redundant"): money is chased once a day. Why this reminder may not go, or null. A new amount,
+ *  or an answer to something they wrote since, may go. */
+export function chasedToday(body, items, now = Date.now()) {
+  if (!CHASING.test(String(body ?? '')) || RECEIPT.test(String(body))) return null;
+  const mine = amounts(body), at = (i) => Date.parse(i.at) || 0;
+  const wrote = Math.max(0, ...(items ?? []).filter((i) => i.dir === 'in').map(at));
+  const said = (items ?? []).find((i) => i.dir === 'out' && at(i) > wrote && now - at(i) < DAY && CHASING.test(String(i.body ?? '')) && amounts(i.body).some((a) => mine.includes(a)));
+  return said ? `They were already asked for this amount ${Math.floor((now - at(said)) / 3_600_000)} hours ago and have not replied. One money reminder a day: finish as done.` : null;
 }
 
 /** The first whole sentences of an automatic answer that fit a text: a long answer is cut where a sentence ends, never in a word. */

@@ -24,6 +24,7 @@ type Dash = {
   payments_failed: Array<{ id: string; amount_cents: number; purpose: string; booking_number: string | null; owner: string | null; decline: string | null; at: string }>;
   deposits_due: Array<{ kind: string; booking_number: string; amount_cents: number; due: string }>;
   late: Array<{ booking_number: string; vehicle: string; renter: string; minutes_late: number }>;
+  keeping?: Array<{ booking_number: string; vehicle: string; renter: string; pay_by: string }>;
   tasks: Array<{ queue: string; open: number; overdue: number; escalated: number }>;
   escalations: Array<{ id: string; title: string; reason: string; booking_number: string | null }>;
   rented: { on_rent: number; not_recorded: number };
@@ -51,7 +52,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
   const P = '/admin/overview';
   const over = d.requests.filter((r) => !r.awaiting_renter && r.waiting_minutes > d.target_minutes).length;
   // the app's rows (features/phone/Work.tsx): each booking with its car
-  const pics = await bookingPics([...d.requests, ...d.offers, ...d.pickups, ...d.returns, ...d.late, ...d.payments_failed, ...d.deposits_due].map((r) => r.booking_number));
+  const pics = await bookingPics([...d.requests, ...d.offers, ...d.pickups, ...d.returns, ...d.late, ...(d.keeping ?? []), ...d.payments_failed, ...d.deposits_due].map((r) => r.booking_number));
   const at = (n: string) => `/admin/bookings/${encodeURIComponent(n)}`;
   const row = (r: { booking_number: string; renter: string; vehicle?: string }, more: Partial<WorkRow>): WorkRow => ({ id: r.booking_number, href: at(r.booking_number), title: r.vehicle ?? r.renter, sub: `${r.vehicle ? `${r.renter} · ` : ''}${r.booking_number}`, pic: pics[r.booking_number] ?? null, ...more });
   const hour = (iso: string) => t(iso).split(', ').pop() ?? '';
@@ -126,6 +127,10 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
           <Card title="Late now" tone={d.late.length ? 'warn' : undefined}>
             {d.late.length ? <ul className="adm-list">{/* order: the latest car first */ d.late.map((r) => <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="adm-late">{ago(r.minutes_late)} late</span></li>)}</ul> : <p className="small muted">No car is late.</p>}
           </Card></PhoneWork>
+          {d.keeping?.length ? <PhoneWork title="Extending, waiting for payment" count={d.keeping.length} empty={null} rows={d.keeping.map((r) => row(r, { right: t(r.pay_by), rightSub: 'pay by' }))}>
+          <Card title="Extending, waiting for payment" testId="dash-keeping">
+            <ul className="adm-list">{/* order: the earliest return first */ d.keeping.map((r) => <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">pay by {t(r.pay_by)}</span></li>)}</ul>
+          </Card></PhoneWork> : null}
         </div>
       </div>}
       {tab === 'money' && <div className="adm-cols adm-cols--2">

@@ -93,9 +93,17 @@ begin
               -- a missed call before their text is what the text is about; one after it is a new ask
               and (i.channel <> 'call' or i.body like '%Voicemail:%' or i.at > (select max(j.at) from i j where j.dir = 'in' and j.channel <> 'call')))
   select (select s.at from s), (select count(*) from n), (select count(*) from n, s where n.at > coalesce(s.at, '-infinity'::timestamptz)) into v_said, v_all, v_open;
-  -- a text is on file before it is answered; an email may not be yet
-  return v_open = 1 or (v_open = 0 and (v_all = 0 or p_channel = 'email'));
+  -- a text and an email are both on file before they are answered: nothing open and something on file means that somebody answered it
+  return v_open = 1 or (v_open = 0 and v_all = 0);
 end $$;
+-- the site's own answer by email is an answer, as its text is: the notice that carries the words of an answer that was sent. The one that only
+-- says that a person will answer (a hand-off) has no such row, and they keep waiting.
+select pg_temp.patch_fn('app.msg_talks(text,text,text,text)'::regprocedure, $q$    return case when v_kind is null then not app.msg_stall(p_body)$q$, $q$    if v_kind = 'renter_auto_reply_email' then   -- 7864
+      return exists (select 1 from messages mm join auto_replies ar on ar.channel = 'email' and ar.status = 'sent' and ar.created_at between mm.occurred_at - interval '1 hour' and mm.occurred_at + interval '5 minutes'
+                      where mm.id = substr(p_id, 2)::uuid and btrim(coalesce(ar.answer, '')) <> ''
+                        and position(left(regexp_replace(btrim(ar.answer), '\s+', ' ', 'g'), 60) in regexp_replace(mm.body, '\s+', ' ', 'g')) > 0);
+    end if;
+    return case when v_kind is null then not app.msg_stall(p_body)$q$);
 select pg_temp.patch_fn('public.server_auto_reply_record(jsonb)'::regprocedure, $q$  elsif v_a <> '' and v_sure then$q$, $q$  elsif v_a <> '' and v_sure and v_channel in ('sms', 'email') and not app.one_message_waits(v_channel, v_sender) then   -- 7864
     v_status := 'skipped'; v_reason := 'more than this one message waits, or somebody answered: an agent has all of it';
   elsif v_a <> '' and v_sure then$q$);

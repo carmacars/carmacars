@@ -84,7 +84,7 @@ const TONE: Record<string, string> = {
   pending_approval: 'adm-b--amber', awaiting_signature: 'adm-b--amber', published: 'adm-b--dark', needs_review: 'adm-b--amber', open: 'adm-b--wait', done: 'adm-b--light', hidden: 'adm-b--light'
 };
 export function Badge({ s, children }: { s: string; children?: ReactNode }) {
-  const text = s === 'pending_payment' ? 'booked, payment due' : label(s);
+  const text = s === 'pending_payment' ? 'accepted, payment due' : label(s);
   return <span className={`adm-b ${TONE[s] ?? ''}`} data-status={s}>{children ?? (text.charAt(0).toUpperCase() + text.slice(1))}</span>;
 }
 

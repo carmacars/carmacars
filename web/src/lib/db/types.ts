@@ -1537,6 +1537,19 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['booking_insurer_fees']['Row']>;
         Relationships: [];
       };
+      booking_keeping: {
+        Row: {
+          booking_id: string;
+          return_at: string;
+          pay_by: string;
+          note: string | null;
+          set_by: string | null;
+          set_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['booking_keeping']['Row'], 'note' | 'set_by' | 'set_at'>;
+        Update: Partial<Database['public']['Tables']['booking_keeping']['Row']>;
+        Relationships: [];
+      };
       booking_line_items: {
         Row: {
           id: string;
@@ -4519,8 +4532,11 @@ export type Database = {
           sender_check: string | null;
           recorded_payment_ids: string[];
           not_on: string[];
+          ai_at: string | null;
+          ai_said: string | null;
+          agent_item: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['etransfer_receipts']['Row'], 'id' | 'receipt_number' | 'sender_name' | 'memo' | 'bank_reference' | 'sent_at' | 'verified' | 'status' | 'booking_id' | 'report_id' | 'match_how' | 'ignore_reason' | 'decided_by' | 'todo_task_ids' | 'created_at' | 'updated_at' | 'overdue_at' | 'deposited' | 'sender_check' | 'recorded_payment_ids' | 'not_on'>;
+        Insert: Insert<Database['public']['Tables']['etransfer_receipts']['Row'], 'id' | 'receipt_number' | 'sender_name' | 'memo' | 'bank_reference' | 'sent_at' | 'verified' | 'status' | 'booking_id' | 'report_id' | 'match_how' | 'ignore_reason' | 'decided_by' | 'todo_task_ids' | 'created_at' | 'updated_at' | 'overdue_at' | 'deposited' | 'sender_check' | 'recorded_payment_ids' | 'not_on' | 'ai_at' | 'ai_said' | 'agent_item'>;
         Update: Partial<Database['public']['Tables']['etransfer_receipts']['Row']>;
         Relationships: [];
       };
@@ -10218,8 +10234,9 @@ export type Database = {
           saved_hold_key: string | null;
           saved_hold_at: string | null;
           on_statement: boolean | null;
+          capturing_at: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['payment_requests']['Row'], 'id' | 'renter_id' | 'amount_cents' | 'reason' | 'status' | 'processor_intent_id' | 'payment_id' | 'created_by' | 'created_at' | 'completed_at' | 'last_error' | 'reader_id' | 'auto' | 'texted_at' | 'text_id' | 'opened_at' | 'emailed_at' | 'extension_id' | 'saved_hold_key' | 'saved_hold_at' | 'on_statement'>;
+        Insert: Insert<Database['public']['Tables']['payment_requests']['Row'], 'id' | 'renter_id' | 'amount_cents' | 'reason' | 'status' | 'processor_intent_id' | 'payment_id' | 'created_by' | 'created_at' | 'completed_at' | 'last_error' | 'reader_id' | 'auto' | 'texted_at' | 'text_id' | 'opened_at' | 'emailed_at' | 'extension_id' | 'saved_hold_key' | 'saved_hold_at' | 'on_statement' | 'capturing_at'>;
         Update: Partial<Database['public']['Tables']['payment_requests']['Row']>;
         Relationships: [];
       };
@@ -15137,8 +15154,10 @@ export type Database = {
           created_at: string;
           voided_by: string | null;
           voided_at: string | null;
+          checked_from: string | null;
+          plates: string[];
         };
-        Insert: Insert<Database['public']['Tables']['toll_account_checks']['Row'], 'id' | 'authority' | 'newest_trip_on' | 'trips' | 'checked_by' | 'created_at' | 'voided_by' | 'voided_at'>;
+        Insert: Insert<Database['public']['Tables']['toll_account_checks']['Row'], 'id' | 'authority' | 'newest_trip_on' | 'trips' | 'checked_by' | 'created_at' | 'voided_by' | 'voided_at' | 'checked_from' | 'plates'>;
         Update: Partial<Database['public']['Tables']['toll_account_checks']['Row']>;
         Relationships: [];
       };
@@ -19366,6 +19385,8 @@ export type Database = {
       server_esign_step: { Args: { p_session: string; p_kind: string; p_detail: Json; p_ip?: string; p_user_agent?: string }; Returns: Json };
       server_esign_use_saved: { Args: { p_session: string; p_part: string; p_ip?: string; p_user_agent?: string }; Returns: Json };
       server_esign_view: { Args: { p_session: string }; Returns: Json };
+      server_etransfer_ai_due: { Args: never; Returns: Json };
+      server_etransfer_ai_result: { Args: { p: Json }; Returns: Json };
       server_etransfer_receive: { Args: { p: Json }; Returns: Json };
       server_ext_menu: { Args: never; Returns: Json };
       server_ext_ring: { Args: { p: Json }; Returns: Json };
@@ -19660,6 +19681,7 @@ export type Database = {
       server_payreq_settle_pre0482: { Args: { p_id: string; p_intent: Json }; Returns: Json };
       server_payreq_settle_pre3053: { Args: { p_id: string; p_intent: Json }; Returns: Json };
       server_payreq_still_owed: { Args: { p_id: string }; Returns: Json };
+      server_payreq_still_owed_pre7856: { Args: { p_id: string }; Returns: Json };
       server_payreq_void_overpaying: { Args: { p_id: string }; Returns: undefined };
       server_pdf_facts: { Args: { p_kind: string; p_key: string; p_user?: string }; Returns: Json };
       server_pdf_job_done: { Args: { p_job: string }; Returns: undefined };
