@@ -42,7 +42,7 @@ export function RowList({ rows: every, sorts, open, testID, cars = null, path = 
               <Text style={[type.body, { flex: 1, color: color.ink }]}>{o.label}</Text>{i === by ? <Icon name="tick" size={18} tint={color.red} /> : null}
             </Pressable>))}</View> : null}
         </View>) : null}
-      <Columns gap={0} colGap={GAP}>{list.slice(0, n).map((r) => <CarRowItem key={r.id} r={r} open={open} />)}</Columns>
+      <Columns gap={0} colGap={GAP} least={420}>{list.slice(0, n).map((r) => <CarRowItem key={r.id} r={r} open={open} />)}</Columns>
       {list.length > n ? <Button label={`Show more (${list.length - n})`} variant="outline" onPress={() => setN(n + STEP * 2)} style={{ marginTop: 4 }} testID={testID ? `${testID}-more` : undefined} /> : null}
     </View>
   );
