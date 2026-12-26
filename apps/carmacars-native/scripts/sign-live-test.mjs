@@ -189,7 +189,12 @@ const CASES = {
       await t`insert into condition_report_photos (condition_report_id, seq, shot, angle, storage_path) values (${rep}, 1, 'front', 'front', ${pic}), (${rep}, 2, 'instrument_cluster', 'dashboard', ${pic})`; });
     const page = await phone(x.mail); await page.open(`/trip/${x.n}/checkin`);
     return [page, async () => { await seen(page, 'os-pickup-previous').waitFor(); await page.screenshot({ path: `${out}/checkin-asked.png`, fullPage: true }); const said = (await seen(page, 'os-pickup-previous').innerText()).replace(/\s+/g, ' ');
-      need(/41,250 km/.test(said), `the last check-out: ${said}`); need(!(await seen(page, 'os-pickup-go').count()), 'the form stands under the question'); await seen(page, 'os-pickup-previous-yes').click(); await page.getByText(/You are checked in|we have your photos/).first().waitFor({ timeout: 40000 });
+      need(/41,250 km/.test(said), `the last check-out: ${said}`); need(!(await seen(page, 'os-pickup-go').count()), 'the form stands under the question'); 
+      // no signal on the first tap: the question stays with the reason, and the second tap works
+      let cut = 0; await page.route(/\/trips\/[^/]+\/checkin$/, (r) => (r.request().method() === 'POST' && !cut++ ? r.abort() : r.fallback()));
+      await seen(page, 'os-pickup-previous-yes').click(); await page.waitForTimeout(4000); await page.screenshot({ path: `${out}/checkin-cut.png`, fullPage: true });
+      need(cut === 1 && await seen(page, 'os-pickup-previous').getByRole('alert').count(), `the reason is not in the question (${cut} tries)`); need(!(await seen(page, 'os-pickup-go').count()), 'the form opened after a lost signal');
+      await seen(page, 'os-pickup-previous-yes').click(); await page.getByText(/You are checked in|we have your photos/).first().waitFor({ timeout: 40000 });
       const [h] = await sql`select status, odometer_km, fuel_pct, jsonb_array_length(photos) n, note from self_handovers where booking_id = ${x.b}`; need(h && Number(h.odometer_km) === 41250 && Number(h.fuel_pct) === 75 && h.n === 2 && /confirmed the photos/.test(h.note), `the check-in: ${JSON.stringify(h)}`); return `the last check-out accepted (${h.status}), 41250 km, 75 %, ${h.n} photos`; }];
   },
   async version() {

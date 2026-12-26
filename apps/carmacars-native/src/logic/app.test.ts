@@ -352,5 +352,7 @@ test('money: a declined card is never shown as paid on the button (REQ-1427)', (
   assert.equal(wentThrough({ ok: true, data: { ok: false, message: 'Declined' } }), false);
   assert.equal(wentThrough({ ok: true, data: { sent: { ok: false } } }), false);
   assert.equal(wentThrough({ ok: false }), false);
+  assert.equal(wentThrough({ ok: true, data: { provider: 'airwallex', clientSecret: 'x' } }), false); // the card form opens: nothing is paid yet
+  assert.equal(wentThrough({ ok: true, data: { url: '/pay/x' } }), false);
   assert.ok(wentThrough({ ok: true, data: { ok: true, sent: { ok: true } } }) && wentThrough({ ok: true, data: null }) && wentThrough({ ok: true }));
 });

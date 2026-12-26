@@ -37,8 +37,16 @@ export function SelfPickup({ number }: { number: string }) {
   // REQ-1433: the car's last check-out, to accept in one tap
   type Last = { completed_at?: string; odometer_km?: number | null; fuel_pct?: number | null; items?: Array<{ i: number; ok: boolean; url?: string | null }>; photos?: Array<{ bucket: string; path: string; angle: string | null }> };
   const [last, setLast] = useState<Last | null>(null);
-  useEffect(() => { void api.call<'trip.checkinPrevious'>('trip.checkinPrevious', { params: { number }, body: { preview: true } }).then((r) => { if (r.ok) setLast(r.data as Last); }); }, [api, number]);
-  if (trip.loading) return <Screen grouped><Busy /></Screen>;
+  // the page waits for that answer (6 seconds at most): a form already in use is never swapped for the question
+  const [looked, setLooked] = useState(false);
+  useEffect(() => {
+    let open = true;
+    const end = (found: Last | null) => { if (!open) return; open = false; setLast(found); setLooked(true); };
+    const t = setTimeout(() => end(null), 6000);
+    void api.call<'trip.checkinPrevious'>('trip.checkinPrevious', { params: { number }, body: { preview: true } }).then((r) => end(r.ok ? r.data as Last : null), () => end(null));
+    return () => { open = false; clearTimeout(t); };
+  }, [api, number]);
+  if (trip.loading || !looked) return <Screen grouped><Busy /></Screen>;
   if (!trip.data) return <Failed message={trip.error ?? 'Not loaded.'} onRetry={trip.reload} />;
   const b = trip.data.booking;
   const agreement = (b as unknown as { agreement?: { status?: string } | null }).agreement;
@@ -68,12 +76,12 @@ export function SelfPickup({ number }: { number: string }) {
   const accept = async () => {
     setMsg(null); setBusy('previous');
     const c = await api.call('trip.checkinPrevious', { params: { number }, body: { preview: false } });
-    if (!c.ok || !c.data.photos) { setBusy(null); setMsg({ ok: false, text: c.ok ? 'Upload your own check-in below.' : c.message }); setLast(null); return; }
+    if (!c.ok || !c.data.photos) { setBusy(null); setMsg({ ok: false, text: c.ok ? 'The last check-out cannot be used. Tap No and upload your own check-in.' : c.message }); return; }
     const photos = c.data.photos.map(({ bucket, path, angle }) => ({ bucket, path, angle: angle ?? undefined }));
     const fuel = FUEL_EIGHTHS.map(([, p]) => p).reduce((a, p) => (Math.abs(p - (c.data.fuel_pct ?? 0)) < Math.abs(a - (c.data.fuel_pct ?? 0)) ? p : a));
     const r = await api.call('trip.checkin', { params: { number }, body: { at: undefined, note: undefined, reading: undefined, odometer_km: String(c.data.odometer_km ?? ''), fuel_pct: String(fuel), reused: true, photos } });
     setBusy(null);
-    if (!r.ok) { setMsg({ ok: false, text: r.message }); setLast(null); return; }
+    if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
     finished(r.data.status);
   };
   const send = async () => {
@@ -111,8 +119,9 @@ export function SelfPickup({ number }: { number: string }) {
           <Row style={{ gap: space.xs, flexWrap: 'wrap', marginVertical: space.sm }}>
             {asked.items.filter((x) => x.url).map((x) => <Image key={x.i} source={{ uri: img(x.url!) }} style={{ width: 72, height: 54, borderRadius: radius.sm, backgroundColor: color.field }} contentFit="cover" accessibilityLabel={`Photo ${x.i + 1}`} />)}
           </Row>
+          {msg ? <Notice tone="bad">{msg.text}</Notice> : null}
           <Button label="Yes, this is accurate" busy={busy === 'previous'} disabled={!!busy} onPress={() => void accept()} testID="os-pickup-previous-yes" />
-          <Button label="No, upload my own check-in" variant="outline" disabled={!!busy} onPress={() => setLast(null)} testID="os-pickup-previous-no" />
+          <Button label="No, upload my own check-in" variant="outline" disabled={!!busy} onPress={() => { setMsg(null); setLast(null); }} testID="os-pickup-previous-no" />
         </View>) : <>
       <PhotoPicker label="Photos of the car as you get it (all sides, inside, any damage)" photos={photos} onChange={setPhotos} onAdd={(library) => void add(library)} busy={busy === 'photo'} testID="os-pickup-photos" />
 

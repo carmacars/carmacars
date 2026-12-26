@@ -138,7 +138,7 @@ export default function ChatScreen() {
             <View key={m.id}>
               <BubbleBox mine={mine} first={first} last={last}><Text selectable style={said(mine)}>{withoutCarLines(m.body, m.ui)}</Text></BubbleBox>
               {last ? <Under mine={mine}>{`${mine ? '' : `${m.sender === 'ai' ? 'CarmaCars assistant' : m.name ?? 'CarmaCars'} · `}${m.pending ? 'Sending' : at(m.at)}`}</Under> : null}
-              {m.ui?.cars ? <ChatCars cars={m.ui.cars} tastes={tastes} onSay={(w) => void send(w)} busy={busy || conv?.status === 'closed'} /> : null}
+              {m.ui?.cars ? <ChatCars cars={m.ui.cars} tastes={tastes} onSay={(w) => void send(w)} disabled={busy || conv?.status === 'closed'} /> : null}
               {/* the buttons answer the last question only */}
               {m.ui?.ask && i === msgs.length - 1 && conv?.status !== 'closed' ? <ChatAsk ui={m.ui} onSay={(w) => void send(w)} busy={busy} /> : null}
             </View>);
