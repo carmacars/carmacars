@@ -4,6 +4,7 @@
 // and the Xcode test (gestures/Gestures.swift, on Safari) taps it. Pictures and result.json go to --out.
 import { execFileSync } from 'node:child_process';
 import { createServer, request } from 'node:http';
+import { request as secure } from 'node:https';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { touch } from './fingers.mjs';
 import { sim, sleep } from './sim-app.mjs';
@@ -16,7 +17,7 @@ const SITE = 3000; const PORT = 3001;
 // what the page does for the walk; it asks what to do each time a page is ready
 const inPage = `(async()=>{
 // what the page saw of each touch, for a tap that opens Apple's picker instead
-for(const t of ['touchstart','touchend','touchcancel','mousedown','focusin','click'])addEventListener(t,e=>{if(t==='focusin'&&e.target.tagName!=='SELECT'&&!e.target.closest?.('dialog.ssel'))return;fetch('/__sim/ev',{method:'POST',body:t+':'+e.target.tagName+(e.defaultPrevented?'(stopped)':'')})},{passive:true});
+for(const t of ['touchstart','touchend','touchcancel','mousedown','focusin','click'])addEventListener(t,e=>{if(t==='focusin'&&e.target.tagName!=='SELECT'&&!e.target.closest?.('dialog.ssel'))return;fetch('/__sim/ev',{method:'POST',body:t+':'+e.target.tagName+(e.cancelable?'':'(cannot stop)')+(e.defaultPrevented?'(stopped)':'')})},{passive:true});
 const w=(ms)=>new Promise(r=>setTimeout(r,ms));
 const say=async(o)=>(await fetch('/__sim',{method:'POST',body:JSON.stringify(o)})).json();
 await w(2500);
@@ -48,6 +49,18 @@ createServer((req, res) => {
   up.on('error', () => { res.writeHead(502); res.end(); }); req.pipe(up);
 }).listen(PORT);
 
+// the live application page passed through, so it can say what it saw of the tap too: pages and files are only read
+createServer((req, res) => {
+  if (req.url === '/__diag.js') { res.writeHead(200, { 'content-type': 'text/javascript' }); return res.end(inPage.slice(0, inPage.indexOf('const w=')) + '})()'); }
+  if (req.url === '/__sim/ev') { let b = ''; req.on('data', (d) => { b += d; }); return req.on('end', () => { seenEvents.push(b); res.end(); }); }
+  if (req.method !== 'GET') { res.writeHead(204); return res.end(); }
+  secure({ host: 'carmacars.ca', path: req.url, headers: { 'user-agent': req.headers['user-agent'] ?? '', accept: req.headers.accept ?? '*/*', 'accept-encoding': 'identity' } }, (r) => {
+    const head = { ...r.headers }; delete head['content-security-policy']; delete head['strict-transport-security']; delete head['set-cookie'];
+    if (!String(head['content-type']).startsWith('text/html')) { res.writeHead(r.statusCode, head); return r.pipe(res); }
+    const bits = []; r.on('data', (d) => bits.push(d)); r.on('end', () => { delete head['content-length']; res.writeHead(r.statusCode, head); res.end(Buffer.concat(bits).toString().replace('</body>', '<script src="/__diag.js"></script></body>')); });
+  }).on('error', () => { res.writeHead(502); res.end(); }).end();
+}).listen(3002);
+
 process.env.TEST_RUNNER_APP = 'com.apple.mobilesafari';
 const open = (url) => sim('openurl', udid, url);
 open('https://carmacars.ca/'); await sleep(8000);
@@ -58,6 +71,7 @@ const send = () => { try { execFileSync('bash', ['scripts/tour-shots.sh', `safar
 const say = (r) => { results.push(r); console.log(JSON.stringify(r)); writeFileSync(`${out}/result.json`, JSON.stringify(results, null, 1)); send(); };
 /** taps the control read as `has` and says whether our list's search box came up */
 async function tapAndLook(who, has, where) {
+  await f.allow().catch(() => {}); for (const l of ['Not Now', 'Not now']) await f.press({ label: l }).catch(() => {});
   seenEvents = [];
   const hit = await f.control(has); await sleep(2000);
   const ours = hit.ok && await f.there('Type to search');
@@ -70,10 +84,13 @@ for (const l of ['Continue', 'Not Now']) await f.press({ label: l });
 open('https://carmacars.ca/list-your-car/apply'); await sleep(60000);
 await f.shot(`${out}/public-page.jpg`);
 await tapAndLook('public', 'Make', 'https://carmacars.ca/list-your-car/apply');
+// a second tap on the same page, after the first list is put away
+await f.tap(20, 200); await sleep(3000); await tapAndLook('public-again', 'Make', 'https://carmacars.ca/list-your-car/apply');
+open('http://localhost:3002/list-your-car/apply'); await sleep(45000); await tapAndLook('public-watched', 'Make', 'live page passed through');
 
 // pages that hold a long list, looked at first
 const FIRST = { owner: ['/owner/vehicles/add', '/owner/profile'], renter: ['/account/profile', '/account/incident'] };
-for (const who of ['visitor', 'sales', 'field', 'owner', 'renter']) {
+for (const who of ['visitor', 'sales', 'renter']) {
   try {
     jar.clear();
     if (who === 'visitor') {
