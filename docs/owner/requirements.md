@@ -16405,3 +16405,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7850_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts
 - Test: supabase/tests/16_owner_portal.sql, supabase/tests/20_gap_close.sql, supabase/tests/99_licence_reader.sql, supabase/tests/99_req186_drawn_signatures.sql, supabase/tests/99_r35r_deposit_review.sql, web/src/features/va/lanes.test.ts, web/src/features/portal/identity.test.ts
 - Done when: live, and each of the points is seen right on the page that showed it.
+
+### REQ-1460 A car is unavailable only once the payment comes in (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 18:27 UTC (the owner)
+- Owner: "Never mark a car as unavailable if it just has an offer out. Only mark it as unavailable once the payment comes in."
+- Found: an open offer already held nothing, but accepting it did: the booking held the car unpaid until the offer expired (up to 48 hours) and withdrew the other offers on it.
+- Rule: a request, an offer or an accepted booking with no money in never takes a car: not on the site, the calendars, the linked calendars or an owner's own booking. Money in (a card authorized or charged, a payment recorded, an e-Transfer the renter reports) takes it, and so do a confirmed booking and a car on rent. The first to pay gets it; the others are told and offered another car.
+- Proof: supabase/migrations/7856_keep_cars_available_until_paid.sql, web/src/features/admin/calendar-label.ts
+- Test: supabase/tests/99_r48_offer_holds.sql, supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/06_request_to_book.sql, supabase/tests/08_booking_app.sql, web/src/features/admin/calendar-label.test.ts
+- Done when: live, and a car with an accepted, unpaid booking shows free for those dates and can be offered and paid by somebody else.
+- Live check: sql select to_regprocedure('app.booking_money_in(public.bookings)') is not null and to_regprocedure('app.booking_accepted_takes_car()') is null

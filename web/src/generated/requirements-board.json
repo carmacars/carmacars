@@ -13548,5 +13548,15 @@
   "done_when": "live, and each of the points is seen right on the page that showed it.",
   "reason": "migrations/7850_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts",
   "test": "supabase/tests/16_owner_portal.sql, supabase/tests/20_gap_close.sql, supabase/tests/99_licence_reader.sql, supabase/tests/99_req186_drawn_signatures.sql, supabase/tests/99_r35r_deposit_review.sql, web/src/features/va/lanes.test.ts, web/src/features/portal/identity.test.ts"
+ },
+ {
+  "id": "REQ-1460",
+  "title": "A car is unavailable only once the payment comes in (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 18:27 UTC (the owner)",
+  "done_when": "live, and a car with an accepted, unpaid booking shows free for those dates and can be offered and paid by somebody else.",
+  "reason": "migrations/7856_keep_cars_available_until_paid.sql, web/src/features/admin/calendar-label.ts",
+  "test": "supabase/tests/99_r48_offer_holds.sql, supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/06_request_to_book.sql, supabase/tests/08_booking_app.sql, web/src/features/admin/calendar-label.test.ts"
  }
 ]

@@ -9,7 +9,7 @@ import { signPayOf, signPayOpen, signPayWords, type SignPay } from './sign-pay';
 export const STATUS: Record<BookingStatus, { label: string; badge: string; blurb: string }> = {
   requested: { label: 'Requested', badge: 'badge--outline', blurb: 'We are checking the car and dates and will send you an offer.' },
   offered: { label: 'Offer ready', badge: 'badge--red', blurb: 'Your offer is ready. It holds the car once you approve it.' },
-  pending_payment: { label: 'Booked, payment due', badge: 'badge--red', blurb: 'You approved the offer: the car is booked for you. Sign the agreement and pay before pickup.' },
+  pending_payment: { label: 'Accepted, payment due', badge: 'badge--red', blurb: 'You approved the offer. Sign the agreement and pay: the car is yours once the payment is in.' },
   confirmed: { label: 'Confirmed', badge: '', blurb: 'Your booking is confirmed and the car is reserved for you.' },
   on_rent: { label: 'On rent', badge: '', blurb: 'You have the car. Drive safely.' },
   returned: { label: 'Returned', badge: 'badge--grey', blurb: 'The car is back. Your final statement follows within a few days.' },

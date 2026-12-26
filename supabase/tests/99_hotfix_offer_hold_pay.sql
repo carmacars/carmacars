@@ -36,9 +36,9 @@ select app.approve_offer(test.id('booking:HX-1'), 1, test.id('hx_ren'));
 select test.eq('hold: until the offer''s own expiry, not 2 hours after accepting',
   app.unpaid_hold_until(pg_temp.bk('HX-1')), (select t from hx_exp));
 update bookings set offer_approved_at = now() - interval '3 hours' where booking_number = 'HX-1';
-select test.eq('hold: 3 hours after accepting, still held', app.unpaid_hold_over(pg_temp.bk('HX-1')), false);
-select test.ok('hold: the car stays off the site',
-  not app.vehicle_is_available(test.id('vehicle:HXV1'), (pg_temp.bk('HX-1')).pickup_at, (pg_temp.bk('HX-1')).return_at, null));
+select test.eq('7856: accepted and unpaid, nothing is held', app.unpaid_hold_over(pg_temp.bk('HX-1')), true);
+select test.ok('7856: the car stays on the site',
+  app.vehicle_is_available(test.id('vehicle:HXV1'), (pg_temp.bk('HX-1')).pickup_at, (pg_temp.bk('HX-1')).return_at, null));
 select test.eq('hold: the job ends nothing', app.expire_unpaid(now()), 0);
 
 -- a same-day pickup (5 hours away), Book it now style: held until 2 hours after the pickup
