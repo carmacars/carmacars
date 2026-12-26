@@ -128,6 +128,8 @@ ship() {
   cp "$ROOT/infra/vps/bin/heal-agent" "$ROOT/infra/vps/systemd/carmacars-heal-agent.service" "$ROOT/infra/vps/systemd/carmacars-heal-agent.timer" "$stage/"
   # REQ-676: the Live map's own street tiles (infra/vps/bin/live-map-tiles and its monthly timer)
   cp "$ROOT/infra/vps/bin/live-map-tiles" "$ROOT/infra/vps/systemd/carmacars-live-map-tiles.service" "$ROOT/infra/vps/systemd/carmacars-live-map-tiles.timer" "$stage/"
+  # REQ-1410: the nightly copy of the backups on Google Drive, with the backup script it runs
+  drive_backup_files "$stage/drive-backup.tgz"
   side_images "$stage"
   sed -e "s/@TAG@/$tag/" -e "s/@CRON@/$cron/" "$HERE/web-vps-remote.sh" > "$stage/remote.sh"
   vps_ssh "rm -rf $t && install -d -m 700 $t"

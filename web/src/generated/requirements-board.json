@@ -13108,5 +13108,15 @@
   "done_when": "CLAUDE.md of this repo and of every Almash repo on main carries the rule.",
   "reason": "CLAUDE.md \"Check every build before it is done\"",
   "test": "none (docs): the live checks read CLAUDE.md"
+ },
+ {
+  "id": "REQ-1410",
+  "title": "A second copy of the backups on the company's search engine Drive (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 00:15 UTC (the owner)",
+  "done_when": "the Drive is connected, a nightly copy was made without a laptop, and a database copy fetched back from Drive was restored with equal table counts.",
+  "reason": "migrations/7780_req1410_backup_copy_on_drive.sql, infra/vps/bin/drive-backup, web/src/features/self-heal/DriveCard.tsx, .github/workflows/vps-ops.yml (drive-backup-run, drive-backup-restore-test), docs/backups.md. Not live yet",
+  "test": "supabase/tests/41_calendar_recovery_uptime.sql (REQ-1410), web/src/features/self-heal/model.test.ts"
  }
 ]

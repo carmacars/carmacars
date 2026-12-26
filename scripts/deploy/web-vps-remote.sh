@@ -386,6 +386,15 @@ tiles_up() {
   else say "WARNING: the map tiles timer did not start"; fi
 }
 
+# REQ-1410: the nightly copy of the backups on the company's Google Drive (infra/vps/bin/drive-backup). It waits until an Admin
+# connects the Drive. Never fails the deploy.
+drive_backup_up() {
+  [ -f "$T/drive-backup.tgz" ] || return 0
+  install -d -m 755 /opt/carmacars/drive-backup
+  if tar -C /opt/carmacars/drive-backup --no-same-owner -xzf "$T/drive-backup.tgz" && bash /opt/carmacars/drive-backup/infra/vps/bin/drive-backup install; then say "copy of the backups on Google Drive: nightly timer on"
+  else say "WARNING: the timer of the backups' Google Drive copy did not start"; fi
+}
+
 case "${1:-}" in
   deploy)
     install -d -m 750 "$W"
@@ -417,6 +426,7 @@ case "${1:-}" in
     rm -f "$W/rolled-back-from"
     heal_agent_up
     tiles_up
+    drive_backup_up
     [ "$site_ok" = 1 ] || caddy_site
     caddyfile_sync || true
     ai_local || say "OCR: the warm-up could not be started (reads go to the AI API until it is ready)"

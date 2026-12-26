@@ -21479,5 +21479,18 @@
     "live_checks": [
       "doc CLAUDE.md has \"Check every build before it is done\""
     ]
+  },
+  {
+    "id": "REQ-1410",
+    "title": "A second copy of the backups on the company's Google Drive (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 00:15 UTC (the owner)",
+    "owner_quote": "\"And yeah, put in the Google Drive, why not?\"",
+    "rule": "the backups have a second copy off the server, on the company rent@ Google Drive, beside Cloudflare R2. Everything is encrypted on the server before it leaves; no key is ever uploaded; the folder is never shared; free space is checked first; what is fetched back must open and restore; it runs every night by itself, without a laptop. The only human step is one Google \"Allow\" by an Admin signed in to Google as rent@.",
+    "done_when": "the Drive is connected, a nightly copy was made without a laptop, and a database copy fetched back from Drive was restored with equal table counts.",
+    "proof": "supabase/migrations/7780_req1410_backup_copy_on_drive.sql, infra/vps/bin/drive-backup, web/src/features/self-heal/DriveCard.tsx, .github/workflows/vps-ops.yml (drive-backup-run, drive-backup-restore-test), docs/backups.md. Not live yet",
+    "test": "supabase/tests/41_calendar_recovery_uptime.sql (REQ-1410), web/src/features/self-heal/model.test.ts",
+    "live_checks": []
   }
 ]

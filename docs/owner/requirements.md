@@ -15913,3 +15913,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: none (docs): the live checks read CLAUDE.md
 - Done when: CLAUDE.md of this repo and of every Almash repo on main carries the rule.
 - Live check: doc CLAUDE.md has "Check every build before it is done"
+### REQ-1410 A second copy of the backups on the company's Google Drive (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:15 UTC (the owner)
+- Owner: "And yeah, put in the Google Drive, why not?"
+- Rule: the backups have a second copy off the server, on the company rent@ Google Drive, beside Cloudflare R2. Everything is encrypted on the server before it leaves; no key is ever uploaded; the folder is never shared; free space is checked first; what is fetched back must open and restore; it runs every night by itself, without a laptop. The only human step is one Google "Allow" by an Admin signed in to Google as rent@.
+- Proof: supabase/migrations/7780_req1410_backup_copy_on_drive.sql, infra/vps/bin/drive-backup, web/src/features/self-heal/DriveCard.tsx, .github/workflows/vps-ops.yml (drive-backup-run, drive-backup-restore-test), docs/backups.md. Not live yet
+- Test: supabase/tests/41_calendar_recovery_uptime.sql (REQ-1410), web/src/features/self-heal/model.test.ts
+- Done when: the Drive is connected, a nightly copy was made without a laptop, and a database copy fetched back from Drive was restored with equal table counts.
