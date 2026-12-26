@@ -13256,7 +13256,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 05:57 UTC (the owner)",
   "done_when": "it is live, a visitor on a phone picks a car type and dates by taps, sees cards with photos and totals, likes one, turns one down and it does not come back, and staff see both beside the chat.",
-  "reason": "built, waits until it is live. migrations/7800_req1429_chat_car_cards.sql; web/src/features/chat/ui.ts; web/src/features/live/ChatCars.tsx; apps/carmacars-native/src/ui/chat-cars.tsx",
+  "reason": "migrations/7800_req1429_chat_car_cards.sql; web/src/features/chat/ui.ts; web/src/features/live/ChatCars.tsx; apps/carmacars-native/src/ui/chat-cars.tsx. Live in 5z38 Dec 26 2026 09:21Z: schema 7814, the chat cards checked on the live site at 375 and 1440 with the chat...",
   "test": "supabase/tests/99_phone_gate.sql (REQ-1429); web/src/features/chat/rules.test.ts"
  },
  {
