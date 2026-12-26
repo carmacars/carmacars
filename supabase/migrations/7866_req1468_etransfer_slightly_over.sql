@@ -74,7 +74,8 @@ select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', $a$or (x.quoted and
 select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', $a$or (x.timing and x.fits and v_fit = 1))),$a$, $b$or (x.timing and x.fits and x.over = 0 and v_fit = 1))),$b$);
 select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', $a$f as (select * from t where t.fits or not exists (select 1 from t t2 where t2.fits))$a$,
   $b$f as (select * from t where case when exists (select 1 from t t2 where t2.fits and t2.over = 0) then t.fits and t.over = 0
-                                   when exists (select 1 from t t2 where t2.fits) then t.fits else true end)$b$);
+                                   when exists (select 1 from t t2 where t2.fits) then t.fits
+                                   when exists (select 1 from t t2 where t2.over <= 100) then t.over <= 100 else true end)$b$);
 select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', 'if c.n = 1 then', 'if c.n = 1 and c.over <= 100 then');
 
 -- a report joined by the bank's email of up to $1 more takes that amount; its extra goes with the deposit

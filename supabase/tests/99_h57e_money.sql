@@ -485,6 +485,27 @@ select app.job_etransfer_pair(date_trunc('hour', now()) + interval '8 minutes' +
 select app.job_etransfer_pair(date_trunc('hour', now()) + interval '9 minutes' + (now() - date_trunc('hour', now())));
 select test.eq('REQ-1468: when the agent gives up too, a person gets the To do with what was found', test.h57_step('d18str') || '/' ||
   (select bool_and(t.detail like '%The Finance agent: The name is on no booking of ours.%')::text from tasks t where t.status = 'open' and t.id = any ((select todo_task_ids from etransfer_receipts where id = (test.h57v('d18str') ->> 'id')::uuid)::uuid[])), 'ai done/handed_back/t/true');
+-- a stranger pays exactly what one booking owes: another renter's texts of that hour never take it, by the AI or the agent
+create function test.h57_owes(p_short bigint) returns void language sql as $$   -- d18 owes what d19 owes, less this
+  update bookings set debit_deposit_cents = app.deposit_for_method(test.h57b(repeat('d', 18)), 'e_transfer') + test.h57_all(19) - test.h57_all(18) - p_short where id = (test.h57b(repeat('d', 18))).id $$;
+select test.h57_owes(0);
+select test.h57_text(repeat('d', 18), '+14165550918', 'Can you send me the pickup address please?');
+update phone_activity set started_at = now() where body = 'Can you send me the pickup address please?' and booking_id = (test.h57b(repeat('d', 18))).id;
+select test.h57_in('d19str', 'Zed Newcomer', test.h57_all(19));
+insert into test.h57 select 'd19a', to_jsonb(test.h57_pick('d19str', 18, 'the website AI') || '|' || test.h57_pick('d19str', 18, 'the Finance agent'));
+select test.h57_text(repeat('d', 18), '+14165550918', format('I sent %s', app.fmt_money(test.h57_all(19))));
+select test.h57_owes(1500);
+insert into test.h57 select 'd19b', to_jsonb(test.h57_pick('d19str', 18, 'the website AI') || '|' || test.h57_pick('d19str', 18, 'the Finance agent'));
+select test.eq('REQ-1468: a text about something else, or one that names the amount on a booking that owes less, never takes what another booking owes exactly',
+  regexp_replace((test.h57v('d19a') #>> '{}') || ' > ' || (test.h57v('d19b') #>> '{}'), 'CC-[0-9]+', 'X', 'g') || ' > ' || test.h57_paid(repeat('d', 18)),
+  'X fits as well|X fits as well > It is $15.00 more than the booking owes and the renter''s own texts or name do not explain it|X fits as well > none');
+create function test.h57_ignore() returns text language plpgsql as $$
+begin
+  return app.etransfer_receipt_decide(test.id('h57_agent'), jsonb_build_object('receipt', test.h57v('d19str') ->> 'receipt_number', 'decision', 'ignore', 'reason', 'not a renter of ours')) ->> 'status';
+exception when others then return sqlerrm; end $$;
+select test.h57_owes(0);
+select test.eq('REQ-1468: the agent never sets aside an amount a booking owes; the renter whose own text names it gets it', test.h57_ignore() || '|' || test.h57_pick('d19str', 18, 'the website AI'),
+  'It has the name, the number or the amount of a booking: match it, or hand it back to a person|recorded');
 update agent_roles set user_id = null, enabled = false where role = 'finance';
 
 -- voided: back on the list, and never placed there again by itself

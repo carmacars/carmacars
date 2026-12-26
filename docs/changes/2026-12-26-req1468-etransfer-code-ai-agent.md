@@ -3,11 +3,11 @@
 A renter was asked for one amount and sent the next whole dollar. The site knew only the exact amount, so a proven e-Transfer with the renter's own name waited for a person.
 
 - Migration 7866: up to $1 over what is owed is recorded by itself. The extra goes with the deposit and is given back with it. An exact fit wins over a near one.
-- Migration 7867: what the code cannot place within 4 minutes goes to the website AI, then to the Finance agent. A person is asked only when all three did not place it, or after 40 minutes, and the To do says what was found. The AI and the agent only name a booking: `app.etransfer_pick` checks it and records or refuses.
+- Migration 7867: what the code cannot place within 4 minutes goes to the website AI, then to the Finance agent. Without the renter's name or the booking number, a booking that owes or reported exactly this amount stops it. A person is asked only when all three did not place it, or after 40 minutes, and the To do says what was found. The AI and the agent only name a booking: `app.etransfer_pick` checks it and records or refuses.
 - An e-Transfer that is not proven to come from Interac still goes to a person.
 
 ## Guides
-- `va/`: Match e-Transfer says what the site, its AI and the agent do first
+- `va/finance`: Match e-Transfer says what the site, its AI and the agent do first
 
 ## For admins
 - An e-Transfer up to $1 over what is owed is now recorded by itself
