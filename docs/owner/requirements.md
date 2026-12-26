@@ -16327,3 +16327,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35h_rentalcover.sql (REQ-1452)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7839')
 
+
+### REQ-1453 Nothing automatic is texted to an insurance company (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 13:17 UTC (the coordinator, from the owner's standing rule that only a person writes to an insurer)
+- Owner (project rule, Dec 4 2026): "Insurer emails go only from the Blind Spot address and never mention CarmaCars."
+- Rule: no automatic text of any kind (missed call, reminder, automatic answer, role agent) goes to an insurance company's number: a number on file for a company or an adjuster, or an adjuster's number typed on an insurance rental. A person still gets the To do and the notice, and a person's own text still goes. The phone app's own fixed missed-call text is set inside that app, so this rule cannot stop it.
+- Proof: built, waits for the release: supabase/migrations/7840_req1453_no_automatic_text_to_insurers.sql
+- Test: supabase/tests/99_req556_manager_invite_door.sql
+- Done when: live, the number rule is in the database and no role agent has an open item for an insurance company's number.
+- Live check: sql select to_regprocedure('app.insurer_number(text)') is not null and not exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status in ('queued', 'running') and app.convo_insurer(split_part(e.source_ref, '@', 1)))

@@ -13478,5 +13478,15 @@
   "done_when": "every car of ours (not a partner's) that RentalCover will insure offers the plan in the request form, and any it will not insure is named to the owner.",
   "reason": "",
   "test": "supabase/tests/99_r35h_rentalcover.sql (REQ-1452)"
+ },
+ {
+  "id": "REQ-1453",
+  "title": "Nothing automatic is texted to an insurance company (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 13:17 UTC (the coordinator, from the owner's standing rule that only a person writes to an insurer)",
+  "done_when": "live, the number rule is in the database and no role agent has an open item for an insurance company's number.",
+  "reason": "built, waits for the release: migrations/7840_req1453_no_automatic_text_to_insurers.sql",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql"
  }
 ]
