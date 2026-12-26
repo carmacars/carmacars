@@ -1914,7 +1914,10 @@
      "A signature with a different name and a different drawing is now one To do.",
      "\"Job not acknowledged\" To dos close by themselves once the handover or return is recorded.",
      "One alert a day for a visitor. Return time and failed debit alerts no longer arrive twice.",
-     "People who fill a form and get another message from us right away no longer also get \"We have your details\"."
+     "People who fill a form and get another message from us right away no longer also get \"We have your details\".",
+     "New requests get their offer from the site in about two minutes; the rest go to the Sales agent.",
+     "Two To dos hold a car: GMC Yukon: close this once its tires are confirmed and GLA 250: close this once the car is back with us. Until you close one, only a person can offer that car.",
+     "The A35 AMG is rented only with the renter's own insurance or a credit card with rental coverage."
     ],
     "staff": [
      "Finance: a deposit that says 407 tolls are not checked yet waits for the 407 trips. It opens by itself when the 407 account is recorded as checked.",
@@ -1975,6 +1978,7 @@
      "Mark a renter as keeping the car, with the time they pay by. The car is late again after that time.",
      "You get a Match e-Transfer To do only when the site, its AI and the Finance agent could not place it",
      "A signature with a different name and a different drawing is now one To do.",
+     "A new request that is simple gets its offer by itself. Take a request to answer it yourself: the site then leaves it to you.",
      "Notification settings: the sound switches look right again when they are on."
     ],
     "renters": [

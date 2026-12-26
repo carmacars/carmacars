@@ -409,6 +409,7 @@ test('REQ-1459: the two conversations of Dec 26: our own address, our cars, a sh
   assert.match(notYourTurn([at(10, 'in', 'Hi'), at(5, 'out', 'Yes you can.')], now), /5 minutes ago/);
   assert.equal(notYourTurn([at(200, 'in', 'Hi'), at(90, 'out', 'Yes you can.')], now), null, 'one follow-up');
   assert.match(notYourTurn([at(400, 'in', 'Hi'), at(200, 'out', 'Yes.'), at(90, 'out', 'Still want it?')], now), /twice/);
+  assert.equal(notYourTurn([at(10, 'in', 'Winter tires?'), { ...at(9, 'out', 'On request.', 'chat'), by: 'Assistant' }], now), null, 'REQ-1470: the website answered, an agent may follow at once');
   // the relay: the saved places of the booking and the office count, and nothing goes out over somebody's answer
   let items = [{ ...at(0, 'in', 'Where are you?'), at: new Date().toISOString() }];
   const sent = [];
