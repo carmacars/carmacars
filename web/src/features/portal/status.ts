@@ -59,7 +59,7 @@ export function nextStep(b: BookingSummary | MyBooking, now = Date.now()): NextS
       const docs = full ? documentsStep(full.readiness) : null;
       if (docs) return { ...docs, href: path('verify') };
       const soon = new Date(b.pickup_at).getTime() - now < 36 * 3600e3;
-      return { title: soon ? `Pickup ${when(b.pickup_at)}` : 'You are all set', note: soon ? 'Bring your original licence and the card you paid with.' : sentence(`Pickup ${when(b.pickup_at)}`), href: path(), cta: 'Pickup details' };
+      return { title: soon ? `Pickup ${when(b.pickup_at)}` : 'You are all set', note: soon ? 'Bring your original licence, and your card if you paid by card.' : sentence(`Pickup ${when(b.pickup_at)}`), href: path(), cta: 'Pickup details' };
     }
     case 'on_rent':
       // a rental staff added while already underway (0074): sign it, then pay online with a payment link
