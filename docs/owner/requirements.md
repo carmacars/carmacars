@@ -16243,13 +16243,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.
 
 ### REQ-1445 Calls and texts are filed under the renter who has the number (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)
 - Owner: "There are a ton of errors and bug reports all over the website. Make sure you resolve everything."
 - Rule: when a number that was only on a renter's driver record, never their own phone, is corrected, its calls and texts made during another renter's rental go to that renter and booking. A phone the renter really had keeps its history, and anything tied or moved by hand stays as set.
-- Proof: built, waits for the release: supabase/migrations/7818_req1445_calls_follow_the_number.sql
+- Proof: supabase/migrations/7818_req1445_calls_follow_the_number.sql; live in 5z45 Dec 26 2026 12:30 UTC, checked through the Admin connector: the calls and texts show under the CC-10293 renter; one automatic notice the migration leaves alone was moved by hand
 - Test: supabase/tests/99_req814_automated_senders.sql
 - Done when: live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.
+- Live check: sql select exists (select 1 from phone_activity a where a.renter_id = (select renter_id from bookings where booking_number = 'CC-10293')) and not exists (select 1 from phone_activity a join phone_threads t on t.id = a.thread_id join renters r on r.id = (select renter_id from bookings where booking_number = 'CC-10293') where t.number = app.phone_e164(r.mobile) and a.renter_id = (select renter_id from bookings where booking_number = 'CC-10849'))
 
 ### REQ-1448 The Protection Plan's terms are linked wherever it is offered (Dec 26 2026)
 - Status: in progress

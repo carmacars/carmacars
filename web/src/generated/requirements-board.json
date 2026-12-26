@@ -13413,10 +13413,10 @@
   "id": "REQ-1445",
   "title": "Calls and texts are filed under the renter who has the number (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)",
   "done_when": "live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.",
-  "reason": "built, waits for the release: migrations/7818_req1445_calls_follow_the_number.sql",
+  "reason": "",
   "test": "supabase/tests/99_req814_automated_senders.sql"
  },
  {
