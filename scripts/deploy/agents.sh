@@ -29,7 +29,7 @@ install_agents() {
   local t="/tmp/carmacars-agents-$$-$RANDOM"
   vps_ssh "rm -rf $t && install -d -m 700 $t $t/briefs"
   vps_scp "$ROOT/infra/vps/agents/Dockerfile" "$ROOT/infra/vps/agents/docker-compose.yml" "$ROOT/infra/vps/agents/make-keys.sh" "$ROOT/infra/vps/agents/.dockerignore" "$SRC/package.json" "$SRC/package-lock.json" \
-    "$SRC/agent.mjs" "$SRC/mcp-relay.mjs" "$SRC/sdk-runner.mjs" "$SRC/guardrails.mjs" "$SRC/roles.json" "$t/"
+    "$SRC/agent.mjs" "$SRC/mcp-relay.mjs" "$SRC/plain-words.mjs" "$SRC/sdk-runner.mjs" "$SRC/guardrails.mjs" "$SRC/roles.json" "$t/"
   vps_scp "$SRC"/briefs/*.md "$t/briefs/"
   # the Anthropic key goes over stdin into a root-only file, never on a command line
   local k="${CARMA_ANTHROPIC_KEY:-}"; k="${k//[$'\r\n ']/}"
@@ -56,7 +56,7 @@ install -d -m 755 $APP $APP/briefs
 install -m 755 $t/make-keys.sh $APP/make-keys.sh
 install -d -m 700 -o 1000 -g 1000 $ST
 changed=0
-for f in .dockerignore Dockerfile docker-compose.yml package.json package-lock.json agent.mjs mcp-relay.mjs sdk-runner.mjs guardrails.mjs roles.json; do
+for f in .dockerignore Dockerfile docker-compose.yml package.json package-lock.json agent.mjs mcp-relay.mjs plain-words.mjs sdk-runner.mjs guardrails.mjs roles.json; do
   cmp -s $t/\$f $APP/\$f || { install -m 644 $t/\$f $APP/\$f; changed=1; }
 done
 for f in $t/briefs/*.md; do b=\$(basename \$f); cmp -s \$f $APP/briefs/\$b || { install -m 644 \$f $APP/briefs/\$b; changed=1; }; done

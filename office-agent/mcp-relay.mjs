@@ -4,6 +4,7 @@
 // while the runner's plain fetch to the same /api/mcp worked. This relay speaks MCP over stdio (one JSON-RPC message per line)
 // and forwards every request to the site with the agent's key, through that same fetch, with the same retries.
 //   env: CARMA_SITE, CARMA_RELAY_KEY (this agent's key), CARMA_RELAY_LOG (optional file for one line per failure)
+import { notYourTurn, plainWords, sentToday } from './plain-words.mjs';
 import { appendFileSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -59,8 +60,8 @@ const GIVES = /\bfree\b|\brefund(?!able)|\bcredit(?!\s+card)|\bwaiv|\bdiscount|\
 /** Plain clauses the rewritten answer needs. Whole clauses only: what is added to them is still read. */
 const PLAIN = /\ba person (?:on our team )?will (?:confirm|review|check|look at) (?:(?:any|the|your|about|a|or|and|credit|refund|charge|fee|adjustment|balance|question)s?\b[ ,]*)+(?:here)?(?=\s*(?:[.!?]|$))|\b(?:is|are) not (?:be )?charged until you (?:approve|accept)|\bwill not be charged until you (?:approve|accept)|\ba hold, not a charge\b|\bdeductible is not refund(?:ed|able)(?=\s*(?:[.!?]|$))/gi;
 /** Always allowed after a stopped message, so that nobody is left without a word. */
-export const HOLDING = 'Thank you for your message. We have it, and a person on our team will reply to you here.';
-const REWRITE = 'Answer the parts that the records show (prices on the offer, dates, what they need to do) and say that a person will confirm the rest here.';
+export const HOLDING = 'Thanks for your message. We are checking that now and will answer you here.';
+const REWRITE = 'Answer the parts that the records show (prices on the offer, dates, what they need to do) and say "we are checking the rest and will answer you here".';
 const TO_CUSTOMER = ['reply_message', 'send_text', 'send_offer', 'create_offer', 'revise_offer', 'reopen_offer', 'withdraw_offer', 'decline_request'];
 
 /** REQ-1449: small slips in a call are put right here, because each one cost a refused answer (7 days to Dec 26: 400 calls, many of them a
@@ -143,15 +144,19 @@ async function record(convo, opts) {
   const ask = async (name, args) => { const r = await forward({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, opts); if (refusal(r)) throw new Error(refusal(r)); return JSON.parse(r.result.content[0].text); };
   const th = await ask('message_thread', { convo });
   const books = th.context?.bookings ?? (th.same_person?.length ? (await ask('message_thread', { convo: th.same_person[0] })).context?.bookings : null) ?? [];
-  const now = [], cents = new Set();
+  const now = [], cents = new Set(), places = [];
   for (const b of books.filter((x) => OPEN.includes(x.status)).slice(0, 4)) {
     const g = await ask('get_booking', { booking_number: b.number });
     const all = [g.total_due_cents, g.owed_cents, g.paid_cents, g.deposit_cents, g.deposit_recorded?.amount_cents, ...(g.price_lines ?? []).map((l) => l.cents)].filter(Number.isFinite);
     for (const c of [...all, g.deposit_cents * 2, g.owed_cents + g.deposit_cents, g.owed_cents + g.deposit_cents * 2]) if (Number.isFinite(c)) cents.add(Math.abs(c));
+    places.push(...[g.pickup_place, g.return_place].filter(Boolean));
     now.push(`${g.booking_number}: ${g.car}, status ${g.status}, pickup ${g.pickup_at}, return ${g.return_at}, total ${money(g.total_due_cents ?? 0)} with tax, paid ${money(g.paid_cents ?? 0)}, still owed ${money(g.owed_cents ?? 0)}, deposit ${money(g.deposit_cents ?? 0)} by credit card`);
   }
   const last = (th.items ?? []).filter((i) => i.dir === 'in' || (i.dir === 'out' && i.by)).slice(-2).map((i) => `${i.at} ${i.dir === 'in' ? 'from them' : 'from us'}: ${String(i.body ?? '').slice(0, 400)}`);
-  return { now, cents, last };
+  // REQ-1459: the places a message may name (our office, this person's own pickup and return places), and what we already wrote
+  let office = null;
+  try { office = (await ask('get_settings', { section: 'site' })).site?.street_address ?? null; } catch { office = null; }
+  return { now, cents, last, places: office ? [office, ...places] : [], sent: sentToday(th.items), turn: notYourTurn(th.items), by: th.reply_by ?? null };
 }
 /** The amounts to the cent in a message that no open booking of this person shows now. */
 export function strangeAmounts(body, cents) {
@@ -187,6 +192,13 @@ export async function handle(msg, opts) {
       if (word) { state.held += 1; return stop(`REQ-1443: not sent, because of the words "${word}". Leave out everything about money given back or time given away. ${REWRITE}`); }
     }
   }
+  // REQ-1459: a text to a number: its words here, and when it names a booking also whose turn it is. The site checks the rest
+  if (tool === 'send_text' && !msg.params.arguments.confirm && String(msg.params.arguments.body ?? '').trim() !== HOLDING) {
+    let r = null;
+    if (msg.params.arguments.booking) try { r = await record(msg.params.arguments.booking, opts); } catch { note('record: could not be read'); }
+    const why = r?.turn ?? plainWords(msg.params.arguments.body, { places: r?.places, sent: r?.sent });
+    if (why) return { jsonrpc: '2.0', id: msg.id, error: { code: -32001, message: `REQ-1459: not sent. ${why}` } };
+  }
   // REQ-1455: a message is checked against the record of this moment, when it is previewed and again when it is sent
   let rec = null;
   if (tool === 'reply_message' && msg.params.arguments.convo && String(msg.params.arguments.body ?? '').trim() !== HOLDING) {
@@ -197,6 +209,10 @@ export async function handle(msg, opts) {
       const stop = (why) => ({ jsonrpc: '2.0', id: msg.id, error: { code: -32001, message: `REQ-1455: not sent. ${why}\n${text}` } });
       const was = a.confirm ? state.records?.get(a.preview_id) : null;
       if (was !== null && was !== undefined && was !== text) return stop('The booking or the conversation changed after your preview. Read what follows, correct your message and preview it again.');
+      // REQ-1459: the owner's rules for how a message reads
+      const owner = /^o:/i.test(a.convo), byText = !(a.by === 'email' || /^e:/i.test(a.convo) || (!a.by && rec.by === 'email'));
+      const plain = (byText && !owner ? rec.turn : null) ?? (a.confirm ? null : plainWords(a.body, { places: rec.places, sent: rec.sent, owner, text: byText }));
+      if (plain) return { jsonrpc: '2.0', id: msg.id, error: { code: -32001, message: `REQ-1459: not sent. ${plain}` } };
       const odd = a.confirm || !rec.now.length ? [] : strangeAmounts(a.body, rec.cents).filter((x) => !state.asked?.has(x));
       if (odd.length) {
         for (const x of odd) (state.asked ??= new Set()).add(x);

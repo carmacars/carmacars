@@ -190,8 +190,8 @@ test('REQ-1409, REQ-1443: after a stopped promise the customer still gets an ans
   assert.ok((await call('get_booking', '')).result, 'reading still works');
   // the promise in other words is stopped here, the plain answer goes out
   assert.match((await call('reply_message', 'You will not have to pay for Sunday.')).error.message, /because of the words/);
-  assert.ok((await call('reply_message', 'The total of your offer is $1,130.00 with tax, and the $300 deposit is a refundable hold on your credit card. A person will confirm the rest here.')).result);
-  assert.ok((await call('reply_message', 'The deductible is not refundable. A person will confirm any credit or refund here.')).result, 'the words the refusal asks for');
+  assert.ok((await call('reply_message', 'The total of your offer is $1,130.00 with tax, and the $300 deposit is a refundable hold on your credit card. We are checking the rest and will answer you here.')).result);
+  assert.ok((await call('reply_message', 'The deductible is not refundable. We are checking the rest and will answer you here.')).result, 'the words the refusal asks for');
   // when the tries are used, the holding words still go, and only those
   for (const body of ['We waive it.', 'The day is on us.']) await call('send_text', body);
   assert.match((await call('reply_message', 'Your pickup is at 7 pm.')).error.message, /Send exactly these words/);
@@ -371,4 +371,47 @@ test('REQ-1444: no agent tells a customer not to sign or pay', async () => {
   for (const s of ['Please don\'t approve or pay that offer.', 'Do not sign the agreement yet.', 'Don\u2019t accept it.', 'Please hold off on signing.', 'Wait before you pay.', 'Please do not pay for now.', 'Hold off signing.', 'Don\'t pay yet.', 'Don\'t go ahead and sign.']) assert.match(s, STOPS_A_SALE, s);
   for (const s of ['Nothing is booked until you approve, sign and pay.', 'If you don\'t sign by Friday, the offer expires.', 'You are not charged until you accept.', 'Please approve, sign and pay on your booking page.', 'Please do not pay twice.', 'We do not accept cash for the rental.', 'We don\'t accept debit cards.', 'Please do not pay by e-Transfer, use the link.', 'You do not sign in again.']) assert.doesNotMatch(s, STOPS_A_SALE, s);
   assert.match(runGuard('sales')('mcp__carmacars__reply_message', { body: 'Please don\'t sign that offer.' }), /REQ-1444/);
+});
+
+test('REQ-1459: the two conversations of Dec 26: our own address, our cars, a short answer first, and one text at a time', async () => {
+  const { plainWords, notYourTurn } = await import('./plain-words.mjs');
+  const { handle } = await import('./mcp-relay.mjs');
+  const places = ['1571 The Queensway, Unit D, Toronto, ON M8Z 1T8', '25 Main Street North, Brampton'];
+  const why = (body, o = {}) => plainWords(body, { places, ...o });
+  // what went out that day
+  for (const [body, reason] of [
+    ["Our office is at 1571 McLean's Way.", /not an address of ours/], ['The key is at 1940 Eglinton.', /not an address of ours/],
+    ['We have a BMW for today through our partner.', /our cars/], ['A person will reply to you here.', /somebody else/], ['Our team will confirm the rest here.', /somebody else/],
+    ['We cannot confirm a set time for anyone to be there today.', /We are there/i], ['Nothing is booked until you approve, sign and pay.', /leave that out/],
+    ['You can pay by card, Apple Pay, Google Pay or e-Transfer.', /ways to pay/],
+    ['Hi Eric, sorry the call dropped. We have your request for the Hyundai Elantra N, pickup today at 3:00 pm. We are checking the car and your dates now. To accept the offer, upload the front and back of your licence and a selfie holding it here: carmacars.ca/account/bookings/CC-1/verify.', /too long/]
+  ]) assert.match(why(body) ?? 'sent', reason, body);
+  // the owner's own answers, and plain facts
+  for (const body of ["Hey, yes you can pay in person. However, the rates do change slightly and the car is not confirmed until you have paid, so there\u2019s a chance somebody else books it.",
+    'Hey Nicole, the A35 is yours from 3 pm today for $360.69. First to pay gets it: carmacars.ca/account/bookings/CC-1/offer', 'We are at 1571 The Queensway, Unit D, Toronto. See you at 3 pm.',
+    'We deliver to 25 Main St N, Brampton.', 'Return it at 10 AM Monday. Drive safe.', 'Is your partner driving too?', 'The deposit is $1,000 by debit and $500 by credit.']) assert.equal(why(body), null, body);
+  assert.match(why('Pay here: carmacars.ca/account/bookings/CC-1/offer', { sent: ['https://carmacars.ca/account/bookings/CC-1/offer?m=1'] }), /already in this conversation/);
+  // whose turn it is
+  const now = Date.parse('2026-12-26T18:00:00Z');
+  const at = (m, dir, body, channel = 'sms') => ({ at: new Date(now - m * 60_000).toISOString(), dir, body, channel });
+  const ack = at(9, 'out', "Hey! Thanks for messaging CarmaCars, we'll get back to you shortly.");
+  assert.equal(notYourTurn([at(10, 'in', 'Can I pay in person'), ack, at(8, 'out', 'Your offer', 'email')], now), null, 'an automatic hello or an email is no answer');
+  assert.match(notYourTurn([at(10, 'in', 'Hi'), at(5, 'out', 'Yes you can.')], now), /5 minutes ago/);
+  assert.equal(notYourTurn([at(200, 'in', 'Hi'), at(90, 'out', 'Yes you can.')], now), null, 'one follow-up');
+  assert.match(notYourTurn([at(400, 'in', 'Hi'), at(200, 'out', 'Yes.'), at(90, 'out', 'Still want it?')], now), /twice/);
+  // the relay: the saved places of the booking and the office count, and nothing goes out over somebody's answer
+  let items = [{ ...at(0, 'in', 'Where are you?'), at: new Date().toISOString() }];
+  const sent = [];
+  const f = async (url, init) => { const { name, arguments: a } = JSON.parse(init.body).params;
+    if (name === 'reply_message') sent.push(a.body);
+    const out = { message_thread: { items, reply_by: 'sms', context: { bookings: [{ number: 'CC-1', status: 'offered' }] } }, get_booking: { booking_number: 'CC-1', pickup_place: places[1] }, get_settings: { site: { street_address: places[0] } } }[name] ?? { preview_id: 'p1' };
+    return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
+  const call = (name, a) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: a } }, { site: 'https://x.test', key: 'k', f, waits: [], run: { held: 0 } });
+  const say = (body) => call('reply_message', { convo: 'CC-1', body });
+  assert.match((await say("We are at 1571 McLean's Way.")).error.message, /not an address of ours/);
+  assert.ok((await say('Pickup is at 25 Main Street North, Brampton.')).result);
+  items = [...items, { ...at(0, 'out', 'We are on The Queensway.'), at: new Date(Date.now() + 1000).toISOString() }];
+  assert.match((await say('We are at 1571 The Queensway, Unit D.')).error.message, /Send nothing now/);
+  assert.match((await call('send_text', { to: '416-555-0100', booking: 'CC-1', body: 'We are open.' })).error.message, /Send nothing now/);
+  assert.equal(sent.length, 1);
 });
