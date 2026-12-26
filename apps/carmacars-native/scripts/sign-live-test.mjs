@@ -176,6 +176,22 @@ const CASES = {
     return [page, async () => { await steps(page, 'Cora Coowner'); await seen(page, 'package-sign').click(); await seen(page, 'package-signed').waitFor({ timeout: 40000 });
       const [c] = await sql`select status from owner_cosigners where id = ${co.id}`; need(c.status === 'signed', `the other Owner: ${c.status}`); return `signed, ${await session(await lastSession(co.id))}`; }];
   },
+  async checkin() {
+    // REQ-1433: the renter accepts the car's last check-out in one tap: its km, fuel and photo become their check-in
+    const x = await confirmed('Cleo Checkin'); const old = randomUUID(); const rep = randomUUID(); const pic = `reports/${rep}/front.jpg`; store('condition-photos', pic, Buffer.from(JPG, 'base64'));
+    await sql.begin(async (t) => { await t`set local session_replication_role = replica`;
+      await t`update bookings set pickup_at = now() - interval '20 minutes', return_at = now() - interval '20 minutes' + interval '3 days' where id = ${x.b}`;
+      const [b] = await t`select * from bookings where id = ${x.b}`;
+      // the trip before: this one again, over
+      const cols = (await t`select column_name c from information_schema.columns where table_schema = 'public' and table_name = 'bookings' and is_generated = 'NEVER'`).map((r) => r.c);
+      await t`insert into bookings ${t({ ...Object.fromEntries(cols.map((c) => [c, b[c]])), id: old, booking_number: `OLD-${old.slice(0, 6)}`, status: 'closed', blocks_calendar: false, request_key: randomUUID(), calendar_token: randomUUID(), return_link_token: randomUUID(), agreement_number: null, pickup_at: new Date(Date.now() - 9 * 86400000), return_at: new Date(Date.now() - 6 * 86400000) })}`;
+      await t`insert into condition_reports (id, vehicle_id, booking_id, kind, performed_by, odometer_km, fuel_pct, completed_at) values (${rep}, ${b.vehicle_id}, ${old}, 'return', ${ADMIN}, 41250, 75, now() - interval '6 days')`;
+      await t`insert into condition_report_photos (condition_report_id, seq, shot, angle, storage_path) values (${rep}, 1, 'front', 'front', ${pic}), (${rep}, 2, 'instrument_cluster', 'dashboard', ${pic})`; });
+    const page = await phone(x.mail); await page.open(`/trip/${x.n}/checkin`);
+    return [page, async () => { await seen(page, 'os-pickup-previous').waitFor(); await page.screenshot({ path: `${out}/checkin-asked.png`, fullPage: true }); const said = (await seen(page, 'os-pickup-previous').innerText()).replace(/\s+/g, ' ');
+      need(/41,250 km/.test(said), `the last check-out: ${said}`); need(!(await seen(page, 'os-pickup-go').count()), 'the form stands under the question'); await seen(page, 'os-pickup-previous-yes').click(); await page.getByText(/You are checked in|we have your photos/).first().waitFor({ timeout: 40000 });
+      const [h] = await sql`select status, odometer_km, fuel_pct, jsonb_array_length(photos) n, note from self_handovers where booking_id = ${x.b}`; need(h && Number(h.odometer_km) === 41250 && Number(h.fuel_pct) === 75 && h.n === 2 && /confirmed the photos/.test(h.note), `the check-in: ${JSON.stringify(h)}`); return `the last check-out accepted (${h.status}), 41250 km, 75 %, ${h.n} photos`; }];
+  },
   async version() {
     // a new version is signed again only with the switch off (rental terms 15.4); the link and its page are the same
     await sql`update program_settings set amend_without_signature = false`;

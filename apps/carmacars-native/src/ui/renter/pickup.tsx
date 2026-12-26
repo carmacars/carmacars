@@ -6,7 +6,7 @@ import { forgetLoaded, useApp, useLoad } from '@/app-state';
 import { ANGLES, FUEL_EIGHTHS, emptyReading, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '@/shared';
 import { locate, photoProblem, takePhoto } from '@/native';
 import { loadTrip, type TripData } from '@/trip-data';
-import { pickupNotRecorded, timeOptions, clock12, torontoInstant, torontoParts } from '@/logic/renter/shared';
+import { pickupNotRecorded, shortDate, timeOptions, clock12, torontoInstant, torontoParts } from '@/logic/renter/shared';
 import { color, font, radius, space, type } from '@/theme';
 import { Busy, Button, Failed, Field, H1, Notice, P, Row, Screen, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
@@ -91,28 +91,29 @@ export function SelfPickup({ number }: { number: string }) {
   const link = (label: string, href: string) => <Text style={{ color: color.red }} onPress={() => go(href)}>{label}</Text>;
   const path = (sub: string) => `/account/bookings/${b.booking_number}/${sub}`;
 
+  // one question first: the form opens on "No"
+  const asked = last?.items?.length && typeof last.odometer_km === 'number' && typeof last.fuel_pct === 'number' && last.completed_at ? { ...last, km: last.odometer_km, at: last.completed_at, items: last.items } : null;
   if (done) return <Screen grouped testID="self-pickup"><RenterTop /><Notice tone="ok">{done}</Notice></Screen>;
   return (
     <Screen grouped testID="self-pickup">
       <Stack.Screen options={{ title: `Booking ${b.booking_number}` }} />
       <RenterTop />
       <H1>Check in your car</H1>
-      <P>Take the photos yourself when you get the car: pick them all at once from your camera roll. We add ours if anything is missing.</P>
+      {asked ? <P>Does the car look as it did at its last check-out? One tap and you are done.</P> : <P>Take the photos yourself when you get the car: pick them all at once from your camera roll. We add ours if anything is missing.</P>}
       {!signed && b.status !== 'on_rent' ? <Notice tone="warn">Sign the rental agreement first: {link('sign now', path('checkout'))}.</Notice> : null}
       {pickupNotRecorded(b) ? <Notice>Your pickup time has passed. You can still check in here. Returning the car? {link('Return it here', path('returned'))}.</Notice> : null}
       {b.status === 'on_rent' ? <Notice tone="ok">Your trip has started. You can still add your check-in photos, km and fuel here: they join the pickup report.</Notice> : null}
 
-      {last?.items?.length && typeof last.odometer_km === 'number' && typeof last.fuel_pct === 'number' && last.completed_at ? (
+      {asked ? (
         <View testID="os-pickup-previous" style={{ padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, marginBottom: space.md }}>
-          <Text style={[type.label, { marginBottom: space.xs }]}>Last check-out, {torontoParts(new Date(last.completed_at)).date}</Text>
-          <Small>Odometer {last.odometer_km.toLocaleString('en-CA')} km, fuel {last.fuel_pct}%.</Small>
+          <Text style={[type.label, { marginBottom: space.xs }]}>Last check-out, {shortDate(torontoParts(new Date(asked.at)).date)}</Text>
+          <Small>Odometer {asked.km.toLocaleString('en-CA')} km, fuel {asked.fuel_pct}%.</Small>
           <Row style={{ gap: space.xs, flexWrap: 'wrap', marginVertical: space.sm }}>
-            {last.items.filter((x) => x.url).map((x) => <Image key={x.i} source={{ uri: img(x.url!) }} style={{ width: 72, height: 54, borderRadius: radius.sm, backgroundColor: color.field }} contentFit="cover" accessibilityLabel={`Photo ${x.i + 1}`} />)}
+            {asked.items.filter((x) => x.url).map((x) => <Image key={x.i} source={{ uri: img(x.url!) }} style={{ width: 72, height: 54, borderRadius: radius.sm, backgroundColor: color.field }} contentFit="cover" accessibilityLabel={`Photo ${x.i + 1}`} />)}
           </Row>
           <Button label="Yes, this is accurate" busy={busy === 'previous'} disabled={!!busy} onPress={() => void accept()} testID="os-pickup-previous-yes" />
           <Button label="No, upload my own check-in" variant="outline" disabled={!!busy} onPress={() => setLast(null)} testID="os-pickup-previous-no" />
-        </View>) : null}
-
+        </View>) : <>
       <PhotoPicker label="Photos of the car as you get it (all sides, inside, any damage)" photos={photos} onChange={setPhotos} onAdd={(library) => void add(library)} busy={busy === 'photo'} testID="os-pickup-photos" />
 
       <AtField label="Picked up at" day={day} time={time} onDay={setDay} onTime={setTime} />
@@ -122,6 +123,7 @@ export function SelfPickup({ number }: { number: string }) {
       <Field label="Note (optional)" value={note} onChangeText={setNote} multiline maxLength={1000} />
       {msg ? <Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice> : null}
       <Button label={busy === 'submit' ? 'Saving' : 'Check in'} busy={busy === 'submit'} disabled={!!busy} onPress={() => void send()} testID="os-pickup-go" />
+      </>}
     </Screen>
   );
 }
