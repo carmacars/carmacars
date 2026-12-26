@@ -10,7 +10,7 @@ import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
 import { YearMakeModel } from '@/ui/year-make-model';
 import { EarningsCalculator } from '@/ui/earnings-calculator';
 import { as, LinkText } from '@/ui/owner-cars';
-import { APPLY, APPLY_PAGE, BRANDED_NOT_ELIGIBLE, blankVehicle, cleanVin, FORM_C_WARNING, FUELS, isFleet, LEASED_NOT_ADVISED, MODES, ownerErrors, PERMISSIONS, planErrors, PROVINCES, REGISTERED_TO, startErrors, STEPS, TIERS, TIRE_SEASONS, vehicleErrors,
+import { APPLY, APPLY_PAGE, BRANDED_NOT_ELIGIBLE, blankVehicle, cleanVin, FORM_C_WARNING, FUELS, isFleet, LEASED_NOT_ADVISED, MODES, licenceMissing, ownerErrors, PERMISSIONS, planErrors, PROVINCES, REGISTERED_TO, startErrors, STEPS, TIERS, TIRE_SEASONS, vehicleErrors,
   type ApplyOwner, type ApplyState, type ApplyVehicle, type FleetTransfer } from '../../../../web/src/features/app-words/owner-apply.ts';
 import { carName, COLOURS, detailLine, vinMessage, vinState, type DecodedCar } from '../../../../web/src/features/vin/vin.ts';
 
@@ -98,6 +98,7 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
   const [resumeEmail, setResumeEmail] = useState(start.initial.owner.email);
   const [resumeMsg, setResumeMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [askLicence, setAskLicence] = useState(start.initial.step === 3 && licenceMissing(start.initial.owner));
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [by, setBy] = useState<'vin' | 'ymm'>(start.initial.vehicles[0]?.vin || !start.initial.vehicles[0]?.make ? 'vin' : 'ymm');
@@ -120,7 +121,7 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
   const setOwner = (p: Partial<ApplyOwner>) => setS((x) => ({ ...x, owner: { ...x.owner, ...p } }));
   const setVehicle = (i: number, p: Partial<ApplyVehicle>) => setS((x) => ({ ...x, vehicles: x.vehicles.map((v, k) => (k === i ? { ...v, ...p } : v)) }));
   const clearErr = (k: string) => setErrs((e) => (e[k] ? { ...e, [k]: '' } : e));
-  const go = (step: number) => { setErrs({}); setProblem(null); setS((x) => ({ ...x, step })); };
+  const go = (step: number) => { setAskLicence(step === 3 && licenceMissing(s.owner)); setErrs({}); setProblem(null); setS((x) => ({ ...x, step })); };
   const firstErr = Object.values(errs).find(Boolean) ?? null;
 
   // the registration methods open for each car's combination (the site's methodOptions)
@@ -212,6 +213,8 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
 
   const submit = async () => {
     setProblem(null);
+    const lic = askLicence ? ownerErrors(o).licence_number : undefined;
+    if (lic) { setErrs({ licence_number: lic }); return; }
     if (!signedIn && password.length < 10) { setErrs({ password: 'Choose a password of at least 10 characters.' }); return; }
     setBusy(true);
     const send = async () => {
@@ -229,7 +232,7 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
     if (r.fieldErrors) {
       setErrs(r.fieldErrors);
       const k = Object.keys(r.fieldErrors)[0] ?? '';
-      const step = /^v\d+\.(management_mode|onboarding_method|finance_permission|new_corporation_name)$/.test(k) ? 2 : /^v\d+\./.test(k) ? 1 : k === 'password' ? 3 : 0;
+      const step = /^v\d+\.(management_mode|onboarding_method|finance_permission|new_corporation_name)$/.test(k) ? 2 : /^v\d+\./.test(k) ? 1 : k === 'password' || (askLicence && k === 'licence_number') ? 3 : 0;
       if (step !== 3) setS((x) => ({ ...x, step, active: step === 1 ? Number(k.slice(1, k.indexOf('.'))) : x.active }));
     }
   };
@@ -511,7 +514,7 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
           <Card>
             <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flex: 1 }]}>{[o.first_name, o.middle_name, o.last_name].filter(Boolean).join(' ')}</Text><LinkText label="Edit" onPress={() => go(0)} /></Row>
             <Small>{o.owner_type === 'corporation' ? `For ${o.corporation_name} (no. ${o.corporation_number}), ${fleet ? `fleet supplier, signed by ${o.signing_officer_name || [o.first_name, o.last_name].filter(Boolean).join(' ')}, ` : ''}as ${o.signing_officer_title}. ` : ''}{[o.address_line1, o.address_line2, o.city, o.province, o.postal_code].filter(Boolean).join(', ')}. {o.email}, {o.phone}.</Small>
-            {o.owner_type === 'individual' && !o.licence_number ? <Notice tone="warn">{APPLY.licenceAgain}</Notice> : null}
+            {askLicence ? <Field label="Driver's licence number" help={APPLY.licenceAgain} value={o.licence_number} onChangeText={(t) => { setOwner({ licence_number: t.toUpperCase() }); clearErr('licence_number'); }} error={errs.licence_number} placeholder="A1234-12345-12345" autoCapitalize="characters" autoCorrect={false} testID="apply-licence-again" /> : null}
           </Card>
           {s.later && !s.vehicles.length ? (
             <Card testID="apply-review-later">
@@ -522,8 +525,8 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
           {s.vehicles.map((v, i) => (
             <Card key={v.key}>
               <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flex: 1 }]}>{vName(v)}</Text><LinkText label="Edit" onPress={() => { setS((x) => ({ ...x, active: i })); go(1); }} /></Row>
-              {fleet ? <Small testID="apply-review-fleet">{cleanVin(v.vin)} · {v.plate.toUpperCase()} · {v.lease_tier === 'troubled' ? 'Troubled' : 'Regular'}{fleetFacts ? `, ${money(v.lease_tier === 'troubled' ? fleetFacts.troubled_cents : fleetFacts.regular_cents)} a month` : ''} · {v.fleet_transfer?.registered_to === 'corporation' ? 'registered to your corporation' : v.fleet_transfer?.registered_to === 'seller' ? `bought from ${v.fleet_transfer.name}` : `moving in from ${v.fleet_transfer?.name ?? ''}`}</Small>
-                : <Small>{cleanVin(v.vin)} · {v.plate.toUpperCase()} · {v.colour} · {Number(v.odometer_km || 0).toLocaleString('en-CA')} km · next oil change at {Number(v.next_oil_change_km || 0).toLocaleString('en-CA')} km · {MODES.find((m) => m.v === v.management_mode)?.t}{v.onboarding_method && v.onboarding_method !== 'none' ? ` · ${optsFor(v)?.find((m) => m.method === v.onboarding_method)?.label ?? v.onboarding_method.replace(/_/g, ' ')}` : ''}</Small>}
+              {fleet ? <Small testID="apply-review-fleet">{[cleanVin(v.vin), v.plate.toUpperCase()].filter(Boolean).join(' · ')} · {v.lease_tier === 'troubled' ? 'Troubled' : 'Regular'}{fleetFacts ? `, ${money(v.lease_tier === 'troubled' ? fleetFacts.troubled_cents : fleetFacts.regular_cents)} a month` : ''} · {v.fleet_transfer?.registered_to === 'corporation' ? 'registered to your corporation' : v.fleet_transfer?.registered_to === 'seller' ? `bought from ${v.fleet_transfer.name}` : `moving in from ${v.fleet_transfer?.name ?? ''}`}</Small>
+                : <Small>{[cleanVin(v.vin), v.plate.toUpperCase()].filter(Boolean).join(' · ')} · {v.colour} · {Number(v.odometer_km || 0).toLocaleString('en-CA')} km · next oil change at {Number(v.next_oil_change_km || 0).toLocaleString('en-CA')} km · {MODES.find((m) => m.v === v.management_mode)?.t}{v.onboarding_method && v.onboarding_method !== 'none' ? ` · ${optsFor(v)?.find((m) => m.method === v.onboarding_method)?.label ?? v.onboarding_method.replace(/_/g, ' ')}` : ''}</Small>}
             </Card>
           ))}
           {!signedIn ? (

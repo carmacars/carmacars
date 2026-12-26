@@ -121,6 +121,9 @@ export const APPLE_RELAY_WORDS = 'Apple\'s Hide My Email address cannot receive 
 /** REQ-1142: the softer words for renter forms, where the address is kept and only warned about. */
 export const APPLE_RELAY_NOTE = 'This is an Apple Hide My Email address. Our emails may not reach it. If you do not get ours, use your real address (it can still be your iCloud one, name@icloud.com).';
 
+/** The licence number is not kept in a draft: someone who comes back is asked for it on the review, not sent to step 1. */
+export const licenceMissing = (o: ApplyOwner): boolean => o.owner_type === 'individual' && !o.licence_number.trim();
+
 export function ownerErrors(o: ApplyOwner): Record<string, string> {
   const e: Record<string, string> = {};
   if (!o.owner_type) e.owner_type = 'Choose an individual or a corporation.';
@@ -276,7 +279,7 @@ export const APPLY = {
   turoCost: 'Turo-Only: no registry change, no Fees and no upfront invoice.',
   payDirect: 'You pay registry fees, the safety inspection and the appraisal directly to ServiceOntario, the inspection station and the appraiser. CarmaCars does not collect them. Amounts are estimates and may vary.',
   payDirectMore: ' Any tax is calculated on the appraised value at the registry counter. Safety repairs are extra.',
-  licenceAgain: 'Enter your driver\'s licence number again in step 1 (it is never kept in a saved draft).',
+  licenceAgain: 'Asked again because it is never kept in a saved draft. It goes on the registry forms.',
   noCarTitle: 'No car yet', noCarBody: 'Your owner account opens with this step. Add your first car from your owner portal whenever you are ready: we set its terms then.',
   accountTitle: 'Your owner account', accountBody: (email: string) => `You sign in with ${email} to follow each vehicle, sign your agreements and pay your invoices.`,
   confirmFleet: 'By submitting you confirm the answers are true. You pay CarmaCars nothing, now or later. We check each car, then you sign your Fleet Supplier Lease Agreement in your owner portal.',

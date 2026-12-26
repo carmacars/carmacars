@@ -13,7 +13,7 @@ import { PermitScan } from '@/features/vehicles/PermitScan';
 import { carName, detailLine, vinMessage, vinState } from '@/features/vin/vin';
 import { VinScan } from '@/features/vin/VinScan';
 import { CaptureNote, SavedAsYouType, useCapture } from '@/features/capture/useCapture';
-import { APPLY, BRANDED_NOT_ELIGIBLE, FORM_C_WARNING, FUELS, MODES, PERMISSIONS, PROVINCES, blankVehicle, cleanVin, isFleet, LEASED_NOT_ADVISED, ownerErrors, planErrors, REGISTERED_TO, startErrors, STEPS, TIERS, TIRE_SEASONS, vehicleErrors, type ApplyOwner, type ApplyState, type ApplyVehicle, type FleetTransfer } from './apply-schema';
+import { APPLY, BRANDED_NOT_ELIGIBLE, FORM_C_WARNING, FUELS, MODES, PERMISSIONS, PROVINCES, blankVehicle, cleanVin, isFleet, LEASED_NOT_ADVISED, licenceMissing, ownerErrors, planErrors, REGISTERED_TO, startErrors, STEPS, TIERS, TIRE_SEASONS, vehicleErrors, type ApplyOwner, type ApplyState, type ApplyVehicle, type FleetTransfer } from './apply-schema';
 import { DateInput } from '@/components/DateInput';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -73,6 +73,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
   const [resumeEmail, setResumeEmail] = useState(initial.owner.email);
   const [resumeMsg, setResumeMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [askLicence, setAskLicence] = useState(initial.step === 3 && licenceMissing(initial.owner));
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState<SubmitResult | null>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -98,7 +99,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
   const setOwner = (p: Partial<ApplyOwner>) => setS((x) => ({ ...x, owner: { ...x.owner, ...p } }));
   const setVehicle = (i: number, p: Partial<ApplyVehicle>) => setS((x) => ({ ...x, vehicles: x.vehicles.map((v, k) => (k === i ? { ...v, ...p } : v)) }));
   const clearErr = (k: string) => setErrs((e) => (e[k] ? { ...e, [k]: '' } : e));
-  const go = (step: number) => { setErrs({}); setProblem(null); setS((x) => ({ ...x, step })); requestAnimationFrame(() => { top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); top.current?.focus({ preventScroll: true }); }); };
+  const go = (step: number) => { setAskLicence(step === 3 && licenceMissing(s.owner)); setErrs({}); setProblem(null); setS((x) => ({ ...x, step })); requestAnimationFrame(() => { top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); top.current?.focus({ preventScroll: true }); }); };
   const focusFirstError = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"], fieldset.has-error input')?.focus());
 
   const loadOptions = useCallback(async (v: ApplyVehicle) => {
@@ -196,6 +197,8 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setProblem(null);
+    const lic = askLicence ? ownerErrors(o).licence_number : undefined;
+    if (lic) { setErrs({ licence_number: lic }); focusFirstError(); return; }
     if (!signedIn && password.length < 10) { setErrs({ password: 'Choose a password of at least 10 characters.' }); focusFirstError(); return; }
     setBusy(true);
     const form = e.currentTarget;
@@ -210,7 +213,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
     if (r.fieldErrors) {
       setErrs(r.fieldErrors);
       const k = Object.keys(r.fieldErrors)[0] ?? '';
-      const step = /^v\d+\.(management_mode|onboarding_method|finance_permission|new_corporation_name)$/.test(k) ? 2 : /^v\d+\./.test(k) ? 1 : k === 'password' ? 3 : 0;
+      const step = /^v\d+\.(management_mode|onboarding_method|finance_permission|new_corporation_name)$/.test(k) ? 2 : /^v\d+\./.test(k) ? 1 : k === 'password' || (askLicence && k === 'licence_number') ? 3 : 0;
       if (step !== 3) { setS((x) => ({ ...x, step, active: step === 1 ? Number(k.slice(1, k.indexOf('.'))) : x.active })); }
       focusFirstError();
     }
@@ -557,7 +560,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
           <section className="pt-card" aria-label="You">
             <div className="pt-card__head"><h3 className="d4">{[o.first_name, o.middle_name, o.last_name].filter(Boolean).join(' ')}</h3><button type="button" className="btn btn--quiet btn--sm" onClick={() => go(0)}>Edit</button></div>
             <p className="small">{o.owner_type === 'corporation' ? `For ${o.corporation_name} (no. ${o.corporation_number}), ${fleet ? `fleet supplier, signed by ${o.signing_officer_name || [o.first_name, o.last_name].filter(Boolean).join(' ')}, ` : ''}as ${o.signing_officer_title}. ` : ''}{[o.address_line1, o.address_line2, o.city, o.province, o.postal_code].filter(Boolean).join(', ')}. {o.email}, {o.phone}.</p>
-            {o.owner_type === 'individual' && !o.licence_number && <p className="ow-warn">Enter your driver&apos;s licence number again in step 1 (it is never kept in a saved draft).</p>}
+            {askLicence && <ApplyWizardField id="ap-lic" label="Driver's licence number" err={errs.licence_number} hint={APPLY.licenceAgain}><input className="input" {...aria('ap-lic', errs.licence_number, 'hint')} value={o.licence_number} onChange={(e) => { setOwner({ licence_number: e.target.value.toUpperCase() }); clearErr('licence_number'); }} placeholder="A1234-12345-12345" /></ApplyWizardField>}
           </section>
           {s.later && !s.vehicles.length && (
             <section className="pt-card" aria-label="Your car" data-testid="apply-review-later">
@@ -568,8 +571,8 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
           {s.vehicles.map((v, i) => (
             <section key={v.key} className="pt-card" aria-label={vName(v)}>
               <div className="pt-card__head"><h3 className="d4">{vName(v)}</h3><button type="button" className="btn btn--quiet btn--sm" onClick={() => { setS((x) => ({ ...x, active: i })); go(1); }}>Edit</button></div>
-              {fleet ? <p className="small" data-testid="apply-review-fleet">{cleanVin(v.vin)} · {v.plate.toUpperCase()} · {v.lease_tier === 'troubled' ? 'Troubled' : 'Regular'}{fleetFacts ? `, ${money(v.lease_tier === 'troubled' ? fleetFacts.troubled_cents : fleetFacts.regular_cents)} a month` : ''} · {v.fleet_transfer?.registered_to === 'corporation' ? 'registered to your corporation' : v.fleet_transfer?.registered_to === 'seller' ? `bought from ${v.fleet_transfer.name}` : `moving in from ${v.fleet_transfer?.name ?? ''}`}</p>
-                : <p className="small">{cleanVin(v.vin)} · {v.plate.toUpperCase()} · {v.colour} · {Number(v.odometer_km || 0).toLocaleString('en-CA')} km · next oil change at {Number(v.next_oil_change_km || 0).toLocaleString('en-CA')} km · {MODES.find((m) => m.v === v.management_mode)?.t}{v.onboarding_method && v.onboarding_method !== 'none' ? ` · ${optsFor(v)?.find((m) => m.method === v.onboarding_method)?.label ?? v.onboarding_method.replace(/_/g, ' ')}` : ''}</p>}
+              {fleet ? <p className="small" data-testid="apply-review-fleet">{[cleanVin(v.vin), v.plate.toUpperCase()].filter(Boolean).join(' · ')} · {v.lease_tier === 'troubled' ? 'Troubled' : 'Regular'}{fleetFacts ? `, ${money(v.lease_tier === 'troubled' ? fleetFacts.troubled_cents : fleetFacts.regular_cents)} a month` : ''} · {v.fleet_transfer?.registered_to === 'corporation' ? 'registered to your corporation' : v.fleet_transfer?.registered_to === 'seller' ? `bought from ${v.fleet_transfer.name}` : `moving in from ${v.fleet_transfer?.name ?? ''}`}</p>
+                : <p className="small">{[cleanVin(v.vin), v.plate.toUpperCase()].filter(Boolean).join(' · ')} · {v.colour} · {Number(v.odometer_km || 0).toLocaleString('en-CA')} km · next oil change at {Number(v.next_oil_change_km || 0).toLocaleString('en-CA')} km · {MODES.find((m) => m.v === v.management_mode)?.t}{v.onboarding_method && v.onboarding_method !== 'none' ? ` · ${optsFor(v)?.find((m) => m.method === v.onboarding_method)?.label ?? v.onboarding_method.replace(/_/g, ' ')}` : ''}</p>}
             </section>
           ))}
           {!signedIn && (
