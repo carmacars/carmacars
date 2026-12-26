@@ -39,7 +39,7 @@ const LEDGER = new Ledger(join(process.env.CARMA_STATE_DIR || HERE, 'spend.json'
  *  leads are 2, renters, owners and unknown numbers 3, urgent To dos 2, high To dos 3). */
 export const CUSTOMER_ROLES = ['cs', 'sales'];
 export const URGENT_PRIORITY = 3;
-/** REQ-1399, REQ-1442: $4.50 of the day's $6 (about 45 answers) is for customers waiting now and the "keeping the car?" questions (priority 1 and 2). */
+/** REQ-1399, REQ-1443: $4.50 of the day's $6 (about 45 answers) is for customers waiting now and the "keeping the car?" questions (priority 1 and 2). */
 export const KEPT_USD = 4.5;
 export const KEPT_PRIORITY = 2;
 // REQ-1276: the academy lessons (45,000 to 71,000 characters a role) were sent with every run and were most of its cost. The agents
@@ -194,7 +194,7 @@ export function convoOf(item) {
 }
 
 const KEEP_AWAY = /only a person writes|(?:do not|don'?t|never) (?:reply|write|message|contact|text|email|respond)/i;
-/** REQ-1442 (owner, Dec 26 2026: "the agents should always reply"): a run that ends while the customer's words are still the last ones in
+/** REQ-1443 (owner, Dec 26 2026: "the agents should always reply"): a run that ends while the customer's words are still the last ones in
  * the conversation sends the holding message, by code. Never to a renter whose booking notes keep them with a person. True when sent. */
 export async function answerAnyway(item, tool) {
   const convo = convoOf(item);
@@ -238,7 +238,7 @@ async function work(role) {
     return false;
   }
   // REQ-1276: the daily cap. Over it nothing starts until midnight Toronto (items stay queued). Near it only urgent customer work.
-  // REQ-1442: at the daily cap a customer still gets the holding message, by code, and the site gives the item back to the agent after midnight.
+  // REQ-1443: at the daily cap a customer still gets the holding message, by code, and the site gives the item back to the agent after midnight.
   if (st.dayOver && CUSTOMER_ROLES.includes(role)) await pausedFor(role, 'Agents are paused: the daily limit is used. The customer got a short message that we have theirs. An agent answers after midnight, or a person does now.', { max_priority: KEPT_PRIORITY });
   const step = dayStep(role, st);
   if (!step) return false;

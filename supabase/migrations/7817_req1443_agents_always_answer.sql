@@ -1,4 +1,4 @@
--- 7816 (REQ-1442, owner Dec 26 2026: "the agents should always reply. There shouldn't be a moment where they're waiting for a human to
+-- 7817 (REQ-1443, owner Dec 26 2026: "the agents should always reply. There shouldn't be a moment where they're waiting for a human to
 -- respond. ... If they need help, then they still respond."): handing a customer to a person never ends the conversation.
 --   1. A renter who writes again after a hand-back is answered at once (was: held for 12 hours, "a person owns it").
 --   2. A wait that a run ended without any answer is given to an agent once more.
@@ -12,7 +12,7 @@ language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
   if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then
-    raise exception '7816: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
+    raise exception '7817: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
   end if;
   execute replace(d, p_old, p_new);
 end $$;
@@ -29,14 +29,14 @@ grant execute on function app.convo_person_only(text) to service_role;
 select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure,
   $q$and r.finished_at > p_now - interval '12 hours' and w.kind not in ('c', 'l', 'e') and not w.soon)$q$,
   $q$and r.finished_at > p_now - interval '12 hours' and w.kind not in ('c', 'l', 'e') and not w.soon
-                                  and r.finished_at >= coalesce(w.last_in, r.finished_at) /* 7816: not when they wrote again */)$q$);
+                                  and r.finished_at >= coalesce(w.last_in, r.finished_at) /* 7817: not when they wrote again */)$q$);
 select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure,
   $q$       and not exists (select 1 from runs r where r.convo = w.convo
                          and (r.source_ref = w.convo$q$,
   $q$       and not exists (select 1 from runs r where r.convo = w.convo
-                         -- 7816: a run that ended before their last words does not cover them
+                         -- 7817: a run that ended before their last words does not cover them
                          and not (r.status not in ('queued', 'running') and r.finished_at < w.last_in and r.created_at < w.last_in)
-                         -- 7816: they still have no answer and that run ended without one: one more run
+                         -- 7817: they still have no answer and that run ended without one: one more run
                          and not (r.status in ('handed_back', 'failed') and not r.paused and r.created_at > p_now - interval '2 days'
                                   and r.finished_at < p_now - interval '30 minutes' and r.finished_at >= coalesce(w.last_in, r.finished_at)
                                   and (select count(*) from runs r2 where r2.convo = w.convo and r2.created_at >= coalesce(w.last_in, w.waiting)) = 1)
@@ -57,7 +57,7 @@ select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure,
 -- 4
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure,
   $q$  -- 3b. To do's nobody took$q$,
-  $q$  -- 7816: the agents were paused when it came in (the customer got the holding message): now the answer
+  $q$  -- 7817: the agents were paused when it came in (the customer got the holding message): now the answer
   for x in
     select e.role, e.source_ref, e.title, e.detail, e.priority from agent_escalations e
      where e.source = 'inbox' and e.status = 'handed_back' and e.created_at > p_now - interval '36 hours'

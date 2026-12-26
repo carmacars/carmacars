@@ -108,7 +108,7 @@ test('REQ-1276: over the daily cap nothing starts; near it only customer roles, 
   assert.deepEqual([runLimits('finance'), runLimits('cs')], [{ budget: 1, turns: 40 }, { budget: 0.25, turns: 20 }]);
   assert.equal(dayStep('cs', { dayOver: true, dayNear: true }), null);
   assert.deepEqual(dayStep('cs', { dayOver: false, dayNear: true }), { max_priority: 3 }, 'renters waiting (priority 3) still get an answer');
-  // REQ-1399, REQ-1442: the last $4.50 is kept for customers waiting now and the "keeping the car?" questions
+  // REQ-1399, REQ-1443: the last $4.50 is kept for customers waiting now and the "keeping the car?" questions
   const last = { dayOver: false, dayNear: true, dailyCap: 6, today: 1.6, roles: {} };
   assert.deepEqual([dayStep('cs', last), dayStep('sales', last), dayStep('finance', last), dayStep('fleet', last)], [{ max_priority: 2 }, { max_priority: 2 }, null, null]);
   assert.deepEqual(dayStep('cs', { ...last, today: 1.4 }), { max_priority: 3 });
@@ -177,7 +177,7 @@ test('REQ-1217: the connector relay answers the handshake itself and forwards to
   assert.match(down.error.message, /did not answer/);
 });
 
-test('REQ-1409, REQ-1442: after a stopped promise the customer still gets an answer, and never the promise in other words', async () => {
+test('REQ-1409, REQ-1443: after a stopped promise the customer still gets an answer, and never the promise in other words', async () => {
   const { handle, HOLDING } = await import('./mcp-relay.mjs');
   const calls = [];
   const f = async (url, init) => { const m = JSON.parse(init.body); calls.push(m.params.name);
@@ -269,8 +269,8 @@ test('REQ-1423: no role is told to say that nobody is at the shop or that a time
   assert.match(brief('common'), /from 10 pm to 8 am Toronto/);
 });
 
-// REQ-1442 (owner, Dec 26 2026): "the agents should always reply ... If they need help, then they still respond."
-test('REQ-1442: a run that leaves the customer without an answer sends the holding message once, never to one a note keeps with a person', async () => {
+// REQ-1443 (owner, Dec 26 2026): "the agents should always reply ... If they need help, then they still respond."
+test('REQ-1443: a run that leaves the customer without an answer sends the holding message once, never to one a note keeps with a person', async () => {
   const { answerAnyway, convoOf, parseResult } = await import('./agent.mjs');
   const { HOLDING } = await import('./mcp-relay.mjs');
   const id = '11111111-1111-4111-8111-111111111111';
@@ -294,9 +294,9 @@ test('REQ-1442: a run that leaves the customer without an answer sends the holdi
   assert.equal(parseResult('RESULT {"result":"done","customer":"no_answer_needed","summary":"a receipt"}').noAnswer, true);
   assert.equal(parseResult('RESULT {"result":"hand_back","customer":"not_answered","summary":"x"}').noAnswer, undefined);
 });
-test('REQ-1443: no agent tells a customer not to sign or pay', async () => {
+test('REQ-1444: no agent tells a customer not to sign or pay', async () => {
   const { STOPS_A_SALE, runGuard } = await import('./guardrails.mjs');
   for (const s of ['Please don\'t approve or pay that offer.', 'Do not sign the agreement yet.', 'Don\u2019t accept it.', 'Please hold off on signing.', 'Wait before you pay.', 'Please do not pay for now.']) assert.match(s, STOPS_A_SALE, s);
   for (const s of ['Nothing is booked until you approve, sign and pay.', 'If you don\'t sign by Friday, the offer expires.', 'You are not charged until you accept.', 'Please approve, sign and pay on your booking page.', 'Please do not pay twice.']) assert.doesNotMatch(s, STOPS_A_SALE, s);
-  assert.match(runGuard('sales')('mcp__carmacars__reply_message', { body: 'Please don\'t sign that offer.' }), /REQ-1443/);
+  assert.match(runGuard('sales')('mcp__carmacars__reply_message', { body: 'Please don\'t sign that offer.' }), /REQ-1444/);
 });

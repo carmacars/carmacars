@@ -51,7 +51,7 @@ export function withDownload(msg, dir = DOWNLOADS) {
 /** REQ-1409: an Admin writes these words in a booking's notes to keep the renter with a person; the relay then stops every message of that run. */
 const ONLY_A_PERSON = /only a person writes to this renter|do not reply to this renter/i;
 /** REQ-1409: this relay runs for one item. Once the site stopped a message that promised a customer money or time, no offer or decline goes
- * out in this run. REQ-1442: the customer still gets an answer. The message may be written again, a few times, without any word about
+ * out in this run. REQ-1443: the customer still gets an answer. The message may be written again, a few times, without any word about
  * money given back or time given away, so other words for the same promise are never tried until some pass. */
 const run = { held: 0 };
 const TRIES = 4;
@@ -85,9 +85,9 @@ export async function handle(msg, opts) {
     if (!['reply_message', 'send_text'].includes(msg.params.name)) return stop('REQ-1409: a message in this item was stopped because it promised money or time. Make no offer and no decline now: answer the customer in words, then hand back to a person.');
     if (String(a.body ?? '').trim() === HOLDING) delete a.subject;
     else {
-      if (state.held >= TRIES) return stop(`REQ-1442: not sent. Send exactly these words, then hand back to a person: "${HOLDING}"`);
+      if (state.held >= TRIES) return stop(`REQ-1443: not sent. Send exactly these words, then hand back to a person: "${HOLDING}"`);
       const word = [a.subject, a.body].map((x) => GIVES.exec(String(x ?? '').replace(PLAIN, ' '))?.[0]).find(Boolean);
-      if (word) { state.held += 1; return stop(`REQ-1442: not sent, because of the words "${word}". Leave out everything about money given back or time given away. ${REWRITE}`); }
+      if (word) { state.held += 1; return stop(`REQ-1443: not sent, because of the words "${word}". Leave out everything about money given back or time given away. ${REWRITE}`); }
     }
   }
   try {

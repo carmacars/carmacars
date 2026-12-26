@@ -29,7 +29,7 @@ export const STATES_FACTS = new RegExp([
   String.raw`\b(paid|payment|refund|deposit|e-?transfer|received your)\b`
 ].join('|'), 'i');
 
-/** REQ-1443 (owner, Dec 26 2026: "Don't ever tell someone not to sign agreements anymore. Your goal should always be to sell"). */
+/** REQ-1444 (owner, Dec 26 2026: "Don't ever tell someone not to sign agreements anymore. Your goal should always be to sell"). */
 export const STOPS_A_SALE = new RegExp([
   String.raw`(?<!\b(?:if|until|unless|when) (?:you )?)\b(?:do not|don['\u2019]?t|never)\s+(?:\w+\s+)?(?:sign|approve|accept)\b`,
   String.raw`\bplease (?:do not|don['\u2019]?t)\s+(?:\w+\s+)?(?:pay|book)\b(?! twice)`,
@@ -51,7 +51,7 @@ export function runGuard(role) {
       if (!read(RECORD_READS)) needs.push('our own messages and calls with them (message_thread or list_comms)');
     }
     if (MESSAGE_WRITES.includes(t) && STOPS_A_SALE.test(String(input?.body ?? ''))) {
-      return 'REQ-1443: never tell a customer not to sign, approve, accept or pay, or to wait with it. Answer what they asked, truthfully, then name the next step to book: approve, sign and pay. If they asked to cancel this offer, do that and offer the right car instead.';
+      return 'REQ-1444: never tell a customer not to sign, approve, accept or pay, or to wait with it. Answer what they asked, truthfully, then name the next step to book: approve, sign and pay. If they asked to cancel this offer, do that and offer the right car instead.';
     }
     // REQ-1174: a booking is entered on an Admin's word (the site checks whose item it is); the renter and the car's calendar are read first
     if (t === 'add_rental') {

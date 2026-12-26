@@ -1,6 +1,6 @@
 # The agents always reply
 
-REQ-1442, REQ-1443. No price change.
+REQ-1443, REQ-1444. No price change.
 
 - A customer always gets an answer, at any hour. When an agent needs help it answers first, and a person helps in the background.
 - When a person closes the agent's To do with a note, the agent goes back to the customer with the outcome.

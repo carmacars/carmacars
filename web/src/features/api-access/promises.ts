@@ -51,7 +51,7 @@ PROMISES.push(
     /\b(?:give|get|apply|applied|add|you|your)\b[^,]{0,25}\bdiscount\b(?! codes?\b)|\bdiscount(?:ed)? (?:you|your|of)\b/]],
   ['refund', [/\brefn?u?n?ds? (?:you|the|your|it)\b|\b(?:e-?transfer|send|wire|pay)(?:ing)? you\b[^,]{0,15}\$|\$\s?\d[\d,.]*[^,]{0,20}\b(?:back to|to) your (?:card|account)\b|\breturn (?:the |your )?\$\s?\d/]]
 );
-// REQ-1442 review: more ways to say it
+// REQ-1443 review: more ways to say it
 PROMISES.push(
   ['free', [/\bgratis\b|\b(?:is|are|it'?s|that'?s) on me\b|\bour gift\b|\b(?:give|giving|gave) you (?:\w+ )?(?:extra|more|additional) (?:days?|time|hours?)\b/, /\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|that|it)\b[^,]{0,12}\b(?:has been|is|was) taken care of\b/]],
   ['credit', [/\b(?:take|taking|took|remove|subtract|deduct)\w*\b[^,]{0,12}\$\s?\d[\d,.]*\s+(?:from|off) (?:your|the) (?:bill|balance|total|invoice|rent|price)\b/, /\bwe(?:'ll| will)? reverse (?:it|that)\b/]],
@@ -64,7 +64,7 @@ const CODE_FAILED = /\b(?:didn'?t|did not|doesn'?t|does not|not|expired|instead|
 const AVAILABLE = /\b(?:cars?|suvs?|trucks?|vans?|vehicles?|it|they)(?:'s| is| are|'re)? (?:still |also |all )?free (?:that|this|next|the|all|on|from|for|until|to|between|in|again)\b/;
 const NOT_YET = /\bnot a charge\b|\bcharged yet\b|\bcancel\w*\b[^,]{0,40}\b(?:hours|before)\b|\bpayment\b[^,]{0,25}\b(?:didn'?t|did not) go through\b/;
 const CODE = /\b(?:promo|prize|discount|win-?\w*) ?codes?\b|\bwin-\w+/;
-/** REQ-1442: plain facts that were stopped, so customers got no answer. Each is a whole clause up to its full stop or colon, taken out before
+/** REQ-1443: plain facts that were stopped, so customers got no answer. Each is a whole clause up to its full stop or colon, taken out before
  * the sentence is read, so anything added to it ("no charge for this request or the two days") is still found. */
 const END = String.raw`(?=\s*(?:[.!?:]|$))`;
 const REQUEST = String.raw`(?:this|that|the|your|a) request(?: (?:that )?you (?:sent|made|did not accept|didn't accept)(?: by mistake)?)?`;
