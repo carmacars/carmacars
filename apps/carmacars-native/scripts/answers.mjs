@@ -14,6 +14,8 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 24);
 const bodyOf = (req) => new Promise((done) => { const all = []; req.on('data', (d) => all.push(d)); req.on('end', () => done(Buffer.concat(all))); });
 const json = (b) => { try { return JSON.parse(b.toString('utf8')); } catch { return null; } };
+// companies the migrations carry by name: none may stand in a film or a check
+const made = (s) => s.replace(/\b01 Motors( Inc\.?)?/g, 'Partner fleet 1').replace(/\bSauga City( Rentals)?/g, 'Partner fleet 2');
 const isText = (t) => /json|text|xml|javascript/.test(t);
 
 /** what a request asks: the exact question, and the looser one that a changed clock or a phone's own size still matches */
@@ -105,7 +107,7 @@ export async function replay({ dir, port, web, photos, mine }) {
     if (!a) { res.writeHead(404, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, code: 'not_found', message: 'Not in this check.' })); return undefined; }
     let out = readFileSync(path.join(dir, 'files', a.file)); const here = `http://localhost:${port}`;
     if (isText(a.type)) {
-      let s = out.toString('utf8').replaceAll(SITE, here); if (photos && /json/.test(a.type)) s = await photos.swap(s); const j = json(Buffer.from(s));
+      let s = out.toString('utf8').replaceAll(SITE, here); if (/json/.test(a.type)) s = made(s); if (photos && /json/.test(a.type)) s = await photos.swap(s); const j = json(Buffer.from(s));
       // the kept sign-in lasts for the whole check
       if (signIn && j?.data?.expires_at) j.data.expires_at = Math.round(Date.now() / 1000) + 30 * 86400;
       if (j && /chat|thread|message/i.test(a.loose)) longer(j);

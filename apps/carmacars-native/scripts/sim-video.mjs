@@ -27,7 +27,7 @@ sim('privacy', udid, 'grant', 'location', 'ca.carmacars.app');
 // a Simulator has no camera and iOS closes an app that opens it there: those buttons are shown, not pressed
 sim('privacy', udid, 'revoke', 'camera', 'ca.carmacars.app'); const CAMERA = /take (a|the|it|your|another) ?(photo|picture|selfie|now)?|selfie|scan|camera/i;
 // these leave the app for a file or another site, which the kept answers do not hold: the film showed an empty page
-const AWAY = /\bpdf\b|\bcsv\b|print|connect google|open the (407|demo|deck|money board)|open as a person/i;
+const AWAY = /\bpdf\b|\bcsv\b|print|connect google|open the (407|demo|deck|money board)|open as a person|^guide me|on carmacars\.ca/i;
 // the rest is looked at once a screen: each look costs a slow Mac seconds
 const OPENS = /voice|speak|photo|file|upload|allow|alerts|share|copy|calendar|export|import|choose|guide me|join/i;
 /** what a press left on top (a question of iOS, a picker, the share sheet) is put away, or the app starts again: it covered every later screen */
