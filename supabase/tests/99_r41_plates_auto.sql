@@ -1,5 +1,5 @@
 -- 99: migration 2530: the licence plate on every listing photo is checked by itself. A processed public photo whose plate
--- is not checked is queued (plate_auto, the lowest priority); the worker's answer covers it, marks it "No plate visible" or
+-- is not checked is queued (plate_auto); the worker's answer covers it, marks it "No plate visible" or
 -- leaves it for a person, only while the photo is still the file it saw; a person undoes it in one click; "Cover the
 -- plate" saves the CARMA plate. REQ-1029 (6550): a photo sorted again gives up after 5 deferrals. Fixtures start with "rpa";
 -- addresses example.test.
@@ -41,9 +41,17 @@ select test.eq('the job knows the file, the smaller size to show the model, the 
 select test.eq('an inside shot is queued as one', (test.rpa_job((select dash from rpap))).input #>> '{plate,inside}', 'true');
 select test.ok('a shot never published (the odometer) is not', (test.rpa_job((select odo from rpap))).id is null);
 select test.eq('queuing again adds nothing (one open job a photo)', app.plate_auto_queue(null, test.id('vehicle:rpa_car')), 0);
--- 5370 moved the claim body to worker_claim_listing_jobs_pre5370 (the wrapper only stamps the claim)
-select test.ok('the check comes after every other step',
-  (select position('when ''plate_auto'' then 4' in prosrc) > 0 from pg_proc where oid = 'app.worker_claim_listing_jobs_pre5370(text, integer, timestamptz)'::regprocedure));
+-- 7756 (REQ-1393): the claim of production (4) with more studio steps due than a run takes, all of them due for longer: live, no
+-- plate check was ever handed out
+begin;
+insert into listing_jobs (intake_id, vehicle_id, vehicle_photo_id, kind, status, max_attempts, next_attempt_at)
+select (select i from rpai), test.id('vehicle:rpa_car'), test.rpa_up('other'), 'photo_r45', 'queued', 3, now() - interval '2 days' from generate_series(1, 20);
+update listing_jobs set next_attempt_at = now() + interval '1 hour' where status = 'queued' and kind <> 'photo_r45' and vehicle_photo_id is distinct from (select fl from rpap);
+update listing_jobs set next_attempt_at = now() where id = (test.rpa_job((select fl from rpap))).id;
+select concat_ws('/', count(*), bool_or(e ->> 'id' = (test.rpa_job((select fl from rpap))).id::text), count(*) filter (where e ->> 'kind' = 'photo_r45') >= 2) as rpa_turn
+  from jsonb_array_elements(public.server_listing_claim('rpa', 4) -> 'jobs') e \gset
+rollback;
+select test.eq('a full queue of studio steps: the plate check gets its turn, the studio keeps its half', :'rpa_turn', '4/t/t');
 select test.ok('the review says the check runs and how many photos wait for it',
   (select (r ->> 'auto')::boolean and (r ->> 'auto_waiting')::integer >= 3 from (select app.listing_plates(test.id('rpa_admin'), test.id('vehicle:rpa_car')) r) x));
 
@@ -80,6 +88,19 @@ select test.throws('a cover file of another car is refused',
   format($q$select app.plate_auto_apply(jsonb_build_object('photo_id', %L::uuid, 'path', (select processed_path from vehicle_photos where id = %L::uuid), 'decision', 'covered',
     'boxes', '[{"x": 0.4, "y": 0.6, "w": 0.2, "h": 0.08}]'::jsonb, 'processed_path', 'vehicles/someone-else/x.jpg'))$q$, (select rear from rpap), (select rear from rpap)),
   'not this car');
+
+-- 7836 (REQ-1393): the file changed while the check waited: the answer is not used and the photo is asked about again, once
+update vehicle_photos set plate_auto = null where id = (select rear from rpap);
+select app.plate_auto_queue((select rear from rpap));
+create temp table rpa_late as select (test.rpa_job((select rear from rpap))).id as id;
+update listing_jobs set status = 'running', attempts = 1, locked_at = now(), locked_by = 'rpa' where id = (select id from rpa_late);
+update vehicle_photos set processed_path = regexp_replace(processed_path, '[^/]+$', 'made-again.jpg') where id = (select rear from rpap);
+select app.worker_listing_result((select id from rpa_late), '{"ok": true, "provider": "carmacars", "output": {"plate_auto": {"decision": "cover", "applied": false}}}'::jsonb);
+select test.eq('a photo made again while its plate check waited is checked again with its new file',
+  (select string_agg(status || ' ' || (input #>> '{plate,source}' like '%made-again.jpg'), ', ' order by created_at)
+     from listing_jobs where vehicle_photo_id = (select rear from rpap) and kind = 'plate_auto' and id <> (select id from rpa_late) and status in ('queued', 'running')), 'queued true');
+update listing_jobs set status = 'cancelled' where vehicle_photo_id = (select rear from rpap) and kind = 'plate_auto' and status = 'queued';
+update vehicle_photos set plate_auto = jsonb_build_object('who', 'auto', 'decision', 'unsure', 'path', processed_path) where id = (select rear from rpap);
 
 -- the day's AI share used: the job waits an hour, its attempt given back
 update listing_jobs set status = 'running', attempts = 1, locked_at = now(), locked_by = 'rpa' where id = (test.rpa_job((select dash from rpap))).id and status = 'queued';

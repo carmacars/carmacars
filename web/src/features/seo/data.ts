@@ -2,7 +2,8 @@ import { cache } from 'react';
 import { rpc, sharedRead } from '@/lib/db/repo';
 import type { CarRow } from '@/lib/types';
 import { deliveryFrom } from '@/lib/delivery';
-import { getFacts, getStudioCovers } from '@/lib/site';
+import { getFacts, getFleet, getStudioCovers } from '@/lib/site';
+import { pinnedFirst } from '@/features/fleet/pinned';
 import { todaysPage } from '@/lib/pay-words';
 import { withStudio } from '@/lib/studio-covers';
 import type { Faq } from './copy';
@@ -41,7 +42,8 @@ export const getSeoPage = cache(async (slug: string) => {
   // a car with no delivery fee of its own costs the delivery minimum, never $0 (lib/delivery)
   const p = raw && { ...raw, min_delivery_cents: raw.min_delivery_cents === null ? null : deliveryFrom(raw.min_delivery_cents, f.delivery_min_cents) || null, ...(raw.copy ? { copy: todaysPage(raw.copy) } : {}) };
   // r48 (3040): a card with a sample photo shows real studio covers of the cars on the page in turn
-  return p && Array.isArray(p.cars) ? { ...p, cars: withStudio(p.cars, covers) } : p;
+  // REQ-1402: a pinned car in the page's list stands first (the fleet read is shared with the page's tokens)
+  return p && Array.isArray(p.cars) ? { ...p, cars: pinnedFirst(withStudio(p.cars, covers), await getFleet().catch(() => [])) } : p;
 });
 export const getArticles = cache(async () => todaysPage(((await rpc('articles_public', {})) ?? []) as unknown as ArticleRow[]));
 export const getArticle = cache(async (slug: string) => todaysPage((await rpc('article', { p_slug: slug })) as unknown as Article | null));

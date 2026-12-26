@@ -101,7 +101,6 @@ export const BugReportButton: ClientComp<{ portal: 'admin' | 'staff' | 'field'; 
       const f = new FormData();
       f.append('action', 'sframe.bugReport');
       f.append('p', JSON.stringify({ report }));
-      // React Native's FormData takes a file as { uri, name, type }
       pics.forEach((x, i) => f.append(`shot${i}`, { uri: x.uri, name: `shot-${i + 1}.jpg`, type: x.type } as unknown as Blob));
       return f;
     })) as unknown as ActResult<{ number?: string }>;
@@ -126,6 +125,7 @@ export const BugReportButton: ClientComp<{ portal: 'admin' | 'staff' | 'field'; 
         <View>
           <Text style={s.label} accessibilityRole="header">How bad is it? <Text style={{ color: color.red }}>*</Text></Text>
           <View accessibilityRole="radiogroup" style={s.group}>
+            {/* list: the four severities as radio buttons, as on the site */}
             {SEVERITIES.map(([k, l], i) => (
               <Pressable key={k} accessibilityRole="radio" accessibilityLabel={l} accessibilityState={{ checked: severity === k }} onPress={() => setSeverity(k)} style={({ pressed }) => [s.radio, i > 0 && s.line, pressed && { opacity: 0.6 }]} testID={`bug-report-sev-${k}`}>
                 <Text style={[type.body, { flex: 1, minWidth: 0, color: color.ink }, severity === k && { fontFamily: font.semi }]}>{l}</Text>

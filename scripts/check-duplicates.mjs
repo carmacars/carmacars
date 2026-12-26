@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-791 (Abbas, Dec 6: "Don't rebuild a feature everywhere it has to be used"): build a feature once and reuse it in every
+// REQ-791 (owner, Dec 6: "Don't rebuild a feature everywhere it has to be used"): build a feature once and reuse it in every
 // portal and role. This check compares every top-level function, component and constant of web/src (15 lines or more) by
 // shape (names, strings and numbers blanked) and fails on a pair at least 80% alike that is not in
 // scripts/duplicates-allow.json. The allow list holds the pairs that existed on Dec 6 2026 and only shrinks: merge a pair,

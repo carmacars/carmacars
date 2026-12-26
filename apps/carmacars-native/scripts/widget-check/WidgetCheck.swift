@@ -79,6 +79,17 @@ import XCTest
     shot("7-\(who)", tree: true)
   }
 
+  /// REQ-1369: the Home Screen in one tint, as a person sets it: hold it, Edit, Customize, Tinted
+  func test6Tinted() throws {
+    guard let who = ProcessInfo.processInfo.environment["WHO"] else { throw XCTSkip("only for a named person") }
+    XCUIDevice.shared.press(.home); wait(2)
+    at(0.5, 0.9).press(forDuration: 2.5); wait(1)
+    tap(home.buttons["Edit"], 4); tap(home.buttons["Customize"], 4); shot("7-\(who)-sheet", tree: true)
+    XCTAssertTrue(tap(home.descendants(matching: .any).matching(NSPredicate(format: "label == 'Tinted'")).firstMatch), "no Tinted to choose")
+    wait(3); XCUIDevice.shared.press(.home); wait(3); XCUIDevice.shared.press(.home); wait(3)
+    shot("7-\(who)", tree: true)
+  }
+
   func test2LockScreen() {
     lockButton(); lockButton(); wait(2); allow(); wait(2)
     shot("5-lock", tree: true)

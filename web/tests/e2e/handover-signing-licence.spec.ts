@@ -49,14 +49,14 @@ async function freeCar(sql: Sql, start: number, days: number, past = 0) {
   const ymd = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
   return { id: rows[0].id as string, from: ymd(from), to: ymd(to) };
 }
-async function seedRequest(sql: Sql, renter: { id: string; email: string }, vehicle: string, from: string, to: string) {
+async function seedRequest(sql: Sql, renter: { id: string; email: string }, vehicle: string, from: string, to: string, coverage = 2) {
   // today's 10:00 once it is less than the two-hour notice away: the next half hour that is (any time of day)
   let pickup = `${from}T10:00:00-04:00`;
   if (new Date(pickup).getTime() < Date.now() + 130 * 60_000) pickup = new Date(Math.ceil((Date.now() + 150 * 60_000) / 1_800_000) * 1_800_000).toISOString();
   const req = {
     request_key: randomUUID(), vehicle_id: vehicle, pickup_at: pickup, return_at: `${to}T10:00:00-04:00`, booking_type: 'standard',
     pickup_method: 'collected', return_method: 'returned', pickup_location: { kind: 'our_location' }, return_location: { kind: 'our_location' },
-    coverage_option: 2, extras: { winter_tire: false, baby_seats: 0 },
+    coverage_option: coverage, extras: { winter_tire: false, baby_seats: 0 },
     renter: { email: renter.email, full_name: 'Riley Renter', mobile: '+16475550123', date_of_birth: '1988-03-14', licence_class: 'G', licence_issuer: 'ON' }, additional_drivers: [],
     consents: { terms: { accepted: true, version: 'e2e', text: 'I agree.' }, privacy: { accepted: true, version: 'e2e', text: 'I agree.' }, marketing: { opted_in: false, version: 'e2e', text: 'No.' } },
     details: { source: 'e2e' }
@@ -298,7 +298,7 @@ test('waiting for payment and not signed: sign now on this device; the rental an
   const admin = await mkUser(sql, 'pb', 'admin');
   const renter = await mkUser(sql, 'rpb', 'renter');
   const car = await freeCar(sql, 30, 3);
-  const req = await seedRequest(sql, renter, car.id, car.from, car.to);
+  const req = await seedRequest(sql, renter, car.id, car.from, car.to, 3); // the Protection Plan: card coverage takes no cash (REQ-1424)
   await sql`select app.send_offer(${req.booking_id}::uuid, ${admin.id}::uuid)`;
   await giveLicence(sql, req.booking_id);
   await sql`select app.approve_offer(b.id, b.current_offer_version, ${renter.id}::uuid) from bookings b where b.id = ${req.booking_id}`;
@@ -345,11 +345,26 @@ test('the licence is uploaded from the request before the offer can be accepted'
   const admin = await mkUser(sql, 'lic', 'admin');
   const renter = await mkUser(sql, 'rlic', 'renter');
   const car = await freeCar(sql, 30, 3);
+  await sql`update vehicles set is_sample = false where id = ${car.id}`; // an example car never books instantly; put back below
   const req = await seedRequest(sql, renter, car.id, car.from, car.to);
+  // every test renter has one name and birth date, and another one's claim sends the same person to our team: a birth date of their own
+  await sql`update renters set date_of_birth = '1991-07-23' where user_id = ${renter.id}`;
   const page = await ctx(browser, phone);
   await signIn(page, renter.email, '/account');
   await page.goto(`/book/sent/${req.booking_number}`, { waitUntil: 'networkidle' });
-  await expect(page.getByTestId('sent-licence')).toBeVisible();
+  // REQ-1420: the final step after a request, and its pop-up over the open request: once, not on every page view
+  await expect(page.getByTestId('sent-book-now')).toContainText('Book right away');
+  await check(page, 'request sent, final step');
+  // it opens once a day, and signing in lands on My trips, which may have opened it already
+  await page.evaluate((k) => window.localStorage.removeItem(k), `cc-book-now.${req.booking_number}`);
+  await page.goto(`/account/bookings/${req.booking_number}`, { waitUntil: 'networkidle' });
+  await expect(page.getByTestId('book-now-popup')).toBeVisible({ timeout: 10_000 });
+  await check(page, 'book right away pop-up');
+  await page.getByTestId('book-now-later').click();
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(1200);
+  await expect(page.getByTestId('book-now-popup')).toBeHidden();
+  await sql`update vehicles set is_sample = true where id = ${car.id}`;
   await sql`select app.send_offer(${req.booking_id}::uuid, ${admin.id}::uuid)`;
   await page.goto(`/account/bookings/${req.booking_number}/offer`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('licence-needed')).toContainText('licence front');
@@ -367,10 +382,10 @@ test('the licence is uploaded from the request before the offer can be accepted'
   for (const kind of ['licence_front', 'licence_back', 'selfie']) {
     const card = page.locator(`[data-testid^="upload-${kind}-"]`).first();
     await card.getByTestId(kind === 'selfie' ? 'upload-camera-selfie' : `upload-pick-${kind}`).setInputFiles({ name: `${kind}.png`, mimeType: 'image/png', buffer: png });
-    await expect(card.getByText('In review')).toBeVisible({ timeout: 15_000 });
+    await expect(card.getByText('Received')).toBeVisible({ timeout: 15_000 });
   }
   await page.reload();
-  await expect(page.getByTestId('licence-complete')).toBeVisible();
+  await expect(page.getByTestId('verify-offer-ready')).toBeVisible(); // REQ-1420: the way on to the offer, on the same page
   await check(page, 'licence step');
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-licence.png`, fullPage: true });
   await page.goto(`/account/bookings/${req.booking_number}/offer`, { waitUntil: 'networkidle' });

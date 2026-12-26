@@ -234,7 +234,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
               : <View>
                   <SignaturePad label={`Initials box for ${t.title}: draw your initials`} height={96} onSigned={(png) => setDrafts((x) => ({ ...x, [t.code]: png }))} />
                   <Button label="Save initials" variant="outline" style={small} disabled={busy || !drafts[t.code]} onPress={() => { const png = drafts[t.code]; if (png) void saveInitials(t.code, png); }}
-                    hint={!drafts[t.code] ? 'Type your initials first' : undefined} testID={`esign-save-initials-${t.code}`} /></View>}
+                    hint={!drafts[t.code] ? 'Draw your initials first' : undefined} testID={`esign-save-initials-${t.code}`} /></View>}
         </View>)}
       </View> : null}
 

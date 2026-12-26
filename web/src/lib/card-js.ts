@@ -2,7 +2,7 @@
 // person presses Pay; the card number never touches our pages. It keeps the shape the forms were written for (elements,
 // create, mount, confirmPayment, confirmSetup), so a form changes only the line that loads it. REQ-689: the old
 // processors' scripts are removed.
-import { dropInLapsed, readDropInToken, type DropInToken } from '@/integrations/payments/airwallex-token';
+import { AIRWALLEX_JS, dropInLapsed, dropInShown, readDropInToken, type DropInToken } from '@/integrations/payments/airwallex-token';
 import { reportClientError } from '@/lib/client-error/report';
 
 // Dec 22 2026: a card form that failed to open or closed with an error left no trace (renters said card and debit
@@ -26,7 +26,6 @@ declare global {
 // REQ-741: Airwallex's Drop-in element (Airwallex.js, static.airwallex.com): card, Apple Pay and Google Pay in Airwallex's
 // own frames, in a dialog that opens when the person presses Pay, so every card form keeps its own
 // button and finish step. The form gets the Drop-in's answer; the server reads the payment again from Airwallex.
-const AIRWALLEX_JS = 'https://static.airwallex.com/components/sdk/v1/index.js';
 let awxLoading: Promise<void> | null = null;
 let awxEnv: string | null = null;
 function loadAirwallex(env: DropInToken['env']): Promise<void> {
@@ -45,8 +44,10 @@ function loadAirwallex(env: DropInToken['env']): Promise<void> {
 }
 
 interface AwxBox { __airwallex: true; token: string; wallets: boolean; at: number }
-/** REQ-1309: Airwallex shows an empty box, with no error event, when it cannot read the payment: after this long the person is told */
+/** REQ-1309: Airwallex shows an empty box, with no error event, when it cannot read the payment. After the first wait the person reads what
+ *  to do if they see no form (it can also be there without its ready event); staff are told after the second, or when the window is closed. */
 const READY_WAIT_MS = 15_000;
+const EMPTY_AFTER_MS = 60_000;
 function airwallexJs(): CardJs {
   const confirm = async (o: { elements: unknown; onTrouble?: (what: 'empty' | 'refused') => void }, setup: boolean): Promise<Confirmed> => {
     const box = o.elements as AwxBox;
@@ -89,17 +90,29 @@ function airwallexJs(): CardJs {
     document.addEventListener('securitypolicyviolation', onCsp);
     const consent = t.save && t.customer ? { customer_id: t.customer, payment_consent: { next_triggered_by: 'merchant', merchant_trigger_reason: 'unscheduled' } } : {};
     let el: AwxElement | null = null;
-    const slow = setTimeout(() => {
-      cardFail('Drop-in not ready after 15 seconds');
+    let event = false;
+    let typing = false;
+    let told = false;
+    const opened = Date.now();
+    const frameHeight = () => Math.round(Math.max(0, ...[...mount.querySelectorAll('iframe')].map((f) => f.getBoundingClientRect().height)));
+    const shown = () => dropInShown({ event, frameHeight: frameHeight(), typing });
+    const sign = () => { event = true; wait.remove(); };
+    // a tap or a key in the card fields moves the focus into Airwallex's frame: the page's window loses it
+    const onBlur = () => setTimeout(() => { if (mount.contains(document.activeElement)) { typing = true; if (shown()) wait.remove(); } }, 0);
+    window.addEventListener('blur', onBlur);
+    const empty = () => {
+      if (told || shown() || Date.now() - opened < READY_WAIT_MS) return;
+      told = true;
+      cardFail('no sign of the Drop-in', `${Math.round((Date.now() - opened) / 1000)} seconds, frame ${frameHeight()} px`);
       o.onTrouble?.('empty');
-      wait.className = 'alert alert--error';
-      wait.textContent = 'The card form did not open. Close this window, reload the page and try again. Nothing was charged.';
-    }, READY_WAIT_MS);
+    };
+    const slow = setTimeout(() => { if (!shown()) wait.textContent = 'If you see no card form below, close this window, reload the page and try again.'; }, READY_WAIT_MS);
+    const late = setTimeout(empty, EMPTY_AFTER_MS);
     const result = await new Promise<Confirmed>((resolve) => {
       let done = false;
       const finish = (r: Confirmed) => { if (done) return; done = true; resolve(r); };
-      close.onclick = () => { cardFail('window closed by the renter'); finish({ error: { message: 'The payment window was closed. Nothing was charged.' } }); };
-      dialog.addEventListener('cancel', (e) => { e.preventDefault(); cardFail('window closed with Escape or Back'); finish({ error: { message: 'The payment window was closed. Nothing was charged.' } }); });
+      close.onclick = () => { empty(); cardFail('window closed by the renter'); finish({ error: { message: 'The payment window was closed. Nothing was charged.' } }); };
+      dialog.addEventListener('cancel', (e) => { e.preventDefault(); empty(); cardFail('window closed with Escape or Back'); finish({ error: { message: 'The payment window was closed. Nothing was charged.' } }); });
       window.AirwallexComponentsSDK!.createElement('dropIn', {
         intent_id: t.intent, client_secret: t.secret, currency: t.currency, ...consent,
         autoCapture: t.mode === 'auto', ...(t.mode === 'preauth' ? { authorizationType: 'pre_auth' } : {}),
@@ -108,9 +121,13 @@ function airwallexJs(): CardJs {
         appearance: { mode: 'light', variables: { colorBrand: '#D0111B', colorText: '#000000' } }, layout: { type: 'accordion' }
       }).then((e) => {
         el = e;
-        e.on('ready', () => { clearTimeout(slow); wait.remove(); });
+        // Dec 25: with ready heard only from before the mount, every payer who paid was reported as never ready, while the events added after
+        // it (success, error) came. Airwallex does not say which order counts, so both are used; sign() may run twice.
+        const listen = () => { for (const n of ['ready', 'switchMethod', 'clickConfirmButton']) e.on(n, sign); };
+        listen();
         e.mount(mount);
-        e.on('success', () => finish(setup ? { setupIntent: { id: t.intent, status: 'succeeded' } } : { paymentIntent: { id: t.intent, status: t.mode === 'auto' ? 'succeeded' : 'requires_capture' } }));
+        listen();
+        e.on('success', () => { event = true; finish(setup ? { setupIntent: { id: t.intent, status: 'succeeded' } } : { paymentIntent: { id: t.intent, status: t.mode === 'auto' ? 'succeeded' : 'requires_capture' } }); });
         // a declined card is shown inside the Drop-in, which lets the person try another: the dialog stays open
         e.on('error', (ev) => {
           const msg = String((ev.detail?.error as { message?: string } | undefined)?.message ?? '');
@@ -121,6 +138,8 @@ function airwallexJs(): CardJs {
       }).catch((err) => { cardFail('createElement or mount failed', err); finish({ error: { message: 'The payment form did not load. Reload the page: nothing was charged.' } }); });
     });
     clearTimeout(slow);
+    clearTimeout(late);
+    window.removeEventListener('blur', onBlur);
     document.removeEventListener('securitypolicyviolation', onCsp);
     try { (el as AwxElement | null)?.destroy?.(); } catch { /* already gone */ }
     dialog.close();

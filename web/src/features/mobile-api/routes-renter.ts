@@ -46,6 +46,8 @@ export const RENTER_ROUTES = {
   // one tap on an extension offer (the site's ExtendOffers): paid with the card on file, a request, or the pay link
   'renter.extendOption': send('POST', '/renter/trips/:number/extension/option', obj({ option: oneOf('1h', '3h', '6h', '1d', '3d', '1w', '1m') })),
   'renter.extendLink': bare('POST', '/renter/trips/:number/extension/:id/link'),
+  // an extension that is not paid yet is taken back, and another length can be chosen
+  'renter.extendWithdraw': bare('POST', '/renter/trips/:number/extension/:id/withdraw'),
   'renter.balancePay': bare('POST', '/renter/trips/:number/balance'),
   'renter.laterPay': bare('POST', '/renter/trips/:number/later'),
   'renter.tipAdd': send('POST', '/renter/trips/:number/tip', obj({ cents: num({ int: true, min: 100, max: 1_000_000 }), percent: opt(num({ int: true, min: 0, max: 10_000 })), source: oneOf('checkout', 'receipt', 'link') })),
@@ -57,6 +59,8 @@ export const RENTER_ROUTES = {
   'renter.infoReply': send('POST', '/renter/trips/:number/questions/:id', obj({ body: str({ min: 1, max: 2000, what: 'Your answer' }) })),
   // "Got it" on the notice of earlier requests found by the account's email (the site's LinkedNotice)
   'renter.linkedSeen': bare('POST', '/renter/linked/seen'),
+  // REQ-1420: nothing left to send: the request turns into an offer now, for the renter to approve
+  'renter.bookNow': bare('POST', '/renter/trips/:number/book-now'),
   'renter.requestNote': send('POST', '/renter/trips/:number/notes', obj({ body: str({ min: 1, max: 1000, what: 'Your note' }) })),
   // the booking page's forms (wave 2): Change my protection and its proof upload, Add an add-on, a driver's new signing link,
   // the secondary contact, the agreement's details; the verify page's licence read and card coverage; Sign and pay's gift cards
@@ -81,6 +85,7 @@ export interface RenterResponses {
   'renter.report': ReportView; 'renter.checkinVisit': CheckinVisitView; 'renter.addonPay': AddonPayView;
   'renter.changePreview': Record<string, unknown>; 'renter.changeEsign': EsignView & { path?: string; devCode?: string }; 'renter.extendLink': { url: string }; 'renter.extendOption': ExtendOutcome;
   'renter.tipAdd': { url?: string; amount_cents?: number; method?: string }; 'renter.walkGot': import('../walkthrough/model.ts').Walk; 'renter.etransfer': { report_number: string };
+  'renter.bookNow': { offer: boolean };
   'renter.requestNote': Array<{ id: string; at: string; body: string }>;
   'renter.verify': VerifyView; 'renter.returnLink': { token: string }; 'renter.protection': { text: string }; 'renter.protectionProof': { url: string; headers: Record<string, string>; ticket: string };
   'renter.addonAdd': { status: string; message: string | null }; 'renter.driverLink': { url: string; emailed: string | null; expiresAt: string };

@@ -28,7 +28,7 @@ The owner: "Include all of their collections. and use their photos."
 
 - 01 Motors' site pictures are partly ChatGPT-made or taken from other sites (its A220 AMG page shows a "2021 Mercedes A-Class" stock photo). The owner chose to use them. Real photos replace them one car at a time in Admin.
 - The four Sauga City vehicles with no daily price on its site (sprinter, Suburban, S63, Maybach at $300 an hour) are "price on request" (migration 5701): Sales sees that in the car list and on the offer screen (the Maybach also shows $300 an hour) and sets the price on the offer. They have no public listing. A 01 Motors product with no price is not added.
-- Mahad's already-uploaded 01 Motors years and synced availability stay: a product that matches a car on file keeps that car's year and photos; the sync only adds photos to a car with none.
+- The co-owner's already-uploaded 01 Motors years and synced availability stay: a product that matches a car on file keeps that car's year and photos; the sync only adds photos to a car with none.
 - After the deploy the job runs on the server (the sandbox that built this cannot reach either site): check that the 01 Motors cars and photos arrive and that the HEIC-to-JPEG address works.
 
 ## Guides

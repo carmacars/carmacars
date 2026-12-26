@@ -40,7 +40,7 @@ async function rewrite(req: Request) {
     const rendered = renderGuide([{ id: s.id, slug: s.slug, kind: s.kind, title: s.title, body_md: body }]);
     return { html: rendered.warnings.length ? '' : rendered.html[s.id] ?? '', warnings: rendered.warnings };
   };
-  // REQ-934 (Dec 12, Abbas: "make as much of it into code as possible, but make sure everything's working"): plain code
+  // REQ-934 (Dec 12, the owner: "make as much of it into code as possible, but make sure everything's working"): plain code
   // first. When each changed button has one clear new name and renaming fixes the chapter (every check passes), it is
   // published without the model;
   // otherwise the model rewrites it as before.
@@ -59,8 +59,9 @@ async function rewrite(req: Request) {
   for (let attempt = 1; attempt <= REWRITE_ATTEMPTS; attempt++) {
     const r = await gen.generate<{ body_md?: string; summary?: string }>({ task: 'guide_rewrite', system: REWRITE_SYSTEM,
       prompt: rewritePrompt(s.title, s.body_md, p.facts, reason, attempt, last.problems), schema: REWRITE_SCHEMA, maxOutputTokens: rewriteMaxTokens(s.body_md), temperature: attempt === 1 ? 0.1 : 0 });
-    // the model refused for its quota (it no longer does): stop here, the section keeps its text and the next run tries again
-    if (!r.ok && r.reason === 'quota') {
+    // the model did not answer (used up, not reachable, too slow): asking again now costs more and changes nothing (REQ-1407). The section
+    // keeps its text and the next run tries again
+    if (!r.ok && r.reason !== 'invalid_output') {
       // the attempts before the pause spent neurons too: recorded, so the day's budget by feature counts them (0133)
       if (neurons > 0) await rpc('server_usage_call', { p: { provider: last.model, purpose: 'guide_rewrite', ok: false, error: 'paused after earlier attempts', duration_ms: Date.now() - t0, units: neurons, unit: 'neurons' } }, SR).catch(() => undefined);
       return NextResponse.json({ ok: false, paused: true, result: 'paused', attempts: attempt, summary: 'The model is not available now; the next run tries again', problems: [r.message] });

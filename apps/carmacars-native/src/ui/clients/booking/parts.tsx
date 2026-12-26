@@ -1,5 +1,7 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { SearchList } from '@/ui/search-list';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
 import { Modal } from '@/ui/modal';
 import { photoProblem, takePhoto } from '@/native';
 import { usePortalAct, type ActKind, type ActResult } from '@/api/portal';
@@ -66,13 +68,13 @@ export function Select<V extends string>({ label, value, options, onChange, disa
         <Icon name="down" size={18} tint={color.muted} />
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-        {options.map(([v, l]) => (
-          <Pressable key={v || '_'} accessibilityRole="radio" accessibilityState={{ selected: v === value }} accessibilityLabel={l} onPress={() => { onChange(v); setOpen(false); }}
+        <SearchList items={options} find={([, l]) => l}>{([v, l]) => (
+          <Pressable accessibilityRole="radio" accessibilityState={{ selected: v === value }} accessibilityLabel={l} onPress={() => { onChange(v); setOpen(false); }}
             style={[st.option, v === value && { backgroundColor: color.field }]}>
             <Text style={[type.body, { color: color.ink, flex: 1, fontFamily: v === value ? font.semi : font.text }]}>{l}</Text>
             {v === value ? <Icon name="tick" size={16} tint={color.red} /> : null}
           </Pressable>
-        ))}
+        )}</SearchList>
       </Sheet>
     </View>
   );

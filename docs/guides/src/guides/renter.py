@@ -25,6 +25,7 @@ def build():
         note='Sent a request before you had an account? Once your email is confirmed, those requests are added to your '
              'account and My bookings says "We found earlier requests made with your email".')
 
+    g.task('Lists')
     g.para(f'Lists open newest first. Change {B("Sort")} and that list opens your way next time, on every device.')
 
     # ---------------------------------------------------------------- 1
@@ -74,7 +75,7 @@ def build():
               pins=[(6, 300, 476), (7, 300, 927), (8, 545, 1166)]), fig_w=3.9)
     g.steps([
         'Step 3: choose your Licence class, for example Ontario G2.',
-        'Choose how the car is covered: Option 1 (OPCF 27 on your own auto policy), Option 2 (rental coverage on your credit card) or Option 3 (the CarmaCars Protection Plan). You can change this any time before pickup. You may also see a link to RentalCoverage, a separate company\'s optional product. It is not issued or handled by CarmaCars and does not replace the option you choose here, and we may earn a commission if you buy it, at no extra cost to you.',
+        'Choose how the car is covered: Option 1 (OPCF 27 on your own auto policy), Option 2 (rental coverage on your credit card) or Option 3 (the CarmaCars Protection Plan, provided through RentalCover). Press <b>Read the plan’s terms</b> to see what it covers before you buy. You can change this any time before pickup. You may also see a link to RentalCoverage, a separate company\'s optional product. It is not issued or handled by CarmaCars and does not replace the option you choose here, and we may earn a commission if you buy it, at no extra cost to you.',
         'Choose the Booking type: Standard, or Non-refundable for 10% off with no refund.',
         'Add anything we should know in the notes, for example a flight number. If a body shop, a tow company or a friend sent you, type their name or the referral code from their card in Did someone refer you?.',
         f'Press {B("Continue to add-ons")}. Step 4, Add-ons: tick what you want (see Add-ons below), then press {B("Review request")}.',
@@ -90,9 +91,9 @@ def build():
         'The price you saw is an estimate and may go up or down. A salesperson checks the calendar, your dates and your place, usually within 2 hours, day or night, then contacts you and sends your offer. It arrives by email and in Trips.',
     ], shot=S('public/08-book-5-sent-phone', 0, 595, 390, 1290, pins=[(17, 128, 628)]))
 
-    g.task('Upload your licence', 'Right after you send your request: the front and back of your licence and a selfie holding it.')
+    g.task('Final step: book right away', 'Right after you send your request: finish your profile, and the request turns into an offer by itself when the car is still free at the same price. The page lists what is left: your home address, your mobile number, the front and back of your licence and a selfie holding it. You can skip it: a person then replies with an offer. Open your trips later and the same step shows, with Not now to close it.')
     g.steps([
-        f'On the Request sent page, press {B("Upload your licence")} (or open your booking and press {B("Your licence")}).',
+        f'On the Request sent page, press {B("Finish and book right away")} (or open your booking and press it there). A request that a person must answer shows {B("Upload your licence")} instead.',
         'Take each photo with your phone, or choose it. Add the licence number and expiry date if we ask: it must be valid after your return.',
         'Rented with us before? A licence on file that is still valid is used again; nothing to upload.',
         f'The photo shows at once with a bar while it uploads (a few seconds on mobile data), and you can carry on. We read it in the background. Blurry or cut off? A message asks you to take it again: do it straight away. The licence details we read are filled in for you: check them and press {B("These are right")}, or {B("Change them")}.',
@@ -241,7 +242,7 @@ def build():
     g.table([
         ['Option 1, OPCF 27 on your own policy', 'Your insurer, the policy number and its expiry (after your return date), and the policy or endorsement that shows OPCF 27, as a PDF or photos (up to 6 pages).'],
         ['Option 2, your credit card\'s rental coverage', 'Pay with that card: it must be a credit card (debit and prepaid cards are refused) in your name. Tick that it covers this kind of car for this many days. The card\'s benefits document is optional.'],
-        ['Option 3, the CarmaCars Protection Plan', 'Ask for it on your booking; we confirm it once it is active.'],
+        ['Option 3, the CarmaCars Protection Plan', 'Ask for it on your booking; we confirm it once it is active. Press <b>Read the plan’s terms</b> to see what it covers.'],
     ], head=['Your option', 'What we need'])
     g.tip(f'Which cards include rental car coverage? {U("carmacars.ca/credit-card-rental-coverage")} lists them, with each card\'s car value limit (MSRP), its longest rental and a link to its guide. '
           'Most cards stop at a car priced $65,000 or $85,000, and some of our cars are priced higher. Only your card\'s issuer decides a claim: call the number on the back of your card before you rent.', label='Good to know')

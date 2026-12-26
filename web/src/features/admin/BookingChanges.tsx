@@ -1,4 +1,5 @@
 'use client';
+import { dayClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -17,7 +18,7 @@ type Preview = { ok: boolean; problems: Array<{ code: string; message: string }>
   per_day_cents?: number; booked_days?: number; pricing?: 'rates' | 'all_in_day' | 'typed_total' | 'typed_rental';
   before?: { total_cents: number; billable_days: number }; after?: { total_cents: number; billable_days: number; rental_charge_cents: number } };
 type Car = { id: string; name: string; plate: string | null; owner: string };
-const at = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '');
+const at = (iso: string | null) => (iso ? dayClockTo(iso) : '');
 const dollars = (c: number) => `${c < 0 ? '-' : ''}$${(Math.abs(c) / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export function ProposeChange({ booking, number, pickupAt, returnAt, vehicleId, rentalCents, refresh }: {

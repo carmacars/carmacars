@@ -2,7 +2,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { CarFilterFields } from './CarFilter';
 import { loadIndex, type CarIndex } from './facts';
-import { carChosen, filterCars, NO_CAR_CHOICE, type PickCar } from './model';
+import { carChosen, filterCars, haystack, NO_CAR_CHOICE, type PickCar } from './model';
 
 // REQ-1078: the one car picker for every staff screen. A search box (make, model, year, plate, car code, fleet number, owner),
 // the car filter (REQ-1356: whose car, make, model, class) and the car list, which keeps the plain select so every form and test
@@ -37,7 +37,7 @@ export function CarPicker({ cars, value: valueProp, defaultValue = '', onChange,
       </div>}
       <select className={`select${invalid ? ' is-invalid' : ''}`} id={sid} name={name} value={value} onChange={(e) => pick(e.target.value)} required={required} disabled={disabled} aria-invalid={invalid || undefined} aria-describedby={describedBy} data-testid={testId}>
         <option value="">{placeholder}</option>
-        {shown.map((c) => <option key={c.id} value={c.id}>{extra?.(c) ? `${extra(c)} · ` : ''}{c.label}</option>)}
+        {shown.map((c) => <option key={c.id} value={c.id} data-find={haystack(c, index.get(c.id)).words}>{extra?.(c) ? `${extra(c)} · ` : ''}{c.label}</option>)}
       </select>
       {narrowed && !compact && <p className="hint" role="status" data-testid={testId ? `${testId}-count` : undefined}>{shown.filter((c) => c.id !== value || filterCars([c], index, q, choice).length > 0).length} of {cars.length} cars</p>}
     </div>

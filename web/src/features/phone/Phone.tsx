@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 // REQ-1323: what the app draws in place of a table, a header or a card (apps/carmacars-native/src/ui/clients/phone).
 // On the website each of these shows its children unchanged; the props carry only what a phone row needs and the page's
 // tree did not have (the car's picture, one state, one figure).
-export interface CarPic { /** the car's side cutout */ cut: string | null; /** its first photo */ photo: string | null }
+export interface CarPic { /** the car's side cutout, for a car with no photo */ cut: string | null; /** the photo of its card on the website (REQ-1425) */ photo: string | null; /** the cutout again, for bigPic (lib/car-pic.ts) */ big?: string | null }
 export type PillTone = 'grey' | 'red' | 'ok' | 'warn' | 'ink';
 export interface PhonePill { label: string; tone?: PillTone }
 export interface PhoneRow {

@@ -9,9 +9,6 @@ export const SENT = {
   enquiryMatch: 'The car you chose is an example of the cars we rent. We have a similar car for your dates; we’ll confirm it within 2 hours. Nothing is booked or charged.',
   enquiryLead: (t: SentTokens) => `The car you chose is an example of the cars we rent. A person at ${t.brand} is finding a similar real car for your dates. Nothing is booked or charged.`,
   instantNo: 'Sent as a request', instantNoBody: 'This car could not be booked instantly just now, so your booking came to us as a request. Nothing is charged: we reply with a pay link or an offer, by email and text.',
-  /** REQ-985 (Abbas Dec 11): a request becomes a real offer when the profile is complete; a verified profile books instantly */
-  turnOffer: 'Turn your request into an instant booking', turnOfferBody: ' Complete your profile and verify your ID. The moment it is complete, your request becomes an instant booking by itself if the car can be booked instantly, is still free and has the same price: we send you the offer to approve, sign and pay. Your profile page shows exactly what is missing.',
-  turnOfferLink: 'See what is missing',
   licence: 'Optional: upload your driver’s licence now',
   licenceBody: 'Your request is in without it. Send the front and back of your licence and a selfie holding it now, and you can accept the offer the moment it arrives. A licence on file from an earlier rental counts while it is valid.',
   licenceButton: 'Upload your licence', licenceNote: 'Not signed in on this device? Open the link in the email we just sent you: it signs you in and brings you here.',
@@ -19,8 +16,8 @@ export const SENT = {
   replyLine: (t: SentTokens) => ` ${t.reply}, day or night.`,
   offerLine: (t: SentTokens) => `The offer stays open for ${t.offerHours} hours and does not hold the car.`,
   takenLine: ' If someone else pays for the same car and dates first, we tell you and offer another car or other dates.',
-  coverage: 'You send your coverage proof', coverageBody: (t: SentTokens) => `Your licence is already with your request. The proof of coverage, at least ${t.verifyHours} hours before pickup.`,
-  coverageOption: { '1': ' For option 1, add the policy page or insurer letter that shows OPCF 27.', '2': ' For option 2, add your card’s benefits certificate, and pay with that card.', '3': ' For option 3, we send the Protection Plan’s terms and activate it once it is paid.' } as Record<string, string>,
+  coverage: 'You send your coverage proof', coverageBody: (t: SentTokens) => `Your proof of coverage, and your licence if you have not sent it, at least ${t.verifyHours} hours before pickup.`,
+  coverageOption: { '1': ' For option 1, add the policy page or insurer letter that shows OPCF 27.', '2': ' For option 2, add your card’s benefits certificate, and pay with that card.', '3': ' For option 3, we activate the Protection Plan once it is paid.' } as Record<string, string>,
   pickupDay: 'Pickup day', pickupDayBody: (t: SentTokens) => `We take the deposit ${t.depWhen}. Bring your original licence and, if you paid by card, that card. We walk around the car with you and hand over the keys.`,
   /** the second step's text follows "By email" and the address */
   enquirySteps: (t: SentTokens, match: boolean) => [

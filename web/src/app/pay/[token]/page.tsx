@@ -52,6 +52,13 @@ export default async function PayLink({ params, searchParams }: { params: Promis
   // the booking, where the renter is signed in); saving a card needs nothing now
   const card = await cardPayments();
   if (!cardOn(card)) {
+    // REQ-1424: card coverage is paid by that card only, so no e-Transfer is offered for it
+    if (f.booking_id && (await rpc('server_booking_card_pays_only', { p_booking: f.booking_id }, { role: 'service_role' }).catch(() => false))) return (
+      <div className="pt"><div className="wrap pt__body stack" style={{ maxWidth: '36rem' }} data-testid="paylink-card-cover">
+        <h1 className="d2">Card payments are paused</h1>
+        <p>Your coverage is on your credit card, so this is paid by that card. Try the link again later, or message us to change to the Protection Plan.</p>
+      </div></div>
+    );
     const dep = f.kind === 'hold' ? ((await rpc('server_booking_deposit_options', { p_booking: f.booking_id }, { role: 'service_role' }).catch(() => null)) as unknown as DepositState | null) : null;
     const et: RenterEtransfer = { card: card as NonNullable<typeof card>, booking_number: f.booking_number, status: '', e_transfer_email: card?.e_transfer_email ?? null,
       rental_cents: f.kind === 'charge' ? f.amount_cents : 0, rental_cash: false, deposit_method: 'e_transfer',
@@ -85,7 +92,7 @@ export default async function PayLink({ params, searchParams }: { params: Promis
         <p data-testid="paylink-what">{f.kind === 'hold'
           ? `A hold of ${money(f.amount_cents, { cents: true })} for ${WHAT.deposit}. Nothing is charged now: the hold is released after the rental, unless a charge in your agreement applies. A hold lasts about ${f.hold_days} days${longHold ? ', or up to about 30 days on most credit cards' : ''}.`
           : f.kind === 'setup' ? 'Your card is saved for the deposit and the later charges you agreed to in your rental agreement. Nothing is charged now.'
-          : `${money(f.amount_cents, { cents: true })} for ${f.reason ? f.reason.toLowerCase() : WHAT[f.covers] ?? 'your booking'}.`}</p>
+          : `${money(f.amount_cents, { cents: true })} for ${f.reason ? f.reason.charAt(0).toLowerCase() + f.reason.slice(1) : WHAT[f.covers] ?? 'your booking'}.`}</p>
         <PayLinkForm token={token} kind={f.kind} amountCents={f.amount_cents} legalName={f.renter_name} backTo={backTo} savedCard={saved?.last4 ? `${(saved.brand ?? 'card').replace(/^./, (c) => c.toUpperCase())} ending ${saved.last4}` : null}
           debitOk={(await rpc('booking_takes_debit', { p_booking: f.booking_id }, { role: 'service_role' }).catch(() => false)) === true}
           debitDepositCents={f.kind === 'hold' ? ((await rpc('server_payreq_debit_deposit', { p_id: f.id }, { role: 'service_role' }).catch(() => null)) as number | null) : null} />

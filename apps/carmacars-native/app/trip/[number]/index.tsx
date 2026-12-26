@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Linking, Platform, Pressable, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import { ASK, REQUEST_POINTS, REQUEST_TITLE, moneyOf } from '@/logic/renter/shared';
+import { ASK, REQUEST_POINTS, REQUEST_POINTS_INSURER, REQUEST_TITLE, moneyOf } from '@/logic/renter/shared';
 import { TripMessages } from '@/ui/renter/messages';
 import { RenterTop } from '@/ui/account/top';
 import { openSite } from '@/native';
@@ -17,6 +17,7 @@ import { FoldCard, IconTile } from '@/ui/look';
 import { AddToCalendar, Addons, DetailsForm, DriverLink, Protection, PushInvite, SecondaryForm } from '@/ui/renter/booking';
 import { DonePanel, TripMoment, useOnce } from '@/ui/renter/moments';
 import { OnTheRoad } from '@/ui/renter/on-the-road';
+import { BookNowPopup } from '@/ui/renter/book-now';
 import { useRateApp } from '@/ui/renter/rate-app';
 import { AccidentReport } from '../../account/incident';
 
@@ -79,6 +80,7 @@ export default function TripScreen() {
       {paid && b.moments.paid ? <DonePanel testID="paid-panel" title="Booking confirmed" text={b.moments.paid} /> : null}
 
       <NextPanel a={b.next} car={b.hero} />
+      <BookNowPopup number={b.number} path={b.book_now} car={b.hero.car} />
       {b.pickup_countdown ? (
         <View testID="pickup-block">
           {b.pickup_countdown.on ? (
@@ -96,7 +98,7 @@ export default function TripScreen() {
       {b.status === 'on_rent' ? <OnTheRoad number={b.number} back={b.hero.tiles.find((t) => t.key === 'return')?.href ?? null} /> : null}
 
       {b.request_notice ? (
-        <Appear><Notice title={REQUEST_TITLE}>{REQUEST_POINTS.map((p) => <P key={p}>{`• ${p}`}</P>)}</Notice></Appear>
+        <Appear><Notice title={REQUEST_TITLE}>{(b.money.price_note ? REQUEST_POINTS_INSURER : REQUEST_POINTS).map((p) => <P key={p}>{`• ${p}`}</P>)}</Notice></Appear>
       ) : null}
       {b.checkin ? <CheckinLine line={b.checkin} number={b.number} /> : null}
 

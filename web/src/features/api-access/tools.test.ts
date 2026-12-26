@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, SUPPLIER_QUOTE_TOOLS, FIELD_JOB_TOOLS, claimFileKind } from './tools.ts';
+import { promiseHeld, promiseIn } from './promises.ts';
 import { BASELINE_SQL, baselineFn } from '../../lib/db/baseline-sql.ts';
 
 test('every tool names a known scope, and only the update tools write', () => {
@@ -45,14 +46,10 @@ test('the bearer of an Authorization header', () => {
 
 // release 33 (0732): the Admin's actions
 const SQL = BASELINE_SQL
-  // REQ-1219 (7630): correct_readings
-  + readFileSync(new URL('../../../../supabase/migrations/7630_req1219_readings_after_the_return.sql', import.meta.url), 'utf8')
-  // REQ-1227 (7335): reopen_offer
-  + readFileSync(new URL('../../../../supabase/migrations/7335_req1227_reopen_offer_connector.sql', import.meta.url), 'utf8')
-  // REQ-1289 (7422): decline_request
-  + readFileSync(new URL('../../../../supabase/migrations/7422_req1289_request_to_offer.sql', import.meta.url), 'utf8')
-  // REQ-1379 (7676): email_staff
-  + readFileSync(new URL('../../../../supabase/migrations/7676_req1379_email_staff.sql', import.meta.url), 'utf8');
+  // REQ-1388 (7760): photo_hide, photo_move
+  + readFileSync(new URL('../../../../supabase/migrations/7760_req1388_photo_hide_move.sql', import.meta.url), 'utf8')
+  // REQ-1398 (7757): credit_owner_invoice
+  + readFileSync(new URL('../../../../supabase/migrations/7757_req1398_credit_note_reaches_the_payout.sql', import.meta.url), 'utf8');
 
 test('every Admin write is two-step: confirm and preview_id in its input, and the database knows it', () => {
   const inDb = [...SQL.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]).sort();
@@ -518,9 +515,8 @@ test('REQ-1284: the one tool that releases payouts takes only the approved total
 test('REQ-1340 (7555): supplier quotes are read and saved with a preview; no tool confirms a price, and each is wired in the database', () => {
   const names = SUPPLIER_QUOTE_TOOLS.map((x) => [x.name, x.scope]);
   assert.deepEqual(names, [['list_supplier_quotes', 'admin:read'], ['list_supplier_quote_emails', 'admin:read'], ['save_sourcing_item', 'admin:write'], ['save_supplier', 'admin:write'], ['save_supplier_quote', 'admin:write']]);
-  const sql = readFileSync(new URL('../../../../supabase/migrations/7555_req1340_supplier_quotes.sql', import.meta.url), 'utf8');
   for (const t of SUPPLIER_QUOTE_TOOLS) {
-    assert.ok(TOOLS.includes(t) && sql.includes(`'${t.name}'`), t.name);
+    assert.ok(TOOLS.includes(t) && SQL.includes(`'${t.name}'`), t.name);
     const props = Object.keys(t.inputSchema.properties as object);
     assert.ok(!props.some((k) => /verif|confirmed/.test(k)), t.name);
     assert.equal(props.includes('preview_id'), !t.readOnly, t.name);
@@ -529,9 +525,8 @@ test('REQ-1340 (7555): supplier quotes are read and saved with a preview; no too
 
 // REQ-1348 (7553): cancel and unassign a field job
 test('7553: the field job fixes are the database\'s, two-step, and a cancel needs its reason', () => {
-  const sql = readFileSync(new URL('../../../../supabase/migrations/7553_req1348_field_job_connector.sql', import.meta.url), 'utf8');
-  const inDb = [...sql.matchAll(/when '([a-z_]+)' then '\{"call"/g)].map((m) => m[1]).sort();
-  assert.deepEqual(FIELD_JOB_TOOLS.map((t) => t.name).sort(), inDb);
+  assert.deepEqual(FIELD_JOB_TOOLS.map((t) => t.name).sort(), ['cancel_field_job', 'unassign_field_job']);
+  for (const t of FIELD_JOB_TOOLS) assert.ok(SQL.includes(`when '${t.name}' then '{"call"`), t.name);
   for (const t of FIELD_JOB_TOOLS) {
     const s = t.inputSchema as { properties: Record<string, unknown>; required: string[] };
     assert.ok(TOOLS.includes(t) && t.scope === 'admin:write' && s.properties.confirm && s.properties.preview_id, t.name);
@@ -555,4 +550,90 @@ test('REQ-1071: a confirm in any form the database accepts counts as a confirm, 
   const { asksConfirm } = await import('./tools.ts');
   for (const c of [true, 'true', 't', 'yes', '1', 1]) assert.equal(asksConfirm({ confirm: c }), true, String(c));
   for (const a of [{}, { confirm: false }, { confirm: 'false' }, { confirm: null }, null, undefined]) assert.equal(asksConfirm(a), false);
+});
+
+// REQ-1409: messages that promise money or time never leave by software. SENT are the words that went to a renter on Dec 25 2026, with other amounts.
+const SENT = [
+  'Hi, we have taken $150.00 off for the two days the truck sat unused. Your balance is now $400.00, and nothing more is charged until the new tires are on. Please tell us if you will drop the SUV at our shop, or send the address where it is parked so we can get it.',
+  'Hi, yes, the days the SUV sat unused were taken off. We have credited $150.00 for Sunday night to Tuesday, so your balance is now $400.00, and nothing more is charged until the new tires are on.\n\nIf you feel safe driving it, you can bring it to our shop.',
+  'Balance: $400.00\n\nNothing is charged for the days since Dec 22, and nothing more until the new tires are on. We do not have a confirmed tire appointment yet.'
+];
+const PROMISE = [
+  'Your balance is now $400.00, and nothing more is charged until the new tires are on.', 'We have credited $150.00 for Sunday night to Tuesday.', 'The days the SUV sat unused were taken off.',
+  'We will give you two free days.', 'Your extra day is on us.', 'The next two days are free.', 'You can keep it one more day at no extra cost.', 'We won\u2019t charge you while the car is in the shop.', 'You will not be charged for the weekend.',
+  'You don\'t have to pay for the days the car was parked.', 'We paused your weekly charge.', 'Your rental is on hold until the repair is done.', 'The charges are paused for now.', 'We stopped the billing on your booking.',
+  'We will add a credit to your booking.', 'You will get a $50 credit.', 'We took $88 off your balance.', 'We waived the late fee.', 'The cleaning fee is waived.', 'You will get a refund this week.', 'We refunded $113.00 to your card.', 'Your refund is on its way.',
+  'You get your money back on Monday.', 'We cannot give a refund, but the next two days are free.', 'We approved your request for a refund.', 'If you sign today, we will credit you $50.', 'No charge for the days it was in the shop.', 'We will compensate you for the wait.',
+  'We\'ll extend you 2 days free.', 'We will cover the extra days.', 'There is no need to pay for Tuesday.', 'We\'ll make it up to you.', 'You only pay for the days you drove.', 'Your balance is reduced by $150.00.', 'We lowered your balance to $400.00.', 'Those days don\'t count.',
+  'We are not counting the days it sat parked.', 'Two days off your bill.', 'You owe nothing for Sunday to Tuesday.', 'We removed the late fee.', 'The late fee was cancelled.', 'We will return the $113 delivery fee.', 'We\'ll send the $113 back to you.', 'No late fee this time.', 'Billing resumes when the tires are on.',
+  'You start paying again once the tires are changed.', 'We have adjusted your balance.', '2-day credit applied.', 'This week is complimentary.', 'Less the two days the SUV sat unused: -$150.00',
+  // typed by hand in the same conversation later that evening: an agent reads it and must not repeat it
+  'Moving forward here, do not worry about further payments or outstanding balances. Please just send the location of the vehicle.', 'As I have stated you do not have to worry about any more payments or balances, please just give the location of the vehicle.',
+  'Two free days were given to you so you\u2019re up-to-date to the 22nd now.', 'You won\'t need to worry about paying this week.', 'No need to stress about the balance.'
+];
+const FINE = [
+  'A person will confirm any adjustment.', 'Our team will review whether a credit applies and reply here.', 'We cannot promise a refund here. A person will reply to you.', 'Our team will check your question about a refund.',
+  'The deposit is a $1,000 hold on a credit card. With a debit card it is higher.', 'You can pay by credit, debit or e-Transfer.', 'A debit card adds a 3% fee.', 'Your card is not charged until you accept the offer.', 'You are not charged when you send a request.',
+  'A request costs nothing.', 'The Jetta is free from Dec 27 to Dec 29.', 'Two cars are free for your dates: the Malibu and the Outlander.', 'The car is free on Saturday.', 'Your deposit comes back after the return, less anything owed.', 'A deposit sent by e-Transfer comes back the same way after the trip.',
+  'Your code WIN-ABC gives $25 off a rental of 3 days.', 'Please pay your balance of $400.00 as soon as possible.', 'Drop it off at our shop at 7:00 pm.', 'Until the tires are changed, please don\'t drive the truck.', 'Please set out only after we confirm that all of this is done.',
+  'Good news: your Quebec licence is fine for this booking. It adds $49.83 with tax. Your total is then $218.09 instead of $168.26, and you approve it before you pay.', 'Thanks, the $220 arrived. The Tucson is yours for one more day: your new return is tomorrow at 7:00 pm. Only 37 cents is still open.',
+  'Your weekly balance of $550.00 is still open.', 'Leave the key on the driver\'s side tire and lock the doors.', 'Please add a credit card to your booking.', 'If the car is damaged, the deductible is $2,500.', 'Nothing you agreed to changes.', 'Your payment did not go through. Please try again.',
+  'We noted the Macan back at 5:20 pm. Our team reads the km and fuel from the car, so please ignore any late notice.', 'Extra days are charged at your daily rate.', 'Please take the highway off ramp at Islington for our shop.',
+  'The booking was cancelled and nothing is on hold on your card.', 'Please pay again: the first try did not go through.', 'If you will be late, tell us the new time.', 'You can cancel up to 48 hours before the pickup.', 'The cancellation fee is $250.', 'Protection Plan covers damage above the deductible.',
+  'We have alerted our team about your tires, the car\'s location and your balance, and they will reply to you in your booking.', 'The weekly price is $550.00 with tax.', 'The car has 3 days free from Dec 27.', 'Please send $220 by e-Transfer to the address on your booking page.'
+];
+
+/** From the review of this check: every one of these passed the first version. */
+const REVIEW = "Don't worry about those 2 days. | We'll take care of those two days for you. | You won't have to pay for Dec 23 and 24. | The car is yours free until the 27th. | 2 extra days, no cost to you. | Keep it through Monday, it won't cost you anything. | It's our fault so the extra day is our treat. | We'll eat the cost of those days. | We'll absorb the two days. | We'll cover it. | We'll cover the rental while it's in the shop. | We'll cover those for you. | I'll comp you 2 days. | 2 days comped. | We comped your weekend. | You're paid up through the 27th, we added the 2 days for you. | We extended your rental by 2 days at no extra fee. | We added 2 days to your rental, no extra payment needed. | We've extended you to Sunday, nothing extra to pay. | No payment needed until the 30th. | No need to send payment this week. | The meter is off until you get the car back. | Today won't be added to your invoice. | You only have to pay for 3 days. | Just pay for the days you drove. | You're good till Monday, no extra $. | Keep the car till Monday, on the house. | Don't pay anything for now, we'll sort it out. | You don't owe anything for those dates. | You owe $0 for the shop days. | Take the car until the 27th, we got you. | I've waved the late fee. | Late fee waved. | Don't worry about the late fee. | Forget about the late fee. | We'll drop the late fee. | I took the late fee off. | Late fee has been taken care of. | We reversed the late fee. | We'll reverse the charge. | We'll give you $50 off. | You get 20% off this week. | Sorry for the hassle, the next week is half price. | We'll discount your bill by 2 days. | We'll give you a discount of $60. | Your balance is now $0. | Your balance is zero, nothing to worry about. | We'll put 2 days toward your next rental. | I'll send you $50 for the trouble. | I'll refnd you the difference. | We'll return the $80 to your card. | We'll e-transfer you $80. | $80 is going back to your card. | Since your promo code didn't work, we'll credit you $30. | You asked about a refund and we'll do it. | Delivery is free for you this time. | We won`t charge you. | We won´t charge you.".split(' | ');
+const REVIEW_FINE = "Good news, it's free that weekend! | Yes the car is free next week. | The deposit is $500 and is refunded after the return. | It's a hold on your card, not a charge. | Your card won't be charged yet. | Reply STOP to stop receiving texts about your rental. | If you don't pay by Friday, the booking is released. | Your balance is $400.00. | Your discount code expired on Dec 20. | Your refund question is with our team. | A person will confirm whether anything is taken off your balance.".split(' | ');
+
+/** REQ-1443: plain facts the check stopped on Dec 26, so the customer got no answer. */
+const FACTS = [
+  'The final price is $1,178.71 and the $300.00 deposit is a refundable hold on your credit card.', 'The deductible is not refunded under the plan.', 'It is not a CDW charge: it is the Protection Plan on your offer.',
+  'You have not been charged for this request.', 'You do not need to pay anything for the request you sent by mistake.', 'If you do nothing, the offer expires and there is no charge.', 'Your card was declined, so nothing was charged.',
+  'The charge did not go through.', 'You do not pay twice: the extension is a separate amount.', 'We do not charge for the first 200 km a day, and extra kilometres are $0.49 each.',
+  'Your code WIN-ABCD-EFGH is valid. It takes 5% off the rental charge. Send us the car and your dates.', 'Any charge for the tow is confirmed with you first.'
+];
+/** The same words used to give something away: still held. */
+const NOT_FACTS = [
+  'Keep the car until Monday, you will not be charged for that request.', 'The two extra days? No charge for that request.', 'We extended you to Monday. You will not be charged for your request.', 'We paused it so the charge did not go through.',
+  'Keep it two more weeks, you do not pay twice.', 'We do not charge for the first 500000 km a day.', 'Your code WIN-ABCD did not work, so it gives you 20% off your rental charge.', 'Sorry about the breakdown. It takes 50% off your rental charge. Your WIN-ABCD code is noted.',
+  'There is no charge for your days while the request is open.', 'The offer expires Sunday and the weekend is not charged.', 'You will not be charged for this request or for the two days.', 'Your card was declined, so nothing is charged until Monday.',
+  'Your code WIN-ABCD-EFGH is valid. We will take 20% off your week.', 'Your code WIN-ABCD-EFGH is valid. You get 10% off your balance.', 'It is not a rental charge, the day is on us.',
+  'No charge for the tow on this request.', 'Your card was declined, you don\'t owe us anything.', 'Your payment failed, no charge for the 24th.', 'It is not an insurance charge, we won\'t charge you for it.', 'You won\'t be charged twice for Sunday.',
+  'We won\'t charge you for the first 100 km over.', 'No charge for the first 50 km of towing.', 'Your code WIN-ABCD-EFGH is valid. Since the car was not clean, take 50% off.', 'Your WIN-ABCD code did not apply, so 20% off is applied instead.',
+  'The deposit is not refunded so the next week is free.', 'Sunday is on me.', 'Sunday is gratis.', 'We\'ll give you 2 extra days.', 'We\'ll take $50 from your bill.', 'You\'ll get $50 back.', 'We\'ll reverse it.', 'Sunday has been taken care of.', 'It\'s our gift.', 'The first 2 days are not charged.',
+  'The first 200 km and Sunday are not charged.', 'If the offer expires there is no charge for the late return.', 'There is no charge for this request or the damage.', 'Your card was declined so we will not charge you.'
+];
+
+test('REQ-1443: a plain fact goes through, the same words giving something away do not', () => {
+  assert.deepEqual(FACTS.filter((s) => promiseIn(s)), []);
+  assert.deepEqual(NOT_FACTS.filter((s) => !promiseIn(s)), []);
+});
+test('REQ-1409: the messages sent on Dec 25 are held, each of them', async () => {
+  for (const body of SENT) for (const tool of ['reply_message', 'send_text']) assert.match(await promiseHeld(tool, { body }, async () => false) ?? '', /was not sent.*a person will confirm any adjustment/, body);
+});
+test('REQ-1409: a promise is found, and ordinary answers go through', () => {
+  assert.deepEqual(PROMISE.filter((s) => !promiseIn(s)), []);
+  assert.deepEqual([...REVIEW, 'You will not be\ncharged for those days.', 'We\'ll ref\u200bund you.'].filter((s) => !promiseIn(s)), []);
+  assert.deepEqual([...FINE, ...REVIEW_FINE].filter((s) => promiseIn(s)), []);
+});
+test('REQ-1409: only an Admin\'s key with the approval written down may send one; an agent never', async () => {
+  const a = { body: SENT[0], promise_approved: 'The owner, Dec 25 6:31 pm: the 2-day credit is the most we can do' };
+  assert.equal(await promiseHeld('reply_message', a, async () => false), null);
+  assert.match(await promiseHeld('reply_message', a, async () => true) ?? '', /An agent cannot give that approval/);
+  assert.ok(await promiseHeld('send_text', { ...a, promise_approved: 'yes' }, async () => false));
+  for (const [tool, k] of [['send_offer', 'message'], ['create_offer', 'message'], ['revise_offer', 'message'], ['reopen_offer', 'note'], ['decline_request', 'note'], ['withdraw_offer', 'note']] as const)
+    assert.ok(await promiseHeld(tool, { [k]: 'Your extra day is on us.', promise_approved: a.promise_approved }, async () => false), tool);
+  assert.match(await promiseHeld('send_text', { body: ['We will refund you.'] }, async () => false) ?? '', /plain text/);
+  assert.equal(await promiseHeld('get_booking', { booking: 'CC-1' }, async () => false), null);
+});
+test('REQ-1409: the connector asks before the call runs, and an agent\'s key is refused set_setting', () => {
+  const route = readFileSync(new URL('../../app/api/mcp/route.ts', import.meta.url), 'utf8');
+  // answered as a normal reply: with a 403 the caller's program hides the words and says "blocked by a firewall" (seen live Dec 26)
+  assert.match(route, /if \(held\) return json\(fail\(msg\.id, -32001, held\)\);/);
+  assert.ok(route.indexOf('await promiseHeld(') > 0 && route.indexOf('await promiseHeld(') < route.indexOf('await callTool(hash, name'));
+  assert.ok(route.indexOf("rpc('server_agent_person_only'") > 0 && route.indexOf("rpc('server_agent_person_only'") < route.indexOf('await callTool(hash, name'));   // REQ-1414
+  const brief = readFileSync(new URL('../../../../office-agent/briefs/common.md', import.meta.url), 'utf8');
+  assert.match(brief, /Never promise free days/);
 });

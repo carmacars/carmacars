@@ -7,6 +7,8 @@
       "update_request",
       "update_renter",
       "resend_agreement",
+      "withdraw_offer",
+      "decline_request",
       "complete_todo",
       "reply_message",
       "send_text"
@@ -25,6 +27,7 @@
       "send_offer",
       "revise_offer",
       "withdraw_offer",
+      "decline_request",
       "resend_agreement",
       "complete_todo",
       "reply_message",
@@ -62,7 +65,7 @@
       "dispute_ticket",
       "record_ticket_check",
       "read_toll_notice",
-      "etransfer_receipt_match",
+      "etransfer_receipt_match", "sort_vendor_invoice",
       "complete_todo",
       "update_claim"
     ]

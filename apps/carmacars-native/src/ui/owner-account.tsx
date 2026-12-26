@@ -6,13 +6,14 @@ import { type PrefState } from '@/shared';
 import type { GBlock, GuideFig, Inline } from '@/logic/owner-account';
 import { NotificationPrefs } from '@/ui/clients/settings/NotificationPrefs';
 import { color, font, radius, space, textSize, type } from '@/theme';
-import { Appear, Busy, Button, Card, Check, Chip, Empty, Field, H2, Notice, Row, Small, Wrap } from '@/ui/kit';
+import { Appear, Busy, Button, Card, Check, Chip, Empty, Field, H2, Notice, Row, Small, Wrap, SegTabs } from '@/ui/kit';
 import { IconTile, RAISED } from '@/ui/look';
 import { noTags } from '../../../../web/src/features/portal/pref-label.ts';
 import { OWNER_ACCOUNT_TABS } from '../../../../web/src/features/owner/menu.ts';
 import { dayClockTo } from '../../../../web/src/lib/clock.ts';
 import type { Notice as SiteNotice } from '../../../../web/src/features/portal/types.ts';
 import { ADDRESS, NOTICES, PREFS } from '../../../../web/src/features/app-words/owner-account.ts';
+import { Pop } from '@/ui/moves';
 
 // The owner's Account screens' parts (REQ-844 slice 4), each the native twin of a card of the website's profile and
 // Notifications pages, with the same words (web/src/features/app-words/owner-account.ts) and the same server actions.
@@ -26,9 +27,7 @@ export const CardTitle = ({ children }: { children: ReactNode }) => <Text access
 /** Account's three tabs, on Account and on Banking (REQ-1323). */
 export function AccountTabs({ current, counts, onPick }: { current: string; counts: Record<string, number>; onPick: (key: string) => void }) {
   return (
-    <Wrap style={{ marginBottom: space.lg }}>
-      {OWNER_ACCOUNT_TABS.map((t) => <Chip key={t.key} label={counts[t.key] ? `${t.label} (${counts[t.key]})` : t.label} on={current === t.key} onPress={() => onPick(t.key)} testID={`account-tab-${t.key}`} />)}
-    </Wrap>
+    <SegTabs style={{ marginBottom: space.lg }} current={current} onPick={onPick} items={OWNER_ACCOUNT_TABS.map((t) => ({ key: t.key as string, label: t.label, count: counts[t.key], testID: `account-tab-${t.key}` }))} />
   );
 }
 
@@ -37,7 +36,7 @@ export function Option({ title, body, on, onPress, disabled, testID }: { title: 
   return (
     <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: on, disabled }} accessibilityLabel={title} disabled={disabled} onPress={onPress}
       style={[s.option, on && { borderColor: color.ink }, disabled && { opacity: 0.5 }]}>
-      <View style={[s.radio, on && { borderColor: color.red }]}>{on ? <View style={s.dot} /> : null}</View>
+      <View style={[s.radio, on && { borderColor: color.red }]}>{on ? <Pop style={s.dot} /> : null}</View>
       <View style={{ flex: 1 }}>
         <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{title}</Text>
         {body ? <Small>{body}</Small> : null}

@@ -1,6 +1,7 @@
 -- 99: every box of the Blind Spot agreement (migration 0178, docs/changes/2026-10-27-agreement-every-box.md): CarmaCars'
 -- HST account in box 1, the card coverage provider asked for and filled on the Agreement card, and in the snapshot a
 -- version compares. Uses 87's booking test.agb('a') (card coverage).
+-- needs: 87_agreement_accuracy.sql
 select test.suite('99 agreement every box');
 
 select test.eq('settings: CarmaCars'' GST/HST account is the default (box 1; the live row is set by the migration)',

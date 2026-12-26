@@ -125,6 +125,7 @@ export function TipPicker({ number, options, source, onDone }: { number: string;
       <Small style={{ marginBottom: space.sm }}>Optional. It goes to the people who looked after your rental: the person who booked it with you and the one who handed you the car.{options.paid_cents > 0 ? ` You have tipped ${fmt(options.paid_cents)}: thank you!` : ''}</Small>
       {offline && options.pledged ? <Notice tone="ok">{tipPledgeWords(options.pledged, { bookingNumber: number, email: options.e_transfer_email, fmt })}</Notice> : null}
       <Wrap style={{ marginBottom: space.md }}>
+        {/* list: tip amount buttons, not a drop-down */}
         {options.options.map((o) => <Chip key={o.percent_bps} label={`${pctLabel(o.percent_bps)} (${fmt(o.cents)})`} on={choice === String(o.percent_bps)} onPress={() => setChoice(String(o.percent_bps))} testID={`tip-${o.percent_bps}`} />)}
         <Chip label="Another amount" on={choice === 'custom'} onPress={() => setChoice('custom')} testID="tip-custom" />
       </Wrap>

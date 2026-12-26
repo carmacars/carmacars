@@ -39,7 +39,7 @@ begin
   insert into test.etr select p_key, app.door(test.id('etr_admin'), 'aal2', 'ops_do', 'offer_create', jsonb_build_object(
     'vehicle_id', (test.etrv('car1') ->> 'vehicle_id')::uuid, 'pickup_at', date_trunc('hour', now()) + p_from, 'return_at', date_trunc('hour', now()) + p_from + interval '3 days',
     'renter', jsonb_build_object('full_name', 'Erin Transfer', 'email', p_email, 'mobile', '(289) 555-07' || (10 + length(p_key))::text, 'date_of_birth', (now() - interval '30 years')::date),
-    'coverage_option', 2, 'rental_pay_method', 'e_transfer', 'deposit_pay_method', 'e_transfer', 'channels', jsonb_build_object('email', false, 'text', false)));
+    'coverage_option', 1, 'rental_pay_method', 'e_transfer', 'deposit_pay_method', 'e_transfer', 'channels', jsonb_build_object('email', false, 'text', false)));
   v_driver := (select bd.driver_id from booking_drivers bd where bd.booking_id = (test.etrb(p_key)).id and bd.role = 'renter');
   foreach k in array array['licence_front', 'licence_back', 'selfie'] loop
     perform app.register_verification_upload((test.etrb(p_key)).id, test.etru(p_key), k, v_driver, 'renters/etr/' || p_key || '-' || k || '-' || gen_random_uuid() || '.jpg', repeat('e', 64), 'image/jpeg', null, 'identity');
@@ -110,6 +110,14 @@ select test.eq('the browser role cannot write the table or run the functions',
 select test.eq('every function of 3610 runs with pg_temp last on its search_path',
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'etransfer%' and p.prosecdef
      and not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%pg_temp')), 0::bigint);
+
+-- 7842 (REQ-1454): the To do is on the list of a Finance person only when their limit lets them confirm it
+create function test.etr_on_list(p_user text) returns text language sql as $$
+  select (select count(*) from jsonb_array_elements(app.va_read(test.id(p_user), 'queue', '{}')) x where x ->> 'task_type' = 'etransfer_check') || '/' || (app.va_read(test.id(p_user), 'digest', '{}') ->> 'open') $$;
+select test.eq('above their limit: not on the list or in the count', test.etr_on_list('etr_fin'), '0/0');
+update staff_profiles set single_limit_cents = 900000 where user_id = test.id('etr_fin');
+select test.eq('inside their limit: on both', test.etr_on_list('etr_fin'), '1/1');
+update staff_profiles set single_limit_cents = 1000 where user_id = test.id('etr_fin');
 
 -- ================================================================ 4. Not received: back to the rep with the reason
 select test.throws('a reason is needed', $$select test.etr_decide('etr_fin', 'r1', '{"decision":"decline","reason":"no"}')$$, 'Say why');

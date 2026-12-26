@@ -248,7 +248,7 @@ select test.eq('in person: the offer at the rate sheet price goes out (the $0 si
   (test.ocl_va('ocl_sales_ip', 'send_offer', 'OCL-9', jsonb_build_object('changes', '{}'::jsonb, 'message', '', 'expires_at', now() + interval '24 hours', '_va', 'sales')) ->> 'version'), '1');
 select test.eq('in person: one offer, sent by them', (select count(*)::text || '/' || min(sent_by::text) from booking_offers where booking_id = test.oclb('OCL-9')), '1/' || test.id('ocl_sales_ip')::text);
 
--- 6407-era (REQ-879, Mahad edit 13): no licence gate on the offer; the sales rep can open the licence review for the same request
+-- 6407-era (REQ-879, the co-owner edit 13): no licence gate on the offer; the sales rep can open the licence review for the same request
 select test.ok('a sales rep can open the licence review of an offered request',
   app.sales_licence_can(test.id('ocl_sales_ip'), test.oclb('OCL-9')));
 -- ================================================================ 6407 (REQ-872): the Marketing tab carries the person's own extension
@@ -260,7 +260,7 @@ select test.throws('privileges: a browser session cannot claim', format($$set lo
 select test.throws('privileges: nor read the claims table', $$set local role authenticated; select count(*) from public.request_claims$$, 'permission denied%');
 select test.throws('privileges: a renter cannot use the claim door', format($$select app.door(%L, 'aal1', 'ops_do', 'request_claim', %L::jsonb)$$, test.id('ocl_r'), jsonb_build_object('booking', test.oclb('OCL-2'))), 'Not permitted');
 
--- 6413 (REQ-865, Abbas Dec 11): a group is named by one label, never by the names of its people
+-- 6413 (REQ-865, the owner Dec 11): a group is named by one label, never by the names of its people
 select test.eq('audience label: Sales', app.audience_label('staff_va_sales'), 'All Sales');
 select test.eq('audience label: owners', app.audience_label('owner'), 'All owners');
 select test.eq('audience label: any other staff group', app.audience_label('staff_something'), 'All staff');
@@ -291,7 +291,7 @@ select test.ok('the Alerts feed carries the marks and only the server can read t
   pg_get_functiondef('app.server_alert_feed(uuid, integer, text)'::regprocedure) like '%''who'', app.alert_who(n.entity, n.entity_id)%'
   and not has_function_privilege('authenticated', 'app.alert_who(text, uuid)', 'execute') and not has_function_privilege('anon', 'app.alert_who(text, uuid)', 'execute'));
 
--- 6417 (REQ-877, Abbas Dec 11): the month's top seller gets 1 free day, not 2
+-- 6417 (REQ-877, the owner Dec 11): the month's top seller gets 1 free day, not 2
 select test.eq('top seller of the month: 1 free day', (app.settings()).staff_perk_top_seller_days, 1);
 
 -- and leaves money To do's and young ones. Fixtures start with "tp20". Fixed dates (no today).
@@ -317,7 +317,12 @@ select pg_temp.mk('period_charge_failed', 'TP2001', '2026-10-02 10:00+00');     
 select pg_temp.mk('handover_details', 'TP2001', '2026-10-02 10:00+00');        -- 14 days old
 select pg_temp.mk('handover_details', 'TP2002', '2026-11-30 10:00+00');        -- young
 
+-- 7766 (REQ-1405): a renter with the Protection Plan has no proof to send
+select pg_temp.mk('live_rental_coverage', 'TP2002', '2026-10-06 10:00+00');
+update bookings set coverage_option = 3 where booking_number = 'TP2002';
+
 select app.job_todo_sweep('2026-12-01 12:00+00');
+select test.eq('Protection Plan: the coverage proof To do closes', (select status::text || '|' || (completion_note like '%No proof to send%') from tasks where title = 'live_rental_coverage TP2002'), 'cancelled|true');
 select test.eq('over rental: the live check is closed', (select status::text from tasks where title = 'live_rental_identity TP2001'), 'cancelled');
 select test.eq('live rental: the check stays', (select status::text from tasks where title = 'live_rental_identity TP2002'), 'open');
 select test.eq('money To do stays open', (select status::text from tasks where title = 'period_charge_failed TP2001'), 'open');
@@ -334,7 +339,7 @@ select test.ok('live cars missing readings: at most one open To do, and it names
   (select count(*) from tasks where task_type = 'car_readings_missing' and status::text = 'open') <= 1
   and not exists (select 1 from tasks where task_type = 'car_readings_missing' and status::text = 'open' and title not like 'Live cars missing the odometer or next oil change: %'));
 
--- 6644 (REQ-1067, Abbas Dec 12 "Bill the renter"): a toll inside a real rental matches that renter although the owner start date came later;
+-- 6644 (REQ-1067, the owner Dec 12 "Bill the renter"): a toll inside a real rental matches that renter although the owner start date came later;
 -- tie_toll ties a toll the matcher only calls "review" (near the pickup) to a chosen booking, and only to a booking that had the car then.
 select test.mk_user('tp20_adm', 'admin');
 update vehicles set enrollment_date = '2026-10-31' where id = test.id('vehicle:TP20V');
@@ -391,7 +396,7 @@ select test.eq('auto check-out: the next rental of the car started, so the stuck
   (select status::text from bookings where booking_number = 'TP2007'), 'returned');
 select test.eq('auto check-out: the hourly To do sweep runs it', position('job_auto_checkout' in pg_get_functiondef('app.job_todo_sweep(timestamptz)'::regprocedure)) > 0, true);
 
--- 6662 (REQ-1082, REQ-1083, Abbas Dec 12): a callback To do closes once staff called or texted back; booking To do's of a booking that is over close.
+-- 6662 (REQ-1082, REQ-1083, the owner Dec 12): a callback To do closes once staff called or texted back; booking To do's of a booking that is over close.
 select test.mk_booking('TP2003', 'TP20V', 'tp20_ren', '2026-09-01 10:00', '2026-09-03 10:00', 'cancelled');
 select test.mk_booking('TP2004', 'TP20V', 'tp20_ren', '2026-10-12 10:00', '2026-10-14 10:00', 'requested');
 insert into phone_threads (id, number, renter_id) values (test.id('thread:tp20a'), '+14165550201', test.id('renter:tp20_ren')), (test.id('thread:tp20b'), '+14165550202', null),
@@ -614,3 +619,46 @@ select 'job_unacknowledged', 'fleet', 'tp99 alarm ' || x.k, 'open', 'high', b.id
   from bookings b, (values ('past', interval '-3 hours'), ('soon', interval '1 hour'), ('nobody is assigned', interval '-3 hours')) x(k, d) where b.booking_number = 'TP2099';
 select test.eq('a past job alarm is not raised beside the late To do; a coming one is',
   (select string_agg(title, ',' order by title) from tasks where title like 'tp99 alarm%'), 'tp99 alarm nobody is assigned,tp99 alarm soon');
+-- 7767 (REQ-1405): a To do closes by itself once nothing is left to do, and stays while money or a check is open.
+select test.mk_booking('TP2101', 'OCLH', 'tp20_ren', '2026-01-05 10:00', '2026-01-07 10:00', 'returned');
+select test.mk_booking('TP2102', 'OCLH', 'tp20_ren', '2026-01-10 10:00', '2026-01-12 10:00', 'returned');
+update bookings set handed_over_at = pickup_at, checked_in_at = return_at where booking_number in ('TP2101', 'TP2102');
+update tasks set status = 'done', completed_at = now() where booking_id in (test.id('booking:TP2101'), test.id('booking:TP2102')) and status in ('open', 'in_progress', 'waiting');
+insert into leads (id, kind, name, email, source, status, payload) values
+  (test.id('lead:tp7a'), 'sample_car', 'tp7', 'tp7a@example.test', 'web', 'new', '{"return_at": "2026-01-02T15:00:00Z"}'),
+  (test.id('lead:tp7b'), 'sample_car', 'tp7', 'tp7b@example.test', 'web', 'new', '{"return_at": "2099-01-02T15:00:00Z"}');
+insert into contact_captures (id, visitor_id, form, email, first_at) select test.id('capture:tp7' || x.k), gen_random_uuid(), 'booking_request', x.e, now() - interval '1 day'
+  from (values ('a', (select lower(email) from renters where id = test.id('renter:tp20_ren'))), ('b', 'tp7c@example.test')) x(k, e);
+insert into tasks (task_type, queue, title, status, booking_id, vehicle_id, related_table, related_id)
+select x.t, 'fleet', 'tp7 ' || x.k, 'open', b.id, b.vehicle_id, x.tab, x.rel
+  from (values ('schedule_detail', 'detail old', 'TP2101', null, null::uuid), ('schedule_detail', 'detail new', 'TP2102', null, null),
+               ('renter_waiting_pickup', 'waiting has car', 'TP2102', null, null), ('safety_certificate_window', 'certificate', 'TP2102', null, null),
+               ('ssc_renewal', 'renewal', 'TP2102', null, null), ('pickup_not_recorded', 'late pickup', 'TP2102', null, null),
+               ('sample_car_enquiry', 'sample past', 'TP2102', 'leads', test.id('lead:tp7a')), ('sample_car_enquiry', 'sample coming', 'TP2102', 'leads', test.id('lead:tp7b')),
+               ('capture_follow_up', 'capture sent', 'TP2102', 'contact_captures', test.id('capture:tp7a')),
+               ('capture_follow_up', 'capture not sent', 'TP2102', 'contact_captures', test.id('capture:tp7b'))) x(t, k, bn, tab, rel)
+  join bookings b on b.booking_number = x.bn;
+insert into booking_extensions (id, booking_id, seq, previous_return_at, new_return_at, previous_days, new_days, status,
+  previous_rental_charge_cents, new_rental_charge_cents, rental_difference_cents)
+select test.id('ext:tp7' || x.k), test.id('booking:TP2099'), x.n, b.return_at, b.return_at + x.d, 1, 3, x.s, 10000, 20000, 10000
+  from bookings b, (values ('a', 91, interval '2 days', 'declined'), ('b', 92, interval '3 days', 'requested')) x(k, n, d, s) where b.booking_number = 'TP2099';
+insert into tasks (task_type, queue, title, status, booking_id, related_table, related_id)
+select 'review_extension', 'cs', 'tp7 extension ' || x.k, 'open', test.id('booking:TP2099'), 'booking_extensions', test.id('ext:tp7' || x.r)
+  from (values ('settled', 'a'), ('waiting', 'b')) x(k, r);
+create function test.tp7_closing() returns text language sql stable as $$
+  select string_agg(distinct substr(t.title, 5), ',' order by substr(t.title, 5)) from app.dh_resolved_tasks_7767() d join tasks t on t.id = d.task_id where t.title like 'tp7 %' $$;
+select test.eq('To dos with nothing left close; the last return, a deposit or signature owed, coming dates and an unsent form stay', test.tp7_closing(),
+  'capture sent,certificate,detail old,extension settled,sample past,waiting has car');
+select test.ok('the late pickup had something left besides the licence', exists (select 1 from unnest(app.pickup_outstanding(test.id('booking:TP2102'))) x where x not like '%licence%'));
+set session_replication_role = replica;  -- a returned booking with nothing owed and no deposit to take
+update bookings set booking_type = 'owner', rental_charge_cents = 0, deposit_cents = 0, company_share_bps = 0 where id = test.id('booking:TP2102');
+set session_replication_role = origin;
+insert into tasks (task_type, queue, title, status, booking_id) values ('docs_review_after_return', 'cs', 'tp7 papers', 'open', test.id('booking:TP2102'));
+select test.eq('the late pickup closes once nothing is owed and the licence has its own To do', app.booking_owed_cents(test.id('booking:TP2102')) || '/' || (position('late pickup' in test.tp7_closing()) > 0), '0/true');
+select test.ok('the sweep reads these rules', exists (select 1 from app.dh_resolved_tasks() d join tasks t on t.id = d.task_id where t.title = 'tp7 detail old'));
+insert into vehicle_onboardings (vehicle_id, safety_certificate_expires_on) values (test.id('vehicle:OCLH'), app.today() + 1), (test.id('vehicle:OCLG'), app.today() + 1);
+update tasks set status = 'done', completed_at = now() where title = 'tp7 certificate';
+select app.job_expiry_watch((app.today() + time '10:00') at time zone 'America/Toronto');  -- the job waits for 6 am
+select test.eq('the certificate window is not raised beside the renewal To do, and is for another car',
+  (select string_agg(v.id::text, ',') from tasks t join vehicles v on v.id = t.vehicle_id where t.task_type = 'safety_certificate_window' and t.status = 'open'
+     and v.id in (test.id('vehicle:OCLH'), test.id('vehicle:OCLG'))), test.id('vehicle:OCLG')::text);

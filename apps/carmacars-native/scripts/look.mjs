@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-1323 (Abbas, Dec 24: "There's a lot of stuff that still looks like it's buggy and has text overlapping"): a picture of
+// REQ-1323 (the owner, Dec 24: "There's a lot of stuff that still looks like it's buggy and has text overlapping"): a picture of
 // every screen, to be looked at by a person. The number checks (layout-check) passed screens a look showed broken, and
 // nothing tried the phone's own larger text setting. Each screen is one tall picture; sheets of them are for the eye.
 //   node scripts/look.mjs --app http://localhost:4600 --who x@example.test --file opened-admin.json --out /tmp/look

@@ -27,6 +27,7 @@ def build():
         note=f'Recommended: open your profile and press {B("Set up two-step sign-in")}. Scan the code with your authenticator app, '
              f'type the 6 digits and press {B("Continue")}. After that every sign-in asks for a code.')
 
+    g.task('Lists')
     g.para(f'Lists open newest first; lists of work open with what waits longest. Change {B("Sort")} and that list opens your way next time, on every device.')
 
     # ---------------------------------------------------------------- 1
@@ -376,13 +377,13 @@ def build():
         f'A deposit taken in cash or by e-Transfer is given back the same way: the task Give the deposit back the way it came; then press {B("Returned")} with the reference or receipt number.',
     ])
 
-    g.task('Settle a deposit', f'The deposit is never given back by itself. Finance or an Admin settles it after the return: on the booking\'s Money tab, under Deposit, press {B("Settle the deposit")}. Issue the final statement first.')
+    g.task('Settle a deposit', f'The deposit is never given back by itself. Finance or an Admin settles it after the return: on the booking\'s Money tab, under Deposit, press {B("Settle the deposit")}. When the Check-out statement is not issued yet, the form asks for it first: press {B("Issue the statement")}.')
     g.steps([
         'The form shows the deposit, what is still available, the charges owed from the statement and what is taken from the deposit for them. What the deposit does not cover is charged to the card on file; with no card (or a card declined), the renter gets a pay link by email and text, and Finance has a task until it is paid.',
         'Tolls and tickets can take up to 7 days to come in. Inside that window the whole rest of the deposit is filled in as the hold-back, until the window ends. To give it back sooner, tick Release now anyway: a toll that comes in later is charged to the card on file.',
         'Something still open keeps the whole deposit: an incident, a claim, new damage at the return not priced, damage found later not billed, a toll or ticket on the car during the rental not matched or not charged, a card dispute, or charges not on a statement yet. The form lists them. Only an Admin can release part of it, with the reason; it is recorded.',
         f'Damage: an Admin keeps the whole deposit ({B("Keep the whole deposit (damage)")}) or bills a damage charge up to the $2,500 deductible. Ask an Admin, with the photos.',
-        f'Press {B("Settle")}. The money moves at Stripe at once: the charges are collected and what is not owed is refunded or the hold released. A step Stripe refuses is tried again by itself, and Finance gets a task if it keeps failing.',
+        f'Press {B("Settle")}. The money moves at once: the charges are collected and what is not owed is refunded or the hold released. A step the bank refuses is tried again by itself, and Finance gets a task if it keeps failing.',
     ])
     g.tip('A card hold lapses after about 7 days. While the car is out, or returned and not settled, the hold is collected in full a day and a half before it lapses: that keeps the money, and the settlement refunds what is not owed. A hold that lapses anyway is charged to the saved card, and Finance is told at once.', label='Good to know')
 
@@ -458,7 +459,7 @@ def build():
 
     g.task('Sign the deposit review in time', 'Each returned car has a deposit review, and its deposit cannot go back until Fleet has signed. The To do gets the day the deposit is due back, and you get one notice a day for all of them.')
     g.steps([
-        f'Open {B("Deposit reviews")}, open the booking and compare the pickup and return photos. Press {B("Sign")} on each item.',
+        f'Open {B("Deposit reviews")}, open the booking and compare the pickup and return photos. One button at the top signs every item the site read and found fine; press {B("Sign")} on the damage and on anything left.',
         f'{B("Damage in the messages")} shows the words of a text, call, email or chat since the pickup that mention damage. They hold the deposit until somebody checks them.',
         f'It is not damage to charge: press {B("Not damage to charge")} and say why. It is damage: open an incident on the booking, which holds the deposit instead.',
     ])
@@ -619,7 +620,7 @@ def build():
         f'Quick start: {B("Phone")}, {B("Walk-in")}, {B("Turo or another platform")} or {B("Insurance replacement")} sets the usual choices.',
         'A car tagged Listing not finished can be rented too: it stays off the public site. If it has no rates yet, type the rental charge for the whole rental and the reason. An owner\'s car not yet on the fleet insurance policy is added by an Admin only.',
         'Every line of the price can be changed where it stands (customer service and sales, while Program settings allow it): the rental charge for the trip or a rate a day, the young driver fee, the Protection Plan, delivery, each add-on, the kilometres a day; add a fee from the list or a charge of its own. The (i) beside each line says what it is. The rate-sheet price stays on the booking; a price far under it is flagged for an Admin, never refused. Know what the renter paid with tax? Choose After tax (HST included) under Amounts I type and type those amounts ("$270 after tax for the rental, $50 for the Protection Plan"), or type the Total the renter pays (after tax): the rental charge is worked out so the total is exactly that. The total shown is the total saved.',
-        'Any length: past 30 days the monthly rate applies for each 30 days, and the monthly periods are listed. Each later period gets its own agreement, sent to the renter to sign a few days before it starts (Monthly periods on the booking; Send the agreement for the next period now if needed).',
+        'Any length: past 30 days the monthly rate applies for each 30 days, and the monthly periods are listed. Each later period gets its own agreement, sent to the renter to sign a few days before it starts (Monthly periods on the booking; Send the agreement for the next period now if needed). If the renter never signed for the earlier days, the next agreement covers them too; one the renter signed is never cancelled. If we do not email this renter, press Sign now on this device on the booking.',
         'Choose how the rent is paid (e-Transfer or cash received, card on file, payment link, platform payout, insurer billed later; the ways open to you are set by an Admin; paid in parts: Add another payment) and then how the deposit is paid (card hold, cash or e-Transfer with its reference). Before you save sums it all up. Signed on paper already? Choose it: a task asks for the scan. An insurance replacement with dates not known yet: untick Blocks the car\'s calendar and say why. Insurer billed later shows Charges to the insurer: type the rate a day of VLF, LDW, T&LDW, PAP/PEC or Waiver Saver that the insurer authorized (empty: none); each is the rate times the days, plus HST, billed to the insurer.',
         f'Under Who found this client, choose {B("I sourced this client")} or {B("Entered for CarmaCars")}.',
         f'Press {B("Add the rental")}. The renter gets the confirmation email unless you tick {B("Do not email the renter")}.',
@@ -671,7 +672,7 @@ def build():
     g.task('Live chat')
     g.steps([
         f'Open {P("Live", "Live chat")}. The menu counts chats waiting for a person. Reply within 5 minutes.',
-        'Choose a conversation. Beside it: the visitor\'s page, pages and signals, and the renter\'s bookings when known.',
+        'Choose a conversation. Beside it: the visitor\'s page, pages and signals, and the renter\'s bookings when known. It also shows the car type and dates they picked and the cars they liked or said no to, when they tapped any. A renter\'s page lists the same under Cars they tapped in the chat.',
         f'Press {B("Take over")} (or just write a reply): the assistant stops. Write and press {B("Send")} or Enter. The visitor sees when you type.',
         f'{B("Hand back to the assistant")} when you are done, or {B("Close")}. A visitor who gave an email gets a copy of the chat.',
         'Tick "Email me when a chat waits (while I am on shift)" or desktop alerts if you want them.',

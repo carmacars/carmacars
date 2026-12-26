@@ -46,7 +46,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
   // an Admin account has no renter portal (the owner, November 7): its renter profile and bookings stay on file
   if (roles?.admin && !v) redirect('/admin');
   return (
-    <div className="pt pt--lux pt--rv pt--renter">
+    <div className="pt pt--lux pt--rv pt--renter pt--dock">
       <div className="wrap pt__top">
         <div className="pt__hello">
           <p className="small muted">{v ? 'Viewing as' : 'Signed in as'} <b data-testid="account-email">{user.email}</b></p>

@@ -6,7 +6,7 @@ import { classes, type ScreenCtx } from './registry';
 import { ScreenNodes } from './render';
 
 // REQ-844: the website's portal header (Alerts, the assistant, Guide me, Report a bug, the townhall link, and the parts
-// that only run: live updates, the inactivity tracker). Abbas (Dec 11): the app must not look like the website loaded in
+// that only run: live updates, the inactivity tracker). the owner (Dec 11): the app must not look like the website loaded in
 // it, so these are never a website strip over the page: they are the buttons of the screen's bar (REQ-1323, which ones by
 // logic/bar-map.ts), and the assistant, Guide me, Report a bug and Alerts are rows of the More tab too. Who is signed in is in
 // Account; the top bar buttons are the app's tabs; the side menu is in More; the sign-out form is in Account.

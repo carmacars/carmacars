@@ -30,6 +30,7 @@ def build():
         shot=S('field/04-profile-phone', 0, 640, 390, 1500, pins=[(4, 360, 1300)]),
         note=f'Recommended: on Profile, press {B("Set up two-step sign-in")} and follow the steps with an authenticator app.')
 
+    g.task('Lists')
     g.para(f'Lists open newest first; lists of work open with what waits longest. Change {B("Sort")} and that list opens your way next time, on every device.')
 
     # ---------------------------------------------------------------- 1
@@ -180,6 +181,7 @@ def build():
               blurb='Odometer, fuel, keys, cleanliness, photos, new damage, belongings and signatures.')
     g.task('Take the car back')
     g.steps([
+        f'Open Check-in when nobody recorded the pickup of a returned car. Press {B("It is back: start the check-out")}. The pickup is recorded at the booked time first.',
         'Car and keys received: confirm you have the car and its keys.',
         'Odometer, then Fuel or charge, as at pickup.',
         'Keys and extras: count what came back.',

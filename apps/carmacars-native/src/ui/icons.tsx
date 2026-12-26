@@ -2,7 +2,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { color } from '@/theme';
 
 // The app's line icons (24 grid, 1.8 stroke, round ends), drawn like the website's icon set: never a text glyph or an emoji,
-// which each phone draws its own way (Abbas, Dec 11: the tab bar showed a truck and an envelope emoji).
+// which each phone draws its own way (the owner, Dec 11: the tab bar showed a truck and an envelope emoji).
 export type IconName = 'speed' | 'seat' | 'fuel' | 'gearbox' | 'bolt' | 'compass' | 'bug' | 'cap' | 'live' | 'gear' | 'star' | 'wrench' | 'tag' | 'file' | 'megaphone' | 'key' | 'pin' | 'pinned' | 'logout' | 'trash' | 'plane' | 'truck' | 'lock' | 'chat' | 'swap' | 'book' | 'alert' | 'info' | 'phoneApp' | 'home' | 'search' | 'calendar' | 'check' | 'mail' | 'phone' | 'car' | 'chart' | 'menu' | 'user' | 'list' | 'bell' | 'help' | 'grid' | 'users' | 'briefcase' | 'back' | 'close' | 'share' | 'plus' | 'tick' | 'next' | 'prev' | 'down' | 'heart' | 'heartOn' | 'gift' | 'wallet' | 'map' | 'money' | 'shield' | 'eye' | 'clock' | 'camera' | 'pencil' | 'filter' | 'dots'
   | 'send' | 'mic' | 'more' | 'mute' | 'image' | 'play' | 'spark';
 

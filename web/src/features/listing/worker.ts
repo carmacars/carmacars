@@ -154,7 +154,10 @@ export interface WorkerDeps {
   plainCopy?: boolean;
 }
 
-export interface RunSummary { claimed: number; succeeded: number; failed: number; held: { photos: boolean; copy: boolean }; due: number; errors: string[] }
+export interface RunSummary { claimed: number; succeeded: number; failed: number; held: { photos: boolean; copy: boolean }; due: number; errors: string[]; photos_changed: boolean }
+
+/** REQ-1426: the steps whose success changes a picture the public pages show; the run then asks the site to make those pages again. */
+export const PUBLIC_PHOTO_KINDS: ReadonlySet<JobContext['kind']> = new Set(['process_photo', 'resize', 'publish', 'plate_redo', 'plate_auto', 'photo_resort', 'photo_r45', 'cover_model', 'cover_flyer', 'angle_make']);
 
 const ext = (type: string) => (type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg');
 
@@ -177,7 +180,7 @@ export async function runListingWorker(d: WorkerDeps, o: { maxJobs?: number; bat
   const start = now();
   const deadline = o.deadlineMs ?? 25_000;
   const max = o.maxJobs ?? 12;
-  const sum: RunSummary = { claimed: 0, succeeded: 0, failed: 0, held: { photos: false, copy: false }, due: 0, errors: [] };
+  const sum: RunSummary = { claimed: 0, succeeded: 0, failed: 0, held: { photos: false, copy: false }, due: 0, errors: [], photos_changed: false };
   // the neurons and transformations used in this run, on top of what the claim reported
   const used = { neurons: 0, transformations: 0 };
   let r45Batches = 0;
@@ -200,7 +203,7 @@ export async function runListingWorker(d: WorkerDeps, o: { maxJobs?: number; bat
       if (r.ok) sum.succeeded++; else { sum.failed++; sum.errors.push(`${j.kind}: ${r.error ?? 'failed'}`); }
       const report = async () => {
         for (let attempt = 0; attempt < 3; attempt++) {
-          try { await d.report(j.id, r); return; } catch (e) {
+          try { await d.report(j.id, r); if (r.ok && PUBLIC_PHOTO_KINDS.has(j.kind)) sum.photos_changed = true; return; } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
             if (attempt === 2 || !/deadlock|could not serialize|lock/i.test(msg)) { sum.errors.push(`report ${j.kind}: ${msg}`); return; }
           }
@@ -1137,7 +1140,7 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   };
   // REQ-144 (5270): the sample drawing goes only where it shows the asked view (no drawing for a three-quarter: r48.ts R48_ANGLES)
   const guide = byEye || extra || !r48Angle(shot)?.guide ? null : await pub(inp.guide);
-  // Abbas Dec 14: only the car's own photos; the model's stock photo is used only for a car with none
+  // the owner Dec 14: only the car's own photos; the model's stock photo is used only for a car with none
   const stock = !byEye && ext && !extra && !refs.length ? await pub(inp.stock) : null;
   // a car with no photo at all: its outside views from the stock photo of its model, in the car's own colour
   const stockOnly = !refs.length && !!stock;
@@ -1191,8 +1194,16 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   let enhance: Enhance | null = null;
   let coverWord: string | null = null;
   if (keyed) {
-    // a plate left on the car (a late try) blurred on the car itself, then the car put on the dealership
-    blurPlates(keyed.cut, v.plates);
+    // REQ-1393: the floor reflection is drawn from the car, so every plate is covered on the car before it. A pasted
+    // render has no check's boxes: our own finder looks, and a paste waits while the finder does not answer
+    let seen = v.plates;
+    if (byEye && d.findPlates) {
+      const found = await d.findPlates(encodeJpeg(fitted, 92)).catch(() => null);
+      if (!found) return no('the plate finder did not answer (the paste is tried again later)', base, 'retry');
+      seen = decidePlate(found.plates).boxes;
+      blurPlates(keyed.cut, seen, { cap: false });
+    } else blurPlates(keyed.cut, seen);
+    // a plate left on the car (a late try) is now blurred on the car itself; then the car is put on the dealership
     coverWord = p.is_cover && shot === COVER_SHOT ? ((await d.coverName?.(j.vehicle_id).catch(() => null)) ?? (p.model ? coverName({ model: p.model }) : null)) : null;
     const c = recomposeStudio(keyed.cut, shot, { adjust: null, enhance: !!p.enhance, model: coverWord });
     if (!c) { await drop(); return no('the car could not be framed from its key', { ...base, reasons: [...base.reasons, 'gate_key_no_car'] }, byEye ? 'no_key' : null); }
@@ -1202,7 +1213,7 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
     const r4 = (b: FBox) => ({ x: +b.x.toFixed(4), y: +b.y.toFixed(4), w: +b.w.toFixed(4), h: +b.h.toFixed(4) });
     // the plates where the car now stands (from its box in the render to its box in the composite)
     const kb = keyed.box!;
-    plates = v.plates.map((b) => ({ x: c.car.x + ((b.x - kb.x) / kb.w) * c.car.w, y: c.car.y + ((b.y - kb.y) / kb.h) * c.car.h, w: (b.w / kb.w) * c.car.w, h: (b.h / kb.h) * c.car.h }));
+    plates = seen.map((b) => ({ x: c.car.x + ((b.x - kb.x) / kb.w) * c.car.w, y: c.car.y + ((b.y - kb.y) / kb.h) * c.car.h, w: (b.w / kb.w) * c.car.w, h: (b.h / kb.h) * c.car.h }));
     // the drive-off matte (5030) cuts the car against the empty room: the whole frame is the window, the car's box is known
     measures = { ...gate.measures, car: r4(c.car), win: { x: 0, y: 0, w: 1, h: 1 } };
     if (keep.key) keep.key_plates = platesOnCar(plates, c.car);

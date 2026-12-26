@@ -13,7 +13,7 @@ const or404 = <T>(v: T | null) => (v ? ok(v) : fail('not_found', 'Not found.', 4
 
 export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } = {
   'renter.home': async (c) => ok(await (await views()).homeView({ id: c.user!.id, email: c.user!.email })),
-  'renter.booking': async ({ params }) => { const { user, b } = await mine(params.number!); return ok(await (await views()).bookingView(user, b)); },
+  'renter.booking': async ({ params }) => { const { user, b } = await mine(params.number!); return ok((await import('./site-signing')).signOnSite(await (await views()).bookingView(user, b), b.booking_number, (await import('@/features/portal/sign-pay')).signPayOf(b).step === 'sign')); },
   'renter.offer': async ({ params }) => { const { user, b } = await mine(params.number!); return ok(await (await pages()).offerView(user, b)); },
   'renter.cancel': async ({ params }) => { const { user, b } = await mine(params.number!); return ok(await (await pages()).cancelView(user, b)); },
   'renter.change': async ({ params }) => { const { user, b } = await mine(params.number!); return ok(await (await pages()).changeView(user, b)); },
@@ -60,6 +60,7 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
   'renter.changePay': async ({ params }) => (await portal()).retryChangePayment(params.number!, params.id!),
   'renter.changeDecline': async ({ params, body }) => (await portal()).declineChangeProposal(params.number!, params.id!, body.reason ?? ''),
   'renter.extendOption': async ({ params, body }) => (await portal()).extendWithOption(params.number!, body.option),
+  'renter.extendWithdraw': async ({ params }) => (await portal()).withdrawExtension(params.number!, params.id!),
   'renter.extendLink': async ({ params }) => (await portal()).extensionPayLink(params.number!, params.id!),
   // the balance's pay link (0132): the site's form action, which answers with the link's address (next)
   'renter.balancePay': async ({ params }) => {
@@ -95,6 +96,7 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
   'renter.walkGot': async ({ params, body }) => (await import('@/server/actions/walkthrough')).walkthroughGotIt(params.number!, body.step),
   'renter.checkinBook': async ({ params, body }) => (await import('@/server/actions/checkins')).bookCheckin(params.number!, { slot_at: body.slot_at, place: body.place, note: body.note, cancel: body.cancel }),
   'renter.infoReply': async ({ params, body }) => (await portal()).replyInfo(params.number!, params.id!, body.body),
+  'renter.bookNow': async ({ params }) => (await import('@/server/actions/book-now')).requestBookNow(params.number!),
   'renter.linkedSeen': async () => (await portal()).dismissLinkedNotice(),
   'renter.requestNote': async ({ params, body }) => (await portal()).addRequestNote(params.number!, body.body),
   // MyProtection's change or withdraw; the answer is worded by the site's resultText

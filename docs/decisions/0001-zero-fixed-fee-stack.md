@@ -1,6 +1,6 @@
 # Decision 0001: zero fixed monthly fees at launch
 
-Date: 2026-10-07. Decided by: Abbas. Supersedes any line in `architecture.md`, `setup.md`, `README.md` or `docs/source/payment_esign_setup.md` that says otherwise.
+Date: 2026-10-07. Decided by: the owner. Supersedes any line in `architecture.md`, `setup.md`, `README.md` or `docs/source/payment_esign_setup.md` that says otherwise.
 
 ## Decision
 

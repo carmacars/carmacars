@@ -104,6 +104,12 @@ async function micReady(): Promise<boolean> {
   const r = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO).catch(() => 'denied');
   return r === PermissionsAndroid.RESULTS.GRANTED;
 }
+/** Android rings only with the microphone allowed, so a staff line asks as it starts (Bluetooth: for a headset). */
+async function lineReady(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  const P = PermissionsAndroid.PERMISSIONS;
+  await PermissionsAndroid.requestMultiple(Number(Platform.Version) >= 31 ? [P.RECORD_AUDIO, P.BLUETOOTH_CONNECT] : [P.RECORD_AUDIO]).catch(() => undefined);
+}
 
 function watch(c: Call, who: string, number?: string, out?: boolean) {
   c.on(Call.Event.Connected, () => set({ phase: 'in_call', who, number, since: Date.now(), muted: false, held: false, ring: ringing, out }));
@@ -149,6 +155,7 @@ export function startVoice(): void {
   begun = true;
   void token().then(async (t) => {
     if (!t.ok || !t.ring) return;
+    await lineReady();
     const v = ensureVoice();
     if (Platform.OS === 'ios') await v.initializePushRegistry().catch(() => undefined);
     await v.register(t.token).catch(() => undefined);

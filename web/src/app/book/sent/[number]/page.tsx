@@ -1,13 +1,14 @@
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
-import { ConfCoverage, ConfEmail, ConfInstantNo, ConfName, ConfRows } from '@/features/booking/Confirmation';
+import { ConfByInsurer, ConfCoverage, ConfEmail, ConfInstantNo, ConfName, ConfRows } from '@/features/booking/Confirmation';
 import { pageMeta } from '@/features/seo/meta';
 import { RequestNotice } from '@/features/booking/RequestNotice';
-import { REQUEST_NEXT } from '@/features/booking/request-copy';
+import { REQUEST_NEXT, REQUEST_NEXT_INSURER } from '@/features/booking/request-copy';
 import { Moment } from '@/features/motion/Moment';
 import { getFacts, getSettings, getTokens } from '@/lib/site';
 import { rpc } from '@/lib/db/repo';
 import { SENT } from '@/features/booking/sent-copy';
+import { SentBookNow } from '@/features/booking/BookNow';
 
 // The request received page (docs/blueprint/02-booking-and-renter.md, /book/sent/[bookingNumber]).
 export const revalidate = 3600;
@@ -67,19 +68,17 @@ export default async function Sent({ params }: { params: Promise<{ number: strin
       <section className="section">
         <div className="wrap grid">
           <div className="c-7 stack-lg">
-            {/* REQ-697: the licence is optional with the request; the offer cannot be accepted without it */}
-            <section className="panel stack" aria-labelledby="sent-lic" data-testid="sent-licence" style={{ border: '2px solid var(--red-600)' }}>
-              <h2 className="d3" id="sent-lic">{SENT.licence}</h2>
-              <p data-testid="sent-turn-offer"><b>{SENT.turnOffer}.</b>{SENT.turnOfferBody} <Link href="/account/profile" data-testid="sent-profile-link">{SENT.turnOfferLink}</Link>.</p>
-              <p>{SENT.licenceBody}</p>
-              <p><Link className="btn btn--primary" href={`/account/bookings/${encodeURIComponent(number)}/verify`} data-testid="sent-licence-link">{SENT.licenceButton}</Link></p>
-              <p className="small muted">{SENT.licenceNote}</p>
-            </section>
-            <RequestNotice testId="sent-request-notice" />
+            {/* REQ-1420: the final step of a request (REQ-697: the licence stays optional; the offer cannot be accepted without it) */}
+            <SentBookNow number={number} />
+            <ConfByInsurer number={number} insurer={<RequestNotice testId="sent-request-notice" insurer />} other={<RequestNotice testId="sent-request-notice" />} />
             <h2 className="d2">{SENT.next}</h2>
             <ol className="seq">
-              {REQUEST_NEXT.map(([h, t], i) => <li key={i}><div><h3>{h}</h3><p>{t}{i === 0 && SENT.replyLine(T)}{i === 1 && <>{SENT.byEmail}<ConfEmail number={number} />. {SENT.offerLine(T)}</>}{i === 2 && SENT.takenLine}</p><span className="seq__who">{i === 2 ? SENT.you : s.brand_name}</span></div></li>)}
-              <li><div><h3>{SENT.coverage}</h3><p>{SENT.coverageBody(T)}<ConfCoverage number={number} /></p><span className="seq__who">{SENT.you}</span></div></li>
+              <ConfByInsurer number={number}
+                insurer={REQUEST_NEXT_INSURER.map(([h, t], i) => <li key={h}><div><h3>{h}</h3><p>{t}{i === 0 && SENT.replyLine(T)}{i === 1 && <>{SENT.byEmail}<ConfEmail number={number} />.</>}</p><span className="seq__who">{s.brand_name}</span></div></li>)}
+                other={<>
+                {REQUEST_NEXT.map(([h, t], i) => <li key={i}><div><h3>{h}</h3><p>{t}{i === 0 && SENT.replyLine(T)}{i === 1 && <>{SENT.byEmail}<ConfEmail number={number} />. {SENT.offerLine(T)}</>}{i === 2 && SENT.takenLine}</p><span className="seq__who">{i === 2 ? SENT.you : s.brand_name}</span></div></li>)}
+                <li><div><h3>{SENT.coverage}</h3><p>{SENT.coverageBody(T)}<ConfCoverage number={number} /></p><span className="seq__who">{SENT.you}</span></div></li>
+                </>} />
               <li><div><h3>{SENT.pickupDay}</h3><p>{SENT.pickupDayBody(T)}</p><span className="seq__who">{SENT.both}</span></div></li>
             </ol>
           </div>

@@ -1,3 +1,4 @@
+import { PLAN_TERMS } from '@/features/protection/plan-terms';
 import 'server-only';
 import { factsUpdated } from '@/features/seo/lastmod';
 import { contentEpoch } from '@/features/seo/facts';
@@ -158,7 +159,7 @@ async function build(page: PageId, t: Tokens, F: (x: string) => string): Promise
       const R = REQ_PAGE;
       const phone = s.roadside_phone ? tel(s.roadside_phone, s.roadside_phone_display) as PageLink[] : null;
       const cover = REQ_COVERAGE.map(([o, what, need, check], i): Rich[] => [i === 0 ? [{ label: o, to: '/car-rental/opcf-27' }] : o,
-        i === 1 ? [F(what), ' ', { label: R.whichCards, to: '/credit-card-rental-coverage' }] : F(what), need, check]);
+        i === 1 ? [F(what), ' ', { label: R.whichCards, to: '/credit-card-rental-coverage' }] : F(what), i === 2 ? [`${need} ${PLAN_TERMS.by} `, { label: PLAN_TERMS.link, to: PLAN_TERMS.url }] : need, check]);
       return { title: 'Requirements', h1: R.h1, lead: R.lead, blocks: [
         { t: 'nav', items: R.nav.map(([id, label]) => ({ id, label })) },
         { t: 'anchor', id: 'drivers' }, { t: 'h', text: 'Drivers' }, { t: 'facts', rows: [...reqRows.slice(0, 3).map((r): [string, string] => [r.label, F(r.text)]), ...rows(REQ_DRIVERS, F)] },

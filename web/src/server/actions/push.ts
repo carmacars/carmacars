@@ -23,7 +23,7 @@ const refused = (e: unknown) => ({ ok: false as const, code: 'refused', message:
 export interface DeviceSubscription { endpoint: string; p256dh: string; auth: string; portal?: string; device?: string;
   /** r48 CM (3113): the browser subscribing again by itself (its permission still granted); refused for a device its person turned off */ auto?: boolean }
 /** The store app's device (0390): its Firebase token instead of a browser's address and keys. */
-export interface AppSubscription { kind: 'fcm'; token: string; platform: 'ios' | 'android'; portal?: string; device?: string }
+export interface AppSubscription { kind: 'fcm'; token: string; platform: 'ios' | 'android'; portal?: string; device?: string; /** the app saying again at its start that alerts are on here */ auto?: boolean }
 
 export async function subscribePush(sub: DeviceSubscription | AppSubscription): Promise<ActionResult<PushState>> {
   const app = (sub as AppSubscription)?.kind === 'fcm';
@@ -35,7 +35,7 @@ export async function subscribePush(sub: DeviceSubscription | AppSubscription): 
     const a = sub as AppSubscription;
     if (typeof a.token !== 'string' || !a.token) return { ok: false, code: 'invalid', message: 'This phone gave no push address.' };
     try {
-      const p = { kind: 'fcm', token: a.token, platform: a.platform === 'ios' || a.platform === 'android' ? a.platform : null, portal, device };
+      const p = { kind: 'fcm', token: a.token, platform: a.platform === 'ios' || a.platform === 'android' ? a.platform : null, portal, device, ...(a.auto === true ? { auto: true } : {}) };
       return { ok: true, data: (await rpc('server_push_subscribe', { p_user: s.user.id, p: p as unknown as Json }, SR)) as unknown as PushState };
     } catch (e) { return refused(e); }
   }

@@ -1,4 +1,6 @@
 'use client';
+import { AddonTicks } from '@/features/field-portal/Steps';
+import { dayClockTo } from '@/lib/clock';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import Link from '@/components/Link';
@@ -218,8 +220,9 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
   // the database refuses a check-out below the check-in's reading: no tick for it
   const never = !pickup && doubt?.kind === 'below';
   const odoOk = (r.odometer_km ?? 0) > 0 && !(doubt && (!r.odometer_confirmed || never));
-  const readingsOk = odoOk && r.fuel_pct !== undefined && (r.keys_count ?? 0) >= 1 && (pickup || Boolean(r.cleanliness));
-  const atCarOk = r.renter_present === true && r.licence_seen === true && (r.card_seen === true || j.booking?.booking_type === 'owner');
+  const addonsOk = !pickup || (j.booking?.addon_ticks ?? []).every((a) => a.ticked);
+  const readingsOk = odoOk && r.fuel_pct !== undefined && (r.keys_count ?? 0) >= 1 && addonsOk && (pickup || Boolean(r.cleanliness));
+  const atCarOk = r.renter_present === true && r.licence_seen === true && (r.card_seen === true || j.booking?.booking_type === 'owner' || !j.booking?.card);
   const signOk = pickup ? Boolean((unattended || r.renter_signature_ref) && r.staff_signature_ref)
     : Boolean(r.staff_signature_ref) && (later || Boolean(r.renter_signature_ref || (r.renter_declined_to_sign && (r.renter_decline_reason ?? '').trim()) || r.renter_present === false));
   const trackerOk = Boolean(j.tracker.reporting || j.tracker.override);
@@ -275,11 +278,11 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
           {ready && !ready.drivers_accepted && <Link prefetch={false} className="btn btn--ghost fd-wide" href={at.signNow} data-testid="fix-driver-sign">Sign now on this device (additional driver)</Link>}</Row>
         <Row ok={ready?.calendar} text="The booking holds the calendar">
           {ready && !ready.calendar && <p className="fd-office small">The office turns the calendar on for this booking. Call CarmaCars.</p>}</Row>
-        <Row ok={depositOk} text={`Deposit: ${ready?.deposit === 'taken' ? 'taken' : ready?.deposit === 'waived' ? 'waived by an Admin' : ready?.deposit === 'declined' ? 'declined' : ready?.deposit === 'none' ? 'none on this booking' : ready?.deposit === 'pending' ? `still owed${res ? ` (${money(res.deposit_cents)})` : ''}: the car may go, the renter is asked for it each morning` : 'not taken yet'}`}>
+        <Row ok={depositOk} text={`Deposit: ${ready?.deposit === 'taken' ? 'taken' : ready?.deposit === 'waived' ? 'waived by an Admin' : ready?.deposit === 'declined' ? 'declined' : ready?.deposit === 'none' ? 'none on this booking' : ready?.deposit === 'pending' ? `still owed${j.money ? ` (${money(j.money.deposit_cents)})` : ''}: the car may go, the renter is asked for it each morning` : 'not taken yet'}`}>
           {ready && !depositOk && <strong className="small" data-testid="ready-deposit-missing">{' '}No deposit yet: take it now.</strong>}
-          {ready && ready.deposit_auto && depositAutoText(ready.deposit_auto, linkWhen, (c) => money(c)) && <span className="small muted" data-testid="ready-deposit-auto">{' '}{depositAutoText(ready.deposit_auto, linkWhen, (c) => money(c))}</span>}
+          {ready && ready.deposit_auto && depositAutoText(ready.deposit_auto, dayClockTo, (c) => money(c)) && <span className="small muted" data-testid="ready-deposit-auto">{' '}{depositAutoText(ready.deposit_auto, dayClockTo, (c) => money(c))}</span>}
           {ready && !depositOk && ready.deposit_link && <span className="small muted" data-testid="ready-deposit-link">{' '}{(ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)
-            ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${linkWhen((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${linkWhen(ready.deposit_link.opened_at)}` : ', not opened yet'}.`
+            ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${dayClockTo((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${dayClockTo(ready.deposit_link.opened_at)}` : ', not opened yet'}.`
             : ready.deposit_link.error ? `The deposit link was not sent: ${ready.deposit_link.error}.` : ''}</span>}
           {ready && !depositOk && res && j.job.status === 'in_progress' && <ResolveDeposit j={j} r={res} back={at.self} />}</Row>
         <li><button className="btn btn--ghost fd-wide" type="button" onClick={() => router.refresh()} data-testid="ready-refresh"><FdIcon name="retry" />Check again</button></li>
@@ -293,17 +296,17 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
         <ChecklistTick label="I checked the original licence: the name and photo match, and it is not expired" on={r.licence_seen === true} set={(v) => set({ licence_seen: v })} testId="tick-licence" />
         {(j.booking?.drivers ?? []).map((d) => <p key={d.name} className="small"><b>{d.name}</b> · licence {oneLine(d.licence_number)} · class {d.licence_class ?? ''} · expires {dayWords(d.licence_expiry)}</p>)}
         {j.job.booking_id && <PickupIdentityStep booking={j.job.booking_id} who="staff" call="field_read" onChecked={(c) => { if (c.outcome === 'match' && c.results.face !== 'not_checked' && c.results.name === 'match') set({ licence_seen: true }); }} />}
-        {j.booking?.booking_type !== 'owner' && <ChecklistTick label={`I have seen the physical card ending in ${j.booking?.card?.last4 ?? '----'} in the renter's name`} on={r.card_seen === true} set={(v) => set({ card_seen: v })} testId="tick-card" />}
+        {j.booking?.booking_type !== 'owner' && j.booking?.card && <ChecklistTick label={`I have seen the physical card ${j.booking.card.last4 ? `ending in ${j.booking.card.last4} ` : ''}in the renter's name`} on={r.card_seen === true} set={(v) => set({ card_seen: v })} testId="tick-card" />}
         <details className="fd-more"><summary data-testid="person-wrong">Something is wrong</summary><div className="stack">
           <p className="small">Each of these stops the handover and tells the office at once.</p>
           <button className="btn btn--ghost fd-wide" type="button" onClick={() => block('The person is not the renter on the booking')}>This is not the renter</button>
           <button className="btn btn--ghost fd-wide" type="button" onClick={() => block('The licence does not match or has expired')}>The licence does not match or has expired</button>
-          {j.booking?.booking_type !== 'owner' && <button className="btn btn--ghost fd-wide" type="button" onClick={() => block('The Card on File was not shown')}>The card was not shown</button>}
+          {j.booking?.booking_type !== 'owner' && j.booking?.card && <button className="btn btn--ghost fd-wide" type="button" onClick={() => block('The Card on File was not shown')}>The card was not shown</button>}
           <button className="btn btn--ghost fd-wide" type="button" onClick={() => block('The renter seems unfit to drive')}>The renter seems unfit to drive</button>
         </div></details>
       </div>) },
     { id: 'readings', title: pickup ? 'Odometer, fuel and keys' : 'Odometer, fuel, keys and cleanliness', ok: readingsOk,
-      need: !odoOk ? 'Odometer' : r.fuel_pct === undefined ? 'Fuel or charge' : (r.keys_count ?? 0) < 1 ? 'Keys' : 'Cleanliness', body: (
+      need: !odoOk ? 'Odometer' : r.fuel_pct === undefined ? 'Fuel or charge' : (r.keys_count ?? 0) < 1 ? 'Keys' : !addonsOk ? 'Add-ons' : 'Cleanliness', body: (
       <div className="stack">
         <Odo value={r.odometer_km} set={(v) => set({ odometer_km: v, odometer_confirmed: undefined })}
           hint={sourceHint('odometer', j.defaults, r.odometer_km) ?? (pickup ? (j.vehicle.odometer_km ? `Last reading: ${j.vehicle.odometer_km.toLocaleString('en-CA')} km` : null) : (j.pickup?.odometer_km ? `At pickup: ${j.pickup.odometer_km.toLocaleString('en-CA')} km` : null))} />
@@ -319,7 +322,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
           {CLEAN.map(([v, l]) => <label key={v} className="fd-choice"><input type="radio" name="clean" value={v} checked={r.cleanliness === v} onChange={() => set({ cleanliness: v, odour: v === 'heavy' || v === 'smoking' })} /> <span>{l}</span></label>)}
           {r.cleanliness && r.cleanliness !== 'clean' && <p className="small" data-testid="clean-next">Before any cleaning: take the evidence photos and describe it under Cleanliness evidence. {CLEAN_FEE[r.cleanliness] ? `${CLEAN_FEE[r.cleanliness]![0]!.toUpperCase()}${CLEAN_FEE[r.cleanliness]!.slice(1)} is drafted for Fleet, then Finance, to review.` : ''}</p>}
         </fieldset>}
-        {pickup && (j.booking?.addons?.length ? <p className="small" data-testid="checklist-addons">Add-ons to put in the car: {j.booking.addons.map((a) => `${a.quantity > 1 ? `${a.quantity} x ` : ''}${a.name}`).join(', ')}{j.booking.prepaid_fuel ? '. Prepaid fuel: no fuel charge at the return.' : ''}</p>
+        {pickup && (j.booking?.addon_ticks?.length ? <><AddonTicks addons={j.booking.addon_ticks} />{j.booking.prepaid_fuel && <p className="small">Prepaid fuel: no fuel charge at the return.</p>}</>
           : j.booking?.extras?.length ? <p className="small">Extras ordered: {j.booking.extras.join(', ')}</p> : null)}
       </div>) },
     { id: 'photos', title: 'Photos', ok: count > 0, need: 'Photos', body: <>
@@ -365,7 +368,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
       <div className="stack" data-testid="tracker">
         <ul className="fd-checks"><ChecklistLine ok={j.tracker.reporting}>{j.tracker.reporting ? 'Tracker in place and reporting' : j.tracker.installed ? 'Tracker not reporting' : 'No tracker installed'}</ChecklistLine></ul>
         {!j.tracker.reporting && <>
-          <p className="small">Last reading: {j.tracker.reported_at ? new Date(j.tracker.reported_at).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto' }) : 'none'}</p>
+          <p className="small">Last reading: {j.tracker.reported_at ? dayClockTo(j.tracker.reported_at) : 'none'}</p>
           <button className="btn btn--ghost fd-wide" type="button" onClick={() => router.refresh()}><FdIcon name="retry" />Check again</button>
           {res && <TrackerOverride j={j} r={res} />}
           {!j.tracker.override && <button className="btn btn--primary fd-stop" type="button" onClick={() => block('The Tracker is not reporting')}>Stop: do not release the car</button>}
@@ -541,7 +544,7 @@ function AddPhotos({ j, count, sending, refused, add }: { j: FieldJob; count: nu
       </label>
       <p className={`fd-upload__line${count && !sending ? ' is-ok' : ''}`} aria-live="polite" data-testid="upload-count">{count} photo{count === 1 ? '' : 's'} added{count ? sending ? ` · ${sending} still uploading: carry on` : ' · all uploaded' : ''}</p>
       {refused && <p className="alert alert--error small" role="alert"><span>{refused}</span></p>}
-      <p className="small">Confirm the plate is <b>{j.vehicle.plate}</b>; a different car stops the job.</p>
+      {j.vehicle.plate && <p className="small">Confirm the plate is <b>{j.vehicle.plate}</b>; a different car stops the job.</p>}
     </div>
   );
 }
@@ -607,9 +610,4 @@ function Sign({ who, label, done, sign }: { who: 'renter' | 'staff'; label: stri
       {err && <p className="error" role="alert">{err}</p>}
     </div>
   );
-}
-
-// 0213: when the deposit link was texted or opened, in Toronto time
-function linkWhen(iso: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 }

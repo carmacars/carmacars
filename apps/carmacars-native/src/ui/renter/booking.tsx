@@ -1,4 +1,5 @@
 import { LicenceScan } from '@/ui/licence-scan';
+import { SearchList } from '@/ui/search-list';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, Share, Text, View } from 'react-native';
 import { File, Paths } from 'expo-file-system';
@@ -14,6 +15,7 @@ import { AddonList, Choice, Sheet, type AddonPick } from '@/ui/book/parts';
 import { Radio, Say } from '@/ui/account/parts';
 import { AddressFields, type AddressValue } from '@/ui/account/address';
 import { forgetTrip } from './load';
+import { PlanTerms } from './plan-terms';
 import { Icon } from '@/ui/icons';
 import { addToPhoneCalendar, phoneCalendar } from '@/native-calendar';
 import { useKept } from '@/ui/use-kept';
@@ -34,7 +36,7 @@ export function Select({ label, value, options, onChange, placeholder = 'Choose'
         <Text style={[type.body, { color: shown ? color.ink : color.muted, flexShrink: 1 }]}>{shown ?? placeholder}</Text><Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-        {options.map(([v, l]) => <Choice key={v} label={l} on={v === value} onPress={() => { onChange(v); setOpen(false); }} />)}
+        <SearchList items={options} find={([, l]) => l}>{([v, l]) => <Choice label={l} on={v === value} onPress={() => { onChange(v); setOpen(false); }} />}</SearchList>
       </Sheet>
     </View>
   );
@@ -116,6 +118,7 @@ export function Protection({ number, x, onDone }: { number: string; x: Protectio
           <Text style={[type.label, { marginBottom: space.xs }]}>Choose how the car is covered</Text>
           <Small style={{ marginBottom: space.sm }}>In this order: your credit card if it is on our list and covers this car, else your own auto policy with OPCF 27, else the CarmaCars Protection Plan.</Small>
           {x.options.map((o) => <Radio key={o.option} label={`${o.title}  ${o.change}`} body={o.body} on={to === o.option} disabled={o.disabled} onPress={() => setTo(o.option)} testID={`my-protection-opt-${o.option}`} />)}
+          {x.options.some((o) => o.option === 3) ? <PlanTerms /> : null}
           {pick ? <Small style={{ marginBottom: space.sm }}>{pick.preview}</Small> : null}
           {to === 2 ? (<View>
             <Select label="Your credit card" value={card} placeholder="Choose your card" options={x.cards.map((c) => [c.id, c.label] as [string, string])} onChange={setCard} testID="my-protection-card" />

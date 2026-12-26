@@ -11,6 +11,7 @@ import { ContactButtons } from '@/features/phone/QuoButtons';
 import { PhoneSlot, PhoneTop, PhoneWork, type WorkLink, type WorkRow } from '@/features/phone/Work';
 import { carRefs } from '@/features/car-picker/model';
 import type { CarPic, PhonePill } from '@/features/phone/Phone';
+import { bigPic } from '@/lib/car-pic';
 import { expiredForLong, money, photoPath, when, type Car } from './model';
 import { photoUrl } from '@/lib/photo';
 import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
@@ -134,7 +135,7 @@ function phoneRow(r: Req, x: { c: Cards[string] | undefined; pic: CarPic | undef
   const photo = photoPath(c?.car.photo, 480);
   return {
     id: r.id, testId: `rq-${r.booking_number}`, lead: x.lead, urgent: late, title: r.vehicle, sub: `${r.renter} · ${r.booking_number}`,
-    note: `${when(r.pickup_at, at)} to ${when(r.return_at, at)} · ${r.days} day${r.days === 1 ? '' : 's'}`, pic: x.pic ?? (photo ? { cut: null, photo: photoUrl(photo) } : null),
+    note: `${when(r.pickup_at, at)} to ${when(r.return_at, at)} · ${r.days} day${r.days === 1 ? '' : 's'}`, pic: (x.lead ? bigPic(x.pic) : x.pic) ?? (photo ? { cut: null, photo: photoUrl(photo) } : null),
     href: r.sample ? `${base}/sales-leads/${r.lead_id ?? r.id}` : primary.href, right: r.sample ? null : money(r.total_cents), rightCalm: true,
     quote: (r.sample ? r.note : r.renter_notes?.at(-1)?.body) ?? null,
     pills: [
@@ -202,7 +203,7 @@ function RequestRow({ r, c, target, at, base, admin, refresh }: { r: Req; c: Car
         {!requested && r.assigned ? <span className="rq__claim" data-testid="rq-handler">Handled by {r.assigned}</span> : null}
         <span className="rq__btns">
           <Link prefetch={false} className={`btn btn--sm btn--${primary.kind}`} href={primary.href} data-testid={`rq-go-${r.booking_number}`} data-guide="rq-go">{primary.label}</Link>
-          {/* REQ-879 (Mahad edit 13): the licence never blocks the offer; Verify licence sits beside Turn into offer, in either order */}
+          {/* REQ-879 (the co-owner edit 13): the licence never blocks the offer; Verify licence sits beside Turn into offer, in either order */}
           {requested && lic !== 'verified' && <Link prefetch={false} className="btn btn--sm btn--ghost" href={`${href}#booking-doc-review`} data-testid={`rq-verify-${r.booking_number}`}>Verify licence</Link>}
           {admin && free && <Decline r={r} refresh={refresh} />}
           {r.status === 'expired' && <ReopenOffer booking={r.id} pickupAt={r.pickup_at} returnAt={r.return_at} refresh={refresh} testId={`rq-reopen-${r.booking_number}`} />}

@@ -28,15 +28,12 @@ test('owner steps: every waiting feature in one annotation, the Cloudflare email
   assert.equal(set.trim(), '::notice title=owner steps::nothing is waiting on an owner step');
 });
 
-test('the fee check: one annotation, owners by reference, each invoice that does not match with why', () => {
-  const ok = JSON.stringify({ month: 'November 2026', invoices: 2, owners: 1, total: '$1,073.50', by_owner: [{ owner: 'owner a1b2c3', invoices: 2, total: '$1,073.50' }], problems: [] });
-  assert.equal(run('scripts/deploy/fee-audit.sh', ['--offline'], { FEE_AUDIT_JSON: ok }).trim(),
-    '::notice title=fee check::November 2026: 2 invoices to 1 owners, $1,073.50. Every invoice matches the agreement.%0A- owner a1b2c3: 2 invoices, $1,073.50');
-  const bad = JSON.stringify({ month: 'November 2026', invoices: 3, owners: 1, total: '$1,610.25', by_owner: [{ owner: 'owner a1b2c3', invoices: 3, total: '$1,610.25' }],
-    problems: [{ owner: 'owner a1b2c3', invoice: 'INV-1050', car: 'F-12', total: '$536.75', problem: 'every day on a flat monthly payment: no monthly fee' }] });
-  const out = run('scripts/deploy/fee-audit.sh', ['--offline'], { FEE_AUDIT_JSON: bad });
-  assert.match(out, /^::warning title=fee check \(1 to look at\)::November 2026: 3 invoices to 1 owners, \$1,610\.25\. 1 do not match/);
-  assert.match(out, /INV-1050 \(car F-12, owner a1b2c3\), \$536\.75: every day on a flat monthly payment: no monthly fee/);
+test('the fee check: one annotation that says how many do not match, and never an amount, an owner, a car or an invoice number', () => {
+  const audit = { month: 'November 2026', invoices: 3, owners: 1, total: '$1,610.25', by_owner: [{ owner: 'owner a1b2c3', invoices: 3, total: '$1,610.25' }] };
+  const check = (problems: object[]) => run('scripts/deploy/fee-audit.sh', ['--offline'], { FEE_AUDIT_JSON: JSON.stringify({ ...audit, problems }) }).trim();
+  assert.equal(check([]), '::notice title=fee check::November 2026: every invoice matches the agreement.');
+  assert.equal(check([{ owner: 'owner a1b2c3', invoice: 'INV-1050', car: 'F-12', total: '$536.75', problem: 'no monthly fee' }]),
+    '::warning title=fee check (1 to look at)::November 2026: invoices that do not match the agreement: 1. Nothing was changed; Admin > Money > Owner money > Debits shows which and why.');
   assert.match(run('scripts/deploy/fee-audit.sh', ['--offline'], { FEE_AUDIT_JSON: '' }), /::warning title=fee check::the owner invoices could not be read/);
 });
 
@@ -190,4 +187,23 @@ test('our CI runner takes no job from a pull request or a fork (REQ-088)', () =>
   for (const event of ['pull_request', 'pull_request_target', 'issue_comment', '']) assert.equal(takes(event, ours), false, event);
   assert.equal(takes('push', { ...ours, pull_request: {} }), false);
   assert.equal(takes('push', ours, 'someone/carmacars'), false);
+});
+
+test('REQ-1387: the website goes live only after its database, and skips its own tests only when this run did them', () => {
+  const wf = (f: string) => readFileSync(join(ROOT, '.github/workflows', f), 'utf8');
+  const ci = wf('ci.yml'), vps = wf('deploy-vps.yml');
+  const deploy = ci.slice(ci.indexOf('\n  deploy:\n'));
+  assert.match(deploy, /needs: \[fast, db-suite, full, ai-review, ai-review-push\]/);
+  const start = deploy.indexOf('gh workflow run deploy-vps.yml');
+  assert.ok(start > deploy.indexOf('scripts/deploy/supabase.sh migrate') && deploy.indexOf('scripts/deploy/supabase.sh migrate') > 0, 'the migrations come first');
+  assert.match(deploy.slice(start, start + 260), /-f tested=\$\{\{ inputs\.checks && !inputs\.e2e_grep && github\.sha \|\| '' \}\}/, 'a run without every check never says it tested the build');
+  assert.match(deploy.slice(start - 260, start), /steps\.migrate\.outcome == 'success'/, 'failed migrations start no website');
+  assert.match(vps, /if: inputs\.tested && inputs\.tested != github\.sha\n(?:[^\n]*\n){3}\s+exit 1/, 'a commit pushed after the checks is not shipped');
+  assert.match(vps, /inputs\.action == 'deploy' && !inputs\.tested/, 'an untested build is tested first');
+});
+
+test('REQ-1387: needs-base.txt names release files that exist, each once', () => {
+  const list = readFileSync(join(ROOT, 'supabase/tests/needs-base.txt'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
+  const files = new Set(readdirSync(join(ROOT, 'supabase/tests')));
+  assert.deepEqual(list.filter((f, i) => !f.startsWith('99_') || !files.has(f) || list.indexOf(f) !== i), []);
 });

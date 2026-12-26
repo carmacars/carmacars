@@ -4,7 +4,8 @@
 // over the whole screen with a back button; on a tablet the list stands beside the chat. Photos from the camera or the library, PDFs
 // and voice notes; staff also pin, mute, search, filters, staff-only notes, hand over, quick replies and the details.
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AtEdges } from '@/ui/safe';
 import { InnerScroll, Modal, useNewest, usePullHold } from '@/ui/modal';
@@ -18,12 +19,13 @@ import { takePhoto, photoProblem } from '@/native';
 import { pickPhotos } from '../common/pick';
 import { TOUCH, color, font, radius, space, textSize, type } from '@/theme';
 import { Button, Check, Field, Notice, Small, useReducedMotion } from '@/ui/kit';
-import { useInTabs, useLayout } from '@/ui/layout';
+import { useInTabs, useLayout, useWindow } from '@/ui/layout';
+import type { CarPic } from '../../../../../../web/src/features/phone/Phone.tsx';
 import { BubbleBox, ChatBar, DayLine, GREY, HAIR, OUT, PAGE, RoundButton, said, SysLine, Typing, Under } from '@/ui/chat';
 import { FadeRow, FocusItem } from '@/ui/fade-row';
 import { Icon, type IconName } from '@/ui/icons';
 import { ListGroup, ListRow } from '@/ui/list';
-import { Avatar, CarStage, IconTile, Nothing, Pill, RAISED } from '@/ui/look';
+import { Avatar, CarStage, IconTile, Nothing, Pill, RAISED, carHeight, picOf } from '@/ui/look';
 import { Sheet as Drawer } from '../common/parts';
 import type { ClientComp } from '../types';
 import { usePoll } from '../ops/_kit';
@@ -72,7 +74,11 @@ function useFill(under: number) {
   const insets = useSafeAreaInsets();
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [top, setTop] = useState<{ at: number; h: number } | null>(null);
-  const onLayout = () => ref.current?.measureInWindow((_x, y) => { if (y > 0) setTop((o) => (o && o.h === height ? o : { at: y, h: height })); });
+  const look = (again: boolean) => ref.current?.measureInWindow((_x, y) => { if (y > 0) setTop((o) => (o && o.h === height && !again ? o : { at: y, h: height })); });
+  const onLayout = () => look(false);
+  // a phone that is opened moves the page once more after its first drawing: the message box then stood half below the screen (iPhone Duo)
+  const lookRef = useRef(look); lookRef.current = look;
+  useEffect(() => { const t = setTimeout(() => lookRef.current(true), 900); return () => clearTimeout(t); }, [height]);
   return { ref, onLayout, height: Math.max(380, height - (top?.at ?? 160) - insets.bottom - (inTabs ? 50 : 0) - under) };
 }
 
@@ -91,7 +97,7 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
   const [texts, setTexts] = useState<boolean | null>(null);
   const [newChat, setNewChat] = useState(!!p.initialNew && side === 'staff');
   const [now, setNow] = useState(() => Date.now());
-  const [cars, setCars] = useState<Record<string, string>>({});
+  const [cars, setCars] = useState<Pics>({});
   const kept = useRef<Record<string, Keep>>({});
   const fill = useFill(side === 'staff' ? 64 : 12);
 
@@ -108,7 +114,7 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
   usePoll(() => void load(), 5000);
   // the renter's cars, read once: each booking stands beside its own car
   const many = side === 'renter' ? rows?.length ?? 0 : 0;
-  useEffect(() => { if (many) void m.read<Record<string, string>>('renter', 'cars').then(setCars, () => undefined); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [many]);
+  useEffect(() => { if (many) void m.read<Pics>('renter', 'pics').then(setCars, () => undefined); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [many]);
 
   const sorted = Msg.sortRows(rows ?? [], filter);
   const sel = sorted.find((r) => r.convo === key) ?? null;
@@ -134,12 +140,12 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
       {err ? <View style={{ gap: space.sm }}><Notice tone="bad">{err}</Notice><Button label="Try again" variant="outline" onPress={() => void load()} testID="msg-retry" /></View> : null}
       {rows === null ? (err ? null : <Waiting />) : !sorted.length
         ? <View testID="msg-empty"><Nothing icon={q ? 'search' : 'chat'} title={q ? 'Nothing matches that search.' : side === 'renter' ? 'No messages yet.' : 'No conversations here yet.'} body={!q && side === 'renter' ? 'Messages about your bookings appear here.' : undefined} /></View>
-        : <View style={[RAISED, { overflow: 'hidden' }]}>{sorted.map((r, i) => <RowItem key={r.convo} r={r} first={!i} on={two && r.convo === key} now={now} cutout={side === 'renter' ? cars[r.convo] ?? null : undefined} onOpen={() => setKey(r.convo)} />)}</View>}
+        : <View style={[RAISED, { overflow: 'hidden' }]}>{sorted.map((r, i) => <RowItem key={r.convo} r={r} first={!i} on={two && r.convo === key} now={now} pic={side === 'renter' ? cars[r.convo] ?? null : undefined} onOpen={() => setKey(r.convo)} />)}</View>}
       {side === 'renter' && texts !== null ? <ListGroup><ListRow icon="phoneApp" label={`Texts from CarmaCars ${texts ? 'on' : 'stopped'}`} on={texts} testID="msg-texts"
         onToggle={(on) => { setTexts(on); void m.act('renter', 'stop_texts', { on: !on }).catch(() => setTexts(!on)); }} /></ListGroup> : null}
     </View>
   );
-  const chat = key ? <Chat key={key} keep={(kept.current[key] ??= {})} side={side} convo={key} row={sel} base={p.base ?? ''} field={!!p.field} cutout={cars[key] ?? null}
+  const chat = key ? <Chat key={key} keep={(kept.current[key] ??= {})} side={side} convo={key} row={sel} base={p.base ?? ''} field={!!p.field} pic={cars[key] ?? null}
     open={(h) => { if (!two && side !== 'owner') setKey(null); ctx.open(h); }} onBack={side === 'owner' || two ? null : () => setKey(null)} onChange={() => void load()} /> : null;
   return (
     <View testID="messenger" style={side === 'owner' || !tablet ? null : { flexDirection: 'row', gap: 16 }}>
@@ -149,7 +155,7 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
           {chat ?? <View style={{ flex: 1, justifyContent: 'center' }}><Nothing icon="chat" title="Choose a conversation." /></View>}
         </View>) : (
         <Modal visible={!!chat} animationType={reduce ? 'none' : 'fade'} onRequestClose={() => setKey(null)} statusBarTranslucent>
-          <AtEdges>{(at) => <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.white, paddingTop: at.top, paddingBottom: at.bottom, paddingHorizontal: Math.max(0, gutter - 16) }}>{chat}</KeyboardAvoidingView>}</AtEdges>
+          <AtEdges>{(at) => <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} low={at.bottom} style={{ flex: 1, backgroundColor: color.white, paddingTop: at.top, paddingBottom: at.bottom, paddingHorizontal: Math.max(0, gutter - 16) }}>{chat}</KeyboardAvoidingView>}</AtEdges>
         </Modal>)}
       {newChat && side === 'staff' ? <NewChat admin={!!list?.admin} onClose={() => setNewChat(false)} onOpen={(k) => { setNewChat(false); void load(); setKey(k); }} /> : null}
     </View>
@@ -176,10 +182,13 @@ function Face({ kind, title, size = 48 }: { kind: Msg.Kind; title: string; size?
   );
 }
 
-function RowItem({ r, on, now, first, cutout, onOpen }: { r: Msg.Row; on: boolean; now: number; first: boolean; /** the renter's list: the booking's car (null: not made yet) */ cutout?: string | null; onOpen: () => void }) {
+/** Each booking's picture: its car's card photo (REQ-1425). */
+type Pics = Record<string, CarPic>;
+
+function RowItem({ r, on, now, first, pic, onOpen }: { r: Msg.Row; on: boolean; now: number; first: boolean; /** the renter's list: the booking's car (null: not made yet) */ pic?: CarPic | null; onOpen: () => void }) {
   const wait = Msg.waitWords(r.waiting_since, now);
   const last = r.typing ? 'typing' : `${r.last_dir === 'out' ? 'You: ' : ''}${r.last_body ?? 'No messages yet'}`;
-  const trip = cutout !== undefined;
+  const trip = pic !== undefined;
   const title = trip ? r.sub ?? r.title : r.title;
   const under = [trip ? r.title : r.sub, r.ref, r.assigned_name ? `With ${r.assigned_name}` : null].filter(Boolean).join(' · ');
   const fresh = r.unread > 0;
@@ -187,7 +196,7 @@ function RowItem({ r, on, now, first, cutout, onOpen }: { r: Msg.Row; on: boolea
     <Pressable testID="msg-row" accessibilityRole="button" accessibilityLabel={[r.title, trip ? r.sub : null, fresh ? `${r.unread} unread` : null, wait ? `waiting ${wait}` : null, r.pinned ? 'pinned' : null, r.muted ? 'muted' : null, last].filter(Boolean).join(', ')} onPress={onOpen}
       style={({ pressed }) => [s.row, (on || pressed) && { backgroundColor: PAGE }]}>
       {first ? null : <View style={[s.hair, { left: trip ? 104 : 74 }]} />}
-      {trip ? <CarStage cutout={cutout} style={{ width: 78, height: 54 }} icon={26} /> : <Face kind={r.kind} title={r.title} />}
+      {trip ? <CarStage {...picOf(pic)} style={{ width: 78, height: 52 }} icon={26} /> : <Face kind={r.kind} title={r.title} />}
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: trip ? 'flex-start' : 'center', gap: 6 }}>
           <Text numberOfLines={trip ? 2 : 1} style={[s.name, fresh && { fontFamily: font.display }]}>{title}</Text>
@@ -206,8 +215,8 @@ function RowItem({ r, on, now, first, cutout, onOpen }: { r: Msg.Row; on: boolea
   );
 }
 
-function Chat({ side, convo, row, base, field, keep, cutout, open, onBack, onChange }: {
-  side: Side; convo: string; row: Msg.Row | null; base: string; field: boolean; keep: Keep; cutout: string | null; open: (href: string) => void; onBack: (() => void) | null; onChange: () => void;
+function Chat({ side, convo, row, base, field, keep, pic, open, onBack, onChange }: {
+  side: Side; convo: string; row: Msg.Row | null; base: string; field: boolean; keep: Keep; pic: CarPic | null; open: (href: string) => void; onBack: (() => void) | null; onChange: () => void;
 }) {
   const m = useMsg();
   const [t, setT] = useState<Msg.Thread | null>(keep.t ?? null);
@@ -215,7 +224,7 @@ function Chat({ side, convo, row, base, field, keep, cutout, open, onBack, onCha
   const [menu, setMenu] = useState(false);
   const [info, setInfo] = useState(false);
   const [handover, setHandover] = useState(false);
-  const [cars, setCars] = useState<Record<string, string>>({});
+  const [cars, setCars] = useState<Pics>({});
   const scroll = useRef<ScrollViewInstance>(null);
   usePullHold(true); // the conversation renews itself; a drag down in it only reads back up
   const newest = useNewest(() => scroll.current?.scrollToEnd({ animated: false }));
@@ -230,7 +239,7 @@ function Chat({ side, convo, row, base, field, keep, cutout, open, onBack, onCha
   usePoll(() => void load(), 2500);
   const trips = side === 'staff' ? t?.context?.bookings ?? [] : [];
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (trips.length) void m.read<Record<string, string>>('staff', 'cars', { key: convo }).then(setCars, () => undefined); }, [trips.length, convo]);
+  useEffect(() => { if (trips.length) void m.read<Pics>('staff', 'pics', { key: convo }).then(setCars, () => undefined); }, [trips.length, convo]);
   const act = async (action: string, p: Record<string, unknown> = {}) => {
     try { await m.act('staff', action, { key: convo, ...p }); await load(); onChange(); } catch (e) { setErr(words(e, 'That did not work')); }
   };
@@ -244,14 +253,14 @@ function Chat({ side, convo, row, base, field, keep, cutout, open, onBack, onCha
       <View style={s.top}>
         {onBack ? <RoundButton icon="back" label="Back" onPress={onBack} testID="msg-back" plain /> : <View style={{ width: 8 }} />}
         <Pressable disabled={side !== 'staff' || !t?.context} accessibilityRole={side === 'staff' ? 'button' : undefined} accessibilityHint={side === 'staff' ? 'Details' : undefined} onPress={() => setInfo(true)} style={s.who}>
-          {side === 'renter' ? <CarStage cutout={cutout} style={{ width: 58, height: 40, borderRadius: radius.md }} icon={22} /> : side === 'owner' ? <IconTile icon="chat" size={40} tone="red" /> : <Face kind={kind} title={title} size={40} />}
+          {side === 'renter' ? <CarStage {...picOf(pic)} style={{ width: 60, height: 40, borderRadius: radius.md }} icon={22} /> : side === 'owner' ? <IconTile icon="chat" size={40} tone="red" /> : <Face kind={kind} title={title} size={40} />}
           <View style={{ flex: 1, minWidth: 0 }}><Text accessibilityRole="header" numberOfLines={1} style={s.whoT}>{title}</Text>{sub ? <Text numberOfLines={1} style={s.whoS}>{sub}</Text> : null}</View>
         </Pressable>
         {side === 'staff' && t ? <RoundButton icon="more" label="More" onPress={() => setMenu(true)} testID="msg-more" plain /> : null}
       </View>
       {trip ? (
         <Pressable accessibilityRole="button" accessibilityLabel={`${trip.car ?? 'Booking'}, ${trip.number}. Details`} onPress={() => setInfo(true)} style={({ pressed }) => [s.trip, pressed && { backgroundColor: color.wash }]}>
-          <CarStage cutout={cars[trip.number] ?? null} style={{ width: 62, height: 42, borderRadius: radius.md }} icon={22} />
+          <CarStage {...picOf(cars[trip.number])} style={{ width: 62, height: 42, borderRadius: radius.md }} icon={22} />
           <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={s.tripT}>{trip.car ?? trip.number}</Text><Text numberOfLines={1} style={s.whoS}>{dayWords(trip.pickup_at)} to {dayWords(trip.return_at)} · {trip.status.replace(/_/g, ' ')}</Text></View>
           <Icon name="next" size={16} tint={color.groupedMark} />
         </Pressable>) : null}
@@ -423,8 +432,9 @@ function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; 
 }
 
 /** Who this is with and their booking, car or lead, each a tap from its own page. */
-function Details({ c, t, title, cars, base, open }: { c: Msg.Context; t: Msg.Thread; title: string; cars: Record<string, string>; base: string; open: (href: string) => void }) {
+function Details({ c, t, title, cars, base, open }: { c: Msg.Context; t: Msg.Thread; title: string; cars: Pics; base: string; open: (href: string) => void }) {
   const b = base || '/staff';
+  const { width } = useWindow();
   const at = (n: string, tab?: string) => open(`${b}/bookings/${encodeURIComponent(n)}${tab ? `?tab=${tab}` : ''}`);
   return (
     <View testID="msg-info" style={{ gap: 16 }}>
@@ -436,7 +446,7 @@ function Details({ c, t, title, cars, base, open }: { c: Msg.Context; t: Msg.Thr
         {c.texts_stopped ? <Pill label="This renter stopped our texts." tone="warn" /> : null}
         {(c.bookings ?? []).map((k) => (
           <View key={k.number} style={[RAISED, { overflow: 'hidden' }]} testID="msg-booking">
-            <CarStage cutout={cars[k.number] ?? null} style={{ height: 132, borderRadius: 0 }} icon={48}><View style={{ position: 'absolute', left: 12, top: 12 }}><Pill label={k.status.replace(/_/g, ' ')} tone="ink" /></View></CarStage>
+            <CarStage {...picOf(cars[k.number])} style={{ height: carHeight(width - 64), borderRadius: 0 }} icon={48}><View style={{ position: 'absolute', left: 12, top: 12 }}><Pill label={k.status.replace(/_/g, ' ')} tone="ink" /></View></CarStage>
             <View style={{ padding: 14, gap: 2 }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}><Text style={[s.tripT, { flexGrow: 1, flexShrink: 1, fontSize: textSize.d4, lineHeight: 23 }]}>{k.car ?? k.number}</Text>{k.total_cents != null ? <Text style={[s.tripT, { fontFamily: font.display, fontSize: textSize.d4, lineHeight: 23 }]}>{`$${(k.total_cents / 100).toFixed(2)}`}</Text> : null}</View>
               <Text style={s.whoS}>{k.number} · {Msg.clockWhen(k.pickup_at)} to {Msg.clockWhen(k.return_at)}</Text>

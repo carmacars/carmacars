@@ -12,7 +12,7 @@ import { AppState } from 'react-native';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { createClient, type Client } from '@/api/client';
-import { API_URL, APP_VERSION, PLATFORM, getFlag, sessionStore, setFlag } from '@/native';
+import { API_URL, APP_VERSION, PLATFORM, getFlag, readFile, sessionStore, setFlag } from '@/native';
 import { STATE_MS, type MyLocation } from '@/shared';
 import { TASK_OPTIONS, afterReport, decide, reportBody, shouldSend, wantsBackground, type Fix, type Grant, type Mode, type Perms, type Sent } from '@/logic/location';
 import { color } from '@/theme';
@@ -32,7 +32,7 @@ let stopped = false;
 
 /** The app's own client (the one that refreshes the session); a background wake with no app open makes its own. */
 export function setLocationClient(c: Client): void { api = c; stopped = false; }
-const client = (): Client => (api ??= createClient({ baseUrl: API_URL, fetch: (...a) => fetch(...a), session: sessionStore, appVersion: APP_VERSION, platform: PLATFORM }));
+const client = (): Client => (api ??= createClient({ baseUrl: API_URL, fetch: (...a) => fetch(...a), readFile, session: sessionStore, appVersion: APP_VERSION, platform: PLATFORM }));
 
 const grant = (p: { granted: boolean; canAskAgain?: boolean; status?: string }): Grant => (p.granted ? 'granted' : p.status === 'denied' || p.canAskAgain === false ? 'denied' : 'undetermined');
 export async function perms(): Promise<Perms> {

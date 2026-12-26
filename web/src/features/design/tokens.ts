@@ -36,7 +36,7 @@ export const HEADER_H = 60;
 export const LAYOUT = { maxw: 1360, tablet: 768, wide: 1024 } as const;
 export const gutterAt = (width: number) => Math.min(48, Math.max(20, 9.6 + 0.028 * width));
 
-/** REQ-1039 (Abbas Dec 12: "make sure the app follows the design kit from the site with buttons"): the site's .btn
+/** REQ-1039 (owner Dec 12: "make sure the app follows the design kit from the site with buttons"): the site's .btn
  *  (core.css buttons, motion.css press and ripple, motion-kit.css ledge) as numbers at a phone, where (pointer: coarse)
  *  makes a small button 44 px. Colours are COLOR names. check-app.mjs reads core.css and motion.css against these. */
 export const BUTTON = {
@@ -68,7 +68,7 @@ export const TYPE = {
  *  the body squats and settles. check-app.mjs reads car-card.css against these. */
 export const CAR_DRIVE = { ms: 450, at: 0.18, back: 0.03, out: 1.22, dip: 0.004, lift: 0.025, squat: [-0.5, 1.4, 0.6] } as const;
 
-/** REQ-1039 (Abbas Dec 12: "Website has way better loading screen and animations than app. They should be the same"):
+/** REQ-1039 (owner Dec 12: "Website has way better loading screen and animations than app. They should be the same"):
  *  the site's loader (components/loader/BrandLoader.tsx LOADER_CSS: the mark's pulse and ring, the shimmer), its launch
  *  screen (core.css .launch, launch-turn) and the page's arrival (motion.css page-enter). The app draws the same from
  *  these; apps/carmacars-native/scripts/check-app.mjs fails when the site's CSS and these differ. */

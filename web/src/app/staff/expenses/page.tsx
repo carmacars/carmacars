@@ -17,7 +17,7 @@ export const metadata = pageMeta({ title: 'Expenses', path: '/staff/expenses', n
 // was read, save. The car's owner pays by default (the owner's next statement), or CarmaCars.
 export default async function StaffExpenses({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ user, aal, fn }, sp] = await Promise.all([vaPage('/staff/expenses', ['finance', 'fleet']), searchParams]);
-  // REQ-977 (Mahad doc 2 edit 20): Finance sees the month by person, category and car
+  // REQ-977 (co-owner doc 2 edit 20): Finance sees the month by person, category and car
   if (fn === 'finance' && sp.tab === 'month') {
     const m = typeof sp.month === 'string' && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : null;
     const v = await door<ExpenseMonthView>(user.id, 'ops_read', 'expense_month', { month: m }, aal);

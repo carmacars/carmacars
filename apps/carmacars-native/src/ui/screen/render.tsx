@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutCh
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
 import { TOUCH, btn, color, font, radius, space, textSize, type } from '@/theme';
-import { Badge, Button, Check, Chip, FlatCards, Glow, Notice, Small, Wrap } from '@/ui/kit';
+import { Badge, Button, Check, Chip, FlatCards, Glow, Notice, Small, Wrap, SegTabs } from '@/ui/kit';
 import { useLayout, useWindow } from '@/ui/layout';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
 import { FadeRow, FocusItem } from '@/ui/fade-row';
@@ -311,7 +311,7 @@ function Block({ n }: { n: SNode }) {
   // and a page head with nothing else in it leaves no empty space
   if (el && cls.some((c) => PAGE_HEADS.includes(c)) && bare(el, parent.chain, ctx.title)) return null;
   // CSS resolves a percentage height (or min-height) against a parent of no set height as auto; Yoga resolves it against the scroll
-  // view and drew the To do tiles thousands of points tall and blank (Abbas Dec 12 19:24Z). Kept only where the parent
+  // view and drew the To do tiles thousands of points tall and blank (the owner Dec 12 19:24Z). Kept only where the parent
   // has a fixed height (a bar's fill) or the part is placed absolutely.
   const pct = (x: unknown) => typeof x === 'string' && x.endsWith('%');
   const loose = !!m && !parent.fixedH && m.v.position !== 'absolute' && (pct(m.v.height) || pct(m.v.minHeight));
@@ -379,7 +379,7 @@ function BlockInner({ n, m, inRow, mid, even, cell }: { mid?: boolean; n: SNode;
   if (tick) return <Tick input={tick} label={textOf(n.kids).trim()} />;
   if (isButton(n)) return <HostButton n={n} m={m} inRow={inRow} mid={mid} even={even} />;
   if (c.includes('adm-b')) return <Badge label={textOf(n.kids)} tone={c.includes('adm-b--red') ? 'red' : c.includes('adm-b--light') || c.includes('adm-b--grey') || c.includes('adm-b--wait') ? 'muted' : 'dark'} mid={mid} />;
-  if (tag !== 'form' && (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('bk-tabs') || c.includes('lf__chips') || c.includes('pt-tabs') || c.includes('ui-tabs') || c.includes('vs-tabs--top'))) return <Chips n={n} />;
+  if (tag !== 'form' && (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('bk-tabs') || c.includes('lf__chips') || c.includes('pt-tabs') || c.includes('ui-tabs') || c.includes('ph-tabs') || c.includes('vs-tabs--top'))) return <Chips n={n} />;
   if (tag === 'table') return <TableCards n={n} />;
   if (c.includes('pu-ring')) return <Ring n={n} />;
   // a list or term list the site lays out itself (a grid, a row, no bullets) is drawn as those boxes, as on the site
@@ -679,17 +679,27 @@ function boxStyle(c: string[]): ViewStyle[] {
 const useTail = () => (useScope().inSpaced ? 0 : space.md);
 const isSearch = (k: SNode) => k.t === 'el' && k.tag === 'form' && String(k.a?.method ?? 'get').toLowerCase() === 'get';
 
+/** The site's tab rows (ui-kit.css: the segmented control): a grey track, the open tab black with a red line, its count in a red pill.
+ *  Filters stay chips. */
+const TABS = ['ui-tabs', 'adm-tabs', 'bk-tabs', 'ph-tabs', 'vs-tabs--top'];
+const COUNTS = ['pt__count', 'bk-tabs__n', 'ui-count'];
 function Chips({ n }: { n: SNode }) {
   const ctx = useScreen();
   const tail = useTail();
-  const items: Array<{ label: string; href: string; on: boolean }> = [];
+  const items: Array<{ label: string; href: string; on: boolean; count: string }> = [];
+  const tabs = TABS.some((t) => classes(n).includes(t));
+  // a tab's count is its own pill, not a part of its name
+  const counted = (kids: SNode[]) => kids.filter((k) => classes(k).some((c) => COUNTS.includes(c)));
+  const words = (kids: SNode[]) => textOf(tabs ? kids.filter((k) => !classes(k).some((c) => COUNTS.includes(c))) : kids);
+  const countOf = (kids: SNode[]) => (tabs ? textOf(counted(kids)) : '');
   const visit = (k: SNode) => {
-    if (k.t === 'c' && typeof k.p.href === 'string') items.push({ label: textOf(k.kids), href: k.p.href, on: k.p['aria-current'] === 'page' || k.p['aria-current'] === true });
-    else if (k.t === 'el' && k.tag === 'a' && typeof k.a?.href === 'string') items.push({ label: textOf(k.kids), href: k.a.href, on: k.a['aria-current'] === 'page' });
+    if (k.t === 'c' && typeof k.p.href === 'string') items.push({ label: words(k.kids ?? []), count: countOf(k.kids ?? []), href: k.p.href, on: k.p['aria-current'] === 'page' || k.p['aria-current'] === true });
+    else if (k.t === 'el' && k.tag === 'a' && typeof k.a?.href === 'string') items.push({ label: words(k.kids), count: countOf(k.kids), href: k.a.href, on: k.a['aria-current'] === 'page' });
     else if (k.t !== 'text') k.kids?.forEach(visit);
   };
   n.t === 'el' && n.kids.forEach(visit);
   if (!items.length) return null;
+  if (tabs) return <SegTabs style={{ marginBottom: tail }} current={items.find((i) => i.on)?.href ?? null} onPick={(href) => ctx.open(href)} items={items.map((i) => ({ key: i.href, label: i.label, count: i.count }))} />;
   return (
     <FadeRow contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }} style={{ marginBottom: tail, flexGrow: 0 }}
       accessibilityLabel={typeof n.t === 'string' && n.t === 'el' ? String(n.a?.['aria-label'] ?? '') : undefined}>
@@ -810,7 +820,7 @@ const partsOf = (ns: SNode[]): string => {
 const linkWords = (ns: SNode[]): string => { for (const k of ns) { const h = asHost(k); if (h.t === 'el' && h.tag === 'a') return partsOf(h.kids); if (h.t !== 'text') { const t = linkWords(h.kids ?? []); if (t) return t; } } return ''; };
 /** The nodes with the first link's words left out, a space between the parts. */
 const noLink = (n: SNode): SNode => { const h = asHost(n); return h.t === 'text' ? h : h.t === 'el' && h.tag === 'a' ? { t: 'text', v: ' ' } : h.t === 'el' ? { ...h, kids: [...h.kids.map(noLink), { t: 'text', v: ' ' }] } : h; };
-/** REQ-1253 (Abbas, Dec 16: "the admin car tab and bookings tab look like shit"): a row of a table is an iOS list card: its
+/** REQ-1253 (the owner, Dec 16: "the admin car tab and bookings tab look like shit"): a row of a table is an iOS list card: its
  *  title in 17 pt semibold with a chevron when it opens something (the whole card opens it), then its details as quiet
  *  label and value lines under hairlines, the rest behind "All details". */
 function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
@@ -869,7 +879,7 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
         );
       })}
       {more > 0 || all || clamps ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: all }} onPress={() => setAll(!all)} hitSlop={6} style={s.rowMore}>
-        <Text style={[type.small, { color: color.red, fontFamily: font.semi }]}>{all ? 'Fewer details' : more > 0 ? `All details (${more} more)` : 'All details'}</Text>
+        <Text style={[type.small, { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red }]}>{all ? 'Fewer details' : more > 0 ? `All details (${more} more)` : 'All details'}</Text>
       </Pressable> : null}
     </ScopeCtx.Provider>
   );
@@ -977,8 +987,10 @@ function LinkBlock({ href, kids, cls, css }: { href: string; kids: SNode[]; cls:
   if (cls.some((c) => c === 'btn' || c.startsWith('btn--'))) return <ScreenButton label={textOf(kids)} cls={cls} onPress={() => ctx.open(href)} style={s.smallBtn} />;
   return <Pressable accessibilityRole="link" onPress={() => ctx.open(href)} style={({ pressed }) => [s.loneLink, ...(css ? [css as ViewStyle] : boxStyle(cls)), pressed && { opacity: 0.7 }]}><Nodes nodes={kids} /></Pressable>;
 }
+const CHOSEN = /^\[aria-(current=page|pressed=true|selected=true|checked=true)\]$/;
 export const variantOf = (cls: string[]): 'primary' | 'dark' | 'outline' | 'ghost' | 'danger' =>
-  cls.includes('btn--primary') || cls.includes('btn--red') ? 'primary' : cls.includes('btn--dark') || cls.includes('btn--black') ? 'dark' : cls.includes('btn--danger') ? 'danger' : cls.includes('btn--link') ? 'ghost' : 'outline';
+  // a button that shows the choice already made is black, as on the site (ui-kit.css, REQ-1441): red is for the next action
+  (cls.includes('btn--primary') || cls.includes('btn--red')) && cls.some((c) => CHOSEN.test(c)) ? 'dark' : cls.includes('btn--primary') || cls.includes('btn--red') ? 'primary' : cls.includes('btn--dark') || cls.includes('btn--black') ? 'dark' : cls.includes('btn--danger') ? 'danger' : cls.includes('btn--link') ? 'ghost' : 'outline';
 /** The kit's small buttons sit in a row and keep their width. */
 export const smallBtnStyle: ViewStyle = { minHeight: TOUCH, alignSelf: 'flex-start', marginBottom: 0 };
 
@@ -1068,6 +1080,8 @@ function ActRow({ children }: { children: ReactNode }) {
 }
 
 /** A box or a round choice inside its <label>: one control with its words, pressed anywhere on it, as on the site. */
+/** The site draws this box as its on/off switch (motion-kit.css input.switch). */
+const isSwitch = (n: SNode) => (n.t === 'el' && n.a?.role === 'switch') || classes(n).includes('switch');
 function Tick({ input, label }: { input: SNode; label: string }) {
   const a = input.t === 'el' ? input.a ?? {} : {};
   const value = String(a.value ?? 'on');
@@ -1076,7 +1090,7 @@ function Tick({ input, label }: { input: SNode; label: string }) {
   // a lead card's tick belongs to the bulk bar above the list (clients/leads/BulkAssign.tsx), outside this form
   if (bulk) return <LeadPick id={value} label={label} />;
   if (a.type === 'radio') return <Chip label={label} on={f?.value === value} onPress={() => f?.set(value)} />;
-  return <Check label={label} on={!!f?.value} onChange={(on) => f?.set(on ? value : '')} />;
+  return <Check sw={isSwitch(input)} label={label} on={!!f?.value} onChange={(on) => f?.set(on ? value : '')} />;
 }
 
 function Input({ n }: { n: SNode }) {
@@ -1095,7 +1109,7 @@ function Input({ n }: { n: SNode }) {
     if (opts.length > 5 || opts.some(([, l]) => l.length > 24)) return <View style={{ marginBottom: space.md }}><Picker label={label || 'Choose'} value={cur} options={opts} onChange={(v) => f?.set(v)} compact /></View>;
     return <Wrap style={{ marginBottom: space.md }}>{opts.map(([v, l]) => <Chip key={v} label={l} on={cur === v} onPress={() => { f?.set(v); }} />)}</Wrap>;
   }
-  if (kind === 'checkbox') return <Check label={label} on={!!f?.value} onChange={(on) => f?.set(on ? String(a.value ?? 'on') : '')} />;
+  if (kind === 'checkbox') return <Check sw={isSwitch(n)} label={label} on={!!f?.value} onChange={(on) => f?.set(on ? String(a.value ?? 'on') : '')} />;
   return (
     <TextInput accessibilityLabel={label} placeholder={String(a.placeholder ?? label)} placeholderTextColor={color.muted} value={f?.value ?? String(a.value ?? '')} editable={!!f}
       onChangeText={(v) => f?.set(v)} onSubmitEditing={() => f?.submit()} returnKeyType={kind === 'search' ? 'search' : 'done'}
@@ -1209,7 +1223,7 @@ const s = StyleSheet.create({
   even: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
   gridCell: { flexGrow: 1 },
   // links read as the app's tint colour, as iOS draws them (no web underline)
-  link: { color: color.red },
+  link: { color: color.ink, textDecorationLine: 'underline', textDecorationColor: color.red },
   head: { marginBottom: space.sm },
   p: { marginBottom: space.sm },
   actRow: { flexGrow: 0 },

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-1039 (Abbas, Dec 12: "the app still has a bunch of bad ui with buttons and cutoffs and bad layouts"): opens every
+// REQ-1039 (the owner, Dec 12: "the app still has a bunch of bad ui with buttons and cutoffs and bad layouts"): opens every
 // tab of the app (and, with --deep, every in-app page those tabs link to) at an iPhone's width as one person, and lists
 // each place where the layout is broken:
 //   offscreen   words or a control that run past the screen's edge (outside a sideways scroller)
@@ -8,7 +8,7 @@
 //   small       a button or link under 32 pt high (a finger needs 44)
 //   overlap     two controls on top of each other
 //   narrow      on an iPad, a page that uses less than half of the width (REQ-1323)
-//   words       two pieces of text drawn over each other (Abbas, Dec 24: "has text overlapping")
+//   words       two pieces of text drawn over each other (the owner, Dec 24: "has text overlapping")
 //   unreadable  words nearly the colour of what is behind them (contrast under 1.6, REQ-1116)
 // Runs on the app's web export beside a local site, as scripts/tap-test.mjs:
 //   node scripts/layout-check.mjs --app http://localhost:4600 --who sample.renter@example.test --password <local> \

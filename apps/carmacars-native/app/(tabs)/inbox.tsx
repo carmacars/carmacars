@@ -7,7 +7,7 @@ import { SYSTEM_BAR } from '@/ui/system-bar';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { PULL_LISTS } from '../../../../web/src/features/pull-refresh/lists.ts';
 
-// REQ-982 (Mahad doc 2 edit 30): the Messages tab. Staff and Admins: every conversation that is theirs (it replaced the
+// REQ-982 (the co-owner doc 2 edit 30): the Messages tab. Staff and Admins: every conversation that is theirs (it replaced the
 // Inbox of REQ-698); an owner: their conversation with CarmaCars; a renter: one conversation a booking. The same screen
 // as the website's Messages page (src/ui/clients/msg/Messenger.tsx). REQ-845: the shared pull-down: pull to refresh, and
 // for staff a search and the website's tray (lists.ts: New message), each starting the list again with it.

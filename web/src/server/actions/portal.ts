@@ -1,4 +1,5 @@
 'use server';
+import { refundRefused } from '@/server/card-settle';
 import { cardStarted } from '@/server/portal/intent-key';
 import type { ExtendOutcome } from '@/features/mobile-api/renter-views';
 import { CARD_OFF_RENTER, cardOffMessage, cardPaymentsOn, cardStartFailed, checkCardProcessor } from '@/server/card-provider';
@@ -318,7 +319,7 @@ export async function startPayment(number: string): Promise<R<StartedPayment>> {
   }
 }
 
-const COVERAGE_CARD_REFUSED = 'This card is not a credit card. Debit and prepaid cards cannot pay for a rental, and the rental coverage you chose (option 2) counts only on the credit card that includes it. Nothing was charged. Pay with that credit card, or cover the car with OPCF 27 on your own auto policy or the Protection Plan.';
+const COVERAGE_CARD_REFUSED = 'This card is not a credit card. Debit and prepaid cards cannot pay for a rental, and the rental coverage you chose (option 2) counts only on the credit card that includes it. Nothing was charged. Pay with that credit card. To pay by debit card or e-Transfer, choose it above: your coverage then changes to the Protection Plan.';
 
 /** Fake adapter only: what Stripe's frame does in the browser. */
 export async function fakeConfirmCard(number: string, intentId: string, card: { number: string; name: string; exp: string }): Promise<R<{ status: string; error: string | null }>> {
@@ -390,8 +391,8 @@ async function chargeExtension(number: string, bookingId: string, userId: string
   const off = await cardOffMessage('the extension'); if (off) return fail(off, 'card_off');
   const i = await (await payments()).chargeOffSession({ customerId: f.card_on_file.customer_id, paymentMethodId: f.card_on_file.method_id, amountCents: f.total_cents, description: `Extension of ${number}`, metadata: { booking_id: bookingId, extension_id: extensionId, purpose: 'extension' }, idempotencyKey: `extension:${extensionId}` });
   if (i.status !== 'succeeded') return fail(i.lastError ?? 'The card was declined. Nothing was charged.');
-  const r = (await rpc('server_confirm_extension_payment', { p_extension: extensionId, p_processor: { processor: 'stripe', payment_id: i.id, charge_id: i.chargeId, customer_id: i.customerId, method_id: i.paymentMethodId }, p_amount_cents: i.amountCents, p_by: userId }, SR)) as unknown as { ok?: boolean; message?: string };
-  if (r && r.ok === false) return fail(r.message ?? 'The extension could not be confirmed.');
+  const r = (await rpc('server_confirm_extension_payment', { p_extension: extensionId, p_processor: { processor: 'stripe', payment_id: i.id, charge_id: i.chargeId, customer_id: i.customerId, method_id: i.paymentMethodId }, p_amount_cents: i.amountCents, p_by: userId }, SR)) as unknown as { ok?: boolean; message?: string; action?: string };
+  if (r && r.ok === false) return fail(r.action === 'refund_payment' ? await refundRefused(i, r.message, { booking_id: bookingId, extension_id: extensionId, purpose: 'extension_refused' }) : r.message ?? 'The extension could not be confirmed.');
   return { ok: true, data: null };
 }
 
@@ -447,6 +448,17 @@ export async function extendWithOption(number: string, option: string): Promise<
     const paid = await chargeExtension(number, b.id, userId, r.extension_id);
     refresh(number);
     return { ok: true, data: paid.ok ? { state: 'paid', ...base } : { state: 'approved', ...base, extensionId: r.extension_id, message: paid.message } };
+  } catch (e) { return fail(dbMessage(e)); }
+}
+
+/** An extension that is not paid yet is taken back: its pay link closes and the renter picks another length. */
+export async function withdrawExtension(number: string, extensionId: string): Promise<R> {
+  try {
+    const { userId, b } = await mine(number);
+    if (!b.extensions.some((e) => e.id === extensionId)) return fail('Not found');
+    await rpc('renter_withdraw_extension', { p_extension: extensionId, p_by: userId }, SR);
+    refresh(number);
+    return { ok: true, data: null };
   } catch (e) { return fail(dbMessage(e)); }
 }
 
@@ -625,7 +637,7 @@ export async function confirmUpload(ticket: string, details: Record<string, stri
     if (clean.policy_expiry && !realDay(clean.policy_expiry)) { await s.remove(t.bucket, t.key); return fail('Enter the policy expiry as a date, for example 2027-03-31.'); }
     const r = (await rpc('renter_register_upload', { p_booking: t.b, p_by: user.id, p_kind: t.k, p_driver: t.d ?? undefined, p_storage_path: t.key, p_sha256: await sha256Hex(bytes), p_mime_type: t.ct, p_details: clean, p_storage_bucket: t.bucket }, SR)) as unknown as { ok: boolean; error?: string };
     if (!r.ok) { await s.remove(t.bucket, t.key); return fail('Too many uploads in the last hour. Try again later.', 'rate_limited'); }
-    // the licence read straight away (release 31): a photo that cannot be used is taken again now. Mahad doc 2 edit 3: the
+    // the licence read straight away (release 31): a photo that cannot be used is taken again now. the co-owner doc 2 edit 3: the
     // web page passes later and calls checkUpload without waiting, so the renter is not kept on a spinner (the app still reads here)
     const read = !later && t.d && (t.k === 'licence_front' || t.k === 'licence_back') ? await readLicence({ booking_id: t.b, driver_id: t.d }, t.k, bytes) : null;
     refresh(t.n);
@@ -636,7 +648,7 @@ export async function confirmUpload(ticket: string, details: Record<string, stri
   }
 }
 
-/** Mahad doc 2 edit 3: the licence read (release 31) after the upload is saved. The page calls it without waiting and the
+/** the co-owner doc 2 edit 3: the licence read (release 31) after the upload is saved. The page calls it without waiting and the
  *  renter carries on; a photo it cannot use comes back as a retake message. Same ticket as the upload (5 minutes). */
 export async function checkUpload(ticket: string): Promise<R<{ retake: string | null; primaryMoved: boolean } | null>> {
   const t = await readToken<{ b: string; n: string; k: Kind; d: string | null; key: string; bucket: Bucket; ct: string; u: string }>('upload', ticket);

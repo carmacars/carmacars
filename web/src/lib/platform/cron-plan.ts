@@ -23,6 +23,8 @@ export function jobsForTick(plan: { full: boolean; minute: number }, due: JobsDu
   add(due.ads, '/api/jobs/ads');
   // REQ-1173 (7220): the daily live check of the reply channels
   add(due.reply_probe, '/api/jobs/reply-probe');
+  // REQ-1408 (7777): the scripts and security headers of the payment pages, once a day
+  add(due.payment_page, '/api/jobs/payment-page');
   // REQ-1282 (7401): the renters' IDs waiting for a decision
   add(due.id_review, '/api/jobs/id-review');
   add(due.car_values, '/api/jobs/car-values');
@@ -42,6 +44,8 @@ export function jobsForTick(plan: { full: boolean; minute: number }, due: JobsDu
   add(due.payouts, '/api/jobs/payouts');
   // REQ-1129 (6760): field staff expense cards frozen or unfrozen at Airwallex, their purchases read
   add(due.staff_cards, '/api/jobs/staff-cards');
+  // REQ-1451 (7838): paid Protection Plans get their RentalCover policy, or a To do to buy it
+  add(true, '/api/jobs/cover');
   // the retention purge once an hour on the second tick, the usage guard on the third
   add(plan.minute >= 5 && plan.minute < 10, '/api/jobs/purge');
   add(plan.minute >= 10 && plan.minute < 15, '/api/jobs/usage');

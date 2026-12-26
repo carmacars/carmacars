@@ -1,6 +1,6 @@
 # CarmaCars Operating Procedures
 
-**Roles:** Admin (Abbas, Mahad) · Finance · Fleet · CS · Field (employees). **RA** = Rental Agreement PDF (Part 1 Summary, Part 3 Schedule, Part 4 Condition Report, Part 6 Consents). **Signing:** fill the PDF, send it through the e-signature service, file the signed copy with the booking or owner record. **Record:** manual record now → platform record later.
+**Roles:** Admin (the company owners) · Finance · Fleet · CS · Field (employees). **RA** = Rental Agreement PDF (Part 1 Summary, Part 3 Schedule, Part 4 Condition Report, Part 6 Consents). **Signing:** fill the PDF, send it through the e-signature service, file the signed copy with the booking or owner record. **Record:** manual record now → platform record later.
 
 ## 1. Renter inquiry to confirmed booking
 
@@ -275,7 +275,7 @@ Most extensions need no one: the renter picks 1 hour, 3 hours, 1 day, 3 days, 1 
 Billing, 15th:
 
 1. Charge each Vehicle's Insurance Fee and Tracker Fee plus HST from its Vehicle Schedule, Enrollment Date to Exit Date, rented or not. Send T24.
-2. Skip Turo-Only cars and cars owned personally by Abbas or Mahad.
+2. Skip Turo-Only cars and cars owned personally by a company owner.
 3. Pro-rate by day in the first and last month. The prepaid first month pays the enrollment month and the prepaid last month the exit month; credit or refund the unused part.
 
 | Missed payment | Action |

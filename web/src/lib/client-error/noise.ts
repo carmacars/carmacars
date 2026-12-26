@@ -1,7 +1,8 @@
 // What the crash listener leaves out (0433; r40). Pure, unit-tested (noise.test.ts).
 // Noise that is not a crash: the stale build guard handles chunk errors, and ResizeObserver loop notices and cancelled
-// requests are harmless.
-export const NOISE = /ResizeObserver loop|skipTransition\(\) was called|^Script error\.?$|ChunkLoadError|Loading chunk|Failed to load chunk|MetaMask|chrome-extension:|moz-extension:|safari-web-extension:|Loading CSS chunk|AbortError|The user aborted|cancelled|Load failed/i;
+// requests are harmless, and so is a promise of a page being closed (iPhone Safari, REQ-1405). Only a browser
+// extension calls runtime.sendMessage.
+export const NOISE = /ResizeObserver loop|skipTransition\(\) was called|browsing context is going away|runtime\.sendMessage\(\)|^Script error\.?$|ChunkLoadError|Loading chunk|Failed to load chunk|MetaMask|chrome-extension:|moz-extension:|safari-web-extension:|Loading CSS chunk|AbortError|The user aborted|cancelled|Load failed/i;
 
 /** REQ-1059: a hydration error (React #418, #423, #425) says only that the HTML did not match, and React then renders the
  *  part again in the browser, so the cause is gone before anyone looks. Its report carries what changed the page before

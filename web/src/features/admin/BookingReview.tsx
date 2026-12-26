@@ -134,7 +134,7 @@ async function triedTwice<T>(call: () => Promise<{ ok: true; data: T } | { ok: f
   return { ok: false, code: r.code, message: BUSY.test(r.message) ? 'The server is busy and did not answer twice. Nothing was sent twice: wait a minute, then press the button once more.' : r.message };
 }
 
-export function BookingReview({ b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false, ourAddr = null, warnings = false, noCredit = false }: { /** REQ-1299: customer service earns no sales credit: "Entered for CarmaCars" is chosen already */ noCredit?: boolean; b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; ourAddr?: string | null;
+export function BookingReview({ b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false, ourAddr = null, warnings = false, noCredit = false, folded = false }: { /** REQ-1430: not opened through "Edit the offer" */ folded?: boolean; /** REQ-1299: customer service earns no sales credit: "Entered for CarmaCars" is chosen already */ noCredit?: boolean; b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; ourAddr?: string | null;
   /** REQ-1289: the checks above the review have something to say */ warnings?: boolean;
   /** r35a (1300): an old offer version loaded back as a new offer to review and send (?revert=N) */
   revert?: Revert | null;
@@ -491,7 +491,8 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   const moreInUse = v.bill_to !== 'renter' || !v.blocks_calendar || String(v.expires_hours) !== String(va ? Math.min(offerHours, 48) : offerHours) || ['booking_type', 'bill_to', 'blocks_calendar', 'by_email', 'by_text', 'note',
     'daily_rate_cents', 'weekend_rate_cents', 'weekly_rate_cents', 'monthly_rate_cents', 'overage_cents_per_km', 'staff_discount_cents', 'staff_discount_reason', 'lead_time_pct', 'price_limit_override'].some(changed) || bookNow || (!!choice && !va);
 
-  const changeOpen = !quick || !!revert || moreInUse || dirty || addonsChanged || userOpened;
+  // REQ-1430: an offer already out stays folded on the booking page; "Edit the offer" (the review tab) opens it
+  const changeOpen = (!quick && !(out && folded)) || !!revert || moreInUse || dirty || addonsChanged || userOpened;
   return (
     <Ctx.Provider value={{ v, set, changed, editable }}>
     <div className="adm-review" data-testid="booking-review" data-guide="review" id="booking-review">
@@ -502,10 +503,10 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
         {quick && <ol className="rv-steps small" data-testid="review-steps"><li>Check the price and the car on the right: it is filled in from the request and the rate sheet.</li><li>Change something only if you agreed it with the renter.</li><li>Add a message if you like, then press Send the offer.</li></ol>}
         {ownerTrip && <p className="alert alert--info small" role="note" data-testid="review-owner-trip"><span>Owner booking ($0): the owner books their own car. There is nothing to price; only the dates and places matter.</span></p>}
         {revert && <p className="alert alert--info small" role="status" data-testid="review-reverted"><span>Version {revert.version} is loaded as a new offer ({money(revert.total_cents, { cents: true })} when it was sent). The changes are highlighted: check the price, then send it. Nothing changes until you send.</span></p>}
-        {out && editable && <p className="pt-note small" data-testid="review-edit-in-place">{b.status === 'pending_payment' ? 'The renter approved this offer and has not paid yet.' : 'This offer is out with the renter.'} Change anything below, then press Send the update. No need to withdraw it.</p>}
+        {out && editable && <p className="pt-note small" data-testid="review-edit-in-place">{b.status === 'pending_payment' ? 'The renter approved this offer and has not paid yet.' : 'This offer is out with the renter.'} To change it, open the car, dates and price below, then press Send the update. No need to withdraw it.</p>}
         {!editable && <p className="pt-note small">You cannot change this offer. Ask customer service or an Admin.</p>}
 
-        {/* REQ-819 (Abbas, Dec 6: sending back an offer "still seems rather difficult"): a request is already priced
+        {/* REQ-819 (the owner, Dec 6: sending back an offer "still seems rather difficult"): a request is already priced
             from the rate sheet, so the form starts folded. Check the price on the right, add a message, send. Change only
             what differs from the request; an offer that is out, a loaded old version or a change in progress opens it. */}
         <details className="oc-disclose rv-change" data-testid="review-change" open={changeOpen || undefined} onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) setUserOpened(true); }}>

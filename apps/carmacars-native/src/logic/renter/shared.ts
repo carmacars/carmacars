@@ -8,7 +8,9 @@ export { RIDESHARE_PLATFORMS, rideshareProblem, type RidesharePlatform } from '.
 export { draftReview, hasInput, LIKED, LIKED_LABEL, SENTENCE_MAX, unhappy, type Liked } from '../../../../../web/src/features/reviews/draft.ts';
 export { coversWords } from '../../../../../web/src/features/money/etransfer.ts';
 export { clock, minutesToClock, shortDate, timeSlots, torontoInstant, torontoParts } from '../../../../../web/src/lib/dates.ts';
-export { REQUEST_POINTS, REQUEST_TITLE } from '../../../../../web/src/features/booking/request-copy.ts';
+export { REQUEST_POINTS, REQUEST_POINTS_INSURER, REQUEST_TITLE } from '../../../../../web/src/features/booking/request-copy.ts';
+// REQ-1420: Book right away, the final step of a request: its words and when the pop-up shows
+export { BOOK_NOW, bookNowWords, itemLabel, itemState, popupDue, popupKey, type InstantPath } from '../../../../../web/src/features/booking/book-now.ts';
 export { ASK } from '../../../../../web/src/features/portal/ask-prefill.ts';
 export { span } from '../../../../../web/src/components/portal-ui/time.ts';
 export type * from '../../../../../web/src/features/mobile-api/renter-views.ts';
@@ -16,6 +18,7 @@ export { pickupNotRecorded } from '../../../../../web/src/features/returns/claim
 export { calendarEvents, googleLink, icsOf, outlookLink, type CalendarEvent } from '../../../../../web/src/features/portal/booking-ics.ts';
 export { ISSUERS, checkDetails, detailFields, detailPayload, type DetailField } from '../../../../../web/src/features/portal/renter-details.ts';
 export { INSURANCE_COMPANIES, OTHER_INSURER_LABEL, matchInsurer } from '../../../../../web/src/features/insurers/companies.ts';
+export { PLAN_TERMS } from '../../../../../web/src/features/protection/plan-terms.ts';
 export { CARD_ACK, OPCF_ACK, coverageChoiceProblem } from '../../../../../web/src/features/protection/rules.ts';
 export { BLOCKED_TEXT, applicable, giftLine } from '../../../../../web/src/features/gift-cards/model.ts';
 export { verifySteps } from '../../../../../web/src/features/portal/verify-steps.ts';

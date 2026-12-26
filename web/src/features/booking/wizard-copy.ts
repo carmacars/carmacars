@@ -20,6 +20,10 @@ export const WIZ = {
   deliveryAddress: 'Delivery address', pickupAddress: 'Pickup address', optional: 'optional',
   sameAddress: 'Leave empty if it is the same as the delivery address.', typeAddress: 'Start typing and choose your address.',
   airport: 'At the airport', airportBody: (names: string) => `${names}. An airport surcharge may apply.`, airportLabel: 'Airport', chooseAirport: 'Choose an airport', flight: 'Add your flight number in the notes on step 3.',
+  // REQ-1442: an insurance replacement shows no price anywhere on the form
+  airportBodyNoPrice: (names: string) => `${names}.`, ageHintNoPrice: (minAge: string) => `Drivers must be ${minAge} or older at pickup.`,
+  driversHintNoPrice: (licence: string) => `Each one needs a ${licence} licence and signs the agreement.`,
+  addonsHintNoPrice: 'Optional extras for your trip. Anything that needs our confirmation is confirmed with you.',
   toDriver: 'Continue to driver details',
   // step 2
   s2: 'The driver', fromProfile: 'Filled in from your profile', fromProfileBody: 'Check each detail and change anything that is out of date.', yourProfile: 'Your profile', toUpdate: 'To update:',
@@ -37,7 +41,7 @@ export const WIZ = {
   included: 'Insurance included', includedBody: (noCard: boolean) => `This car comes with its insurance: no personal auto policy, OPCF 27 or credit card coverage needed.${noCard ? ' No credit card needed either: a debit card in your name is accepted.' : ''}`,
   covered: 'How will the car be covered?', coveredHint: 'Liability coverage is included. This is about damage to the car. You can change your choice any time before pickup.',
   cov: (brand: string): Record<string, string> => ({ '1': 'Option 1: OPCF 27 on my own auto policy', '2': 'Option 2: my credit card rental coverage', '3': `Option 3: buy the ${brand} Protection Plan, priced in your offer` }),
-  covBody: { '1': 'You will send the policy page or an insurer letter showing OPCF 27.', '2': 'You will pay with that card and send its benefits certificate. Most cards stop at a car priced $65,000 or $85,000.', '3': 'Priced in your offer, for your car and the driver’s age. We send the Protection Plan’s terms before you buy.' } as Record<string, string>,
+  covBody: { '1': 'You will send the policy page or an insurer letter showing OPCF 27.', '2': 'You will pay with that card and send its benefits certificate. Most cards stop at a car priced $65,000 or $85,000.', '3': 'Priced in your offer, for your car and the driver’s age.' } as Record<string, string>,
   // REQ-1171: an insurance replacement (the renter had an accident): the insurer sets the rate, so no price is shown
   insTitle: 'Insurance replacement: I had an accident', insBody: 'Your insurer pays for the rental. We confirm it with them, so you see no price here.',
   insIncluded: 'This is an insurance replacement: I had an accident', insInsurer: 'Your insurance company', insClaim: 'Claim number (if you have it)',
@@ -66,10 +70,10 @@ export const WIZ = {
   instantWhat: 'What Book instantly does', instantWhatBody: (cardsOff: boolean) => `The car is yours at the website price as soon as you sign and pay${cardsOff ? ' by Interac e-Transfer (card payments are paused; we confirm when we see it)' : ''}. If it cannot be booked at once (taken a moment ago, or your licence is not on file), it comes to us as a request with no charge, and we reply with a pay link or an offer.`,
   terms: 'Terms of use', and: ' and ', privacy: 'Privacy policy',
   sending: 'Sending', bookInstantly: 'Book instantly', send: 'Send request',
-  // REQ-1242 (Abbas Dec 16): at the last step, an optional way to book on the spot
-  instantTipTitle: 'Want to book instantly?',
-  instantTipBody: 'Complete your profile with all your details and your ID, and once we verify it you can book on the spot, with no wait for an offer. This is optional: you can send this request as it is.',
-  instantTipLink: 'Complete my profile (opens in a new tab, your request stays here)',
+  // REQ-1242 (the owner Dec 16): at the last step, an optional way to book on the spot
+  // REQ-1242, REQ-1420: the final step comes right after sending, and it is optional
+  instantTipTitle: 'Want to book right away?',
+  instantTipBody: 'Send your request, then do the final step on the next page: finish your profile with your ID. When the car can be booked instantly, your request then turns into an offer to approve, sign and pay. You can skip it.',
   afterInstant: (cardsOff: boolean) => `Next you sign and pay${cardsOff ? ' by Interac e-Transfer' : ''}; the car is confirmed at the website price. If it cannot be booked at once, it goes to us as a request with no charge.`,
   summary: 'Your request', estimate: '(estimate)', fromADay: (m: string) => `From ${m} a day`, chooseToSee: 'Choose a car to see the estimate.',
   // "Who referred you?" (ReferrerPicker.tsx)

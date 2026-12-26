@@ -27,11 +27,12 @@ async function user(sql: Sql, role: 'admin' | 'renter', name: string) {
   await sql`insert into user_roles (user_id, role) values (${id}, 'admin')`;
   return { id, email };
 }
-// an offer sent for a free car far ahead, paid by card (the default)
+// an offer sent for a free car far ahead, paid by card (the default), on the Protection Plan: credit card coverage takes no
+// e-Transfer, with cards paused too (REQ-1424)
 async function offer(sql: Sql, renter: { id: string; email: string }, admin: string) {
   const ahead = 220 + Math.floor(Math.random() * 300);
   const ymd = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-  const from = ymd(new Date(Date.now() + ahead * 86_400_000)); const to = ymd(new Date(Date.now() + (ahead + 3) * 86_400_000));
+  const from = ymd(new Date(Date.now() + ahead * 86_400_000)); const to = ymd(new Date(Date.now() + (ahead + 3) * 86_400_000));   // date-safe: a free window many weeks ahead; nothing depends on the day itself
   const [car] = await sql`select v.id from vehicles v join vehicle_listings l on l.vehicle_id = v.id
     where l.status = 'published' and app.vehicle_bookable(v.id) and exists (select 1 from public_vehicle_listings pv where pv.vehicle_id = v.id) and v.partner_id is null and (not v.is_sample or v.sample_bookable) and app.vehicle_on_policy(v.id)
       and app.vehicle_is_available(v.id, ${`${from}T10:00:00-04:00`}::timestamptz - interval '1 day', ${`${to}T10:00:00-04:00`}::timestamptz + interval '1 day', null)
@@ -39,7 +40,7 @@ async function offer(sql: Sql, renter: { id: string; email: string }, admin: str
   if (!car) throw new Error('no free car');
   const req = {
     request_key: randomUUID(), vehicle_id: car.id, pickup_at: `${from}T10:00:00-04:00`, return_at: `${to}T10:00:00-04:00`, booking_type: 'standard',
-    pickup_method: 'collected', return_method: 'returned', pickup_location: { kind: 'our_location' }, return_location: { kind: 'our_location' }, coverage_option: 2, extras: {},
+    pickup_method: 'collected', return_method: 'returned', pickup_location: { kind: 'our_location' }, return_location: { kind: 'our_location' }, coverage_option: 3, extras: {},
     renter: { email: renter.email, full_name: 'Casey Cardless', mobile: '+16475550188', date_of_birth: '1988-03-14', licence_class: 'G', licence_issuer: 'ON' }, additional_drivers: [],
     consents: { terms: { accepted: true, version: 'e2e', text: 'I agree.' }, privacy: { accepted: true, version: 'e2e', text: 'I agree.' }, marketing: { opted_in: false, version: 'e2e', text: 'No.' } },
     details: { source: 'e2e' }

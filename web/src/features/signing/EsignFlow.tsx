@@ -126,10 +126,10 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
     if (done < want.length) return { text: `Initial the key terms: ${done} of ${want.length} saved. Draw your initials in each box, then press Save initials under it.`, target: 'es-3' };
     if (!v.required_consents.every((c) => v.consents.includes(c))) return { text: 'Tick each consent box.', target: 'es-4' };
     if (fullName.trim().length < 3) return { text: 'Type your full name, as on your ID, above the signature box.', target: 'es-full-name' };
-    if (!nameSaved) return busy ? { text: 'Your name is still saving. Wait a moment, then press the button again.', target: 'es-full-name' }
+    if (!nameSaved) return busy ? { text: 'Your name is still saving. Wait a moment, then press the button again.', target: 'es-full-name', saving: true }
       : { text: 'Your name did not save. Tap the name box, then tap outside it to save it again.', target: 'es-full-name' };
     if (sigFailed) return { text: 'Your signature did not save. Press "Save my signature again".', target: 'es-sig-retry' };
-    if (sigBusy) return { text: 'Your signature is still saving. Wait a moment, then press the button again.', target: 'es-sig' };
+    if (sigBusy) return { text: 'Your signature is still saving. Wait a moment, then press the button again.', target: 'es-sig', saving: true };
     if (!sigPath) return { text: 'Draw your signature in the box.', target: 'es-sig' };
     return { text: 'A step did not save. Reload the page: the steps you finished stay saved.', target: null };
   }
@@ -253,7 +253,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
                 <SignaturePad id={`es-in-${t.code}`} small minPoints={4} testId={`initials-${t.code}`} label={`Initials box for ${t.title}: draw your initials`}
                   onChange={(png) => setDrafts((x) => ({ ...x, [t.code]: png }))} />
                 <div><><button className="btn btn--ghost btn--sm" type="button" disabled={busy || !drafts[t.code]} onClick={() => { const png = drafts[t.code]; if (png) void saveInitials(t.code, { png }); }}
-                  data-testid={`esign-save-initials-${t.code}`} aria-describedby="why-esignflow-178">Save initials</button><WhyDisabled id="why-esignflow-178" why={((!drafts[t.code])) ? 'Type your initials first' : null} /></></div></div>}
+                  data-testid={`esign-save-initials-${t.code}`} aria-describedby="why-esignflow-178">Save initials</button><WhyDisabled id="why-esignflow-178" why={((!drafts[t.code])) ? 'Draw your initials first' : null} /></></div></div>}
         </div>)}
       </section>}
 

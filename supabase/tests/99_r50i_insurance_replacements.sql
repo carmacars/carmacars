@@ -311,7 +311,7 @@ select test.eq('the draft became the invoice, sent another way, and is paid', (s
   from insurer_invoices i join insurer_invoice_versions v on v.invoice_id = i.id where i.booking_id = (test.r50ib('nev')).id), '(paid,1,t)');
 select test.eq('no email to the insurer was queued', (select count(*) from app_events e where e.code in ('insurer_invoice', 'insurer_estimate', 'insurer_payment_received')
   and e.entity_id = (select i.id from insurer_invoices i where i.booking_id = (test.r50ib('nev')).id)), 0::bigint);
--- any insurer (Abbas Dec 11 23:43Z): never a payment receipt, and nothing unless a person pressed Send
+-- any insurer (the owner Dec 11 23:43Z): never a payment receipt, and nothing unless a person pressed Send
 select app.insurer_money(test.id('r50i_fin'), jsonb_build_object('booking', test.r50iv('ext') ->> 'booking_number', 'action', 'payment', 'amount_cents', 100, 'method', 'cheque', 'send_receipt', true));
 select test.eq('a payment never emails the insurer a receipt, even when asked', (select count(*) from app_events e where e.code = 'insurer_payment_received' and e.entity_id = (select i.id from insurer_invoices i where i.booking_id = (test.r50ib('ext')).id)), 0::bigint);
 insert into notification_outbox (code, category, priority, audience, to_address, entity, status, channel, dedupe_key)

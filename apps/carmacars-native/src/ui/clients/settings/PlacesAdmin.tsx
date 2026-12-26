@@ -36,7 +36,7 @@ export const PlaceSettings: ClientComp<{ o: Overview }> = ({ p, ctx }) => {
   const s = o.settings;
   const [v, setV] = useState({ reach: String(s.place_delivery_reach_km), cap: String(s.place_db_cap_mb), notice: s.sale_disclaimer });
   const sw = (k: keyof Overview['settings'], label: string, help: string) => (
-    <View key={k}><Check label={`${label}. ${help}`} on={!!s[k]} onChange={(on) => { if (!pending) void run('place_settings_save', { [k]: on }, 'Saved.'); }} testID={`ps-${k}`} /></View>);
+    <View key={k}><Check sw label={`${label}. ${help}`} on={!!s[k]} onChange={(on) => { if (!pending) void run('place_settings_save', { [k]: on }, 'Saved.'); }} testID={`ps-${k}`} /></View>);
   return (
     <View testID="place-settings">
       {sw('place_hubs_index', 'Rental place pages in search', '/car-rental/<place> and /car-rental/<term>/<place>, and their sitemaps.')}
@@ -65,7 +65,7 @@ export const PlaceRegions: ClientComp<{ o: Overview }> = ({ p, ctx }) => {
           <H3>{`${r.name} ${r.code}`}</H3>
           <Small>{`Places: ${r.places.toLocaleString('en-CA')}`}</Small>
           <Small>{`Loaded: ${r.loaded_at ? r.loaded_at.slice(0, 10) : r.skipped ?? 'Not yet'}`}</Small>
-          <Check label={`Pages for ${r.name}`} on={r.enabled} onChange={(on) => { if (!pending) void run('place_settings_save', { region: r.code, enabled: on }, `${r.name} ${on ? 'on' : 'off'}.`); }} />
+          <Check sw label={`Pages for ${r.name}`} on={r.enabled} onChange={(on) => { if (!pending) void run('place_settings_save', { region: r.code, enabled: on }, `${r.name} ${on ? 'on' : 'off'}.`); }} />
         </Card>
       ))}
       <Status s={res} />
@@ -81,7 +81,7 @@ function TermRow({ t, run, pending }: { t: Overview['terms'][number]; run: Run; 
       <Field label="As searched" value={v.phrase} onChangeText={(x) => setV({ ...v, phrase: x })} />
       <Field label="What is true about it (tokens allowed)" multiline value={v.intent_note} onChangeText={(x) => setV({ ...v, intent_note: x })} />
       <Field label="Synonym of (empty: its own pages)" value={v.canonical_slug} onChangeText={(x) => setV({ ...v, canonical_slug: x })} />
-      <Check label="On" on={v.is_active} onChange={(on) => setV({ ...v, is_active: on })} />
+      <Check sw label="On" on={v.is_active} onChange={(on) => setV({ ...v, is_active: on })} />
       <Button label="Save" variant="outline" disabled={pending} onPress={() => void run('place_term_save', { slug: t.slug, ...v }, `${v.title} saved.`)} />
     </View>
   );

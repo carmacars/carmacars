@@ -123,7 +123,7 @@ delete from vehicle_catalog_makes where slug = 'req785make';
 -- ================================================================ 9. REQ-910 (6599): the error log keeps real errors only
 select test.eq('9 a skipped page change is transition, the Outlook link scanner is foreign, a real error stays a crash',
   concat_ws('|', app.client_error_kind('Transition was skipped. Navigation aborted'), app.client_error_kind('Object Not Found Matching Id:5, MethodName:update, ParamCount:4'),
-            app.client_error_kind('Minified React error #418')), 'transition|foreign|crash');
+            app.client_error_kind('Minified React error #418'), app.client_error_kind('Promise was rejected because the browsing context is going away')), 'transition|foreign|crash|transition');
 -- REQ-1059 (7218): a #418 on a page a translator rewrote (its hints count <font> elements) is translation, not a crash
 select test.eq('9b a #418 with translator hints is translation; with clean hints it stays a crash',
   concat_ws('|', app.client_error_kind('Minified React error #418', 'hints html[lang class] body[] foreign[div#goog-gt-tt] font=50 tel=2 rJ@x'),
@@ -233,6 +233,15 @@ select test.ok('the biggest place is inside it and the smallest of the fixtures 
 select test.ok('the place sitemap lists the ring''s places and leaves the others out',
   exists (select 1 from jsonb_array_elements(public.place_sitemap('rental', 'car-rental', 1)) e where e ->> 'path' like '%/ring-t-600')
   and not exists (select 1 from jsonb_array_elements(public.place_sitemap('rental', 'car-rental', 1)) e where e ->> 'path' like '%/ring-t-1'));
+-- REQ-1422: no ring is every place, a place added later joins at once, and none is told noindex
+update program_settings set sitemap_place_ring = null;
+insert into places (kind, region_id, slug, name, country, population, is_active, lat, lng)
+select 6, (select id from place_regions where code = 'CA-ON'), 'ring-t-late', 'Ring T Late', 'CA', null, true, 43.65, -79.38;
+select test.eq('REQ-1422: with no ring every place is indexable and in the place sitemap',
+  (select format('%s|%s', bool_and(app.place_hub_indexable(p, t, false, 0)), count(*) filter (where s.path is not null)) from places p
+     join place_terms t on t.vertical = 'rental' and t.slug = 'car-rental'
+     left join (select e ->> 'path' path from jsonb_array_elements(public.place_sitemap('rental', 'car-rental', 1)) e) s on s.path like '%/' || p.slug
+    where p.slug like 'ring-t-%'), 't|601');
 update program_settings set sitemap_place_ring = 200;
 select test.eq('the trigger refreshes the ring when the setting changes', (select count(*) from app.sitemap_ring_place), 200::bigint);
 
@@ -267,7 +276,7 @@ delete from client_errors where path = '/t/echo-7202';
 -- leave nothing for later files (REQ-851 fixtures)
 delete from places where slug like 'ring-t-%';
 delete from app.gsc_coverage_log;
-update program_settings set sitemap_place_ring = 500, sitemap_place_ring_step = 500, sitemap_place_ring_max = 20000;
+update program_settings set sitemap_place_ring = null, sitemap_place_ring_step = 500, sitemap_place_ring_max = 20000;
 
 -- ================================================================ 12. REQ-1176 (7404): the sitemaps list pages in search only; a stored 404 that answers again clears
 insert into places (kind, slug, name, country, is_active, region_id, lat, lng, population)

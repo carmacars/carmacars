@@ -1,4 +1,5 @@
 'use client';
+import { weekdayDateClockTo } from '@/lib/clock';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { toStandardImage } from '@/features/uploads/standard-image';
@@ -20,7 +21,7 @@ interface Pick { id: string; file: File; at: string | null; weak: boolean; gps: 
 type Status = 'reading' | 'ready';
 interface Row { km: string; fuel: string; doneBy: string; checked: boolean; state?: 'working' | 'sent' | 'refused' | 'requested'; msg?: string; why?: string }
 
-const fmt = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : 'No time on these photos');
+const fmt = (iso: string | null) => (iso ? weekdayDateClockTo(iso) : 'No time on these photos');
 const off = (m: number) => (m < 1 ? 'taken at that time' : m < 90 ? `${m} min apart` : `${Math.round(m / 60)} h apart`);
 const word = (k: Kind) => (k === 'pickup' ? 'Check-in' : 'Check-out');
 const blank: Row = { km: '', fuel: '', doneBy: '', checked: false };

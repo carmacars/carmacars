@@ -1,16 +1,16 @@
 name: Full-suite stack
 description: >-
   What every job of the full suite starts from (ci.yml): Node and the packages, PostgreSQL 16, the Playwright browser,
-  the local stack (every migration, local auth, the seed: test data only), the Worker build and the local production
-  server on http://localhost:3000. Each job builds its own (about 4 minutes) so the jobs start at once and run side by
-  side; nothing built here is uploaded (the repository is public; the seed is test data in any case).
+  the local stack (every migration, local auth, the seed: test data only), the website as the server runs it (Next.js
+  standalone and the Node entry, scripts/vps-server.mjs) on http://localhost:3000. The site is built once per run
+  (REQ-1387): ci.yml's job site uploads it as the artifact site-build, and the browser jobs start it from there.
 inputs:
   save-caches:
-    description: Save the Playwright browser and Next.js build caches (one job per run, so the parallel jobs do not race)
+    description: Save the Playwright browser (one job per run, so the parallel jobs do not race)
     default: 'false'
   build:
-    description: worker (the OpenNext Worker build and the local production server) or node (release 42, the standalone build and the Node entry of the company's server, scripts/vps-server.mjs)
-    default: worker
+    description: node (build the site here and start it), only (build it and leave it for an artifact, no server) or prebuilt (start the artifact site-build)
+    default: node
 runs:
   using: composite
   steps:
@@ -46,64 +46,46 @@ runs:
       shell: bash
       working-directory: web
       run: |
-        # Nov 11: apt on the runners kept failing, so the system libraries are best effort (the ubuntu-24.04 image already has
-        # what Chromium needs); the browser itself comes from Playwright's own download, retried
+        # the browser comes from Playwright's own download, retried; the runner image has the libraries it needs
         if [ "${{ steps.pw.outputs.cache-hit }}" != true ]; then
           for i in 1 2 3; do npx playwright install chromium && break; echo "::warning title=full-stack::browser download try $i failed"; sleep 20; done
           ls ~/.cache/ms-playwright/chromium* >/dev/null 2>&1 || { echo "::error title=full-stack::Chromium download failed"; exit 1; }
         fi
-        timeout 300 npx playwright install-deps chromium || echo "::warning title=full-stack::system libraries for Chromium not installed (apt); using the runner image's"
+        # apt only when the browser does not start: it took one to five minutes of every browser job (Dec 25), and the tests
+        # passed without it. The job that only builds the site starts no browser.
+        [ "${{ inputs.build }}" != only ] || exit 0
+        node -e "require('playwright').chromium.launch().then((b) => b.close())" || timeout 300 npx playwright install-deps chromium
     - name: Save the browser cache
       if: inputs.save-caches == 'true' && steps.pw.outputs.cache-hit != 'true'
       uses: actions/cache/save@v4
       with:
         path: ~/.cache/ms-playwright
         key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
-    - name: Next.js build cache
-      id: nx
-      uses: actions/cache/restore@v4
+    - name: The site built by this run's site job
+      if: inputs.build == 'prebuilt'
+      uses: actions/download-artifact@v4
       with:
-        path: web/.next/cache
-        key: nextjs-${{ hashFiles('web/package-lock.json') }}-${{ github.sha }}
-        restore-keys: nextjs-${{ hashFiles('web/package-lock.json') }}-
+        name: site-build
+        path: ${{ runner.temp }}
     - name: Local stack (migrations, local auth, seed)
       shell: bash
       working-directory: web
       run: |
         cp .env.example .env.local
-        bash scripts/local-db.sh up || { echo "::error title=full-stack::local stack (migrations, seed) failed"; exit 1; }
-    - name: Node build (next build, standalone) and the Node entry on :3000
-      if: inputs.build == 'node'
+        # the site shows the rows it was built on: a prebuilt site comes with its database
+        if [ "${{ inputs.build }}" = prebuilt ]; then cmd=(load "$RUNNER_TEMP/site-db.tgz"); else cmd=(up); fi
+        bash scripts/local-db.sh "${cmd[@]}" || { echo "::error title=full-stack::local stack (migrations, seed) failed"; exit 1; }
+    # always a clean build: it takes about two minutes, and the compiler's kept files from older releases once took it past
+    # the 16 GB of the machine (Dec 25: killed at 14.4 GB with them, 11.3 GB without)
+    - name: Next.js standalone build
+      if: inputs.build != 'prebuilt'
       shell: bash
       working-directory: web
       run: |
-        ../.github/ci-run.sh "Node build" npm run -s build:node
-        d="$PWD/.next/standalone"; [ -f "$d/server.js" ] || d="$d/web"
-        [ -f "$d/server.js" ] || { echo "::error title=full-stack::the standalone build has no server.js"; exit 1; }
-        mkdir -p "$d/.next" && cp -r .next/static "$d/.next/static" && cp -r public "$d/public"
-        (NEXT_STANDALONE_DIR="$d" ENV_FILE="$PWD/.env.local" PORT=3000 DEPLOY_VERSION="${GITHUB_SHA:0:12}" node --no-warnings scripts/vps-server.mjs > /tmp/serve.log 2>&1 &)
-        for i in $(seq 1 120); do curl -sf -o /dev/null http://localhost:3000/healthz && exit 0; sleep 1; done
-        echo "::error title=full-stack::the Node entry did not become healthy"; tail -n 40 /tmp/serve.log; exit 1
-    - name: Worker build (runs next build)
-      if: inputs.build != 'node'
-      # cf:build: the OpenNext build with the Worker size step and its budget check (scripts/worker-size.mjs)
+        ../.github/ci-run.sh "Site build" scripts/site-pack.sh build "$RUNNER_TEMP/site-build.tgz"
+        [ "${{ inputs.build }}" != only ] || bash scripts/local-db.sh save "$RUNNER_TEMP/site-db.tgz"
+    - name: The Node entry on :3000
+      if: inputs.build != 'only'
       shell: bash
       working-directory: web
-      run: ../.github/ci-run.sh "Worker build" npm run -s cf:build
-    - name: Save the Next.js build cache
-      if: inputs.save-caches == 'true' && steps.nx.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v4
-      with:
-        path: web/.next/cache
-        key: nextjs-${{ hashFiles('web/package-lock.json') }}-${{ github.sha }}
-    - name: Server
-      if: inputs.build != 'node'
-      shell: bash
-      working-directory: web
-      run: |
-        (node scripts/serve.mjs > /tmp/serve.log 2>&1 &)
-        for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/robots.txt && exit 0; sleep 1; done
-        # no answer in a minute: the server's last lines as an annotation (readable through the API without the logs)
-        msg="$(tail -n 60 /tmp/serve.log 2>/dev/null | sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' -e 's/\r//g' -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"
-        echo "::error title=full-stack: the server did not answer on :3000 (last lines of /tmp/serve.log)::${msg:-the log is empty}"
-        exit 1
+      run: ../.github/ci-run.sh "Site start" scripts/site-pack.sh start "$RUNNER_TEMP/site-build.tgz" "$RUNNER_TEMP/site"

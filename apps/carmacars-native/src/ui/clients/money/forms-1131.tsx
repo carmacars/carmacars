@@ -12,7 +12,7 @@ import { billTo, linePayload, totals, type DraftLine } from '../../../../../../w
 import { newHoldCents, type PlacedHold } from '../../../../../../web/src/features/money/deposit-words.ts';
 import { cents as centsOf } from '../../../../../../web/src/features/offers/model.ts';
 
-// REQ-1131 (Abbas Dec 13: "Every single feature of the website needs to be on the app"): the native counterparts of four
+// REQ-1131 (the owner Dec 13: "Every single feature of the website needs to be on the app"): the native counterparts of four
 // website forms that drew nothing in the app: the invoice builder (REQ-978), a company claim and its lines (REQ-978), the
 // deposit change (REQ-946) and a car's tires (6415). Same actions, same door, same words as the site.
 type Msg = { ok: boolean; text: string } | null;
@@ -70,7 +70,7 @@ export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; 
           <Field label="Description" value={l.description} onChangeText={(v) => setLine(i, { description: v })} testID={`gi-l${i}-desc`} />
           <Row style={{ alignItems: 'flex-start' }}><View style={{ flex: 1 }}><Field label="Quantity" value={l.quantity} keyboardType="decimal-pad" onChangeText={(v) => setLine(i, { quantity: v })} /></View>
             <View style={{ flex: 1 }}><Field label="Price ($)" value={l.unit} keyboardType="decimal-pad" onChangeText={(v) => setLine(i, { unit: v })} testID={`gi-l${i}-price`} /></View></Row>
-          <Check label="HST 13%" on={l.hst} onChange={(v) => setLine(i, { hst: v })} />
+          <Check sw label="HST 13%" on={l.hst} onChange={(v) => setLine(i, { hst: v })} />
           {lines.length > 1 ? <Button label="Remove" variant="ghost" size="sm" onPress={() => setLines((ls) => ls.filter((_, j) => j !== i))} /> : null}
         </View>))}
       <Button label="Add a line" variant="outline" size="sm" onPress={() => setLines((ls) => [...ls, blank()])} />

@@ -34,7 +34,7 @@ export interface Live { key: LiveKey; label: string; tone: 'live' | 'ready' | 's
 
 /** A car's status right now, in the owner's words: on rent, available or in service (and the states around them). */
 function liveBase(v: OwnerVehicle, bookings: OwnerBooking[], now: Date): Live {
-  // a car that is listed or out is live whatever its onboarding step says (Mahad's Jetta was hidden from earnings while its terms awaited approval)
+  // a car that is listed or out is live whatever its onboarding step says (the co-owner's Jetta was hidden from earnings while its terms awaited approval)
   const rentable = ['available', 'ready_to_list', 'on_rent', 'cleaning', 'out_of_service'].includes(v.status);
   if (v.status === 'onboarding' || (v.onboarding_status && v.onboarding_status !== 'enrolled' && !rentable)) return { key: 'onboarding', label: 'Onboarding', tone: 'accent' };
   const t = now.getTime();

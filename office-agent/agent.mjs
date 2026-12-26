@@ -15,6 +15,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ask, Ledger, DEFAULT_MODEL } from './sdk-runner.mjs';
 import { runGuard } from './guardrails.mjs';
+import { forward, HOLDING } from './mcp-relay.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = (process.env.CARMA_SITE ?? 'https://carmacars.ca').replace(/\/$/, '');
@@ -26,12 +27,21 @@ const MAX_TURNS = Number(process.env.CARMA_MAX_TURNS ?? 20);
 export const runLimits = (role) => role === 'finance' ? { budget: Math.max(1, RUN_BUDGET), turns: Math.max(40, MAX_TURNS) } : { budget: RUN_BUDGET, turns: MAX_TURNS };
 /** Near the daily cap Finance still runs its high items (the deposit check sweep) until it has used this much of the day. */
 export const FINANCE_RESERVE_USD = 1;
+/** CARMA_DAY_USD=2026-12-25:6.5 : another cap for that one Toronto day; anything else is ignored. */
+export function dayCaps(v) {
+  const m = /^(\d{4}-\d{2}-\d{2}):(\d+(?:\.\d+)?)$/.exec(v ?? '');
+  return m ? { [m[1]]: Number(m[2]) } : {};
+}
+const DAILY_USD = Number(process.env.CARMA_DAILY_USD ?? 6);   // a higher cap for one day is all for customers
 const LEDGER = new Ledger(join(process.env.CARMA_STATE_DIR || HERE, 'spend.json'), { creditUsd: Number(process.env.CARMA_CREDIT_USD ?? 200), pausePercent: Number(process.env.CARMA_PAUSE_PERCENT ?? 90), resetDay: Number(process.env.CARMA_CREDIT_RESET_DAY ?? 1),
-  dailyUsd: Number(process.env.CARMA_DAILY_USD ?? 6) }); // REQ-1276: about $6 a day, so $200 lasts the month
+  dailyUsd: DAILY_USD, dayUsd: dayCaps(process.env.CARMA_DAY_USD) }); // REQ-1276: about $6 a day, so $200 lasts the month
 /** REQ-1276: the roles that answer customers; near the daily cap only they run, and only customer items (priority 1 to 3: chats and
  *  leads are 2, renters, owners and unknown numbers 3, urgent To dos 2, high To dos 3). */
 export const CUSTOMER_ROLES = ['cs', 'sales'];
 export const URGENT_PRIORITY = 3;
+/** REQ-1399, REQ-1443: $4.50 of the day's $6 (about 45 answers) is for customers waiting now and the "keeping the car?" questions (priority 1 and 2). */
+export const KEPT_USD = 4.5;
+export const KEPT_PRIORITY = 2;
 // REQ-1276: the academy lessons (45,000 to 71,000 characters a role) were sent with every run and were most of its cost. The agents
 // passed the academy; the briefs carry the rules. CARMA_HANDBOOK=1 sends the lessons again.
 const HANDBOOK = process.env.CARMA_HANDBOOK === '1';
@@ -105,7 +115,7 @@ export function signin407(role, state = STATE, read = readFileSync) {
 function prompt(item, role) {
   return [`ESCALATION ${item.number} (${item.source}, attempt ${item.attempt})\nTitle: ${item.title}\n${item.detail ?? ''}`,
     signin407(role),
-    'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","summary":"what you did and found, or what a person must do, in plain words"}'].filter(Boolean).join('\n\n');
+    'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","customer":"answered|no_answer_needed|not_answered","block":"only when you hand back: money_out|money_off|owner_account|records_differ|tool_missing|car_not_recorded|nobody_on_shift|licence|damage|upset|texts_off|other","summary":"what you did and found, or what a person must do, in plain words"}. customer: no_answer_needed only for a receipt, spam, an automatic message, someone who said stop, or someone a note keeps with a person.'].filter(Boolean).join('\n\n');
 }
 
 /** One agent call on the API key, counted in the month's ledger. A run may not spend more than the credit that is left. */
@@ -164,18 +174,62 @@ export function parseResult(out) {
   try {
     const r = JSON.parse(m[1]);
     if (!['done', 'hand_back', 'failed'].includes(r.result)) throw new Error('bad result');
-    return { result: r.result, summary: String(r.summary ?? '').slice(0, 3900) || 'No summary given.' };
+    return { result: r.result, summary: String(r.summary ?? '').slice(0, 3900) || 'No summary given.', ...(typeof r.block === 'string' && r.result !== 'done' ? { block: r.block.slice(0, 40) } : {}), ...(r.customer === 'no_answer_needed' ? { noAnswer: true } : {}) };
   } catch { return { result: 'failed', summary: `The agent's RESULT line could not be read: ${m[1].slice(0, 400)}` }; }
 }
 
+/** One tool of the site's connector, called with this agent's key (not by the model). */
+async function siteTool(role, name, args) {
+  const j = await forward({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, { site: SITE, key: KEYS[role] });
+  const text = j.result?.content?.[0]?.text ?? '';
+  if (j.error || j.result?.isError) throw new Error(`${name}: ${j.error?.message ?? text}`.slice(0, 300));
+  return JSON.parse(text);
+}
+
+/** The conversation an item is about, or null. */
+export function convoOf(item) {
+  if (item.source === 'inbox') return /\(convo ([rolpce]:[0-9a-f-]{36})\)/.exec(item.detail ?? '')?.[1] ?? null;
+  if (item.source === 'chat') { const id = /\(id ([0-9a-f-]{36})\)/.exec(item.detail ?? '')?.[1]; return id ? `c:${id}` : null; }
+  return null;
+}
+
+const KEEP_AWAY = /only a person writes|(?:do not|don'?t|never) (?:reply|write|message|contact|text|email|respond)/i;
+/** REQ-1443 (owner, Dec 26 2026: "the agents should always reply"): a run that ends while the customer's words are still the last ones in
+ * the conversation sends the holding message, by code. Never to a renter whose booking notes keep them with a person. True when sent. */
+export async function answerAnyway(item, tool) {
+  const convo = convoOf(item);
+  if (!convo) return false;
+  const th = await tool('message_thread', { convo });
+  const said = (th.items ?? []).filter((i) => (i.dir === 'in' || i.dir === 'out') && i.channel !== 'call');
+  const last = said[said.length - 1];
+  if (last?.dir !== 'in') return false;
+  // the same words never go out twice in six hours
+  if (said.some((i) => i.dir === 'out' && String(i.body ?? '').includes(HOLDING) && Date.now() - Date.parse(i.at) < 6 * 3_600_000)) return false;
+  for (const b of (th.context?.bookings ?? []).slice(0, 5)) {
+    if (KEEP_AWAY.test(JSON.stringify(await tool('get_booking', { booking_number: b.number })))) return false;
+  }
+  const a = { convo, body: HOLDING };
+  const p = await tool('reply_message', a);
+  if (!p.preview_id) return false;
+  await tool('reply_message', { ...a, confirm: true, preview_id: p.preview_id });
+  return true;
+}
+
 /** Credits near the limit: nothing new is started. Waiting items go to people as hand-backs, which open To dos (the Admin's alert). */
-async function pausedFor(role, why) {
+async function pausedFor(role, why, step = {}) {
   for (let i = 0; i < 50; i++) {
-    const n = await site(role, 'next');
+    const n = await site(role, 'next', step);
     if (!n.item) return;
+    await holding(role, n.item);
     await site(role, 'finish', { id: n.item.id, result: 'hand_back', summary: why });
     log(role, 'handed back', n.item.number, 'to a person');
   }
+}
+
+/** The holding message, when nobody answered. A refusal of the site (texts stopped, only a person writes) is only logged. */
+async function holding(role, item) {
+  try { if (await answerAnyway(item, (name, args) => siteTool(role, name, args))) log(role, 'holding message sent for', item.number); }
+  catch (e) { log(role, 'no holding message for', item.number, String(e.message).slice(0, 60)); }
 }
 
 async function work(role) {
@@ -187,6 +241,8 @@ async function work(role) {
     return false;
   }
   // REQ-1276: the daily cap. Over it nothing starts until midnight Toronto (items stay queued). Near it only urgent customer work.
+  // REQ-1443: at the daily cap a customer still gets the holding message, by code, and the site gives the item back to the agent after midnight.
+  if (st.dayOver && CUSTOMER_ROLES.includes(role)) await pausedFor(role, 'Agents are paused: the daily limit is used. The customer got a short message that we have theirs. An agent answers after midnight, or a person does now.', { max_priority: KEPT_PRIORITY });
   const step = dayStep(role, st);
   if (!step) return false;
   const n = await site(role, 'next', step);
@@ -196,7 +252,8 @@ async function work(role) {
   try {
     const hb = HANDBOOK ? await site(role, 'handbook').catch(() => ({ text: '' })) : { text: '' };
     const run = await runClaude(role, system(role, n.label, n.note, hb.text), prompt(n.item, role), dir);
-    const res = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `The agent stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
+    const { noAnswer, ...res } = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `The agent stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
+    if (!noAnswer) await holding(role, n.item);
     await site(role, 'finish', { id: n.item.id, ...res });
     log(role, 'finished', n.item.number, res.result);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -206,6 +263,11 @@ async function work(role) {
 /** REQ-1276: what the next step asks for under the daily cap: null (no work now), { max_priority } (urgent only) or {} (anything). */
 export function dayStep(role, st) {
   if (st.dayOver) return null;
+  if (st.dailyCap > 0 && st.dailyCap - st.today <= KEPT_USD + Math.max(0, st.dailyCap - DAILY_USD)) {
+    if (CUSTOMER_ROLES.includes(role)) return { max_priority: KEPT_PRIORITY };
+    // tickets, tolls and deposits keep their own dollar of the day (owner, Dec 26: "That's extremely important")
+    return role === 'finance' && (st.roles?.finance?.usd ?? 0) < FINANCE_RESERVE_USD ? { max_priority: URGENT_PRIORITY } : null;
+  }
   if (st.dayNear) return CUSTOMER_ROLES.includes(role) || (role === 'finance' && (st.roles?.finance?.usd ?? 0) < FINANCE_RESERVE_USD) ? { max_priority: URGENT_PRIORITY } : null;
   return {};
 }

@@ -6,6 +6,7 @@ import { WaitTimer } from '@/components/portal-ui/WaitTimer';
 import { Act } from '@/features/admin/Act';
 import { PhoneWork, type WorkRow } from '@/features/phone/Work';
 import type { CarPic } from '@/features/phone/Phone';
+import { bigPic } from '@/lib/car-pic';
 import { waitWords } from '@/lib/wait-words';
 import { taskHref, type Task } from './tasks';
 import type { Lane } from './lanes';
@@ -22,7 +23,7 @@ const waited = (since: string, now: number) => waitWords(Math.max(0, Math.round(
 export function NextUp({ task, lane, now, target, userId, waiting = null, pic }: { /** the task's car, for the app */ pic?: CarPic | null; /** REQ-1299: with no task, the renter who waits longest (a request, a chat) */ waiting?: WaitingItem | null; task: Task | null; lane: Lane | null; now: number; target: number; userId: string }) {
   if ((!task || !lane) && waiting) {
     return (
-      <PhoneWork title="Next up" testId="va-next" rows={[{ id: waiting.href, lead: true, name: waiting.name, pic: waiting.pic ?? undefined, title: waiting.name ?? (typeof waiting.who === 'string' ? waiting.who : waiting.what), sub: [waiting.what, typeof waiting.detail === 'string' ? waiting.detail : null].filter(Boolean).join(' · '), icon: 'chat', href: waiting.href,
+      <PhoneWork title="Next up" testId="va-next" rows={[{ id: waiting.href, lead: true, name: waiting.name, pic: bigPic(waiting.pic) ?? undefined, title: waiting.name ?? (typeof waiting.who === 'string' ? waiting.who : waiting.what), sub: [waiting.what, typeof waiting.detail === 'string' ? waiting.detail : null].filter(Boolean).join(' · '), icon: 'chat', href: waiting.href,
         pills: [{ label: `Waiting ${waited(waiting.since, now)}`, tone: now - Date.parse(waiting.since) > target * 60_000 ? 'red' : 'grey' }], act: <Link prefetch={false} className="btn btn--primary" href={waiting.href} data-testid="va-next-open">{waiting.cta}</Link> }]}>
       <section className="va-next" aria-labelledby="va-next-h" data-testid="va-next">
         <span className="va-next__icon" aria-hidden="true"><PuIcon name="clock" /></span>
@@ -56,7 +57,7 @@ export function NextUp({ task, lane, now, target, userId, waiting = null, pic }:
         {task.assigned_to !== userId && <Act action="task_take" payload={{ id: task.id }} label="Take it" refresh={['/staff']} testId="va-next-take" done="It is yours." />}
       </>);
   return (
-    <PhoneWork title="Next up" testId="va-next" rows={[{ id: task.id, lead: true, title: plain(task.title), sub: [lane.label, record, task.renter_first_name].filter(Boolean).join(' · '), pic: task.booking_number || task.vehicle_id ? pic ?? null : undefined, icon: LANE_ICON[lane.key] ?? 'check', href, act: acts,
+    <PhoneWork title="Next up" testId="va-next" rows={[{ id: task.id, lead: true, title: plain(task.title), sub: [lane.label, record, task.renter_first_name].filter(Boolean).join(' · '), pic: task.booking_number || task.vehicle_id ? bigPic(pic) ?? null : undefined, icon: LANE_ICON[lane.key] ?? 'check', href, act: acts,
       pills: [{ label: `Waiting ${waited(task.created_at, now)}`, tone: lane.heat >= 2 ? 'red' : 'grey' }, ...(task.escalated ? [{ label: 'Escalated', tone: 'red' as const }] : task.priority === 'urgent' ? [{ label: 'Urgent', tone: 'red' as const }] : [])] }]}>
     <section className="va-next" aria-labelledby="va-next-h" data-testid="va-next">
       <span className="va-next__icon" aria-hidden="true"><PuIcon name={lane.icon} /></span>

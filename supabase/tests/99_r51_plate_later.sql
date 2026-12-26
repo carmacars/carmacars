@@ -87,7 +87,7 @@ create function test.pl_reg_events(p_doc uuid) returns bigint language sql stabl
   select count(*) from app_events where code = 'insurer_car_registration' and entity_id = p_doc $$;
 select test.ok('a car without its registration is on the Fleet To do', app.registration_needed((select v from vehicles v where v.id = test.id('vehicle:PL1')))
   and exists (select 1 from tasks where dedupe_key = 'registration_needed' and queue = 'fleet' and status in ('open', 'in_progress', 'waiting')));
-select test.ok('the bulk permit upload lists the car still without a registration (Abbas Dec 18: a mass upload tool)',
+select test.ok('the bulk permit upload lists the car still without a registration (the owner Dec 18: a mass upload tool)',
   (app.permit_uploads_json(test.id('plt_admin')) -> 'missing') @> jsonb_build_array(jsonb_build_object('id', test.id('vehicle:PL1'))));
 update fleet_insurance_policies set new_car_email = null;
 insert into documents (kind, title, vehicle_id, storage_bucket, storage_path, mime_type)

@@ -32,7 +32,7 @@ import { formatPhone } from '@/features/auth/phone';
 import { ChannelChoice } from '@/features/portal/NotifyChannel';
 import { CHANNEL_LABEL, type Channel } from '@/features/phone/alerts';
 import { AddonPicker, useAddonOptions } from '@/features/addons/AddonPicker';
-import { addonsFromQuery, cleanName, fullName, noOwnerPlace, quoteOptions } from './request-options';
+import { addonsFromQuery, cleanName, fullName, noOwnerPlace, quoteOptions, unpricedLabel } from './request-options';
 import { useBookingGame } from '@/features/games/BookingGame';
 import { RequestNotice } from './RequestNotice';
 import { Estimate, useQuote, type LabelTokens } from './Estimate';
@@ -42,6 +42,7 @@ import { gateOn, type GateRules } from '@/features/phone-gate/rules';
 import { gatePhone, usePhoneGate } from '@/features/phone-gate/usePhoneGate';
 import { addDriver, removeLastDriver, stepperHint } from './drivers-stepper';
 import { addressWords, driverRow, driversToOffer, fillFromProfile, licenceWords, profileFlags, type RenterProfile } from './profile-fill';
+import { bookingTypeFor } from './nonref';
 import { HEARD_ABOUT, ageOn, checkRequest, dobIso, emptyRequest, migrateExtras, nonRefAllowed, stepOfKey, type RequestData, type RequestRules } from './schema';
 
 // Request to book: five steps (0066: add-ons have their own), autosaved to form_drafts (and this device) and resumable, one schema
@@ -70,6 +71,7 @@ export interface KioskForm { vid: string; query: string; onSent: (r: { number: s
 
 const KEY = 'cc.request.v2';
 import { STEPS, WIZ } from './wizard-copy';
+import { PlanTerms } from '@/features/protection/PlanTerms';
 import { INSURANCE_COMPANIES } from '@/features/insurers/companies';
 const LAST = STEPS.length;
 type Store = { data: RequestData; step: number; token: string | null; draftId: string | null; key: string; at: number; how?: BookHow; /** REQ-1306: pressed Send with no connection: goes again by itself */ wait?: boolean };
@@ -256,7 +258,9 @@ export function RequestWizard(p: WizardProps) {
   const age = ageOn(d.dobY, d.dobM, d.dobD, d.from || today);
   // the non-refundable discount needs the pickup far enough ahead (0241): an earlier choice counts as standard until it is
   const nonRefOk = nonRefAllowed(d.from, today, p.rules.nonRefMinDays);
-  const bookingType = nonRefOk ? d.bookingType : 'standard';
+  // REQ-1442: an insurance replacement shows no price and takes no discount
+  const noPrice = d.coverage === '5';
+  const bookingType = bookingTypeFor(d.coverage, d.bookingType, d.from, today, p.rules.nonRefMinDays);
   const far = (k: string) => k === 'delivery' || k === 'airport';
   // 1202: the Protection Plan's price from a RentalCover quote for this renter and these dates, once their details are in
   const [coverAsked, setCoverAsked] = useState<{ key: string; id: string | null }>({ key: '', id: null });
@@ -281,7 +285,7 @@ export function RequestWizard(p: WizardProps) {
   const promoText = !d.promo ? '' : !q ? 'The price beside the form is being updated.' : q.promo?.applied
     ? `Code ${q.promo.code} applied: ${money(-(q.lines.find((l) => l.charge_type === 'promo_discount')?.amount_cents ?? 0), { cents: true })} off the rental charge.`
     : q.promo?.problem ? (/expired|no longer active|used up|already been used/.test(q.promo.problem) ? `${q.promo.problem}. You can still send your request without it.` : `${q.promo.problem}. The code stays yours until it expires.`) : '';
-  const game = useBookingGame({ off: !!kiosk, step, steps: [4, 5], first: d.first, email: d.email, phone: d.phone, promoApplied: !!(d.promo && q?.promo?.applied), applied: promoText,
+  const game = useBookingGame({ off: !!kiosk || noPrice, step, steps: [4, 5], first: d.first, email: d.email, phone: d.phone, promoApplied: !!(d.promo && q?.promo?.applied), applied: promoText,
     onCode: (code) => set('promo', code) });
   const problem = haveDates ? timeProblem({ name: car!.name, from: d.from, tf: d.tf, to: d.to, tt: d.tt, blocks, todayIso: today, nowMinutes: torontoMinutesNow(), noticeMinutes: p.rules.noticeMinutes, noticeText: p.tokens.notice, turnaroundText: p.tokens.turnaround }) : '';
 
@@ -412,9 +416,9 @@ export function RequestWizard(p: WizardProps) {
     const id = kind === 'pickup' ? 'rq-addr1' : 'rq-addr2'; const apId = kind === 'pickup' ? 'rq-airport1' : 'rq-airport2';
     return (
       <fieldset className={`stack${err(k) ? ' has-error' : ''}`}><legend className="label">{kind === 'pickup' ? WIZ.whereGet : WIZ.whereReturn}</legend>
-        {opt('ours', <>{WIZ.ours} <span className="muted">{WIZ.noCharge}</span></>, p.ourAddress ?? WIZ.oursBody)}
-        {opt('owner', <>{WIZ.owner} <span className="muted">{WIZ.noCharge}</span></>, WIZ.ownerBody, !car?.ownerLocation)}
-        {opt('delivery', <>{kind === 'pickup' ? WIZ.deliverTo : WIZ.pickFrom} <span className="muted num">{WIZ.plusDistance(fee || WIZ.carFee)}</span></>, kind === 'pickup' ? WIZ.deliverBody : WIZ.pickFromBody)}
+        {opt('ours', <>{WIZ.ours}{!noPrice && <> <span className="muted">{WIZ.noCharge}</span></>}</>, p.ourAddress ?? WIZ.oursBody)}
+        {opt('owner', <>{WIZ.owner}{!noPrice && <> <span className="muted">{WIZ.noCharge}</span></>}</>, WIZ.ownerBody, !car?.ownerLocation)}
+        {opt('delivery', <>{kind === 'pickup' ? WIZ.deliverTo : WIZ.pickFrom}{!noPrice && <> <span className="muted num">{WIZ.plusDistance(fee || WIZ.carFee)}</span></>}</>, kind === 'pickup' ? WIZ.deliverBody : WIZ.pickFromBody)}
         {val === 'delivery' && (
           <div className={fieldCls(addrKey)}>
             <label className="label" htmlFor={id}>{kind === 'pickup' ? WIZ.deliveryAddress : WIZ.pickupAddress}{kind === 'return' && d.pickupAt === 'delivery' && <> <span className="opt">{WIZ.optional}</span></>}</label>
@@ -423,7 +427,7 @@ export function RequestWizard(p: WizardProps) {
             {errEl(addrKey, id)}
           </div>
         )}
-        {opt('airport', <>{WIZ.airport} <span className="muted num">{WIZ.plusDistance(fee || WIZ.carFee)}</span></>, WIZ.airportBody(p.airports.map((a) => a.name).join(' and ')))}
+        {opt('airport', <>{WIZ.airport}{!noPrice && <> <span className="muted num">{WIZ.plusDistance(fee || WIZ.carFee)}</span></>}</>, (noPrice ? WIZ.airportBodyNoPrice : WIZ.airportBody)(p.airports.map((a) => a.name).join(' and ')))}
         <p className="error" role="alert" data-testid={`rq-${k}-err`}>{err(k) ?? ''}</p>
         {val === 'airport' && (
           <div className={fieldCls(apKey)}>
@@ -457,7 +461,7 @@ export function RequestWizard(p: WizardProps) {
     [WIZ.rows.drivers, d.drivers.length ? d.drivers.map((x) => `${x.first} ${x.last}`).join(', ') : WIZ.none, 2],
     [WIZ.rows.licence, d.licClass === 'other' ? WIZ.licOther(d.licIssuer) : d.licClass ? WIZ.licOntario(d.licClass) : '', 3], [WIZ.rows.coverage, d.coverage === '5' ? `${WIZ.insTitle}${d.insInsurer ? ` (${d.insInsurer})` : ''}` : car?.insuranceIncluded ? WIZ.covIncluded : (covText[d.coverage] ?? '').replace(', priced in your offer', q ? '' : ', priced in your offer'), 3],
     ...(car?.noCreditCard ? [[WIZ.rows.card, WIZ.cardRow, 3] as [string, string, number]] : []),
-    [WIZ.rows.type, bookingType === 'non_refundable' ? WIZ.typeNonRef(p.tokens.nonRef) : WIZ.typeStd, 3],
+    ...(noPrice ? [] : [[WIZ.rows.type, bookingType === 'non_refundable' ? WIZ.typeNonRef(p.tokens.nonRef) : WIZ.typeStd, 3] as [string, string, number]]),
     [WIZ.rows.addons, d.addons.filter((c) => c.quantity > 0).map((c) => { const o = addonOptions.find((x) => x.code === c.code); const n = o?.name ?? c.code.replace(/_/g, ' ');
       return `${c.quantity > 1 ? `${c.quantity} x ` : ''}${n}${c.hours ? `, ${c.hours} hours` : ''}`; }).join(', ') || WIZ.none, 4]
   ];
@@ -481,7 +485,7 @@ export function RequestWizard(p: WizardProps) {
       <div className="wrap req__head">
         {!kiosk && <p className="small muted"><Link className="link" href="/cars">{WIZ.crumb}</Link> / {WIZ.title}</p>}
         <h1 className="d2">{WIZ.title}</h1>
-        {!instant && <RequestNotice testId="rq-request-notice" />}
+        {!instant && <RequestNotice testId="rq-request-notice" insurer={noPrice} />}
         <ol className="steps" aria-label="Progress">
           {STEPS.map(([b, rest], i) => {
             const n = i + 1;
@@ -504,16 +508,16 @@ export function RequestWizard(p: WizardProps) {
             <h2 className="d3" id="rs1" tabIndex={-1}>{WIZ.s1}</h2>
             <div className={fieldCls('car')}><label className="label" htmlFor="rq-car">{WIZ.car}</label>
               <select className="select" id="rq-car" data-testid="request-car" value={d.car} onChange={(e) => pickCar(e.target.value)} {...aria('car', 'rq-car', !!option && !option.yearConfirmed)}>
-                <option value="">{WIZ.chooseCar}</option>{p.options.map((c) => <option key={c.slug} value={c.slug}>{c.label}</option>)}
+                <option value="">{WIZ.chooseCar}</option>{p.options.map((c) => <option key={c.slug} value={c.slug}>{noPrice ? unpricedLabel(c.label) : c.label}</option>)}
               </select>{option && !option.yearConfirmed && <p className="hint" id="rq-car-hint">{WIZ.yearLater}</p>}{errEl('car', 'rq-car')}</div>
-            {car?.isSample && <SampleMatch vehicleId={car.vehicleId} name={[car.year, car.name].filter(Boolean).join(' ')} from={d.from} to={d.to} tf={d.tf} tt={d.tt}
+            {car?.isSample && <SampleMatch noPrice={noPrice} vehicleId={car.vehicleId} name={[car.year, car.name].filter(Boolean).join(' ')} from={d.from} to={d.to} tf={d.tf} tt={d.tt}
               onSwitch={pickCar} />}
             <div className={fieldCls('dates')}>
               <span className="label">{WIZ.dates}</span>
               <p className="hint">{WIZ.datesHint(p.tokens.maxDays)}</p>
               <div className="req__cal"><Calendar months={2} min={today} today={today} maxDays={p.rules.maxDays} blocks={blocks} from={d.from} to={d.to} onChange={(v) => { set('from', v.from); set('to', v.to); }} /></div>
               <p className="error" role="alert">{err('dates') ?? ''}</p>
-              {step === 1 && car && haveDates && clash(d.from, d.tf, d.to, d.tt, blocks) && <FreeInstead slug={car.slug} daily={car.daily} from={d.from} to={d.to} tf={d.tf} tt={d.tt} blocks={blocks} noticeMinutes={p.rules.noticeMinutes}
+              {step === 1 && car && haveDates && clash(d.from, d.tf, d.to, d.tt, blocks) && <FreeInstead noPrice={noPrice} slug={car.slug} daily={car.daily} from={d.from} to={d.to} tf={d.tf} tt={d.tt} blocks={blocks} noticeMinutes={p.rules.noticeMinutes}
                 examples={p.options.filter((c) => c.isSample).map((c) => c.slug)} options={options} onDates={(v) => { set('from', v.from); set('to', v.to); }} onCar={(slug) => { pickCar(slug); setErrors({}); }} />}
             </div>
             <div className="field-row"><TimeSelect id="rq-tf" label={WIZ.pickupTime} value={d.tf} onChange={(v) => set('tf', v)} /><TimeSelect id="rq-tt" label={WIZ.returnTime} value={d.tt} onChange={(v) => set('tt', v)} /></div>
@@ -544,10 +548,10 @@ export function RequestWizard(p: WizardProps) {
             <SavedAsYouType />
             <ChannelChoice name="rq-channel" legend={WIZ.reach} value={channel} onChange={(c) => set('notifyChannel', c)} hint={channelHint} testId="rq-channel" />
             {renderDob({ prefix: 'rq-dob', y: d.dobY, m: d.dobM, dd: d.dobD, k: 'dob', onChange: (part, v) => set(part, v) })}
-            <p className="hint">{WIZ.ageHint(p.tokens.minAge)}</p>
+            <p className="hint">{(noPrice ? WIZ.ageHintNoPrice : WIZ.ageHint)(p.tokens.minAge)}</p>
             <div className={fieldCls('drivers')}>
               <span className="label" id="rq-add-l">{WIZ.drivers}</span>
-              <p className="hint">{WIZ.driversHint(p.tokens.addDrvPct, p.tokens.licence)}</p>
+              <p className="hint">{noPrice ? WIZ.driversHintNoPrice(p.tokens.licence) : WIZ.driversHint(p.tokens.addDrvPct, p.tokens.licence)}</p>
               <div className="qty">
                 <button type="button" aria-label={WIZ.fewer} aria-describedby="rq-drivers-hint" disabled={!d.drivers.length} onClick={() => set('drivers', removeLastDriver(d.drivers))}>−</button>
                 <output aria-labelledby="rq-add-l">{d.drivers.length}</output>
@@ -607,7 +611,7 @@ export function RequestWizard(p: WizardProps) {
                 {(car?.planOffered === false ? (['1', '2', '5'] as const) : (['1', '2', '3', '5'] as const)).map((v) => (
                   <label className="option" key={v}><input type="radio" name="coverage" value={v} checked={d.coverage === v} onChange={() => set('coverage', v)} />
                     <span className="option__title">{v === '5' ? WIZ.insTitle : covText[v]!.replace(', priced in your offer', '')}</span>
-                    <span className="option__body">{v === '2' ? <>{WIZ.covBody['2']} <a className="link" href="/credit-card-rental-coverage" target="_blank" rel="noopener" data-testid="coverage-cards-link">{WIZ.whichCards}<span className="vh"> (opens in a new tab)</span></a></> : v === '5' ? WIZ.insBody : WIZ.covBody[v]}</span></label>
+                    <span className="option__body">{v === '2' ? <>{WIZ.covBody['2']} <a className="link" href="/credit-card-rental-coverage" target="_blank" rel="noopener" data-testid="coverage-cards-link">{WIZ.whichCards}<span className="vh"> (opens in a new tab)</span></a></> : v === '3' ? <>{WIZ.covBody['3']} <PlanTerms /></> : v === '5' ? WIZ.insBody : WIZ.covBody[v]}</span></label>
                 ))}
               </div>{car?.planOffered === false && <p className="hint" data-testid="coverage-plan-not-offered">{WIZ.planNot}</p>}<p className="error" role="alert">{err('coverage') ?? ''}</p>
               {d.coverage === '2' && (
@@ -622,24 +626,24 @@ export function RequestWizard(p: WizardProps) {
                 </div>)}
               {insurerFields}
               {d.coverage === '1' && <><label className={`check ${fieldCls('opcfAck')}`}><input type="checkbox" checked={d.opcfAck} onChange={(e) => set('opcfAck', e.target.checked)} data-testid="coverage-opcf-ack" /> <span>{OPCF_ACK}</span></label>{errEl('opcfAck', 'rq-opcf-ack')}</>}
-              {p.affiliate && <AffiliateNote name={p.affiliate} placement="booking_step" />}
+              {p.affiliate && !noPrice && <AffiliateNote name={p.affiliate} placement="booking_step" />}
             </fieldset>
             )}
-            <fieldset className={fieldCls('bookingType')}><legend className="label">{WIZ.type}</legend><InfoTip k="cancellation" topic="the cancellation rules" />
+            {!noPrice && <fieldset className={fieldCls('bookingType')}><legend className="label">{WIZ.type}</legend><InfoTip k="cancellation" topic="the cancellation rules" />
               <div className="stack">
                 <label className="option"><input type="radio" name="bookingType" value="standard" checked={bookingType === 'standard'} onChange={() => set('bookingType', 'standard')} /><span className="option__title">{WIZ.standard}</span><span className="option__body">{WIZ.standardBody(p.tokens.cEarly, p.tokens.c2)} <Link className="link" href="/cancellation-policy">{WIZ.tiers}</Link>.</span></label>
                 <label className="option"><input type="radio" name="bookingType" value="non_refundable" disabled={!nonRefOk} checked={bookingType === 'non_refundable'} onChange={() => set('bookingType', 'non_refundable')} /><span className="option__title">{WIZ.nonRef(p.tokens.nonRef)}</span><span className="option__body">{nonRefOk ? WIZ.nonRefBody : WIZ.nonRefLater(p.rules.nonRefMinDays)}</span></label>
               </div>
               <p className="error" role="alert">{err('bookingType') ?? ''}</p>
-            </fieldset>
+            </fieldset>}
             <div className={fieldCls('notes')}><label className="label" htmlFor="rq-notes">{WIZ.notes} <span className="opt">{WIZ.optional}</span></label><textarea className="textarea" id="rq-notes" maxLength={p.rules.noteMax} value={d.notes} onChange={(e) => set('notes', e.target.value)} placeholder={WIZ.notesPh} aria-describedby="rq-notes-hint" /><p className="hint" id="rq-notes-hint">{WIZ.notesHint}</p>{errEl('notes', 'rq-notes')}</div>
             <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(2)}>{WIZ.back}</button><button type="button" className="btn btn--primary btn--lg" onClick={() => { if (validate(3)) show(4); }}>{WIZ.toAddons}</button></div>
           </section>
 
           <section data-step="4" data-guide="book-step-4" className="req__step stack-lg" aria-labelledby="rs4" hidden={step !== 4}>
             <h2 className="d3" id="rs4" tabIndex={-1}>{WIZ.s4}</h2>
-            <p className="hint">{WIZ.addonsHint}</p>
-            <div className={fieldCls('addons')}>{!car ? <p className="muted">{WIZ.carFirst}</p> : <AddonPicker idPrefix="rq" options={addonOptions} value={d.addons} onChange={(v) => set('addons', v)} />}
+            <p className="hint">{noPrice ? WIZ.addonsHintNoPrice : WIZ.addonsHint}</p>
+            <div className={fieldCls('addons')}>{!car ? <p className="muted">{WIZ.carFirst}</p> : <AddonPicker noPrice={noPrice} idPrefix="rq" options={addonOptions} value={d.addons} onChange={(v) => set('addons', v)} />}
               <p className="error" role="alert">{err('addons') ?? ''}</p></div>
             {game.card(4)}
             <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(3)}>{WIZ.back}</button><button type="button" className="btn btn--primary btn--lg" onClick={() => { if (validate(4)) show(5); }}>{WIZ.review}</button></div>
@@ -651,7 +655,7 @@ export function RequestWizard(p: WizardProps) {
               {reviewRows.map(([k, v, n]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td><td><button type="button" className="link small" onClick={() => show(n)}>{WIZ.edit}<span className="vh"> {k}</span></button></td></tr>)}
             </tbody></table>
             {game.card(5)}
-            <div className={fieldCls('promo')}>
+            {!noPrice && <div className={fieldCls('promo')}>
               <label className="label" htmlFor="rq-promo">{WIZ.promo} <span className="opt">{WIZ.optional}</span></label>
               <input className="input" id="rq-promo" name="promo" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={40} value={d.promo}
                 onChange={(e) => set('promo', e.target.value.toUpperCase().replace(/\s+/g, ''))} aria-describedby="rq-promo-hint" data-testid="promo-code" />
@@ -672,19 +676,19 @@ export function RequestWizard(p: WizardProps) {
                   </div>
                 </fieldset>
               )}
-            </div>
+            </div>}
             {instant && <div className="alert" data-testid="rq-instant-what"><span className="alert__title">{WIZ.instantWhat}</span><span>{WIZ.instantWhatBody(account?.cardsOn === false)}</span></div>}
             <div className={fieldCls('agree')}>
               <label className="check"><input type="checkbox" name="agree" checked={d.agree} onChange={(e) => set('agree', e.target.checked)} aria-invalid={err('agree') ? true : undefined} aria-describedby={err('agree') ? 'rq-agree-err' : undefined} /><span>{p.agreeLine.replace(/Terms of use and Privacy policy\.$/, '')}<Link className="link" href="/terms">{WIZ.terms}</Link>{WIZ.and}<Link className="link" href="/privacy">{WIZ.privacy}</Link>.</span></label>
               <p className="error" role="alert" id="rq-agree-err">{err('agree') ?? ''}</p>
             </div>
             <Turnstile action="booking_request" />
-            {!kiosk && !account?.canBookNow && d.coverage !== '5' && (
+            {!kiosk && !account?.canBookNow && d.coverage !== '5' && !car?.isSample && (
               <div className="alert alert--info" data-testid="rq-instant-tip"><span className="alert__title">{WIZ.instantTipTitle}</span>
-                <span>{WIZ.instantTipBody}{' '}<a className="link" href={account?.signedIn ? '/account/profile' : '/sign-in?next=/account/profile'} target="_blank" rel="noreferrer noopener">{WIZ.instantTipLink}</a></span></div>)}
-            {!kiosk && <BookChoice idPrefix="rq" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!account?.canBookNow && d.coverage !== '5'} cardsOn={account?.cardsOn !== false} carOk={!car?.isSample} />}
+                <span>{WIZ.instantTipBody}</span></div>)}
+            {!kiosk && !noPrice && <BookChoice idPrefix="rq" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!account?.canBookNow && d.coverage !== '5'} cardsOn={account?.cardsOn !== false} carOk={!car?.isSample} />}
             <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(4)}>{WIZ.back}</button><button type="submit" data-guide="book-submit" className="btn btn--primary btn--lg" disabled={sending} data-testid={instant ? 'rq-book-now' : 'rq-send'}>{sending ? WIZ.sending : instant ? WIZ.bookInstantly : WIZ.send}</button></div>
-          <WorkSteps on={sending} steps={['Checking the dates', 'Pricing your trip', 'Sending it to our team']} />
+          <WorkSteps on={sending} steps={['Checking the dates', ...(noPrice ? [] : ['Pricing your trip']), 'Sending it to our team']} />
             {/* REQ-1000: a request is explained once, by the notice at the top */}
             {instant && <p className="small muted">{WIZ.afterInstant(account?.cardsOn === false)}</p>}
           </section>
@@ -693,7 +697,7 @@ export function RequestWizard(p: WizardProps) {
 
         <aside className="req__side" aria-label="Your request">
           <details className="req__sum" open={sumOpen} onToggle={(e) => setSumOpen((e.target as HTMLDetailsElement).open)}>
-            <summary><span className="d4">{WIZ.summary} <small className="muted">{WIZ.estimate}</small></span><b className="num">{d.coverage === '5' ? '' : q && haveDates ? money(q.total_cents, { cents: true }) : car ? WIZ.fromADay(money(car.from)) : option ? WIZ.fromADay(money(option.from)) : ''}</b></summary>
+            <summary><span className="d4">{WIZ.summary} {!noPrice && <small className="muted">{WIZ.estimate}</small>}</span><b className="num">{d.coverage === '5' ? '' : q && haveDates ? money(q.total_cents, { cents: true }) : car ? WIZ.fromADay(money(car.from)) : option ? WIZ.fromADay(money(option.from)) : ''}</b></summary>
             <div className="req__car">
               {car ? (
                 <>
@@ -710,7 +714,7 @@ export function RequestWizard(p: WizardProps) {
         </aside>
       </div>
       {game.popup}
-      {!kiosk && <StuckHelp active={step === 4 || step === 5} stepKey={step} phone={p.phone ?? null} />}
+      {!kiosk && <StuckHelp active={!noPrice && (step === 4 || step === 5)} stepKey={step} phone={p.phone ?? null} />}
       {waiting && <div className="kiosk-over" role="alertdialog" aria-modal="true" aria-labelledby="rq-wait-h" data-testid="kiosk-waiting"><div className="kiosk-over__box stack">
         <h2 className="d2" id="rq-wait-h">{WIZ.waitTitle}</h2><p className="lead">{WIZ.waitBody}</p>
         <button type="button" className="btn btn--primary btn--lg" disabled={sending} onClick={() => again.current()}>{sending ? WIZ.sending : WIZ.tryNow}</button>

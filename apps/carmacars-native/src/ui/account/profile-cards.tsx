@@ -1,3 +1,4 @@
+import { failed, worked } from '@/logic/acted';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useApp } from '@/app-state';
@@ -17,6 +18,7 @@ function useProfileAct(): Act {
   const { api } = useApp();
   return async (action, p) => {
     const r = await api.call('account.profileAct', { body: { action: action as never, p } });
+    (r.ok ? worked : failed)();
     return r.ok ? { ok: true, data: r.data } : { ok: false, message: r.message, fieldErrors: r.fieldErrors };
   };
 }

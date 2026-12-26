@@ -18,6 +18,10 @@ export { TIRE_SEASONS, tireSizeProblem } from '../../../web/src/features/app-wor
 export { FUEL_EIGHTHS, emptyReading, fuelWords, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '../../../web/src/features/handover/reading.ts';
 export { applyChange, BOOKING_NOTE, bookingNote, CADENCES, CHANNELS, channelNote, clockWords, summaryLine, type Cadence, type Channel, type PrefChange, type PrefState, type PrefType } from '../../../web/src/features/notifications/prefs.ts';
 export { goodFix, REPORT_MS, STATE_MS, stateLine, type MyLocation } from '../../../web/src/features/live-map/people.ts';
+// REQ-1427: the word a button says once it has worked ("Save": "Saved")   web/src/portable/motion/feedback.ts
+export { doneWord } from '../../../web/src/portable/motion/feedback.ts';
+// REQ-1450: the one rule of every drop-down's search   web/src/lib/search-words.ts
+export { SEARCH_OVER, searchHit } from '../../../web/src/lib/search-words.ts';
 export { linkChannel } from '../../../web/src/features/money/link-channel.ts';
 export { BUTTON, CAR_DRIVE, LAUNCH, LOADER, PAGE_ENTER, TYPE, COLOR, FONT_SIZE, FONTS, gutterAt, LAYOUT, LINE_HEIGHT, MOTION_MS, RADIUS, SPACE } from '../../../web/src/features/design/tokens.ts';
 export { MARK_SVG } from '../../../web/src/features/design/mark.ts';
@@ -32,7 +36,7 @@ export { STAFF_TOP, staffTop, type TopLink } from '../../../web/src/features/top
 export { EXTRA_SHOTS, isExtra, moveItem } from '../../../web/src/features/listing/extra-order.ts';
 export * from '../../../web/src/features/site-pages/nav.ts';
 export { GROUP_LABEL, rankItems, type Item as SearchItem } from '../../../web/src/features/search/index-items.ts';
-export { aiWriting, CHAT, chatStatus, contactAsk, type ChatConv, type ChatMsg } from '../../../web/src/features/live/chat-words.ts';
+export { aiWriting, bookAsk, CARD, cardPrice, CHAT, chatStatus, contactAsk, datesAsk, typeAsk, withoutCarLines, type ChatCard, type ChatConv, type ChatMsg, type ChatUiShown } from '../../../web/src/features/live/chat-words.ts';
 // REQ-982: Messages, the same list, thread, reply and tick rules as the website   web/src/features/messenger/model.ts
 export * as Msg from '../../../web/src/features/messenger/model.ts';
 // REQ-984: the short menus of the renter and owner portals and what moved to their account menu

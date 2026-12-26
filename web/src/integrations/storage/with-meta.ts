@@ -2,7 +2,7 @@ import type { StorageAdapter } from './types';
 import { embedMeta } from '@/features/photos-meta/image-meta';
 import { metaFor, type FileFacts } from '@/features/photos-meta/build-meta';
 
-// REQ (photo metadata, Abbas Dec 12): the one place every image written to the public bucket passes. A JPEG, PNG or WebP gets
+// REQ (photo metadata, owner Dec 12): the one place every image written to the public bucket passes. A JPEG, PNG or WebP gets
 // its own title, description and keywords (XMP, and EXIF in a JPEG) from what the database knows about that file. The facts
 // come from `lookup`; when there are none, or the lookup fails, the file is stored as it is (a photo is never lost for its
 // metadata): the backfill (server/photo-meta.ts) stamps it later, when the photo's row exists.

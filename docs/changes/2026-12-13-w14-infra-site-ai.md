@@ -1,6 +1,6 @@
 # Infrastructure, CI and site AI: open owner requests finished (Dec 13)
 
-Abbas asked for every request he made to be done and live. This branch builds the missing parts of the infrastructure, CI
+The owner asked for every request he made to be done and live. This branch builds the missing parts of the infrastructure, CI
 and site AI requests; docs/owner/requirements.md has each item's status, proof and live check.
 
 - REQ-239: the narrated investor deck video plays right above the slides on /investor/deck and in the app, from the private

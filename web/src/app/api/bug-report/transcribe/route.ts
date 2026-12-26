@@ -6,7 +6,7 @@ import { maskNumbers } from '@/features/dictation/extract';
 import { MAX_VOICE_BYTES, MAX_VOICE_SECONDS, audioKind } from '@/features/bug-report/logs';
 
 // REQ-745 / REQ-1190 (every long text box and the Fill by voice panel use this route): speech to text for the Report a bug form, for browsers with no speech recognition of their own (Safari, iOS,
-// Firefox). The clip goes to the site's speech to text (REQ-836: the paid AI API, src/integrations/transcribe). Any signed-in person (REQ-1190, Dec 19: renters and owners too; the 60 clips a day cap holds). Nothing is stored: the recording is thrown away once its words are returned (Abbas, Dec 4).
+// Firefox). The clip goes to the site's speech to text (REQ-836: the paid AI API, src/integrations/transcribe). Any signed-in person (REQ-1190, Dec 19: renters and owners too; the 60 clips a day cap holds). Nothing is stored: the recording is thrown away once its words are returned (owner, Dec 4).
 export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'private, no-store' };
 

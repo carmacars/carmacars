@@ -3,7 +3,7 @@
 # (.github/workflows/deploy-vps.yml). Nothing here changes DNS or the Cloudflare Worker.
 #   scripts/deploy/web-vps.sh envfile <out>   the site's settings and secrets as NAME='value' lines (mode 600), from
 #                                             this job's environment (the same names the Worker gets as secrets)
-#   scripts/deploy/web-vps.sh ship <image.tgz> <web.env>   image, compose file and settings to the server, the
+#   scripts/deploy/web-vps.sh ship <image.tar.zst> <web.env>   image, compose file and settings to the server, the
 #                                             container started and healthy, Caddy's site file installed and loaded
 #   scripts/deploy/web-vps.sh rollback        the image that ran before the last deploy, started again (action rollback-image)
 #   scripts/deploy/web-vps.sh switch          no build: the running image restarted with WEB_CRON, Caddy reloaded (the
@@ -108,7 +108,7 @@ ship() {
   cp "$ROOT/infra/vps/web/docker-compose.yml" "$stage/docker-compose.yml"
   cp "$ROOT/infra/vps/supabase/docker-compose.yml" "$stage/supabase-compose.yml"
   cp "$ROOT/infra/vps/supabase/caddy/Caddyfile" "$stage/Caddyfile"
-  cp "$envf" "$stage/web.env"; cp "$image" "$stage/image.tgz"
+  cp "$envf" "$stage/web.env"; cp "$image" "$stage/image.tar.zst"
   # r48 O: the background remover's image is built on the server from these files (web-vps-remote.sh)
   tar -C "$ROOT/infra/vps/web/rembg" -czf "$stage/rembg.tgz" .
   # REQ-835: the server's OCR (infra/vps/ai), flat for the copy; its warm-up also removes the retired local models (REQ-836)
@@ -128,6 +128,8 @@ ship() {
   cp "$ROOT/infra/vps/bin/heal-agent" "$ROOT/infra/vps/systemd/carmacars-heal-agent.service" "$ROOT/infra/vps/systemd/carmacars-heal-agent.timer" "$stage/"
   # REQ-676: the Live map's own street tiles (infra/vps/bin/live-map-tiles and its monthly timer)
   cp "$ROOT/infra/vps/bin/live-map-tiles" "$ROOT/infra/vps/systemd/carmacars-live-map-tiles.service" "$ROOT/infra/vps/systemd/carmacars-live-map-tiles.timer" "$stage/"
+  # REQ-1410: the nightly copy of the backups on Google Drive, with the backup script it runs
+  drive_backup_files "$stage/drive-backup.tgz"
   side_images "$stage"
   sed -e "s/@TAG@/$tag/" -e "s/@CRON@/$cron/" "$HERE/web-vps-remote.sh" > "$stage/remote.sh"
   vps_ssh "rm -rf $t && install -d -m 700 $t"
@@ -384,5 +386,5 @@ case "$cmd" in
   tls-report) tls_report ;;
   email-report) email_report ;;
   email) email "$@" ;;
-  *) die "usage: web-vps.sh envfile <out> | ship <image.tgz> <web.env> | build-report <label> | rollback | forwarder | email forwarder|worker" ;;
+  *) die "usage: web-vps.sh envfile <out> | ship <image.tar.zst> <web.env> | build-report <label> | rollback | forwarder | email forwarder|worker" ;;
 esac

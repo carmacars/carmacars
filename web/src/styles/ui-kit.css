@@ -49,6 +49,8 @@
 }
 .adm-filters a:hover, .bn-chip:hover, .ui-chip:hover { border-color: var(--black); }
 .adm-filters a[aria-current="page"], .bn-chip[aria-pressed="true"], .ui-chip[aria-pressed="true"], .ui-chip[aria-current="page"] { background: var(--black); border-color: var(--black); color: var(--white); }
+/* a button that shows the choice already made is black with a red line, never red: red is for the next action (REQ-1441) */
+.btn.btn--primary[aria-pressed="true"], .btn.btn--primary[aria-current="page"], .btn.btn--primary[aria-selected="true"], .btn.btn--primary[aria-checked="true"] { background: var(--black); border-color: var(--black); color: var(--white); box-shadow: inset 0 -3px 0 var(--red-600); }
 
 /* ---------------------------------------------------------------- the page head (Bookings) */
 /* the per-portal sheets size the admin and staff heads with stronger selectors: listed here so every head reads the same */
@@ -419,3 +421,11 @@ label.row > select { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 @media (pointer: coarse) and (max-width: 47.99rem) { td > .link { padding-block: 0.5rem; margin-block: 0; } }
 /* a row of buttons keeps its space in every portal (admin.css has the rest of it): the incident card's 911 and Support touched */
 :where(.adm-actions) { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; }
+/* REQ-1432 (the app's way): on a phone the car filter is one row until it is opened; while the cars are read it is that row too */
+.carf__toggle { display: none; }
+@media (max-width: 47.99rem) {
+  .carf__toggle { display: flex; grid-column: 1 / -1; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 var(--s-3); background: var(--white); color: var(--text); border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+  .carf__toggle::after { content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .carf__toggle[aria-expanded="true"]::after { transform: rotate(-135deg); }
+  .carf:has(> .carf__toggle):not(.is-open) > .select { display: none; }
+}

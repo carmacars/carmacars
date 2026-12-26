@@ -215,6 +215,18 @@ select test.eq('a job that loses its field person gives the ID To do back',
   (select status::text from tasks where dedupe_key = 'iad:IAD-2'), 'open');
 select test.eq('REQ-1390: the Check-in list holds the person''s own check-in still to do',
   (select string_agg(x ->> 'booking_number', ',') || ' ' || bool_and((x ->> 'kind') = 'pickup') from jsonb_array_elements(test.iad_door('field_read', 'check_list')) x), 'IAD-1 true');
+-- REQ-1405, BR-506: the car came back and nobody had recorded the pickup. The check-out is listed, and one tap records the pickup first.
+select test.mk_vehicle('IADC', 'iad_o');
+select test.mk_booking('IAD-3', 'IADC', 'iad_r', test.iadd(-26), test.iadd(-1), 'confirmed');
+delete from field_jobs where booking_id = test.id('booking:IAD-3');
+insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at, status)
+select 'return_check_in', b.id, b.vehicle_id, test.id('iad_field'), b.return_at, 'scheduled' from bookings b where b.id = test.id('booking:IAD-3');
+create function test.iad_back() returns text language sql volatile as $$
+  select string_agg((x ->> 'kind') || ' ' || (x ->> 'unrecorded'), ',') from jsonb_array_elements(test.iad_door('field_read', 'check_list')) x where x ->> 'booking_number' = 'IAD-3' $$;
+select test.eq('BR-506: a return due with no pickup recorded is listed', test.iad_back(), 'return true');
+select test.iad_door('ops_do', 'pickup_record_booked_time', '{"booking": "IAD-3"}');
+select test.eq('BR-506: the field person''s tap puts it on rent', (select status::text from bookings where id = test.id('booking:IAD-3')), 'on_rent');
+select test.eq('BR-506: its check-out is then an ordinary one', test.iad_back(), 'return false');
 select test.ok('REQ-1390: the list is the server''s only', not has_function_privilege('authenticated', 'app.field_check_list(uuid)', 'execute'));
 
 -- a match recorded days before the handover does not count at the door
@@ -236,7 +248,7 @@ select test.iad_door('field_do', 'licence_approve_all', jsonb_build_object('face
 select test.eq('a refused licence reaches the office',
   (select status::text from tasks where dedupe_key = 'licence_exception:' || test.id('booking:IAD-2') || ':refused'), 'open');
 
--- REQ-1370, REQ-1371 (Abbas Dec 25): the doors behind photos in one go. A queued save sent twice answers once, the sorting
+-- REQ-1370, REQ-1371 (the owner Dec 25): the doors behind photos in one go. A queued save sent twice answers once, the sorting
 -- calls stop at their daily limit, and only someone who may hand over moves a photo. Fixtures start with "ph".
 grant usage on schema test to service_role;
 grant execute on all functions in schema test to authenticated, anon, service_role;
@@ -260,3 +272,46 @@ select test.eq('the new doors are for the server only', (select count(*) from pg
      'server_handover_angle', 'server_handover_angle_move', 'server_handover_ai_take')
      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')))::int, 0);
 select test.eq('nor may anyone signed in call the field door itself', has_function_privilege('authenticated', 'app.field_do(uuid, text, jsonb)', 'execute'), false);
+
+-- REQ-1433 (kept here for the test budget): a check-in starts from the car's last check-out: the renter sees it, it charges nothing by itself. Fixtures
+-- start with "q1433". Fake people, example.test only.
+select test.mk_user('q1433_admin', 'admin');
+select test.mk_owner('q1433_o');
+select test.mk_vehicle('Q1433A', 'q1433_o');
+select test.mk_renter('q1433_old'); select test.mk_renter('q1433_new'); select test.mk_renter('q1433_other');
+select test.mk_booking('Q1433-1', 'Q1433A', 'q1433_old', '2024-04-02 10:00', '2024-04-05 10:00', 'closed');
+select test.mk_booking('Q1433-2', 'Q1433A', 'q1433_new', '2024-04-08 10:00', '2024-04-12 10:00', 'confirmed');
+insert into condition_reports (vehicle_id, booking_id, kind, performed_by, odometer_km, fuel_pct, completed_at)
+values (test.id('vehicle:Q1433A'), test.id('booking:Q1433-1'), 'return', test.id('q1433_admin'), 41000, 75, '2024-04-05 10:00-04');
+
+select test.eq('the renter is shown the last check-out, without the earlier booking number',
+  (select concat_ws('/', r ->> 'found', r ->> 'odometer_km', r ->> 'fuel_pct', coalesce(r ->> 'booking_number', 'none'))
+     from public.server_renter_carry_source(test.id('q1433_new'), test.id('booking:Q1433-2')) r), 'true/41000/75/none');
+select test.throws('another renter is not shown it',
+  format($$select public.server_renter_carry_source(%L, %L)$$, test.id('q1433_other'), test.id('booking:Q1433-2')), 'renter of the booking');
+
+insert into condition_reports (vehicle_id, booking_id, kind, performed_by, completed_at)
+values (test.id('vehicle:Q1433A'), test.id('booking:Q1433-2'), 'pickup', test.id('q1433_admin'), '2024-04-08 10:00-04');
+select test.eq('a check-in with no reading says what it starts from',
+  (select (notes like '%Starts from the check-out of%41000 km, fuel 75%. The renter has not confirmed it.%')::text
+     from condition_reports where booking_id = test.id('booking:Q1433-2') and kind = 'pickup'), 'true');
+select test.eq('and writes no reading to the booking, so no km is charged against it',
+  (select coalesce(odometer_out_km::text, 'none') from bookings where id = test.id('booking:Q1433-2')), 'none');
+
+-- a check-in of a trip that is not over is never offered: the car is still with that renter
+select test.mk_vehicle('Q1433B', 'q1433_o');
+select test.mk_booking('Q1433-3', 'Q1433B', 'q1433_old', '2024-05-02 10:00', '2024-05-20 10:00', 'on_rent');
+select test.mk_booking('Q1433-4', 'Q1433B', 'q1433_new', '2024-05-21 10:00', '2024-05-23 10:00', 'confirmed');
+insert into condition_reports (vehicle_id, booking_id, kind, performed_by, odometer_km, fuel_pct, completed_at)
+values (test.id('vehicle:Q1433B'), test.id('booking:Q1433-3'), 'pickup', test.id('q1433_admin'), 52000, 50, '2024-05-02 10:00-04');
+select test.eq('a trip still out gives nothing', public.server_renter_carry_source(test.id('q1433_new'), test.id('booking:Q1433-4')) ->> 'found', 'false');
+
+-- held for the team: the renter's confirmation still lands on the report they finish
+select test.mk_vehicle('Q1433C', 'q1433_o');
+select test.mk_booking('Q1433-5', 'Q1433C', 'q1433_new', '2024-06-02 10:00', '2024-06-04 10:00', 'confirmed');
+insert into self_handovers (booking_id, kind, submitted_by, at, note, photos)
+values (test.id('booking:Q1433-5'), 'pickup', test.id('q1433_new'), '2024-06-02 10:00-04', 'The renter confirmed the photos and readings of the last check-out of Sat, Jun 1 are accurate.', '[]');
+select test.eq('a held check-in is not asked for again', (select (r ->> 'found') || '/' || (r ->> 'held') from public.server_renter_carry_source(test.id('q1433_new'), test.id('booking:Q1433-5')) r), 'false/review');
+insert into condition_reports (vehicle_id, booking_id, kind, performed_by, completed_at)
+values (test.id('vehicle:Q1433C'), test.id('booking:Q1433-5'), 'pickup', test.id('q1433_admin'), '2024-06-02 11:00-04');
+select test.ok('the confirmation is on the report', (select notes like '%renter confirmed the photos%' from condition_reports where booking_id = test.id('booking:Q1433-5')));

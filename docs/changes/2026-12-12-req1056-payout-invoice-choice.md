@@ -1,6 +1,6 @@
 # REQ-1023 part 2 and REQ-1056: owners combine invoices; invoices off the payout or paid first (Dec 12)
 
-Migrations 6541 and 6613. Abbas, Dec 12 03:57Z: "The owner should be able to combine their invoices too, not just the admin." 04:49Z: "Give each owner that has (invoices to pay and also has income for us to pay them) the option to receive the payout with the invoices subtracted or to pay the invoices (either combined or individually) and then receive the payout".
+Migrations 6541 and 6613. The owner, Dec 12 03:57Z: "The owner should be able to combine their invoices too, not just the admin." 04:49Z: "Give each owner that has (invoices to pay and also has income for us to pay them) the option to receive the payout with the invoices subtracted or to pay the invoices (either combined or individually) and then receive the payout".
 
 ## What it does
 - 6541: an owner combines their open invoices into one (Money > Invoices, web and app), issued at once, no email, and can split one they made. Admin connector tools for combined invoices.

@@ -3,6 +3,8 @@
 import { aiWriting, NO_REPLY_NOTICE } from './ai-writing.ts';
 
 export { aiWriting, NO_REPLY_NOTICE };
+// REQ-1429: the cards and buttons under an answer, the same words on the website and in the app
+export { bookAsk, CARD, cardPrice, datesAsk, typeAsk, withoutCarLines, type ChatCard, type ChatUiShown } from '../chat/ui.ts';
 export const CHAT = {
   title: 'Chat with CarmaCars', hello: 'Hi! Ask about a car, your dates, prices or how booking works.', placeholder: 'Write a message',
   person: 'Talk to a person', personAgain: 'Still need a person', end: 'End chat', fresh: 'Start a new chat', send: 'Send',
@@ -18,7 +20,7 @@ export const PERSON_TAIL = 'If that does not solve it, tap Talk to a person agai
 export const WAITING_TAIL = 'A team member will still get back to you.';
 export type ChatStatus = 'ai' | 'waiting' | 'human' | 'closed';
 export interface ChatConv { status: ChatStatus; offline?: boolean; has_contact?: boolean; agent?: string | null; token: string }
-export interface ChatMsg { sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; at: string; pending?: boolean }
+export interface ChatMsg { sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; at: string; pending?: boolean; ui?: import('../chat/ui.ts').ChatUiShown }
 
 /** The line under the chat's title. */
 export function chatStatus(conv: ChatConv | null): string {

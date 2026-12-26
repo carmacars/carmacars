@@ -1,0 +1,22 @@
+/* REQ-1450: the searchable drop-down (components/searchable-select.ts), one look on every page and portal. */
+dialog.ssel { position: fixed; inset: auto; margin: 0; padding: var(--s-2); border: 1px solid var(--grey-200); border-radius: var(--ui-r-card);
+  background: var(--white); color: var(--black); box-shadow: var(--ui-shadow), 0 12px 32px rgb(0 0 0 / 0.18); overflow: hidden; outline: none; }
+dialog.ssel[open] { display: flex; flex-direction: column; gap: var(--s-2); }
+dialog.ssel::backdrop { background: transparent; }
+/* the page behind a drop-down stays sharp (feedback.css blurs it for a window) */
+dialog.ssel:modal::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+dialog.ssel.ssel--sheet { left: 8px; width: calc(100% - 16px); max-width: none; }
+dialog.ssel.ssel--sheet::backdrop { background: rgb(0 0 0 / 0.45); }
+.ssel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.ssel__title { font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.ssel__x { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--ui-r-pill); background: var(--grey-100); color: var(--black); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.ssel .ssel__q { flex: none; width: 100%; margin: 0; font-size: 16px; }
+.ssel__list { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
+.ssel__opt { display: flex; align-items: center; min-height: 40px; padding: 6px 10px; border-radius: var(--r-2); cursor: pointer; overflow-wrap: anywhere; }
+.ssel--sheet .ssel__opt { min-height: 48px; }
+.ssel__opt:hover, .ssel__opt.is-at { background: var(--grey-100); }
+.ssel__opt[aria-selected="true"] { font-weight: 600; box-shadow: inset 3px 0 0 var(--red-600); }
+.ssel__opt[aria-disabled="true"] { color: var(--grey-600); cursor: default; background: transparent; }
+.ssel__group { padding: 10px 10px 2px; font-size: var(--fs-sm); font-weight: 600; color: var(--grey-600); }
+.ssel__none { margin: 0; color: var(--grey-600); font-size: var(--fs-sm); }
+.ssel__none:empty { display: none; }

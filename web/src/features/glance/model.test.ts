@@ -19,7 +19,7 @@ test('trip activity: a return clock shows all rental, a distant pickup does not'
   assert.equal(glanceView({ ...r, trip: { number: 'CC-1', car: 'Civic', label: 'Pickup in', until: '2026-12-18T14:00:00Z' } }).trip, null);
 });
 
-// REQ-1364 (Abbas, Dec 24: "You never built out the dynamic island stuff"): one card per person, the most pressing clock first
+// REQ-1364 (the owner, Dec 24: "You never built out the dynamic island stuff"): one card per person, the most pressing clock first
 test('REQ-1364: the Dynamic Island card of every kind of person, and none all day for an Admin', () => {
   const none = { shift: null, job: null, claim: null, offer: null, pay: null };
   const row = (n: string, kind: 'pickup' | 'return', at: string, late = false) => ({ booking_number: n, kind, at, vehicle: 'Honda Civic', late });
@@ -189,7 +189,8 @@ test('spoken expense: the tax is not the amount, the day is in the past', () => 
 
 test('REQ-1323: car pictures in Messages are only for bookings this person can read, never ones the app names', () => {
   const src = readFileSync(new URL('../../server/messenger.ts', import.meta.url), 'utf8');
-  const fn = src.slice(src.indexOf('async function carPictures'), src.indexOf('export async function msgRead'));
+  const fn = src.slice(src.indexOf('async function bookingsSeen'), src.indexOf('export async function msgRead'));
+  assert.match(src, /'pics'\) return bookingPics\(await bookingsSeen\(w, p\)\)/); // REQ-1425: the photos go through the same door
   assert.match(fn, /call\(w, 'list', \{\}\)/);
   assert.match(fn, /call\(w, 'thread', \{ key: p\.key \}\)/);
   assert.equal((fn.match(/\bp\./g) ?? []).length, 1, 'the conversation key is the only thing taken from the request');
