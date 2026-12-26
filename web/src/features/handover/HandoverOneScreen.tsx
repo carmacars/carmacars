@@ -111,12 +111,12 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
     setPrev(null);
     setReusedFrom(reuseNote(kind, r, (iso) => shortDate(torontoParts(iso).date)));
     // REQ-1433: "Yes, this is accurate" records it at once; anything missing is asked for in the form
-    if (who === 'renter' && dash && typeof r.odometer_km === 'number' && reuseFuel(r.fuel_pct)) {
+    if (who === 'renter' && typeof r.odometer_km === 'number' && reuseFuel(r.fuel_pct)) {
       const s = await selfPickup({ number, at: instantOfTorontoInput(at) ?? undefined, odometer_km: String(r.odometer_km), fuel_pct: reuseFuel(r.fuel_pct), note, reused: true, photos: r.photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })) });
       if (s.ok) { setDone(renterDone(s.data.status)); router.refresh(); } else setMsg({ ok: false, text: s.message });
       return;
     }
-    setMsg({ ok: true, text: `${r.photos.length} photos added${r.missing ? ` (${r.missing} could not be found)` : ''}. Check the odometer and fuel, then save.${dash ? '' : ' Add a dashboard photo: the earlier report had none.'}` });
+    setMsg({ ok: true, text: `${r.photos.length} photos added${r.missing ? ` (${r.missing} could not be found)` : ''}. Check the odometer and fuel, then save.` });
   });
   const thumb = (i: number) => `/api/handover-photo/reuse?booking=${encodeURIComponent(booking)}&kind=${kind}&i=${i}`;
   // REQ-1300: the reading was refused as too far for the days: a tick keeps it

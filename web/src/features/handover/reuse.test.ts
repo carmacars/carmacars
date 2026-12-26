@@ -35,8 +35,12 @@ test('a reused reading needs no selfie; a new one still does', () => {
   const sent = { odometer_km: '45210', fuel_pct: '75', photos: [{ angle: 'dashboard' }] };
   assert.match(serverReadingProblem(sent) ?? '', /selfie/);
   assert.equal(serverReadingProblem({ ...sent, reused: true }), null);
-  // reused still needs the dashboard photo and the readings
+  // reused still needs photos and the readings, but none has to be tagged as the dashboard
   assert.match(serverReadingProblem({ ...sent, photos: [], reused: true }) ?? '', /dashboard/);
+  assert.equal(serverReadingProblem({ ...sent, photos: [{ angle: null }], reused: true }), null);
+  assert.equal(readingProblem({ ...r, dash: null, reused: true }), null);
+  assert.match(serverReadingProblem({ ...sent, photos: [{ angle: null }] }) ?? '', /dashboard/);
+  assert.match(serverReadingProblem({ ...sent, photos: [{ angle: null }], reused: true, odometer_km: '' }) ?? '', /odometer/);
 });
 
 test('matchShots fills each fixed shot from the same shot, never close-ups or other photos', () => {
