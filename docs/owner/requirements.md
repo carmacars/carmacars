@@ -16348,12 +16348,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from money_auto where mode = 'report' and on_since is null) and not exists (select 1 from money_auto_sends)
 
 ### REQ-1454 After the return: fewer taps, nothing left open, nothing held up (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 20:14 UTC (the owner); the findings came from walking one whole rental as every role on Dec 26 (REQ-1438)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
 - Found: a car returned early kept its unpaid extension and an open pay link; the deposit review took about 32 taps; 8 of 20 ticket places can only be searched with a ticket number but were recorded as "None found"; "Review done" on a photo review was always refused, so the statement waited for the night job; the site's own note of the return held the deposit as a message about damage; e-Transfer To dos were shown to a person whose limit does not let them confirm; Sales read "6 things need you" beside "0 Open"; the guide banner had to be closed on every page.
 - Rule: closing a return closes its unpaid extension and pay link. One tap signs only what the site has read and found fine, both people still sign (REQ-616), and damage is always looked at. A check that could not be done never reads as "None found". A To do is shown to somebody who may do it.
-- Proof: supabase/migrations/7842_req1454_after_the_return.sql, web/src/features/deposit-review/ReviewPage.tsx, web/src/app/staff/page.tsx, web/src/features/guides/GuideClient.tsx
+- Proof: supabase/migrations/7842_req1454_after_the_return.sql, web/src/features/deposit-review/ReviewPage.tsx, web/src/app/staff/page.tsx, web/src/features/guides/GuideClient.tsx; live in 5z53 Dec 26 2026 15:47 UTC, live check passed 16:14 UTC (req-live-audit run 51973545068), a live deposit review opened
 - Test: supabase/tests/99_extend_offers.sql, supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_r49_etransfer_reports.sql
 - Done when: it is live, a returned booking has no unpaid extension or pay link open, and a deposit review can be signed with the one button.
 - Live check: sql select to_regprocedure('app.extensions_close_at_return(uuid)') is not null and not exists (select 1 from booking_extensions e join bookings b on b.id = e.booking_id where b.status in ('returned', 'closed') and e.status in ('requested', 'approved'))
