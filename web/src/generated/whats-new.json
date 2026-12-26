@@ -1849,6 +1849,8 @@
     "admins": [
      "New pictures of a car with no confirmed year carry no made-up year.",
      "Photos of a car with no confirmed year no longer show a made-up year in Gemini studio or in picture file names.",
+     "A deposit now stays held until the 407 tolls are checked up to the return day. You can still release it with a reason.",
+     "You now get a To do when the agent could not check a city for tickets, and when 407 statements are missing.",
      "A payment text with the same amount as another renter's e-Transfer now gets its own To do.",
      "Facebook posts now start with \"Car rental in Toronto and the GTA\" so people can find them on Google.",
      "A photo pasted into the Gemini studio no longer shows its licence plate in the floor reflection.",
@@ -1882,6 +1884,8 @@
      "Eight 01 Motors cars have a new value and now offer the plan. You can change a value on the car page."
     ],
     "staff": [
+     "Finance: a deposit that says 407 tolls are not checked yet waits for the 407 trips. It opens by itself when the 407 account is recorded as checked.",
+     "The deposit check sweep names the places that were not checked.",
      "In the phone app, photos, documents and voice notes are sent again. Update the app first. Job photos still waiting on your phone go when you open it.",
      "A payment text with the same amount as another renter's e-Transfer now gets its own To do.",
      "A photo changed during its plate check no longer stays hidden: it is checked again by itself.",
