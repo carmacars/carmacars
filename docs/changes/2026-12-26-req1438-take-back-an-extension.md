@@ -6,7 +6,7 @@ back either. The database could always close it (`app.decline_extension` by the 
 
 - **Choose another length** stands beside Pay while an approved extension is unpaid, on the site and in the app. A request our
   team has not answered has **Take back this request**.
-- Migration 7846, `renter_withdraw_extension`: only the booking's renter, only while unpaid. The pay link closes with it, and a
+- Migration 7848, `renter_withdraw_extension`: only the booking's renter, only while unpaid. The pay link closes with it, and a
   card paid on the closed link is refunded. The next week of a long-term rental stays with our team.
 - A card on file charged for an extension the database then refuses (taken back in another window, the car booked meanwhile, the
   time passed) is refunded at once, for the renter's own payment and for one staff take. Before, only pay links were refunded.

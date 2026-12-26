@@ -1,4 +1,4 @@
--- 7846 (REQ-1438): an extension that was approved and not paid could not be taken back by the renter: the page showed one
+-- 7848 (REQ-1438): an extension that was approved and not paid could not be taken back by the renter: the page showed one
 -- button, pay, so someone who picked one day and needed three had to call. The renter takes it back while it is unpaid,
 -- its pay link closes, and the lengths are offered again. A long-term rental's next week is not theirs to take back.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -6,7 +6,7 @@ language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
   if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then
-    raise exception '7846: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
+    raise exception '7848: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
   end if;
   execute replace(d, p_old, p_new);
 end $$;

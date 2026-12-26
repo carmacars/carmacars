@@ -312,7 +312,7 @@ select test.eq('pay link: a charge for exactly the extension''s price',
   'charge/extension/true');
 select test.throws('pay link: only the booking''s renter',
   format('select public.renter_extension_payreq(%L, %L, %L)', current_setting('app.ex_link_ext'), test.id('ex_rita'), encode(sha256('ex-link-b'::bytea), 'hex')));
--- 7846 (REQ-1438): not paid yet: the renter takes it back, its link closes, a card still paid there is refunded, and the lengths are offered again
+-- 7848 (REQ-1438): not paid yet: the renter takes it back, its link closes, a card still paid there is refunded, and the lengths are offered again
 update payment_requests set processor_intent_id = 'pi_test_ex_back' where id = current_setting('app.ex_link')::uuid;
 select test.throws('take back: only the booking''s renter',
   format('select public.renter_withdraw_extension(%L, %L)', current_setting('app.ex_link_ext'), test.id('ex_rita')));
