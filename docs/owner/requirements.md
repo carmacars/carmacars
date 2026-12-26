@@ -15878,3 +15878,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md
 - Test: web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts
 - Done when: it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.
+
+### REQ-1411 Everything that is built is checked, tried and reviewed before it is called done (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:26 UTC (the owner)
+- Owner: "No, I think it's a good idea for everything that you're building, not just videos and images and stuff."
+- Rule: every build (screen, feature, money logic, email, job, bug fix, visual piece) is compared with the request or a real example, tried as its user would, given one fresh review and fixed before it is called done. The effort fits the size of the job.
+- Proof: CLAUDE.md "Check every build before it is done"
+- Test: none (docs): the live checks read CLAUDE.md
+- Done when: CLAUDE.md of this repo and of every Almash repo on main carries the rule.
+- Live check: doc CLAUDE.md has "Check every build before it is done"
