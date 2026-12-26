@@ -81,7 +81,8 @@ export function readingValues(s: ReadingState): { odometer_km: string; fuel_pct:
 
 /** What is still missing, in words the person reads; null when the reading is complete. */
 export function readingProblem(s: ReadingState): string | null {
-  if (!s.dash) return 'Add the photo of the dashboard (odometer and fuel gauge).';
+  // REQ-1433: reused photos need no dashboard shot of their own (a field checklist names it the instrument cluster, or has none)
+  if (!s.dash && !s.reused) return 'Add the photo of the dashboard (odometer and fuel gauge).';
   const v = readingValues(s);
   if (!/^\d{1,7}$/.test(v.odometer_km)) return 'Type the odometer in whole kilometres.';
   if (!FUEL_EIGHTHS.some(([, p]) => String(p) === v.fuel_pct)) return 'Pick the fuel level.';
@@ -103,9 +104,9 @@ export function readingPhotos(s: ReadingState): Array<{ bucket: string; path: st
   return [...(s.dash ? [{ ...s.dash, angle: 'dashboard' }] : []), ...(s.selfie ? [{ bucket: s.selfie.bucket, path: s.selfie.path, angle: 'selfie' }] : [])];
 }
 
-/** The server's check of what a check-out or check-in sends: the dashboard photo, the selfie, the odometer and the fuel. */
+/** The server's check of what a check-out or check-in sends: the dashboard photo and the selfie (neither for reused photos), the odometer and the fuel. */
 export function serverReadingProblem(p: { odometer_km?: string | null; fuel_pct?: string | null; photos: ReadonlyArray<{ angle?: string | null }>; reused?: boolean }): string | null {
-  if (!p.photos.some((x) => x.angle === 'dashboard')) return 'Add the photo of the dashboard (odometer and fuel gauge).';
+  if (!p.photos.some((x) => x.angle === 'dashboard') && !(p.reused && p.photos.length)) return 'Add the photo of the dashboard (odometer and fuel gauge).';
   if (!/^\d{1,7}$/.test(String(p.odometer_km ?? '').replace(/[\s,]/g, ''))) return 'Enter the odometer in whole kilometres.';
   if (!FUEL_EIGHTHS.some(([, x]) => String(x) === String(p.fuel_pct ?? ''))) return 'Pick the fuel level.';
   if (!p.reused && !p.photos.some((x) => x.angle === 'selfie')) return 'Take the selfie in front of the car with the camera.';
