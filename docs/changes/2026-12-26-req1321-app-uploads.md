@@ -9,5 +9,9 @@ file that is gone from the phone now says so.
 - The Simulator and emulator checks of the widgets now also send one real picture from the app and fail when it does not arrive.
 - Photos of a field job that wait on the phone (1.0.38) are kept by the update and sent when the app is opened.
 
+## Guides
+
+No guide change: the buttons and steps are the same, they work now.
+
 ## For staff
 - In the phone app, photos, documents and voice notes are sent again. Update the app first. Job photos still waiting on your phone go when you open it.
