@@ -246,7 +246,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
 
   return (
     <GroupedProvider value={grouped}><InPage.Provider value={true}>
-    <SafeAreaView style={[s.screen, { backgroundColor: bg }]} edges={inTabs || flush || runs || lists || foots ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
+    <SafeAreaView style={[s.screen, { backgroundColor: bg }]} edges={photo ? [] : inTabs || flush || runs || lists || foots ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
       {header}
       <PullHold.Provider value={hold}><View style={{ flex: 1, overflow: 'hidden' }} {...pan.panHandlers} onTouchStartCapture={() => { from.current = top.current; moved.current = false; hold.current.touch = false; }}
         accessibilityActions={a11y}

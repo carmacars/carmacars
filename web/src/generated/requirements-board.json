@@ -12036,7 +12036,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:43, 21:01 and 21:07 UTC (the owner)",
   "done_when": "a fresh install and an update both open with no lock screen, approving a payout asks for Face ID, and the picture round of every role shows no words over words, cut words or blank parts.",
-  "reason": "apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; migrations/7719_req1323_guides_plain_words.sql; web/src/lib/photo-now.ts; web/src/server/photo-now.ts; infra/vps/w...",
+  "reason": "apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/ui/keyboard.tsx; apps/carmacars-native/src/ui/keyboard-scroll.js; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; migrations/7719_req132...",
   "test": "apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts; web/src/lib/car-fit.test.ts (REQ-1323)"
  },
  {
@@ -13006,7 +13006,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 21:49 UTC (the owner)",
   "done_when": "the 20 questions tried live on Dec 25 (2 answered then) are asked again live and at least 18 are answered right, each role gets its own answers and no more, and staff can extend a rental, answer a renter and close a task from the assistant with a card to confirm.",
-  "reason": "migrations/7762_req1403_assistant_answers.sql, migrations/7763_req1403_assistant_actions.sql (built, not live yet: done after the 20 questions are asked again live); web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/...",
+  "reason": "migrations/7762_req1403_assistant_answers.sql, migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), migrations/7764_req1403_assistant_live_check.sql (the other 3, waits for the release and a second live chec...",
   "test": "web/src/features/assistant/assistant.test.ts, supabase/tests/60_usage_guard_assistant.sql"
  },
  {
@@ -13016,8 +13016,18 @@
   "status": "in progress",
   "asked": "Dec 25 2026 21:51 UTC (the owner)",
   "done_when": "live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates. The hourly sweep closes finished and duplicate To dos of these kinds.",
-  "reason": "built, waits for the release and the check on the live site: migrations/7766_req1405_alerts_and_reopened_price.sql, migrations/7767_req1405_todos_close_themselves.sql, migrations/7779_req1405_return_without_pickup.sql (BR-506), web/src/lib/client-err...",
-  "test": "supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, supabase/tests/99_r48ops_checkin_id.sql, web/src/lib/client-error/noise.test.ts"
+  "reason": "built, waits for the release and the check on the live site: migrations/7766_req1405_alerts_and_reopened_price.sql, migrations/7767_req1405_todos_close_themselves.sql, migrations/7779_req1405_return_without_pickup.sql (BR-506), migrations/77...",
+  "test": "supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, supabase/tests/99_r48ops_checkin_id.sql, web/src/lib/client-error/noise.test.ts, web/src/features/booking/book-choice.test.ts"
+ },
+ {
+  "id": "REQ-1406",
+  "title": "A greeting on every holiday, with a small discount and points (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 (the owner), widened the same day at 22:19 UTC",
+  "done_when": "live, the first greeting reached the marketing audience on its holiday, and Admin shows how many it reached.",
+  "reason": "migrations/7769_req1406_holiday_greetings.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx",
+  "test": "supabase/tests/99_req352_money_followups.sql (REQ-1406)"
  },
  {
   "id": "REQ-1402",
@@ -13078,6 +13088,16 @@
   "done_when": "it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.",
   "reason": "web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md",
   "test": "web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts"
+ },
+ {
+  "id": "REQ-1411",
+  "title": "Everything that is built is checked, tried and reviewed before it is called done (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 00:26 UTC (the owner)",
+  "done_when": "CLAUDE.md of this repo and of every Almash repo on main carries the rule.",
+  "reason": "CLAUDE.md \"Check every build before it is done\"",
+  "test": "none (docs): the live checks read CLAUDE.md"
  },
  {
   "id": "REQ-1412",

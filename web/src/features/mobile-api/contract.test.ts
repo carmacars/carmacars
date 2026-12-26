@@ -176,7 +176,7 @@ test('REQ-1123: the glance cards name no person and the Live Activity covers onl
   for (const app of ['1.0.36 ios', '1.1.0 ios', '2.0.0 ios', null]) assert.equal(glanceForApp(renter, app).trip?.number, 'CC-3', String(app));
   const boss = glanceView({ now, roles: { admin: true, staff: false, owner: false, renter: false }, need: 1, trip: null, earned: null,
     handovers: [{ booking_number: 'CC-1', kind: 'return', at: '2026-12-12T14:00:00.000Z', vehicle: 'Honda Civic', late: true }] });
-  assert.deepEqual([boss.work?.kind, glanceForApp(boss, '1.0.40 ios').work], ['late', null], 'an Admin card waits');
+  assert.deepEqual([glanceForApp(boss, '1.0.39 ios').work?.kind, glanceForApp(boss, '1.0.38 ios').work], ['late', null], 'an Admin card from the first build proven to take an ended one away');
   const far = glanceView({ now, roles: { admin: false, staff: false, owner: false, renter: true }, need: null, handovers: null,
     trip: { number: 'CC-3', car: 'x', label: 'y', until: '2026-12-20T22:00:00.000Z' }, earned: null });
   assert.equal(far.trip, null);

@@ -5,7 +5,7 @@ import { FlatList, LayoutAnimation, Platform, Pressable, ScrollView, Share, Styl
 import { useWindow } from '@/ui/layout';
 import { Modal } from '@/ui/modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SafeAreaView } from '@/ui/safe';
+import { PageScroll } from '@/ui/system-bar';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -77,13 +77,16 @@ export default function CarScreen() {
   const tops = useRef<Record<string, number>>({});
   const gallery = useRef<FlatList>(null);
   const fullList = useRef<FlatList>(null);
-  const { width, fontScale } = useWindow();
+  const { width, height, fontScale } = useWindow();
   const [darkH, setDarkH] = useState(1);
   // the bar lies over the photo until the photo has gone up under it
-  const topH = Math.round(width / 1.5);
+  // on a phone turned on its side the whole photo fits the screen's height, and the words keep clear of its rounded ends
+  const low = height < 500;
+  const topH = Math.round(low ? Math.min(width / 1.5, height * 0.86) : width / 1.5);
   const big = fontScale > 1.2;
   // the page runs to the phone's bottom edge; the book bar and the last words keep clear of the home indicator
-  const foot = useSafeAreaInsets().bottom;
+  const { bottom: foot, left, right } = useSafeAreaInsets();
+  const side = space.lg + Math.max(left, right);
 
   const gate = usePhoneGate(page.data?.gate);
   useEffect(() => { if (p.slug) void rememberCar(p.slug); }, [p.slug]);
@@ -142,11 +145,11 @@ export default function CarScreen() {
     ? `${q.dates.days} ${q.dates.days === 1 ? 'day' : 'days'}, ${q.dates.from.split(', ')[1]} to ${q.dates.to.split(', ')[1]}, with HST` : W.barPick;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.taking_requests && !barOn ? color.black : color.white }} edges={['left', 'right']} testID="car">
+    <View style={{ flex: 1, backgroundColor: c.taking_requests && !barOn ? color.black : color.white }} testID="car">
       <Stack.Screen options={{ title: w.name }} />
       <CarBar slug={c.slug} onShare={share} />
       <PullActions onRefresh={page.reload} refreshing={page.refreshing} testID="car-pull" flush padded={false} dark={darkH} photo={topH} list={(pl) => (
-      <ScrollView ref={scroll} {...pl} contentContainerStyle={{ paddingBottom: space.xxl + foot }} keyboardShouldPersistTaps="handled" onScroll={(e) => { pl.onScroll(e); onScroll(e); }} scrollEventThrottle={64}>
+      <PageScroll><ScrollView ref={scroll} {...pl} contentContainerStyle={{ paddingBottom: space.xxl + foot }} keyboardShouldPersistTaps="handled" onScroll={(e) => { pl.onScroll(e); onScroll(e); }} scrollEventThrottle={64}>
         {/* the gallery: swipe, a counter, thumbnails, a tap opens it full screen */}
         <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; setDarkH(e.nativeEvent.layout.height); }}>
           {photos.length ? (
@@ -155,14 +158,14 @@ export default function CarScreen() {
                 accessibilityLabel={`${w.name} photos`}
                 renderItem={({ item, index }) => (
                   <Pressable onPress={() => setFull(index)} accessibilityRole="imagebutton" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`}>
-                    <Image source={{ uri: img(item.url) }} style={{ width, aspectRatio: 3 / 2, backgroundColor: color.ink }} contentFit="cover" transition={150} />
+                    <Image source={{ uri: img(item.url) }} style={{ width, height: topH, backgroundColor: color.ink }} contentFit={low ? 'contain' : 'cover'} transition={150} />
                   </Pressable>)} />
               <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: Math.round(topH * 0.42) }}><Glow id="car-shade" tone="shade" /></View>
               <PhotoMark size={28} />
             </View>
-          ) : <View style={{ width, aspectRatio: 3 / 2, backgroundColor: color.ink }} />}
+          ) : <View style={{ width, height: topH, backgroundColor: color.ink }} />}
           {photos.length ? (
-            <View style={s.galUi}>
+            <View style={[s.galUi, { paddingHorizontal: side }]}>
               <Text style={s.countT} accessibilityLiveRegion="polite"><Text style={{ fontFamily: font.semi, color: color.white, fontVariant: ['tabular-nums'] }}>{at + 1} / {photos.length}</Text>   {photos[at]?.label}{photos[at]?.generated ? ' (rendered)' : photos[at]?.real && rendered > 0 ? ' (real photo)' : ''}</Text>
               <View style={{ flexDirection: 'row', gap: space.sm }}>
                 <Pressable hitSlop={4} accessibilityRole="button" accessibilityLabel="Previous photo" onPress={() => show((at - 1 + photos.length) % photos.length)} style={s.galBtn}><Icon name="prev" size={18} tint={color.white} /></Pressable>
@@ -170,7 +173,7 @@ export default function CarScreen() {
               </View>
             </View>) : null}
 
-          <View style={{ paddingHorizontal: space.lg, paddingBottom: space.xl }}>
+          <View style={{ paddingHorizontal: side, paddingBottom: space.xl }}>
             <Text accessibilityRole="header" style={[type.d1, s.name]}><Text style={s.make}>{w.heading.make}{'\n'}</Text>{w.heading.rest}</Text>
             <Text style={[type.body, { color: color.onDarkSoft, marginTop: 6 }]}>{w.lead}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6, marginTop: 14 }}>
@@ -189,11 +192,11 @@ export default function CarScreen() {
         </View>
 
         {/* on this page */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xl, paddingHorizontal: space.lg }} style={{ borderBottomWidth: 1, borderBottomColor: color.line, flexGrow: 0 }} accessibilityLabel="On this page">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xl, paddingHorizontal: side }} style={{ borderBottomWidth: 1, borderBottomColor: color.line, flexGrow: 0 }} accessibilityLabel="On this page">
           {w.nav.map(([id, l]) => <Pressable key={id} accessibilityRole="link" onPress={() => go(id === 'h-sim' ? 'similar' : id)} style={s.navItem}><Text style={s.navT}>{l}</Text></Pressable>)}
         </ScrollView>
 
-        <View style={{ paddingHorizontal: space.lg }} onLayout={(e) => { tops.current.body = e.nativeEvent.layout.y; }}>
+        <View style={{ paddingHorizontal: side }} onLayout={(e) => { tops.current.body = e.nativeEvent.layout.y; }}>
           <View style={{ paddingTop: space.lg, gap: 14 }}>
             {w.description.map((x, i) => <Text key={i} style={[type.body, { fontSize: textSize.lead, lineHeight: 25, color: color.ink }]}>{x}</Text>)}
             {w.trust.length ? <View style={s.tile}>{w.trust.map((x) => <View key={x} style={s.tickRow}><Icon name="tick" size={18} tint={color.okStrong} stroke={2.4} /><Text style={s.tickT}>{x}</Text></View>)}</View> : null}
@@ -306,7 +309,7 @@ export default function CarScreen() {
           </Section>
         </View>
 
-        <View style={s.grey} onLayout={mark('similar')}>
+        <View style={[s.grey, { paddingHorizontal: side }]} onLayout={mark('similar')}>
           {w.places.length ? <><Text style={[type.small, { marginBottom: space.xs }]}>Delivered to</Text><Wrap style={{ marginBottom: space.md }}>{w.places.map((x) => <Chip key={x.path} label={x.label} on={false} onPress={() => open(x.path)} />)}</Wrap></> : null}
           {w.landing.length ? <Wrap style={{ marginBottom: space.md }}>{w.landing.map((x) => <Chip key={x.path} label={x.label} on={false} onPress={() => open(x.path)} />)}</Wrap> : null}
           <Text accessibilityRole="header" style={type.h2}>{w.similar.title}</Text>
@@ -316,12 +319,12 @@ export default function CarScreen() {
           </Wrap>
           {d.similar.map((x, i) => <CarCard key={x.slug} c={x} index={i} onOpen={() => router.push({ pathname: '/car/[slug]', params: { slug: x.slug, ...(ready ? { from, to, tf, tt } : {}) } } as never)} />)}
         </View>
-        {d.promo.length ? <PageBlocks doc={{ page: c.canonical_path, title: w.name, h1: w.name, blocks: d.promo }} /> : null}
-      </ScrollView>)}>{null}</PullActions>
+        {d.promo.length ? <View style={{ paddingHorizontal: side - space.lg }}><PageBlocks doc={{ page: c.canonical_path, title: w.name, h1: w.name, blocks: d.promo }} /></View> : null}
+      </ScrollView></PageScroll>)}>{null}</PullActions>
 
       {gate.sheet}
       {c.taking_requests && barOn ? (
-        <View style={[s.bar, { paddingBottom: Math.max(foot, space.md) }]} accessibilityRole="toolbar" accessibilityLabel={W.request}>
+        <View style={[s.bar, { paddingBottom: Math.max(foot, space.md), paddingHorizontal: side - space.lg + space.md }]} accessibilityRole="toolbar" accessibilityLabel={W.request}>
           <View style={{ flex: 1 }}>
             {ready && q?.quote ? <Tween text={q.total} cents={q.quote.total_cents} /> : <Text style={[type.h3, { fontVariant: ['tabular-nums'] }]}>{W.barFrom(money(c.daily_rate_cents))}</Text>}
             <Text style={type.small} numberOfLines={1}>{barNote}</Text>
@@ -337,7 +340,7 @@ export default function CarScreen() {
           <Pressable onPress={() => setFull(null)} accessibilityRole="button" accessibilityLabel="Close photos" hitSlop={12} style={s.close}><Icon name="close" tint={color.white} size={26} /></Pressable>
         </View>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 

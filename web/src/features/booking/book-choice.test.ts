@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { instantWhyNot } from './book-choice-rules.ts';
+import { retryOnce } from './retry.ts';
 import { upsell, upsellText } from './upsell.ts';
 import { missingAction, missingSummary, type ProfileMissing } from '../portal/profile-missing.ts';
 
@@ -58,4 +59,12 @@ test('REQ-1106: the profile checklist counts what is done, says what an open req
   assert.equal(missingAction(it('identity', false, 'pending'), m.requests).href, null);
   assert.equal(missingAction(m.items[3]!, []).href, null);
   assert.equal(missingAction(m.items[0]!, m.requests).href, null);
+});
+
+test('REQ-1405: one dropped price answer is asked again once, two are an error, and nothing is asked for a page that is gone', async () => {
+  let n = 0;
+  const ask = (fails: number) => () => (++n <= fails ? Promise.reject(new Error('Load failed')) : Promise.resolve('price'));
+  assert.equal(await retryOnce(ask(1), () => true, 1), 'price');
+  n = 0; await assert.rejects(retryOnce(ask(2), () => true, 1), /Load failed/); assert.equal(n, 2);
+  n = 0; await assert.rejects(retryOnce(ask(1), () => false, 1), /Load failed/); assert.equal(n, 1);
 });

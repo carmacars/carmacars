@@ -70,6 +70,11 @@ if (lockOnly) {
     await sleep(8000);
     check(who === 'staff' ? ['test4HomePage', 'test2LockScreen', 'test3LockScreenWidget'] : ['test4HomePage'], who);
   }
+  // REQ-1369: the same widgets on a dark phone, then on a tinted Home Screen (StandBy needs a phone on a charger: no Simulator has it)
+  const mode = async (m) => { spawnSync('xcrun', ['simctl', 'ui', udid, 'appearance', m], { stdio: 'ignore' }); await sleep(8000); };
+  await mode('dark'); check(['test4HomePage'], 'renter-dark');
+  await start('admin'); check(['test4HomePage'], 'admin-dark');
+  await mode('light'); check(['test6Tinted'], 'admin-tinted');
 }
 site.close();
 console.log(text.split('\n').filter((l) => /SEEN|error:|Test Case|\*\* TEST/.test(l)).join('\n'));

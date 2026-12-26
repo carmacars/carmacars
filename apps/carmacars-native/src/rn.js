@@ -9,10 +9,15 @@ const MOST = 1.5;
 const limited = (name) => {
   const Limited = (props) => React.createElement(RN[name], { maxFontSizeMultiplier: MOST, ...props });
   Limited.displayName = name;
+  // what stands on React Native's own part (TextInput.State): without it every chat and form with a keyboard stopped (Dec 25)
+  Object.defineProperty(Limited, 'State', { get: () => RN[name].State });
   return Limited;
 };
+// a ScrollView makes room for the keyboard (ui/keyboard-scroll.js), asked for only when a page draws one
+const ScrollView = (props) => React.createElement(require('./ui/keyboard-scroll.js').ScrollView, props);
 // everything else is React Native's own, still loaded only when it is asked for
 module.exports = Object.create(RN, {
   Text: { value: limited('Text'), enumerable: true },
-  TextInput: { value: limited('TextInput'), enumerable: true }
+  TextInput: { value: limited('TextInput'), enumerable: true },
+  ScrollView: { value: ScrollView, enumerable: true }
 });
