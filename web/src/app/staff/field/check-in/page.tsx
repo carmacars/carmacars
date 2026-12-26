@@ -7,19 +7,21 @@ import { when } from '@/features/agreement/model';
 import { checkRows, type CheckRow } from '@/features/field/check-list';
 
 export const dynamic = 'force-dynamic';
-export const metadata = pageMeta({ title: 'Check-in', path: '/staff/field/check-in', noindex: true, description: 'Your check-ins and check-outs to do, late ones first.' });
+export const metadata = pageMeta({ title: 'Check-in', path: '/staff/field/check-in', noindex: true, description: 'Your check-ins and check-outs to do, late ones first, and the ones just done.' });
 
-// REQ-1390: every check-in and check-out still to do, one tap from the screen that does it.
+// REQ-1390: every check-in and check-out still to do, one tap from the screen that does it, then the ones done in the last 7 days.
 export default async function FieldCheckIn({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user }, sp] = await Promise.all([requireStaff('field', '/staff/field/check-in'), searchParams]);
-  const all = await door<CheckRow[]>(user.id, 'field_read', 'check_list', {}, await sessionAal()).catch(() => null);
+  const aal = await sessionAal();
+  const [all, recent] = await Promise.all([door<CheckRow[]>(user.id, 'field_read', 'check_list', {}, aal).catch(() => null),
+    door<CheckRow[]>(user.id, 'field_read', 'check_list', { done: true }, aal).catch(() => null)]);
   const q = (sp.q ?? '').trim();
-  const rows = checkRows(all ?? [], q);
+  const rows = checkRows(all ?? [], q), done = checkRows(recent ?? [], q);
   return (
     <>
       <header className="fd-home"><h1 className="fd-home__h">Check-in</h1></header>
       {/* the header already searches every booking: this filter is for a list too long to scan */}
-      {((all?.length ?? 0) > 5 || q) && <GetForm action="/staff/field/check-in" role="search" className="fp-form">
+      {((all?.length ?? 0) + (recent?.length ?? 0) > 5 || q) && <GetForm action="/staff/field/check-in" role="search" className="fp-form">
         <div className="field"><label className="label" htmlFor="ci-q">Name, plate or booking number</label>
           <input id="ci-q" name="q" className="input" defaultValue={q} autoComplete="off" data-testid="check-q" /></div>
         <button type="submit" className="btn btn--ghost fd-wide">Search</button>
@@ -37,6 +39,16 @@ export default async function FieldCheckIn({ searchParams }: { searchParams: Pro
             <span className="small">{when(r.at)} · {r.car}{r.plate ? `, ${r.plate}` : ''}. {r.booking_number}</span>
           </Link>}</li>))}
         </ul>}
+      {/* BR-507: what was just done stays in sight, to open again */}
+      {recent === null ? <p className="error" role="alert">What was done did not load. <Link prefetch={false} className="link" href="/staff/field/check-in">Try again</Link>.</p>
+        : done.length > 0 && <section aria-labelledby="ci-done">
+          <h2 className="d4" id="ci-done">Done in the last 7 days</h2>
+          <ul className="fp-results" data-testid="check-done">{/* order: newest first */ /* cars: a field person's own jobs, searched by name, plate or number */ done.map((r) => (
+            <li key={`${r.id}-${r.kind}`}><Link prefetch={false} href={`/staff/field/jobs/${r.id}`} data-testid={`check-done-${r.kind}-${r.booking_number}`}>
+              <b>{r.kind === 'pickup' ? 'Checked in' : 'Checked out'}: {r.renter ?? 'Renter'}</b>
+              <span className="small">{when(r.at)} · {r.car}{r.plate ? `, ${r.plate}` : ''}. {r.booking_number}</span>
+            </Link></li>))}</ul>
+        </section>}
       <p className="small"><Link prefetch={false} className="link" href="/staff/field/help">Not on this list? Find any booking</Link></p>
     </>
   );
