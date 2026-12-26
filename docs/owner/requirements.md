@@ -15995,6 +15995,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs
 - Done when: the agents on the server run with it.
 
+### REQ-1455 The agents state the car, price and offer of this moment, never an old one (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 14:06 UTC (the coordinator, from a fault another thread reported), under the owner's Dec 22 rule: "Check the dates urself don't just trust what renters say ever. Make sure that rule is followed."
+- Found: the Customer service agent told a renter the first car and price of a booking that had moved to another car 15 minutes before. The Agent SDK shows a model only the first 2,000 characters of an answer over 50,000. Conversations are listed oldest first, so of a long one the agent saw only the oldest lines, and it answered without opening the booking.
+- Rule: every answer an agent reads fits, with the newest lines kept. When a message to a customer is previewed, and again when it is sent, code reads the booking of that moment: the agent gets the record beside its message, an amount that no open booking shows is stopped once, and a message is not sent when the booking or the conversation changed after its preview.
+- Proof: office-agent/mcp-relay.mjs (shorten, record, strangeAmounts), office-agent/briefs/common.md
+- Test: office-agent/agent.test.mjs
+- Done when: the agents on the server run with it, and a day of messages names no car or price that differs from the booking of that moment.
+
 ### REQ-1449 The agents' blocks are found out about and fixed (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 11:45 UTC (the owner)
@@ -16336,3 +16345,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7842_req1454_after_the_return.sql, web/src/features/deposit-review/ReviewPage.tsx, web/src/app/staff/page.tsx, web/src/features/guides/GuideClient.tsx
 - Test: supabase/tests/99_extend_offers.sql, supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_r49_etransfer_reports.sql
 - Done when: it is live, a returned booking has no unpaid extension or pay link open, and a deposit review can be signed with the one button.
+
+### REQ-1453 Nothing automatic is texted to an insurance company (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 13:17 UTC (the coordinator, from the owner's standing rule that only a person writes to an insurer)
+- Owner (project rule, Dec 4 2026): "Insurer emails go only from the Blind Spot address and never mention CarmaCars."
+- Rule: no automatic text of any kind (missed call, reminder, automatic answer, role agent) goes to an insurance company's number: a number on file for a company or an adjuster, or an adjuster's number typed on an insurance rental. A person still gets the To do and the notice, and a person's own text still goes. The phone app's own fixed missed-call text is set inside that app, so this rule cannot stop it.
+- Proof: built, waits for the release: supabase/migrations/7840_req1453_no_automatic_text_to_insurers.sql
+- Test: supabase/tests/99_req556_manager_invite_door.sql
+- Done when: live, the number rule is in the database and no role agent has an open item for an insurance company's number.
+- Live check: sql select to_regprocedure('app.insurer_number(text)') is not null and not exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status in ('queued', 'running') and app.convo_insurer(split_part(e.source_ref, '@', 1)))

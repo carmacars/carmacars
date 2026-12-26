@@ -214,6 +214,32 @@ select test.throws('H no handover without the Deposit',
   format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', true,
            'tracker_reporting', true, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup')), null, test.at('2031-05-01 10:00'))$$,
          test.b('opA'), test.id('op_field')), 'Deposit is taken at pickup');
+-- REQ-1438: the card is checked only where the booking has one on file; without one the next rule (the Tracker) answers
+select test.throws('H a booking with a card asks to see it',
+  format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', false,
+           'tracker_reporting', false, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup'),
+           'deposit_payment_id', test.op_deposit_payment('opA')), null, test.at('2031-05-01 10:00'))$$, test.b('opA'), test.id('op_field')), 'Card on File was not seen');
+create table test.op_card as select card_on_file_id as id from bookings where id = test.b('opA');
+update bookings set card_on_file_id = null where id = test.b('opA');
+create table test.op_pay as select id, method, card_last4 from payments where booking_id = test.b('opA');
+update payments set method = 'e_transfer', card_last4 = null where booking_id = test.b('opA');
+select test.eq('H no saved card and no card payment: nothing to see', app.booking_has_card(test.b('opA')), false);
+select test.throws('H a booking without a card does not ask to see one',
+  format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', false,
+           'tracker_reporting', false, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup')), null, test.at('2031-05-01 10:00'))$$, test.b('opA'), test.id('op_field')), 'Deposit is taken at pickup');
+update payments p set method = o.method, card_last4 = o.card_last4 from test.op_pay o where o.id = p.id;
+drop table test.op_pay;
+select test.throws('H a card payment with no saved card still asks to see it',
+  format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', false,
+           'tracker_reporting', false, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup'),
+           'deposit_payment_id', test.op_deposit_payment('opA')), null, test.at('2031-05-01 10:00'))$$, test.b('opA'), test.id('op_field')), 'Card on File was not seen');
+-- a card hold that was released or lapsed was still a card
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, card_last4)
+select id, renter_id, 'deposit', 'hold', 'card', deposit_cents, 'cancelled', '4242' from bookings where id = test.b('opA');
+select test.eq('H a released card hold still counts as a card', app.booking_has_card(test.b('opA')), true);
+delete from payments where booking_id = test.b('opA') and status = 'cancelled' and card_last4 = '4242';
+update bookings set card_on_file_id = (select id from test.op_card) where id = test.b('opA');
+drop table test.op_card;
 select test.throws('H no handover when the licence was not seen',
   format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', false, 'card_seen', true,
            'tracker_reporting', true, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup'),

@@ -45,7 +45,7 @@ export default async function CancelPage({ params }: { params: Promise<{ number:
       <div className="pt-split">
         <section className="pt-card" aria-labelledby="pt-refund" data-testid="cancel-preview"><h2 className="d4" id="pt-refund">What you get back</h2>
           {p.non_refundable && <p className="alert alert--warn" role="note"><span>This booking is non-refundable.</span></p>}
-          {!p.non_refundable && p.refund_cents === 0 && <p className="alert alert--warn" role="note"><span>No refund applies.</span></p>}
+          {!p.non_refundable && p.refund_cents === 0 && p.total_paid_cents > 0 && <p className="alert alert--warn" role="note"><span>No refund applies.</span></p>}
           <Dl rows={[
             ['Booked', when(p.booking_made_at)],
             ['Now', when(p.received_at)],

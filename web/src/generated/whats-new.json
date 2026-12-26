@@ -1872,7 +1872,9 @@
      "A check-in saved with no reading says on the report what it starts from. No km is charged from it.",
      "If an expiry, age, province or name problem remains after an in-person signing, it still waits for you.",
      "The same on your phone: \"Open the signing page\" until the next app version.",
+     "\"Settle the deposit\" on a returned booking opens the deposit and issues the statement in the same place.",
      "In the app a check-in or check-out takes any number of photos at once, and keeps ticks and signatures when you leave.",
+     "An investment agreement prints amounts and dates in full however you type them, and asks for the investor's address when it is missing.",
      "In the app, signatures and photos at a check-in or check-out are saved again.",
      "Live visitors on a phone: the notes under the figures stay in their own column.",
      "When you correct a car's colour, its picture descriptions and waiting Gemini studio boxes use the new colour.",
@@ -1884,7 +1886,8 @@
      "Every car of our own now offers the Protection Plan, including the AMG GT C and the Navigator. To turn one off, use the switch on the car page.",
      "Eight 01 Motors cars have a new value and now offer the plan. You can change a value on the car page.",
      "Deposit reviews: one tap signs the items the site found fine, for Fleet and for Finance.",
-     "Extensions: a returned car's unpaid extension and its pay link close by themselves."
+     "Extensions: a returned car's unpaid extension and its pay link close by themselves.",
+     "The agents check the booking again right before each answer, so a customer hears the current car and price."
     ],
     "staff": [
      "Finance: a deposit that says 407 tolls are not checked yet waits for the 407 trips. It opens by itself when the 407 account is recorded as checked.",
@@ -1907,15 +1910,20 @@
      "Bookings shows the cars sooner on a phone",
      "A renter can now accept the car's last check-out as their check-in.",
      "A licence that shows \"Received\" needs nothing more from the renter.",
+     "Tick each add-on on the check-in itself.",
+     "No card tick when the booking was not paid by card and has no saved card.",
      "Sign now on this device in the phone app shows \"Open the signing page\". Press it, sign in once, then hand over the phone. The next app version signs by itself.",
+     "After a return the booking says whether Fleet or Finance is next, and \"Settle the deposit\" issues the statement too.",
      "In the app a check-in or check-out takes any number of photos at once, and keeps your ticks and signatures when you leave.",
      "\"Check in the car\" opens the check-in part of the booking.",
      "After a call ends on your phone, the caller card leaves room for the page. Tap the page to make the card small.",
+     "In the app, a page about one record shows its name or number and its status at the top.",
      "In the app, signatures and photos at a check-in or check-out are saved again.",
      "When you close an \"An agent needs a person\" To do, write the outcome in the note: the agent tells the customer.",
      "When you close an \"An agent needs a person\" To do, write the outcome in the note: the agent tells the customer.",
      "When you correct a renter's phone number, their calls and texts move to the right renter by themselves.",
      "Every long drop-down list has a search box. Type part of a name, a plate or a number.",
+     "Insurance companies' calls and texts are answered by a person only: the agents no longer pick them up. The missed call To do and the unanswered notice come to you as before.",
      "Deposit reviews: \"These are fine: sign N items\" signs everything the site found fine in one tap. Damage stays on its own.",
      "Deposit reviews: places that need a ticket number are recorded together with one button.",
      "Photo reviews: \"Review done\" now works, and signing the whole deposit review closes it too.",
@@ -1948,6 +1956,8 @@
     "owners": [
      "Money shows your next payment first",
      "Your setup steps show the current one",
+     "Your bank account is used from your next payout, with no phone check first.",
+     "When you sign Form C or D, the Sign button says which step is still missing.",
      "Long lists have a search box."
     ]
    }
