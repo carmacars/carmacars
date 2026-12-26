@@ -39,3 +39,8 @@ admin: signed in
 17:12:22 admin 2/12 /todo
 17:13:10 admin 3/12 /s?path=%2Fadmin%2Fmessages
 17:14:48 admin 4/12 /s?path=%2Fadmin%2Fsettings
+17:16:36 admin 5/12 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+17:17:38 admin 6/12 /bookings
+17:18:29 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
+17:19:50 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+17:20:36 admin 9/12 /fleet
