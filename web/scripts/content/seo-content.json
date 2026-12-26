@@ -1524,7 +1524,7 @@
     "sections": [
      {
       "heading": "How it works without a credit card",
-      "body": "Choose a car and send a request with your dates. We confirm the car and the price in an offer. Upload your licence and a selfie, then choose debit when you pay, or pay by e-Transfer. The deposit is taken {{depWhen}} and released after the return, so make sure the account can cover it."
+      "body": "Choose a car and send a request with your dates. We confirm the car and the price in an offer. Upload your licence and a selfie, then choose debit when you pay, or pay by e-Transfer. With debit the deposit is taken {{depWhen}}; by e-Transfer you send it when you sign and pay. It is released after the return."
      },
      {
       "heading": "Everything else is the same",
