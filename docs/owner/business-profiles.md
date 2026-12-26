@@ -2,6 +2,12 @@
 
 One card per business. The same facts go into the ChatGPT Business Hub form, the Google Business Profile and the site JSON-LD, so name, address and phone match everywhere. No plates, VINs or staff names. No personal names. Source for CarmaCars: Admin site settings read Dec 24 2026 (connector get_settings site). Fields marked UNKNOWN are not in the settings: do not invent them.
 
+## Live state, seen in Chrome Dec 26 2026
+- ChatGPT Business Hub, CarmaCars: claimed and verified (https://chatgpt.com/business-hub/bizprof_d408dbe7be30819997529dca2fc5ff8a). Name, category, description, website, phone, email, paid delivery set. Returns line present. Photos: none.
+- Google Business Profile, CarmaCars: exists and is verified, shown as a service-area business (Ajax, Caledon and 10 more areas). Fields not checked yet: the Google account signed out before the profile could be opened.
+- Google Business Profile, Zillions: exists and is verified (seen in the Almash Chrome).
+- ChatGPT Business Hub, Almash brands: not checked, ChatGPT is not signed in in the Almash Chrome.
+
 ## CarmaCars (CarmaCars Chrome, account rent@carmacars.ca)
 | Field | Value |
 |---|---|
