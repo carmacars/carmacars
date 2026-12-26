@@ -70,3 +70,6 @@ Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' passed (7.745 seconds).
 Test Case '-[WidgetCheck.WidgetCheck test6Tinted]' started.
 Test Case '-[WidgetCheck.WidgetCheck test6Tinted]' passed (37.652 seconds).
 ** TEST EXECUTE SUCCEEDED **
+00:47:11 app without the activity's drawing code installed
+ca.carmacars.app: 1641
+the app: signed in
