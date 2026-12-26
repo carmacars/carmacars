@@ -15799,7 +15799,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1390 Field staff reach a check-in from the top bar
 - Asked: Dec 24 2026, the owner: "Do this" (with a field staff member's message asking for "a check-in there like on the top" beside To do, Requests, Messages, Alerts and Menu, so they do not have to look for the booking).
-- Status: in progress
+- Status: done
 - Done when: everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.
 - Rule (Dec 26 2026, staff report BR-507: "When doing check in the recent check ins doesn't show up for the cars."; the owner: a field staff member "submitted a bunch of bug reports"): a check-in or check-out just recorded stays on the page, under "Done in the last 7 days", newest first; its job opens from the list for 24 hours after it is done. Today's check-ins and check-outs come first, then the late ones with the newest on top, then what is coming up (staff message, Dec 26: "Basically the recent check in don't show up"). An extended rental is listed under its own return date.
 - Live check: sql select position('field_check_done' in (select string_agg(p.prosrc, ' ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'door%')) > 0
