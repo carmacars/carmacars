@@ -4210,8 +4210,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/src/features/forms/AuthForms.tsx has "sms_ok"
 
 ### REQ-334 Recover the tracker supplier from Made-in-China
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: the account is back; the inbox was read Dec 26. Tracker suppliers there: Shenzhen Vioneer Telematics (vioneergroup.com, model VG02G, USD 19 FOB; the full feature list needs a custom build with a USD 7,500 development fee) and Huizhou Great-Will Industrial (greatwilliot.com, USD 30 FOB; no remote door lock or door and hood alarm). Neither meets every must-have feature. Open: the supplier the owner found to match everything (told Great-Will "yes multiple" on Sep 28) is not in this inbox; look in the Alibaba messages once signed in
 - Test: GAP
 - Asked: Nov 21 (chat turn 5805; date inferred)
 - Owner: "That made in China tab is extremely important because that's where the tracker supplier was. U need to make sure I get back in there"

@@ -3313,10 +3313,10 @@
   "id": "REQ-334",
   "title": "Recover the tracker supplier from Made-in-China",
   "area": "Added by the Nov 29 chat audit, fifth pass (turns 1915 to 2114 and 5679 to 5879)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 21 (chat turn 5805; date inferred)",
   "done_when": "the tracker supplier's company and contact are written in the tracker plan (REQ-075, REQ-080) without waiting for the appeal.",
-  "reason": "",
+  "reason": "the account is back; the inbox was read Dec 26. Tracker suppliers there: Shenzhen Vioneer Telematics (vioneergroup.com, model VG02G, USD 19 FOB; the full feature list needs a custom build with a USD 7,500 development fee) and Huizhou Great-Will Industrial (greatwilliot.com, US...",
   "test": ""
  },
  {

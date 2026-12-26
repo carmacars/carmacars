@@ -5628,12 +5628,12 @@
     "id": "REQ-334",
     "title": "Recover the tracker supplier from Made-in-China",
     "area": "Added by the Nov 29 chat audit, fifth pass (turns 1915 to 2114 and 5679 to 5879)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 21 (chat turn 5805; date inferred)",
     "owner_quote": "\"That made in China tab is extremely important because that's where the tracker supplier was. U need to make sure I get back in there\"",
     "rule": "The tracker supplier's company and contact are recovered from the account or from Made-in-China notification emails in the owner's Almash mailbox and recorded, whatever the appeal outcome. Almash REQ-037 holds the appeal.",
     "done_when": "the tracker supplier's company and contact are written in the tracker plan (REQ-075, REQ-080) without waiting for the appeal.",
-    "proof": "none yet",
+    "proof": "the account is back; the inbox was read Dec 26. Tracker suppliers there: Shenzhen Vioneer Telematics (vioneergroup.com, model VG02G, USD 19 FOB; the full feature list needs a custom build with a USD 7,500 development fee) and Huizhou Great-Will Industrial (greatwilliot.com, USD 30 FOB; no remote door lock or door and hood alarm). Neither meets every must-have feature. Open: the supplier the owner found to match everything (told Great-Will \"yes multiple\" on Sep 28) is not in this inbox; look in the Alibaba messages once signed in",
     "test": "GAP",
     "live_checks": [
       "owner sign in to Made-in-China.com (or the Almash mailbox) in the CarmaCars Chrome so Claude reads the tracker supplier company and contact and writes them in the tracker plan"
