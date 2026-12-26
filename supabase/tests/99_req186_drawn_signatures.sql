@@ -155,7 +155,7 @@ select test.eq('kept: until then nothing is restored or ready',
 insert into h67_x values ('ip', test.h67_start('in_person')::text);
 update esign_sessions set created_at = now() - interval '3 hours' where id = (select v::uuid from h67_x where k = 'ip');
 select test.eq('kept: a signature collected by staff still starts again after 2 hours', test.h67_start('in_person')::text <> (select v from h67_x where k = 'ip'), true);
--- REQ-1456 (7848): the owner's, investor's and staff documents too, for their two hours; a co-signer's emailed link restores nothing
+-- REQ-1456 (7849): the owner's, investor's and staff documents too, for their two hours; a co-signer's emailed link restores nothing
 create function test.h67_kept(p_context text, p_age interval, p_verified boolean) returns text language sql as $$
   with s as (insert into esign_sessions (context, signer_ref, signer_role, signer_name, method, documents, email, required_initials, required_consents, full_name, signature_method, signature_path, otp_verified_at, created_at)
     values (p_context, test.id('h67_cs'), 'signer', 'Doc Signer', 'remote', '[{"kind": "request", "ref": "x", "title": "T", "sha256": "a"}]', 'doc@example.test', '{}', '{}', 'Doc Signer', 'drawn', 'esign/d/sig.png',

@@ -194,7 +194,7 @@ select test.eq('profile: contact details change, the legal name does not',
   (public.owner_save_profile(test.id('o16_olivia'), '{"phone":"+16475550199","legal_name":"Someone Else","hst_number":"123456789RT0001"}') ->> 'phone')
   || '/' || (select legal_name from owners where id = test.opv('app')), '+16475550199/Olivia Owner');
 select test.throws('profile: a malformed HST number is refused', $$select public.owner_save_profile(test.id('o16_olivia'), '{"hst_number":"12345"}')$$, 'HST number');
--- REQ-1456 (7848): the owner adds a detail that is missing, and never changes one on file
+-- REQ-1456 (7849): the owner adds a detail that is missing, and never changes one on file
 create temp table op_lic as select licence_number, date_of_birth from owner_private_details where owner_id = test.opv('app');
 select public.owner_save_profile(test.id('o16_olivia'), '{"licence_number":"Z9999-99999-99999","date_of_birth":"1970-01-01","corporation_name":"Not Mine Inc.","licence_province":"QC"}');
 select test.eq('profile: a licence number, a date of birth and a province on file do not change, and an individual gets no corporation',
