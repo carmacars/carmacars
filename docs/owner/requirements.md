@@ -13651,6 +13651,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Build attached, entitlements verified, screenshots done and the app submitted for review; Play AAB uploaded. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: ASC shows Waiting for review or In review.
 - Proof: apps/carmacars-native/fastlane and .github/workflows/apps-native.yml (platform listing, review-account, screenshots, submit); build 1.0.26 (6900) was submitted for App Review on Dec 15 15:48Z. The builds after it (1.0.27, Dec 18 23:33Z and Dec 19 05:52Z runs) failed at check-app: css.gen.ts was out of date with web/src/styles; regenerated Dec 20 (node scripts/css-native.mjs, check-app ok).
+- Dec 25 2026 22:47 UTC (the owner): "make sure that you're doing the App Store application properly and doing it again so that it can actually be live on the App Store."
+- Dec 25 2026: Apple has refused nothing: 1.0.26 (sent Dec 15) is still in the line. Checked against Apple's rules of that day, fixed before 1.0.38 goes in: the app asks before AI reads a licence, a chat message or a voice note (5.1.2(i), apps/carmacars-native/src/ai-permission.ts) and the privacy policy names the service (7776); the Rewards game says it is free and that Apple is no sponsor (5.3.2); no other phone maker's service is named on iPhone (2.3.10).
+- Dec 24 2026: the owner chose "Yes, replace it" (card): 1.0.26 is taken out of the line and the newest build goes in with new pictures and texts (platform submit). Google Play waits for his developer account sign-up.
 - Live check: owner App Store Connect > CarmaCars > App Store tab shows 1.0.26 Waiting for review or In review (or Ready for Sale); then run apps-native (platform ios, version 1.0.32 or newer) for the widget build
 
 ### REQ-1185 Homepage cars driving by have shrunk (again)
@@ -14758,7 +14761,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner, Dec 25 15:09 and 15:10 UTC: "All the photos on the site got fucked??" and "Oh nvm it’s fucked in the app"
 - Found: the lock was a phone setting that iPhones keep after an app is deleted, so one early test switched it on for good. Automatic layout checks had passed screens that a look showed broken.
 - Rule: the app opens straight in. The lock is off until a person turns it on in Account; then Face ID comes up by itself after 5 minutes away, and cars can be looked at without it. Money that leaves and a change of bank details ask for Face ID at that moment. Every portal screen is looked at in pictures on a small iPhone, a large iPhone, an iPad and with larger text before a layout is called fixed. Headers follow Apple's design rules: on an iPhone and iPad every screen has the system's own navigation bar (large title on the tabs that shrinks on scroll, small title on opened pages, the system's back button, search field, buttons and menus), never a drawn copy; Android has its own bar with the same buttons. Each screen has the buttons its person uses most, from one list (src/logic/bar-map.ts), at most three in sight and the rest in a menu; nothing a page could do before may go missing. Call is always in sight, never in the menu: on a booking, a person, a lead or a job it calls that person through the CarmaCars line (a hidden number stays hidden), on other staff screens it opens the dialer, for renters and owners it calls CarmaCars. A check fails when a screen has no entry in the list. This replaces every older line that asks for a black title bar in the app.
-- Proof: apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; supabase/migrations/7719_req1323_guides_plain_words.sql; web/src/lib/photo-now.ts; web/src/server/photo-now.ts; infra/vps/web/site.caddy
+- Proof: apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/ui/keyboard.tsx; apps/carmacars-native/src/ui/keyboard-scroll.js; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; supabase/migrations/7719_req1323_guides_plain_words.sql; web/src/lib/photo-now.ts; web/src/server/photo-now.ts; infra/vps/web/site.caddy
 - Test: apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts; web/src/lib/car-fit.test.ts (REQ-1323)
 - Done when: a fresh install and an update both open with no lock screen, approving a payout asks for Face ID, and the picture round of every role shows no words over words, cut words or blank parts.
 
@@ -14787,7 +14790,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "You never built out the dynamic island stuff and did all the notification mapping for the app. Make sure you do that ASAP. And make sure the app builds for each of the businesses is thoroughly done, including the widgets, the lock screen widget as well, the notifications, the dynamic island, and any other iPhone touches."
 - Found: the cards only covered a trip, a staff handover, an accident report and an owner's car, and none updated with the app closed (Apple's push key was never on the server). 24 alerts opened an empty screen in the app because only the website knew where the page had moved; about 30 more opened a portal's home page. The server would have started cards on app builds that cannot draw them (the black box of REQ-1123).
 - Rule: one card per person, the most pressing clock first. Admin: a car late back, or a check-in or check-out within the hour, never all day. Staff: a claimed lead not contacted, their next job, the next check-in or check-out, their shift. Renter: the trip (a late return too), an accident report, an offer or a payment due within a day. Owner: a car that is out, with its return on the last day. A booking number, a car and a time only. Every alert opens the page it is about; CI fails when one opens no page. The other businesses' apps are their own thread's.
-- Open: the Admin card is held back (ADMIN_CARDS in model.ts) until the owner has seen the black box gone on app 1.0.36 or newer; then set it true, and add the line back to the Admin guide chapter and the change note.
+- Owner (Dec 25 2026 21:49 UTC): "And it seems like notifications on the app are still not working properly, and Dynamic Island is still not set up there either."
+- Found (Dec 25): Apple refused every alert to an iPhone (Firebase answered 401 THIRD_PARTY_AUTH_ERROR: its Apple push key is missing or wrong) and nothing said so. No build gave its cards a push address (expo-widgets enablePushNotifications was never set). The Admin card was switched off. A phone was never asked for alerts once a computer of the same person had them on, and a phone the site had dropped went on saying "on".
+- Fix (Dec 25): app 1.0.38 with the push setting, Apple's live alert service named in the settings, and the phone telling the site again at each start; the Admin card from build 1.0.38 (Simulator pictures of Dec 26, run 51874345757: an ended card is gone once the new app opens, and no empty box); the site check "App alerts" (To do and Admin email) when Firebase, Apple or Google refuses alerts.
+- Open: 1.0.38 goes to Apple and to his phone only after a picture of the card, live and ended, was looked at from a build with enablePushNotifications on. The owner has not yet said the black box is gone. Then one real card on his phone. (The push key is in Firebase since Dec 25 22:38 UTC, and Apple took a real alert for his iPhone at 22:41 UTC; the owner, Dec 26 00:35 UTC: "The phone alerts have been coming in, yeah.")
 - Proof: web/src/features/glance/model.ts (workOf); web/src/server/live-activity-push.ts; web/src/lib/push/fcm.ts (sendFcmLive); web/src/lib/moved-paths.ts; supabase/migrations/7583_req1364_live_cards_and_alert_pages.sql; scripts/check-notification-map.mjs
 - Test: web/src/features/glance/model.test.ts; web/src/lib/push/fcm.test.ts; web/src/lib/redirects.test.ts; supabase/tests/99_req351_wallet.sql (REQ-1364); supabase/tests/99_req707_quo_webhook_alert.sql (REQ-1364)
 - Done when: on the live site the job that updates the cards reports a card sent through Firebase, and a tap on every alert opens a page in the app for the renter, owner, staff, field and Admin.
@@ -15810,18 +15816,37 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 25 2026 21:49 UTC (the owner)
 - Owner: "The staff assistant tool is nowhere near good enough. Improve it."
 - Rule: a staff member asks in their own words, on the website or in the app, and gets the answer from live data: pickups and returns, one booking, one car, what is out, overdue or free, money owed, leads, who works, and how something is done (the guide). Common questions are understood in plain code; the model (Cloudflare Workers AI only) reads what was looked up and may say no number that is not in it. Nobody sees more than their own portal shows. A change is a card with Confirm; money out is only prepared. Every question is kept 90 days with whether it had an answer (Admins only).
-- Proof: supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (built, not live yet: done after the 20 questions are asked again live); web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts
+- Proof: supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), supabase/migrations/7764_req1403_assistant_live_check.sql (the other 3, waits for the release and a second live check); web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts
 - Test: web/src/features/assistant/assistant.test.ts, supabase/tests/60_usage_guard_assistant.sql
 - Done when: the 20 questions tried live on Dec 25 (2 answered then) are asked again live and at least 18 are answered right, each role gets its own answers and no more, and staff can extend a rental, answer a renter and close a task from the assistant with a card to confirm.
+
+### REQ-1408 The card security form (PCI) is right, and what it says is true (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 23:22 and 23:37 UTC (the owner)
+- Owner: "Just get it done early." "Get the AirWallex form all finished up."
+- Rule: the form Airwallex filled in is signed only when every answer is true. The payment pages are checked once a day from outside: a script that is not on the list, a script file that changed without a release or a changed security header alerts the Admins at once. The list of scripts with their reasons, the list of providers and the plan for a theft of card data are written. No one but an Admin ticks, signs or sends the form.
+- Proof: built, waits for the release and the first check on the live site: supabase/migrations/7777_req1408_payment_page_watch.sql, web/src/lib/security/payment-page.ts, web/src/server/payment-page.ts, docs/security/payment-pages.md, docs/security/card-data-incident-plan.md
+- Test: supabase/tests/99_req556_manager_invite_door.sql, web/src/lib/security/csp.test.ts
+- Done when: live, a daily check is recorded as good, Airwallex has corrected the form, and an Admin has signed it before Feb 15 2027.
 
 ### REQ-1405 The errors and false alarms the alerts showed (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 21:51 UTC (the owner)
 - Owner: "There are a ton of errors and bug reports all over the website. Make sure you resolve everything. Look through the alerts as well so you can get a good idea."
 - Rule: every alert is fixed at its cause or, when it is a false alarm, the check that raises it is corrected. An offer reopened with new dates is priced for those dates. A coverage proof is asked only from a renter who has one to send. A page closed while it loads is not a crash. A rollback's incident closes once a newer build runs. A To do with nothing left to do closes by itself with its reason (the car went out again, the renter has the car, the wanted dates are over, the request was sent, a second To do says the same); one about money, a claim or a car that is not back stays for a person. Live checks of REQ-464, 886, 888, 985, 1082 and 1112 follow the live texts and settings.
-- Proof: built, waits for the release and the check on the live site: supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, supabase/migrations/7779_req1405_return_without_pickup.sql (BR-506), web/src/lib/client-error/noise.ts
-- Test: supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, supabase/tests/99_r48ops_checkin_id.sql, web/src/lib/client-error/noise.test.ts
+- Proof: built, waits for the release and the check on the live site: supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, supabase/migrations/7779_req1405_return_without_pickup.sql (BR-506), supabase/migrations/7781_req1405_rollback_incident_closes.sql, supabase/migrations/7785_req1405_licence_photos_read_again.sql, web/src/features/booking/retry.ts, web/src/lib/client-error/noise.ts
+- Test: supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, supabase/tests/99_r48ops_checkin_id.sql, web/src/lib/client-error/noise.test.ts, web/src/features/booking/book-choice.test.ts
 - Done when: live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates. The hourly sweep closes finished and duplicate To dos of these kinds.
+
+### REQ-1406 A greeting on every holiday, with a small discount and points (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 (the owner), widened the same day at 22:19 UTC
+- Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." and "Implement that across all businesses and for all holidays."
+- Rule: on the day of every holiday (Canada's public ones, Eid, Ramadan, Diwali, Lunar New Year, Rosh Hashanah, Passover, Hanukkah, Vaisakhi, Nowruz, Mother's and Father's Day) everyone who may get marketing email gets one greeting, once per person per holiday, with one code (the holiday's running promo, else 5% up to $50 for 14 days) and 100 points for a renter with a profile. Remembrance Day and the National Day for Truth and Reconciliation have words only. Never to anyone unsubscribed, marked do not email, renting through an insurer, or with a car out or money owed. The words, gift, points and moon-set days are an Admin's to change.
+- Other businesses: the same in each one's own name and look, tracked in their own repositories.
+- Proof: supabase/migrations/7769_req1406_holiday_greetings.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1406)
+- Done when: live, the first greeting reached the marketing audience on its holiday, and Admin shows how many it reached.
 
 ### REQ-1402 A car the owner asks to see higher leads the lists (Dec 25 2026)
 - Status: done
@@ -15878,6 +15903,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md
 - Test: web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts
 - Done when: it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.
+
+### REQ-1411 Everything that is built is checked, tried and reviewed before it is called done (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:26 UTC (the owner)
+- Owner: "No, I think it's a good idea for everything that you're building, not just videos and images and stuff."
+- Rule: every build (screen, feature, money logic, email, job, bug fix, visual piece) is compared with the request or a real example, tried as its user would, given one fresh review and fixed before it is called done. The effort fits the size of the job.
+- Proof: CLAUDE.md "Check every build before it is done"
+- Test: none (docs): the live checks read CLAUDE.md
+- Done when: CLAUDE.md of this repo and of every Almash repo on main carries the rule.
+- Live check: doc CLAUDE.md has "Check every build before it is done"
+### REQ-1410 A second copy of the backups on the company's Google Drive (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:15 UTC (the owner)
+- Owner: "And yeah, put in the Google Drive, why not?"
+- Rule: the backups have a second copy off the server, on the company rent@ Google Drive, beside Cloudflare R2. Everything is encrypted on the server before it leaves; no key is ever uploaded; the folder is never shared; free space is checked first; what is fetched back must open and restore; it runs every night by itself, without a laptop. The only human step is one Google "Allow" by an Admin signed in to Google as rent@.
+- Proof: supabase/migrations/7780_req1410_backup_copy_on_drive.sql, infra/vps/bin/drive-backup, web/src/features/self-heal/DriveCard.tsx, .github/workflows/vps-ops.yml (drive-backup-run, drive-backup-restore-test), docs/backups.md. Not live yet
+- Test: supabase/tests/41_calendar_recovery_uptime.sql (REQ-1410), web/src/features/self-heal/model.test.ts
+- Done when: the Drive is connected, a nightly copy was made without a laptop, and a database copy fetched back from Drive was restored with equal table counts.
 
 ### REQ-1420 "Book right away" is the clear final step of a request, and a pop-up on an open request (Dec 25 2026)
 - Status: in progress

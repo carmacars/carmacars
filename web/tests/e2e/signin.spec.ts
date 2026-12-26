@@ -316,8 +316,16 @@ test('invite: an Admin invites an assistant and an owner on file; each chooses a
   await expect(f.getByRole('status')).toContainText(`Invitation sent to nina.${t}@example.test`);
   await f.getByLabel('Role').selectOption('owner');
   await f.getByLabel('Owner', { exact: true }).selectOption(ownerRec);
+  // while the second invite is on its way, the first person's message is not on screen as its answer
+  let send = () => {};
+  const held = new Promise<void>((r) => { send = r; });
+  await page.route('**/admin/portals', async (r) => { if (r.request().method() === 'POST') await held; await r.continue(); });
   await f.getByRole('button', { name: 'Invite' }).click();
-  await expect(f.getByRole('status')).toContainText(`Invitation sent to owen.${t}@example.test`);
+  await expect(f.getByRole('button', { name: 'Inviting' })).toBeVisible();
+  await expect(f.getByRole('status')).toHaveCount(0);
+  send();
+  // Next runs this one only after the page's refresh for the first has ended
+  await expect(f.getByRole('status')).toContainText(`Invitation sent to owen.${t}@example.test`, { timeout: 60_000 });
   expect((await sql`select functions::text || ' ' || va_function::text || '+' || cover_functions::text v from staff_profiles sp join users u on u.id = sp.user_id where u.email = ${`nina.${t}@example.test`}`)[0]!.v).toBe('{finance,sales} finance+{sales}');
   await page.context().close();
   for (const [email, landing] of [[`nina.${t}@example.test`, '/staff'], [`owen.${t}@example.test`, '/owner']] as const) {

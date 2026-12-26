@@ -14,7 +14,7 @@ import { crashSince, reports, sim, sleep } from './sim-app.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const kind = arg('kind', 'duo'); const udid = arg('udid'); const out = arg('out', 'build/tour'); const dir = arg('answers', 'build/answers'); const PORT = 4604;
-const MINUTES = Number(arg('minutes', '34')); const MAX = Number(arg('max', '99')); const only = arg('who')?.split(',');
+const MINUTES = Number(arg('minutes', '34')); const MAX = Number(arg('max', '99')); const only = arg('who')?.replace(/[[\]"\s]/g, '').split(',');
 mkdirSync(out, { recursive: true });
 const people = JSON.parse(readFileSync(`${dir}/screens.json`, 'utf8')).filter((p) => !only || only.includes(p.who));
 const say = (t) => { console.log(t); appendFileSync(`${out}/log.txt`, `${t}\n`); };
@@ -26,12 +26,13 @@ if (kind !== 'web') sim('privacy', udid, 'grant', 'location', 'ca.carmacars.app'
 
 // the app asks what to do next (src/ui/tour.ts); it is told to ask again every 20 s while the finger works, as a phone gives up
 // on an answer that takes a minute
-let waiting = null; let told = null; let holding;
+let waiting = null; let told = null; let holding; const wrong = []; const heard = [];
 const tour = createServer((req, res) => {
   let b = ''; req.on('data', (d) => { b += d; }); req.on('end', () => {
     res.setHeader('content-type', 'application/json'); waiting = res; clearTimeout(holding);
     holding = setTimeout(() => { if (waiting === res) { waiting = null; res.end('{"hold":true}'); } }, 20000);
-    if (told) { const t = told; told = null; t(JSON.parse(b || '{}')); }
+    const say1 = JSON.parse(b || '{}'); wrong.push(...(say1.wrong ?? [])); heard.push(...(say1.notes ?? []));
+    if (told) { const t = told; told = null; t(say1); }
   });
 }).listen(PORT);
 let app = null;
@@ -66,7 +67,8 @@ async function look(who, n, s, gestures) {
   const { w, h } = await hand.size(); const x = Math.round((w - (hand.rail && w < 500 ? 84 : 0)) * 0.45); const at = await where();
   const drag = async (a, b) => { const t = Date.now(); await hand.swipe(x, Math.round(h * a), x, Math.round(h * b)); await sleep(1300); return t; };
   // far enough to refresh, not so far that a work list opens its row of actions (web/src/features/pull-refresh/model.ts)
-  const pull = () => drag(0.3, 0.3 + 230 / h);
+  // and each try from a little lower: a finger that lands on a text field moves nothing
+  const pull = (i = 0) => drag(0.3 + (i % 4) * 0.07, 0.3 + (i % 4) * 0.07 + 230 / h);
   await hand.shot(`${out}/${name}-${hand.first}.jpg`);
   check(await hand.seen('page-problem') !== true, `${who} ${s.path}: the page opens, not "This page did not open"`);
   if (gestures && /chat$/.test(s.path)) {
@@ -86,8 +88,8 @@ async function look(who, n, s, gestures) {
     const t = await drag(0.4, 0.55);
     check(!readAgain(page, t), `${who} ${s.path}: a drag down in the middle of the page only scrolls (read again: ${gets(t).filter((k) => page.includes(k)).join(', ')})`);
     check(await where() === at, `${who} ${s.path}: the screen stays after a scroll`);
-    if (s.pull) { let again = false; for (let i = 0; i < 8 && !again; i++) again = readAgain(page, await pull(), true); check(again, `${who} ${s.path}: a pull at the top refreshes`); }
-  } else if (gestures && s.pull && page.length) { let again = false; for (let i = 0; i < 3 && !again; i++) again = readAgain(page, await pull(), true); check(again, `${who} ${s.path}: a pull at the top refreshes`); }
+    if (s.pull) { let again = false; for (let i = 0; i < 8 && !again; i++) again = readAgain(page, await pull(i), true); check(again, `${who} ${s.path}: a pull at the top refreshes`); }
+  } else if (gestures && s.pull && page.length) { let again = false; for (let i = 0; i < 3 && !again; i++) again = readAgain(page, await pull(i), true); check(again, `${who} ${s.path}: a pull at the top refreshes`); }
   // the bar over a page that is not at its top
   if (!gestures && s.more > LONG) { await drag(0.8, 0.3); await hand.shot(`${out}/${name}-down.jpg`); }
   // scrolled part of the way, then turned, opened and folded: the same screen, no new start, no new sign-in
@@ -98,6 +100,7 @@ async function look(who, n, s, gestures) {
   if (gestures && s.row && kind !== 'duo') check(await hand.seen('msg-log'), `${who} ${s.path}: the open conversation is still open after the device was turned or opened`);
   check(await where() === at && !log.some((l) => l.t > t1 && /^sign-in/.test(l.ask)), `${who} ${s.path}: the same screen when it is back as before`);
   if (gestures) await hand.shot(`${out}/${name}-back.jpg`);
+  await where(); const was = [...new Set(wrong.splice(0))]; check(!was.length, `${who} ${s.path}: nothing went wrong in the app (${was.join(' | ')})`);
 }
 async function tapTabs(p) {
   for (const t of p.tabs) {
@@ -113,6 +116,30 @@ async function begin(p) {
 }
 // Apple's own Settings on the same device, to hold our bars against
 if (kind !== 'web') { sim('launch', udid, 'com.apple.Preferences'); await sleep(8000); await hand.shot(`${out}/apple-settings.jpg`); sim('terminate', udid, 'com.apple.Preferences'); }
+// a finger in the box of a chat: the keyboard comes and the box stands on it (its code stopped on every phone, unseen, Dec 25;
+// then the keyboard lay over the box). Before the person's pages, as a lost Mac took it with the end of the walk
+const BOXES = { renter: [['/chat', 'Write a message', 'chat-input'], ['/trip/S-00001/chat', 'Your message', 'message'], ['/account/profile', 'Country']], admin: [['/s?path=%2Fadmin%2Fmessages', 'Message', 'msg-input']] };
+async function type(p) {
+  const boxes = BOXES[p.who]; if (!boxes || kind === 'web') return;
+  try {
+    await begin(p); await hand.poses[hand.first]();
+    for (const [n, [at, label, id]] of boxes.entries()) for (const pose of [hand.first, ...(kind === 'duo' ? ['open'] : [])]) {
+      await hand.poses[pose](); if ((await tell({ path: `app:${at}` })).note !== 'shown') throw new Error('not shown');
+      const { w, h } = await hand.size(); const name = `typing-${p.who}-${n + 1}-${pose}`;
+      const row = p.screens.find((x) => x.path === at)?.row;
+      if (row) { if (!await hand.press({ id: 'msg-row' })) await hand.tap(row.x, row.y); await sleep(2500); }
+      let box = await hand.place?.(label, id);
+      // a field of a form: brought to the lower part of the screen, where the keyboard will come
+      if (n === 2) { if (!box) continue; for (let i = 0; i < 5 && box.ok && box.y > h - 120; i++) { await hand.swipe(w * 0.45, h * 0.7, w * 0.45, h * 0.5); await sleep(1200); box = await hand.place(label); } }
+      await hand.tap(box?.ok ? box.x : Math.round((w - (hand.rail && w < 500 ? 84 : 0)) * 0.4), box?.ok ? box.y : h - (hand.rail ? 48 : 62));
+      await sleep(2500); await hand.shot(`${out}/${name}.jpg`); await sleep(5000); await hand.shot(`${out}/${name}-later.jpg`);
+      const up = await hand.place?.(label, id); say(`${name}: the box was at ${JSON.stringify(box)}, is at ${JSON.stringify(up)} of ${h}`);
+      if (up && kind === 'phone') check(up.ok && up.y < h * 0.66, `${name}: the box stands above the keyboard`);
+      await tell({ where: true }); say(`  the app heard: ${heard.splice(0).join('; ')}`);
+      const was = [...new Set(wrong.splice(0))]; check(!was.length, `${name}: nothing went wrong in the app (${was.join(' | ')})`);
+    }
+  } catch (e) { crashes.push({ who: p.who, path: 'typing', kind: String(e.message) }); say(`CRASH typing ${e.message}`); }
+}
 const until = Date.now() + MINUTES * 60000;
 /** one person's screens; when the app closes it is recorded and started again at the next screen */
 async function tour1(p, tag, screens, end, pictures) {
@@ -138,7 +165,7 @@ async function tour1(p, tag, screens, end, pictures) {
   }
   for (const s of screens.slice(i)) missed.push(`${p.who}${tag} ${s.path}`);
 }
-for (const [n, p] of people.entries()) await tour1(p, '', p.screens.slice(0, MAX), Date.now() + (until - Date.now()) / (people.length - n), false);
+for (const [n, p] of people.entries()) { await type(p); await tour1(p, '', p.screens.slice(0, MAX), Date.now() + (until - Date.now()) / (people.length - n), false); }
 const some = people.filter((p) => ['renter', 'admin'].includes(p.who));
 if (kind !== 'web') for (const [tag, ...set] of [['-text', 'content_size', 'accessibility-medium'], ['-dark', 'appearance', 'dark']]) {
   sim('ui', udid, ...set);

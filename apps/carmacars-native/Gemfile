@@ -1,4 +1,5 @@
 source 'https://rubygems.org'
 
 # The store builds (fastlane/Fastfile, .github/workflows/apps-native.yml). CocoaPods comes with the macOS runner.
-gem 'fastlane', '~> 2.228'
+# 2.241.1 is the first that sends iPhone Duo pictures (APP_IPHONE_DUO)
+gem 'fastlane', '~> 2.241', '>= 2.241.1'

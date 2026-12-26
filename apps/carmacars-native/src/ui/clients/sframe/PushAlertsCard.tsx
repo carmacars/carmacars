@@ -123,7 +123,7 @@ export const PushAlertsCard: ClientComp<{ publicKey: string | null; portal: Push
       <Small style={{ marginBottom: space.sm }}>Get an alert on this phone the moment something needs you, even with the app closed.</Small>
       {status === 'loading' ? <Text style={type.small} accessibilityLiveRegion="polite">Checking this phone…</Text> : null}
       {status === 'blocked' ? <View testID="push-blocked"><Notice tone="warn">Notifications are off for CarmaCars on this phone. Open your phone&apos;s Settings, then Notifications, then CarmaCars, and allow them.</Notice></View> : null}
-      {status === 'unsupported' ? <View testID="push-unsupported"><Notice tone="warn">This version of the app cannot show alerts. Update CarmaCars from the App Store or Google Play.</Notice></View> : null}
+      {status === 'unsupported' ? <View testID="push-unsupported"><Notice tone="warn">This version of the app cannot show alerts. Update CarmaCars to the newest version.</Notice></View> : null}
       {status === 'ready' ? (
         <View style={{ marginTop: space.sm }}>
           <Button label={busy ? 'Turning on…' : 'Turn on alerts'} busy={busy} onPress={() => void turnOn()} testID="push-on" />

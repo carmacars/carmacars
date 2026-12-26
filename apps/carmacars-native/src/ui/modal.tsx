@@ -66,7 +66,7 @@ function Edges({ clear, children }: { clear: boolean; children: ReactNode }) {
 export function InnerScroll({ ref, onScroll, ...p }: ComponentProps<typeof ScrollView> & { ref?: Ref<ScrollViewInstance> }) {
   const hold = useContext(PullHold);
   const y = useRef(0);
-  return <ScrollView nestedScrollEnabled scrollEventThrottle={16} {...p} ref={ref}
+  return <ScrollView automaticallyAdjustKeyboardInsets={false} nestedScrollEnabled scrollEventThrottle={16} {...p} ref={ref}
     onScroll={(e) => { y.current = e.nativeEvent.contentOffset.y; onScroll?.(e); }}
     onTouchStart={(e) => { if (hold && y.current > 0) hold.current.touch = true; p.onTouchStart?.(e); }} />;
 }

@@ -5,7 +5,6 @@ import { Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { File, Paths } from 'expo-file-system';
 import { VideoView, useVideoPlayer } from 'expo-video';
-import { exportVideoComposition, getValidEncoderConfigurations } from '@azzapp/react-native-skia-video';
 import { Platform } from 'react-native';
 import { color, radius, space, type } from '@/theme';
 import type { ClientComp } from '../types';
@@ -17,6 +16,12 @@ import { BITRATE, FPS, MAX_BYTES, VIDEO_H, VIDEO_W, videoSeconds, type VideoKit 
 // Release 36b (2210): "Make a short video" for a car: a 9:16 slideshow of its real approved photos with the price, the call
 // to action and the brand. The website draws and records it in the browser; the app draws each frame with Skia from the same
 // maths (web/src/features/social/video.ts) and records the MP4 on the phone. Filmed clips are the only video a reel may use (REQ-615).
+/** The recorder, asked for when a video is made: it starts itself as it is read, and where it cannot (an Android phone, Dec 25)
+ *  every page that lists this part did not open. */
+const recorder = () => {
+  try { return require('@azzapp/react-native-skia-video') as typeof import('@azzapp/react-native-skia-video'); }
+  catch { throw new Error('This phone cannot record video. Make it on the website.'); }
+};
 type Video = { id: string; path: string; mime: string; seconds: number; bytes: number; at: string; kind?: 'slideshow' | 'filmed' };
 type Kit = VideoKit & { vehicle: string; photos: string[]; videos: Video[] };
 const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1)} MB`;
@@ -38,6 +43,7 @@ export const ShortVideo: ClientComp<{ vehicle: string }> = ({ p }) => {
   const make = async () => {
     setState({ busy: true, progress: 0, msg: { ok: true, text: 'Recording: keep the app open and in front until it is done.' } });
     try {
+      const { exportVideoComposition, getValidEncoderConfigurations } = recorder();
       const images = await Promise.all(kit.photos.map((x) => loadSkImage(url(x))));
       const sizes = images.map((i) => ({ w: i.width(), h: i.height() }));
       const seconds = videoSeconds(images.length, per);

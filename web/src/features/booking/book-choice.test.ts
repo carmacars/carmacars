@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { instantWhyNot } from './book-choice-rules.ts';
+import { retryOnce } from './retry.ts';
 import { upsell, upsellText } from './upsell.ts';
 import { missingAction, missingSummary, type ProfileMissing } from '../portal/profile-missing.ts';
 import { bookNowWords, popupDue, type InstantPath } from './book-now.ts';
@@ -71,4 +72,12 @@ test('book right away: never promised to a request a person answers, and the pop
   const now = 1_800_000_000_000;
   assert.deepEqual([popupDue(p('todo'), null, now), popupDue(p('todo'), String(now - 3600e3), now), popupDue(p('todo'), String(now - 25 * 3600e3), now)], [true, false, true]);
   assert.deepEqual([popupDue(p('no'), null, now), popupDue(p('checking'), null, now), popupDue(null, null, now)], [false, false, false]);
+});
+
+test('REQ-1405: one dropped price answer is asked again once, two are an error, and nothing is asked for a page that is gone', async () => {
+  let n = 0;
+  const ask = (fails: number) => () => (++n <= fails ? Promise.reject(new Error('Load failed')) : Promise.resolve('price'));
+  assert.equal(await retryOnce(ask(1), () => true, 1), 'price');
+  n = 0; await assert.rejects(retryOnce(ask(2), () => true, 1), /Load failed/); assert.equal(n, 2);
+  n = 0; await assert.rejects(retryOnce(ask(1), () => false, 1), /Load failed/); assert.equal(n, 1);
 });

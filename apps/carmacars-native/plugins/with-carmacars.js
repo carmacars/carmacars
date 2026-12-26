@@ -9,6 +9,7 @@ const path = require('node:path');
 // loaded when a plugin runs, not when the file is read: the tests read neverEmpty without an installed app (the CI fast job)
 const lazy = (name) => (...args) => require('expo/config-plugins')[name](...args);
 const [withAndroidManifest, withAppBuildGradle, withDangerousMod, withEntitlementsPlist, withGradleProperties] = ['withAndroidManifest', 'withAppBuildGradle', 'withDangerousMod', 'withEntitlementsPlist', 'withGradleProperties'].map(lazy);
+const withMainActivity = lazy('withMainActivity');
 
 // REQ-1123: the app hands the widget and the Live Activities their data through a keychain group of the team, not an App
 // Group (WidgetsStorage.swift says why). The app's own group stays first: that is where the sign-in is kept, out of the
@@ -84,14 +85,31 @@ const SCREEN = ['RNSScreen.mm', '- (void)updateContentScrollViewEdgeEffectsIfExi
     [RNSScrollEdgeEffectApplicator applyToScrollView:scrollView withProvider:(id<RNSScrollEdgeEffectProviding>)marker];
   }
   // a list that comes after its page was waiting starts under the small title: at its top the large one stands
+  [self largeTitleOver:scrollView left:25];
+}
+
+// Once was not enough: a tab opened for the first time still had the small title in 5 of 14 (Bookings, Cars, To do, Dec 25), as
+// its list or its bar was not in place yet. It is asked for 5 seconds, until a finger moves the list.
+- (void)largeTitleOver:(UIScrollView *)scrollView left:(int)left
+{
   __weak UIScrollView *list = scrollView;
-  __weak UINavigationController *nav = self.controller.navigationController;
-  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+  __weak RNSScreenView *me = self;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (left == 25 ? 100 : 200) * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
     UIScrollView *v = list;
-    if (v == nil || v.isTracking || v.isDecelerating || v.contentOffset.y > 0 || !nav.navigationBar.prefersLargeTitles) return;
-    [nav.navigationBar sizeToFit];
-    [nav.view layoutIfNeeded];
-    [v setContentOffset:CGPointMake(v.contentOffset.x, -v.adjustedContentInset.top) animated:NO];
+    UINavigationController *n = me.controller.navigationController;
+    if (v == nil || v.isTracking || v.isDragging || v.isDecelerating) return;
+    BOOL atTop = v.contentOffset.y <= (left == 25 ? 0 : 1 - v.adjustedContentInset.top);
+    if (v.window != nil && n != nil && atTop && n.navigationBar.prefersLargeTitles) {
+      CGFloat was = n.navigationBar.frame.size.height;
+      [n.navigationBar sizeToFit];
+      CGFloat more = n.navigationBar.frame.size.height - was;
+      if (left == 25 || more > 1) {
+        if (more > 1) [v setContentOffset:CGPointMake(v.contentOffset.x, v.contentOffset.y - more) animated:NO];
+        [n.view layoutIfNeeded];
+        [v setContentOffset:CGPointMake(v.contentOffset.x, -v.adjustedContentInset.top) animated:NO];
+      }
+    }
+    if (left > 1) [me largeTitleOver:v left:left - 1];
   });
 }
 
@@ -99,7 +117,8 @@ const SCREEN = ['RNSScreen.mm', '- (void)updateContentScrollViewEdgeEffectsIfExi
 {
 `];
 // Over a dark top the system's veil under the bar is hidden. Setting its style after `hidden` brought it back, in grey (Home, Dec 25):
-// the style goes first, and the list is told it is dark there, so a veil that still comes is black on black.
+// the style goes first. The word reaches only a list inside a PageScroll (ui/system-bar.ios.tsx): Home and the car page had none,
+// so the grey stayed (iOS 27, Dec 25).
 const EDGE = 'helpers/scroll-view/RNSScrollEdgeEffectApplicator.mm';
 // The screen of all the tabs finds the same list and gave it its own word (automatic) as it appeared, which put the grey back
 // (Home, Dec 25, second look): a list with a marker takes the marker's word only.
@@ -115,10 +134,7 @@ const VEIL = [
     return;
   }
 `],
-  [EDGE, '        edgeEffect.hidden = true;\n        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n', '        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n        edgeEffect.hidden = true;\n'],
-  [EDGE, '    [RNSScrollEdgeEffectApplicator configureEffect:scrollView.topEdgeEffect withEnum:[provider topScrollEdgeEffect]];\n', `    [RNSScrollEdgeEffectApplicator configureEffect:scrollView.topEdgeEffect withEnum:[provider topScrollEdgeEffect]];
-    scrollView.overrideUserInterfaceStyle = [provider topScrollEdgeEffect] == RNSScrollEdgeEffectHidden ? UIUserInterfaceStyleDark : UIUserInterfaceStyleUnspecified;
-`]
+  [EDGE, '        edgeEffect.hidden = true;\n        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n', '        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n        edgeEffect.hidden = true;\n']
 ];
 // The list's search field stands under the page's name. The library hands the field over first and says where it goes after, so
 // iOS 26 sometimes had put it at the foot of the screen already (staff Messages), or over the bar on a page that was already
@@ -209,8 +225,34 @@ const withOneAudioSwitch = (config) => withAppBuildGradle(config, (c) => {
   return c;
 });
 
+// REQ-844: Twilio's onCreate asks everyone, renters too, for the microphone, Bluetooth and notifications as the app opens,
+// keeps every page visible over the lock screen and the screen always on. Here a call's own intent is handed on, and only a
+// call shows over the lock screen; the microphone is asked for when a staff line starts or a call is made (sphone/voice.ts).
+const CALL_ONLY = `  // with-carmacars: only a call
+  private fun callIntent(i: Intent?) {
+    val call = i?.action == "ACTION_PUSH_APP_TO_FOREGROUND" || i?.action == "ACTION_ACCEPT_CALL"
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) { setShowWhenLocked(call); setTurnScreenOn(call) }
+    if (call && i != null) voiceActivityProxy.onNewIntent(i)
+  }
+  override fun onResume() {
+    super.onResume()
+    val locked = (getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager).isKeyguardLocked
+    if (!locked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) { setShowWhenLocked(false); setTurnScreenOn(false) }
+  }
+`;
+function callOnly(src) {
+  if (src.includes('with-carmacars: only a call')) return src;
+  const swap = (s, from, to) => { if (s.split(from).length !== 2) throw new Error(`Twilio's MainActivity changed (${from}): update callOnly in plugins/with-carmacars.js`); return s.replace(from, to); };
+  if (/override\s+fun\s+onResume/.test(src)) throw new Error('MainActivity has an onResume already: update callOnly in plugins/with-carmacars.js');
+  let s = swap(src, 'voiceActivityProxy.onCreate(savedInstanceState)', 'callIntent(intent)');
+  s = swap(s, 'voiceActivityProxy.onNewIntent(intent)', 'callIntent(intent)');
+  const end = s.lastIndexOf('}');
+  return s.slice(0, end) + CALL_ONLY + s.slice(end);
+}
+const withCallOnly = (config) => withMainActivity(config, (c) => { c.modResults.contents = callOnly(c.modResults.contents); return c; });
+
 module.exports = function withCarmaCars(config) {
-  return withAndroidManifest(withBigHeap(withOneAudioSwitch(withQuickTile(withWidgetStorage(config)))), (c) => {
+  return withAndroidManifest(withCallOnly(withBigHeap(withOneAudioSwitch(withQuickTile(withWidgetStorage(config))))), (c) => {
     const manifest = c.modResults.manifest;
     const app = manifest.application?.[0];
     if (app) {

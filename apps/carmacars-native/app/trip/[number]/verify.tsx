@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { forgetLoaded, useApp, useLoad } from '@/app-state';
+import { AI_NO, mayUseAi } from '@/ai-permission';
 import { API_URL, fileBlob, photoProblem, takePhoto, type Shot } from '@/native';
 import { ID_TARGET_BYTES, putWithProgress } from '@/shared';
 import { loadTrip, type TripData } from '@/trip-data';
@@ -59,6 +60,7 @@ export default function Verify() {
   // comes back as "take it again" while the renter carries on (the website's UploadCard does the same)
   const capture = async (k: Kind, driverId: string, o: { front?: boolean; library?: boolean }) => {
     setError(null);
+    if (!(await mayUseAi('licence'))) { setError(AI_NO.licence); return; }
     const key = `${driverId}:${k}`;
     const shot = await takePhoto({ ...o, target: ID_TARGET_BYTES });
     if (!shot.ok) { setError(photoProblem(shot)); return; }
