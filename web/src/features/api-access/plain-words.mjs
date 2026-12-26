@@ -110,8 +110,8 @@ const ours = (items, now) => (items ?? []).filter((i) => i.dir === 'out' && live
 /** Our own texts of the last day: a link in one of them is not sent again. */
 export const sentToday = (items, now = Date.now()) => ours(items, now).map((i) => String(i.body ?? ''));
 
-/** A call that somebody had with them: it counts as our last word, as a text does. */
-const spoke = (i) => i.channel === 'call' && /^call\b/i.test(tidy(i.body));
+/** A call that somebody had with them (one minute or more, so not one that rang out): it counts as our last word, as a text does. */
+const spoke = (i) => i.channel === 'call' && /^call, [1-9]/i.test(tidy(i.body));
 
 /** One text at a time (the owner, Dec 26: "too long and spammy"): why nothing may be written now, or null. When the customer wrote after our
  *  last message the answer may go at once, minutes later too. The hour only stops a second text to somebody who has not replied: one short
