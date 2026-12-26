@@ -210,13 +210,19 @@ export const GOV_SIGN = {
   none: 'Your government forms are made as soon as your terms are approved. We will email you when they are ready to sign.',
   signedOn: (when: string) => `You signed this form on ${when}.`,
   changed: 'A value on this form changed after you signed it. Check it again and sign it again.',
-  notSignable: 'Some values are still missing, so it cannot be signed yet. We will ask you when it is ready.',
+  /** The plate is the owner's to give; every other missing value is ours to fill in. */
+  notSignable: (missing: string[]) => {
+    const ours = missing.filter((m) => m !== 'Plate');
+    return `${missing.includes('Plate') ? 'Add your plate first: this form needs it. ' : ''}${ours.length ? `We still fill in: ${ours.join(', ')}. ` : ''}It can be signed once that is done.`;
+  },
+  addPlate: 'Add the plate',
   ink: 'Signed in ink already: nothing to sign on screen.',
   show: 'Show the form',
   hide: 'Hide the form',
   toFill: 'to fill in',
   checked: (code: string) => `I have checked every value on ${code} and it is right.`,
   allSigned: 'Every government form for this car is signed. Print them and sign them in ink at the registry visit.',
+  noneYet: 'Nothing to sign yet. We email you when the forms are ready.',
   checkFirst: 'Check each form above to sign.',
   boxTitle: (n: number) => `Sign ${n === 1 ? 'the form' : `the ${n} forms`}`,
   consent: (titles: string[]) => `I have checked each government form and I sign each one electronically: ${titles.join('; ')}. My signature is a record of my agreement to the values on the form; it is not put on the official form, and I sign the printed form in ink at the registry.`,

@@ -1871,6 +1871,8 @@
      "Bookings shows the cars sooner on a phone",
      "A check-in saved with no reading says on the report what it starts from. No km is charged from it.",
      "If an expiry, age, province or name problem remains after an in-person signing, it still waits for you.",
+     "An owner's application shows the cars it asks about, not every car the owner has.",
+     "In the app, Approve on an owner's application opens the terms and first invoices.",
      "The same on your phone: \"Open the signing page\" until the next app version.",
      "\"Settle the deposit\" on a returned booking opens the deposit and issues the statement in the same place.",
      "In the app a check-in or check-out takes any number of photos at once, and keeps ticks and signatures when you leave.",
@@ -1912,6 +1914,7 @@
      "A licence that shows \"Received\" needs nothing more from the renter.",
      "Tick each add-on on the check-in itself.",
      "No card tick when the booking was not paid by card and has no saved card.",
+     "In the app, a photo shoot job shows where to add the photos.",
      "Sign now on this device in the phone app shows \"Open the signing page\". Press it, sign in once, then hand over the phone. The next app version signs by itself.",
      "After a return the booking says whether Fleet or Finance is next, and \"Settle the deposit\" issues the statement too.",
      "In the app a check-in or check-out takes any number of photos at once, and keeps your ticks and signatures when you leave.",
@@ -1956,6 +1959,9 @@
     "owners": [
      "Money shows your next payment first",
      "Your setup steps show the current one",
+     "Adding another car: you can sign its agreements when you have signed for a car before.",
+     "The government forms page says what is still missing and who adds it.",
+     "Listing a car: if you come back to a saved application, the last page asks for your licence number and you submit from there.",
      "Your bank account is used from your next payout, with no phone check first.",
      "When you sign Form C or D, the Sign button says which step is still missing.",
      "Long lists have a search box."
