@@ -191,7 +191,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
          select 1 from jsonb_array_elements((app.settings()).deposit_review_ticket_places) pl
           where not exists (select 1 from deposit_review_ticket_checks c where c.booking_id = b.id and c.place_key = pl ->> 'key' and c.checked_at >= b.checked_in_at)
             and (pl ->> 'key' = 'toronto' or pl ->> 'lookup' = 'plate'
-                 or app.today() < app.add_business_days((b.checked_in_at at time zone 'America/Toronto')::date, 5)))
+                 or case when b.checked_in_at is not null then app.today() < app.add_business_days((b.checked_in_at at time zone 'America/Toronto')::date, 5) else true end))
        and not exists (
          select 1 from toll_tickets t where t.kind <> 'toll_invoice' and t.status in ('logged', 'matched', 'disputed')
             and (t.booking_id = b.id or (t.vehicle_id = b.vehicle_id
@@ -254,8 +254,8 @@ begin
     -- the owner, Dec 26: no deposit goes back until tickets and tolls have been checked
     || app.mc('tolls', 'The 407 trips are known up to the day the car came back', app.money_auto_tolls_known(b.checked_in_at), true)
     -- the owner, Dec 26: at least 4 or 5 business days so damage can be checked. Agreement 5.2 allows 7.
-    || app.mc('five_days', format('Five business days have passed since the return (%s)', coalesce(to_char(app.add_business_days(v_returned, 5), 'Mon FMDD'), 'not back yet')),
-         b.checked_in_at is not null and app.today() >= app.add_business_days(v_returned, 5), true)
+    || app.mc('five_days', format('Five business days have passed since the return (%s)', coalesce(to_char(case when v_returned is not null then app.add_business_days(v_returned, 5) end, 'Mon FMDD'), 'not back yet')),
+         case when v_returned is not null then app.today() >= app.add_business_days(v_returned, 5) else false end, true)
     || app.money_auto_nothing_owed(b.renter_id)
     || app.money_auto_no_agent(b.id);
 
