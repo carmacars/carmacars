@@ -24,6 +24,9 @@ select test.mk_booking('CC-DPD3', 'DPDC', 'dpd_r', test.dpd_at(30 + 24 * 6), tes
 select test.mk_booking('CC-DPD4', 'DPDD', 'dpd_x', test.dpd_at(30), test.dpd_at(80), 'confirmed');
 select test.mk_booking('CC-DPD5', 'DPDE', 'dpd_r', test.dpd_at(30 + 24 * 12), test.dpd_at(80 + 24 * 12), 'confirmed');
 update bookings set deposit_pay_method = 'card', deposit_cents = 50000 where booking_number like 'CC-DPD%';
+-- a run that starts in the last three minutes of the Toronto day waits for the new day, or the pickup is past before the checks end (Dec 26)
+select pg_sleep(case when x.left_s < 180 then x.left_s + 1 else 0 end)
+  from (select extract(epoch from date_trunc('day', now() at time zone 'America/Toronto') + interval '1 day' - now() at time zone 'America/Toronto')::float8 as left_s) x;
 -- the pickup: soon and still ahead, the same Toronto day (20 minutes from now, or just before midnight when that is
 -- sooner), with the hour at midnight so the test does not depend on the clock (a pickup a moment ago needs no link)
 create function test.dpd_soon(p_number text) returns void language sql as $$

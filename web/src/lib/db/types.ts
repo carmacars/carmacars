@@ -1723,7 +1723,6 @@ export type Database = {
           ends_at: string;
           days: number;
           amount_cents: number;
-          kept_cents: number | null;
           status: string;
           send_after: string | null;
           agreement_id: string | null;
@@ -1734,8 +1733,9 @@ export type Database = {
           updated_at: string;
           charge_payment_id: string | null;
           charge_status: string | null;
+          kept_cents: number | null;
         };
-        Insert: Insert<Database['public']['Tables']['booking_periods']['Row'], 'id' | 'amount_cents' | 'kept_cents' | 'status' | 'send_after' | 'agreement_id' | 'issued_at' | 'attempts' | 'last_error' | 'created_at' | 'updated_at' | 'charge_payment_id' | 'charge_status'>;
+        Insert: Insert<Database['public']['Tables']['booking_periods']['Row'], 'id' | 'amount_cents' | 'status' | 'send_after' | 'agreement_id' | 'issued_at' | 'attempts' | 'last_error' | 'created_at' | 'updated_at' | 'charge_payment_id' | 'charge_status' | 'kept_cents'>;
         Update: Partial<Database['public']['Tables']['booking_periods']['Row']>;
         Relationships: [];
       };
@@ -12616,12 +12616,12 @@ export type Database = {
           voided_at: string | null;
           void_reason: string | null;
           period_seq: number | null;
-          covers_from_seq: number | null;
           rendered_pickup: Json | null;
           rendered_snapshot: Json | null;
           signed_snapshot: Json | null;
+          covers_from_seq: number | null;
         };
-        Insert: Insert<Database['public']['Tables']['rental_agreements']['Row'], 'id' | 'offer_version' | 'status' | 'countersigner_user_id' | 'opened_by' | 'opened_at' | 'renter_signed_at' | 'completed_at' | 'voided_at' | 'void_reason' | 'period_seq' | 'covers_from_seq' | 'rendered_pickup' | 'rendered_snapshot' | 'signed_snapshot'>;
+        Insert: Insert<Database['public']['Tables']['rental_agreements']['Row'], 'id' | 'offer_version' | 'status' | 'countersigner_user_id' | 'opened_by' | 'opened_at' | 'renter_signed_at' | 'completed_at' | 'voided_at' | 'void_reason' | 'period_seq' | 'rendered_pickup' | 'rendered_snapshot' | 'signed_snapshot' | 'covers_from_seq'>;
         Update: Partial<Database['public']['Tables']['rental_agreements']['Row']>;
         Relationships: [];
       };
