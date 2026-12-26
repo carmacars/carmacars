@@ -113,4 +113,6 @@ jq -n --arg a "$c0" --arg b "$c1" --arg c "$c2" --argjson up "$up" --argjson bac
   '{ok: ($up != "no" and $back != "no" and $a == $b and $a == $c and $bad == 0 and $r and $ib == 0 and $coll == 0), already_newest: $same,
     seconds_to_next: $up, seconds_back: $back, rows_same_after: ($a == $b), rows_same_back: ($a == $c), fatal_lines: $bad,
     databases_with_other_sorting: $coll, indexes_read: $ik, indexes_to_rebuild: $ib, reads_work: $r}' | tee "$W/r.json"
+rm -f "$D/state/update-rehearsal.ok"
 jq -e .ok "$W/r.json" > /dev/null
+echo "$img $next" > "$D/state/update-rehearsal.ok"   # server-update takes exactly this version, for 24 hours

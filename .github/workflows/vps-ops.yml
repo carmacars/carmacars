@@ -77,10 +77,10 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, greeting-check, update-rehearsal, server-backup-copy, drive-backup-run, drive-backup-restore-test, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, app-push-check, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit]
+        options: [backup-report, greeting-check, update-rehearsal, server-update-check, server-update-db, server-update-db-back, server-update-caddy, server-update-caddy-back, server-backup-copy, drive-backup-run, drive-backup-restore-test, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, app-push-check, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit]
         default: backup-report
       confirm:
-        description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
+        description: reboot - type REBOOT; server-update - type UPDATE; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
         type: string
         default: ''
 
@@ -1180,6 +1180,35 @@ jobs:
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash /tmp/carmacars-rehearsal update; r=$?; rm -f /tmp/carmacars-rehearsal; exit $r'
+  server-update:
+    # REQ-1457: the update itself, 3 to 5 am Toronto, after a passed rehearsal and the owner's yes. Yes, no and counts only.
+    if: startsWith(inputs.action, 'server-update-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CONFIRM: ${{ inputs.confirm }}
+      ACTION: ${{ inputs.action }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirmed, and no website or database release under way
+        run: |
+          [ "$CONFIRM" = UPDATE ] || { echo "::error title=server update::type UPDATE in confirm"; exit 1; }
+          case "$ACTION" in *-back) echo "the way back: no waiting"; exit 0 ;; esac
+          for w in deploy-vps.yml vps-backup.yml; do for s in in_progress queued waiting; do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$w/runs?status=$s&per_page=5" --jq .total_count)
+            [ "$n" = 0 ] || { echo "::error title=server update::$w is $s: try again when it is done"; exit 1; }
+          done; done
+          for s in in_progress queued waiting; do for r in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=$s&per_page=20" --jq '.workflow_runs[].id'); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/jobs?per_page=100" --jq '[.jobs[] | select(.name == "deploy" and .status != "completed")] | length')
+            [ "$n" = 0 ] || { echo "::error title=server update::a release is being deployed: try again when it is done"; exit 1; }
+          done; done
+      - name: Update
+        run: |
+          source scripts/deploy/vps.sh
+          vps_scp infra/vps/bin/server-update /tmp/carmacars-server-update
+# as a unit of the server itself: a lost connection or a cancelled run never stops it halfway
+          vps_ssh "sudo systemd-run --quiet --wait --collect --unit=carmacars-server-update -p StandardOutput=truncate:/opt/carmacars/state/server-update.out -p StandardError=append:/opt/carmacars/state/server-update.log bash /tmp/carmacars-server-update ${ACTION#server-update-}; r=\$?; sudo cat /opt/carmacars/state/server-update.out; rm -f /tmp/carmacars-server-update; exit \$r" < /dev/null
   texts-check:
     # REQ-1228: why queued texts are not going out (heal incident 698). Counts, statuses and masked errors only (public logs).
     if: inputs.action == 'texts-check'
