@@ -13492,9 +13492,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the cause (live, vps-ops texts-check Dec 20): Quo refused every text with "Quo 402: not enough prepaid credits" from Dec 19 about 06:00 UTC; the pause (3113, 5090) held 215 texts and a website restart could not help. Texts of kind staff (staff alerts, contact confirmations, offer and pickup notices, texts a person or an agent wrote) now follow "never a late text": an automatic one that waited over text_stale_minutes is skipped; one a person or an agent wrote falls back to email after text_retry_paused_minutes while Quo is paused (text_stale_minutes otherwise). A site check "Texts: Quo account" fails on the first internal round of a pause (5 minutes) with the reason and the step (add Quo credits, switch on auto-recharge) and alerts the Admins at once; the self-heal engine no longer restarts the website for a Quo pause. Owner step: top up Quo and switch on auto-recharge.
 - Proof: supabase/migrations/7336_req1228_texts_wait_for_quo_credits.sql; supabase/migrations/7337_req1228_quo_pause_start_time.sql (the check names when the outage started); .github/workflows/vps-ops.yml (action texts-check, read only)
 - Test: supabase/tests/99_r50h2_texts_recover.sql (REQ-1228 block)
-- Done when: no queued text of kind staff is older than text_stale_minutes on the live site; while Quo is paused the site check quo_credits is failing and heal_signals has no phone_outbox_backlog signal; once Quo has credits the queue drains.
+- Done when: no queued staff text is more than text_stale_minutes past its send time on the live site; while Quo is paused the site check quo_credits is failing and heal_signals has no phone_outbox_backlog signal; once Quo has credits the queue drains.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7336')
-- Live check: sql select not exists (select 1 from phone_outbox where status = 'queued' and kind = 'staff' and sent_by is null and created_at < now() - interval '3 hours')
+- Live check: sql select not exists (select 1 from phone_outbox where status = 'queued' and kind = 'staff' and sent_by is null and created_at < now() - interval '3 hours' and send_after < now() - interval '3 hours')
 
 ## Dec 15 2026 asks (build notes only; build after the usage reset)
 
@@ -15296,7 +15296,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the connector can cancel and unassign a field job with a preview first.
 
 ### REQ-1355 Instagram reel DhEDCSFoWnw: implement it
-- Status: in progress
+- Status: done
 - Asked: Dec 18 2026 10:20 UTC (the owner)
 - Owner: "Implement this https://www.instagram.com/reel/DhEDCSFoWnw/?jplx=MWtvMjMyZzBlbWFzZw=="
 - Rule: Watched Dec 26 (edward.builds, posted Dec 17). It says: Facebook posts, groups and reels rank in Google and show in AI answers; cross-post from Instagram with Meta's own tool, not a third-party one; open every Facebook caption with the words people search for; for a reel, add its transcript after that first sentence.
@@ -15985,6 +15985,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: office-agent/guardrails.mjs (STOPS_A_SALE), office-agent/briefs/common.md, office-agent/roles.json
 - Test: office-agent/agent.test.mjs
 - Done when: the agents on the server run with it.
+
+### REQ-1449 The agents' blocks are found out about and fixed (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:45 UTC (the owner)
+- Owner: "If the agents are running into blocks, then I should be finding out about this so that we can fix it, right? You definitely have to implement fixes for all of this ... And all tasks for each type of agent should be completed."
+- Found: in 7 days over 400 calls of the agents were refused for how they were written: an answer "by email" to a renter, a To do closed with other words than previewed, a wrong conversation key, a renter with no booking or no phone. Finance could not see the deposit that is held and could not file a vendor invoice. The 8 pm summary listed items by number, not what stopped them.
+- Rule: a slip in how a call is written is put right on the agent's side, never what it says or who it goes to. An agent that hands back names what stopped it. Each new kind of block is told once in the 8 pm WhatsApp summary: what it is, what happens now, and whether it is the owner's. Money out, and money recorded without a receipt, stay with a person. No agent prepares a deposit release before the car's ticket and toll check is recorded (Dec 26). Tolls and tickets are REQ-1219 and its later items.
+- Proof: office-agent/mcp-relay.mjs (fit, otherWay), office-agent/roles.json, office-agent/briefs/finance.md, supabase/migrations/7835_req1449_agent_blocks_told_once.sql
+- Test: office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql
+- Done when: it is live, one 8 pm summary was sent with the new kinds, and a day of runs shows the refusals named above gone.
 
 ### REQ-1409 No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)
 - Status: done

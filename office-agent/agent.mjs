@@ -115,7 +115,7 @@ export function signin407(role, state = STATE, read = readFileSync) {
 function prompt(item, role) {
   return [`ESCALATION ${item.number} (${item.source}, attempt ${item.attempt})\nTitle: ${item.title}\n${item.detail ?? ''}`,
     signin407(role),
-    'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","customer":"answered|no_answer_needed|not_answered","summary":"what you did and found, or what a person must do, in plain words"}. customer: no_answer_needed only for a receipt, spam, an automatic message, someone who said stop, or someone a note keeps with a person.'].filter(Boolean).join('\n\n');
+    'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","customer":"answered|no_answer_needed|not_answered","block":"only when you hand back: money_out|money_off|owner_account|records_differ|tool_missing|car_not_recorded|nobody_on_shift|licence|damage|upset|texts_off|other","summary":"what you did and found, or what a person must do, in plain words"}. customer: no_answer_needed only for a receipt, spam, an automatic message, someone who said stop, or someone a note keeps with a person.'].filter(Boolean).join('\n\n');
 }
 
 /** One agent call on the API key, counted in the month's ledger. A run may not spend more than the credit that is left. */
@@ -174,7 +174,7 @@ export function parseResult(out) {
   try {
     const r = JSON.parse(m[1]);
     if (!['done', 'hand_back', 'failed'].includes(r.result)) throw new Error('bad result');
-    return { result: r.result, summary: String(r.summary ?? '').slice(0, 3900) || 'No summary given.', ...(r.customer === 'no_answer_needed' ? { noAnswer: true } : {}) };
+    return { result: r.result, summary: String(r.summary ?? '').slice(0, 3900) || 'No summary given.', ...(typeof r.block === 'string' && r.result !== 'done' ? { block: r.block.slice(0, 40) } : {}), ...(r.customer === 'no_answer_needed' ? { noAnswer: true } : {}) };
   } catch { return { result: 'failed', summary: `The agent's RESULT line could not be read: ${m[1].slice(0, 400)}` }; }
 }
 

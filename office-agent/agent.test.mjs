@@ -206,6 +206,36 @@ test('REQ-1409, REQ-1443: after a stopped promise the customer still gets an ans
   }
 });
 
+test('REQ-1449: a slip in how a call is written is put right, never what it says or who it goes to', async () => {
+  const { handle } = await import('./mcp-relay.mjs');
+  const R = 'r:11111111-1111-4111-8111-111111111111';
+  const sent = [];
+  const answer = (name, a) => {
+    if (name === 'list_todos') return { items: [], next_cursor: '2026-12-17 11:12:00+00|abc' };
+    if (name === 'reply_message' && a.convo === 'l:11111111-1111-4111-8111-111111111111' && a.by !== 'email') return { error: 'No phone number to text in this conversation: reply in the portal' };
+    if (name === 'reply_message' && a.convo === R && a.by !== 'sms') return { error: 'This renter has no booking to write about: reply by text' };
+    return a.confirm ? { done: true } : { preview_id: 'p1' };
+  };
+  const f = async (url, init) => { const { name, arguments: a } = JSON.parse(init.body).params; sent.push(a); const out = answer(name, a);
+    return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }], isError: Boolean(out.error) } }) }; };
+  const opts = { site: 'https://x.test', key: 'k', f, waits: [], run: { held: 0 } };
+  const call = async (name, a) => { sent.length = 0; const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: a } }, opts); return [r, sent.at(-1)]; };
+  // no booking: the preview goes by text, and so does its confirm, with the words of the call
+  assert.equal((await call('reply_message', { convo: R, body: 'Hi', by: 'email' }))[1].by, 'sms');
+  assert.deepEqual((await call('reply_message', { convo: R, body: 'Hi', by: 'email', confirm: true, preview_id: 'p1' }))[1], { convo: R, body: 'Hi', by: 'sms', confirm: true, preview_id: 'p1' });
+  const B = 'r:22222222-2222-4222-8222-222222222222';
+  assert.equal((await call('reply_message', { convo: B, body: 'Hi', confirm: true, preview_id: 'p1' }))[1].convo, B, 'a confirm never changes who it goes to: the site refuses it');
+  assert.equal((await call('reply_message', { convo: 'l:11111111-1111-4111-8111-111111111111', body: 'Hi' }))[1].by, 'email');
+  assert.deepEqual((await call('message_thread', { booking: 'booking CC-10482' }))[1], { convo: 'CC-10482' });
+  assert.deepEqual((await call('list_comms', { convo: R }))[1], { renter: R.slice(2) });
+  // the To do closes with the note that was previewed; another To do never does
+  await call('complete_todo', { id: 't1', note: 'one' });
+  assert.equal((await call('complete_todo', { id: 't1', note: 'two', confirm: true, preview_id: 'p1' }))[1].note, 'one');
+  assert.equal((await call('complete_todo', { id: 't2', note: 'two', confirm: true, preview_id: 'p1' }))[1].note, 'two');
+  await call('list_todos', { queue: 'fleet' });
+  assert.equal((await call('list_todos', { queue: 'fleet', cursor: '2026-12-17 11:12|ab' }))[1].cursor, '2026-12-17 11:12:00+00|abc');
+});
+
 test('REQ-1230: the browser is the installed Chromium, and a downloaded 407 file reaches read_toll_notice as bytes, never a path', async () => {
   const { browserCommand } = await import('./agent.mjs');
   const fin = browserCommand('finance', '/s', '/pw.js', () => true);
@@ -296,6 +326,7 @@ test('REQ-1443: a run that leaves the customer without an answer sends the holdi
   }
   assert.equal(parseResult('RESULT {"result":"done","customer":"no_answer_needed","summary":"a receipt"}').noAnswer, true);
   assert.equal(parseResult('RESULT {"result":"hand_back","customer":"not_answered","summary":"x"}').noAnswer, undefined);
+  assert.equal(parseResult('RESULT {"result":"hand_back","block":"money_off","summary":"x"}').block, 'money_off');   // REQ-1449
 });
 test('REQ-1444: no agent tells a customer not to sign or pay', async () => {
   const { STOPS_A_SALE, runGuard } = await import('./guardrails.mjs');

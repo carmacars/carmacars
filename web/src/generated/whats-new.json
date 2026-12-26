@@ -1870,9 +1870,11 @@
      "A check-in saved with no reading says on the report what it starts from. No km is charged from it.",
      "If an expiry, age, province or name problem remains after an in-person signing, it still waits for you.",
      "The same on your phone: \"Open the signing page\" until the next app version.",
+     "In the app, signatures and photos at a check-in or check-out are saved again.",
      "Live visitors on a phone: the notes under the figures stay in their own column.",
      "When you correct a car's colour, its picture descriptions and waiting Gemini studio boxes use the new colour.",
      "The agents always reply. When you close an \"An agent needs a person\" To do, write the outcome in the note: the agent tells the customer.",
+     "The agents' 8 pm WhatsApp summary now tells you each new kind of block once, with what happens next.",
      "Every long drop-down list has a search box. Type part of a name, a plate or a number."
     ],
     "staff": [
@@ -1896,6 +1898,7 @@
      "A licence that shows \"Received\" needs nothing more from the renter.",
      "Sign now on this device in the phone app shows \"Open the signing page\". Press it, sign in once, then hand over the phone. The next app version signs by itself.",
      "After a call ends on your phone, the caller card leaves room for the page. Tap the page to make the card small.",
+     "In the app, signatures and photos at a check-in or check-out are saved again.",
      "When you close an \"An agent needs a person\" To do, write the outcome in the note: the agent tells the customer.",
      "When you close an \"An agent needs a person\" To do, write the outcome in the note: the agent tells the customer.",
      "When you correct a renter's phone number, their calls and texts move to the right renter by themselves.",

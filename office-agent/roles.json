@@ -65,7 +65,7 @@
       "dispute_ticket",
       "record_ticket_check",
       "read_toll_notice",
-      "etransfer_receipt_match",
+      "etransfer_receipt_match", "sort_vendor_invoice",
       "complete_todo",
       "update_claim"
     ]
