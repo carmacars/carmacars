@@ -107,11 +107,16 @@ test('one to-do list: the database\'s items first (not accepted, needed, done), 
     { key: 'insurance' as const, label: 'Upload proof of insurance', href: '/account/bookings/CC-1001/verify#pt-cov' },
     { key: 'card_coverage' as const, label: 'Check if your credit card covers rentals', href: '/credit-card-rental-coverage' }];
   const t = todos('CC-1001', n, quick);
-  assert.deepEqual(t.map((x) => x.key), ['licence', 'deposit', 'address', 'quick:card_coverage']);
+  assert.deepEqual(t.map((x) => x.key), ['licence', 'deposit', 'quick:card_coverage']);
   assert.equal(t[0]!.state, 'Not accepted');
   assert.equal(t[0]!.href, '/account/bookings/CC-1001/verify');
-  assert.equal(t[2]!.href, null);
   assert.deepEqual(todos('CC-1001', null, quick).map((x) => x.key), ['quick:licence', 'quick:insurance', 'quick:card_coverage']);
+});
+
+test('the to-do list holds only what is left (REQ-1427)', () => {
+  const done = todos('CC-1001', needs('done'), []);
+  assert.deepEqual(done, []);
+  assert.deepEqual(todos('CC-1001', needs('missing'), []).map((x) => x.key), ['licence']);
 });
 
 test('the card shows the primary button and two more; the rest go behind More', () => {

@@ -192,11 +192,14 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const act = nextAction(asked, step, { pickupPlace: placeText(b.pickup_place ?? addr, b.pickup_method, true), returnPlace: placeText(b.return_place ?? addr, b.return_method, false),
     balanceCents: balanceDue, needs: stillNeededOf(asked), reviewDue });
 
+  // REQ-1427: one button for one thing: the money card does not repeat the button "Do this next" already shows
+  const heroHref = act.actions.find((a) => a.primary)?.href ?? null;
+  const inHero = (sub?: string) => !!sub && bookingPath(b.booking_number, sub) === heroHref;
   // money: what is paid and what is open, by part, as the database stored it
   const m = moneyParts({ status: b.status, renter_due_at_booking_cents: b.renter_due_at_booking_cents, deposit_cents: b.deposit_cents, link_due: asked.link_due, signed,
     payments: b.payments, refunds: b.refunds, extensions: b.extensions, addons: addons?.items ?? [], changes: b.change_requests });
   const parts: MoneyPart[] = m.parts.map((p) => ({ key: p.key, label: p.key === 'deposit' ? <>{p.label}<InfoTip k="deposit" topic="the deposit" testId="info-deposit" /></> : p.label, amount: money(p.cents, { cents: true }), state: p.key === 'deposit' && dep && dep.state !== 'returned' ? 'info' : p.state, note: p.key === 'deposit' && dep ? dep.tile : p.note,
-    href: p.sub ? bookingPath(b.booking_number, p.sub) : undefined, cta: p.state === 'owing' || p.state === 'info' ? p.cta : undefined, testId: `money-${p.key}` }));
+    href: p.sub ? bookingPath(b.booking_number, p.sub) : undefined, cta: (p.state === 'owing' || p.state === 'info') && !inHero(p.sub) ? p.cta : undefined, testId: `money-${p.key}` }));
   // a rental with a payment link already shows its whole amount as owing
   if (balanceDue && !asked.link_due) parts.push({ key: 'owe-balance', label: 'Balance due', amount: money(balanceDue, { cents: true }), state: 'owing', note: plan ? 'due now on your payment plan' : 'after a change or a charge added', testId: 'money-owe-balance' });
   for (const r of owed) parts.push({ key: `owe-${r.key}`, label: r.title, amount: money(r.cents, { cents: true }), state: 'owing', testId: `money-owe-${r.key}` });
@@ -234,7 +237,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       </section>}
       {!['cancelled', 'declined', 'expired', 'closed', 'no_show'].includes(b.status) ? (
         <PortalCard id="pt-prog" title={stageSummary(track).text} testId="trip-progress">
-          <StepTracker number={b.booking_number} stages={track} todos={todos(b.booking_number, stillNeededOf(asked), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, (licMissing?.length ?? 0) > 0))}>
+          <StepTracker number={b.booking_number} stages={track} todos={todos(b.booking_number, stillNeededOf(asked), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, (licMissing?.length ?? 0) > 0)).filter((t) => !t.href || t.href !== heroHref)}>
             {detailsMissing.length > 0 && <Disclosure summary={<>Your details for the agreement <span className="pu-pill pu-pill--ready">Needed</span></>} open testId="todo-details">
               <CompleteDetails bare number={b.booking_number} missing={detailsMissing} known={rd.known} /></Disclosure>}
           </StepTracker>
@@ -326,7 +329,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               {/* 1150: the digital incident card (also the printed card's QR code): coverage with proof, contract, drivers */}
               <p><Link prefetch={false} className="btn btn--primary btn--sm" href={incidentHref(b.booking_number)} data-testid="incident-card-open">Open the digital incident card</Link></p>
               {b.status === 'on_rent' && <AccidentReport booking={b.id} number={b.booking_number} phone={phone ?? null} />}
-              <AccidentSummary d={accident} />
+              {/* REQ-1427: folded until the car is out */}
+              {b.status === 'on_rent' ? <AccidentSummary d={accident} /> : <Disclosure summary="What to do in an accident" testId="accident-fold"><AccidentSummary d={accident} /></Disclosure>}
             </PortalCard>
           )}
           {report && report.km_in !== null && (
@@ -398,7 +402,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             none={['requested', 'offered'].includes(b.status) ? 'Not yet' : undefined}
             owing={owingCents > 0 ? <AnimatedNumber value={owingCents} format="cents" /> : null}
             parts={parts}
-            pay={firstOwing?.sub ? { href: bookingPath(b.booking_number, firstOwing.sub), label: `${firstOwing.key === 'owe-booking' && !signed ? 'Sign and pay' : 'Pay'} ${money(firstOwing.cents, { cents: true })}` } : null}>
+            pay={firstOwing?.sub && !inHero(firstOwing.sub) ? { href: bookingPath(b.booking_number, firstOwing.sub), label: `${firstOwing.key === 'owe-booking' && !signed ? 'Sign and pay' : 'Pay'} ${money(firstOwing.cents, { cents: true })}` } : null}>
             {b.status === 'requested' && b.insurance_replacement ? <p className="small" data-testid="price-insurer">{WIZ.insPrice}</p> :
             <Disclosure summary={b.status === 'requested' ? 'Estimated price (not final)' : 'Price details'} testId="price-details" open={['offered', 'pending_payment', 'requested'].includes(b.status)}>
               <PriceBreakdown lines={b.lines.filter((l) => l.stage === 'booking' && !laterLines.has(l.id))} hst={b.hst_at_booking_cents} total={b.renter_due_at_booking_cents} totalLabel={plan ? 'Rental total' : b.link_due ? 'Due now' : b.status === 'confirmed' || b.status === 'on_rent' || b.status === 'returned' || b.status === 'closed' ? 'Paid at booking' : 'Due at booking'} insurer={b.insurer_pays_cents || undefined} deposit={dep === undefined ? b.deposit_cents : undefined} depositNote={dep ? depositPriceNote(dep) ?? undefined : undefined} />
@@ -406,7 +410,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             {receipts.length > 0 && <div className="stack" data-testid="money-receipts"><p className="pu-eyebrow">Receipts</p><DocumentList plain>{newestFirst(receipts, 'at').map((r) => <DocumentRow key={r.key} external accent title={r.title} meta={when(r.at, false)} href={r.href} />)}</DocumentList></div>}
           </MoneyCard>
           {after && b.status !== 'cancelled' && <PlanCard plan={plan} payAll={!cardOff && balanceAll > balanceDue ? { booking: b.id, cents: balanceAll } : null} />}
-          {!tripOver && dep && dep.state !== 'waived' && <DepositCard v={dep} number={b.booking_number} />}
+          {/* REQ-1427: before the car is out the money card already says how and when the deposit is taken */}
+          {!tripOver && dep && dep.state !== 'waived' && !(dep.state === 'to_come' && b.status !== 'on_rent') && <DepositCard v={dep} number={b.booking_number} />}
         </aside>
       </div>
     </>

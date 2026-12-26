@@ -166,13 +166,16 @@ export interface Todo { key: string; label: string; state: string; tone: 'todo' 
  * insurance are in it, so only the card coverage check is added; without it (an older read), the quick links are the list.
  */
 export function todos(number: string, needs: StillNeeded | null, quick: QuickLink[] = []): Todo[] {
-  const out: Todo[] = (needs ? orderNeeds(needs.items) : []).map((i) => ({
+  // REQ-1427: only what is the renter's to do: a finished step, or one we are checking, is never listed again as a to-do
+  const out: Todo[] = (needs ? orderNeeds(needs.items.filter((i) => i.status === 'missing' || i.status === 'rejected')) : []).map((i) => ({
     key: i.key, label: i.label, state: needWord(i), tone: NEED_STATUS[i.status].tone, reason: i.reason,
-    href: i.action && i.status !== 'done' ? needHref(number, i.action.path) : null, cta: i.action && i.status !== 'done' ? i.action.label : null
+    href: i.action ? needHref(number, i.action.path) : null, cta: i.action ? i.action.label : null
   }));
   const hrefs = new Set(out.map((t) => t.href));
   for (const q of quick) {
     if (needs && q.key !== 'card_coverage') continue;
+    // the list's own coverage item (sent or not) covers the card check
+    if (needs && needs.items.some((i) => i.key === 'coverage')) continue;
     if (hrefs.has(q.href)) continue;
     out.push({ key: `quick:${q.key}`, label: q.label, state: q.key === 'card_coverage' ? 'Worth a check' : 'Needed', tone: q.key === 'card_coverage' ? 'wait' : 'todo', reason: null,
       href: q.href, cta: q.key === 'card_coverage' ? 'Check' : 'Upload' });
