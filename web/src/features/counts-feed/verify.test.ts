@@ -15,6 +15,12 @@ test('only a fresh token of the signer, made for this feed, reads the counts', a
   assert.equal(await countsAllowed(await token({ aud: 'ajar' }), keys), false);
   assert.equal(await countsAllowed(await token({ iss: 'https://example.test' }), keys), false);
   assert.equal(await countsAllowed(await token({ iat: now - 600 }), keys), false);
+  assert.equal(await countsAllowed(await token({ iat: now + 5 }), keys), true);   // the signer's clock a little ahead
+  // the signer builds its token by hand (no library): the same header and claims are read
+  const part = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const input = `${part({ alg: 'EdDSA', kid: 'k1' })}.${part({ iss: COUNTS_ISSUER, aud: COUNTS_AUDIENCE, iat: now, exp: now + 60 })}`;
+  const sig = Buffer.from(await crypto.subtle.sign({ name: 'Ed25519' }, ours.privateKey as CryptoKey, Buffer.from(input))).toString('base64url');
+  assert.equal(await countsAllowed(`Bearer ${input}.${sig}`, keys), true);
   assert.equal(await countsAllowed(null, keys), false);
   assert.equal(await countsAllowed('Bearer not-a-token-at-all-000000', keys), false);
 });

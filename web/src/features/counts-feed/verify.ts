@@ -9,7 +9,7 @@ export async function countsAllowed(authorization: string | null, keys: JWTVerif
   const token = /^Bearer ([A-Za-z0-9._-]{20,4096})$/.exec(authorization ?? '')?.[1];
   if (!token) return false;
   try {
-    await jwtVerify(token, keys, { issuer, audience: COUNTS_AUDIENCE, algorithms: ['EdDSA'], maxTokenAge: '2m', requiredClaims: ['exp', 'iat'] });
+    await jwtVerify(token, keys, { issuer, audience: COUNTS_AUDIENCE, algorithms: ['EdDSA'], maxTokenAge: '2m', clockTolerance: 30, requiredClaims: ['exp', 'iat'] });
     return true;
   } catch { return false; }
 }
