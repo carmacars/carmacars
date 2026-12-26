@@ -16439,12 +16439,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regprocedure('app.gov_forms_wait(uuid)') is not null and to_regprocedure('app.owner_profile_allowed(uuid,jsonb)') is not null and pg_get_functiondef('app.drr_fine_items(uuid,uuid,text)'::regprocedure) like '%tickets_clear%' and pg_get_functiondef('app.owner_save_profile(uuid,jsonb)'::regprocedure) like '%owner_profile_allowed%'
 
 ### REQ-1465 Apply the ChatGPT ranking reel (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 19:21 UTC (the owner)
 - Owner: "https://www.instagram.com/reel/Dha6EDxvjBE/?evlk=bmxpMHIxb2FleHQ4" (edward.builds: ChatGPT rewrites a question into searches and ranks pages by relevance, recency and intent).
 - Found: ChatGPT (CarmaCars account, Dec 26) named us for one of four renter questions (monthly, G2, under 25). Its search for renting without a credit card read "Toronto car rental companies accept debit card without credit card". Our page for that listed only cars from $270 a day and said the others need a credit card. Its local picks come from Yelp and a second business feed; our Yelp and Bing Places listings are not claimed.
 - Rule: a page that answers a search says what is true of the whole fleet. Every car takes a debit card or an e-Transfer, so the no credit card pages list every car.
-- Proof: supabase/migrations/7860_req1465_no_credit_card_pages_list_every_car.sql
+- Proof: supabase/migrations/7860_req1465_no_credit_card_pages_list_every_car.sql. Live in 5z58; read Dec 26 20:40Z: cars from $50 a day, no line says another car needs a credit card.
 - Test: supabase/tests/61_01_motors_partner.sql
 - Done when: live, /car-rental/no-credit-card shows the lowest priced car and no line says another car needs a credit card.
 - Live check: sql select (select match from seo_pages where slug = 'no-credit-card') = '{"all": true}' and not exists (select 1 from place_terms where slug in ('debit-card-car-rental', 'car-rental-no-credit-card') and match ? 'flags')

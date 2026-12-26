@@ -13583,10 +13583,10 @@
   "id": "REQ-1465",
   "title": "Apply the ChatGPT ranking reel (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 19:21 UTC (the owner)",
   "done_when": "live, /car-rental/no-credit-card shows the lowest priced car and no line says another car needs a credit card.",
-  "reason": "migrations/7860_req1465_no_credit_card_pages_list_every_car.sql",
+  "reason": "",
   "test": "supabase/tests/61_01_motors_partner.sql"
  },
  {

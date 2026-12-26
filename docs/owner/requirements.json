@@ -22183,12 +22183,12 @@
     "id": "REQ-1465",
     "title": "Apply the ChatGPT ranking reel (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 26 2026 19:21 UTC (the owner)",
     "owner_quote": "\"https://www.instagram.com/reel/Dha6EDxvjBE/?evlk=bmxpMHIxb2FleHQ4\" (edward.builds: ChatGPT rewrites a question into searches and ranks pages by relevance, recency and intent).",
     "rule": "a page that answers a search says what is true of the whole fleet. Every car takes a debit card or an e-Transfer, so the no credit card pages list every car.",
     "done_when": "live, /car-rental/no-credit-card shows the lowest priced car and no line says another car needs a credit card.",
-    "proof": "supabase/migrations/7860_req1465_no_credit_card_pages_list_every_car.sql",
+    "proof": "supabase/migrations/7860_req1465_no_credit_card_pages_list_every_car.sql. Live in 5z58; read Dec 26 20:40Z: cars from $50 a day, no line says another car needs a credit card.",
     "test": "supabase/tests/61_01_motors_partner.sql",
     "live_checks": [
       "sql select (select match from seo_pages where slug = 'no-credit-card') = '{\"all\": true}' and not exists (select 1 from place_terms where slug in ('debit-card-car-rental', 'car-rental-no-credit-card') and match ? 'flags')"
