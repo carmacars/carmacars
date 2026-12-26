@@ -12,18 +12,15 @@ end $$;
 
 -- made again by the site after a correction of its own: no email, until the next change of the booking
 select pg_temp.patch_fn('app.agreement_kept_quiet(uuid,uuid)'::regprocedure,
-$q$  if not coalesce((select bool_and(not x.told_renter)$q$,
-$q$  if exists (select 1 from booking_events e where e.booking_id = p_booking and e.details ->> 'remade_quietly' = 'true' and e.created_at >= v_since)
-     and not exists (select 1 from booking_staff_edits x where x.booking_id = p_booking and x.told_renter and x.edited_at >= v_since) then
-    return true;
-  end if;
-  if not coalesce((select bool_and(not x.told_renter)$q$);
+$q$where x.booking_id = p_booking and x.edited_at >= v_since), false)$q$,
+$q$where x.booking_id = p_booking and x.edited_at >= v_since),
+       exists (select 1 from booking_events e where e.booking_id = p_booking and e.details ->> 'remade_quietly' = 'true' and e.created_at >= v_since))$q$);
 
 do $$
 declare r record;
 begin
-  for r in select b.id, app.booking_amount_owed(b.id) as owed, a.id as open_agreement
-             from bookings b
+  for r in select b.id, app.booking_amount_owed(b.id) as owed, a.id as open_agreement, n.user_id as account
+             from bookings b join renters n on n.id = b.renter_id
              left join rental_agreements a on a.booking_id = b.id and a.status = 'open'
             where b.status in ('confirmed', 'on_rent')
               and exists (select 1 from booking_periods bp where bp.booking_id = b.id and bp.status = 'issued' and bp.ends_at <> b.return_at
@@ -35,9 +32,15 @@ begin
       update booking_periods set amount_cents = 0, kept_cents = null where booking_id = r.id and status <> 'cancelled';
     end if;
     perform app.booking_periods_sync(r.id);
-    if r.open_agreement is not null and not exists (select 1 from rental_agreement_signers g where g.agreement_id = r.open_agreement and g.signed_at is not null) then
+    if r.open_agreement is null then continue; end if;
+    if r.account is null then
+      -- no account: the site makes nothing by itself; Sign now makes it with the right dates when no old one is in the way
+      if not exists (select 1 from rental_agreement_signers g where g.agreement_id = r.open_agreement and g.signed_at is not null) then
+        perform app.void_rental_agreements(r.id, 'It ended before the return of the booking: Sign now makes it again');
+      end if;
+    elsif not exists (select 1 from rental_agreement_signers g where g.agreement_id = r.open_agreement and g.signed_at is not null) then
       perform app.log_booking_event(r.id, 'adjusted', null, null, null,
-        'The agreement waiting for a signature is made again: it ended before the return of the booking. Not emailed: send it from the booking when the renter should sign', null, 'system',
+        'The agreement waiting for a signature will be made again: it ended before the return of the booking. Not emailed: send it from the booking when the renter should sign', null, 'system',
         jsonb_build_object('remade_quietly', true, 'agreement_id', r.open_agreement, 'migration', 7795));
       perform app.agreement_job_put('version', r.id);
     end if;
