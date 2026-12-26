@@ -34,6 +34,9 @@ begin
       update deposits set released_cents = greatest(released_cents - v_back, 0), status = 'captured',
              released_at = case when released_cents > v_back then released_at end
        where booking_id = c.booking_id returning id into v_dep;
+      -- the statement said it was returned at the settlement: it was not
+      update booking_statements set deposit_returned_cents = greatest(deposit_returned_cents - v_back, 0)
+       where id = (select id from booking_statements where booking_id = c.booking_id and deposit_returned_cents > 0 limit 1);
       insert into deposit_events (deposit_id, kind, amount_cents, note) values (v_dep, 'failed', v_back, 'The refund was not sent in three days: cancelled, still held');
       perform public.server_money_auto_result(c.id, jsonb_build_object('status', 'failed',
         'error', 'the deposit refund was not done in three days and is cancelled on the site, so the deposit shows as held again. A refund may still be at Airwallex: give it back by hand only if Airwallex shows none on that card payment'));
@@ -46,7 +49,15 @@ grant execute on function public.server_money_auto_plan(), public.server_money_a
 
 select pg_temp.patch_fn('public.server_money_auto_plan_pre7849()', $o$      'Failed: sent three days ago with no answer. Check Airwallex before sending it another way.');$o$,
   $n$      case when c.rail = 'card_hold' then 'Failed: the hold release has not gone through in three days. Nothing was taken from the card, so send no money: the hold is released once card processing works, or lapses at the bank.'
+           when c.rail = 'card_refund' and exists (select 1 from payments p where p.booking_id = c.booking_id and p.server_action = 'refund_deposit' and p.status = 'pending')
+             then 'Failed: the deposit refund was asked and has no final answer in three days. Do not send it by hand: the step is still open on the site and can run again.'
            else 'Failed: sent three days ago with no answer. Check Airwallex before sending it another way.' end);$n$);
+-- a hold release that was refused to the end: no money was taken, so nobody is told to give any back
+select pg_temp.patch_fn('public.server_money_auto_result(uuid, jsonb)', $o$'. Check Airwallex before sending it another way.');$o$,
+  $n$case when s.rail = 'card_hold' then '. Nothing was taken from the card: send no money. Release the hold in Airwallex, or it lapses at the bank.' else '. Check Airwallex before sending it another way.' end);$n$);
+select pg_temp.patch_fn('public.server_money_action_finish(uuid, jsonb)', $o$'Do it in Stripe or give it back another way, then record it on the booking (Money).',$o$,
+  $n$case when x.server_action = 'release_hold' then 'Nothing was taken from the card: send no money. Release the hold in Airwallex, or it lapses at the bank.'
+                                                         else 'Do it in Stripe or give it back another way, then record it on the booking (Money).' end,$n$);
 
 -- 2. The over-limit To do: written once per payout, closed when the payout goes, and one log row (a payout not approved
 -- in a call is still a candidate and is judged there).

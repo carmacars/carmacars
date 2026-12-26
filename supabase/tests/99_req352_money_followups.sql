@@ -391,6 +391,9 @@ set session_replication_role = default;
 select public.server_money_auto_plan();
 select test.eq('a stuck hold release stays with the job', (select string_agg(distinct status::text, ',') from payments where booking_id = test.id('booking:MC-3') and server_action = 'release_hold'), 'pending');
 select test.ok('and the To do says send no money', exists (select 1 from tasks where dedupe_key = 'money_auto_held:deposit:' || test.id('booking:MC-3') and status = 'open' and detail like '%send no money%'), null);
+select public.server_money_auto_result((select id from money_auto_sends where item_id = test.id('booking:MC-3')), '{"status": "failed", "error": "the card refused it"}');
+select test.ok('a hold release refused to the end asks for no money', exists (select 1 from tasks where dedupe_key = 'money_auto_held:deposit:' || test.id('booking:MC-3') and status = 'open' and detail like '%send no money%' and detail not like '%sending it another way%'), null);
+update money_auto_sends set status = 'claimed' where item_id = test.id('booking:MC-3');
 -- a deposit refund: never cancelled while asked with no answer, cancelled and held again once answered
 set session_replication_role = replica;
 update payments set server_action = 'refund_deposit', amount_cents = 100000, server_asked_at = now() - interval '1 hour' where booking_id = test.id('booking:MC-3') and server_action = 'release_hold';
@@ -399,12 +402,15 @@ update money_auto_sends set rail = 'card_refund' where item_id = test.id('bookin
 set session_replication_role = default;
 select public.server_money_auto_plan();
 select test.eq('a refund being asked is not cancelled', (select string_agg(distinct status::text, ',') from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit'), 'pending');
+select test.ok('and the To do says not to send it by hand', exists (select 1 from tasks where dedupe_key = 'money_auto_held:deposit:' || test.id('booking:MC-3') and status = 'open' and detail like '%Do not send it by hand%'), null);
+update booking_statements set deposit_returned_cents = 100000 where booking_id = test.id('booking:MC-3');
 set session_replication_role = replica;
 update payments set server_attempts = 1, server_attempted_at = server_asked_at where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
 set session_replication_role = default;
 select public.server_money_auto_plan();
 select test.eq('a refused refund left three days is cancelled', (select string_agg(distinct status::text, ',') from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit'), 'cancelled');
 select test.eq('and the deposit is held again', (select status || ':' || released_cents from deposits where booking_id = test.id('booking:MC-3')), 'captured:0');
+select test.eq('and the statement no longer says returned', (select sum(deposit_returned_cents)::int from booking_statements where booking_id = test.id('booking:MC-3')), 0);
 select test.eq('and then a person has it', (select status from money_auto_sends where item_id = test.id('booking:MC-3')), 'failed');
 select public.server_money_action((select id from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit'));
 select test.eq('a cancelled step is not marked as asked again', (select count(*)::int from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit' and server_asked_at > now() - interval '5 minutes'), 0);
