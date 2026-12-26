@@ -13,6 +13,7 @@ begin
   select * into n from refunds where id = p_new;
   v_deposit := coalesce((select purpose = 'deposit' from payments where id = n.payment_id), false);
   if exists (select 1 from refunds r where r.booking_id = p_booking and r.id is distinct from p_new and r.amount_cents = p_amount
+               and (p_new is null or r.gift_split_of is distinct from p_new)  -- the gift card's half of this same refund
                and r.status in ('pending_approval', 'approved', 'processing')) then
     raise exception 'A refund of % on this booking is already asked for and not finished: look at the refunds on its Money tab', app.fmt_money(p_amount) using errcode = '23514';
   end if;
