@@ -29,12 +29,26 @@ export function isStandIn(slot: string, p: SlotPhoto | null): boolean {
   return base(p.wide.path) === `${b}-wide.svg` && base(p.tall.path) === `${b}-tall.svg`;
 }
 
+/** How far a cutout's proportions may be from the sample car's (the share of the sample's length by height). A car shot
+ *  at another angle (more front-on, more from above) is a different shape in the frame, so it never stands in the sample's
+ *  spot (the owner, Dec 4: the cutouts must be at the exact correct angles, site-wide). */
+export const ANGLE_TOLERANCE = 0.22;
+/** The cutouts whose length-to-height is within ANGLE_TOLERANCE of the sample car's, nearest first. When none is that
+ *  close, the nearest few: the section still shows our own cars, the closest angle first. */
+export function fitAngle(pool: readonly SiteCutout[], box: SlotCarBox, frame: { width: number; height: number }, keep = 3): SiteCutout[] {
+  const want = (box.width * frame.width) / Math.max(1e-6, box.height * frame.height);
+  const off = (c: SiteCutout) => Math.abs(c.width / c.height / want - 1);
+  const ranked = [...pool].sort((a, b) => off(a) - off(b));
+  const near = ranked.filter((c) => off(c) <= ANGLE_TOLERANCE);
+  return near.length ? near : ranked.slice(0, keep);
+}
+
 /** The scene of one section, or null when the section keeps its photo. `rotate`: the one position shows every car in turn
  *  (the hero); otherwise each position shows one car, the sections starting at different cars. */
 export function slotScene(slot: string, p: SlotPhoto | null, cutouts: readonly SiteCutout[], { rotate = false }: { rotate?: boolean } = {}): SlotScene | null {
   const place = SLOT_CARS[slot];
   if (!place || !p || !isStandIn(slot, p)) return null;
-  const pool = cutouts.filter((c) => c.path && c.width > 0 && c.height > 0);
+  const pool = fitAngle(cutouts.filter((c) => c.path && c.width > 0 && c.height > 0), place.wide[0]!, p.wide);
   if (!pool.length) return null;
   const b = slot.replace('.', '-');
   const car = (c: SiteCutout): SceneCar => ({ path: c.path, width: c.width, height: c.height, mirror: c.facing !== place.facing, alt: c.alt ?? '' });
