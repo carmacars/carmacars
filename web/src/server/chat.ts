@@ -68,7 +68,7 @@ async function agentDeps(lead: AgentDeps['lead']): Promise<AgentDeps> {
     plan: planStep,
     read: readAsk,
     quote: async (vehicle, from, to) => (await rpc('quote_booking', { p_vehicle: vehicle, p_pickup: from, p_return: to, p_options: {} }, { role: 'anon' })) as unknown as QuoteResult,
-    search: async (from, to, filters) => (await rpc('search_available', { p_pickup: from, p_return: to, p_filters: filters as Json }, { role: 'anon' })) as unknown as SearchRow[],
+    search: async (from, to, filters) => (await rpc('search_available', { p_pickup: from, p_return: to, p_filters: { ...filters, offerable: true } as Json }, { role: 'anon' })) as unknown as SearchRow[],
     lead,
     instant: torontoInstant,
     ai: await aiFallback()

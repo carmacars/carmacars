@@ -167,7 +167,7 @@ begin
   perform test.eq('all seven roles are set up (REQ-1330: field too)', jsonb_array_length(r -> 'roles'), 7);
   perform test.eq('every role has an Admin account', (select count(*)::integer from agent_roles a where a.user_id is not null and app.user_is_admin(a.user_id)), 7);
   perform test.eq('a new agent account has no sign-in address', (select count(*)::integer from users where email = 'agent-sales@agents.invalid'), 1);
-  perform test.eq('every agent has one working key', (select count(*)::integer from api_keys k join agent_roles a on a.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and k.scopes = array['admin:read', 'admin:write']), 7);
+  perform test.eq('every agent has one working key', (select count(*)::integer from api_keys k join agent_roles a on a.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and k.scopes @> array['admin:read', 'admin:write', 'bookings:read', 'requests:read', 'owners:read'] and cardinality(k.scopes) = 5), 7);
   perform test.eq('the key works as the agent', public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
   select count(*) into n from users;
   perform public.server_agent_setup_make(test.id('rq856_admin'), jsonb_build_object('sales', jsonb_build_object('hash', encode(sha256('rq856-sales-2'::bytea), 'hex'), 'prefix', 'cc_live_rq856')));
@@ -999,6 +999,17 @@ select app.agent_sweep();
 select test.eq('REQ-1330: the booking request is with Sales, the field job with the field agent',
   (select string_agg(t.title || ':' || e.role, ',' order by t.title) from agent_escalations e join tasks t on t.id::text = e.source_ref where e.source = 'todo' and t.title like 'ag1330 %'),
   'ag1330 job:field,ag1330 request:sales');
+-- REQ-1470: a request waits 3 minutes for Sales, not 20, and comes before everything else; a recent lead is followed up; an old one is not
+insert into tasks (id, queue, task_type, title, priority, created_at) values
+  (test.id('ag1470_t1'), 'cs', 'booking_request', 'ag1470 request', 'high', now() - interval '4 minutes'),
+  (test.id('ag1470_t2'), 'cs', 'booking_request', 'ag1470 too new', 'high', now() - interval '1 minute'),
+  (test.id('ag1470_t3'), 'sales', 'capture_follow_up', 'ag1470 lead', 'normal', now() - interval '1 hour'),
+  (test.id('ag1470_t5'), 'sales', 'capture_follow_up', 'ag1470 old lead', 'normal', now() - interval '5 days'),
+  (test.id('ag1470_t4'), 'cs', 'email_reply', 'ag1470 other', 'high', now() - interval '4 minutes');
+select app.agent_sweep();
+select test.eq('REQ-1470: the request first, then the lead',
+  (select string_agg(t.title || ':' || e.role || ':' || e.priority, ',' order by t.title) from agent_escalations e join tasks t on t.id::text = e.source_ref where e.source = 'todo' and t.title like 'ag1470 %'),
+  'ag1470 lead:sales:3,ag1470 request:sales:2');
 select test.eq('REQ-1330: a customer''s words never go to the field agent', app.agent_role_from('I want to talk to field staff', true) || '/' || app.agent_role_from('who is on shift', false), 'fleet/field');
 -- schedule_detail: once for a car, never in the past, through the connector with a preview
 create table test.ag1330_car as select v.id from vehicles v where v.retired_at is null

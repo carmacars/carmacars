@@ -108,11 +108,12 @@ test('REQ-1276: over the daily cap nothing starts; near it only customer roles, 
   assert.deepEqual([runLimits('finance'), runLimits('cs')], [{ budget: 1, turns: 40 }, { budget: 0.25, turns: 20 }]);
   assert.equal(dayStep('cs', { dayOver: true, dayNear: true }), null);
   assert.deepEqual(dayStep('cs', { dayOver: false, dayNear: true }), { max_priority: 3 }, 'renters waiting (priority 3) still get an answer');
-  // REQ-1399, REQ-1443: the last $4.50 is kept for customers waiting now and the "keeping the car?" questions
-  const last = { dayOver: false, dayNear: true, dailyCap: 6, today: 1.6, roles: {} };
+  // REQ-1399, REQ-1443: the last $1.50 is kept for customers waiting now and the "keeping the car?" questions
+  const last = { dayOver: false, dayNear: true, dailyCap: 6, today: 4.6, roles: {} };
   assert.deepEqual([dayStep('cs', last), dayStep('sales', last), dayStep('finance', last), dayStep('finance', { ...last, roles: { finance: { usd: 1 } } }), dayStep('fleet', last)], [{ max_priority: 2 }, { max_priority: 2 }, { max_priority: 3 }, null, null]);
-  assert.deepEqual(dayStep('cs', { ...last, today: 1.4 }), { max_priority: 3 });
-  assert.deepEqual([dayStep('fleet', { ...last, dailyCap: 10, today: 5 }), dayStep('cs', { ...last, dailyCap: 10, today: 5 })], [null, { max_priority: 2 }], 'the extra of one day is for customers');
+  assert.deepEqual(dayStep('cs', { ...last, today: 4.4 }), { max_priority: 3 });
+  // Dec 26: with $15 for the day and $9.78 used, requests and To dos (priority 3 and 4) had not run since the first $1.50
+  assert.deepEqual([dayStep('sales', { ...last, dayNear: false, dailyCap: 15, today: 9.78 }), dayStep('fleet', { ...last, dayNear: false, dailyCap: 15, today: 9.78 }), dayStep('sales', { ...last, dailyCap: 15, today: 13.6 })], [{}, {}, { max_priority: 2 }]);
   assert.deepEqual([dayCaps('2026-12-25:6.5'), dayCaps('6.5'), dayCaps(undefined)], [{ '2026-12-25': 6.5 }, {}, {}]);
   assert.equal(dayStep('fleet', { dayOver: false, dayNear: true }), null);
   assert.deepEqual(dayStep('fleet', { dayOver: false, dayNear: false }), {});
@@ -408,6 +409,7 @@ test('REQ-1459: the two conversations of Dec 26: our own address, our cars, a sh
   assert.match(notYourTurn([at(10, 'in', 'Hi'), at(5, 'out', 'Yes you can.')], now), /5 minutes ago/);
   assert.equal(notYourTurn([at(200, 'in', 'Hi'), at(90, 'out', 'Yes you can.')], now), null, 'one follow-up');
   assert.match(notYourTurn([at(400, 'in', 'Hi'), at(200, 'out', 'Yes.'), at(90, 'out', 'Still want it?')], now), /twice/);
+  assert.equal(notYourTurn([at(10, 'in', 'Winter tires?'), { ...at(9, 'out', 'On request.', 'chat'), by: 'Assistant' }], now), null, 'REQ-1470: the website answered, an agent may follow at once');
   // the relay: the saved places of the booking and the office count, and nothing goes out over somebody's answer
   let items = [{ ...at(0, 'in', 'Where are you?'), at: new Date().toISOString() }];
   const sent = [];

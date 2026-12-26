@@ -1849,6 +1849,7 @@
     "admins": [
      "New pictures of a car with no confirmed year carry no made-up year.",
      "Photos of a car with no confirmed year no longer show a made-up year in Gemini studio or in picture file names.",
+     "Ticket checks: every returned rental is now searched, also the ones without a deposit.",
      "Ticket checks: Richmond Hill is now searched by plate for every car on the check.",
      "A deposit now stays held until the 407 tolls are checked up to the return day. You can still release it with a reason.",
      "You now get a To do when the agent could not check a city for tickets, and when 407 statements are missing.",
@@ -1907,14 +1908,21 @@
      "A customer who got only an automatic message stays on the list until somebody really answers.",
      "One To do warns you when most of the agents' money for the day is used.",
      "The no credit card pages show all your cars, including the lowest priced ones.",
+     "A renter who is extending and has not paid yet is shown as keeping the car, not as late.",
      "You get an alert when visitors on the site at once, or requests in a day, reach a milestone.",
+     "An e-Transfer up to $1 over what is owed is now recorded by itself",
+     "Unclear e-Transfers go to the website AI and the Finance agent before you get a To do",
      "A signature with a different name and a different drawing is now one To do.",
      "\"Job not acknowledged\" To dos close by themselves once the handover or return is recorded.",
      "One alert a day for a visitor. Return time and failed debit alerts no longer arrive twice.",
      "People who fill a form and get another message from us right away no longer also get \"We have your details\".",
+     "New requests get their offer from the site in about two minutes; the rest go to the Sales agent.",
+     "Two To dos hold a car: GMC Yukon: close this once its tires are confirmed and GLA 250: close this once the car is back with us. Until you close one, only a person can offer that car.",
+     "The A35 AMG is rented only with the renter's own insurance or a credit card with rental coverage.",
      "To do: when three texts in a row to a staff member do not arrive, one To do says their number needs fixing and how."
     ],
     "staff": [
+     "Deposit reviews, This sweep: rentals without a deposit are on the list too, marked \"no deposit review\".",
      "Finance: a deposit that says 407 tolls are not checked yet waits for the 407 trips. It opens by itself when the 407 account is recorded as checked.",
      "The deposit check sweep names the places that were not checked.",
      "In the phone app, photos, documents and voice notes are sent again. Update the app first. Job photos still waiting on your phone go when you open it.",
@@ -1971,7 +1979,11 @@
      "Calls you make no longer send the customer a \"Sorry we missed your call\" text, and they show as calls you made.",
      "Unanswered now also shows who waits in portal messages, website chat, new leads and email.",
      "Mark answered covers what you saw on the screen. If the customer writes again, they come back to the list.",
+     "Mark a renter as keeping the car, with the time they pay by. The car is late again after that time.",
+     "Mark a renter as keeping the car, with the time they pay by. The car is late again after that time.",
+     "You get a Match e-Transfer To do only when the site, its AI and the Finance agent could not place it",
      "A signature with a different name and a different drawing is now one To do.",
+     "A new request that is simple gets its offer by itself. Take a request to answer it yourself: the site then leaves it to you.",
      "Notification settings: the sound switches look right again when they are on."
     ],
     "renters": [

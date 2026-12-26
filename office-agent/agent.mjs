@@ -33,15 +33,16 @@ export function dayCaps(v) {
   const m = /^(\d{4}-\d{2}-\d{2}):(\d+(?:\.\d+)?)$/.exec(v ?? '');
   return m ? { [m[1]]: Number(m[2]) } : {};
 }
-const DAILY_USD = Number(process.env.CARMA_DAILY_USD ?? 6);   // a higher cap for one day is all for customers
+const DAILY_USD = Number(process.env.CARMA_DAILY_USD ?? 6);
 const LEDGER = new Ledger(join(process.env.CARMA_STATE_DIR || HERE, 'spend.json'), { creditUsd: Number(process.env.CARMA_CREDIT_USD ?? 200), pausePercent: Number(process.env.CARMA_PAUSE_PERCENT ?? 90), resetDay: Number(process.env.CARMA_CREDIT_RESET_DAY ?? 1),
   dailyUsd: DAILY_USD, dayUsd: dayCaps(process.env.CARMA_DAY_USD) }); // REQ-1276: about $6 a day, so $200 lasts the month
 /** REQ-1276: the roles that answer customers; near the daily cap only they run, and only customer items (priority 1 to 3: chats and
  *  leads are 2, renters, owners and unknown numbers 3, urgent To dos 2, high To dos 3). */
 export const CUSTOMER_ROLES = ['cs', 'sales'];
 export const URGENT_PRIORITY = 3;
-/** REQ-1399, REQ-1443: $4.50 of the day's $6 (about 45 answers) is for customers waiting now and the "keeping the car?" questions (priority 1 and 2). */
-export const KEPT_USD = 4.5;
+/** REQ-1399, REQ-1443: the last $1.50 of the day (about 150 answers at a cent each) is for customers waiting now and the "keeping the car?" questions
+ *  (priority 1 and 2). It was $4.50 and all of a day's raise, from when an answer cost ten cents: on Dec 26 no request or To do ran after $1.50 (REQ-1464). */
+export const KEPT_USD = 1.5;
 export const KEPT_PRIORITY = 2;
 // REQ-1276: the academy lessons (45,000 to 71,000 characters a role) were sent with every run and were most of its cost. The agents
 // passed the academy; the briefs carry the rules. CARMA_HANDBOOK=1 sends the lessons again.
@@ -272,7 +273,7 @@ async function work(role) {
 /** REQ-1276: what the next step asks for under the daily cap: null (no work now), { max_priority } (urgent only) or {} (anything). */
 export function dayStep(role, st) {
   if (st.dayOver) return null;
-  if (st.dailyCap > 0 && st.dailyCap - st.today <= KEPT_USD + Math.max(0, st.dailyCap - DAILY_USD)) {
+  if (st.dailyCap > 0 && st.dailyCap - st.today <= KEPT_USD) {
     if (CUSTOMER_ROLES.includes(role)) return { max_priority: KEPT_PRIORITY };
     // tickets, tolls and deposits keep their own dollar of the day (owner, Dec 26: "That's extremely important")
     return role === 'finance' && (st.roles?.finance?.usd ?? 0) < FINANCE_RESERVE_USD ? { max_priority: URGENT_PRIORITY } : null;
