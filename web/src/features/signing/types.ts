@@ -32,4 +32,4 @@ export interface EsignView {
 export interface EsignReady { session: string; method: 'drawn' | 'typed'; drawnPath?: string; typedName?: string }
 
 /** REQ-671: the first signing step still missing: what to do, and the id of the element on the page that holds it. */
-export interface EsignMissing { text: string; target: string | null }
+export interface EsignMissing { text: string; target: string | null; /** nothing to do but wait: the last step is on its way */ saving?: boolean }
