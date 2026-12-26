@@ -21283,14 +21283,28 @@
     "title": "Alerts on a shared phone (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
-    "asked": "Dec 24 2026, the owner: \"Do this\" (with a field staff member's message asking for \"a check-in there like on the top\" beside To do, Requests, Messages, Alerts and Menu, so they do not have to look for the booking).",
+    "asked": "Dec 25 2026 (found while the iPhone features went into the other business apps, and checked here)",
     "owner_quote": null,
     "rule": "alerts on a shared phone follow the person signed in. An alert is stale three days after it was due, not after it was made.",
+    "done_when": "the live check below passes on the live site.",
+    "proof": "supabase/migrations/7718_req1392_alerts_on_a_shared_phone.sql",
+    "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1392 block)",
+    "live_checks": [
+      "sql select not exists (select 1 from push_outbox o join push_subscriptions s on s.id = o.subscription_id where o.user_id <> s.user_id and o.status in ('queued', 'sending'))"
+    ]
+  },
+  {
+    "id": "REQ-1390",
+    "title": "Field staff reach a check-in from the top bar",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026, the owner: \"Do this\" (with a field staff member's message asking for \"a check-in there like on the top\" beside To do, Requests, Messages, Alerts and Menu, so they do not have to look for the booking).",
+    "owner_quote": null,
+    "rule": null,
     "done_when": "everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.",
     "proof": "migration 7696, migration 7873, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts",
     "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts, web/src/features/access/roles.test.ts, apps/carmacars-native/src/logic/staff.test.ts",
     "live_checks": [
-      "sql select not exists (select 1 from push_outbox o join push_subscriptions s on s.id = o.subscription_id where o.user_id <> s.user_id and o.status in ('queued', 'sending'))",
       "sql select position('field_check_done' in (select string_agg(p.prosrc, ' ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'door%')) > 0"
     ]
   },
