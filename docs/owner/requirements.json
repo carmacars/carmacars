@@ -20646,7 +20646,7 @@
     "id": "REQ-1356",
     "title": "Every list that shows a car filters by whose car, make, model and class (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 24 2026 20:48 UTC (the owner). A repeat of REQ-1078 (Dec 12), which reached the car pickers and a few lists only.",
     "owner_quote": "\"All of the lists where cars exist are not filterable by who owns the vehicle, what make and model it is. You have to do a better job with that. Or by class. It has to be in every single list where the car exists. Because there's many situations where you need to see what cars we have, and it's not easy to filter out by if it belongs to a partner company, if it's ours, or what cars are there.\"",
     "rule": "one shared filter on every Admin and staff list whose rows are a car or name one, on the website and in the app: whose car (ours, a partner company by name, an owner), make, model, class. It is part of the shared table and lists, so a new list has it. Who owns a car is for Admin and staff only: never on the public site, to renters, owners or partners. Not on: a list of one owner's cars or one booking, a form, and money lists that name no car. A lead names its car in words: plain code reads the car, make, model or class out of them (a car page's link, a booking or a car code gives the car itself), the card says whose cars fit, and a lead that names no car we know is under Car not recognized, never hidden without a choice for it.",
@@ -21287,10 +21287,11 @@
     "owner_quote": null,
     "rule": "alerts on a shared phone follow the person signed in. An alert is stale three days after it was due, not after it was made.",
     "done_when": "everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.",
-    "proof": "migration 7696, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts",
+    "proof": "migration 7696, migration 7873, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts",
     "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts, web/src/features/access/roles.test.ts, apps/carmacars-native/src/logic/staff.test.ts",
     "live_checks": [
-      "sql select not exists (select 1 from push_outbox o join push_subscriptions s on s.id = o.subscription_id where o.user_id <> s.user_id and o.status in ('queued', 'sending'))"
+      "sql select not exists (select 1 from push_outbox o join push_subscriptions s on s.id = o.subscription_id where o.user_id <> s.user_id and o.status in ('queued', 'sending'))",
+      "sql select position('field_check_done' in (select string_agg(p.prosrc, ' ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'door%')) > 0"
     ]
   },
   {
@@ -22069,7 +22070,7 @@
     "owner_quote": "\"There's other stuff I've noticed as well, such as like the drop-down lists, which I've told you several times now to make very searchable, which they're still not\"",
     "rule": "one searchable drop-down for the website and every portal (it takes over every <select>) and one for the app (SearchList in every sheet of choices). A list with five or fewer choices opens as before: everything is already in view. `npm run lint` (ui-kit-rules) refuses a way around it. Why the earlier asks did not stick: only car lists were written down (REQ-882, 911, 1078), and REQ-1078 left renter, owner, partner and public pages out.",
     "done_when": "live, any list with more than five choices has a search box on every page of the website and portals, and in the app build that carries it.",
-    "proof": "web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx; Live Dec 26 2026 (5z47): on carmacars.ca Admin every list with more than 5 choices that was tried (Send an offer, Add a rental, Expenses, Bookings) opened the searchable list, closed on Escape and changed nothing; typing \"merc\" on List your car found Mercedes-Benz. Not checked: staff, owner and renter portals signed in, a real iPhone, the phone app",
+    "proof": "web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx; Live Dec 26 2026 (5z47): on carmacars.ca Admin every list with more than 5 choices that was tried (Send an offer, Add a rental, Expenses, Bookings) opened the searchable list, closed on Escape and changed nothing; typing \"merc\" on List your car found Mercedes-Benz. Not checked: staff, owner and renter portals signed in, a real iPhone, the phone app. Dec 26 2026, iPhone Safari on the Simulator (apps-native run 52007634639): a tap on the name above a box opened Apple's picker on the live page; fixed, and on a local copy the box, the name, a staff list and a renter list open ours (the seeded owner portal showed no long list)",
     "test": "web/src/lib/forms/guard.test.ts",
     "live_checks": [
       "code web/src/app/layout.tsx has \"<SearchableSelects />\""
@@ -22252,6 +22253,34 @@
     "live_checks": [
       "sql select to_regprocedure('app.contact_confirm_drop(text,text)') is not null and to_regprocedure('app.tg_one_signature_check()') is not null"
     ]
+  },
+  {
+    "id": "REQ-1466",
+    "title": "A renter keeping the car is not shown as late (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 20:07 UTC (the owner)",
+    "owner_quote": "\"Why does it say 3 cars are late to be returned back? Like, the Kia Forte is still on the booking. Is it not? And so is the Jetta. I don't know what the 3rd car is, but I'm pretty sure all these cars are still on bookings.\"",
+    "rule": "a renter who is keeping the car shows as \"Extending, waiting for payment\", not late, in the Admin box, overview, home, the check-out lists and the booking. Keeping = staff marked it with a pay-by time, or (to the end of the return day, and at least 6 hours after the return time) an extension waits for payment or the \"keeping the car?\" To do was answered EXTENDING. Unpaid after that, it is late again. Late notices and To dos are unchanged.",
+    "done_when": "it is live and a car marked as keeping is not counted in \"cars late back\".",
+    "proof": "supabase/migrations/7863_req1466_keeping_the_car_is_not_late.sql",
+    "test": "supabase/tests/99_overdue_returns.sql (REQ-1466 part)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7863')"
+    ]
+  },
+  {
+    "id": "REQ-1468",
+    "title": "An e-Transfer is matched by code, then the website AI, then an agent, and only then a person (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 20:27 UTC (the owner)",
+    "owner_quote": "\"You shouldn't ever be asking me that question. You should just be matching it automatically. And it should be done through code, and then through the website AI, and then through an agent, and then you ask a human. There's a lot of steps before you ask a human.\"",
+    "rule": "the AI and the agent only point at a booking. The database decides: a proven e-Transfer, a booking with its own evidence, at most $20 over what is owed (an agent also takes an amount the texts of that booking name, paid before the extra day is added), never when another booking fits as well, never for a sender who is another customer, an owner or a partner, never the same e-Transfer twice. Each one is written in the booking history with who matched it and why, and voiding the payment puts the e-Transfer back.",
+    "done_when": "on the live site an e-Transfer up to $1 over what is owed is recorded by itself within minutes, and every new To do \"Match e-Transfer\" from a proven bank email shows that the AI and the agent looked first.",
+    "proof": "supabase/migrations/7866_req1468_etransfer_slightly_over.sql; supabase/migrations/7867_req1468_etransfer_ai_then_agent.sql; web/src/server/etransfer-judge.ts",
+    "test": "supabase/tests/99_h57e_money.sql (REQ-1468)",
+    "live_checks": []
   },
   {
     "id": "REQ-1470",

@@ -1537,6 +1537,19 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['booking_insurer_fees']['Row']>;
         Relationships: [];
       };
+      booking_keeping: {
+        Row: {
+          booking_id: string;
+          return_at: string;
+          pay_by: string;
+          note: string | null;
+          set_by: string | null;
+          set_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['booking_keeping']['Row'], 'note' | 'set_by' | 'set_at'>;
+        Update: Partial<Database['public']['Tables']['booking_keeping']['Row']>;
+        Relationships: [];
+      };
       booking_line_items: {
         Row: {
           id: string;
@@ -4519,8 +4532,11 @@ export type Database = {
           sender_check: string | null;
           recorded_payment_ids: string[];
           not_on: string[];
+          ai_at: string | null;
+          ai_said: string | null;
+          agent_item: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['etransfer_receipts']['Row'], 'id' | 'receipt_number' | 'sender_name' | 'memo' | 'bank_reference' | 'sent_at' | 'verified' | 'status' | 'booking_id' | 'report_id' | 'match_how' | 'ignore_reason' | 'decided_by' | 'todo_task_ids' | 'created_at' | 'updated_at' | 'overdue_at' | 'deposited' | 'sender_check' | 'recorded_payment_ids' | 'not_on'>;
+        Insert: Insert<Database['public']['Tables']['etransfer_receipts']['Row'], 'id' | 'receipt_number' | 'sender_name' | 'memo' | 'bank_reference' | 'sent_at' | 'verified' | 'status' | 'booking_id' | 'report_id' | 'match_how' | 'ignore_reason' | 'decided_by' | 'todo_task_ids' | 'created_at' | 'updated_at' | 'overdue_at' | 'deposited' | 'sender_check' | 'recorded_payment_ids' | 'not_on' | 'ai_at' | 'ai_said' | 'agent_item'>;
         Update: Partial<Database['public']['Tables']['etransfer_receipts']['Row']>;
         Relationships: [];
       };
@@ -19369,6 +19385,8 @@ export type Database = {
       server_esign_step: { Args: { p_session: string; p_kind: string; p_detail: Json; p_ip?: string; p_user_agent?: string }; Returns: Json };
       server_esign_use_saved: { Args: { p_session: string; p_part: string; p_ip?: string; p_user_agent?: string }; Returns: Json };
       server_esign_view: { Args: { p_session: string }; Returns: Json };
+      server_etransfer_ai_due: { Args: never; Returns: Json };
+      server_etransfer_ai_result: { Args: { p: Json }; Returns: Json };
       server_etransfer_receive: { Args: { p: Json }; Returns: Json };
       server_ext_menu: { Args: never; Returns: Json };
       server_ext_ring: { Args: { p: Json }; Returns: Json };

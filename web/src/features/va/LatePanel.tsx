@@ -6,7 +6,7 @@ import { ContactButtons } from '@/features/phone/QuoButtons';
 // The late-return panel (05-va.md section 3.4, procedure 8): the clock from the return time, the next step
 // with its time, and the buttons. T13 and T14 are the same events the late-returns job sends, so a press
 // after the job (or a second press) sends nothing more; a disable is a request an Admin approves.
-export interface Late { booking_id: string; booking_number: string; status: string; return_at: string; now: string; late: boolean; minutes_late: number;
+export interface Late { booking_id: string; booking_number: string; status: string; return_at: string; now: string; late: boolean; minutes_late: number; keeping_until?: string | null;
   renter: { name: string; mobile: string | null } | null; t13_at: string | null; t14_at: string | null; notice_minutes: number;
   steps: Array<{ at: string; label: string; done: boolean }>; calls: Array<{ at: string; note: string; by: string | null }>;
   tracker: { installed: boolean; reported_at: string | null; reporting: boolean } | null; disable: { status: string; created_at: string } | null;
@@ -18,7 +18,7 @@ export function LatePanel({ l, fleet, refresh, returning = false }: { l: Late; f
   const t14Ready = l.minutes_late >= 120;
   const disableReady = Boolean(l.t14_at) && now - new Date(l.t14_at!).getTime() >= l.notice_minutes * 60_000;
   return (
-    <Card title={<>Late return: <span className="adm-score--low">{ago(l.minutes_late)}</span></>} tone="warn" testId="late-panel"
+    <Card title={l.keeping_until ? 'Extending, waiting for payment' : <>Late return: <span className="adm-score--low">{ago(l.minutes_late)}</span></>} tone={l.keeping_until ? undefined : 'warn'} testId="late-panel"
       aside={l.renter?.mobile ? <ContactButtons phone={l.renter.mobile} name={l.renter.name} testId="late-renter">Call {l.renter.name.split(' ')[0]}</ContactButtons> : null}>
       <ol className="adm-steps">{/* order: the steps in turn */ l.steps.map((s) => {
         const due = !s.done && new Date(s.at).getTime() <= now;
