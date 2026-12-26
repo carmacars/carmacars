@@ -34,7 +34,7 @@ Local e2e runs use the CI build: `npm run build:worker` (webpack) then `node scr
 4. **You aren't gonna need it.** Build what was asked, at the quality the definition of done sets; no speculative layers, settings or abstractions. Scope ideas go in the report as suggestions, not into the code. Prefer the simplest design that works; after finishing, re-read the diff and cut anything that crept in.
 5. **Fact check before claiming.** Before writing "we do X", "we don't have X" or "X is fixed", open the code and cite file:line, or run the query or test that shows it. Never answer from memory of an earlier read.
 6. **Do not guess.** If a fact is unknown, look it up or say it is unknown. Never invent a value, a field name, an API shape or a result.
-7. **Fresh-eyes review.** For anything touching money, security, migrations or more than a few files, a separate cheap-model reviewer with only the diff and the brief checks it for bugs and unintended changes before it merges.
+7. **Check every build.** Nothing is done until it passes "Check every build before it is done" below.
 8. **Say the next action.** Every status update ends with the one next action being taken, so the owner can redirect early.
 9. **Plain, short, active.** Brief reports in plain active English (Simplified Technical English); no filler, no "load-bearing", no narration of steps. No em dash characters in code, comments, commit messages or site copy; use a colon, a comma or two sentences.
 10. **Be honest, not agreeable.** Challenge a plan or an assumption when the evidence says it is wrong, say the cost of a shortcut, and never soften a result (a failed check is reported as failed).
@@ -47,6 +47,24 @@ Local e2e runs use the CI build: `npm run build:worker` (webpack) then `node scr
 - Never press Book it now or accept an offer for a renter; only the renter accepts (REQ-128).
 - Answer your own questions with a founder mindset: look it up and decide; ask the owner only for passwords, money, legal or identity steps (REQ-350).
 - Finish every open item before asking, then ask once, with every question and every access needed together (REQ-539).
+
+## Check every build before it is done (REQ-1411)
+
+The definition of done (docs/blueprint/00-overview.md section 11) says what must be true. This is how you confirm it, for everything you build.
+
+1. **Compare.** Put the result next to the owner's words and a real example: our sample, docs/style-guide.md, the existing feature, or a product that does it well.
+2. **Try it as the person who uses it**, on a local or test copy first. Never try it with real money, real customers or real messages, there or on the live site.
+   - Screen: render it at 375 and 1440 px and click through it.
+   - Feature: walk the whole path for every role it touches, including empty, wrong input and not allowed.
+   - Money: work an example by hand first, then match the code to it, including zero, partial, refund, repeated press and rounding.
+   - Email, text or notice: render it and read it as the recipient: every name, figure, date and link.
+   - Bug fix: see the bug first, then see that it is gone, and look for the same cause elsewhere.
+   - Job or agent: run it once and read what it wrote; run it again to see that nothing happens twice.
+   - Picture, video, game or deck: look at it, and check consecutive frames for flicker.
+3. **Fresh review, once, before it merges.** A separate reviewer on a cheaper model gets only the request, the diff and, for anything seen, the rendered pictures, and criticizes it as an expert in that work would. Required for money, security, migrations, more than a few files, and new pages, features, emails or visual pieces. A small fix outside those (one or two files): re-read your own diff against the request and run its one test. The AI review in CI (rule 17) does not replace this.
+4. **Fix and check again**, then report what is still weak and what you could not check. "Done" still means checked on the live site and app.
+
+Size the effort to the job: a small fix takes minutes, not an hour. This changes how you check, never what you build.
 
 ## Page density (REQ-1036, owner Dec 12: "never build stuff that's overly informative anymore")
 
