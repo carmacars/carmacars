@@ -2,8 +2,8 @@
 --   drive_backup_link           one row: which Google account is connected, since when. The refresh token is in the vault
 --                               (google_drive_refresh_token); only the server's nightly job (infra/vps/bin/drive-backup) reads it.
 --   drive_backup_connect/state  Admin only, through the door. Neither ever answers the token.
---   drive_backup_problem        the site check's backup line also fails when Drive is connected and has had no good copy for
---                               the same hours as the nightly backup (uptime_backup_max_hours, 30).
+--   drive_backup_problem        the site check's own line backup_drive fails when Drive is connected and has had no good copy: 48
+--                               hours for the first one, then the nightly backup's hours and 12 more (uptime_backup_max_hours, 30).
 -- The job records each run in job_runs as 'backup-drive'.
 set local check_function_bodies = off;
 
@@ -61,29 +61,41 @@ begin
   return app.drive_backup_state(p_admin);
 end $$;
 
+-- the first copy after connecting sends every file and may take a night and a half; a later one may end hours after the last
 create function app.drive_backup_problem(p_now timestamptz) returns text
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select format('No good copy of the backups on Google Drive for more than %s hours (last: %s)', h.max_hours, coalesce(app.fmt_at(j.ok_at), 'never'))
+  select format('No good copy of the backups on Google Drive for more than %s hours (last: %s)', h.hours, coalesce(app.fmt_at(j.ok_at), 'never'))
     from drive_backup_link l
-   cross join (select (app.settings(app.local_date(p_now))).uptime_backup_max_hours as max_hours) h
    cross join (select max(coalesce(finished_at, started_at)) as ok_at from job_runs where job_name = 'backup-drive' and status = 'succeeded') j
-   where l.connected_at is not null and greatest(l.connected_at, j.ok_at) < p_now - make_interval(hours => h.max_hours)
+   cross join lateral (select case when j.ok_at > l.connected_at then (app.settings(app.local_date(p_now))).uptime_backup_max_hours + 12 else 48 end as hours) h
+   where l.connected_at is not null and greatest(l.connected_at, j.ok_at) < p_now - make_interval(hours => h.hours)
 $$;
 
 revoke all on function app.drive_backup_state(uuid), app.drive_backup_connect(uuid, jsonb), app.drive_backup_problem(timestamptz) from public, anon, authenticated;
 grant execute on function app.drive_backup_state(uuid), app.drive_backup_connect(uuid, jsonb), app.drive_backup_problem(timestamptz) to service_role;
 
--- the site check's backup line. The layer that holds it has another name on the live database, so it is found by its text
-do $$
+-- the site check: a line of its own, so that a Drive problem never hides a later problem of the nightly backup
+insert into public.uptime_checks (key, label, kind, sort, advice) values ('backup_drive', 'Backup copy on Google Drive', 'internal', 8,
+  'The nightly backup itself has its own line. Open Self-healing: the Google Drive card says what went wrong. If Google no longer accepts the connection, press Connect again; otherwise tell your developer.');
+
+-- the layers that hold these two texts have other names on the live database, so each is found by its text
+create function pg_temp.patch_layer(p_like text, p_old text, p_new text) returns void
+language plpgsql as $$
 declare
-  v_text constant text := $o$    v_out := v_out || jsonb_build_object('backup', app.uptime_record('backup', v_detail is null$o$;
   f regprocedure[] := array(select p.oid::regprocedure from pg_proc p
-    where p.pronamespace = 'app'::regnamespace and p.proname like 'uptime\_internal%' and position(v_text in p.prosrc) > 0);
+    where p.pronamespace = 'app'::regnamespace and p.proname like p_like and position(p_old in p.prosrc) > 0);
 begin
-  if cardinality(f) <> 1 then raise exception '7780: % layers of uptime_internal hold the backup check, not one', cardinality(f); end if;
-  perform pg_temp.patch_fn(f[1], v_text, $n$    v_detail := nullif(concat_ws('; ', v_detail, app.drive_backup_problem(p_now)), '');
-$n$ || v_text);
+  if cardinality(f) <> 1 then raise exception '7780: % layers of % hold the text, not one: %', cardinality(f), p_like, left(p_old, 160); end if;
+  perform pg_temp.patch_fn(f[1], p_old, p_new);
 end $$;
+
+select pg_temp.patch_layer('uptime\_internal%', $o$  select * into b from job_runs where job_name = 'backup-nightly' order by started_at desc limit 1;$o$,
+$n$  v_detail := app.drive_backup_problem(p_now);
+  v_out := v_out || jsonb_build_object('backup_drive', app.uptime_record('backup_drive', v_detail is null, null, null,
+    coalesce(v_detail, (select case when l.connected_at is null then 'Not connected yet' else 'Connected' end from drive_backup_link l)), p_now));
+  select * into b from job_runs where job_name = 'backup-nightly' order by started_at desc limit 1;$n$);
+-- told at once, as the nightly backup is
+select pg_temp.patch_layer('uptime\_notify%', $o$ in ('backup', $o$, $n$ in ('backup', 'backup_drive', $n$);
 
 -- the door, in place (7050)
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, E'AS $function$\nbegin\n', E'AS $function$\nbegin\n' ||

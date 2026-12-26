@@ -37,11 +37,12 @@ test('crawlerWords says clean or names each failure (REQ-785)', () => {
 });
 
 test('REQ-1410: the backups\' Google Drive takes only the company account, with the Drive box ticked', () => {
-  const idToken = (email: string) => `h.${Buffer.from(JSON.stringify({ email })).toString('base64url')}.s`;
+  const idToken = (email: string, verified: unknown = true) => `h.${Buffer.from(JSON.stringify({ email, email_verified: verified })).toString('base64url')}.s`;
   const scope = `openid https://www.googleapis.com/auth/userinfo.email ${DRIVE_SCOPE}`;
   const verdict = (d: Parameters<typeof driveGrant>[0]) => { const g = driveGrant(d); return [g.accountOk, g.scopeOk]; };
   assert.deepEqual(verdict({ refresh_token: 'r', id_token: idToken('Rent@carmacars.ca'), scope }), [true, true]);
   assert.deepEqual(verdict({ refresh_token: 'r', id_token: idToken('someone@example.test'), scope }), [false, true]);
   assert.deepEqual(verdict({ refresh_token: 'r', id_token: idToken('rent@carmacars.ca'), scope: 'openid https://www.googleapis.com/auth/drive.readonly' }), [true, false]);
+  assert.deepEqual(verdict({ refresh_token: 'r', id_token: idToken('rent@carmacars.ca', 'true'), scope }), [false, true]);
   assert.deepEqual(verdict({ refresh_token: 'r' }), [false, false]);
 });

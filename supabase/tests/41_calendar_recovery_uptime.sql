@@ -261,14 +261,14 @@ select app.uptime_record('home', true, 200, 100, 'Answered 200');
 -- the checks without requests
 select app.uptime_internal(now());
 select test.eq('internal checks: emails, jobs and backup all pass on a quiet database',
-  (select string_agg(key || '=' || status, ' ' order by sort) from uptime_checks where kind = 'internal'), 'email=ok jobs=ok backup=ok sms_signin=ok email_cap=ok quo_webhook=unknown quo_credits=ok');
+  (select string_agg(key || '=' || status, ' ' order by sort) from uptime_checks where kind = 'internal'), 'email=ok jobs=ok backup=ok backup_drive=ok sms_signin=ok email_cap=ok quo_webhook=unknown quo_credits=ok');
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, status, attempts, last_error)
 select 'renter_offer_ready', 'transactional', 1, 'renter', 'x' || g || '@example.test', 'c62-failed-' || g, 'failed', 3, 'provider error' from generate_series(1, 3) g;
 insert into job_runs (job_name, run_key, status, started_at, finished_at, error) values ('backup-nightly', 'c62', 'failed', now() - interval '10 minutes', now() - interval '5 minutes', 'pg_dump: connection refused');
 select app.uptime_internal(now());
 select test.eq('3 failed emails and a failed backup (also a failed job): three alerts',
   (select string_agg(key || '=' || status, ' ' order by sort) from uptime_checks where kind = 'internal') || ' ' || (select count(*) from site_alerts where resolved_at is null),
-  'email=failing jobs=failing backup=failing sms_signin=ok email_cap=ok quo_webhook=unknown quo_credits=ok 3');
+  'email=failing jobs=failing backup=failing backup_drive=ok sms_signin=ok email_cap=ok quo_webhook=unknown quo_credits=ok 3');
 select test.eq('the backup alert says why', (select detail from site_alerts where check_key = 'backup' and resolved_at is null), 'The last nightly backup failed: pg_dump: connection refused');
 update job_runs set status = 'succeeded', error = null where job_name = 'backup-nightly' and run_key = 'c62';
 update notification_outbox set status = 'sent', sent_at = now() where dedupe_key like 'c62-failed-%';
@@ -298,14 +298,17 @@ select test.eq('Drive: connected, the token in the vault and never answered',
   (select (test.s41('drive') ->> 'connected') || ' ' || (select count(*) from vault.secrets where name = 'google_drive_refresh_token' and secret = 't62-secret')
      || ' ' || (test.s41('drive')::text || app.door(test.id('c62_admin'), '', 'admin_read', 'drive_backup_state')::text || (select l::text from drive_backup_link l) ~ 't62-secret')), 'true 1 false');
 select app.uptime_internal(now());
-select test.eq('Drive: just connected, no alert yet', (select status from uptime_checks where key = 'backup'), 'ok');
-update drive_backup_link set connected_at = now() - interval '40 hours';
-insert into job_runs (job_name, run_key, status, started_at, finished_at) values ('backup-drive', 'c62', 'succeeded', now() - interval '31 hours', now() - interval '31 hours');
+update drive_backup_link set connected_at = now() - interval '47 hours';
 select app.uptime_internal(now());
-select test.eq('Drive: connected and no good copy for 31 hours: the backup check fails', (select status || ' ' || (last_detail like 'No good copy of the backups on Google Drive for more than 30 hours%') from uptime_checks where key = 'backup'), 'failing true');
+select test.eq('Drive: 47 hours without the first copy, no alert yet', (select status from uptime_checks where key = 'backup_drive'), 'ok');
+insert into job_runs (job_name, run_key, status, started_at, finished_at) values ('backup-drive', 'c62', 'succeeded', now() - interval '43 hours', now() - interval '43 hours');
+select app.uptime_internal(now());
+select test.eq('Drive: no good copy for 43 hours: its own line fails, the nightly backup''s does not', (select string_agg(key || '=' || status, ' ' order by sort) || ' ' || bool_or(last_detail like 'No good copy of the backups on Google Drive for more than 42 hours%') from uptime_checks where key in ('backup', 'backup_drive')), 'backup=ok backup_drive=failing true');
+select app.uptime_notify(now());
+select test.ok('Drive: it is told at once', (select real_at is not null from site_alerts where check_key = 'backup_drive' and resolved_at is null));
 update job_runs set finished_at = now() where job_name = 'backup-drive' and run_key = 'c62';
 select app.uptime_internal(now());
-select test.eq('Drive: a new good copy ends it', (select status from uptime_checks where key = 'backup'), 'ok');
+select test.eq('Drive: a new good copy ends it', (select status from uptime_checks where key = 'backup_drive'), 'ok');
 drop schema vault cascade;
 -- the job without pg_net: runs the internal checks, asks nothing
 update uptime_checks set last_checked_at = now() - interval '10 minutes' where kind = 'internal';
@@ -314,7 +317,7 @@ select test.eq('job: not due again within 5 minutes (0063 reports both counts)',
 select test.eq('page details in words', app.uptime_page_detail(503, '<html>error code: 1102</html>', false, null) || ' | ' || app.uptime_page_detail(null, null, true, null) || ' | ' || app.uptime_page_detail(502, '', false, null),
   'Answered 503 with Error 1102 (the web host stopped the page) | No answer within 15 seconds | Answered 502 (server error)');
 select test.eq('the car page check reads a public car''s page', app.uptime_url('car_page') ~ '^https://carmacars\.ca/cars', true);
-select test.eq('the status panel: every check, for Admins', (select jsonb_array_length(app.door(test.id('c62_admin'), '', 'admin_read', 'site_health') -> 'checks')), 11);
+select test.eq('the status panel: every check, for Admins', (select jsonb_array_length(app.door(test.id('c62_admin'), '', 'admin_read', 'site_health') -> 'checks')), 12);
 select test.throws('the status panel is not for assistants', $$ select app.site_health(test.id('c62_cs')) $$, null);
 select test.eq('the health answer', public.health_ping() ->> 'ok', 'true');
 

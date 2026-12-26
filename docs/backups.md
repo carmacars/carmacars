@@ -39,17 +39,19 @@ rent@carmacars.ca. The token is in the vault (`google_drive_refresh_token`) and 
 
 | On Drive, in "CarmaCars backups" | What | Kept |
 | --- | --- | --- |
-| `database/<stamp>/` | a fresh database backup by `backup.sh` (age encrypted, with its manifest) | the last 7 days |
+| `database/<stamp>/` | a fresh database backup by `backup.sh` (age encrypted; `manifest.json` goes up last, so a stamp without one was cut short and never counts) | the last 7 days with a whole copy |
 | `files/current/` | the uploaded files, an exact mirror (without the stock photos, as on R2) | as they are now |
 | `files/trash/<day>/` | files deleted or replaced on the server that day | 14 days |
 
 - **Encryption:** rclone crypt with the wal-g key (`BACKUP_WALG_KEY` in the company password manager) as the password, before anything
   leaves the server: contents, file names and folder names, so the folder looks like random letters in Drive. The database
   copy is also age encrypted inside. Restoring needs both keys from the password manager: neither is on Drive.
-- **Each night:** the free space is checked (what is new plus 2 GB), the copy goes up, then the database copy and 3 files at
+- **Each night:** the server's disk is checked before anything is written (the dump, 3 times its encrypted size and 20 GB to
+  spare), then the free space on Drive (what is new plus 2 GB). The copy goes up (8 MB/s in the night, 2 MB/s from 7 am), then the database copy and 3 files at
   random are fetched back and compared. The run is the `job_runs` row `backup-drive`; the state is
-  `/opt/carmacars/state/drive-backup.json`. Connected and no good copy for 30 hours: the backup line on Site health fails.
-- **What it removes:** only its own old copies on Drive, to Drive's bin (Google empties it after 30 days, and it counts as used
+  `/opt/carmacars/state/drive-backup.json`. Site health has its own line, "Backup copy on Google Drive": it fails when
+  there is no first copy 48 hours after connecting, or later no good copy for 42 hours.
+- **What it removes:** only its own old and cut-short copies on Drive, to Drive's bin (Google empties it after 30 days, and it counts as used
   space until then), and its own older copies in `backup/server-copy` (the newest 2 stay). Copies made by hand and everything
   on R2 stay.
 - **By hand:** vps-ops `drive-backup-run` (install and run now) and `drive-backup-restore-test` (the newest database copy from
@@ -61,7 +63,8 @@ rent@carmacars.ca. The token is in the vault (`google_drive_refresh_token`) and 
    account with `rclone config`, type drive, scope read only) and note where it is, for example `~/drive-copy`.
 2. `rclone config`: a new remote `dc` of type **crypt**, its remote `~/drive-copy`, file names **standard**, folder names
    encrypted **true**, the password the wal-g key (choose "type in my own password"), no second password.
-3. `rclone lsf dc:database` lists the stamps. `rclone copy dc:database/<stamp> ./db`, then "Restoring for real" below from
+3. `rclone lsf -R --files-only --include '/*/manifest.json' dc:database` lists the whole copies: take the newest stamp (one
+   without a manifest was cut short). `rclone copy dc:database/<stamp> ./db`, then "Restoring for real" below from
    `cat carmacars-<stamp>.dump.age.part*`. A test only: `scripts/backup/restore-test.sh --dir ./db`.
 4. `rclone copy dc:files/current ./storage` gives the uploaded files: they go to `volumes/storage` with the storage
    container stopped.

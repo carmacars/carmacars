@@ -249,13 +249,16 @@ jobs:
           vps_scp "$RUNNER_TEMP/drive-backup.tgz" /tmp/carmacars-drive-backup.tgz
           vps_ssh 'set -e; sudo install -d -m 755 /opt/carmacars/drive-backup; sudo tar -C /opt/carmacars/drive-backup --no-same-owner -xzf /tmp/carmacars-drive-backup.tgz; rm -f /tmp/carmacars-drive-backup.tgz; sudo bash /opt/carmacars/drive-backup/infra/vps/bin/drive-backup install' < /dev/null
           # oneshot: start waits until the copy is done (the first one sends every file). Its journal stays on the server: it may name files
+          began=$(vps_ssh "date -u +%FT%TZ" < /dev/null)
           rc=0; vps_ssh "sudo systemctl start carmacars-drive-backup.service" < /dev/null > /dev/null 2>&1 || rc=$?
-          st=$(vps_ssh "sudo cat /opt/carmacars/state/drive-backup.json" < /dev/null)
+          st=$(vps_ssh "sudo cat /opt/carmacars/state/drive-backup.json" < /dev/null) || st='{}'
+          # a result of an earlier run is not this run's
+          if [[ "$(jq -r '.at // ""' <<<"$st")" < "$began" ]]; then echo "::error title=drive-backup::the run did not start or left no result (exit $rc)"; exit 1; fi
+          if [ "$rc" != 0 ] && [ "$(jq -r .state <<<"$st")" != failed ]; then echo "::error title=drive-backup::the run did not finish (exit $rc)"; exit 1; fi
           next=$(vps_ssh "systemctl show carmacars-drive-backup.timer -p NextElapseUSecRealtime --value" < /dev/null)
           case "$(jq -r .state <<<"$st")" in
             not_connected) echo "::warning title=drive-backup::Google Drive is not connected yet: an Admin presses Connect Google Drive in Admin > Self-healing. The nightly timer is on, next $next" ;;
-            succeeded) [ "$rc" = 0 ] || { echo "::error title=drive-backup::the run did not start or did not finish (exit $rc)"; exit 1; }
-              echo "::notice title=drive-backup::PASS: $(jq -r '"database \(.database_bytes / 1e6 | floor) MB (\(.database_copies) copies on Drive), \(.files) uploaded files \(.file_bytes / 1e6 | floor) MB; fetched back and equal: the database copy and \(.files_checked) files; \(.seconds) s"' <<<"$st"); next $next" ;;
+            succeeded) echo "::notice title=drive-backup::PASS: $(jq -r '"database \(.database_bytes / 1e6 | floor) MB (\(.database_copies) copies on Drive), \(.files) uploaded files \(.file_bytes / 1e6 | floor) MB; fetched back and equal: the database copy and \(.files_checked) files; \(.seconds) s"' <<<"$st"); next $next" ;;
             *) echo "::error title=drive-backup::FAIL: $(jq -r '.error // "no result"' <<<"$st")"; exit 1 ;;
           esac
 
@@ -1338,7 +1341,10 @@ jobs:
             for r in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/vps-backup.yml/runs?status=in_progress&per_page=20" --jq '.workflow_runs[].id' || echo api-error); do
               out+=("vps-backup run $r in progress")
             done
-            if vps_ssh "systemctl is-active --quiet carmacars-walg-base.service"; then out+=("a wal-g base backup is running on the server"); fi
+            # both are oneshot: while they work systemd calls them "activating", never "active"
+            for s in carmacars-walg-base carmacars-drive-backup; do
+              case "$(vps_ssh "systemctl show -p ActiveState --value $s.service" < /dev/null)" in activating|active|deactivating) out+=("$s is running on the server") ;; esac
+            done
             if vps_ssh "pgrep -x dpkg > /dev/null || pgrep -x apt-get > /dev/null || pgrep -x apt > /dev/null"; then out+=("apt/dpkg is running on the server"); fi
             [ "${#out[@]}" = 0 ] || printf '%s\n' "${out[@]}"
           }

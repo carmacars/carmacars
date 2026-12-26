@@ -2,7 +2,8 @@
 # REQ-1410: the second copy of the backups, on the company's Google Drive (docs/backups.md, "The copy on Google Drive"). Run
 # every night by carmacars-drive-backup.timer (08:40 UTC, after the copy to the backup bucket). It never touches the site,
 # the backup bucket (R2) or its backups.
-#   CarmaCars backups/database/<stamp>/      a fresh database backup (scripts/backup/backup.sh, already encrypted with age); the last 7 days
+#   CarmaCars backups/database/<stamp>/      a fresh database backup (scripts/backup/backup.sh, already encrypted with age); the last 7
+#                                            days. Its manifest.json goes up last: a stamp without one is not a whole copy and never counts
 #   CarmaCars backups/files/current/         the uploaded files as they are now (only new or changed files go up)
 #   CarmaCars backups/files/trash/<day>/     files deleted or replaced on the server that day, 14 days
 # Everything is encrypted here before it leaves (rclone crypt: contents, file and folder names), with the wal-g key of
@@ -31,6 +32,7 @@ SRC=$D/supabase/volumes/storage
 COPIES=$D/backup/server-copy
 IMAGE="${RCLONE_IMAGE:-rclone/rclone:1.68.2}"
 KEEP_DAYS=7; TRASH_DAYS=14; SPARE=2000000000
+RESERVE=20000000000   # the server's own disk keeps this much free, whatever is made or fetched here
 STAMP_RE='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}Z$'
 t0=$(date +%s); run_key=$(date -u +%FT%TZ); recorded=""; T=""
 log() { echo "drive-backup: $*" >&2; }
@@ -59,6 +61,8 @@ MODE=copy; [ "${1:-}" != fetch ] || MODE=fetch
 if [ "$MODE" = copy ]; then
   exec 9> "$D/state/drive-backup.lock"
   flock -n 9 || { log "already running"; exit 1; }
+  # what an earlier copy left when it was stopped hard: it can hold a plain dump (a fetch uses another name)
+  rm -rf -- "$D"/backup/drive.??????
 fi
 trap finish EXIT
 
@@ -88,12 +92,15 @@ export RCLONE_CONFIG_GD_CLIENT_ID RCLONE_CONFIG_GD_CLIENT_SECRET RCLONE_CONFIG_G
 unset secrets
 envs=()
 for v in $(env | grep -oE '^RCLONE_CONFIG_[A-Z0-9_]+' | sort -u); do envs+=(-e "$v"); done
-T=$(mktemp -d "$D/backup/drive.XXXXXX"); mkdir "$T/back" "$T/dump" "$T/tools"
+prefix=drive; [ "$MODE" = copy ] || prefix=drive-fetch
+T=$(mktemp -d "$D/backup/$prefix.XXXXXX"); mkdir "$T/back" "$T/dump" "$T/tools"
 install -d -m 700 "$COPIES"
-# low priority next to the site (--cpu-shares), and slow enough for Google's limits
+# low priority next to the site (Docker leaves the disk weight out where the kernel has none), slow enough for Google's
+# limits, and in UTC (the container's clock) 8 MB/s in Toronto's night, 2 MB/s from 7 am
+LOW=(--cpu-shares 128 --blkio-weight 10)
 rclone() {
-  docker run --rm --cpu-shares 128 "${envs[@]}" -v "$SRC:/data:ro" -v "$COPIES:/db:ro" -v "$T/back:/back" "$IMAGE" \
-    "$@" --transfers 2 --checkers 4 --tpslimit 8 --stats-one-line --stats 60s < /dev/null
+  docker run --rm "${LOW[@]}" "${envs[@]}" -v "$SRC:/data:ro" -v "$COPIES:/db:ro" -v "$T/back:/back" "$IMAGE" \
+    "$@" --transfers 2 --checkers 4 --tpslimit 8 --bwlimit "04:00,8M 12:00,2M" --stats-one-line --stats 60s < /dev/null
 }
 about=$(rclone about gd: --json 2> "$T/err") || {
   if grep -q 'invalid_grant' "$T/err"; then fail "Google no longer accepts the connection: press Connect again"
@@ -102,9 +109,17 @@ about=$(rclone about gd: --json 2> "$T/err") || {
 }
 # only names this job's key made decrypt, so nothing else is ever listed here (or removed below)
 stamps() { rclone lsf --dirs-only "dc:$1" 2>/dev/null | tr -d '/' | sort || true; }
+# the whole database copies: the manifest goes up last, so a stamp without one was cut short
+whole() { rclone lsf -R --files-only --include '/*/manifest.json' dc:database 2>/dev/null | sed 's|/manifest.json$||' | grep -E "$STAMP_RE" | sort; }
+room() { # bytes: they fit on the server's disk and the reserve stays free
+  local free; free=$(df -B1 --output=avail "$D/backup" | tail -n 1 | tr -dc 0-9)
+  [ "${free:-0}" -ge $(($1 + RESERVE)) ] || fail "Not enough free disk on the server: $((${free:-0} / 1000000000)) GB free, $((($1 + RESERVE) / 1000000000 + 1)) GB needed"
+}
 
 if [ "$MODE" = fetch ]; then
-  newest=$(stamps database | grep -E "$STAMP_RE" | tail -n 1) || fail "No database copy on Google Drive yet"
+  newest=$(whole | tail -n 1) || fail "No database copy on Google Drive yet"
+  bytes=$(rclone size "dc:database/$newest" --json 2> /dev/null | jq -e .bytes) || fail "The database copy could not be read on Google Drive"
+  room "$bytes"
   rclone copy "dc:database/$newest" /back 2> /dev/null || fail "The database copy could not be fetched from Google Drive"
   tar -C "$T/back" -cf - .
   exit 0
@@ -113,11 +128,16 @@ fi
 # ---------------------------------------------------------------- 1. a fresh database backup on the server's own disk
 # scripts/backup/backup.sh as in vps-ops server-backup-copy, run here instead of on a GitHub runner: PostgreSQL's programs
 # come from the database's own image, its encrypted parts go to backup/server-copy/<stamp>/
+# the disk first: the plain dump and 3 times the encrypted one (whole, in parts, copied), by the newest copy here
+last=$(find "$COPIES" -mindepth 2 -maxdepth 2 -name manifest.json | sort | tail -n 1)
+size=""; [ -z "$last" ] || size=$(jq -r '.plain.bytes + 3 * .encrypted.bytes' "$last" 2> /dev/null) || size=""
+[[ "$size" =~ ^[1-9][0-9]*$ ]] || size=$(dbq <<< "select pg_database_size(current_database())") || fail "The database did not answer"
+room "$size"
 img=$(docker inspect -f '{{.Config.Image}}' supabase-db)
 for p in pg_dump pg_restore psql; do
   cat > "$T/tools/$p" <<TOOL
 #!/usr/bin/env bash
-exec docker run --rm -i --network host --user 0 --cpu-shares 128 -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE -e PGCONNECT_TIMEOUT -e PGAPPNAME -v "$T/dump:$T/dump" --entrypoint $p "$img" "\$@"
+exec docker run --rm -i --network host --user 0 ${LOW[*]} -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE -e PGCONNECT_TIMEOUT -e PGAPPNAME -v "$T/dump:$T/dump" --entrypoint $p "$img" "\$@"
 TOOL
   chmod 755 "$T/tools/$p"
 done
@@ -147,17 +167,22 @@ if [ -n "$free" ] && [ "$free" -lt "$need" ]; then
 fi
 
 # ---------------------------------------------------------------- 3. the database copy: up, back, compared; then the old ones
-rclone copy "/db/$STAMP" "dc:database/$STAMP" || fail "The database copy did not reach Google Drive"
-[ "$(stamps database | grep -E "$STAMP_RE" | tail -n 1)" = "$STAMP" ] || fail "The database copy is not listed on Google Drive"
+rclone copy "/db/$STAMP" "dc:database/$STAMP" --exclude /manifest.json || fail "The database copy did not reach Google Drive"
+rclone copyto "/db/$STAMP/manifest.json" "dc:database/$STAMP/manifest.json" || fail "The database copy did not reach Google Drive"
 rclone copy "dc:database/$STAMP" /back/db || fail "The database copy could not be fetched back"
 (cd "$COPIES/$STAMP" && sha256sum -- *) > "$T/sums"
 (cd "$T/back/db" && sha256sum --check --quiet --strict "$T/sums") > /dev/null 2>&1 || fail "The database copy fetched back from Google Drive is not the same"
 rm -rf "$T/back/db"
-# the copies of the 7 newest days stay
-for s in $(stamps database | grep -E "$STAMP_RE" | sort -r | awk -v keep="$KEEP_DAYS" '{d = substr($0, 1, 10); if (!(d in seen)) {seen[d]; n++}} n > keep'); do
+# the whole copies of the 7 newest days stay; older ones go, and what an earlier run that was cut short left. The whole ones
+# must be listed for certain, or a good copy could pass for a partial one
+all=$(stamps database | grep -E "$STAMP_RE") || fail "The database copies on Google Drive could not be listed"
+good=$(whole) || fail "The database copies on Google Drive could not be listed"
+grep -qxF "$STAMP" <<<"$good" || fail "The database copy is not listed on Google Drive"
+partial=$(grep -vxFf <(echo "$good") <<<"$all" | awk -v now="$STAMP" '$0 < now' || true)
+for s in $partial $(sort -r <<<"$good" | awk -v keep="$KEEP_DAYS" '{d = substr($0, 1, 10); if (!(d in seen)) {seen[d]; n++}} n > keep'); do
   rclone purge "dc:database/$s" || log "an old database copy could not be moved to Drive's bin"
 done
-copies=$(stamps database | grep -cE "$STAMP_RE")
+copies=$(whole | grep -c .)
 
 # ---------------------------------------------------------------- 4. the uploaded files: an exact mirror
 rclone sync /data dc:files/current --exclude '**/vehicle-public/seo-photos/**' --backup-dir "dc:files/trash/$(date -u +%F)" --fast-list \
