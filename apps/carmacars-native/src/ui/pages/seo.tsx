@@ -64,7 +64,7 @@ function SeoCars({ b }: { b: B<'seoCars'> }) {
           <Button label={b.request.label} onPress={() => open(b.request!.to)} style={{ marginTop: space.md }} />
         </View></View>
       ) : null}
-      {b.more ? <Pressable accessibilityRole="link" onPress={() => open(b.more!.to)} style={[pad, { minHeight: 44, justifyContent: 'center' }]}><Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{b.more.label} ›</Text></Pressable> : null}
+      {b.more ? <Pressable accessibilityRole="link" onPress={() => open(b.more!.to)} style={[pad, { minHeight: 44, justifyContent: 'center' }]}><Text style={[type.body, { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red }]}>{b.more.label} ›</Text></Pressable> : null}
     </View>
   );
 }
@@ -351,7 +351,7 @@ function Compare({ b }: { b: B<'compare'> }) {
     return (
       <View style={[pad, { marginTop: space.lg }]} testID="compare-cars">
         <View style={s.empty}><Text style={[type.body, { color: color.muted }]}>{b.empty}</Text>
-          <Pressable accessibilityRole="link" onPress={() => open('/cars')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{COMPARE.fleet} ›</Text></Pressable></View>
+          <Pressable accessibilityRole="link" onPress={() => open('/cars')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={[type.body, { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red }]}>{COMPARE.fleet} ›</Text></Pressable></View>
       </View>
     );
   }

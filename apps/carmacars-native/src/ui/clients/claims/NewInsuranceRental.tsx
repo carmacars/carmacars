@@ -176,7 +176,7 @@ export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; 
         {field('authorized_vehicle', 'Vehicle the insurer authorized', { hint: 'Empty: the car driven. The insurer\'s paperwork names this one; the owner of the car driven is paid.' })}
         {field('rental_budget', 'The policy\'s rental budget ($)', { kb: 'decimal-pad' })}
         <Pick label="The insurer pays" value={f.pays ?? 'insurer'} onChange={set('pays')} testID="ins-pays" options={[['insurer', 'The rental and the fees'], ['split', 'The rental only']]} />
-        <View testID="ins-bypass-label"><Check label={`Off the calendar and owner notices${outside ? ': always, for a car not in the fleet' : ''}`} on={bypass} onChange={(v) => { if (!outside) setF((x) => ({ ...x, bypass: v ? 'yes' : 'no' })); }} testID="ins-bypass" /></View>
+        <View testID="ins-bypass-label"><Check sw label={`Off the calendar and owner notices${outside ? ': always, for a car not in the fleet' : ''}`} on={bypass} onChange={(v) => { if (!outside) setF((x) => ({ ...x, bypass: v ? 'yes' : 'no' })); }} testID="ins-bypass" /></View>
         <Field label="Notes" value={f.notes ?? ''} onChangeText={set('notes')} testID="ins-notes" />
       </Card>
 

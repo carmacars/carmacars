@@ -57,13 +57,13 @@ export const SignalSettings: ClientComp<{ initial: Data }> = ({ p }) => {
         <Num label="Warm from" value={cfg.warm_score} disabled={!can} onChange={(v) => setCfg({ ...cfg, warm_score: v ?? 0 })} />
         <Num label="Strong signal from (points)" value={cfg.strong_weight} disabled={!can} onChange={(v) => setCfg({ ...cfg, strong_weight: v ?? 0 })} />
         <Num label="Medium signal from (points)" value={cfg.medium_weight} disabled={!can} onChange={(v) => setCfg({ ...cfg, medium_weight: v ?? 0 })} />
-        <Check label="Alert staff on Live visitors when a visitor turns hot (in the page; on the desktop only for those who turned on desktop alerts in Live chat, and never in the site check's quiet hours)" on={cfg.notify_hot} onChange={(v) => { if (can) setCfg({ ...cfg, notify_hot: v }); }} />
-        <Check label="Staff may send a discount code from Live visitors" on={cfg.discount_enabled} onChange={(v) => { if (can) setCfg({ ...cfg, discount_enabled: v }); }} />
+        <Check sw label="Alert staff on Live visitors when a visitor turns hot (in the page; on the desktop only for those who turned on desktop alerts in Live chat, and never in the site check's quiet hours)" on={cfg.notify_hot} onChange={(v) => { if (can) setCfg({ ...cfg, notify_hot: v }); }} />
+        <Check sw label="Staff may send a discount code from Live visitors" on={cfg.discount_enabled} onChange={(v) => { if (can) setCfg({ ...cfg, discount_enabled: v }); }} />
         <Num label="Discount (%)" value={cfg.discount_percent} disabled={!can} onChange={(v) => setCfg({ ...cfg, discount_percent: v ?? 0 })} />
         <Num label="At most off a booking ($)" value={cfg.discount_max_cents === null ? null : cfg.discount_max_cents / 100} disabled={!can} onChange={(v) => setCfg({ ...cfg, discount_max_cents: v === null ? null : Math.round(v * 100) })} />
         <Num label="Valid for (days)" value={cfg.discount_valid_days} disabled={!can} onChange={(v) => setCfg({ ...cfg, discount_valid_days: v ?? 1 })} />
         <Num label="Codes a day per person" value={cfg.discount_daily_cap} disabled={!can} onChange={(v) => setCfg({ ...cfg, discount_daily_cap: v ?? 0 })} />
-        <Check label="Customer service may send codes too (Admins and Sales always may)" on={cfg.discount_cs} onChange={(v) => { if (can) setCfg({ ...cfg, discount_cs: v }); }} />
+        <Check sw label="Customer service may send codes too (Admins and Sales always may)" on={cfg.discount_cs} onChange={(v) => { if (can) setCfg({ ...cfg, discount_cs: v }); }} />
         <Field label="Discount message ({code}, {percent}, {valid_until} and {first_name_sp} are filled in)" multiline maxLength={600} editable={can} value={cfg.discount_message} onChangeText={(v) => setCfg({ ...cfg, discount_message: v })} />
         {can ? <Button label="Save score and actions" busy={busy} onPress={() => void saveCfg()} /> : null}
         {cmsg ? <Small>{cmsg}</Small> : null}
@@ -73,10 +73,10 @@ export const SignalSettings: ClientComp<{ initial: Data }> = ({ p }) => {
           <H2>{GROUP_WORDS[g]}</H2>
           {rules.filter((r) => r.grp === g).map((r) => (
             <Card key={r.code} testID="rule">
-              <Check label={r.label} on={r.enabled} onChange={(v) => { if (can) set(r.code, { enabled: v }); }} />
+              <Check sw label={r.label} on={r.enabled} onChange={(v) => { if (can) set(r.code, { enabled: v }); }} />
               <Num label="Points" value={r.weight} disabled={!can} onChange={(v) => set(r.code, { weight: v ?? 0 })} />
               <Small>{r.explain}</Small>
-              <Check label="Alert on its own (Admins and on-duty customer service and Sales, once a visitor a day)" on={!!r.alert_on_own} testID={`alert-own-${r.code}`} onChange={async (on) => {
+              <Check sw label="Alert on its own (Admins and on-duty customer service and Sales, once a visitor a day)" on={!!r.alert_on_own} testID={`alert-own-${r.code}`} onChange={async (on) => {
                 if (!can) return;
                 setRules((rs) => rs.map((x) => (x.code === r.code ? { ...x, alert_on_own: on } : x)));
                 const res = await call('ops', 'live_signal_alert_save', { code: r.code, alert_on_own: on });

@@ -241,7 +241,7 @@ export function Contact({ phone, name, booking, ctx }: { phone: string | null | 
 /** A link that opens a site path in its native screen. */
 export function Go({ label, href, ctx, testID }: { label: string; href: string; ctx: ClientCtx; testID?: string }) {
   return <Pressable testID={testID} accessibilityRole="link" accessibilityLabel={label} onPress={() => ctx.open(href)} hitSlop={8} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
-    <Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{label}</Text></Pressable>;
+    <Text style={[type.body, { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red }]}>{label}</Text></Pressable>;
 }
 
 export type { Car };

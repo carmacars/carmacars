@@ -1,7 +1,7 @@
 import Svg, { Defs, LinearGradient, RadialGradient, Rect as SvgRect, Stop, SvgXml } from 'react-native-svg';
 import { InPage } from '@/ui/head';
 import { Children, cloneElement, createContext, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { btn, color, font, motion, radius, shadow, space, TITLE, TOUCH, type } from '@/theme';
 import { useLayout } from '@/ui/layout';
@@ -348,12 +348,13 @@ export function Chip({ label, on, onPress, testID }: { label: string; on: boolea
     </Pressable>
   );
 }
-export function Check({ label, say, on, onChange, error, testID }: { label: string; /** what a screen reader says, when the label alone is not enough */ say?: string; on: boolean; onChange: (v: boolean) => void; error?: string | null; testID?: string }) {
+export function Check({ label, say, on, onChange, error, testID, sw }: { label: string; /** what a screen reader says, when the label alone is not enough */ say?: string; on: boolean; onChange: (v: boolean) => void; error?: string | null; testID?: string; /** the site draws this one as its on/off switch (input.switch) */ sw?: boolean }) {
   // the box stays level with the first line of its words at any text size (the app's text grows to 1.5 times, src/rn.js)
   const line = (type.body.lineHeight ?? 25) * Math.min(1.5, Math.max(1, useWindowDimensions().fontScale || 1));
   return (
-    <Pressable testID={testID} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={say ?? label} onPress={() => onChange(!on)} style={s.check}>
-      <View style={[s.box, { marginTop: Math.max(0, (line - 26) / 2) }, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Tick /> : null}</View>
+    <Pressable testID={testID} accessibilityRole={sw ? 'switch' : 'checkbox'} accessibilityState={{ checked: on }} accessibilityLabel={say ?? label} onPress={() => onChange(!on)} style={s.check}>
+      {sw ? <Switch style={{ marginTop: Math.max(0, (line - 26) / 2) }} value={on} onValueChange={onChange} accessibilityElementsHidden importantForAccessibility="no" />
+        : <View style={[s.box, { marginTop: Math.max(0, (line - 26) / 2) }, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Tick /> : null}</View>}
       <View style={{ flexShrink: 1 }}>
         <Text style={type.body}>{label}</Text>
         {error ? <Text style={[type.small, { color: color.red }]}>{error}</Text> : null}
