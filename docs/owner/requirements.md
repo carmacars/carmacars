@@ -16191,7 +16191,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)
 - Owner: "There are a ton of errors and bug reports all over the website. Make sure you resolve everything."
-- Rule: when a renter's phone number is corrected, the number it replaced is matched again, and its calls and texts made during another renter's rental go to that renter and booking. A conversation tied by hand stays as set.
+- Rule: when a number that was only on a renter's driver record, never their own phone, is corrected, its calls and texts made during another renter's rental go to that renter and booking. A phone the renter really had keeps its history, and anything tied or moved by hand stays as set.
 - Proof: built, waits for the release: supabase/migrations/7816_req1442_calls_follow_the_number.sql
 - Test: supabase/tests/99_req814_automated_senders.sql
 - Done when: live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.

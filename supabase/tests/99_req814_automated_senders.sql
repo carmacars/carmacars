@@ -479,11 +479,24 @@ select test.mk_booking('CC-91442', 'c1442_car', 'c1442_right', '2027-02-01 10:00
 select test.eq('the number is first filed under the wrong renter', (app.phone_thread_for('4165550777')).renter_id, test.id('renter:c1442_wrong'));
 insert into phone_activity (thread_id, renter_id, kind, direction, body, started_at)
 select t.id, t.renter_id, 'text', 'in', x.b, x.a from phone_threads t,
-  (values ('c1442 tire', timestamptz '2027-02-10 10:00-05'), ('c1442 old', timestamptz '2026-01-10 10:00-05')) x(b, a) where t.number = '+14165550777';
-select test.eq('while the wrong renter has the number nothing moves', app.phone_calls_follow_number('4165550777'), 0);
+  (values ('c1442 tire', timestamptz '2027-02-10 10:00-05'), ('c1442 old', timestamptz '2026-01-10 10:00-05'), ('c1442 hand', timestamptz '2027-02-11 10:00-05')) x(b, a) where t.number = '+14165550777';
+select test.eq('while the wrong renter has the number nothing moves', app.phone_calls_follow_number('4165550777', test.id('renter:c1442_wrong')), 0);
+-- the wrong renter was renting too, and one text was moved to that rental by hand
+select test.mk_vehicle('c1442_car2', 'c999_owner');
+select test.mk_booking('CC-91443', 'c1442_car2', 'c1442_wrong', '2026-12-20 10:00', '2027-02-15 10:00', 'confirmed', 20000);
+select app.comms_link(test.id('c999_admin'), jsonb_build_object('kind', 'activity', 'id', (select id from phone_activity where body = 'c1442 hand'), 'booking', 'CC-91443'));
 select app.renter_contact_update(test.id('c999_admin'), jsonb_build_object('renter_id', test.id('renter:c1442_wrong'), 'changes', jsonb_build_object('phone', '4165550778')));
 select test.eq('corrected: the conversation is the right renter''s', (select renter_id from phone_threads where number = '+14165550777'), test.id('renter:c1442_right'));
 select test.eq('...and so is the text sent during their rental, on its booking',
   (select a.renter_id::text || ' ' || b.booking_number from phone_activity a join bookings b on b.id = a.booking_id where a.body = 'c1442 tire'), test.id('renter:c1442_right')::text || ' CC-91442');
 select test.eq('a text from before any rental of theirs stays', (select renter_id from phone_activity where body = 'c1442 old'), test.id('renter:c1442_wrong'));
-select test.eq('again: nothing moves twice', app.phone_calls_follow_number('4165550777'), 0);
+select test.eq('again: nothing moves twice', app.phone_calls_follow_number('4165550777', test.id('renter:c1442_wrong')), 0);
+select test.eq('a text a person moved stays where they put it', (select renter_id from phone_activity where body = 'c1442 hand'), test.id('renter:c1442_wrong'));
+-- a phone the renter really had keeps its history when they change it
+update phone_threads set renter_id = null where number = '+14165550778';
+select app.phone_thread_for('4165550778');
+insert into phone_activity (thread_id, renter_id, kind, direction, body, started_at)
+select id, test.id('renter:c1442_wrong'), 'text', 'in', 'c1442 own', timestamptz '2027-02-10 11:00-05' from phone_threads where number = '+14165550778';
+update renters set mobile = '4165550778' where id = test.id('renter:c1442_right');
+select app.renter_contact_update(test.id('c999_admin'), jsonb_build_object('renter_id', test.id('renter:c1442_wrong'), 'changes', jsonb_build_object('phone', '4165550779')));
+select test.eq('a phone the renter had themselves keeps its history', (select renter_id from phone_activity where body = 'c1442 own'), test.id('renter:c1442_wrong'));
