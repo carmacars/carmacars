@@ -1,20 +1,42 @@
 -- REQ-1446: three points from the release review, fixed before the checklist is switched on (7846 is live).
 
--- 1. A card step the deposits job has not managed in three days (card processing off) is cancelled here before a person
--- is sent after it: otherwise the job could still release it after they paid another way.
+create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
+declare d text := pg_get_functiondef(p_fn);
+begin
+  if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then raise exception 'patch of % does not match once', p_fn; end if;
+  execute replace(d, p_old, p_new);
+end $$;
+
+-- 1. A deposit refund the deposits job has not managed in three days (card processing off) is cancelled before a person
+-- is sent after it, and the deposit is held again. The job marks the step before it calls the processor: a step being
+-- asked, or asked with no answer, is never cancelled. A hold release is never cancelled: no money was taken, so nobody
+-- is asked to send any.
+alter table public.payments add column server_asked_at timestamptz;
+select pg_temp.patch_fn('public.server_money_action(uuid)', ' STABLE SECURITY DEFINER', ' SECURITY DEFINER');
+select pg_temp.patch_fn('public.server_money_action(uuid)', 'select * into p from payments where id = p_payment;',
+  $n$update payments set server_asked_at = now() where id = p_payment and status = 'pending' and server_action in ('release_hold', 'refund_deposit');
+  select * into p from payments where id = p_payment;$n$);
+
 alter function public.server_money_auto_plan() rename to server_money_auto_plan_pre7849;
 create function public.server_money_auto_plan() returns jsonb
 language plpgsql volatile security definer set search_path = public, app, pg_temp as $$
-declare c record;
+declare c record; v_back bigint; v_dep uuid;
 begin
   for c in select s.id, s.booking_id from money_auto_sends s
-            where s.kind = 'deposit' and s.rail <> 'interac' and s.status = 'claimed' and s.created_at < now() - interval '3 days' loop
-    -- one the processor was just asked about is left for the next run
-    update payments set status = 'cancelled' where booking_id = c.booking_id and server_action in ('release_hold', 'refund_deposit') and status = 'pending'
-       and server_attempts < 5 and coalesce(server_attempted_at, created_at) < now() - interval '10 minutes';
-    if found then
+            where s.kind = 'deposit' and s.rail = 'card_refund' and s.status = 'claimed' and s.created_at < now() - interval '3 days' loop
+    with gone as (
+      update payments set status = 'cancelled' where booking_id = c.booking_id and server_action = 'refund_deposit' and status = 'pending'
+         and server_attempts < 5 and (server_asked_at is null or server_attempted_at >= server_asked_at)
+         and coalesce(server_asked_at, server_attempted_at, created_at) < now() - interval '10 minutes'
+      returning amount_cents)
+    select sum(amount_cents) into v_back from gone;
+    if v_back is not null then
+      update deposits set released_cents = greatest(released_cents - v_back, 0), status = 'captured',
+             released_at = case when released_cents > v_back then released_at end
+       where booking_id = c.booking_id returning id into v_dep;
+      insert into deposit_events (deposit_id, kind, amount_cents, note) values (v_dep, 'failed', v_back, 'The refund was not sent in three days: cancelled, still held');
       perform public.server_money_auto_result(c.id, jsonb_build_object('status', 'failed',
-        'error', 'not done in three days: the card step is cancelled on the site and will not run again, so give the money back by hand'));
+        'error', 'the deposit refund was not done in three days and is cancelled on the site, so the deposit shows as held again. A refund may still be at Airwallex: give it back by hand only if Airwallex shows none on that card payment'));
     end if;
   end loop;
   return public.server_money_auto_plan_pre7849();
@@ -22,12 +44,9 @@ end $$;
 revoke all on function public.server_money_auto_plan(), public.server_money_auto_plan_pre7849() from public, anon, authenticated;
 grant execute on function public.server_money_auto_plan(), public.server_money_auto_plan_pre7849() to service_role;
 
-create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
-declare d text := pg_get_functiondef(p_fn);
-begin
-  if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then raise exception 'patch of % does not match once', p_fn; end if;
-  execute replace(d, p_old, p_new);
-end $$;
+select pg_temp.patch_fn('public.server_money_auto_plan_pre7849()', $o$      'Failed: sent three days ago with no answer. Check Airwallex before sending it another way.');$o$,
+  $n$      case when c.rail = 'card_hold' then 'Failed: the hold release has not gone through in three days. Nothing was taken from the card, so send no money: the hold is released once card processing works, or lapses at the bank.'
+           else 'Failed: sent three days ago with no answer. Check Airwallex before sending it another way.' end);$n$);
 
 -- 2. The over-limit To do: written once per payout, closed when the payout goes, and one log row (a payout not approved
 -- in a call is still a candidate and is judged there).
@@ -60,3 +79,10 @@ begin
 end $$;
 revoke all on function public.server_money_auto_unconfirmed(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.server_money_auto_unconfirmed(uuid, uuid) to service_role;
+
+-- 4. An Admin confirms the account that is on the page, and only while it is still the owner's latest one.
+select pg_temp.patch_fn('app.verify_payout_account(uuid, uuid, text)', $o$  update owner_payout_accounts set is_current = false$o$,
+  $n$  if not a.is_current and (a.verified_at is not null or exists (select 1 from owner_payout_accounts x where x.owner_id = a.owner_id and x.created_at > a.created_at)) then
+    raise exception 'The owner has saved another account since. Reload the page.' using errcode = '22023';
+  end if;
+  update owner_payout_accounts set is_current = false$n$);
