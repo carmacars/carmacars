@@ -84,6 +84,8 @@ set session_replication_role = replica;
 update vehicles set status = 'onboarding' where id = test.id('vehicle:H2FB');
 set session_replication_role = origin;
 select test.eq('a car still onboarding: no', app.vehicle_instant_ok(test.id('vehicle:H2FB')), false);
+select test.mk_booking('H2F-ONB', 'H2FB', 'h2f_r', test.h2ft(interval '120 days'), test.h2ft(interval '122 days'), 'requested');
+select test.eq('...and Book instantly on it stays a request', public.server_instant_book('H2F-ONB', test.id('h2f_r')) ->> 'reason', 'This car is booked by request');
 set session_replication_role = replica;
 update vehicles set status = (select status from h2f_onb) where id = test.id('vehicle:H2FB');
 set session_replication_role = origin;
