@@ -573,7 +573,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
       {step('Where they pick up and return', 'At our location unless you deliver or collect the car. A delivery fee is added for you.', <>{placeFields('pickup')}{placeFields('return')}</>, 'oc-step-places')}
 
       {step('How damage is covered', 'Ask the renter: their own insurance, their credit card, or our Protection Plan.', <>
-        <Select label="Coverage" aside={<Info text={lineHelp('coverage_sold')} label="About coverage" />} testID="oc-coverage_option" value={f.coverage_option} onChange={(v) => choose({ coverage_option: v })} help={COVER_HELP[f.coverage_option] ?? ''}
+        <Select label="Coverage" info={{ text: lineHelp('coverage_sold'), label: 'About coverage' }} testID="oc-coverage_option" value={f.coverage_option} onChange={(v) => choose({ coverage_option: v })} help={COVER_HELP[f.coverage_option] ?? ''}
           options={COVERAGE.filter(([v]) => v !== '3' || car?.rentalcover?.allowed !== false || f.coverage_option === '3').map(([v]) => [v, COVER_SHORT[v] ?? v] as [string, string])} />
         {car?.rentalcover?.allowed === false ? <Small testID="oc-plan-not-offered">{car.rentalcover.reason ?? 'The Protection Plan is not offered for this car.'}</Small> : null}
         {f.coverage_option === '3' ? feeNote('coverage_sold', 'Protection Plan') : null}
