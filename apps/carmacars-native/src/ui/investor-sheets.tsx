@@ -44,7 +44,7 @@ export function InvestmentCalculator({ amount, start, rate, lockupMonths, reinve
         <Small>{CALC.lockupNote(lockupMonths)}</Small>
       </Panel>
       {res ? <>
-        <View style={{ gap: space.sm, marginBottom: space.md }} testID="calc-results" accessibilityLiveRegion="polite">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md }} testID="calc-results" accessibilityLiveRegion="polite">
           <Stat label={CALC.monthly} value={$(res.monthlyPayout)} sub={CALC.monthlySub(re, lockupMonths)} testID="calc-monthly" />
           <Stat label={CALC.lockupEnds} value={longDate(res.lockupEnds)} sub={CALC.firstPayment(longDate(res.firstPayment))} />
           <Stat label={CALC.paid36} value={$0(res.paidBy36)} sub={CALC.paid24($0(res.paidBy24))} testID="calc-paid36" />
@@ -87,7 +87,7 @@ export function FundACar({ firstMonth, dailyRateCents }: { firstMonth: string; d
         {cars.length < 3 ? <Button variant="outline" label={FUND_CAR.add} testID="car-add" onPress={() => { setCars((c) => [...c, toDraft({ ...BLANK_CAR, name: FUND_CAR.car(c.length + 1) })]); setOpen(cars.length); }} /> : null}
         {many ? <Button variant="outline" label={FUND_CAR.remove(open + 1)} onPress={() => { setCars((c) => c.filter((_, j) => j !== open)); setOpen(0); }} /> : null}
       </Panel>
-      <View style={{ gap: space.sm, marginBottom: space.md }} accessibilityLiveRegion="polite">
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md }} accessibilityLiveRegion="polite">
         <Stat label={FUND_CAR.monthly} value={$0(total.cash)} sub={many ? FUND_CAR.together(cars.length) : FUND_CAR.paidOn10th} testID="car-cash" />
         <Stat label={FUND_CAR.yearly} value={$0(total.yearlyCash)} sub={FUND_CAR.afterDep($0(total.yearlyNet))} />
         <Stat label={FUND_CAR.roi} value={pct(total.roi)} sub={FUND_CAR.roiSub} />

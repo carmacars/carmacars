@@ -33,8 +33,10 @@ export function WhenField({ label, mode, value, onChange, min, error, testID, hi
     if (Platform.OS === 'android') DateTimePickerAndroid.open({ value: current, mode, is24Hour: false, minimumDate: mode === 'date' && min ? fromDay(min) : undefined, maximumDate: birth ? new Date() : undefined, display: birth ? 'spinner' : 'default', minuteInterval: 15, onChange: (e, d) => { if (e.type === 'set') pick(d); } });
     else setOpen(true);
   };
+  // under the page's own label it stands in a column: there flex: 1 made the field as tall as the whole filter form and
+  // pushed the form's Show button under the card below (Money, Kickbacks and repairs)
   return (
-    <View style={{ flex: 1, marginBottom: space.md }}>
+    <View style={{ flex: hideLabel ? undefined : 1, marginBottom: space.md }}>
       {hideLabel ? null : <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>}
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} onPress={press} style={[s.when, !!error && { borderColor: color.red }]}>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[type.body, { color: value ? color.ink : color.muted }, onClear && { paddingRight: 28 }]}>{shown}</Text>
