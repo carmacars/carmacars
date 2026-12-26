@@ -21492,14 +21492,16 @@
     "id": "REQ-1423",
     "title": "An agent never tells a customer that nobody is here, and never brings up a refund (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 26 2026 02:19 UTC (the owner, about CC-11009)",
     "owner_quote": "\"Why would you tell them that we're not here and we can't accommodate something when we are here? ... You shouldn't be so quick to try to offer refunds and stuff like that, and you should be careful with how you're wording things\"",
     "rule": "every paid or offered pickup is on. A doubt about who hands the car over goes to a person inside, never to the customer. No agent raises a refund or a cancellation.",
     "done_when": "the agents on the server run with these instructions.",
-    "proof": "office-agent/briefs/common.md, office-agent/briefs/sales.md",
+    "proof": "office-agent/briefs/common.md, office-agent/briefs/sales.md, live since 5z31 (Dec 26 06:10 UTC), installed on the server by agents.yml",
     "test": "office-agent/agent.test.mjs",
-    "live_checks": []
+    "live_checks": [
+      "doc office-agent/briefs/common.md has \"Never tell a customer that nobody is at the shop\""
+    ]
   },
   {
     "id": "REQ-1428",
@@ -21510,7 +21512,7 @@
     "owner_quote": "\"I need you to do everything ... with no fuck-ups whatsoever\"",
     "rule": "a refund request is refused when the refunds on the booking and the new one are more than what was paid. From 10 pm to 8 am an agent texts only a person who just wrote or has a pickup or return at that time.",
     "done_when": "the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.",
-    "proof": "supabase/migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md",
+    "proof": "supabase/migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md. Live since 5z32 (Dec 26 07:08 UTC): the preview of a second full refund on the booking where it happened was refused with the reason",
     "test": "supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs",
     "live_checks": []
   },
