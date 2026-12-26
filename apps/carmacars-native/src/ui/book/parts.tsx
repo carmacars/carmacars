@@ -12,6 +12,7 @@ import { TOUCH, color, font, radius, space, textSize, type } from '@/theme';
 import { Icon } from '@/ui/icons';
 import { FoldCard, RAISED } from '@/ui/look';
 import { Button, Notice, useReducedMotion } from '@/ui/kit';
+import { Pop, SlidePill } from '@/ui/moves';
 
 // The parts the car page and the request form share: the calendar of free days, the time list, the estimate with its
 // running total, the "request, not a booking" callout, the sent moment and a pill choice.
@@ -136,9 +137,10 @@ export function Seg<T extends string>({ label, options, value, onChange }: { lab
     <View accessibilityRole="radiogroup" accessibilityLabel={label}>
       {label ? <Text style={[type.label, { marginBottom: 6 }]}>{label}</Text> : null}
       <View style={s.seg}>
+        <SlidePill at={options.findIndex(([v]) => v === value)} of={options.length} pad={3} gap={3} style={s.segOn} />
         {options.map(([v, l]) => (
           <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: v === value }} onPress={() => onChange(v)}
-            style={({ pressed }) => [s.segItem, v === value && s.segOn, pressed && { transform: [{ scale: 0.96 }] }]}>
+            style={({ pressed }) => [s.segItem, pressed && v !== value && { opacity: 0.6 }]}>
             <Text style={[s.segT, v === value && { color: color.white }]} numberOfLines={2}>{l}</Text>
           </Pressable>
         ))}
@@ -196,7 +198,7 @@ export function Choice({ label, body, on, onPress, disabled, testID }: { label: 
   return (
     <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: on, disabled }} accessibilityLabel={body ? `${label}. ${body}` : label} disabled={disabled} onPress={onPress}
       style={[s.option, on && { borderColor: color.black, backgroundColor: color.field }, disabled && { opacity: 0.5 }]}>
-      <View style={[s.radio, on && { borderColor: color.red }]}>{on ? <View style={s.radioIn} /> : null}</View>
+      <View style={[s.radio, on && { borderColor: color.red }]}>{on ? <Pop style={s.radioIn} /> : null}</View>
       <View style={{ flex: 1 }}>
         <Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{label}</Text>
         {body ? <Text style={type.small}>{body}</Text> : null}
@@ -397,7 +399,7 @@ const s = StyleSheet.create({
   done: { minHeight: 40, paddingHorizontal: space.lg, justifyContent: 'center', borderRadius: radius.pill, backgroundColor: color.black },
   seg: { flexDirection: 'row', padding: 3, gap: 3, backgroundColor: color.track, borderRadius: radius.pill, minHeight: 50 },
   segItem: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, paddingHorizontal: space.md, borderRadius: radius.pill },
-  segOn: { backgroundColor: color.black, borderBottomWidth: 3, borderBottomColor: color.red },
+  segOn: { borderRadius: radius.pill, backgroundColor: color.black, borderBottomWidth: 3, borderBottomColor: color.red },
   segT: { fontFamily: font.semi, fontSize: 14, color: GREY[700], textAlign: 'center' },
   icon: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   iconT: { fontSize: 22, color: color.ink, lineHeight: 24 },

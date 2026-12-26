@@ -34,7 +34,7 @@ export default function Cancel() {
   );
   if (c.mode === 'cancelled' || done) return (
     <Screen grouped testID="cancelled"><Stack.Screen options={{ title: `Booking ${number}` }} />
-      <Notice tone="ok" title="Booking cancelled">{done ? 'We have your cancellation. Any refund is sent to your card within 10 business days.' : c.cancelled_text ?? ''}</Notice>
+      <Notice tone="ok" title="Booking cancelled">{done ? 'We have your cancellation. Any refund goes back the way you paid, within 10 business days.' : c.cancelled_text ?? ''}</Notice>
       {done ? <Button label="Back to the booking" onPress={toTrip} /> : <Button label="Your trips" onPress={() => router.replace('/trips' as never)} />}
     </Screen>
   );

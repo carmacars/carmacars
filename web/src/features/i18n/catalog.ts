@@ -34,7 +34,7 @@ export const CATALOG = {
   'req.title': 'What you need to rent',
   'req.age': 'Drivers must be {age} or older at pickup.',
   'req.deposit': 'The deposit is a hold on your card of {min} to {max}, depending on the car, released after the return.',
-  'req.bring': 'At pickup, bring your original licence and the card you paid with.',
+  'req.bring': 'At pickup, bring your original licence, and your card if you paid by card.',
   'faq.pay_q': 'Do I pay when I send a request?',
   'faq.pay_a': 'No. You pay only after we confirm the car and the price and you approve the offer.',
   'faq.deliver_q': 'Can you deliver the car?',

@@ -1,4 +1,6 @@
 'use server';
+import type { Intent } from '@/integrations/payments';
+import { refundRefused } from '@/server/card-settle';
 import { revalidatePath } from 'next/cache';
 import { refusalMessage } from '@/lib/db/refusal';
 import { cookies } from 'next/headers';
@@ -197,14 +199,17 @@ export async function chargeExtensionCard(p: { booking: string; extension: strin
     const b = await door<{ extension_id: string; booking_id: string; booking_number: string; amount_cents: number; customer_id: string; method_id: string; card: { brand?: string; last4?: string } }>(
       user.id, 'ops_do', 'extension_charge_begin', withFn({ extension: p.extension }, va), aal);
     let fin: Record<string, unknown> = { extension: b.extension_id, ok: false };
+    let taken: Intent | null = null;
     try {
       const i = await (await payments()).chargeOffSession({ customerId: b.customer_id, paymentMethodId: b.method_id, amountCents: b.amount_cents, description: `Extension of ${b.booking_number}`,
         metadata: { booking_id: b.booking_id, extension_id: b.extension_id, purpose: 'extension' }, idempotencyKey: `extension:${b.extension_id}` });
+      if (i.status === 'succeeded') taken = i;
       fin = i.status === 'succeeded'
         ? { ...fin, ok: true, intent_id: i.id, charge_id: i.chargeId, amount_cents: i.amountCents, card_brand: b.card.brand ?? null, card_last4: b.card.last4 ?? null }
         : { ...fin, error: plainProcessorError(i.lastError ?? 'The card was declined.') };
     } catch (e) { fin = { ...fin, error: plainProcessorError(e instanceof Error ? e.message : null) }; }
-    const r = await door<{ ok: boolean; message?: string }>(user.id, 'ops_do', 'extension_charge_finish', withFn(fin, va), aal);
+    const r = await door<{ ok: boolean; message?: string; action?: string }>(user.id, 'ops_do', 'extension_charge_finish', withFn(fin, va), aal);
+    if (taken && r?.action === 'refund_payment') r.message = await refundRefused(taken, r.message, { booking_id: b.booking_id, extension_id: b.extension_id, purpose: 'extension_refused' });
     refreshAll([`/admin/bookings/${b.booking_number}`, `/staff/bookings/${b.booking_number}`]);
     return { ok: true, data: { ok: Boolean(r?.ok), message: r?.ok ? undefined : r?.message ?? 'Not charged.' } };
   } catch (e) { return fail(e); }

@@ -107,7 +107,7 @@ export async function cancelView(user: SessionUser, b: MyBooking): Promise<Cance
   if (b.status !== 'confirmed') return { ...base, mode: 'none' };
   const p = await cancellationPreview(user, b.id);
   const tier = `${TIER[p.tier] ?? p.tier} (${p.refund_bps / 100}%)`;
-  return { ...base, mode: 'preview', tier, non_refundable: p.non_refundable, no_refund: !p.non_refundable && p.refund_cents === 0, can_cancel: p.can_cancel, message: p.message ?? null,
+  return { ...base, mode: 'preview', tier, non_refundable: p.non_refundable, no_refund: !p.non_refundable && p.refund_cents === 0 && p.total_paid_cents > 0, can_cancel: p.can_cancel, message: p.message ?? null,
     rows: ([['Booked', when(p.booking_made_at)], ['Now', when(p.received_at)], ['Pickup', when(p.start_at)], ['Rule that applies', tier], ['Paid', c$(p.total_paid_cents)], ['Refund', c$(p.refund_cents)],
       ['Kept by CarmaCars', c$(p.retained_cents)], ['Refund sent by', p.refund_cents && p.refund_due_by ? when(`${p.refund_due_by}T12:00:00Z`, false) : '']] as Array<[string, string]>).filter(([, v]) => v) };
 }
@@ -136,7 +136,7 @@ export async function extendView(user: SessionUser, b: MyBooking): Promise<Exten
   const r = torontoParts(b.return_at);
   const open = b.extensions.find((e) => ['requested', 'approved'].includes(e.status));
   return { number: b.booking_number, status: open?.status ?? b.status, return_at: b.return_at, return_date: r.date, return_time: hm(Math.round(r.minutes / 30) * 30 % 1440),
-    approved: open ? { id: open.id, total_cents: open.total_cents ?? 0, new_return_at: open.new_return_at } : null, has_card: offers ? !!offers.card : true,
+    approved: open ? { id: open.id, total_cents: open.total_cents ?? 0, new_return_at: open.new_return_at, rolling: open.rolling } : null, has_card: offers ? !!offers.card : true,
     offline: open?.status === 'approved' && cardOff ? { email: card?.e_transfer_email ?? null, amount: c$(open.total_cents ?? 0) } : null,
     offers: offers?.offers && !cardOff ? offers : null, card_off: cardOff,
     message: offers?.message ?? null, discount: offers?.offers && offers.discount_bps ? `Extensions are ${offers.discount_bps / 100}% off the regular price. ` : '' };
@@ -152,6 +152,12 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   const cardOff = !cardOn(card);
   if (cardOff && sends) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
   if (cardOff && sends) await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
+  // REQ-1107: the renter's choice of credit card, debit card or e-Transfer (the site's PayChoice); the box follows it
+  const payChoice = paying ? ((await rpc('server_renter_pay_choice', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as PayChoiceState | null) : null;
+  // REQ-1424: the renter's e-Transfer request that waited for a new signature goes out now (once per amount)
+  if (!cardOff && payChoice?.chosen && payChoice.choice === 'e_transfer') await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
+  // card coverage is paid by that card only (a booking whose e-Transfer was arranged before the rule keeps it)
+  const cardOnly = (await rpc('server_booking_card_pays_only', { p_booking: b.id }, SR).catch(() => false)) === true;
   const [etAll, offline, depState, debitDeposit, tips, lic, gift] = await Promise.all([
     s.pay_after || sends ? (rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null) as unknown as Promise<RenterEtransfer | null>) : Promise.resolve(null),
     rpc('renter_offline_pay_facts', { p_booking: b.id }, SR).catch(() => null) as unknown as Promise<{ rental_pay_method: string; deposit_pay_method: string; e_transfer_email: string | null; open_cents: number } | null>,
@@ -161,9 +167,8 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
     paying ? licenceState(b.id, user.id) : Promise.resolve(null),
     // 3600: the renter's gift cards and what they pay of this booking (the balance before the card)
     paying ? (rpc('server_booking_gift_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null) as unknown as Promise<GiftState | null>) : Promise.resolve(null)]);
-  // REQ-1107: the renter's choice of credit card, debit card or e-Transfer (the site's PayChoice); the box follows it
-  const payChoice = paying ? ((await rpc('server_renter_pay_choice', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as PayChoiceState | null) : null;
-  const et = cardOff || etAll?.request || payChoice?.choice === 'e_transfer' ? etAll : null;
+  // REQ-1424: card coverage is paid by that card only: never an e-Transfer box while it is the coverage
+  const et = !cardOnly && (cardOff || etAll?.request || payChoice?.choice === 'e_transfer') ? etAll : null;
   const due = c$(s.due_cents || b.renter_due_at_booking_cents);
   // REQ-1043: a deposit taken, waived, or set to e-Transfer or cash says so, never "held on your card"
   const depositLine = (await depositOwnLine(b.id)) ?? (cardOff
@@ -181,7 +186,7 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   return {
     number: b.booking_number, step: s.step, kicker: noPay ? 'Your rental agreement' : 'Sign and pay', title: noPay ? 'Sign your rental agreement' : live ? 'Sign and pay for your rental' : 'Sign and pay for your booking',
     words: words ? { title: words.title, left: words.left } : null, steps: signPaySteps(s), no_pay: noPay, due, deposit_line: depositLine, signed_at: s.signed_at ? when(s.signed_at) : null,
-    agreement_doc: b.agreement?.document_id ?? null, waiting: s.waiting, before_pickup: l?.length ? [`Driver's licence (${l.join(', ')})`] : [], card_off: cardOff, paying,
+    agreement_doc: b.agreement?.document_id ?? null, waiting: s.waiting, before_pickup: l?.length ? [`Driver's licence (${l.join(', ')})`] : [], card_off: cardOff, card_closed: cardOff && cardOnly, paying,
     pushed_back: paying && b.status !== 'pending_payment' && !live ? PUSH_BACK : null, etransfer: s.pay_after ? et : deposit,
     offline: o ? { text: o.rental_pay_method === 'e_transfer' ? `Send an Interac e-Transfer of ${c$(o.open_cents)} to ${o.e_transfer_email}, with ${b.booking_number} as the message. We confirm your booking as soon as it arrives.`
         : o.rental_pay_method === 'cash' ? `Pay ${c$(o.open_cents)} in cash, as agreed with our team. We confirm your booking when it is received.`

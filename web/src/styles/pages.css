@@ -827,3 +827,48 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
   .p-req .table-scroll:not(#\#) table { width: 100%; min-width: 0; font-size: var(--fs-sm); }
   .p-req .table-scroll:not(#\#) :is(td, th) { min-width: 0; padding-inline: 0.4rem; }
 }
+
+/* REQ-1432 (Dec 26, the owner: the app "has like better flow and design than the website actually in a lot of places").
+   Phone widths take the app's layout; the buttons, colours and motion stay the design kit's. */
+.fleet-bar__trip { display: none; }
+@media (max-width: 39.99rem) {
+  /* /cars: one row until the dates are opened, so the first car is on the first screen */
+  .fleet-bar__trip { display: flex; align-items: center; gap: var(--s-2); padding-block: var(--s-2); }
+  .fleet-bar__open { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: var(--s-3); min-height: 52px; padding: var(--s-1) var(--s-3); background: var(--white); color: var(--text); border: 1px solid var(--grey-200); border-radius: var(--r-3, 12px); font: inherit; text-align: left; cursor: pointer; }
+  .fleet-bar__open svg { width: 20px; height: 20px; flex: none; }
+  .fleet-bar__open > span { display: grid; min-width: 0; }
+  .fleet-bar.is-trip .fleet-bar__trip, .fleet-bar:not(.is-trip) .fleet-bar__fold, .fleet-bar:not(.is-trip) .fleet-bar__tog { display: none; }
+}
+@media (max-width: 47.99rem) {
+  /* FAQ: the topics are chips, not a screen-long list */
+  .p-faq .toc { display: flex; flex-wrap: wrap; gap: var(--s-2); border: 0; }
+  .p-faq .toc a { min-height: 44px; align-items: center; padding: 0 var(--s-3); border: 1px solid var(--grey-200); border-radius: var(--ui-r-pill); }
+  /* Contact: one card a table, each line its label over its value, so a number or address never wraps in half a screen */
+  .p-contact .spec { display: block; border: 1px solid var(--grey-200); border-radius: var(--r-3, 12px); padding: var(--s-1) var(--s-3); }
+  .p-contact .spec caption { display: block; padding-top: var(--s-2); }
+  .p-contact .spec tbody, .p-contact .spec tr, .p-contact .spec th, .p-contact .spec td { display: block; width: auto; }
+  .p-contact .spec tr { padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+  .p-contact .spec tr:last-child { border-bottom: 0; }
+  .p-contact .spec th, .p-contact .spec td { padding: 0; border: 0; }
+  .p-contact .spec td a { display: inline-block; padding-block: 0.3rem; }
+  /* a car's page: price and the two buttons before the long words */
+  .p-car .car-top__info { display: flex; flex-direction: column; }
+  .p-car .car-top__info > * { order: 0; }
+  .p-car .car-top__info > .car-top__blurb, .p-car .car-top__info > .car-top__code { order: 1; }
+  /* home: the search card right under the headline; the longer words follow it */
+  .p-home .hero__inner { display: flex; flex-direction: column; }
+  .p-home .hero__copy { display: contents; }
+  .p-home .hero__copy > * { align-self: flex-start; }
+  .p-home .hero__copy .d-hero { margin-bottom: 52vw; }
+  .p-home .hero__copy .lead { order: 2; margin-top: var(--s-5); }
+  .p-home .hero__inner > :not(.hero__copy) { order: 1; }
+  /* the search card stands higher than the old layout, so the car goes up with it, into the room under the headline */
+  .p-home .hero__media .slot-cars__frame { margin-top: calc(-1 * min(23vw, 7rem)); }
+}
+/* no car on the very smallest phones (.hero__media is hidden there), so no room is held for one */
+@media (max-width: 22.49rem) { .p-home .hero__copy .d-hero { margin-bottom: var(--s-5); } }
+
+/* REQ-1432: on a phone the request's step is said once ("Step 1 of 5" and the step's own heading); the bar stays */
+@media (max-width: 39.99rem) {
+  .p-request .req__head .steps li.is-current > * { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

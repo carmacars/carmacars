@@ -1,3 +1,4 @@
+import { sentence } from '@/logic/words';
 import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
@@ -29,6 +30,7 @@ export default function Pay() {
   const { busy, error, act } = useAct();
   const [gift, setGift] = useState<GiftState | null>(null);
   const [cardMsg, setCardMsg] = useState<string | null>(null);
+  const [asking, setAsking] = useState<'credit' | 'debit' | 'e_transfer' | null>(null);
   if (v.loading) return <Screen grouped><Busy label="Opening sign and pay" /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'This page could not be loaded.'} onRetry={v.reload} />;
   const c = v.data;
@@ -37,9 +39,13 @@ export default function Pay() {
   const c$ = (x: number) => { const m = money(x); return !m || /\.\d\d$/.test(m) ? m : `${m}.00`; };
   const again = () => { forgetTrip(); v.reload(); };
   // REQ-1107: How you pay (credit card, debit card, e-Transfer), the site's PayChoice; the box below follows it
-  const choose = async (method: 'credit' | 'debit' | 'e_transfer') => {
+  const ask = c.pay_choice?.options.find((o) => o.method === asking)?.confirm;
+  const choose = async (method: 'credit' | 'debit' | 'e_transfer', agreed = false) => {
     if (!c.pay_choice || (method === c.pay_choice.state.choice && c.pay_choice.state.chosen)) return;
-    const r = await act('choice', () => api.call('trip.payChoose', { params: { number }, body: { method } }));
+    // REQ-1424: a way that changes the coverage is explained first
+    if (!agreed && c.pay_choice.options.find((o) => o.method === method)?.confirm) { setAsking(method); return; }
+    setAsking(null);
+    const r = await act('choice', () => api.call('trip.payChoose', { params: { number }, body: { method, to_plan: agreed, shown_total_cents: agreed ? c.pay_choice?.options.find((o) => o.method === method)?.confirm?.total_cents : undefined } }));
     if (r.ok) again();
   };
   const many = c.steps.length > 1;
@@ -97,7 +103,7 @@ export default function Pay() {
       <H2>{many ? '1. Sign' : 'Sign'}</H2>
       {c.step !== 'sign' ? (
         <Section testID="sign-pay-signed-card">
-          <P><Text style={{ fontFamily: font.semi }}>Signed{c.signed_at ? ` ${c.signed_at}` : ''}.</Text></P>
+          <P><Text style={{ fontFamily: font.semi }}>{sentence(`Signed${c.signed_at ? ` ${c.signed_at}` : ''}`)}</Text></P>
           {c.agreement_doc ? <Text style={[type.body, { color: color.red }]} onPress={() => go(`/account/documents/${c.agreement_doc}`)}>Your agreement (PDF)</Text> : null}
           {c.step === 'drivers' ? <P style={{ marginTop: space.sm }}>Waiting for {c.waiting.join(', ')} to sign: each has a signing link by email.</P> : null}
         </Section>
@@ -115,7 +121,7 @@ export default function Pay() {
       {!c.no_pay ? (<>
         <H2>{`2. Pay ${c.due}`}</H2>
         {!c.paying ? (
-          <Section testID="sign-pay-pay-locked"><P>The {c.card_off ? 'e-Transfer details open' : 'card form opens'} here as soon as {c.step === 'drivers' ? 'every driver has signed' : 'you sign'}. {c.deposit_line}</P></Section>
+          <Section testID="sign-pay-pay-locked"><P>{c.card_off ? 'The e-Transfer details open' : 'Payment opens'} here as soon as {c.step === 'drivers' ? 'every driver has signed' : 'you sign'}. {c.deposit_line}</P></Section>
         ) : c.pushed_back ? (
           <Section title="Nothing to pay" testID="pay-pushed-back"><P>{c.pushed_back}</P></Section>
         ) : (<>
@@ -124,6 +130,13 @@ export default function Pay() {
               {c.pay_choice.options.map((o) => (
                 <Radio key={o.method} label={o.label} body={o.off ?? o.note} on={c.pay_choice?.state.choice === o.method} disabled={!!o.off || busy === 'choice'}
                   onPress={() => void choose(o.method)} testID={`pay-choice-${o.method}`} />))}
+              {asking && ask ? (
+                <View testID="pay-choice-plan" style={{ marginTop: space.sm }}>
+                  <Notice tone="warn">{`${ask.title}. ${ask.body}`}</Notice>
+                  <Button label={ask.yes} busy={busy === 'choice'} onPress={() => void choose(asking, true)} testID="pay-choice-plan-yes" />
+                  <Button label="Keep my card coverage" variant="ghost" onPress={() => setAsking(null)} testID="pay-choice-plan-no" />
+                </View>
+              ) : null}
               {c.pay_choice.fee ? <Small testID="pay-choice-fee">{c.pay_choice.fee}</Small> : null}
             </Section>
           ) : null}
@@ -134,7 +147,8 @@ export default function Pay() {
           ) : (
             <Section title="Card" testID="pay-box">
               {g ? <GiftBox number={number} state={g} depositCents={c.deposit_cents} onChange={setGift} onPaid={() => router.replace(`/trip/${number}?paid=1` as never)} /> : null}
-              {!covered ? (<>
+              {c.card_closed ? <Notice tone="warn">Your coverage is on your credit card, and card payments are paused for a short while. Please try again later, or message us from your booking.</Notice> : null}
+              {!covered && !c.card_closed ? (<>
                 <Button label={`Pay ${g && g.applied_cents > 0 ? c$(g.card_due_cents) : c.due}`} busy={busy === 'card'} onPress={() => void payByCard()} testID="pay-now" />
                 {cardMsg ? <Notice tone="bad">{cardMsg}</Notice> : null}
                 <Small>Card details go straight to our payment provider. CarmaCars never sees your full card number.</Small>
@@ -143,7 +157,7 @@ export default function Pay() {
             </Section>
           )}
           <Section title="What you pay now" testID="pay-summary">
-            <PriceLines p={c.price} />
+            <PriceLines p={{ ...c.price, deposit_cents: null }} />
             {g && g.applied_cents > 0 ? <View testID="sum-gift" style={{ marginTop: space.sm }}>
               <Row style={{ justifyContent: 'space-between' }}><Text style={type.body}>Gift cards</Text><Text style={type.body}>−{c$(g.applied_cents)}</Text></Row>
               <Row style={{ justifyContent: 'space-between' }}><Text style={[type.body, { fontFamily: font.semi }]}>By card now</Text><Text style={[type.body, { fontFamily: font.semi }]}>{c$(g.card_due_cents)}</Text></Row>

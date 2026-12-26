@@ -62,18 +62,19 @@ export function Frame({ children, style, padded = true }: { children: ReactNode;
  * Cards laid out in the layout's columns (1, 2 or 3), each the same width. On a dual screen spanned the two columns sit
  * one on each screen, with the hinge as the gap between them, so nothing is drawn under it.
  */
-export function Columns({ children, gap = 16, colGap = 16, style }: { children: ReactNode[]; /** between rows */ gap?: number; /** between columns */ colGap?: number; style?: StyleProp<ViewStyle> }) {
+export function Columns({ children, gap = 16, colGap = 16, least = 0, style }: { children: ReactNode[]; /** the narrowest a column may be: fewer columns below it (a row with a photo, a name and a price needs 420) */ least?: number; /** between rows */ gap?: number; /** between columns */ colGap?: number; style?: StyleProp<ViewStyle> }) {
   const l = useLayout();
   const list = children.filter(Boolean);
-  if (l.cols <= 1) return <View style={[{ gap }, style]}>{list}</View>;
+  const cols = l.split || !least ? l.cols : Math.min(l.cols, Math.max(1, Math.floor(l.width / least)));
+  if (cols <= 1) return <View style={[{ gap }, style]}>{list}</View>;
   const g = l.split ? Math.max(colGap, l.split.gap) : colGap;
   const rows: ReactNode[][] = [];
-  for (let i = 0; i < list.length; i += l.cols) rows.push(list.slice(i, i + l.cols));
+  for (let i = 0; i < list.length; i += cols) rows.push(list.slice(i, i + cols));
   return (
     <View style={[{ gap }, style]}>
       {rows.map((r, i) => (
         <View key={i} style={{ flexDirection: 'row', columnGap: g, alignItems: 'stretch' }}>
-          {Array.from({ length: l.cols }, (_, k) => <View key={k} style={{ flex: 1, minWidth: 0 }}>{r[k] ?? null}</View>)}
+          {Array.from({ length: cols }, (_, k) => <View key={k} style={{ flex: 1, minWidth: 0 }}>{r[k] ?? null}</View>)}
         </View>
       ))}
     </View>

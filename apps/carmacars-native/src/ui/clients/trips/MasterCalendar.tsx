@@ -22,6 +22,7 @@ import { FoldCard, RAISED } from '@/ui/look';
 import { Icon, type IconName } from '@/ui/icons';
 import { useWindow } from '@/ui/layout';
 import { useCarList } from '../common/car-filter';
+import { OWN_DRAG } from '@/ui/hold-page';
 
 const NO_CARS: Veh[] = [];
 
@@ -423,7 +424,7 @@ function BarItem({ e, now, left, width, top, dragging, drag, onPick, onStep }: {
   const hw = holdWords(e, now);
   const small = e.type === 'turo_trip' || e.type === 'vehicle_move';
   return (
-    <View {...body.panHandlers} hitSlop={{ top: 5, bottom: 5 }} accessible accessibilityRole="button" testID={e.booking_number ? `bar-${e.booking_number}` : `item-${e.type}`}
+    <View nativeID={OWN_DRAG} {...body.panHandlers} hitSlop={{ top: 5, bottom: 5 }} accessible accessibilityRole="button" testID={e.booking_number ? `bar-${e.booking_number}` : `item-${e.type}`}
       accessibilityLabel={`${text(e)}, ${when(e.starts_at)}${e.ends_at ? ` to ${when(e.ends_at)}` : ''}${e.returned_at ? `, came back ${when(e.returned_at)}` : ''}${hw ? `. ${hw}` : ''}${clash}`}
       accessibilityHint={drag ? 'Press and hold, then drag to move. Swipe up or down for the moves.' : undefined}
       accessibilityActions={drag ? [{ name: 'activate' }, { name: 'earlier', label: 'Earlier, 30 minutes' }, { name: 'later', label: 'Later, 30 minutes' }, { name: 'shorter', label: 'Shorter, 30 minutes' }, { name: 'longer', label: 'Longer, 30 minutes' }, { name: 'escape', label: 'Cancel the move' }] : [{ name: 'activate' }]}
@@ -431,7 +432,7 @@ function BarItem({ e, now, left, width, top, dragging, drag, onPick, onStep }: {
       style={[small ? st.thin : st.item, lk.box, { left, width }, top !== undefined && !small ? { top } : null, dragging && st.dragging]}>
       {!small && width >= 28 ? <Label e={e} fg={lk.fg} /> : null}
       {e.clash?.length && !small ? <View style={st.bang}><Text style={{ color: C.white, fontSize: 9, fontFamily: font.displayHeavy }}>!</Text></View> : null}
-      {drag && !small ? <View {...grip.panHandlers} style={st.grip} accessibilityElementsHidden importantForAccessibility="no" /> : null}
+      {drag && !small ? <View nativeID={OWN_DRAG} {...grip.panHandlers} style={st.grip} accessibilityElementsHidden importantForAccessibility="no" /> : null}
     </View>
   );
 }

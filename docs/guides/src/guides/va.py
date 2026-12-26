@@ -376,13 +376,13 @@ def build():
         f'A deposit taken in cash or by e-Transfer is given back the same way: the task Give the deposit back the way it came; then press {B("Returned")} with the reference or receipt number.',
     ])
 
-    g.task('Settle a deposit', f'The deposit is never given back by itself. Finance or an Admin settles it after the return: on the booking\'s Money tab, under Deposit, press {B("Settle the deposit")}. Issue the final statement first.')
+    g.task('Settle a deposit', f'The deposit is never given back by itself. Finance or an Admin settles it after the return: on the booking\'s Money tab, under Deposit, press {B("Settle the deposit")}. When the Check-out statement is not issued yet, the form asks for it first: press {B("Issue the statement")}.')
     g.steps([
         'The form shows the deposit, what is still available, the charges owed from the statement and what is taken from the deposit for them. What the deposit does not cover is charged to the card on file; with no card (or a card declined), the renter gets a pay link by email and text, and Finance has a task until it is paid.',
         'Tolls and tickets can take up to 7 days to come in. Inside that window the whole rest of the deposit is filled in as the hold-back, until the window ends. To give it back sooner, tick Release now anyway: a toll that comes in later is charged to the card on file.',
         'Something still open keeps the whole deposit: an incident, a claim, new damage at the return not priced, damage found later not billed, a toll or ticket on the car during the rental not matched or not charged, a card dispute, or charges not on a statement yet. The form lists them. Only an Admin can release part of it, with the reason; it is recorded.',
         f'Damage: an Admin keeps the whole deposit ({B("Keep the whole deposit (damage)")}) or bills a damage charge up to the $2,500 deductible. Ask an Admin, with the photos.',
-        f'Press {B("Settle")}. The money moves at Stripe at once: the charges are collected and what is not owed is refunded or the hold released. A step Stripe refuses is tried again by itself, and Finance gets a task if it keeps failing.',
+        f'Press {B("Settle")}. The money moves at once: the charges are collected and what is not owed is refunded or the hold released. A step the bank refuses is tried again by itself, and Finance gets a task if it keeps failing.',
     ])
     g.tip('A card hold lapses after about 7 days. While the car is out, or returned and not settled, the hold is collected in full a day and a half before it lapses: that keeps the money, and the settlement refunds what is not owed. A hold that lapses anyway is charged to the saved card, and Finance is told at once.', label='Good to know')
 
@@ -671,7 +671,7 @@ def build():
     g.task('Live chat')
     g.steps([
         f'Open {P("Live", "Live chat")}. The menu counts chats waiting for a person. Reply within 5 minutes.',
-        'Choose a conversation. Beside it: the visitor\'s page, pages and signals, and the renter\'s bookings when known.',
+        'Choose a conversation. Beside it: the visitor\'s page, pages and signals, and the renter\'s bookings when known. It also shows the car type and dates they picked and the cars they liked or said no to, when they tapped any. A renter\'s page lists the same under Cars they tapped in the chat.',
         f'Press {B("Take over")} (or just write a reply): the assistant stops. Write and press {B("Send")} or Enter. The visitor sees when you type.',
         f'{B("Hand back to the assistant")} when you are done, or {B("Close")}. A visitor who gave an email gets a copy of the chat.',
         'Tick "Email me when a chat waits (while I am on shift)" or desktop alerts if you want them.',

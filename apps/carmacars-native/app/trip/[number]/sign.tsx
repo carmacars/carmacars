@@ -10,7 +10,8 @@ import { Text, View } from 'react-native';
 import { color, font, space, type } from '@/theme';
 import { Pair, Small } from '@/ui/kit';
 import { Moment } from '@/ui/account/parts';
-import { useView } from '@/ui/renter/load';
+import { DetailsForm } from '@/ui/renter/booking';
+import { forgetTrip, useView } from '@/ui/renter/load';
 import { useKept } from '@/ui/use-kept';
 
 // Signing the rental agreement on the phone. It is the site's own signing session (migration 0154): the same document
@@ -33,6 +34,15 @@ export default function Sign() {
   if (!doc.data) return <Failed message={doc.error ?? 'The agreement could not be opened.'} onRetry={doc.reload} />;
   const a = doc.data;
   if (a.status !== 'open') return <Screen grouped><Notice tone="ok" title="Signed">This agreement is signed. The signed copy is in your documents.</Notice><Button label="Back to my trip" onPress={() => router.replace(`/trip/${number}` as never)} /></Screen>;
+  // what the agreement still needs is asked first, as on the website: the server refuses a signature without it, and a link to
+  // this screen (an email, an alert) skips the pay screen that asks for it (REQ-1435)
+  if (co.loading) return <Screen grouped><Busy label="Opening your agreement" /></Screen>;
+  if (co.data?.details) return (
+    <Screen grouped testID="sign-details"><Stack.Screen options={{ title: 'Sign your agreement' }} />
+      <H2>Complete your details</H2>
+      <DetailsForm number={number} d={co.data.details} then="sign" onDone={() => { forgetTrip(); co.reload(); doc.reload(); }} />
+    </Screen>
+  );
   const ready = s?.stage === 'ready';
 
   const finish = async () => {

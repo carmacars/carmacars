@@ -5,6 +5,7 @@ import Svg, { Circle, Defs, G, LinearGradient, Mask, Path, Polygon, Rect, Stop, 
 import { Button } from '@/ui/kit';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Why } from './Why';
+import { OWN_DRAG } from '@/ui/hold-page';
 import {
   coinFlip, cupSwaps, deck, dieFace, handValue, jarCookies, jarRound, jarVerdict, MYSTERY_BOXES, packCards, plinkoPath, plinkoSlots, PUMP_TARGET, pumpMoney, settle, shortScale, slotStops, slotStrip,
   tearProgress, TORN, wheelSlices, wheelStop, type CoinSide, type HandResult, type PrizeWord
@@ -122,7 +123,7 @@ export function Scratch({ prize, reduced, onReveal }: GameProps) {
           <Text style={s.scratchPrize}>{prize.short}</Text>
           <Text style={s.scratchSmall}>{prize.replay ? 'one more game' : prize.note ?? 'off your rental'}</Text>
         </View>
-        <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]} pointerEvents={gone ? 'none' : 'auto'} {...pan.panHandlers} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]} pointerEvents={gone ? 'none' : 'auto'} nativeID={OWN_DRAG} {...pan.panHandlers} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Svg width={w} height={h}>
             <Defs>
               <LinearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={G_.silver0} /><Stop offset="0.5" stopColor={G_.silver1} /><Stop offset="1" stopColor={G_.silver2} /></LinearGradient>
@@ -357,7 +358,7 @@ export function Pack({ prize, reduced, onReveal }: GameProps) {
       <View style={s.pack}>
         {!open ? (
           <View style={s.sealed}>
-            <View style={s.strip} {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel="Tear the strip along the top of the pack"
+            <View style={s.strip} nativeID={OWN_DRAG} {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel="Tear the strip along the top of the pack"
               onAccessibilityTap={() => tear(Math.min(1, st.current.torn + 0.34))}>
               <View style={s.stripDash} />
               <View style={[s.tearLine, { width: `${torn * 100}%` }]} />

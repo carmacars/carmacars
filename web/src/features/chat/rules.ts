@@ -5,6 +5,7 @@
 import { withArticle } from '../../lib/article.ts';
 import { carByCode, codesIn, CONTACT_ASK, quoteWords, type AgentInput, type ChatFacts, type FleetCar, type QuoteResult, type SearchRow, type Step, type Turn } from './agent.ts';
 import { money, needsPerson } from './guardrails.ts';
+import type { ShownCar } from './ui.ts';
 import { kmWords, policyExtra } from './policy.ts';
 import { canonMake, carsAsked, kindOf, makeOf, plain, type CarsAsked, type Kind } from './words.ts';
 import { addDays, datesIn, dayWords, daysBetween, lengthIn, rangeIn, spanWords, timesIn, type Times } from './when.ts';
@@ -88,6 +89,12 @@ export interface Slots {
 const ANY = /\b(any|other|another|different|all|which|what) (cars?|one|ones|type|kind|vehicles?|options?|models?|else)\b|\b(something else|anything|doesn'?t matter|whatever|others)\b/;
 /** "how do I charge the electric car" asks no electric car. */
 const CHARGING = /\bcharg(e|ing|er)\b/;
+/** REQ-1429: a list without the cars the visitor turned down on a card, the liked ones first. A car or model they name stays. `lift` false keeps the given order (the nearest match). */
+function preferred<T>(input: AgentInput, list: T[], slug: (x: T) => string, named: boolean, lift = true): T[] {
+  if (named) return list;
+  const out = list.filter((x) => !input.passed?.includes(slug(x)));
+  return lift ? [...out].sort((a, b) => Number(!!input.liked?.includes(slug(b))) - Number(!!input.liked?.includes(slug(a)))) : out;
+}
 const RETURN = /\b(return(ing)?|bring(ing)? (it|the car|her) back|drop(ping)? (it |the car )?off|until|till|back (on|by))\b/;
 const PICKUP = /\b(pick(ing)? ?(it |the car )?up|start(ing)?|from)\b/;
 const ORDINAL = /\b(?:the )?(first|1st|second|2nd|third|3rd|fourth|4th|last|cheapest|lowest)(?: (?:one|car|option|price))?\b/;
@@ -264,6 +271,8 @@ function nearest(f: ChatFacts, s: Slots, pool: FleetCar[]): FleetCar[] {
 const DATES_ASK = 'What are your pickup and return dates? I will check it is free and give you the total with HST.';
 const DATES_ASK_LIST = 'What are your pickup and return dates? I will check which are free and give you the total with HST.';
 
+const ALL_PASSED = 'You said no to every car that fits. Tap Undo on a card, name a car, or tell me other dates or a type.';
+
 /** The reply after a search: only cars that fit what was asked, or plainly that there is none and the nearest that are free. */
 function rowsReply(f: ChatFacts, input: AgentInput, slots: Slots, rows: NonNullable<ToolState['rows']>, failed: ToolState['quoteFailed']): Step {
   const when = spanWords(rows.from, rows.to, rows.times, f.today);
@@ -274,16 +283,21 @@ function rowsReply(f: ChatFacts, input: AgentInput, slots: Slots, rows: NonNulla
   const inFleet = (c: FleetCar) => bySlug.has(c.slug);
   const fit = failed ? [] : all.filter(({ c, x }) => (inFleet(c) ? fits(f, slots, c, !rows.wide && !!slots.cls && !TIERS.includes(slots.cls)) : (!slots.make || canonMake(x.make) === slots.make) && (!slots.seats || x.seats >= slots.seats) && !slots.cars && !slots.missing && (!slots.cls || classFits(slots.cls, c))));
   const tail = 'These are estimates, not final prices.';
+  const card = ({ x, c }: (typeof all)[number]): ShownCar => ({ slug: c.slug, total_cents: x.total_cents, days: x.billable_days, deposit_cents: x.deposit_cents });
   if (fit.length) {
-    return { action: 'reply', reply: `${/\b(cheap\w*|lowest)\b/.test(plain(input.text)) ? `The lowest prices free ${when}` : `Free ${when}`}:${lines([...fit.slice(0, 4).map(line), ...(fit.length > 4 ? [`and ${fit.length - 4} more`] : [])])}${tail} Tell me which car you want and I can start a booking request (it is not a booking).` };
+    const cheap = /\b(cheap\w*|lowest)\b/.test(plain(input.text));
+    const best = preferred(input, fit, (r) => r.c.slug, !!(slots.car || slots.cars), !cheap);
+    if (!best.length) return { action: 'reply', reply: ALL_PASSED };
+    return { action: 'reply', reply: `${cheap ? `The lowest prices free ${when}` : `Free ${when}`}:${lines([...best.slice(0, 4).map(line), ...(best.length > 4 ? [`and ${best.length - 4} more`] : [])])}${tail} Tell me which car you want and I can start a booking request (it is not a booking).`, cars: best.slice(0, 4).map(card) };
   }
   if (!all.length) return { action: 'reply', reply: `No car is free from ${when}. Try other dates, or send a booking request and a salesperson will look for a car.` };
   const order = nearest(f, failed ? { car: failed.car } : slots, all.map((r) => r.c));
-  const shown = order.filter((c) => !failed || c.slug !== failed.car.slug).slice(0, 3).map((c) => all.find((r) => r.c === c)!);
+  const shown = preferred(input, order.filter((c) => !failed || c.slug !== failed.car.slug), (c) => c.slug, false, false).slice(0, 3).map((c) => all.find((r) => r.c === c)!);
   const none = failed ? `${KM.test(plain(input.text)) ? `${kmWords(f, { cars: [failed.car] })} ` : ''}The ${failed.car.name} is not free from ${when}.`
     : slots.missing ? `We do not have ${withArticle(slots.missing.name)} right now.`
     : slots.seats && !f.fleet.some((c) => c.seats >= slots.seats!) ? `We do not have a car with ${slots.seats} seats.` : `No ${askedWords(slots)} is free from ${when}.`;
-  return { action: 'reply', reply: `${none} The nearest ${slots.seats ? 'by seats ' : ''}that are free${slots.missing || slots.seats ? ` ${when}` : ' on those dates'}:${lines(shown.map(line))}${tail}` };
+  if (!shown.length) return { action: 'reply', reply: `${none} ${ALL_PASSED}` };
+  return { action: 'reply', reply: `${none} The nearest ${slots.seats ? 'by seats ' : ''}that are free${slots.missing || slots.seats ? ` ${when}` : ' on those dates'}:${lines(shown.map(line))}${tail}`, cars: shown.map(card) };
 }
 
 /** The first half hour a car can be ready today, or null when that is past midnight. */
@@ -298,7 +312,7 @@ function yesReply(f: ChatFacts, input: AgentInput, slots: Slots): Step {
   const q = last?.body ?? '';
   const greeting = !!(last?.meta as { greeting?: boolean } | undefined)?.greeting || (!!last && !lastAi(input.history));
   if (/phone number or email to reach you/i.test(q) && !/dates\?|which car/i.test(q)) return { action: 'reply', reply: 'Great. What is the number or email? Type it here and we use it only to answer you.' };
-  if (slots.car && (greeting || !slots.range)) return { action: 'reply', reply: `Great. ${cap(carLine(slots.car))}. ${DATES_ASK}` };
+  if (slots.car && (greeting || !slots.range)) return { action: 'reply', reply: `Great. ${cap(carLine(slots.car))}. ${DATES_ASK}`, cars: [{ slug: slots.car.slug }] };
   if (/which car you want/i.test(q)) return { action: 'reply', reply: 'Great. Which one? Write its name, or "the first one".' };
   if (slots.range) return { action: 'reply', reply: `Great. For ${spanWords(slots.range.from, slots.range.to, slots.times, f.today)}, which car or what size do you need?` };
   return { action: 'reply', reply: 'Great. What are your pickup and return dates, and which car or how many seats do you need?' };
@@ -311,7 +325,7 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
   const open = f.fleet.filter((c) => c.taking_requests !== false);
 
   // after a tool: say what it returned
-  if (st.quote) return { action: 'reply', reply: quoteWords(st.quote.car, st.quote.q, spanWords(st.quote.from, st.quote.to, st.quote.times, f.today)) };
+  if (st.quote) return { action: 'reply', reply: quoteWords(st.quote.car, st.quote.q, spanWords(st.quote.from, st.quote.to, st.quote.times, f.today)), cars: [{ slug: st.quote.car.slug, total_cents: st.quote.q.total_cents, days: st.quote.q.billable_days, deposit_cents: st.quote.q.deposit_cents }] };
   if (st.rows) {
     if (!st.rows.rows.length && !st.rows.wide && wantsType(slots)) return { action: 'search_cars', pickup_date: st.rows.from, return_date: st.rows.to, wide: true };
     return rowsReply(f, input, slots, st.rows, st.quoteFailed);
@@ -399,17 +413,18 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
   if (asksPrice || aboutCar) {
     if (slots.car && slots.seats && slots.car.seats < slots.seats) {
       const big = open.filter((c) => c.seats >= slots.seats!).sort((a, b) => a.daily_rate_cents - b.daily_rate_cents).slice(0, 3);
-      return { action: 'reply', reply: `The ${slots.car.name} has ${slots.car.seats} seats.${big.length ? ` With ${slots.seats} seats or more:${lines(big.map(carLine))}` : ' '}${DATES_ASK_LIST}` };
+      return { action: 'reply', reply: `The ${slots.car.name} has ${slots.car.seats} seats.${big.length ? ` With ${slots.seats} seats or more:${lines(big.map(carLine))}` : ' '}${DATES_ASK_LIST}`, cars: big.map((c) => ({ slug: c.slug })) };
     }
     if (slots.car && /\bhow many (seat|seats|seater|people)\b/.test(t)) return { action: 'reply', reply: `${slots.car.seats ? `The ${slots.car.name} has ${slots.car.seats} seats.` : `The number of seats of the ${slots.car.name} is not on its page yet: tap Talk to a person and we check it.`} It is from ${money(slots.car.daily_rate_cents)} a day. ${DATES_ASK}` };
-    if (slots.car) return { action: 'reply', reply: `${aboutCar ? 'Good pick. ' : ''}${cap(carLine(slots.car))}. ${DATES_ASK}` };
+    if (slots.car) return { action: 'reply', reply: `${aboutCar ? 'Good pick. ' : ''}${cap(carLine(slots.car))}. ${DATES_ASK}`, cars: [{ slug: slots.car.slug }] };
     // a size, a class, a make or a model asked for
     const weekly = /\bweek(ly|s)?\b/.test(t);
     const pool = open.filter((c) => !c.sample && fits(f, slots, c));
     const none = !pool.length && wantsType(slots);
-    const shown = (none ? nearest(f, slots, open.filter((c) => !c.sample)) : pool.sort((a, b) => a.daily_rate_cents - b.daily_rate_cents)).slice(0, 4);
+    const shown = preferred(input, none ? nearest(f, slots, open.filter((c) => !c.sample)) : pool.sort((a, b) => a.daily_rate_cents - b.daily_rate_cents), (c) => c.slug, !!(slots.car || slots.cars), !none).slice(0, 4);
     const sorry = !none ? '' : slots.missing ? `We do not have ${withArticle(slots.missing.name)} right now. The nearest we have:` : `We have no ${askedWords(slots)} available right now. The closest we have:`;
-    if (shown.length) return { action: 'reply', reply: `${sorry || 'We have:'}${lines(shown.map((c, i) => (weekly && c.weekly_rate_cents ? carLine(c, i, shown).replace(`${money(c.daily_rate_cents)} a day`, `${money(c.weekly_rate_cents)} a week`) : carLine(c, i, shown))))}${slots.pickup ? `Pickup on ${dayWords(slots.pickup, f.today)}. What day will you bring the car back?` : DATES_ASK_LIST}` };
+    if (!shown.length && (none || pool.length)) return { action: 'reply', reply: ALL_PASSED };
+    if (shown.length) return { action: 'reply', reply: `${sorry || 'We have:'}${lines(shown.map((c, i) => (weekly && c.weekly_rate_cents ? carLine(c, i, shown).replace(`${money(c.daily_rate_cents)} a day`, `${money(c.weekly_rate_cents)} a week`) : carLine(c, i, shown))))}${slots.pickup ? `Pickup on ${dayWords(slots.pickup, f.today)}. What day will you bring the car back?` : DATES_ASK_LIST}`, cars: shown.map((c) => ({ slug: c.slug })) };
   }
 
   // "I told you the dates", "I don't have the car yet": what we have so far, and the one thing still open

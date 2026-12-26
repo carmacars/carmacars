@@ -3,6 +3,7 @@ import { newestFirst } from '@/lib/sort';
 import { WhyDisabled } from '@/components/WhyDisabled';
 import './messenger.css';
 import Link from '@/components/Link';
+import { Icon } from '@/components/Icon';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { poller } from '@/lib/poll/poll';
 import { fileUrl, msgDo, msgRead, msgUpload } from './client';
@@ -104,14 +105,17 @@ function initial(s: string) { return (s.trim().charAt(0) || '?').toUpperCase(); 
 
 function RowItem({ r, on, now, onOpen }: { r: Row; on: boolean; now: number; onOpen: () => void }) {
   const wait = waitWords(r.waiting_since, now);
+  // REQ-1432: a renter knows a conversation by its car, not by the booking number (the app's Messages says the car)
+  const [car, ...rest] = r.kind === 'r' && r.title.startsWith('Booking ') && r.sub ? r.sub.split(' · ') : [];
+  const name = car ?? r.title, sub = car ? [r.title, ...rest].join(' · ') : r.sub;
   return (
     <li>
       <button type="button" className="msg__row" aria-current={on ? 'true' : undefined} onClick={onOpen} data-testid="msg-row" data-key={r.convo}>
-        <span className={`msg__avatar msg__avatar--${r.kind}`} aria-hidden="true">{r.kind === 'g' ? '#' : initial(r.title)}</span>
+        <span className={`msg__avatar msg__avatar--${r.kind}`} aria-hidden="true">{r.kind === 'g' ? '#' : car ? <Icon name="car" /> : initial(r.title)}</span>
         <span className="msg__rowmain">
-          <span className="msg__name">{r.pinned && <span aria-label="Pinned" title="Pinned">📌</span>}<span>{r.title}</span>{r.muted && <span aria-label="Muted" title="Muted">🔕</span>}</span>
+          <span className="msg__name">{r.pinned && <span aria-label="Pinned" title="Pinned">📌</span>}<span>{name}</span>{r.muted && <span aria-label="Muted" title="Muted">🔕</span>}</span>
           <span className={`msg__last${r.typing ? ' msg__last--typing' : ''}`}>{r.typing ? 'typing' : `${r.last_dir === 'out' ? 'You: ' : ''}${r.last_body ?? 'No messages yet'}`}</span>
-          <span className="msg__last">{[r.sub ?? KIND_WORDS[r.kind], r.ref, r.assigned_name ? `With ${r.assigned_name}` : null].filter(Boolean).join(' · ')}</span>
+          <span className="msg__last">{[sub ?? KIND_WORDS[r.kind], r.ref, r.assigned_name ? `With ${r.assigned_name}` : null].filter(Boolean).join(' · ')}</span>
         </span>
         <span className="msg__side">
           <span suppressHydrationWarning>{shortWhen(r.last_at, now)}</span>

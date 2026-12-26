@@ -17,3 +17,6 @@
 
 ## For Admins
 - A check-in saved with no reading says on the report what it starts from. No km is charged from it.
+
+## Guides
+- `renter/before-pickup`: accept the last check-out or upload your own (docs/guides/content/renter.json)

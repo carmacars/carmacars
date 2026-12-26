@@ -45,6 +45,9 @@ export function ReturnedForm({ token }: { token: string }) {
   const held = box.waiting(group);
   const refused = held?.state === 'failed' && !held.retry ? held.error : undefined;
 
+  // REQ-1430: the answer says which of the two happened, so the renter is not left guessing
+  const [completed, setCompleted] = useState(false);
+
   async function send() {
     setErr(null);
     const { odometer_km: km, fuel_pct: fuel } = readingValues(reading);
@@ -63,7 +66,7 @@ export function ReturnedForm({ token }: { token: string }) {
       // changes nothing in the database. The status code is shown so staff can tell what happened.
       const send = async () => {
         const r = await fetch(`/api/returned/${token}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(v.payload) });
-        const j = (await r.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
+        const j = (await r.json().catch(() => null)) as { ok?: boolean; message?: string; status?: string } | null;
         return { status: r.status, j };
       };
       let res = await send().catch(() => null);
@@ -74,6 +77,7 @@ export function ReturnedForm({ token }: { token: string }) {
       if (!res || !res.j) throw new Error(`The report could not be sent${res ? ` (error ${res.status})` : ''}. Try again, or call us.`);
       if (!res.j.ok) throw new Error(res.j.message ?? 'The report could not be sent. Try again, or call us.');
       void outbox.clear(group);
+      setCompleted(res.j.status === 'completed' || res.j.status === 'done');
       setDone(true);
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'The report could not be sent. Call us instead.');
@@ -92,7 +96,7 @@ export function ReturnedForm({ token }: { token: string }) {
   if (done) return (
     <div className="pt-ok" role="status" data-testid="returned-done">
       <h2 className="d4">Thank you, we have it</h2>
-      <p>Any late notices have stopped. If you gave the photos, the odometer and the fuel, your trip is completed; otherwise we check the car and confirm the return. If anything is unclear we contact you.</p>
+      <p>{completed ? 'Your trip is completed. If anything is unclear we contact you.' : 'Any late notices have stopped. We check the car and confirm the return, and contact you if anything is unclear.'}</p>
     </div>
   );
 

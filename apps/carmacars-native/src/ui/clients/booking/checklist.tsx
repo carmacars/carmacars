@@ -1,13 +1,15 @@
 import { Icon } from '@/ui/icons';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { locate } from '@/native';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Chip, Field, Notice, Pair, Wrap } from '@/ui/kit';
 import { SignaturePad } from '@/ui/inputs';
+import { useKept } from '@/ui/use-kept';
 import { money } from '@/logic/format';
 import type { ClientComp } from '../types';
+import { pickPhotos, wire, type Picked } from '../common/pick';
 import { B, Fold, Hint, Label, Radios, Select, Small, pickPhoto, useCall, useRun } from './parts';
 import { LateReturnChoice, ReusePreview, SkipPhotos, type PreviewItem } from './handover';
 import { CLEAN_CHOICES, CLEAN_FEE, CLEAN_SEQ0, CLEAN_SHOTS, NO_CHOICE, afterReturnText, choicePayload, choiceProblem, cleanMissing, decisionText, depositAutoText, mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded,
@@ -38,7 +40,7 @@ interface FieldJob {
   tracker: { installed: boolean; reported_at: string | null; reporting: boolean; override?: unknown };
   resolve?: { deposit_cents: number; tracker_override_allowed: boolean; tracker_override: { reason: string } | null } | null;
   shots: Array<{ seq: number; shot: string; guide: string | null }>;
-  report: null | { odometer_km: number | null; fuel_pct: number | null; keys_count: number | null; cleanliness: string | null; photos: Array<{ seq: number }>; damages: FieldDamage[] };
+  report: null | { odometer_km: number | null; fuel_pct: number | null; keys_count: number | null; cleanliness: string | null; photos: Array<{ seq: number; shot?: string; storage_path?: string }>; [k: string]: unknown; damages: FieldDamage[] };
   pickup: null | { odometer_km: number | null; fuel_pct: number | null; keys_count: number | null; damages: FieldDamage[] };
   baseline_damages: FieldDamage[]; defaults?: HandoverDefaults | null; late?: (LateReturn & { late?: boolean }) | null;
 }
@@ -48,6 +50,8 @@ const OLD_CLEAN: Record<string, string> = { needs_cleaning: 'cleaning', pet_hair
 const OFFLINE = 'Not sent: no connection, or the server did not answer. Your answers are kept on this phone: press again.';
 const shotName = (s: string) => s.replace(/_/g, ' ');
 const linkWhen = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+/** What the server already has of a started report, beside the readings. */
+const KEPT = ['licence_seen', 'card_seen', 'renter_signature_ref', 'staff_signature_ref', 'notes', 'odour', 'belongings_found', 'car_diagram'] as const;
 const strip = (r: Report) => { const o: Record<string, unknown> = { ...r }; for (const k of Object.keys(o)) if (o[k] === undefined || o[k] === '') delete o[k]; return o; };
 const damageSeqs = (ds: Damage[]): Array<[string, number]> => ds.filter((d) => d.is_new).map((d, i) => [d.label, 20 + i]);
 type Raw = { ok?: boolean; key?: string; message?: string };
@@ -96,7 +100,7 @@ function Fuel({ value, set }: { value: number | undefined; set: (v: number) => v
         {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
           <Pressable key={n} onPress={() => set(Math.round(n * 12.5))} accessibilityElementsHidden importantForAccessibility="no"
             style={{ flex: 1, height: TOUCH, borderRadius: 6, backgroundColor: value !== undefined && n <= eighths && (n > 0 || eighths === 0) ? (eighths <= 2 ? color.red : color.ink) : color.track, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 2 }}>
-            {FUEL_MARKS[n] ? <Text style={{ fontSize: 10, color: value !== undefined && n <= eighths ? color.white : color.muted }}>{FUEL_MARKS[n]}</Text> : null}
+            {FUEL_MARKS[n] ? <Text style={{ fontSize: 10, color: value !== undefined && n <= eighths && (n > 0 || eighths === 0) ? color.white : color.muted }}>{FUEL_MARKS[n]}</Text> : null}
           </Pressable>))}
       </View>
     </View>
@@ -127,13 +131,16 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
   const later = Boolean(j.details_later);
   const unattended = Boolean(j.booking?.unattended) || later;
   const at = p.here ?? { signNow: `/staff/field/jobs/${jobId}/sign-now`, self: `/staff/field/jobs/${jobId}` };
-  const [r, setR] = useState<Report>(() => {
+  // kept on this phone and on the server: a call or a closed app in the middle loses no tick and no signature
+  const [start] = useState<Report>(() => {
     const pre: Report = prefill(j.defaults, pickup ? 'pickup' : 'return', !unattended);
-    const server: Report = j.report ? { odometer_km: j.report.odometer_km ?? undefined, fuel_pct: j.report.fuel_pct ?? undefined, keys_count: j.report.keys_count ?? undefined, cleanliness: j.report.cleanliness ?? undefined } : {};
+    const server: Report = j.report ? { odometer_km: j.report.odometer_km ?? undefined, fuel_pct: j.report.fuel_pct ?? undefined, keys_count: j.report.keys_count ?? undefined, cleanliness: j.report.cleanliness ?? undefined,
+      ...Object.fromEntries(KEPT.map((k) => [k, j.report?.[k] ?? undefined])) } : {};
     const merged = mergeAnswers<Report>(pre, server);
     if (merged.cleanliness && OLD_CLEAN[merged.cleanliness]) merged.cleanliness = OLD_CLEAN[merged.cleanliness];
     return merged;
   });
+  const [r, setR, dropKept] = useKept<Report>(`job.${jobId}.${j.report_kind}`, start);
   const [damages, setDamages] = useState<Damage[]>(() => (j.report?.damages ?? []).map((d) => ({ ...d, kind: d.kind ?? 'other', size_cm: d.size_cm ?? null, position: d.position ?? null, is_new: d.is_new ?? true })));
   const [stop, setStop] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -151,8 +158,8 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
   const set = (x: Partial<Report>) => setR((s) => ({ ...s, ...x }));
   const ready = j.ready;
   // REQ-1367: the match at the top of the job answers the two questions about the person here
-  const [matchSeen, setMatchSeen] = useState(false);
-  if (j.id_check?.match && !matchSeen) { setMatchSeen(true); setR((s) => ({ ...s, renter_present: s.renter_present ?? true })); }
+  const matched = !!j.id_check?.match && r.renter_present === undefined;
+  useEffect(() => { if (matched) setR((s) => ({ ...s, renter_present: s.renter_present ?? true })); }, [matched, setR]);
   const res = j.resolve ?? null;
   const fieldAct = <T,>(action: string, x: Record<string, unknown>) => fn<T>('booking.fieldAct', { action, p: x });
   const save = (extra: Record<string, unknown> = {}) => fieldAct('save_report', { job: jobId, report: { ...strip(r), ...extra } });
@@ -168,10 +175,10 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
     setStop(x.ok ? `${reason}. CarmaCars has an urgent task.` : x.code === 'network' ? `${reason}. No connection: the office was not told yet.` : `${reason}. ${x.message}`);
   });
   // one file to the field upload (the web's /api/field/upload); the key it answers names it on the report
-  const uploadOne = async (o: { seq: number; shot: string; mode: 'photo' | 'raw'; file: { name: string; type: string; b64: string }; damage_label?: string | null }) => {
+  const uploadOne = async (o: { seq: number; shot: string; mode: 'photo' | 'raw' | 'add'; cid?: string; file: { name: string; type: string; b64: string }; damage_label?: string | null }) => {
     setSending((n) => n + 1);
     try {
-      const x = (await fn('booking.fieldUpload', { file: o.file, job: jobId, seq: o.seq, shot: o.shot, mode: o.mode, taken_at: new Date().toISOString(), damage_label: o.damage_label ?? undefined, ...(where.current ?? {}) })) as Raw;
+      const x = (await fn('booking.fieldUpload', { file: o.file, job: jobId, seq: o.seq, shot: o.shot, mode: o.mode, cid: o.cid, taken_at: new Date().toISOString(), damage_label: o.damage_label ?? undefined, ...(where.current ?? {}) })) as Raw;
       if (!x.ok) throw new Error(x.message ?? 'The upload was refused.');
       if (o.mode === 'photo') setArrived((s) => new Set(s).add(o.seq));
       return x.key ?? '';
@@ -182,6 +189,27 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
     if (!x.ok) { if (x.message) setTip(x.message); return; }
     setTip(null);
     try { await uploadOne({ seq, shot, mode: 'photo', file: { name: x.file.name, type: x.file.type, b64: x.file.b64 }, damage_label }); } catch (e) { setMsg(e instanceof Error ? e.message : OFFLINE); }
+  };
+  // photos of the car in any order (REQ-1370): each sends while the rest of the screen is filled in
+  const [sent, setSent] = useState<string[]>([]);
+  const [unsent, setUnsent] = useState<Picked[]>([]);
+  const [addError, setAddError] = useState<string | null>(null);
+  // one id a photo: sent twice after a lost answer, it is kept once
+  const cids = useRef(new WeakMap<Picked, string>()).current;
+  const cidOf = (f: Picked) => { const id = cids.get(f) ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`; cids.set(f, id); return id; };
+  const addPhotos = (files: Picked[]) => {
+    setUnsent((u) => u.filter((x) => !files.includes(x)));
+    for (const f of files) void uploadOne({ seq: 0, shot: 'other', mode: 'add', cid: cidOf(f), file: wire(f) })
+      .then((k) => setSent((x) => [...x, k]), (e: unknown) => { setAddError(e instanceof Error ? e.message : OFFLINE); setUnsent((u) => [...u, f]); });
+  };
+  const pickMany = async () => { const x = await pickPhotos({ many: true, limit: 24, name: 'car' }); if (x.ok) addPhotos(x.files); else if (x.text) setTip(x.text); };
+  const shoot = async () => {
+    for (;;) {
+      const x = await pickPhotos({ camera: true, name: 'car' });
+      if (!x.ok) { if (x.text) setTip(x.text); return; }
+      addPhotos(x.files);
+      if (Platform.OS === 'web') return; // the preview has no camera to close
+    }
   };
   const sign = async (who: 'renter' | 'staff', png: string) => {
     const seq = who === 'renter' ? 900 : 901;
@@ -209,8 +237,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
     ctx.reload();
   });
 
-  const required = j.shots;
-  const shotsDone = required.filter((s) => has(s.seq)).length;
+  const count = new Set([...(j.report?.photos ?? []).filter((x) => x.shot !== 'damage_closeup' && !x.shot?.startsWith('clean_')).map((x) => x.storage_path ?? String(x.seq)), ...sent]).size + sending;
   const closeupsMissing = damages.filter((d) => d.is_new && !damageSeqs(damages).some(([l, s]) => l === d.label && has(s)));
   const cleanPhotos = CLEAN_SHOTS.filter((_, i) => has(CLEAN_SEQ0 + i)).length;
   const cleanNeed = pickup ? null : cleanMissing(r.cleanliness, cleanPhotos, r.clean_description);
@@ -239,11 +266,13 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
     if (pickup) {
       const x = await fieldAct<{ booking_status: string }>('complete_handover', { job: jobId, report: { ...strip(r), fuel_or_charge_ok: r.fuel_or_charge_ok ?? (r.fuel_pct ?? 0) >= 80, unattended, renter_present: unattended ? false : r.renter_present } });
       if (!x.ok) { setMsg(x.code === 'network' ? OFFLINE : x.message); return; }
+      dropKept();
       setDone(later ? 'Check-in details saved. The task is closed.' : 'Checked in. The rental has started; the renter gets the photo report by email.');
     } else {
       const choice = late ? choicePayload(lateChoice, late) : null;
       const x = await fieldAct<{ booking_status: string; late?: { status?: string; problem?: string } | null }>('complete_return', { job: jobId, report: { ...strip(r), ...(choice ? { late_choice: choice } : {}) } });
       if (!x.ok) { setMsg(x.code === 'network' ? OFFLINE : x.message); return; }
+      dropKept();
       setDone(later ? 'Check-out details saved. The kilometre and fuel charges follow the readings; Fleet reviews the photos.'
         : `Checked out. The kilometre and fuel charges are on the return statement; Fleet reviews the photos.${afterReturnText(x.data.late)} The deposit is not given back today: Finance settles it once tolls and tickets have had time to come in (about 7 days), and any damage you marked keeps it held.`);
     }
@@ -279,7 +308,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
         <Tick label="This is the renter named on the booking" on={r.renter_present === true} set={(v) => set({ renter_present: v })} testID="tick-renter" />
         <Tick label="I checked the original licence: the name and photo match, and it is not expired" on={r.licence_seen === true} set={(v) => set({ licence_seen: v })} testID="tick-licence" />
         {(j.booking?.drivers ?? []).map((d) => <Small key={d.name}><B>{d.name}</B> · licence {d.licence_number ?? ''} · class {d.licence_class ?? ''} · expires {d.licence_expiry ?? ''}</Small>)}
-        {j.booking?.booking_type !== 'owner' ? <Tick label={`I have seen the physical card ending in ${j.booking?.card?.last4 ?? '----'} in the renter's name`} on={r.card_seen === true} set={(v) => set({ card_seen: v })} testID="tick-card" /> : null}
+        {j.booking?.booking_type !== 'owner' ? <Tick label={j.booking?.card?.last4 ? `I have seen the physical card ending in ${j.booking.card.last4} in the renter's name` : 'No card on this booking: paid by e-Transfer or cash'} on={r.card_seen === true} set={(v) => set({ card_seen: v })} testID="tick-card" /> : null}
         <Fold summary="Something is wrong" testID="person-wrong">
           <Small style={{ marginBottom: space.sm }}>Each of these stops the handover and tells the office at once.</Small>
           <Button label="This is not the renter" variant="outline" onPress={() => block('The person is not the renter on the booking')} />
@@ -308,30 +337,24 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
         {pickup ? (j.booking?.addons?.length ? <Small testID="checklist-addons">Add-ons to put in the car: {j.booking.addons.map((a) => `${a.quantity > 1 ? `${a.quantity} x ` : ''}${a.name}`).join(', ')}{j.booking.prepaid_fuel ? '. Prepaid fuel: no fuel charge at the return.' : ''}</Small>
           : j.booking?.extras?.length ? <Small>Extras ordered: {j.booking.extras.join(', ')}</Small> : null) : null}
       </View>) },
-    { id: 'photos', title: 'Photos', ok: shotsDone === required.length, need: `Photos (${required.length - shotsDone} left)`, body: (() => {
-      const todo = required.find((s) => !has(s.seq));
-      return (
-        <View>
-          <Small testID="upload-count" style={{ marginBottom: space.sm }}>{shotsDone} of {required.length} photos taken{sending ? ` · ${sending} still uploading` : shotsDone ? ' · all uploaded' : ''}</Small>
-          {todo ? (
-            <Pressable testID="next-shot" accessibilityRole="button" accessibilityLabel={`Photo ${shotsDone + 1} of ${required.length}: ${shotName(todo.shot)}. Take this photo`} onPress={() => void photo(todo.seq, todo.shot)}
-              style={{ padding: space.lg, borderRadius: radius.lg, backgroundColor: color.black, marginBottom: space.sm }}>
-              <Text style={[type.small, { color: color.quiet }]}>Photo {shotsDone + 1} of {required.length}</Text>
-              <Text style={[type.h2, { color: color.white, textTransform: 'capitalize' }]}>{shotName(todo.shot)}</Text>
-              {todo.guide ? <Text style={[type.small, { color: color.quiet }]}>{todo.guide}</Text> : null}
-              <Text style={[type.button, { color: color.white, marginTop: space.sm }]}>Take this photo</Text>
-            </Pressable>) : <Text style={[type.body, { color: color.ok, marginBottom: space.sm }]}>✓ Every photo taken</Text>}
-          <Small style={{ marginBottom: space.sm }}>Landscape, whole car in frame. Confirm the plate is <B>{j.vehicle.plate ?? ''}</B> in the first photo; a different car stops the job.</Small>
-          <Fold summary={`All ${required.length} photos: see or retake one`} open={!todo} testID="shots-all">
-            <Wrap>{required.map((s) => <Chip key={s.seq} label={`${has(s.seq) ? '✓ ' : ''}${s.seq}. ${shotName(s.shot)}`} on={has(s.seq)} onPress={() => void photo(s.seq, s.shot)} testID={`shot-${s.seq}`} />)}</Wrap>
-          </Fold>
-          {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && shotsDone < required.length ? <View>
-            <Button label={reusing ? 'Working' : j.report_kind === 'return' ? 'Car came back as it left: use the check-in photos' : 'Car was not driven since: use the last check-out photos'} variant="outline" disabled={reusing || !!prev} onPress={showPreview} testID="ck-reuse" />
-            {prev ? <ReusePreview items={prev.items} from={prev.from} readings={prev.readings} busy={reusing} testId="ck-reuse-preview" onUse={reuse} onCancel={() => setPrev(null)} /> : null}
-            {reuseMsg ? <Small testID="ck-reuse-msg" style={reuseMsg.ok ? undefined : { color: color.red }}>{reuseMsg.text}</Small> : null}
-          </View> : null}
-          {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') ? <SkipPhotos booking={j.booking.booking_number} kind={j.report_kind} km={r.odometer_km ? String(r.odometer_km) : ''} fuel={r.fuel_pct !== undefined ? String(r.fuel_pct) : ''} testId="ck-skip-photos" reload={ctx.reload} /> : null}
-        </View>); })() },
+    // REQ-1370: as on the website, any number of photos in any order: 19 named shots one by one took a driver ten minutes
+    { id: 'photos', title: 'Photos', ok: count > 0, need: 'Photos', body: (
+      <View>
+        <Small testID="upload-count" style={{ marginBottom: space.sm }}>{count ? `${count} photo${count === 1 ? '' : 's'} added${sending ? ` · ${sending} still uploading: carry on` : ' · all uploaded'}` : 'All sides, inside, the dashboard and any damage.'}</Small>
+        <Pressable testID="shoot-photos" accessibilityRole="button" accessibilityLabel="Take photos" onPress={() => void shoot()} style={{ padding: space.lg, borderRadius: radius.lg, backgroundColor: color.black, marginBottom: space.sm }}>
+          <Text style={[type.h2, { color: color.white }]}>Take photos</Text>
+          <Text style={[type.small, { color: color.quiet }]}>The camera opens again after each one. Close it when you are done.</Text>
+        </Pressable>
+        <Button label="Pick many from the camera roll" variant="outline" onPress={() => void pickMany()} testID="add-photos" />
+        {unsent.length ? <><Notice tone="bad">{unsent.length === 1 ? 'One photo was not sent.' : `${unsent.length} photos were not sent.`} {addError ?? ''}</Notice><Button label="Send again" variant="outline" onPress={() => addPhotos(unsent)} testID="photos-again" /></> : null}
+        {j.vehicle.plate ? <Small style={{ marginBottom: space.sm }}>Confirm the plate is <B>{j.vehicle.plate}</B>: a different car stops the job.</Small> : null}
+        {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && count === 0 ? <View>
+          <Button label={reusing ? 'Working' : j.report_kind === 'return' ? 'Car came back as it left: use the check-in photos' : 'Car was not driven since: use the last check-out photos'} variant="outline" disabled={reusing || !!prev} onPress={showPreview} testID="ck-reuse" />
+          {prev ? <ReusePreview items={prev.items} from={prev.from} readings={prev.readings} busy={reusing} testId="ck-reuse-preview" onUse={reuse} onCancel={() => setPrev(null)} /> : null}
+          {reuseMsg ? <Small testID="ck-reuse-msg" style={reuseMsg.ok ? undefined : { color: color.red }}>{reuseMsg.text}</Small> : null}
+          <SkipPhotos booking={j.booking.booking_number} kind={j.report_kind} km={r.odometer_km ? String(r.odometer_km) : ''} fuel={r.fuel_pct !== undefined ? String(r.fuel_pct) : ''} testId="ck-skip-photos" reload={ctx.reload} />
+        </View> : null}
+      </View>) },
     { id: 'damage', title: pickup ? 'Damage' : 'Damage, compared with pickup', ok: closeupsMissing.length === 0, need: 'Damage close-up', body: (
       <Fold summary={newDamage ? `New damage: ${damages.filter((d) => d.is_new).length}` : 'No new damage. Found some? Add it here'} open={newDamage || (!pickup && (j.pickup?.damages ?? []).length > 0)} testID="damage-open">
         {!pickup ? (j.pickup?.damages ?? []).map((d) => (
@@ -374,7 +397,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
     { id: 'sign', title: 'Review and sign', ok: signOk, need: renterToSign ? 'The renter\'s signature' : 'Your signature', body: (
       <View>
         <View testID="summary" style={{ marginBottom: space.md }}>
-          <Pair k="Odometer" v={`${r.odometer_km ?? ''} km`} /><Pair k="Fuel or charge" v={`${r.fuel_pct ?? ''}%`} /><Pair k="Keys" v={String(r.keys_count ?? 0)} /><Pair k="Photos" v={String(shotsDone)} />
+          <Pair k="Odometer" v={r.odometer_km ? `${r.odometer_km.toLocaleString('en-CA')} km` : 'Not entered yet'} /><Pair k="Fuel or charge" v={`${r.fuel_pct ?? ''}%`} /><Pair k="Keys" v={String(r.keys_count ?? 0)} /><Pair k="Photos" v={String(count)} />
           <Pair k="Damage" v={`${oldDamages.length} recorded before${newDamage ? `; new: ${damages.filter((d) => d.is_new).map((d) => `${d.label} ${d.location}`).join(', ')}` : '; nothing new'}`} />
           {r.cleanliness ? <Pair k="Cleanliness" v={r.cleanliness.replace(/_/g, ' ')} /> : null}
         </View>

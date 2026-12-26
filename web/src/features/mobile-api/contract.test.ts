@@ -4,6 +4,7 @@ import { ROUTES, ROUTE_IDS, bearerOf, compareVersions, matchRoute, routePath, ty
 import { oldSkin } from './screen.ts';
 import { screenStyle } from './screen-style.ts';
 import { parse } from './shape.ts';
+import { bigPic, onePic } from '../../lib/car-pic.ts';
 import { doorOf } from './portal-door.ts';
 import { answerOf, answerOfError } from './respond.ts';
 
@@ -120,6 +121,8 @@ test('a large free-form part is refused by size', () => {
 
 test('answers: the envelope as it is, a refusal with its status, a plain value wrapped', () => {
   assert.deepEqual(answerOf({ ok: true, data: { a: 1 } }), { status: 200, body: { ok: true, data: { a: 1 } } });
+  // a signature's key or a photo's path beside `ok` reaches the phone (REQ-1438: no signature of a handover was kept)
+  assert.deepEqual(answerOf({ ok: true, key: 'k/1.png' }).body, { ok: true, data: null, key: 'k/1.png' });
   assert.deepEqual(answerOf([1, 2]), { status: 200, body: { ok: true, data: [1, 2] } });
   assert.deepEqual(answerOf(undefined), { status: 200, body: { ok: true, data: null } });
   assert.deepEqual(answerOf({ ok: false, code: 'auth', message: 'Sign in first.' }), { status: 401, body: { ok: false, code: 'auth', message: 'Sign in first.' } });
@@ -262,4 +265,12 @@ test('REQ-1323: staff on a shared screen use the assistant door, and nobody else
     for (const r of [{ admin: true, va: 'sales' }, { admin: true, va: null }, { admin: false, va: null }, null]) assert.equal(doorOf(kind, r), 'admin');
   }
   for (const kind of ['save', 'ops', 'fn']) assert.equal(doorOf(kind, { admin: false, va: 'sales' }), 'admin');
+});
+
+test('REQ-1425: a row shows the photo of the car\'s card, a cutout only for a car with no photo', () => {
+  const site = 'https://site.test';
+  const both = onePic(`${site}/cutout/480/a.webp`, '/photos/480/vehicles/a.jpg/kia.webp', site)!;
+  assert.deepEqual([both.cut, both.photo], [null, `${site}/photos/480/vehicles/a.jpg/kia.webp`]);
+  assert.equal(bigPic(both).cut, `${site}/cutout/480/a.webp`, 'an older app keeps its cutout on the large stage');
+  assert.deepEqual([onePic(`${site}/c.webp`, null, site)!.cut, onePic(null, null, site)], [`${site}/c.webp`, null]);
 });

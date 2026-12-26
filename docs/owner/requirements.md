@@ -13460,8 +13460,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 14 2026 (the owner, via the coordinator)
 - Owner: "i want the exact same angles" (and: a listing that mixed an Escalade with another car's interior from dummy bookings had the wrong colour and spec)
 - Rule: a Gemini view is made only from the actual car's own photos: never the stock photo of the model when the car has photos, never the check-in or check-out photos of a test or stand-in booking. Every view has a sample angle reference, and a result that comes back off-angle is not pasted but made again. The three-quarter views have their own drawn camera reference (7580); the rear one is taken from the passenger side, so the nose points right as the sample photo does.
-- Proof: web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7223_req1202_gemini_sources_no_test_bookings.sql; web/src/features/car/quarter.ts and supabase/migrations/7580_req1202_three_quarter_guides.sql (three-quarter and wheel references). Dec 24: one live C-Class listing (car code CC-SY2B) holds photos of a silver and of a blue car. Left: Admin > Vehicles > that car > Listing > Photos, Remove the photos of the other car (the partner says which colour is right); then the Gemini studio pass in the CarmaCars Chrome re-checks the made views and picks a three-quarter sample picture.
-- Test: web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block)
+- Proof: web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7223_req1202_gemini_sources_no_test_bookings.sql; web/src/features/car/quarter.ts and supabase/migrations/7580_req1202_three_quarter_guides.sql (three-quarter and wheel references). Dec 24: one live C-Class listing (car code CC-SY2B) holds photos of a silver and of a blue car. Left: Admin > Vehicles > that car > Listing > Photos, Remove the photos of the other car (the partner says which colour is right); then the Gemini studio pass in the CarmaCars Chrome re-checks the made views and picks a three-quarter sample picture. Dec 26: supabase/migrations/7809_req1202_no_placeholder_year.sql and 7813_req1202_no_placeholder_year_files.sql (a placeholder model year stays out of alt text, new file names, file metadata and studio car facts). Live Dec 26 2026 09:55Z: a studio publish on a car with a placeholder year has no year in the public file name, the alt text or the title inside the file.
+- Test: web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block); 99_r48_plates_present.sql (7809 block)
 - Done when: the renders already made are re-checked in Chrome, the three-quarter views have a sample reference, and no listing mixes in another car's photos.
 
 ### REQ-1204 Townhall locks undone, under-minimum townhalls never count, unlock resets the count
@@ -15478,12 +15478,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site a staff member opens a conversation and a second staff member's Messages number drops, and opening an alert's page lowers the bell.
 
 ### REQ-1354 Every incoming e-Transfer is paired to its booking by itself, and never counted twice (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 20:19 UTC and 20:28 UTC (the owner)
 - Owner: "You're supposed to pair all incoming e-transfers to bookings yourself. So just do it for me right now and make sure that in the future, every single time it gets done automatically," ... "We have a recurring problem with recording e-transfers. Fix it. Don't make me have to go through this again. So fix it permanently."
 - Found: matching ran once, on arrival, before the renter's "Done" text or screenshot; then only after 3 days. It knew only the exact amounts owed, not the amount agreed by text; a good match still waited for a person; a second transfer on an open report was not added to it; a transfer recorded by hand could be recorded again from its receipt (two bookings held a doubled deposit).
 - Rule: an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental. A report that a deposit was sent is confirmed only by money recorded as the deposit, never by rental money (Dec 25: a reviewer's find, 7731).
-- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; supabase/migrations/7731_req1354_report_waits_for_its_part.sql; supabase/migrations/7795_req1354_text_twin_sender.sql (another sender's text of the same amount is not a copy); web/src/features/money/interac-dkim.ts
+- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; supabase/migrations/7731_req1354_report_waits_for_its_part.sql; supabase/migrations/7795_req1354_text_twin_sender.sql (another sender's text of the same amount is not a copy); live check passed Dec 26 07:10 UTC; web/src/features/money/interac-dkim.ts
 - Test: supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts
 - Live check: sql select exists (select 1 from etransfer_receipts r where r.source = 'bank_email' and r.status = 'recorded' and r.match_how like 'Recorded by the site:%' and exists (select 1 from manual_payments m where m.payment_id = any (r.recorded_payment_ids) and m.recorded_at between r.created_at and r.created_at + interval '5 minutes')) and not exists (select 1 from etransfer_receipts r where r.status = 'recorded' and r.created_at > '2026-12-25' and (select sum(m.amount_cents) from manual_payments m where m.voided_at is null and m.reference = r.bank_reference) > r.amount_cents)
 - Done when: on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.
@@ -15695,7 +15695,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner (05:34): "Overlapping text and also the signing isn't working"
 - Owner (05:55): "I need you to simulate every single button press that's ever possible across any of the views and whatever across the website and app for every single one of the builds to make sure that none of the processes are weird or broken or whatever. And also like make sure that you're simulating all the scrolls and like signing, like literally every single part of every single build, and then fixing all of the bugs that you come across, making everything smoother. And if you come across any stupid processes, make those smoother and easier as well."
 - Rule: whole processes, not single buttons: a finger that scrolls the long pages, signs with several strokes, types with the keyboard open, uploads, and goes back halfway, for every role, on test copies with made-up people. Every step that repeats, confuses or is not needed is shortened. One list holds what was done, what broke, what is fixed and what could not be tested. A signature box holds the page still while a finger is in it and keeps every stroke. Nothing is added to CI beyond the test of a fix.
-- Proof: GAP
+- Proof: GAP. Dec 26 2026: 98 website processes done by hand at phone size on a local copy with made-up people; signing in app 1.0.39 on the Simulator (apps run 51926206524, 370 of 370 on iPhone, 360 of 360 on iPad); the phone overlaps fixed, live in 5z40 10:22Z. Open: the app's other whole jobs (owner signing, handover, booking request, licence upload), the 5z40 fixes at computer size, films of the fixed app, the one list for the owner.
 - Test: GAP
 - Done when: every process of every role on the CarmaCars website and app has been done start to finish by hand on the fixed version, the faults found are fixed and live, and the list says what could not be tested.
 
@@ -15788,8 +15788,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found: since Dec 7 no AI answers for photos (REQ-836), so the automatic plate check asked nobody and covered nothing; a partner car's photo was never checked (6220); the cover left a close-up plate partly readable; a phone photo lost the mark that says which way is up, so it showed on its side.
 - Rule: the plates on every new photo are found by our own server, with no paid or outside service, and blurred so that nothing can be read at any size. The photo as it was is kept privately, nothing is deleted, Undo works, and a finder that is down never blocks an upload. A partner car's photo stays public at once (Dec 5) and is covered right after it is copied. Photos already on the site are not changed by this.
 - Rule: a phone photo is stored upright, or keeps its turn, on every way in.
+- Rule (Dec 26 2026, found by checking the live photos): a studio photo's plate is covered on the car before the showroom floor reflection is drawn, so the reflection never shows it. 21 public pictures had a readable reflection and were covered by hand that day.
 - Proof: infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql; supabase/migrations/7756_req1393_plate_checks_get_a_turn.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)
-- Test: web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block; a full queue of studio steps)
+- Test: web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block; a full queue of studio steps); web/src/features/listing/r48.test.ts (REQ-1393: a pasted render is covered on the car before the reflection)
 - Done when: on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.
 - Live check: sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder')
 - Live check: sql select not exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting' and replaced_at is null and processed_path is not null and status in ('processed', 'approved') and created_at < now() - interval '6 hours')
@@ -15936,13 +15937,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not app.person_only('nobody@people.example', '+14165550199')
 
 ### REQ-1423 An agent never tells a customer that nobody is here, and never brings up a refund (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 02:19 UTC (the owner, about CC-11009)
 - Owner: "Why would you tell them that we're not here and we can't accommodate something when we are here? ... You shouldn't be so quick to try to offer refunds and stuff like that, and you should be careful with how you're wording things"
 - Found: the Sales agent's instructions of Dec 25 told it to hold every offer for a pickup within 24 hours, to say that no time was confirmed and to ask for another time.
 - Rule: every paid or offered pickup is on. A doubt about who hands the car over goes to a person inside, never to the customer. No agent raises a refund or a cancellation.
-- Proof: office-agent/briefs/common.md, office-agent/briefs/sales.md
+- Proof: office-agent/briefs/common.md, office-agent/briefs/sales.md, live since 5z31 (Dec 26 06:10 UTC), installed on the server by agents.yml
 - Test: office-agent/agent.test.mjs
+- Live check: doc office-agent/briefs/common.md has "Never tell a customer that nobody is at the shop"
 - Done when: the agents on the server run with these instructions.
 
 ### REQ-1428 A refund is asked for once, and agents do not text at night what can wait (Dec 26 2026)
@@ -15951,7 +15953,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I need you to do everything ... with no fuck-ups whatsoever"
 - Found: the Finance agent asked for a full refund that an Admin had sent the day before. The Sales agent texted a person about an unfinished request after midnight, and a renter was thanked twice.
 - Rule: a refund request is refused when the refunds on the booking and the new one are more than what was paid. From 10 pm to 8 am an agent texts only a person who just wrote or has a pickup or return at that time.
-- Proof: supabase/migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md
+- Proof: supabase/migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md. Live since 5z32 (Dec 26 07:08 UTC): the preview of a second full refund on the booking where it happened was refused with the reason
 - Test: supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs
 - Done when: the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.
 
@@ -16011,11 +16013,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/booking/BookNow.tsx has "book-now-popup"
 
 ### REQ-1413 A signed agreement for every day a car is out (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 00:57 UTC (from the project's coordinator, after the refund work found cars on rent with no signed terms)
 - Found: a rental over 30 days has an agreement for each period. Starting the next period cancelled the one before it when the renter had not signed it yet, or had signed and CarmaCars had not countersigned; the new agreement covered only the later days (CC-10653, CC-10293, CC-10023, CC-10022). CC-10653 went out unsigned through an Admin override with a reason, not through a gap.
 - Rule: no period cancels an agreement the renter signed: it is kept for its own days. An unsigned one stays open until the new one is made, and the new one covers its days too. A period already sent follows the booking's return; the price of a period signed, charged or paid never moves, the difference goes on the periods after it. A rental brought back early keeps an agreement to sign until the days left are signed for. A later period's signature is countersigned and gets its signed PDF, for website rentals too. A renter the site sends nothing to signs a later period with Sign now on this device. A car on rent for 2 hours or more with nothing signed for today raises a Fleet To do once for each period, insurance rentals included (marked done, it does not come back; before, 2 days and never for a later period). "Resend an agreement" also sends a first agreement. A signature keeps the day it was made: nothing is backdated.
-- Proof: live and checked Dec 26: supabase/migrations/7786_req1413_an_agreement_for_every_day_out.sql; waits for its release: supabase/migrations/7798_req1413_waiting_agreements_right_dates.sql (agreements that waited with an old return date), web/src/features/agreement/model.ts
+- Proof: live and checked Dec 26: supabase/migrations/7786_req1413_an_agreement_for_every_day_out.sql, supabase/migrations/7798_req1413_waiting_agreements_right_dates.sql (agreements that waited with an old return date), web/src/features/agreement/model.ts
 - Test: supabase/tests/86_long_rentals_2.sql, web/src/features/agreement/accuracy.test.ts
 - Done when: it is live, CC-10293's renter-signed agreement counts again, every car on rent with nothing signed for today has a To do or a person's decision, and CC-10864 and CC-10293 have the right agreement to sign.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7786') and not exists (select 1 from rental_agreements where status = 'voided' and renter_signed_at is not null and void_reason like 'Replaced by the agreement for period %')
@@ -16044,7 +16046,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 25 2026 (the owner, listing photos live for all cars); Dec 26 2026 (the coordinator: the 2016 Macan page kept the old pictures for over 30 minutes after the uploads)
 - Owner: "Basically, every single car should have photos."
 - Rule: when the listing worker makes or changes a public picture, the car pages, the fleet page and the home page are made again in that run, not when their saved copies run out.
-- Proof: web/src/server/listing-worker.ts (revalidateCarPages)
+- Proof: web/src/server/listing-worker.ts (revalidateCarPages). Live check Dec 26 2026 09:55Z: not met yet, about 10 minutes after a publish the first page load was still the old copy and the next one showed the new pictures. A second publish at 10:45Z showed after 50 seconds; two first loads after a publish are still to be read.
 - Test: web/src/features/listing/worker.test.ts (the run test)
 - Done when: on the live site a photo uploaded in Admin shows on its car page within five minutes.
 
@@ -16072,22 +16074,79 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /sitemap-vehicles-tiers-1.xml status 200
 - Live check: page /sitemap-vehicles-own-1.xml status 200
 
+### REQ-1432 The website takes the app's better layout and flow (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:58 UTC (the owner)
+- Owner: "The app apparently has like better flow and design than the website actually in a lot of places. So make sure to edit that website where relevant to"
+- Rule: where the app's screen is clearly better than the phone website, the website takes the app's layout and flow. Buttons, colours and motion stay the design kit's. Booking and check-in screens belong to their own threads.
+- Proof: web/src/styles/pages.css and portal-mobile.css (REQ-1432 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/src/features/owner-path/OwnerPath.tsx. Not live yet. Live in 5z36 Dec 26 2026 08:43Z: public pages checked at 375 and 1440. Not yet seen live: the renter bottom bar, renter messages and owner Money (checked on the release build with test accounts). Live in 5z43 Dec 26 2026 11:42Z: the home page checked on the live site at 375, 393, 430, 600 and 767 px, the whole car shows between the headline and the search card; at 320 px there is no car by design.
+- Test: GAP (layout only; docs/testing.md gives layout no test)
+- Fix, Dec 26 2026 11:19 UTC: the owner, "The car isn't visible on the homepage on mobile on the website anymore." The search card covered it after this layout. The hero car now stands between the headline and the card (web/src/styles/pages.css).
+- Done when: live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline with the whole hero car showing above it.
+### REQ-1429 The website chat is interactive: car cards, like or not, car types by buttons, saved to the renter's profile (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:57 UTC (the owner)
+- Owner: "The live chat bot, or even like the chat on the website, should be more like intelligent. Like it should be able to send like vehicles that the person might want, and give you the option to say that you like it or you don't like it, and like let you pick a class of car through like good UI stuff, like like button clicks, shit like that. And it should update like your render profile and stuff like that. Like it should just be like better UI for the chat, not just a simple chat, but like something interactive."
+- Rule: on the website and in the app the assistant shows cars as cards with a photo and the real price ("I like it", "Not for me", "Book this", "View"), car types as buttons and a date picker. A car turned down is not suggested again unless the visitor names it, a liked car is saved and comes first. Likes, turned down cars, car type and dates are kept for the visitor (and the renter they are) and staff read them beside the chat, on the renter's page and on a booking request from the chat. Plain code, no model. Words in the text stay complete for email, text and transcripts.
+- Proof: supabase/migrations/7800_req1429_chat_car_cards.sql; web/src/features/chat/ui.ts; web/src/features/live/ChatCars.tsx; apps/carmacars-native/src/ui/chat-cars.tsx. Live in 5z38 Dec 26 2026 09:21Z: schema 7814, the chat cards checked on the live site at 375 and 1440 with the chat service stubbed, no site errors in the hour. Not yet seen: a real chat with cards, and the app screen.
+- Test: supabase/tests/99_phone_gate.sql (REQ-1429); web/src/features/chat/rules.test.ts
+- Done when: it is live, a visitor on a phone picks a car type and dates by taps, sees cards with photos and totals, likes one, turns one down and it does not come back, and staff see both beside the chat.
+- Live check: sql select to_regclass('public.car_tastes') is not null
+
+### REQ-1424 Credit card coverage is paid by that credit card only (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:34 UTC (the owner)
+- Owner: "Make sure credit card coverage bookings don't allow u to e-transfer or pay by debit, only by credit cards that have coverage." and "if someone is paying for a credit card coverage booking and they don't have coverage and they wanna switch payment methods then their coverage changes to protection plan and it explains that to the customer"
+- Rule: a booking on credit card coverage takes no e-Transfer, cash or debit, for the rental or the deposit, from the renter or from staff. A renter who picks e-Transfer or debit is shown that the coverage becomes the Protection Plan and the new total, agrees, signs the updated agreement and pays. If the plan is not offered on the car, those two ways are closed and the page says why.
+- Proof: supabase/migrations/7796_req1424_card_coverage_pays_by_that_card.sql, supabase/migrations/7812_req1424_card_coverage_followups.sql, web/src/features/money/pay-choice.ts, web/src/features/money/PayChoice.tsx, apps/carmacars-native/app/trip/[number]/pay.tsx. Live in 5z35 (7796) and 5z38 (7812) Dec 26 2026; live check passed (req-live-audit run 51927656442). Not yet seen live: the explanation of the change to the Protection Plan
+- Test: supabase/tests/99_r33i_sign_pay.sql (REQ-1424), supabase/tests/96_field_finance_owner_mtd.sql, web/src/features/money/etransfer.test.ts
+- Done when: live, a booking on card coverage cannot be paid by e-Transfer or debit, and picking either one explains the change to the Protection Plan before anything changes.
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'bookings_card_coverage_pay_guard' and not tgisinternal)
+- Live check: sql select not exists (select 1 from etransfer_requests r join bookings b on b.id = r.booking_id where r.status = 'open' and b.coverage_option = 2 and b.booking_type <> 'owner' and b.status in ('requested', 'offered', 'tentative', 'pending_payment'))
+### REQ-1425 The app's car photos are the website's: one picture of a car, one style (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:57 UTC (the owner)
+- Owner: "the photos on the app don't even look like the photos on the website. Like when I say the photos on the app kind of look like again like a mashup of different styles, which is kind of annoying. They're being inconsistent with like the website."
+- Found (Dec 26): the public list and car page show the same files as the website. The mix was in the signed-in screens: one list showed a cutout on a grey stage for some cars, a photo for others and a line drawing for the rest, and that photo was the row marked cover, not always the photo of the car's card on the website. A booking or message row never had a photo at all, only a cutout or a line drawing. A card's photo was cut to 4:3 in lists, was not put at the sample car's place, and the full-size file was loaded. The home page's first car stood on an oval in place of the website's dark street.
+- Rule: a car has one picture everywhere, the photo of its card on the website (web/src/server/car-photos.ts siteCovers). Lists never mix cutouts with photos. A cutout is only for a scene (home, delivery, pull to refresh, the drive-off) and the widgets. A photo is shown 3:2 with the website's fit (lib/car-fit.ts). A car with no photo of its own shows the drawing the website shows. This changes which picture is shown, never a car's own photos.
+- Proof: web/src/server/car-photos.ts; web/src/server/car-pics.ts; web/src/lib/car-pic.ts; web/src/server/portal/data.ts (myTripPhotos); web/src/server/messenger.ts (pics); supabase/migrations/7797_req1425_booking_cars.sql; apps/carmacars-native/src/ui/look.tsx (CarStage); apps/carmacars-native/src/ui/look.tsx (CarStage: photo first, 3:2), apps/carmacars-native/src/ui/book/CarCard.tsx (the website's fit), apps/carmacars-native/src/ui/slot-scene.tsx (SceneBand: the website's street); web/src/server/car-photos.ts withCovers (Bookings, Requests and the Calendar, through web/src/server/bookings-now.ts); apps/carmacars-native/src/ui/renter/parts.tsx StepHead
+- Test: supabase/tests/99_booking_calendar.sql (7797); web/src/features/mobile-api/contract.test.ts (REQ-1425)
+- Done when: live, the same car shows the same photo on the website and in the app on home, the car list, the car page, a booking, a message, an owner's car, a staff list and an Admin list, looked at side by side, and the app build with the crop and the home scene is out.
+
+### REQ-1427 The app has the website's design kit: button presses, switches, ticks and small movements (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:58 UTC (the owner)
+- Owner: "the app is missing some of our design components with the animations and button clicks and button designs and stuff like that. Like the design kit should be there. So, and just like small stylistic stuff."
+- Rule: the website's kit (docs/style-guide.md, web/src/portable/motion, web/src/styles/motion-kit.css) is the source; the app copies it in its shared pieces (apps/carmacars-native/src/ui/kit.tsx), so every screen gets it. Every move is 300 ms or less (a working bar loops), runs on the phone's own animation thread, and none plays with Reduce Motion. The app's layout and flow stay as they are: the owner likes them better than the website's.
+- Proof: apps/carmacars-native/src/touch/index.tsx (the press of every button, row, chip and card; the switch), apps/carmacars-native/src/ui/moves.tsx (ticks, drop-ins, sliding pill, working bar, filling bar), apps/carmacars-native/src/ui/kit.tsx (the button that says "Saved"). Measured in the app's web export: chip 0.95, icon button 0.92, card 0.985, option 0.99, nothing with Reduce Motion
+- Test: apps/carmacars-native/scripts/check-app.mjs (the movement values equal the website's)
+- Done when: each part of the kit that fits a touch screen is in the app's shared pieces, was looked at frame by frame and with Reduce Motion, and the app build that has it is out.
+
 ### REQ-1430 The booking is simple to follow for the renter and for staff (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026
 - Owner: "You have to simulate the entire process for a booking in terms of a staff member as well as a renter, and make sure that it will make sense and is easy to follow and is simplified, because a lot of stuff is a bit redundant."
-- Rule: each step is said once on a screen. A finished step, or one we are checking, is not listed as a to-do. A button the "Do this next" card shows is not repeated on the money card. Before the car is out the deposit is said on the money card, and the accident steps are folded. An offer already sent stays folded on the staff booking page until "Edit the offer".
+- Rule: each step is said once on a screen. A finished step, or one we are checking, is not listed as a to-do. A button the "Do this next" card shows is not repeated on the money card. Before the booking is paid the deposit is said once, under the price; the accident steps are folded before the car is out. An offer already sent stays folded on the staff booking page until "Edit the offer".
 - Proof: web/src/features/portal/next-action.ts, web/src/app/account/bookings/[number]/page.tsx, web/src/features/admin/BookingReview.tsx, web/src/features/booking/sent-copy.ts, web/src/features/portal/after-trip.ts
 - Test: web/src/features/portal/next-action.test.ts
 - Done when: it is live, and a test booking walked from request to return, as the renter and as staff, shows no step twice and asks for nothing already given.
 
+### REQ-1439 Checkout does not ask again for what is already on file (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 06:52 UTC (passed on by the project coordinator; no owner wording on file)
+- Rule: a renter who already gave a card or uploaded their licence does not type it again at checkout. The coverage card's bank, its last four digits and the licence number are filled in from what is on file; the renter checks and saves. They are asked to type only what we do not have.
+- Proof: supabase/migrations/7811_req1439_checkout_fills_card_on_file.sql. Live in 5z35 Dec 26 2026 08:24Z; live check passed (req-live-audit run 51923891882). Not yet seen live: a checkout that opens filled in.
+- Test: supabase/tests/99_r48_signing.sql (REQ-1439)
+- Done when: live, checkout opens with the card's bank, last four digits and licence number filled in wherever we already hold them.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_prefill_pre7811')
 ### REQ-1433 A check-in starts from the car's last check-out (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 06:21 UTC (the owner)
 - Owner: "we'll always just use the previous bookings checkout as the check-in by default, or ask the renter to do so by default through prompts on their screens." and "maybe it should show like the previous checkout or check-in, whatever photos or that are stored to the renter, and the renter has a button to click, yes, this is accurate, or no, upload my own check-in. And when they upload their own check-in, then that counts as a check-in instead." and "And the field staff can obviously also upload a check-in."
 - Rule: the renter's check-in page shows the car's last photos, km and fuel with their date; "Yes, this is accurate" records them as the check-in, "No, upload my own check-in" opens the form. Staff can upload or use the same. An unconfirmed earlier reading is written on the report and never charged against. A licence and selfie already given are not asked for again there.
-- Proof: built, waits for the release: supabase/migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx
-- Test: supabase/tests/99_req1433_carried_checkin.sql
+- Proof: supabase/migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx. Live in 5z38 Dec 26 2026 (7806, 7814, the web check-in page); the app part waits for its next build. Dec 26 2026: the one tap was refused when the last check-out had no photo tagged as the dashboard; corrected in web/src/features/handover/reading.ts (5z42). A held check-in is not asked for again: supabase/migrations/7816_req1433_one_checkin_from_the_renter.sql.
+- Test: supabase/tests/99_r48ops_checkin_id.sql
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'condition_report_carried_note' and not tgisinternal) and exists (select 1 from pg_proc where proname = 'server_renter_carry_source')
 - Done when: live, a renter with no check-in of their own sees the last check-out with its date and can accept it in one tap.
 
 ### REQ-1434 One person is one signer (Dec 26 2026)
@@ -16095,17 +16154,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 26 2026 05:17 UTC (the owner)
 - Owner: "Why is he there as a driver and additional driver"
 - Rule: a renter moved to additional driver for a licence from outside Ontario is listed once on the signing page, with their own licence and why the booking waits. When they are the main driver again, no second line stays.
-- Proof: built, waits for the release: supabase/migrations/7810_req1434_one_person_listed_once.sql
+- Proof: supabase/migrations/7810_req1434_one_person_listed_once.sql. Live in 5z38 Dec 26 2026 (7810).
 - Test: supabase/tests/99_req487_foreign_licence.sql
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'agreement_drop_second_line' and not tgisinternal)
 - Done when: live, "Sign now on this device" never lists one person twice.
 
 ### REQ-1435 Nothing overlaps and the signature box holds a signature, everywhere (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:34 UTC (the owner)
 - Owner: "Overlapping text and also the signing isn't working" and "Make sure to fix those issues across the whole app, not just in this one section, because I'm sure they appear in other places as well."
-- Rule: in the app a box the site scrolls takes its full height, so no words run under other words. In every signature box each stroke stays and the page holds still while the finger draws.
-- Proof: built, waits for the next app build: apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx
-- Test: GAP
+- Rule: in the app a box the site scrolls takes its full height, so no words run under other words. In every signature box each stroke stays and the page holds still while the finger draws; a sideways stroke never goes back.
+- Proof: built, waits for the next app build: apps/carmacars-native/plugins/with-carmacars.js, apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx, apps/carmacars-native/app/trip/[number]/sign.tsx
+- Test: apps/carmacars-native/scripts/sign-live-test.mjs, apps/carmacars-native/scripts/sim-sign.mjs, apps/carmacars-native/src/logic/app.test.ts
 - Done when: on a phone with the next build, the agreement reads cleanly and a signature of several strokes is kept.
 
 ### REQ-1436 A renter is never asked again for what they already gave (Dec 26 2026)
@@ -16113,7 +16173,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 26 2026 05:34 UTC (the owner)
 - Owner: "when a renter has inputted their ID and stuff and any sort of information on their request, then don't make them do it again when they are accepting the offer and paying."
 - Rule: a licence or selfie that was sent, by the renter or by staff for them, shows as done ("Received") with nothing more to send; only a rejected photo is asked for again.
-- Proof: built, waits for the release: web/src/features/portal/still-needed.ts, web/src/features/portal/UploadCard.tsx, web/src/features/portal/DriverLicence.tsx
+- Proof: web/src/features/portal/still-needed.ts, web/src/features/portal/UploadCard.tsx, web/src/features/portal/DriverLicence.tsx. Live in 5z38 Dec 26 2026.
 - Test: web/src/features/portal/still-needed.test.ts
 - Done when: live, a renter whose licence was sent is not asked for it again while accepting, paying or after.
 
@@ -16122,6 +16182,25 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 26 2026 05:43 UTC (the owner)
 - Owner: "It's obviously a match if the guy came in person, right?" and "I literally like watched him do his ID check. Like obviously it's a match. Like it's a very stupid workflow."
 - Rule: when a staff member or Admin confirms the name and the original licence and the renter signs on their device, that is the face match, recorded with who and when; "It's a match" is not asked again. Expired, class, age, province and name problems still wait for a person. A renter who sent photos from home and was not seen keeps the check.
-- Proof: built, waits for the release: app.in_person_face_match in supabase/migrations/7810_req1434_one_person_listed_once.sql
+- Proof: app.in_person_face_match in supabase/migrations/7810_req1434_one_person_listed_once.sql. Live in 5z38 Dec 26 2026 (7810).
 - Test: supabase/tests/99_req487_foreign_licence.sql
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'in_person_face_match')
 - Done when: live, after an in-person signing the check-in shows the ID matched with no further press.
+
+### REQ-1441 One design kit across the website and the app: audit (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:19 UTC (the owner)
+- Owner: "And also, like, I feel like the design kit is like not consistent across the entire website and app. Like, for example, like the buttons, a lot of them are 2D, like the red ones, and a lot of them are 3D in like random places. Like it's not fully consistent across the entire website and app for design kit. Like with the animations for buttons and the UI, UX, and like special stuff like charts, drop downs, multi-choice stuff, buttons hasn't been consistent across everything. Do a thorough audit and tell me what things should change. I like how everything looks, but I'm just a bit concerned about the inconsistencies."
+- Rule: audit and report first; no design change until the owner picks it. Decided Dec 26 11:27 UTC (decision card "Which solid red buttons should be raised (3D)?"): "Only the big ones", so the raised edge stays as it is.
+- Proof: audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.
+- Test: GAP
+- Done when: the owner has the audit and each fix he picks is live on the website and in the app.
+### REQ-1440 Picture descriptions follow the car's record (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)
+- Owner: "every single new cutout or photo is automatically getting metadata... make sure you go back and you do all the previous ones too."
+- Rule: a corrected car colour reaches stored alt texts, the page copy's alt texts, waiting studio jobs and the descriptions inside the public files. A placeholder year is not left inside an already published file.
+- Proof: supabase/migrations/7815_req1440_photo_words_follow_the_record.sql
+- Test: supabase/tests/99_r48_plates_present.sql (7815)
+- Done when: on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.
+

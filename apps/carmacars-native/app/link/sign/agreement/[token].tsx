@@ -1,3 +1,4 @@
+import { sentence } from '@/logic/words';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -55,7 +56,7 @@ export default function VersionSign() {
         <Text style={[type.body, { color: color.muted, marginBottom: space.md }]}>{(l.name ?? '').split(' ')[0]}, the booking changed in a way you sign again. Read what changed, then sign. Until every signature is in, the earlier version applies.</Text>
       </Appear>
       {!l.open ? <Say tone="ok" testID="version-closed"><Text style={[type.body, { color: color.okStrong }]}><Text style={{ fontFamily: font.semi }}>{l.status === 'signed' ? 'Signed. ' : 'Nothing to sign. '}</Text>
-        {l.status === 'signed' ? `You signed this version on ${when(l.signed_at)}. Your copy is in your booking's documents.` : 'This version is no longer waiting for a signature: a newer one replaced it, or it was signed.'}</Text></Say> : (<>
+        {l.status === 'signed' ? `You signed this version on ${sentence(when(l.signed_at))} Your copy is in your booking's documents.` : 'This version is no longer waiting for a signature: a newer one replaced it, or it was signed.'}</Text></Say> : (<>
         <Section title="What changed" delay={60}>
           {(l.changes ?? []).map((c, i) => (
             <View key={i} style={{ paddingVertical: space.sm, borderTopWidth: i ? 1 : 0, borderTopColor: color.line }}>

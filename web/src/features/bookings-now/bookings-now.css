@@ -204,7 +204,7 @@
 .bn-row--stale .bn-time { grid-row: span 4; }
 
 /* ---------------------------------------------------------------- shared: chips and countdowns (Release 26 part 2) */
-.bn-chip-s { display: inline-flex; align-items: center; gap: 4px; min-height: 1.4rem; padding: 0 0.55rem; border-radius: var(--ui-r-pill); font-size: var(--fs-2xs); font-weight: 700; white-space: nowrap; background: var(--grey-100); color: var(--text); }
+.bn-chip-s { letter-spacing: 0; display: inline-flex; align-items: center; gap: 4px; min-height: 1.4rem; padding: 0 0.55rem; border-radius: var(--ui-r-pill); font-size: var(--fs-2xs); font-weight: 700; white-space: nowrap; background: var(--grey-100); color: var(--text); }
 .bn-chip-s--red { background: var(--red-600); color: var(--white); }
 .bn-chip-s--dark { background: var(--black); color: var(--white); }
 .bn-chip-s--amber { background: var(--ui-warn-bg); color: var(--ui-warn); }
@@ -331,4 +331,12 @@
   .bn-rows--today .bn-row > .bn-ready { grid-column: 4; grid-row: 1 / span 2; align-content: center; }
   .bn-rows--today .bn-row > .bn-row__acts { grid-column: 5; grid-row: 1 / span 2; justify-content: flex-end; }
   .bn-rows--today .bn-row > .bn-sub { grid-column: 2 / span 2; grid-row: 2; }
+}
+/* REQ-1432 (the app's way): on a phone the figures are three to a row and short, so the cars are on the first screen */
+@media (max-width: 39.99rem) {
+  .bn-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bn-sum > li:last-child:nth-child(odd) { grid-column: auto; }
+  .bn-tile { min-height: 0; padding: var(--s-2); }
+  .bn-tile__n { font-size: 1.5rem; }
+  .bn-tile.is-zero .bn-tile__note { display: none; }
 }

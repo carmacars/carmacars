@@ -6,6 +6,7 @@ import { coinFlip, cupSwaps, deck, dieFace, handValue, jarCookies, jarRound, jar
   slotStrip, tearProgress, TORN, wheelSlices, wheelStop, type CoinSide, type GameKind, type HandResult, type PrizeWord, type PumpKnots } from '@/logic/book/web';
 import { color, font, radius, space, type } from '@/theme';
 import { Button } from '@/ui/kit';
+import { OWN_DRAG } from '@/ui/hold-page';
 
 // The twelve discount games of the website (web/src/features/games/games/*.tsx and games.css), drawn natively. The
 // database has already drawn the prize: each game only shows it, then calls onReveal (the pump alone is a game of skill,
@@ -121,7 +122,7 @@ export function Scratch({ prize, reduced, onReveal }: GameProps) {
           <Text style={s.scratchPrize}>{prize.short}</Text>
           <Text style={[type.label, { color: ART.white }]}>{prize.replay ? 'one more game' : prize.note ?? 'off your rental'}</Text>
         </View>
-        <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]} pointerEvents={gone ? 'none' : 'auto'} {...pan.panHandlers} accessibilityElementsHidden>
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]} pointerEvents={gone ? 'none' : 'auto'} nativeID={OWN_DRAG} {...pan.panHandlers} accessibilityElementsHidden>
           <View style={[StyleSheet.absoluteFill, { flexDirection: 'row', flexWrap: 'wrap' }]} pointerEvents="none">
             {Array.from({ length: COLS * ROWS_S }, (_, i) => <View key={i} style={{ width: `${99.9 / COLS}%`, height: `${100 / ROWS_S}%`, backgroundColor: off.has(i) ? 'transparent' : (i + Math.floor(i / COLS)) % 2 ? ART.silver : ART.silverLight }} />)}
           </View>
@@ -343,7 +344,7 @@ export function Pack({ prize, reduced, onReveal }: GameProps) {
       <View style={{ width: '100%', maxWidth: 300, height: 250, alignItems: 'center', justifyContent: 'center' }}>
         {!open ? (
           <View style={s.sealed}>
-            <View style={s.strip} {...pan.panHandlers} onLayout={(e) => { strip.current.w = e.nativeEvent.layout.width; }} accessibilityRole="button" accessibilityLabel="Tear the strip along the top of the pack"
+            <View style={s.strip} nativeID={OWN_DRAG} {...pan.panHandlers} onLayout={(e) => { strip.current.w = e.nativeEvent.layout.width; }} accessibilityRole="button" accessibilityLabel="Tear the strip along the top of the pack"
               accessibilityActions={[{ name: 'activate' }]} onAccessibilityAction={() => tear(Math.min(1, tornRef.current + 0.34))}>
               <View style={s.stripDash} />
               <View style={[s.tearLine, { width: `${torn * 100}%` }]} />

@@ -1,3 +1,4 @@
+import { sentence } from '@/logic/words';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
@@ -27,7 +28,7 @@ export default function DeleteAccount() {
       <Stack.Screen options={{ title: 'Delete my account' }} />
       {error ? <Notice tone="bad">{error}</Notice> : null}
       {d && !d.allowed ? <Empty icon="user" title="A staff account is closed by an Admin, not from the app." body="Ask your manager, or write to us from Contact us." /> : open ? (<>
-        <Notice tone="ok" title="Your request is in">We delete the account within 30 days and email you when it is done. Asked {when(d!.request!.requested_at)}.</Notice>
+        <Notice tone="ok" title="Your request is in">We delete the account within 30 days and email you when it is done. Asked {sentence(when(d!.request!.requested_at))}</Notice>
         <Button label="Keep my account after all" variant="outline" onPress={() => void withdraw()} busy={busy === 'withdraw'} testID="withdraw" />
       </>) : d?.request?.status === 'done' ? <Notice tone="ok">Your account has been deleted.</Notice> : (<>
         <Card>

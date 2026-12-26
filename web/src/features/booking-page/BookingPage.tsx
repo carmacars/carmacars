@@ -56,6 +56,7 @@ import { PhoneFolds, PhoneHide, PhoneOnly } from '@/features/phone/Only';
 import { PhoneFold, type PhonePill } from '@/features/phone/Phone';
 import { PhoneOrder, PhoneSlot } from '@/features/phone/Work';
 import { carPics } from '@/server/car-pics';
+import { bigPic } from '@/lib/car-pic';
 import { ReviewPanel } from '@/features/reviews/ReviewPanel';
 import { AgreementPanel } from '@/features/agreements/AgreementPanel';
 import { OwnerDeductionsPanel, OwnerVisibilityPanel } from '@/features/admin/OwnerControls';
@@ -294,7 +295,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   // r35 part RR (1010): the deposit review (Fleet, Finance and the Admin) and the Finance countdowns of this booking
   const moneyStaff = can.admin || fn === 'finance';
   const [review, countdown] = await Promise.all([
-    (can.admin || fn === 'fleet' || fn === 'finance') && notOwner && (on('overview') || on('money')) && ['returned', 'closed'].includes(b.status)
+    (can.admin || fn === 'fleet' || fn === 'finance') && notOwner && (b.status === 'returned' || (b.status === 'closed' && (on('overview') || on('money'))))
       ? ops<ReviewView>('deposit_review', { booking: b.id }, true).catch(none(null)) : null,
     moneyStaff && notOwner && (on('overview') || on('money')) && ['confirmed', 'on_rent', 'returned', 'closed'].includes(b.status)
       ? ops<Countdowns>('finance_countdowns', { booking: b.id }, true).catch(none(null)) : null]);
@@ -339,14 +340,15 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
     dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
     paidCents: (payments ?? []).filter((r) => r.kind === 'charge' && r.status === 'succeeded').reduce((a, r) => a + Number(r.amount_cents ?? 0), 0),
     awaitingSignature: b.readiness?.awaiting_signature === true, agreementDone: (b.readiness?.agreement_completed as boolean | undefined) ?? null, licenceOk: (b.readiness?.all_drivers_verified as boolean | undefined) ?? null, depositCents: Number(b.deposit_cents ?? 0), depositStatus: (b.deposit?.status as string | undefined) ?? null,
-    insurerBilled: b.bill_to !== 'renter', renterLeft: renterWords?.left ?? null, renterStep: renterRule?.step ?? null,
-    ...(can.admin ? {} : { can: { offer: can.offer, money: can.money, sign: can.sign, handover: can.handover, settle: can.settleDeposit } }) });
+    insurerBilled: b.bill_to !== 'renter', renterLeft: renterWords?.left ?? null, renterStep: renterRule?.step ?? null, giveBackCents: (payments ?? []).filter((r) => r.kind === 'refund' && r.purpose === 'deposit' && r.status === 'pending' && ['cash', 'e_transfer'].includes(String(r.method))).reduce((a, r) => a + Number(r.amount_cents ?? 0), 0),
+    depositReview: review?.exists ? review.state?.stage ?? null : null,
+    ...(can.admin ? {} : { can: { offer: can.offer, money: can.money, sign: can.sign, handover: can.handover, settle: can.settleDeposit, fleetCheck: !!review?.may.fleet, financeCheck: !!review?.may.finance } }) });
   const renterContact = b.renter && can.admin
     ? (testId: string) => <>{b.renter!.legal_name} · {b.renter!.email} · <ContactButtons phone={b.renter!.mobile} name={b.renter!.legal_name} booking={b.booking_number} look="link" inbox={inbox} testId={testId}>{b.renter!.mobile}</ContactButtons></>
     : null;
 
   // REQ-1323: the same facts for the app's top of a booking (PhoneBooking), with the car's picture
-  const pic = b.vehicle_id ? (await carPics([{ vehicle_id: b.vehicle_id }]))[b.vehicle_id] ?? null : null;
+  const pic = b.vehicle_id ? bigPic((await carPics([{ vehicle_id: b.vehicle_id }]))[b.vehicle_id]) ?? null : null;
   const dayOf = (at: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(at)).replace(/[.,]/g, '');
   const timeOf = (at: string) => clockTo(at).replace(/\.m\./, 'm');
   const TONE: Record<string, PhonePill['tone']> = { requested: 'warn', offered: 'warn', pending_payment: 'warn', confirmed: 'ok', on_rent: 'ok', returned: 'grey', closed: 'grey' };
@@ -474,7 +476,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       <ClaimBanner />
       <ReplacedNote chain={chain} portal={portal} />
       {near && !notOwner && <p className="alert alert--info" role="note" data-testid="owner-trip-note"><span className="alert__title">Owner booking ($0)</span><span>The owner booked their own car for their own use: no charge, nothing to price or send. Get the car ready for the dates.</span></p>}
-      {noShift.length > 0 && <p className="alert alert--warn" role="status" data-testid="no-shift-warning">{noShift.map((w) => `${w.leg === 'handover' ? 'The handover' : 'The return'} is on ${w.day}, a day with no field shifts${w.work_day ? `: its job is planned for ${w.work_day}` : ''}.`).join(' ')} Someone must cover it, or the booking time must move.</p>}
+      {noShift.length > 0 && <p className="alert alert--warn" role="status" data-testid="no-shift-warning">{noShift.map((w) => `${w.leg === 'handover' ? 'The handover' : 'The return'} is on ${dayOf(`${w.day}T17:00:00Z`)}, a day with no field shifts${w.work_day ? `: its job is planned for ${dayOf(`${w.work_day}T17:00:00Z`)}` : ''}.`).join(' ')} Someone must cover it, or the booking time must move.</p>}
 
       {late?.late && <LatePanel l={late} fleet={fn === 'fleet'} refresh={refresh} returning={can.returningNow} />}
       </PhoneSlot>
@@ -499,7 +501,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         b={{ id: b.id, booking_number: b.booking_number, status: b.status, return_at: b.return_at, checked_in_at: (b.checked_in_at as string | null | undefined) ?? null, minutes_late: (b.minutes_late as number | null | undefined) ?? null,
           handed_over_at: (b.handed_over_at as string | null | undefined) ?? null, pickup_at: (b.pickup_at as string | null | undefined) ?? null }} />}
       {section === 'activity' && ['confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && <ReviewPanel booking={b.booking_number} userId={user.id} aal={aal} refresh={[base]} />}
-      {review?.exists && <Card title="Deposit review" testId="booking-deposit-review" aside={<Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/deposit-review`} data-testid="deposit-review-link">Open the review</Link>}>
+      {review?.exists && (on('overview') || on('money')) && <Card title="Deposit review" testId="booking-deposit-review" aside={<Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/deposit-review`} data-testid="deposit-review-link">Open the review</Link>}>
         <p className="small">{stageWords(review.state)}. {review.state?.stage === 'done' ? 'Bill what is owed or release the deposit on Money.' : 'The deposit stays held until Fleet and Finance signed every item.'}</p>
       </Card>}
       {countdown && countdown.rows.length > 0 && <Card title="Countdowns" testId="booking-countdowns"><CountdownTable c={countdown} bookingBase={`${portal}/bookings`} /></Card>}

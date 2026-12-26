@@ -13,8 +13,7 @@ import { Button, Row, Small } from '@/ui/kit';
 export type Picked = { name: string; type: string; b64: string; width: number; height: number; uri: string };
 export async function pickPhotos(o: { camera?: boolean; many?: boolean; limit?: number; maxEdge?: number; quality?: number; name?: string } = {}): Promise<{ ok: true; files: Picked[] } | { ok: false; text: string | null }> {
   try {
-    const perm = o.camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return { ok: false, text: o.camera ? 'CarmaCars cannot use the camera. Allow it in the phone\'s Settings, then try again.' : 'CarmaCars cannot open your photos. Allow it in the phone\'s Settings, then try again.' };
+    if (o.camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return { ok: false, text: 'CarmaCars cannot use the camera. Allow it in the phone\'s Settings, then try again.' };
     const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1, exif: false, allowsMultipleSelection: !!o.many && !o.camera, selectionLimit: o.limit ?? 0 };
     const r = o.camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
     if (r.canceled || !r.assets.length) return { ok: false, text: null };

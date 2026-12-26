@@ -32,12 +32,12 @@ export function Info({ text, label = 'More information' }: { text: string; label
 }
 
 /** A select: the chosen option shown; press to list the options as chips */
-export function Select({ label, value, options, onChange, testID, help, aside, placeholder = 'Choose' }: { /** beside the label (an "i") */ aside?: ReactNode; label: string; value: string; options: Array<[string, string]>; onChange: (v: string) => void; testID?: string; help?: string; placeholder?: string }) {
+export function Select({ label, value, options, onChange, testID, help, info, placeholder = 'Choose' }: { /** the (i) beside the label */ info?: { text: string; label: string }; label: string; value: string; options: Array<[string, string]>; onChange: (v: string) => void; testID?: string; help?: string; placeholder?: string }) {
   const [open, setOpen] = useState(false);
   const shown = options.find(([v]) => v === value)?.[1];
   return (
     <View style={{ marginBottom: space.md }}>
-      {aside ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}><Text style={type.label}>{label}</Text>{aside}</View> : <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>}
+      {info ? <Tip {...info}><Text style={type.label}>{label}</Text></Tip> : <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>}
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown ?? placeholder}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}
         style={{ minHeight: 48, borderRadius: radius.sm, borderWidth: 1.5, borderColor: open ? color.ink : color.line, backgroundColor: color.field, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <Text style={[type.body, { flex: 1, color: shown ? color.ink : color.muted }]}>{shown ?? placeholder}</Text>

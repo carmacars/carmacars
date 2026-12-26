@@ -1,4 +1,5 @@
 import { publicRead, tooOld } from './renew.ts';
+import { wentThrough } from './acted.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ownMessages, sitePath, targetFor } from './links.ts';
@@ -206,6 +207,17 @@ test('REQ-1123: the app and its widget share one keychain group, and the sign-in
   assert.equal(screen.split('@implementation CarmaListTop').length, 2);
   assert.equal(screen.split('#import <objc/runtime.h>').length, 2);
   assert.match(screen, /fmax\(y, -bar\)/);
+  // REQ-1428: a sideways stroke in a signature box went back and closed the page: every view that takes a drag itself is named,
+  // and the swipe back does not start in one
+  const { OWN_DRAG } = await import('../ui/hold-page.ts');
+  const stack = readFileSync(join(screens, 'RNSScreenStack.mm'), 'utf8');
+  assert.equal(stack.split(`nativeId isEqualToString:@"${OWN_DRAG}"`).length, 2);
+  assert.equal(stack.split('#import <React/RCTViewComponentView.h>').length, 2);
+  const { readdirSync } = await import('node:fs');
+  for (const dir of ['src', 'app']) for (const f of readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' })) {
+    if (!f.endsWith('.tsx') || f.endsWith('pull-actions.tsx')) continue; // pulled down only
+    for (const m of readFileSync(join(root, dir, f), 'utf8').matchAll(/(\S+ )\{\.\.\.\w+\.panHandlers\}/g)) assert.match(m[1] ?? '', /OWN_DRAG\} $/, `${f}: a view with panHandlers says nativeID={OWN_DRAG}`);
+  }
   // REQ-084: the Control Center button is in the extension once, is told of new figures, and never says an amount
   const control = withControl(withControl('struct X: WidgetBundle {\n    WidgetLiveActivity()\n}'));
   assert.equal(control.split('struct CarmaCarsControl').length, 2);
@@ -335,4 +347,12 @@ test("REQ-1323: the app's own TextInput still knows which field is typed in (a c
     const rn = Module.createRequire(import.meta.url)('../rn.js');
     assert.equal(rn.TextInput.State, State); assert.equal(typeof rn.ScrollView, 'function', 'a page makes room for the keyboard');
   } finally { Module._load = load; }
+});
+test('money: a declined card is never shown as paid on the button (REQ-1427)', () => {
+  assert.equal(wentThrough({ ok: true, data: { ok: false, message: 'Declined' } }), false);
+  assert.equal(wentThrough({ ok: true, data: { sent: { ok: false } } }), false);
+  assert.equal(wentThrough({ ok: false }), false);
+  assert.equal(wentThrough({ ok: true, data: { provider: 'airwallex', clientSecret: 'x' } }), false); // the card form opens: nothing is paid yet
+  assert.equal(wentThrough({ ok: true, data: { url: '/pay/x' } }), false);
+  assert.ok(wentThrough({ ok: true, data: { ok: true, sent: { ok: true } } }) && wentThrough({ ok: true, data: null }) && wentThrough({ ok: true }));
 });

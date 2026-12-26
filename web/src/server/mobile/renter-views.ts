@@ -14,7 +14,7 @@ import { newestCopies } from '@/features/portal/document-copies';
 import { quickLinks } from '@/features/portal/quick-links';
 import { showNeeds, stillNeededOf } from '@/features/portal/still-needed';
 import { depositOnly, signPayOf, signPayOpen, signPayWords } from '@/features/portal/sign-pay';
-import { mapLink, moneyParts, shortWhen, tripClock } from '@/features/portal/trip-model';
+import { extendable, mapLink, moneyParts, shortWhen, tripClock } from '@/features/portal/trip-model';
 import { carTitle, ourAddress, tripPhoto } from '@/features/portal/trip';
 import { chargesFirst, placeText, priceLabel } from '@/features/portal/Blocks';
 import { licenceState, renterMissing } from '@/features/portal/LicenceNotice';
@@ -91,10 +91,11 @@ function nextOf(a: ReturnType<typeof nextAction>, dropTrip = false): NextActionV
   return { kicker: a.kicker, headline: a.headline, detail: a.detail, urgent: a.urgent, actions: [...shown, ...more].map((x) => ({ key: x.key, label: x.label, href: x.href, primary: x.primary })), in_view: shown.length,
     deadline: a.deadline ? { label: a.deadline.label, at: a.deadline.at, late: a.deadline.late, soon: a.deadline.soon } : null };
 }
-function trackOf(b: MyBooking, licMissing: boolean, details: DetailsView | null = null): TrackView {
+/** skip: REQ-1430, the page the next-step button already opens (the to-do for it is not listed again, as on the site). */
+function trackOf(b: MyBooking, licMissing: boolean, details: DetailsView | null = null, skip: string | null = null): TrackView {
   const t = stages(progress(b), b.status);
   return { summary: stageSummary(t).text, stages: stageMilestones(t).map((m) => ({ key: m.key, label: m.label, state: m.state, hint: m.hint, href: m.href, yours: m.yours })),
-    todos: todos(b.booking_number, stillNeededOf(b), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, licMissing)), details };
+    todos: todos(b.booking_number, stillNeededOf(b), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, licMissing)).filter((t) => !t.href || t.href !== skip), details };
 }
 export function priceOf(lines: Parameters<typeof priceLabel>[0][], hst: number, total: number, totalLabel: string, insurer: number | null | undefined, deposit: number | null): Price {
   return { lines: chargesFirst(lines).map((l) => ({ label: priceLabel(l), amount_cents: l.amount_cents })), hst_cents: hst, total_cents: total, total_label: totalLabel, insurer_cents: insurer || 0, deposit_cents: deposit };
@@ -228,10 +229,13 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const countdownOn = open(['offered', 'pending_payment', 'confirmed']) && pickupLeft > -6 * 3600e3 && !b.handed_over_at;
   const act = nextAction(asked, step, { pickupPlace: placeText(b.pickup_place ?? addr, b.pickup_method, true), returnPlace: placeText(b.return_place ?? addr, b.return_method, false),
     balanceCents: balanceDue, needs: stillNeededOf(asked), reviewDue });
+  // REQ-1430: one button for one thing, as on the site
+  const heroHref = act.actions.find((a) => a.primary)?.href ?? null;
+  const inHero = (sub?: string) => !!sub && bookingPath(b.booking_number, sub) === heroHref;
   const m = moneyParts({ status: b.status, renter_due_at_booking_cents: b.renter_due_at_booking_cents, deposit_cents: b.deposit_cents, link_due: asked.link_due, signed,
     payments: b.payments, refunds: b.refunds, extensions: b.extensions, addons: addons?.items ?? [], changes: b.change_requests });
   const parts = m.parts.map((p) => ({ key: p.key, label: p.label, amount: c$(p.cents), state: p.state, note: p.note ?? null, href: p.sub ? bookingPath(b.booking_number, p.sub) : null,
-    cta: p.state === 'owing' || p.state === 'info' ? p.cta ?? null : null }));
+    cta: (p.state === 'owing' || p.state === 'info') && !inHero(p.sub) ? p.cta ?? null : null }));
   if (balanceDue && !asked.link_due) parts.push({ key: 'owe-balance', label: 'Balance due', amount: c$(balanceDue), state: 'owing', note: plan ? 'due now on your payment plan' : 'after a change or a charge added', href: null, cta: null });
   for (const r of owed) parts.push({ key: `owe-${r.key}`, label: r.title, amount: c$(r.cents), state: 'owing', note: null, href: null, cta: null });
   const firstOwing = m.parts.find((p) => p.state === 'owing');
@@ -263,11 +267,11 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   return {
     number: n, status: b.status,
     hero: (() => { const h = heroOf(b, photo, s, { kmDriven: report?.km_driven ?? null, prepaidFuel: (addons?.items ?? []).some((a) => a.prepaid_fuel), deposit: dep });
-      return { ...h, status: { ...h.status, blurb: h.status.blurb + (b.status === 'confirmed' ? ` Bring your original licence${card ? ` and the card ending ${card.card_last4}` : ' and the card you paid with'}.` : '') } }; })(),
+      return { ...h, status: { ...h.status, blurb: h.status.blurb + (b.status === 'confirmed' ? ` Bring your original licence${card ? ` and the card ending ${card.card_last4}` : ', and your card if you paid by card'}.` : '') } }; })(),
     next: nextOf(act, true), wallet: { apple: live && walletReady(), google: live && googleWalletReady() }, phone: phone ? { display: phone, tel: tel ?? phone } : null,
     pickup_countdown: countdownOn ? { on: b.status === 'confirmed', until: b.pickup_at, place: placeText(b.pickup_place ?? addr, b.pickup_method, true),
       calendar: { car: `${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`, pickup: b.pickup_at, ret: b.return_at, place: placeText(b.pickup_place ?? addr, b.pickup_method, true) } } : null,
-    track: !closedish ? trackOf(asked, (licMissing?.length ?? 0) > 0, rd.missing.length ? { missing: rd.missing, known: rd.known } : null) : null, still_needed: stillNeeded,
+    track: !closedish ? trackOf(asked, (licMissing?.length ?? 0) > 0, rd.missing.length ? { missing: rd.missing, known: rd.known } : null, heroHref) : null, still_needed: stillNeeded,
     request_notice: b.status === 'requested', book_now: await openPath(b, user.id), checkin: checkin?.on ? nextLine(checkin) : null,
     etransfer: showEtDep ? etDep : null,
     deposit_owed: depOwed?.pending && !showEtDep ? money(Number(depOwed.amount_cents ?? b.deposit_cents ?? 0), { cents: true }) : null,
@@ -288,13 +292,13 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     drivers: b.drivers.map((d) => ({ id: d.id, name: d.full_name, role: d.role === 'renter' ? 'Renter' : 'Additional driver',
       line: `${d.identity_verified_on ? 'Verified' : 'Not verified yet'}${d.role === 'additional' ? `. ${d.accepted_at ? 'Accepted the agreement' : `Waiting for ${d.full_name} to accept`}` : ''}` })),
     changes: b.change_requests.map((c) => ({ id: c.id, status: c.status, text: `${CHANGE[c.status] ?? c.status.replace(/_/g, ' ')}${c.decline_reason ? `. ${c.decline_reason}` : ''}` })),
-    extensions: b.extensions.map((e) => ({ id: e.id, approved: e.status === 'approved', text: `Extension to ${when(e.new_return_at)}: ${e.status}${e.total_cents ? `, ${c$(e.total_cents)}` : ''}` })),
+    extensions: b.extensions.filter((e) => e.status !== 'approved' || extendable(b.status)).map((e) => ({ id: e.id, approved: e.status === 'approved', text: `Extension to ${when(e.new_return_at)}: ${e.status}${e.total_cents ? `, ${c$(e.total_cents)}` : ''}` })),
     more: second || rideshareOpen ? { secondary: second ? (second.booking ? `For this trip: ${second.booking.name} (${second.booking.relationship}).` : second.profile ? `From your profile: ${second.profile.name} (${second.profile.relationship}). Change it for this trip below.` : 'Someone we may call if we cannot reach you during the trip. Optional.') : null, rideshare: rideshareOpen } : null,
     messages: thread.length, thread: thread as BookingView['thread'],
     documents: [...newestCopies(b.documents.filter((d) => !d.purged)).map((d) => ({ key: d.id, title: (d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title) ?? 'Document', meta: when(d.created_at, false), href: `/account/documents/${d.id}`, badge: BADGE[d.kind] ?? 'PDF' })),
       ...files.map((f) => ({ key: `${f.kind}:${f.key}`, title: f.title, meta: when(f.at, false), href: `/files/${f.kind}/${f.key}`, badge: 'PDF' }))],
     money: { none: open(['requested', 'offered']) ? 'Not yet' : 'Nothing', paid_cents: m.paidCents, owing_cents: m.owingCents + (asked.link_due ? 0 : balanceDue) + owed.reduce((k, r) => k + r.cents, 0), parts,
-      pay: firstOwing?.sub ? { href: bookingPath(n, firstOwing.sub), label: `${firstOwing.key === 'owe-booking' && !signed ? 'Sign and pay' : 'Pay'} ${c$(firstOwing.cents)}` } : null,
+      pay: firstOwing?.sub && !inHero(firstOwing.sub) ? { href: bookingPath(n, firstOwing.sub), label: `${firstOwing.key === 'owe-booking' && !signed ? 'Sign and pay' : 'Pay'} ${c$(firstOwing.cents)}` } : null,
       price_title: b.status === 'requested' ? 'Estimated price (not final)' : 'Price details', price_open: open(['offered', 'pending_payment', 'requested']),
       price: priceOf(b.lines.filter((l) => l.stage === 'booking' && !laterLines.has(l.id)), b.hst_at_booking_cents, b.renter_due_at_booking_cents,
         plan ? 'Rental total' : b.link_due ? 'Due now' : open(['confirmed', 'on_rent', 'returned', 'closed']) ? 'Paid at booking' : 'Due at booking', b.insurer_pays_cents,

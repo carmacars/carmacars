@@ -137,7 +137,7 @@ export function Stat({ label, value, sub, testID, icon, lead }: { label: string;
 export function CarRailCard({ photo, name, sub, pill, onPress, testID }: { photo?: string | null; name: string; sub?: string | null; pill: { label: string; tone: string }; onPress: () => void; testID?: string }) {
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={name} onPress={onPress} style={({ pressed }) => [RAISED, { width: 232 }, pressed && { opacity: 0.85 }]}>
-      <CarPhoto uri={photo} alt={name} icon={44} style={{ width: '100%', aspectRatio: 16 / 10, borderTopLeftRadius: 16, borderTopRightRadius: 16 }} />
+      <CarPhoto uri={photo} alt={name} icon={44} style={{ width: '100%', aspectRatio: 3 / 2, borderTopLeftRadius: 16, borderTopRightRadius: 16 }} />
       <View style={{ padding: 12, gap: 4 }}>
         <Text style={[type.body, { color: color.ink, fontFamily: font.semi, lineHeight: 21 }]} numberOfLines={3}>{name}</Text>
         <Row style={{ gap: 8, flexWrap: 'wrap' }}>{pill.label ? <Pill label={pill.label} tone={pill.tone === 'live' ? 'ink' : pill.tone === 'ready' ? 'ok' : pill.tone === 'accent' ? 'red' : pill.tone === 'service' ? 'warn' : 'grey'} /> : null}{sub ? <Small>{sub}</Small> : null}</Row>
@@ -318,8 +318,8 @@ export function PayoutForm({ onSaved, save }: { onSaved: () => void; /** an Admi
   return (
     <View style={{ marginTop: space.md }} accessibilityLabel={PAYOUT_FORM.label}>
       <Wrap style={{ marginBottom: space.md }} >
-        <Chip label={PAYOUT_FORM.bank} on={p.method === 'bank_transfer'} onPress={() => setP({ ...p, method: 'bank_transfer' })} />
-        <Chip label={PAYOUT_FORM.etransfer} on={p.method === 'e_transfer'} onPress={() => setP({ ...p, method: 'e_transfer' })} />
+        <Chip label={PAYOUT_FORM.bank} on={p.method === 'bank_transfer'} onPress={() => { setP({ ...p, method: 'bank_transfer' }); setDone(false); }} />
+        <Chip label={PAYOUT_FORM.etransfer} on={p.method === 'e_transfer'} onPress={() => { setP({ ...p, method: 'e_transfer' }); setDone(false); }} />
       </Wrap>
       {p.method === 'bank_transfer' ? (
         <>
@@ -331,9 +331,9 @@ export function PayoutForm({ onSaved, save }: { onSaved: () => void; /** an Admi
           <Field label={PAYOUT_FORM.account} value={p.account_no} onChangeText={set('account_no')} error={fe.account_no} keyboardType="number-pad" autoComplete="off" help={PAYOUT_FORM.accountHint} />
         </>
       ) : <Field label={PAYOUT_FORM.email} value={p.e_transfer_email} onChangeText={set('e_transfer_email')} error={fe.e_transfer_email} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />}
-      <Small style={{ marginBottom: space.sm }}>{PAYOUT_FORM.security}</Small>
+      <Small style={{ marginBottom: space.sm }}>{p.method === 'e_transfer' ? PAYOUT_FORM.securityEtransfer : PAYOUT_FORM.security}</Small>
       {a.error && !Object.keys(fe).length ? <Notice tone="bad">{a.error}</Notice> : null}
-      {done ? <Appear><Notice tone="ok" title={PAYOUT_FORM.receivedTitle}>{PAYOUT_FORM.received}</Notice></Appear> : null}
+      {done ? <Appear><Notice tone="ok" title={PAYOUT_FORM.receivedTitle}>{p.method === 'e_transfer' ? PAYOUT_FORM.receivedEtransfer : PAYOUT_FORM.received}</Notice></Appear> : null}
       <Button label={a.busy ? PAYOUT_FORM.saving : PAYOUT_FORM.submit} busy={!!a.busy} onPress={() => void send()} testID="payout-submit" />
     </View>
   );

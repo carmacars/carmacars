@@ -236,6 +236,17 @@ function nextSignal(e: unknown): { redirect?: string; status?: number } | null {
   return null;
 }
 
+/** The first page head (PageHead) of a screen takes the record look, whose heading the app shows. */
+function markRecordHead(nodes: SNode[]): boolean {
+  for (const n of nodes) {
+    if (n.t === 'text') continue;
+    const c = n.t === 'el' ? n.a?.className : undefined;
+    if (n.t === 'el' && typeof c === 'string' && /(^|\s)adm-head(\s|$)/.test(c)) { if (!c.includes('adm-head--record')) n.a!.className = `${c} adm-head--record`; return true; }
+    if (markRecordHead(n.kids ?? [])) return true;
+  }
+  return false;
+}
+
 /** Which page file serves a path, with its [segment] values. */
 export function matchPage(path: string): { key: string; params: Record<string, string | string[]> } | null {
   const segs = path.split('/').filter(Boolean).map((s) => { try { return decodeURIComponent(s); } catch { return s; } });
@@ -294,6 +305,9 @@ export async function screenOf(full: string): Promise<ScreenDoc> {
     // REQ-1039 (Dec 12): a portal's refusal page (NoAccess: "This area is for ...", the signed-in email) is a dead end in
     // the app: it answers 403 and the app sends the person to their own home instead
     if (takeOut([...all], (n) => n.t === 'el' && n.a?.['data-testid'] === 'no-access')) return { path, title, status: 403, nodes: [] };
+    // one record's page (an investor, an incident, a toll): the title bar says only what kind of page it is, so its heading,
+    // with the name or number and the status, is drawn as on the record pages
+    if (m.key.endsWith(']')) markRecordHead(all);
     const menu = takeOut(all, (n) => n.t === 'el' && typeof n.a?.className === 'string' && /(^|\s)adm__rail(\s|$)/.test(n.a.className));
     return { path: path + u.search, title, status: 200, nodes: all, ...(menu ? { menu: menu.kids } : {}) };
   } catch (e) {

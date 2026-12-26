@@ -36,7 +36,8 @@ export function AddressFields({ idp, value, onChange, errors = {}, keys = DEFAUL
     </div>) : null;
   return (
     <div className="stack" data-testid={testId ?? `${idp}-address`}>
-      {!disabled && <div className="field">
+      {/* typed in full and not chosen from the list: it is the street, not lost words */}
+      {!disabled && <div className="field" onBlur={() => { if (!v(keys.street) && !look.placeId && /\d+\s+\S{2,}/.test(look.label)) onChange({ [keys.street]: look.label.trim() }); }}>
         <label className="label" htmlFor={`${idp}-lookup`}>{lookupLabel}</label>
         <AddressInput id={`${idp}-lookup`} name={`${idp}-lookup`} value={look} onChange={setLook} onParts={fill} describedBy={`${idp}-lookup-hint`} placeholder={ADDRESS.lookupPlaceholder} testId={`${idp}-lookup`} />
         <p className="hint" id={`${idp}-lookup-hint`}>{ADDRESS.lookupHint}</p>

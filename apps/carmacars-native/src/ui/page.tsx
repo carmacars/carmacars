@@ -1,9 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Parade, SlotScene, Turns } from '@/ui/slot-scene';
+import { SceneBand } from '@/ui/slot-scene';
 import { EDGE, FoldCard, GAP, IconTile, RAISED, SectionHead } from '@/ui/look';
 import type { IconName } from '@/ui/icons';
 import { useBarTop } from '@/ui/bar-top';
-import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { PageScroll } from '@/ui/system-bar';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Linking, Platform, Pressable, Settings, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp, type ViewStyle } from 'react-native';
@@ -11,9 +10,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from '@/ui/safe';
 import { Image } from 'expo-image';
 import { reloadAllLoaded, useApp } from '@/app-state';
-import type { AppScene, PageBlock, PageDoc, PageLink, Rich } from '@/shared';
+import type { PageBlock, PageDoc, PageLink, Rich } from '@/shared';
 import { color, font, radius, shadow, space, textSize, type } from '@/theme';
-import { Appear, GROUPED_BG, useViewport, Button, Card, Notice, Row, useReducedMotion, Wrap } from '@/ui/kit';
+import { Appear, GROUPED_BG, useViewport, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
 import { PagesB } from '@/ui/pagesb/blocks';
 import { NOT_FOUND } from '../../../../web/src/features/site-pages/copy.ts';
 import { Columns, useInTabs, useLayout, useWindow } from '@/ui/layout';
@@ -44,56 +43,18 @@ function HeroAction({ a }: { a: PageLink & { primary?: boolean } }) {
 }
 
 /** REQ-1323 (the owner, Dec 24: "Almost every screen is bothering me"): the Home of an app, not the top of a web page: its two
- *  lines, the fleet's cars in turn on a lit stage, and the date search standing over the stage's edge (HOME_LAP). */
+ *  lines, the fleet's cars in turn on the website's street, and the date search standing over the stage's edge (HOME_LAP). */
 const HOME_LAP = 36;
-/** A band's cars on its own colour: the same cars and timing as the site's scene, on a floor line, without the plate's empty
- *  sky (REQ-1323: half the band was black). */
-function BandCars({ sc, alt, red }: { sc: AppScene; alt?: string | null; red: boolean }) {
-  // the page's own width until the band has said its: on an iPad it once never did, and the band stayed empty (Delivery, Dec 25)
-  const page = useWindow().width; const [own, setW] = useState(0); const w = own || page;
-  const still = useReducedMotion();
-  const parade = sc.mode === 'parade';
-  const all = sc.spots.flatMap((x) => x.cars);
-  const cw = Math.min(w * (parade ? 0.62 : 0.84), 420);
-  const h = Math.max(...all.map((c) => cw * (c.height / c.width)), 40) + 40;
-  const spot = { ...sc.spots[0]!, cars: parade ? all : sc.spots[0]!.cars, left: w ? ((w - cw) / 2 / w) * 100 : 0, width: w ? (cw / w) * 100 : 80, bottom: (12 / h) * 100 };
-  return (
-    <View style={{ height: h, overflow: 'hidden' }} onLayout={(e) => setW(e.nativeEvent.layout.width)} accessible accessibilityRole="image" accessibilityLabel={alt ?? undefined}>
-      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 100 40" preserveAspectRatio="none">
-        <Defs><LinearGradient id={red ? 'band-r' : 'band-k'} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={red ? color.redTop : color.nightMid} /><Stop offset="0.72" stopColor={red ? color.redEnd : color.nightTop} /><Stop offset="1" stopColor={red ? color.red : color.black} /></LinearGradient></Defs>
-        <Rect width="100" height="40" fill={`url(#${red ? 'band-r' : 'band-k'})`} /><Rect x="0" y="36" width="100" height="0.3" fill={color.black} fillOpacity={0.25} />
-      </Svg>
-      {w > 0 && all.length ? (parade ? <Parade spot={spot} w={w} h={h} dir={sc.dir} step={sc.step} still={still} /> : <Turns spot={spot} w={w} h={h} step={sc.step} fade={sc.fade} still={still} />) : null}
-    </View>
-  );
-}
 function HomeHead({ doc }: { doc: PageDoc }) {
-  const page = useWindow().width; const [own, setW] = useState(0); const w = own || page;
-  const still = useReducedMotion();
-  const sc = doc.hero?.scene;
-  const cars = sc?.spots[0]?.cars ?? [];
-  const cw = Math.min(w * 0.86, 460);
-  const h = cars.length && cw ? Math.max(...cars.map((c) => cw * (c.height / c.width))) + 18 : 128;
   return (
     <View style={[s.head, { backgroundColor: color.black, paddingTop: 12, paddingBottom: HOME_LAP + 14 }]}>
       <Appear>
         {doc.eyebrow ? <Text style={type.eyebrow}>{doc.eyebrow}</Text> : null}
         <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs, color: color.white, fontSize: textSize.big, lineHeight: 36 }]}>{doc.h1.replace(', ', ',\n')}</Text>
       </Appear>
-      <View style={{ height: h, marginTop: 6, marginHorizontal: -EDGE }} onLayout={(e) => setW(e.nativeEvent.layout.width)} accessible accessibilityRole="image" accessibilityLabel={doc.hero?.alt ?? undefined}>
-        {cars.length ? (<>
-          <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 100 40" preserveAspectRatio="none">
-            <Defs>
-              <RadialGradient id="hm-glow" cx="50%" cy="50%" rx="50%" ry="50%"><Stop offset="0" stopColor={color.white} stopOpacity={0.42} /><Stop offset="1" stopColor={color.white} stopOpacity={0} /></RadialGradient>
-              <LinearGradient id="hm-disc" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={color.mark} /><Stop offset="1" stopColor={color.nightTop} /></LinearGradient>
-              <RadialGradient id="hm-shade" cx="50%" cy="50%" rx="50%" ry="50%"><Stop offset="0" stopColor={color.black} stopOpacity={0.85} /><Stop offset="1" stopColor={color.black} stopOpacity={0} /></RadialGradient>
-            </Defs>
-            <Ellipse cx="50" cy="22" rx="48" ry="20" fill="url(#hm-glow)" />
-            <Ellipse cx="50" cy="35.6" rx="46" ry="4" fill={color.stage} /><Ellipse cx="50" cy="34.9" rx="46" ry="4" fill="url(#hm-disc)" />
-            <Ellipse cx="50" cy="35.2" rx="42" ry="2.4" fill="url(#hm-shade)" />
-          </Svg>
-          {w > 0 ? <View style={{ position: 'absolute', left: (w - cw) / 2, width: cw, top: 0, bottom: 0 }}><Turns spot={{ ...sc!.spots[0]!, left: 0, width: 100, bottom: (12 / h) * 100 }} w={cw} h={h} step={sc!.step} fade={sc!.fade} still={still} /></View> : null}
-        </>) : doc.hero ? <Image source={{ uri: doc.hero.url }} contentFit="cover" contentPosition="bottom" transition={200} accessibilityIgnoresInvertColors style={StyleSheet.absoluteFill} /> : null}
+      <View style={{ marginTop: 6, marginHorizontal: -EDGE }}>
+        {doc.hero?.scene ? <SceneBand sc={doc.hero.scene} alt={doc.hero.alt} />
+          : doc.hero ? <Image source={{ uri: doc.hero.url }} accessibilityLabel={doc.hero.alt ?? undefined} contentFit="cover" contentPosition="bottom" transition={200} accessibilityIgnoresInvertColors style={{ width: '100%', aspectRatio: 2 }} /> : <View style={{ height: 24 }} />}
       </View>
     </View>
   );
@@ -115,7 +76,7 @@ export function PageHead({ doc }: { doc: PageDoc }) {
       </Appear>
       {/* the hero picture stands whole under the words, as on the site's phone layout (Dec 12: behind the words the car
           was cut off and the words sat on it) */}
-      {doc.hero?.scene ? dark ? <View style={{ marginTop: space.md, marginHorizontal: -EDGE, marginBottom: -space.xl }}><BandCars sc={doc.hero.scene} alt={doc.hero.alt} red={false} /></View> : <View style={{ marginTop: space.md }}><SlotScene sc={doc.hero.scene} alt={doc.hero.alt} radius={radius.lg} /></View>
+      {doc.hero?.scene ? dark ? <View style={{ marginTop: space.md, marginHorizontal: -EDGE, marginBottom: -space.xl }}><SceneBand sc={doc.hero.scene} alt={doc.hero.alt} /></View> : <View style={{ marginTop: space.md }}><View style={{ borderRadius: radius.lg, overflow: 'hidden' }}><SceneBand sc={doc.hero.scene} alt={doc.hero.alt} /></View></View>
         : doc.hero ? <Image source={{ uri: doc.hero.url }} accessibilityLabel={doc.hero.alt ?? undefined} contentFit="cover" contentPosition="bottom" transition={200} accessibilityIgnoresInvertColors
         style={{ width: '100%', aspectRatio: 16 / 10, marginTop: space.md, borderRadius: radius.lg }} /> : null}
     </View>
@@ -530,7 +491,7 @@ function Block({ b, slots, home = false, plain = false }: { b: PageBlock; slots:
       </View>);
     case 'band': return (
       <View style={[s.band, { backgroundColor: b.tone === 'red' ? color.red : color.black }]}>
-        {b.photo?.scene ? <BandCars sc={b.photo.scene} alt={b.photo.alt} red={b.tone === 'red'} />
+        {b.photo?.scene ? <SceneBand sc={b.photo.scene} alt={b.photo.alt} />
           : b.photo ? <Image source={{ uri: b.photo.url }} style={s.bandPhoto} contentFit="cover" transition={200} accessibilityLabel={b.photo.alt ?? ''} /> : null}
         <View style={{ padding: space.lg }}>
           <Text accessibilityRole="header" style={[type.d1, { color: color.white, fontSize: 30, lineHeight: 34 }]}>{b.title}</Text>

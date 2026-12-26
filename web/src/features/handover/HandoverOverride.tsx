@@ -59,10 +59,13 @@ export async function HandoverOverride({ booking, userId, aal, refresh }: { book
             </div>
           </div>))}
         {v.blocked && v.kind && <>
-          <ul className="small" data-testid="override-blockers">{r.blockers.map((b) => <li key={b.code}>{b.label}</li>)}</ul>
-          <p className="small muted">{r.admin
-            ? 'When the trip must go ahead anyway: override these checks with the reason. Only these checks, for this booking, once. It is recorded on the booking and in the audit log, and Admins are told.'
-            : 'When the trip must go ahead anyway: ask an Admin. They approve in one tap, and it is recorded with the time you enter here.'}</p>
+          {/* REQ-1430: the steps tracker and Next step above already name what is left: the list opens on a tap */}
+          <details className="small"><summary>{r.blockers.length === 1 ? '1 check is open' : `${r.blockers.length} checks are open`}</summary>
+            <ul className="small" data-testid="override-blockers">{r.blockers.map((b) => <li key={b.code}>{b.label}</li>)}</ul>
+            <p className="small muted">{r.admin
+              ? 'When the trip must go ahead anyway: override these checks with the reason. Only these checks, for this booking, once. It is recorded on the booking and in the audit log, and Admins are told.'
+              : 'When the trip must go ahead anyway: ask an Admin. They approve in one tap, and it is recorded with the time you enter here.'}</p>
+          </details>
           <Act ops action="handover_override" payload={{ booking: r.booking_id, kind: v.kind }} label={v.overrideLabel} variant={r.admin ? 'primary' : 'ghost'}
             fields={handoverFields(v.kind)} refresh={refresh} done={v.overrideDone} testId={`override-${v.kind}`} />
         </>}

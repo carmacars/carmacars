@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
 import { CarPhoto } from '@/ui/car-photo';
 import { useApp } from '@/app-state';
 import { moneyOf } from '@/logic/renter/shared';
@@ -85,7 +84,7 @@ export function PickupCountdown({ until, place, map, children }: { until: string
 export function StepHead({ kicker, title, meta, photo }: { kicker?: string; title: string; meta?: string; photo?: { url: string; alt: string } | null }) {
   return (
     <Appear style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start', marginBottom: space.lg }}>
-      {photo ? <Image source={{ uri: photo.url }} style={s.thumb} contentFit="cover" accessibilityLabel={photo.alt} /> : null}
+      {photo ? <CarPhoto uri={photo.url} alt={photo.alt} icon={24} style={s.thumb} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
         {kicker ? <Text style={[type.eyebrow, { color: color.red }]}>{kicker}</Text> : null}
         <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.xs }]}>{title}</Text>
@@ -194,8 +193,9 @@ export function Todos({ list }: { list: TodoView[] }) {
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[type.body, { color: color.ink, fontFamily: t.tone === 'ok' ? font.text : font.semi, lineHeight: 21 }]}>{t.label}</Text>
         <Small style={t.tone === 'bad' ? { color: color.red } : undefined}>{t.state}{t.reason ? `: ${t.reason}` : ''}</Small>
+        {/* REQ-1430: under the words, as on the site: beside them a long label was squeezed into a narrow column */}
+        {t.href && t.cta ? <Button label={t.cta} say={`${t.cta}: ${t.label}`} variant="outline" size="sm" flat onPress={() => go(t.href!)} style={{ marginBottom: 0, marginTop: space.sm, alignSelf: 'flex-start' }} testID="todo-action" /> : null}
       </View>
-      {t.href && t.cta ? <Button label={t.cta} say={`${t.cta}: ${t.label}`} variant="outline" size="sm" flat onPress={() => go(t.href!)} style={{ marginBottom: 0 }} testID="todo-action" /> : null}
     </View>
   );
   return (
@@ -278,7 +278,7 @@ export function HeroCard({ h, children, onPress, bare = false, brief = false }: 
   const tiles = brief ? h.tiles.filter((t) => t.key === 'pickup' || t.key === 'return') : h.tiles;
   return (
     <Appear><Card style={{ padding: 0, overflow: 'hidden' }} onPress={onPress} label={onPress ? h.car : undefined} testID="trip-hero">
-      {bare ? null : <CarPhoto uri={h.photo?.url} alt={h.photo?.alt ?? h.car} icon={56} style={{ width: '100%', aspectRatio: 16 / 10 }} />}
+      {bare ? null : <CarPhoto uri={h.photo?.url} alt={h.photo?.alt ?? h.car} icon={56} style={{ width: '100%', aspectRatio: 3 / 2 }} />}
       <View style={{ padding: space.lg }}>
         <Row style={{ flexWrap: 'wrap', rowGap: 2 }}>{bare ? null : <StatusBadge s={h.status} />}<Small>{h.number}</Small></Row>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text accessibilityRole="header" style={[type.h2, { marginTop: bare ? 0 : space.sm, flex: 1 }]}>{h.car}</Text>{onPress ? <Icon name="next" size={18} tint={color.groupedMark} /> : null}</View>
@@ -368,7 +368,7 @@ const s = StyleSheet.create({
   timer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.field, marginBottom: space.md },
   cd: { flex: 1, alignItems: 'center', paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: color.track },
   now: { backgroundColor: color.black, borderRadius: 16, overflow: 'hidden', padding: space.lg, marginBottom: space.md },
-  nowCar: { aspectRatio: 16 / 9.6, marginHorizontal: -space.lg, marginTop: -space.lg, marginBottom: 2 },
+  nowCar: { aspectRatio: 3 / 2, marginHorizontal: -space.lg, marginTop: -space.lg, marginBottom: 2 },
   step: { flexDirection: 'row', gap: space.md, minHeight: 48 },
   dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
   rail: { width: 2, flex: 1, minHeight: 12 },

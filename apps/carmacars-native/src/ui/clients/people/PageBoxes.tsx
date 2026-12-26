@@ -5,6 +5,7 @@ import { PanResponder, Pressable, Text, View } from 'react-native';
 import Pdf from 'react-native-pdf';
 
 import { color, space, type } from '@/theme';
+import { OWN_DRAG } from '@/ui/hold-page';
 
 export interface PlacedBox { id: string; page: number; x: number; y: number; w: number; h: number; label: string; tint: string }
 type Patch = { x?: number; y?: number; w?: number; h?: number };
@@ -24,10 +25,10 @@ function BoxView({ b, width, height, on, readOnly, dim, onSelect, onChange }: { 
     onPanResponderMove: (_e, g) => onChange({ w: base.current.w + g.dx / Math.max(1, width), h: base.current.h + g.dy / Math.max(1, height) })
   })).current;
   return (
-    <View {...move.panHandlers} accessibilityRole="button" accessibilityLabel={b.label} accessibilityState={{ selected: on }} testID="page-box"
+    <View nativeID={readOnly ? undefined : OWN_DRAG} {...move.panHandlers} accessibilityRole="button" accessibilityLabel={b.label} accessibilityState={{ selected: on }} testID="page-box"
       style={{ position: 'absolute', left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%`, borderWidth: on ? 2 : 1.5, borderStyle: on ? 'solid' : 'dashed', borderColor: b.tint, backgroundColor: `${b.tint}${dim ? '10' : '30'}`, overflow: 'hidden' }}>
       <Text numberOfLines={2} style={{ fontSize: 10, lineHeight: 11, color: b.tint, padding: 1 }}>{b.label}</Text>
-      {!readOnly && on ? <View {...size.panHandlers} accessibilityLabel="Resize" style={{ position: 'absolute', right: 0, bottom: 0, width: 22, height: 22, backgroundColor: b.tint }} /> : null}
+      {!readOnly && on ? <View nativeID={OWN_DRAG} {...size.panHandlers} accessibilityLabel="Resize" style={{ position: 'absolute', right: 0, bottom: 0, width: 22, height: 22, backgroundColor: b.tint }} /> : null}
     </View>
   );
 }

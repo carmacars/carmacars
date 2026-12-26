@@ -5,10 +5,12 @@
 -- the car's last finished report from an earlier booking: its check-out, or its check-in where no check-out was recorded
 create or replace function app.handover_carry_source(p_booking uuid) returns public.condition_reports
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
-  select r.* from condition_reports r join bookings b on b.id = p_booking
-   where r.vehicle_id = b.vehicle_id and r.booking_id is distinct from b.id and r.kind in ('pickup', 'return') and r.completed_at is not null
+  select r.* from condition_reports r join bookings b on b.id = p_booking join bookings s on s.id = r.booking_id
+   where r.vehicle_id = b.vehicle_id and r.booking_id <> b.id and r.kind in ('pickup', 'return') and r.completed_at is not null
+     -- an earlier trip only, and its check-in only once that trip is over (not while the car is still with that renter)
+     and s.pickup_at < b.pickup_at and (r.kind = 'return' or s.status in ('returned', 'closed'))
      and (r.odometer_km is not null or exists (select 1 from condition_report_photos p where p.condition_report_id = r.id and p.storage_path is not null and p.shot <> 'licence' and p.shot !~ '^signature' and coalesce(p.angle, '') <> 'selfie'))
-   order by r.completed_at desc limit 1
+   order by s.pickup_at desc, (r.kind = 'return') desc, r.completed_at desc limit 1
 $$;
 
 create or replace function app.handover_carry_json(c public.condition_reports) returns jsonb
@@ -58,10 +60,26 @@ begin
                  where r.booking_id = p_booking and r.kind = 'pickup' and ph.storage_path is not null) then
     return jsonb_build_object('found', false, 'why', 'This booking has its own check-in.');
   end if;
+  -- only near the pickup: a reading weeks early says nothing about the car they will get
+  if exists (select 1 from bookings b where b.id = p_booking and b.pickup_at > now() + interval '24 hours') then
+    return jsonb_build_object('found', false, 'why', 'Check-in opens 24 hours before pickup.');
+  end if;
   c := app.handover_carry_source(p_booking);
   if c.id is null then return jsonb_build_object('found', false, 'why', 'This car has no earlier check-out to start from.'); end if;
   return app.handover_carry_json(c);
 end $$;
+
+-- what the renter accepted is said on the pickup report, so an earlier trip's photos never read as this pickup's
+create or replace function public.server_renter_carried_note(p_by uuid, p_booking uuid, p_on text) returns void
+language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+begin
+  perform app.assert_booking_renter(p_booking, p_by);
+  update condition_reports set notes = left(concat_ws(' ', notes, 'The renter confirmed the photos and readings of the car''s last check-out of '
+      || left(p_on, 40) || ' are accurate: they were taken before this pickup.'), 4000)
+   where booking_id = p_booking and kind = 'pickup';
+end $$;
+revoke all on function public.server_renter_carried_note(uuid, uuid, text) from public, anon, authenticated;
+grant execute on function public.server_renter_carried_note(uuid, uuid, text) to service_role;
 
 -- a check-in saved with no reading of its own says, on the report, what it starts from
 create or replace function app.condition_report_carried_note() returns trigger

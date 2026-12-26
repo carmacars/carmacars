@@ -3,6 +3,7 @@
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { answer } from './sign-sample.mjs';
 import { glanceForApp, glanceView } from '../../../web/src/features/glance/model.ts';
 
 // what the app reads: the saved answers of a local test Admin, with the check-in moved to two hours from now
@@ -63,6 +64,10 @@ export const site = createServer((req, res) => {
       } catch (e) { upload.text = `the form could not be read: ${e}`; }
       res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(upload.bytes ? { ok: true, data: { key: 'k1' } } : { ok: false, code: 'invalid', message: upload.text }));
     });
+    return;
+  }
+  if (req.url.startsWith('/api/m/v1/links/sign/')) {
+    const b = []; req.on('data', (d) => b.push(d)); req.on('end', () => { const a = answer(req, Buffer.concat(b)); res.writeHead(a ? 200 : 404, { 'content-type': 'application/json' }); res.end(JSON.stringify(a ?? { ok: false, code: 'not_found', message: 'Not in this check.' })); });
     return;
   }
   if (req.url === '/car.webp') { res.writeHead(200, { 'content-type': 'image/webp' }); res.end(readFileSync(path.join(import.meta.dirname, 'widget-check/car.webp'))); return; }

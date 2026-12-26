@@ -31,8 +31,11 @@ export interface PayChoiceState {
   choice: PayMethod; chosen: boolean; may_choose: boolean; why: string | null; card_on: boolean; credit_only: boolean;
   debit_fee_cents: number; debit_fee_hst_cents: number; debit_fee_bps: number; debit_fee_fixed_cents: number;
   deposit_cents: number; deposit_debit_cents: number; deposit_etransfer_cents: number;
+  /** REQ-1424 (7796): card coverage only: what moving to the Protection Plan adds, or why it cannot be offered. */
+  plan_switch?: { add_cents: number | null; new_total_cents: number | null; problem: string | null } | null;
 }
-export interface PayOption { method: PayMethod; label: string; note: string; off: string | null }
+/** confirm: picking this way changes the coverage, so it is explained and agreed first. */
+export interface PayOption { method: PayMethod; label: string; note: string; off: string | null; confirm?: { title: string; body: string; yes: string; total_cents: number } | null }
 /** The renter's e-Transfer box (app.renter_etransfer_state), as the site's EtransferPay reads it. */
 export interface DirectDeposit { account_name: string | null; bank: string | null; institution: string | null; transit: string | null; account: string }
 export interface Etransfer {
@@ -149,14 +152,14 @@ export interface ExtOffers {
 /** What one tap on an extension offer did (the site's extendWithOption). */
 export interface ExtendOutcome { state: 'paid' | 'approved' | 'requested' | 'link'; newReturnAt: string; totalCents: number; extensionId?: string; url?: string; message?: string }
 export interface ExtendView {
-  number: string; return_at: string; return_date: string; return_time: string; approved: { id: string; total_cents: number; new_return_at: string } | null; has_card: boolean; status: string;
+  number: string; return_at: string; return_date: string; return_time: string; approved: { id: string; total_cents: number; new_return_at: string; rolling?: boolean } | null; has_card: boolean; status: string;
   offers: ExtOffers | null; card_off: boolean; offline: { email: string | null; amount: string } | null; message: string | null; discount: string;
 }
 
 export interface CheckoutView {
   number: string; step: 'offer' | 'sign' | 'drivers' | 'pay' | 'none'; kicker: string; title: string; words: { title: string; left: string } | null;
   steps: Array<{ label: string; state: 'done' | 'now' | 'next' }>; no_pay: boolean; due: string; deposit_line: string; signed_at: string | null; agreement_doc: string | null; waiting: string[];
-  before_pickup: string[]; card_off: boolean; paying: boolean; pushed_back: string | null; etransfer: Etransfer | null;
+  before_pickup: string[]; card_off: boolean; card_closed?: boolean; paying: boolean; pushed_back: string | null; etransfer: Etransfer | null;
   offline: { text: string; deposit: string } | null; price: Price; tips: TipOptionsView | null;
   /** 3600: the renter's gift cards on this booking (the site's GiftPay) */
   gift: GiftState | null; deposit_cents: number;

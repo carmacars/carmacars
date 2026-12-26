@@ -32,7 +32,7 @@ interface Props { bookingId: string; bookingNumber?: string; refresh?: string[] 
 export const DepositSettle: ClientComp<Props> = ({ p, ctx }) => <Settle {...p} ctx={ctx} />;
 
 function Settle({ bookingId, bookingNumber, refresh = [], ctx }: Props & { ctx: ClientCtx }) {
-  const { fn, opsread } = useMoneyAct();
+  const { fn, opsread, admin } = useMoneyAct();
   const [show, setShow] = useState(false);
   const [pv, setPv] = useState<Preview | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -119,6 +119,15 @@ function Settle({ bookingId, bookingNumber, refresh = [], ctx }: Props & { ctx: 
     ctx.reload();
   });
 
+  // the statement comes before the settlement, so it is issued here instead of on another part of the booking
+  const issueStatement = () => start(async () => {
+    setErr(null);
+    const r = await admin('issue_booking_statement', { booking: bookingId });
+    if (!r.ok) { setErr(refusal(r)); return; }
+    await load();
+    ctx.reload();
+  });
+
   const chargeDeposit = () => start(async () => {
     setErr(null);
     if (!g) return;
@@ -141,7 +150,11 @@ function Settle({ bookingId, bookingNumber, refresh = [], ctx }: Props & { ctx: 
           <Kv k="Taken from the deposit for them" v={$(pv.apply_cents)} />
           {pv.shortfall_cents > 0 ? <Kv k={g.card_on_file ? 'Charged to the card on file' : 'Still owed (a pay link goes to the renter)'} v={$(pv.shortfall_cents)} /> : null}
           <View style={{ height: space.md }} />
-          {!pv.has_statement ? <Notice tone="bad">Issue the Check-out statement first (Overview, Issue final statement).</Notice> : null}
+          {!pv.has_statement ? <View testID="deposit-statement-first"><Notice tone="info">
+            <Text style={[type.body, { marginBottom: space.sm }]}>First issue the Check-out statement: it adds up the late, fuel, km and other charges of this rental. Damage waits for an Admin.</Text>
+            <Btn label="Issue the statement" disabled={pending} busy={pending} onPress={issueStatement} testID="deposit-statement-go" />
+            {err ? <Text accessibilityRole="alert" style={[type.small, { color: color.red, marginTop: space.sm }]}>{err}</Text> : null}
+          </Notice></View> : null}
           {g.deposit_to_charge && g.card_on_file && pv.has_statement ? <View testID="deposit-charge-first"><Notice tone="info">
             <Text style={[type.body, { marginBottom: space.sm }]}>No deposit was taken (a long rental saves the card instead). Charge the deposit of {$(g.deposit_cents)} to the saved card first, so it covers what comes in later.</Text>
             <Btn kind="ghost" label="Charge the deposit to the saved card" disabled={pending} onPress={chargeDeposit} testID="deposit-charge-go" />
@@ -160,8 +173,8 @@ function Settle({ bookingId, bookingNumber, refresh = [], ctx }: Props & { ctx: 
           </> : null}
           {needsNow ? <View testID="deposit-release-now"><Toggle label="Release now anyway (a toll or ticket that comes in later is charged to the card on file)" on={releaseNow} onChange={setReleaseNow} /></View> : null}
           {needsOverride && g.is_admin ? <Field label="Release part of it anyway: the reason (Admin, recorded)" value={override} onChangeText={setOverride} testID="deposit-override" /> : null}
-          <View testID="deposit-release" accessibilityLiveRegion="polite"><Text style={[type.body, { fontFamily: font.semi, color: color.ink, marginBottom: space.md }]}>Back to the renter: {$(release)}<Text style={{ fontFamily: font.text }}>{!pv.may_release_without_approval && release > 0 ? ' (an amount above your limit goes to an Admin to approve)' : ''}</Text></Text></View>
-          {err ? <View testID="deposit-error"><Msg msg={{ ok: false, text: err }} /></View> : null}
+          <View testID="deposit-release" accessibilityLiveRegion="polite"><Text style={[type.body, { fontFamily: font.semi, color: color.ink, marginBottom: space.md }]}>Back to the renter: {$(release)}<Text style={{ fontFamily: font.text }}>{!pv.may_release_without_approval && release > 0 ? ' (above your limit, an Admin approves it first)' : ''}</Text></Text></View>
+          {err && pv.has_statement ? <View testID="deposit-error"><Msg msg={{ ok: false, text: err }} /></View> : null}
           {done ? <View testID="deposit-done"><Msg msg={{ ok: true, text: done }} /></View> : null}
           <Btn label={pending ? 'Working' : 'Settle'} disabled={pending || !pv.has_statement || !!done} why={settleWhy} busy={pending} onPress={submit} testID="deposit-submit" />
           {g.is_admin && pv.has_statement && g.remaining_cents > 0 ? <Btn kind="ghost" label="Keep the whole deposit (damage)" onPress={() => setPanel(panel === 'keep' ? '' : 'keep')} testID="deposit-keep" /> : null}
