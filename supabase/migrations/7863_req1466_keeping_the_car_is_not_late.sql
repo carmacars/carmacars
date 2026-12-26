@@ -3,7 +3,7 @@
 -- Keeping = a person marked it with a pay-by time, or (to the end of the return day) an extension waits for payment or
 -- the "keeping the car?" To do was answered EXTENDING. After that time, unpaid, the car is late again.
 -- While keeping, the "late" counts and lists show it as waiting for payment. Late notices and To dos are unchanged
--- (Abbas Dec 26 chose to let the notices send).
+-- (the owner, Dec 26, chose to let the notices send).
 set local check_function_bodies = off;
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
