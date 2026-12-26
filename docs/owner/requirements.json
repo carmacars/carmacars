@@ -21283,14 +21283,28 @@
     "title": "Alerts on a shared phone (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
-    "asked": "Dec 24 2026, the owner: \"Do this\" (with a field staff member's message asking for \"a check-in there like on the top\" beside To do, Requests, Messages, Alerts and Menu, so they do not have to look for the booking).",
+    "asked": "Dec 25 2026 (found while the iPhone features went into the other business apps, and checked here)",
     "owner_quote": null,
     "rule": "alerts on a shared phone follow the person signed in. An alert is stale three days after it was due, not after it was made.",
+    "done_when": "the live check below passes on the live site.",
+    "proof": "supabase/migrations/7718_req1392_alerts_on_a_shared_phone.sql",
+    "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1392 block)",
+    "live_checks": [
+      "sql select not exists (select 1 from push_outbox o join push_subscriptions s on s.id = o.subscription_id where o.user_id <> s.user_id and o.status in ('queued', 'sending'))"
+    ]
+  },
+  {
+    "id": "REQ-1390",
+    "title": "Field staff reach a check-in from the top bar",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "done",
+    "asked": "Dec 24 2026, the owner: \"Do this\" (with a field staff member's message asking for \"a check-in there like on the top\" beside To do, Requests, Messages, Alerts and Menu, so they do not have to look for the booking).",
+    "owner_quote": null,
+    "rule": null,
     "done_when": "everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.",
     "proof": "migration 7696, migration 7873, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts",
     "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts, web/src/features/access/roles.test.ts, apps/carmacars-native/src/logic/staff.test.ts",
     "live_checks": [
-      "sql select not exists (select 1 from push_outbox o join push_subscriptions s on s.id = o.subscription_id where o.user_id <> s.user_id and o.status in ('queued', 'sending'))",
       "sql select position('field_check_done' in (select string_agg(p.prosrc, ' ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'door%')) > 0"
     ]
   },
@@ -21573,8 +21587,8 @@
     "owner_quote": "\"You just sent the wrong address to the customer. And you also keep saying my partner, when in reality you should just be saying it's our cars.\" and \"You're overcomplicating this person's response.\" and \"your messages are just too long and spammy. They don't really incentivize anyone to go ahead and book and pay.\" and, about a long text with an old deposit, \"wtf is this\" and \"Well the agents r doing good work but they need improvements\"",
     "rule": "every text and chat message to a customer, by an agent, a thread or the site: the answer first, 300 characters and three short sentences at most, one car, its price, one true reason to act, one link or one question. Every car is one of our cars. The only addresses are our office and the places saved on the booking. No \"our team will reply\", no unconfirmed handover, no \"nothing is booked until\", no list of ways to pay, no link sent twice, and no word that damage costs the renter nothing (the agreement: up to the $2,500 deductible). One text at a time. A customer who writes back is answered at once; the hour only stops a second text to somebody who has not replied. No \"we are checking\" and no \"will answer you here\": the answer, the price and the link. \"We'll give you a call\" only when the site has opened that call as an urgent To do for an Admin, with the number. A role agent also sends nothing when the record cannot be read; and every amount, percentage, deposit, day and time in it is the booking's own, read again in the second before it goes.",
     "done_when": "it is live, and a day of texts to customers shows none over 300 characters, none with an address, a price, a deposit or a day that differs from the booking, and none with the word partner.",
-    "proof": "web/src/features/api-access/plain-words.mjs, web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/briefs/common.md, supabase/migrations/7853_req1459_short_messages_our_cars.sql",
-    "test": "office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql",
+    "proof": "web/src/features/api-access/plain-words.mjs, web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/briefs/common.md, supabase/migrations/7853_req1459_short_messages_our_cars.sql, supabase/migrations/7884_req1471_staff_texts_not_arriving.sql",
+    "test": "office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql, supabase/tests/99_r50h2_texts_recover.sql",
     "live_checks": []
   },
   {
@@ -22295,6 +22309,21 @@
     "test": "supabase/tests/99_r50h2_hotfix.sql, supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs",
     "live_checks": [
       "sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'carmacars-request-offers' and d.status = 'succeeded') and not exists (select 1 from api_keys k join agent_roles r on r.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and not k.scopes @> array['bookings:read'])"
+    ]
+  },
+  {
+    "id": "REQ-1471",
+    "title": "One To do when texts to a staff member stop arriving (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 22:50 UTC (found while fixing a field person's reminders: at least ten in a row went to a number they no longer use, and nobody was told)",
+    "owner_quote": null,
+    "rule": "three texts in a row that the phone company did not deliver to a staff member's number raise one Admin To do that says how to fix it; one is enough when the phone company says that the number does not exist or is a landline. It closes by itself when a text arrives there or the number changes. When no text arrives anywhere, nothing is raised. A verified number is changed only by the person, on their Profile with a texted code, because it also signs in.",
+    "done_when": "live, and the check has a rule and both triggers on the live database.",
+    "proof": "supabase/migrations/7884_req1471_staff_texts_not_arriving.sql",
+    "test": "supabase/tests/99_r50h2_texts_recover.sql",
+    "live_checks": [
+      "sql select (select count(*) from pg_trigger where tgname = 'staff_phone_fate') = 2 and exists (select 1 from task_rules where task_type = 'staff_phone_dead')"
     ]
   }
 ]

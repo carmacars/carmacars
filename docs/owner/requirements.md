@@ -15797,9 +15797,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the live check below passes on the live site.
 - Live check: sql select not exists (select 1 from push_outbox o join push_subscriptions s on s.id = o.subscription_id where o.user_id <> s.user_id and o.status in ('queued', 'sending'))
 
-## REQ-1390: field staff reach a check-in from the top bar
+### REQ-1390 Field staff reach a check-in from the top bar
 - Asked: Dec 24 2026, the owner: "Do this" (with a field staff member's message asking for "a check-in there like on the top" beside To do, Requests, Messages, Alerts and Menu, so they do not have to look for the booking).
-- Status: in progress
+- Status: done
 - Done when: everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.
 - Rule (Dec 26 2026, staff report BR-507: "When doing check in the recent check ins doesn't show up for the cars."; the owner: a field staff member "submitted a bunch of bug reports"): a check-in or check-out just recorded stays on the page, under "Done in the last 7 days", newest first; its job opens from the list for 24 hours after it is done. Today's check-ins and check-outs come first, then the late ones with the newest on top, then what is coming up (staff message, Dec 26: "Basically the recent check in don't show up"). An extended rental is listed under its own return date.
 - Live check: sql select position('field_check_done' in (select string_agg(p.prosrc, ' ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'door%')) > 0
@@ -16011,8 +16011,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "You just sent the wrong address to the customer. And you also keep saying my partner, when in reality you should just be saying it's our cars." and "You're overcomplicating this person's response." and "your messages are just too long and spammy. They don't really incentivize anyone to go ahead and book and pay." and, about a long text with an old deposit, "wtf is this" and "Well the agents r doing good work but they need improvements"
 - Found: the Customer service agent took a street name from an automatic call summary. Its long text came one minute after the owner's own short one, with the deposit of an earlier offer, a debit fee that is 0 now and an old return day: a website deploy had put the agents' older rules back a minute after the new limits were installed. The site's own texts were long, repeated each other and told people that a person would reply.
 - Rule: every text and chat message to a customer, by an agent, a thread or the site: the answer first, 300 characters and three short sentences at most, one car, its price, one true reason to act, one link or one question. Every car is one of our cars. The only addresses are our office and the places saved on the booking. No "our team will reply", no unconfirmed handover, no "nothing is booked until", no list of ways to pay, no link sent twice, and no word that damage costs the renter nothing (the agreement: up to the $2,500 deductible). One text at a time. A customer who writes back is answered at once; the hour only stops a second text to somebody who has not replied. No "we are checking" and no "will answer you here": the answer, the price and the link. "We'll give you a call" only when the site has opened that call as an urgent To do for an Admin, with the number. A role agent also sends nothing when the record cannot be read; and every amount, percentage, deposit, day and time in it is the booking's own, read again in the second before it goes.
-- Proof: web/src/features/api-access/plain-words.mjs, web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/briefs/common.md, supabase/migrations/7853_req1459_short_messages_our_cars.sql
-- Test: office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql
+- Rule (Dec 26 2026, a work text to a field person was refused): the pauses between messages (an hour, two a day without an answer, one money reminder a day, no link twice) are for renters and leads. They do not hold a text to an active staff member's number. Whose number it is comes from the staff record alone, and a number that any other customer has too (a renter, a driver, another account or a lead) is a customer's. The wording rules stay for everybody.
+- Proof: web/src/features/api-access/plain-words.mjs, web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/briefs/common.md, supabase/migrations/7853_req1459_short_messages_our_cars.sql, supabase/migrations/7884_req1471_staff_texts_not_arriving.sql
+- Test: office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql, supabase/tests/99_r50h2_texts_recover.sql
 - Done when: it is live, and a day of texts to customers shows none over 300 characters, none with an address, a price, a deposit or a day that differs from the booking, and none with the word partner.
 
 ### REQ-1464 Nobody is missed: who waits is worked out from their newest message (Dec 26 2026)
@@ -16504,6 +16505,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_phone_gate.sql, web/src/features/api-access/tools.test.ts
 - Done when: live, a form on the site followed by our own message sends no "We have your details", and no booking has two open signature checks.
 - Live check: sql select to_regprocedure('app.contact_confirm_drop(text,text)') is not null and to_regprocedure('app.tg_one_signature_check()') is not null
+
 ### REQ-1466 A renter keeping the car is not shown as late (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 20:07 UTC (the owner)
@@ -16541,3 +16543,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_hotfix.sql, supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs
 - Done when: live, a real request got its offer from code within 3 minutes, and an agent sent an offer or an answer to somebody with an open booking.
 - Live check: sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'carmacars-request-offers' and d.status = 'succeeded') and not exists (select 1 from api_keys k join agent_roles r on r.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and not k.scopes @> array['bookings:read'])
+
+### REQ-1471 One To do when texts to a staff member stop arriving (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 22:50 UTC (found while fixing a field person's reminders: at least ten in a row went to a number they no longer use, and nobody was told)
+- Rule: three texts in a row that the phone company did not deliver to a staff member's number raise one Admin To do that says how to fix it; one is enough when the phone company says that the number does not exist or is a landline. It closes by itself when a text arrives there or the number changes. When no text arrives anywhere, nothing is raised. A verified number is changed only by the person, on their Profile with a texted code, because it also signs in.
+- Proof: supabase/migrations/7884_req1471_staff_texts_not_arriving.sql
+- Test: supabase/tests/99_r50h2_texts_recover.sql
+- Done when: live, and the check has a rule and both triggers on the live database.
+- Live check: sql select (select count(*) from pg_trigger where tgname = 'staff_phone_fate') = 2 and exists (select 1 from task_rules where task_type = 'staff_phone_dead')
