@@ -203,6 +203,19 @@ for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]
   for (const m of readFileSync(f, 'utf8').matchAll(/^(?:import|export)(?!\s+type\b)[^;'"]*?from\s+'(\.[^']*web\/src\/[^']+)'/gm)) shared(path.resolve(path.dirname(f), m[1]), path.relative(APP, f));
 }
 
+// REQ-1438: a part of the page handed to a website client component (approve={<ApproveStep/>}) reaches its app counterpart as
+// that prop, already drawn, and never as its children. The counterpart declares it as ReactNode and draws it: four that did
+// not lost a part of their page without a word (Approve on an owner's application did nothing, Dec 26).
+const clientFiles = walk(path.join(APP, 'src/ui/clients')).map((f) => readFileSync(f, 'utf8'));
+for (const [, file, name, own] of clientFiles.join('\n').matchAll(/'((?:features|components)\/[^'#]+)#(\w+)':\s*(\w+)/g)) {
+  const site = path.join(WEB, file);
+  const sig = existsSync(site) && new RegExp(`export function ${name}\\b[\\s\\S]*?\\}\\) \\{`).exec(readFileSync(site, 'utf8'))?.[0].split(/\nexport /)[0];
+  if (!sig) continue;
+  const parts = [...sig.matchAll(/(\w+)\??: (?:React\.)?ReactNode/g)].map((m) => m[1]).filter((k) => k !== 'children');
+  const code = clientFiles.find((c) => new RegExp(`export (?:const|function) ${own}\\b`).test(c)) ?? '';
+  for (const k of parts) ok(new RegExp(`\\b${k}\\??: ReactNode`).test(code), `${file}#${name} is given "${k}" as a part of the page: its app counterpart ${own} must declare it as ReactNode and draw it`);
+}
+
 // REQ-1323: a sheet or dialog comes from ui/modal.tsx: it holds the page behind it still (a drag in it refreshed that page and
 // closed it) and keeps out of the iPhone Duo's side strip. The page's width comes from ui/layout.tsx useWindow, less that strip.
 for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]) {

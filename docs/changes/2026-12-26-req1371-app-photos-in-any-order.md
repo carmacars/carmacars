@@ -11,11 +11,14 @@
 - An owner's new bank account is used from the next payout; the page no longer promises a phone call. Forms C and D name the one step still missing.
 - A street typed in full and not chosen from the list is kept. An investor's details have their Fix link. Forms opened in a row of buttons stay inside the screen.
 - On an iPad, car cards on Saved cars and under Similar cars stand side by side.
+- An Admin can approve an owner's application in the app, a photo shoot job has its place for the listing photos, an interview call shows the candidate, and unfilled blanks of an agreement are named before signing. These parts of a page did not reach the app before.
+- Dates outside this year show the year, a birthday opens on year wheels, and List your car opens each step at its top and asks for the licence number on the review.
 - Test: src/logic/staff.test.ts; scripts/sign-live-test.mjs case job (a driver's check-in against a real local site); scripts/offline-test.mjs.
 
 ## For field staff
 - In the new app version, take the photos of a car in any order or pick many at once. No more 19 numbered boxes.
 - In the new app version, a job with new damage can be completed: mark the damage, photograph it, done.
+- In the new app version, a photo shoot job has its place to add the listing photos.
 
 ## For renters
 - In the new app version you can pick many photos at once, and they stay when you leave the page.

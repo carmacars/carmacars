@@ -68,7 +68,7 @@ const Form = ({ children, testID }: { children: ReactNode; testID?: string }) =>
 
 interface Props {
   m: Money; lines?: PanelLine[]; totalCents?: number | null; waived?: boolean; reasons?: ChargeReasons | null; lineAdmin?: boolean; expiredSettle?: boolean;
-  rentalExtras?: unknown; depositExtras?: unknown; depositSettle?: unknown;
+  rentalExtras?: ReactNode; depositExtras?: ReactNode; depositSettle?: ReactNode;
 }
 
 export const BookingMoney: ClientComp<Props> = ({ p, ctx }) => <RowPlace.Provider value="row"><Money_ {...p} ctx={ctx} /></RowPlace.Provider>;
