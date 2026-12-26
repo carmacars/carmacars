@@ -1,4 +1,4 @@
-# Signing at the counter (REQ-1424, 1425, 1428 and 1429)
+# Signing at the counter (REQ-1434, 1435, 1436 and 1437)
 
 - One person is listed once on the signing page.
 - In the app, the agreement no longer runs under other words, and the signature box keeps every stroke.

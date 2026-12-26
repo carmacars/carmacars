@@ -39,7 +39,7 @@ select test.eq('foreign main driver on an Admin booking: moved to additional, th
 update booking_drivers set identity_verified_on = date '2031-03-01' where booking_id = test.id('booking:F487-2');
 select test.throws('foreign main driver: pickup is blocked', $$update bookings set status = 'on_rent' where id = test.id('booking:F487-2')$$, 'Primary driver: Ontario licence needed');
 
--- REQ-1424: the moved renter is one signer, not two, and their line says why the booking waits
+-- REQ-1434: the moved renter is one signer, not two, and their line says why the booking waits
 create function test.f487_agreement(p_booking text) returns void language sql as $$
   insert into documents (id, kind, title, storage_bucket, storage_path, mime_type, retention, booking_id)
   values (test.id('doc:' || p_booking), 'rental_agreement', 'Rental agreement', 'agreements', p_booking || '/ag.pdf', 'application/pdf', 'records_7y', test.id('booking:' || p_booking));
@@ -74,7 +74,7 @@ update booking_drivers set role = 'additional' where booking_id = test.id('booki
 update booking_drivers set role = 'renter' where booking_id = test.id('booking:F487-3');
 select test.eq('main driver again: an old second line is removed', test.f487_lines('F487-3'), 'renter');
 
--- REQ-1429: the person in front of the staff member, their original licence seen, is the face match
+-- REQ-1437: the person in front of the staff member, their original licence seen, is the face match
 select test.mk_vehicle('F487D', 'f487_o');
 select test.mk_booking('F487-4', 'F487D', 'f487_ona', '2031-06-02 10:00', '2031-06-05 10:00', 'confirmed');
 insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)

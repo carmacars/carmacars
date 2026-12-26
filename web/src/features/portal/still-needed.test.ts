@@ -29,7 +29,7 @@ test('progress: done counts whole, under review half; what is left to do', () =>
   assert.equal(showNeeds(all), false);
 });
 
-test('REQ-1428: a licence or selfie the renter sent is done for them, and is not "approved" yet', () => {
+test('REQ-1436: a licence or selfie the renter sent is done for them, and is not "approved" yet', () => {
   const s = stillNeededOf({ still_needed: { items: [item('licence:d', 'review'), item('selfie:d', 'review')] } })!;
   assert.deepEqual([s.done, s.total, s.complete, needsAction(s)], [2, 2, true, 0]);
   assert.deepEqual([needWord(s.items[0]!), !!s.items[0]!.action], ['Received', false]);
