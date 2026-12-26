@@ -26,3 +26,22 @@ for (const b of builds?.data ?? []) {
   const v = builds.included?.find((i) => i.id === b.relationships?.preReleaseVersion?.data?.id)?.attributes?.version;
   console.log(`build ${v} (${b.attributes.version}) uploaded ${b.attributes.uploadedDate} ${b.attributes.processingState} expired ${b.attributes.expired}`);
 }
+// what App Review and the store need besides the build: yes, no and counts
+const info = (await get(`/v1/apps/${APP}/appInfos?limit=5&include=primaryCategory`))?.data ?? [];
+for (const i of info) {
+  const age = (await get(`/v1/appInfos/${i.id}/ageRatingDeclaration`))?.data?.attributes ?? {};
+  console.log(`app info ${i.attributes.state ?? i.attributes.appStoreState}: age rating ${i.attributes.appStoreAgeRating ?? 'none'}, answers left empty ${Object.values(age).filter((x) => x === null).length}, category ${i.relationships?.primaryCategory?.data?.id ?? 'none'}`);
+}
+const app = (await get(`/v1/apps/${APP}`))?.data?.attributes ?? {};
+console.log(`content rights ${app.contentRightsDeclaration ?? 'not answered'}`);
+const av = await get(`/v1/apps/${APP}/appAvailabilityV2`);
+if (av?.data) {
+  const t = (await get(`/v2/appAvailabilities/${av.data.id}/territoryAvailabilities?limit=200&include=territory`))?.data ?? [];
+  const on = t.filter((x) => x.attributes.available).map((x) => x.relationships?.territory?.data?.id);
+  console.log(`countries ${on.length}: ${on.length < 10 ? on.join(' ') : `China ${on.includes('CHN')}`}`);
+}
+const cur = versions?.data?.[0];
+if (cur) {
+  const r = (await get(`/v1/appStoreVersions/${cur.id}/appStoreReviewDetail`))?.data?.attributes ?? {};
+  console.log(`review contact ${['contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail'].every((k) => r[k])}, demo sign-in ${!!(r.demoAccountRequired && r.demoAccountName && r.demoAccountPassword)}, notes ${r.notes?.length ?? 0} characters`);
+}

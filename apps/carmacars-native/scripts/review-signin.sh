@@ -13,3 +13,20 @@ code=$(jq -n --arg e "$EMAIL" --arg p "$PW" '{email: $e, password: $p}' |
   curl -sS -o /dev/null -w '%{http_code}' -X POST "$SB_URL/auth/v1/token?grant_type=password" -H "apikey: $SB_SERVICE_KEY" -H 'content-type: application/json' --data-binary @-)
 [ "$code" = 200 ] || { echo "::error::Apple's demo sign-in is refused ($code): run platform review-account"; exit 1; }
 echo "::notice title=demo sign-in::Apple's demo account signs in"
+
+# The same account on the live app address, as the reviewer's phone does it: every screen they can open answers.
+API=https://carmacars.ca/api/m/v1; APP="x-carmacars-app: ${APP_VERSION_NAME:-1.0.39} ios"
+TOKEN=$(jq -n --arg e "$EMAIL" --arg p "$PW" '{email: $e, password: $p}' |
+  curl -sS -X POST "$API/auth/sign-in" -H 'content-type: application/json' -H "$APP" --data-binary @- | jq -r '.data.access_token // empty')
+[ -n "$TOKEN" ] || { echo "::error::Apple's demo account cannot sign in through the app's own address"; exit 1; }
+echo "::add-mask::$TOKEN"
+bad=0
+see() {  # name, address: yes or no only, never what it holds
+  local r; r=$(curl -sS -m 40 -G "$API/$2" -H "authorization: Bearer $TOKEN" -H "$APP" -H 'x-carmacars-skin: adm' ${3:+--data-urlencode "path=$3"} | jq -r '.ok' 2>/dev/null || echo none)
+  echo "demo account, $1: $([ "$r" = true ] && echo ok || echo "NOT ok")"
+  [ "$r" = true ] || bad=1
+}
+see me me; see trips trips; see notices notices; see 'alert choices' me/notification-preferences; see 'request form' requests/account
+see widget glance; see cars cars
+for p in /account /account/rewards /account/profile /account/messages; do see "$p" screen "$p"; done
+[ "$bad" = 0 ] || echo "::warning::a screen of Apple's demo account does not answer"
