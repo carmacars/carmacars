@@ -16079,3 +16079,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/portal/next-action.ts, web/src/app/account/bookings/[number]/page.tsx, web/src/features/admin/BookingReview.tsx, web/src/features/booking/sent-copy.ts, web/src/features/portal/after-trip.ts
 - Test: web/src/features/portal/next-action.test.ts
 - Done when: it is live, and a test booking walked from request to return, as the renter and as staff, shows no step twice and asks for nothing already given.
+
+### REQ-1439 Checkout does not ask again for what is already on file (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 06:52 UTC (passed on by the project coordinator; no owner wording on file)
+- Rule: a renter who already gave a card or uploaded their licence does not type it again at checkout. The coverage card's bank, its last four digits and the licence number are filled in from what is on file; the renter checks and saves. They are asked to type only what we do not have.
+- Proof: supabase/migrations/7811_req1439_checkout_fills_card_on_file.sql. Not live yet
+- Test: supabase/tests/99_r48_signing.sql (REQ-1439)
+- Done when: live, checkout opens with the card's bank, last four digits and licence number filled in wherever we already hold them.

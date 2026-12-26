@@ -118,6 +118,15 @@ select test.eq('prefill: what the renter gave before (licence, insurer and polic
   (select concat_ws('/', p ->> 'licence_number', p ->> 'insurer_name', p ->> 'policy_number', p ->> 'date_of_birth', p ->> 'city', p -> 'drivers_before' -> 0 ->> 'full_name', p ->> 'initials', p ->> 'saved_signature')
      from public.renter_prefill(test.r48b('b'), test.r48u('b')) p),
   'R4800-00000-00404/Example Mutual/TEST-POLICY-48/1991-04-04/Toronto/Dee Driver/RR/true');
+-- REQ-1439: what is already on file is filled in, never typed again
+update bookings set coverage_card_id = (select id from card_rental_coverage order by issuer, card limit 1) where id = test.r48b('b');
+insert into payment_methods (renter_id, card_brand, card_last4, is_credit, funding, exp_month, exp_year, created_at)
+select renter_id, 'visa', '3333', true, 'credit', 12, 2040, now() - interval '1 day' from bookings where id = test.r48b('b');
+insert into payment_methods (renter_id, card_brand, card_last4, is_credit, funding, exp_month, exp_year)
+select renter_id, 'visa', '4444', false, 'debit', 12, 2040 from bookings where id = test.r48b('b');
+select test.eq('prefill: the bank of the card picked at the request, and the saved credit card, never the debit card',
+  (select (p ->> 'card_issuer' = (select c.issuer from card_rental_coverage c join bookings b on b.coverage_card_id = c.id where b.id = test.r48b('b')))::text || '/' || (p ->> 'card_last4')
+     from public.renter_prefill(test.r48b('b'), test.r48u('b')) p), 'true/3333');
 select test.throws('prefill: only the renter of the booking', format($$select public.renter_prefill(%L, %L)$$, test.r48b('b'), test.id('r48_cs')), 'for the renter of the booking');
 select test.eq('prefill: never readable by a signed-in user directly',
   has_function_privilege('authenticated', 'public.renter_prefill(uuid, uuid)', 'execute')::text || '/' || has_function_privilege('authenticated', 'public.server_esign_use_saved(uuid, text, text, text)', 'execute')::text, 'false/false');

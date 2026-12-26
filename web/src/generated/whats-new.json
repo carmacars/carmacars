@@ -381,6 +381,7 @@
    "summary": "Owners sign their agreement before any car comes over, card payments move to a new Canadian card processor with e-Transfer whenever cards are off, field expenses say whose money paid, and every car is shown in one studio look whose renders now actually finish.",
    "sections": {
     "renters": [
+     "Checkout now fills in your card and licence details when we already have them, so you only check and save.",
      "With your credit card's coverage, the rental and deposit are paid by that card. Choosing e-Transfer or debit switches you to the Protection Plan, and you see the new total first.",
      "Had an accident? Choose Insurance replacement when you book: your insurer sets the rate, so you see no price",
      "Renters add notes to an open request and choose who referred them, so that person is credited",
@@ -1870,7 +1871,8 @@
     ],
     "renters": [
      "With your credit card's coverage, the rental and deposit are paid by that card. Choosing e-Transfer or debit switches you to the Protection Plan, and you see the new total first.",
-     "Your booking page now lists only what is left for you to do."
+     "Your booking page now lists only what is left for you to do.",
+     "Checkout now fills in your card and licence details when we already have them, so you only check and save."
     ]
    }
   }
