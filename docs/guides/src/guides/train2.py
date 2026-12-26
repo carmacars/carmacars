@@ -256,6 +256,14 @@ def admin(g):
         f'{P("Logs", "Blocked contacts")} lists every phone number or email the site refused to send to a customer.',
         'Settings > Usage no longer shows retired providers (Workers AI, Claude, Cloudflare CPU and email, Supabase egress). All site AI runs on the server\'s own model. Airwallex replaces the old card screens.',
     ])
+    g.task('Holiday greetings', f'{P("Marketing", "Promo calendar", "Holiday greetings")}.')
+    g.steps([
+        f'{B("Promos")} lists the promos of the year. {B("Holiday greetings")} lists every holiday, the next first, with its greeting and how many it reached last time.',
+        f'On the day, during the marketing hours, everyone in the marketing audience gets one email. It leaves out anyone who unsubscribed, a renter with a car out or money owed, insurer renters and bookings marked do not email.',
+        f'Press {B("Change the gift")} for the discount, the most it can take off, the days the code works and the points. If a promo of that holiday is running, its code is the gift and no second code is made.',
+        f'Press {B("Edit")} to change the words, switch one holiday off, or move a day set by the moon (Ramadan, Eid) by up to 7 days.',
+        f'Press {B("Email me a test")} to get that greeting at your own address. A test makes no code and gives no points.',
+    ])
     g.task('Calendar sync')
     g.para(f'{P("Hiring")}: press {B("Connect Google Calendar")} once. Then every town hall, Admin call, interview and shift also appears on the CarmaCars admin Google Calendar within minutes, with no second invite.')
 
