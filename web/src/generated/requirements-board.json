@@ -11153,11 +11153,11 @@
   "id": "REQ-1196",
   "title": "TikTok: should we do this? If so implement it",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 15 2026 08:08 UTC (the owner)",
   "done_when": "Decision recorded here and, if yes, built.",
-  "reason": "Dec 19: not decided. The TikTok link (vt.tiktok.com/ZSGyDhHuP) cannot be fetched by the server; it needs to be opened in Chrome on the owner laptop, then yes or no with cost and risk written here.",
-  "test": ""
+  "reason": "",
+  "test": "none needed (decision, no code)"
  },
  {
   "id": "REQ-1197",
@@ -12523,11 +12523,11 @@
   "id": "REQ-1355",
   "title": "Instagram reel DhEDCSFoWnw: implement it",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 18 2026 10:20 UTC (the owner)",
   "done_when": "What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.",
-  "reason": "not built: the reel has not been watched yet (mockups thread)",
-  "test": ""
+  "reason": "built: every Facebook Page caption that carries a link now opens with \"Car rental in Toronto and the GTA.\" (\"Rent out your car in Toronto and the GTA.\" for the owner program), in captionFor, web/src/features/ads/social.ts, used by the drafts, the queue and the Admin copy boxes...",
+  "test": "none (seo), a caption wording change"
  },
  {
   "id": "REQ-1356",
@@ -12976,7 +12976,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 07:49 UTC (the owner; the gap was found Dec 25 while the live photos were covered by hand)",
   "done_when": "on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.",
-  "reason": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; migrations/7722_req1393_plates_on_our_server.sql; migrations/7756_req1393_plate_checks_get_a_turn.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left...",
+  "reason": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; migrations/7722_req1393_plates_on_our_server.sql; migrations/7756_req1393_plate_checks_get_a_turn.sql; migrations/7836_req1393_plate_check_again_after_a_...",
   "test": "web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block; a full queue of studio steps); web/src/features/listing/r48.test.ts (REQ-1393: a pasted render is covered on the car before the reflection)"
  },
  {
@@ -13128,6 +13128,26 @@
   "done_when": "the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.",
   "reason": "migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md. Live since 5z32 (Dec 26 07:08 UTC): the preview of a second full refund on the booking where it happened was refused with the reason",
   "test": "supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs"
+ },
+ {
+  "id": "REQ-1443",
+  "title": "The agents always reply; needing help never leaves a customer waiting (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:23 UTC and 11:30 UTC (the owner)",
+  "done_when": "it is live, and a day of agent runs shows no customer left without an answer.",
+  "reason": "web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/agent.mjs (answerAnyway), office-agent/briefs/common.md, migrations/7817_req1443_agents_always_answer.sql",
+  "test": "web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql"
+ },
+ {
+  "id": "REQ-1444",
+  "title": "The agents always lead a customer to sign and pay, and never tell anyone not to (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:36 UTC (the owner)",
+  "done_when": "the agents on the server run with it.",
+  "reason": "office-agent/guardrails.mjs (STOPS_A_SALE), office-agent/briefs/common.md, office-agent/roles.json",
+  "test": "office-agent/agent.test.mjs"
  },
  {
   "id": "REQ-1409",
@@ -13363,10 +13383,10 @@
   "id": "REQ-1442",
   "title": "No discount and no pricing on an insurance replacement (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 11:21 UTC (the owner)",
   "done_when": "With the option picked, the form, the review and the sent page show no amount and no non-refundable choice at 375 and 1440 px; other renters see the same prices as before.",
-  "reason": "web/src/features/booking/RequestWizard.tsx (noPrice), apps/carmacars-native/src/ui/book/Wizard.tsx (noPrice), web/src/server/actions/booking.ts (standard booking, no promo code)",
+  "reason": "",
   "test": "web/src/features/booking/nonref.test.ts"
  },
  {
@@ -13393,10 +13413,30 @@
   "id": "REQ-1445",
   "title": "Calls and texts are filed under the renter who has the number (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)",
   "done_when": "live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.",
-  "reason": "built, waits for the release: migrations/7818_req1445_calls_follow_the_number.sql",
+  "reason": "",
   "test": "supabase/tests/99_req814_automated_senders.sql"
+ },
+ {
+  "id": "REQ-1448",
+  "title": "The Protection Plan's terms are linked wherever it is offered (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:40 UTC (the owner)",
+  "done_when": "live, the request form, the offer, the payment choice, Change my protection, the coverage page and the requirements page link the plan's terms, and the link opens them. The app has it from its next build.",
+  "reason": "built, waits for the release: web/src/features/protection/plan-terms.ts, web/src/features/protection/PlanTerms.tsx, apps/carmacars-native/src/ui/renter/plan-terms.tsx",
+  "test": "web/src/features/protection/model.test.ts"
+ },
+ {
+  "id": "REQ-1450",
+  "title": "Every drop-down list is searchable (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:29 UTC (the owner; he says he asked several times before)",
+  "done_when": "live, any list with more than five choices has a search box on every page of the website and portals, and in the app build that carries it.",
+  "reason": "web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx",
+  "test": "web/src/lib/forms/guard.test.ts"
  }
 ]

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { SearchList } from '@/ui/search-list';
 import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAvoidingView } from '@/ui/keyboard';
 import { Modal } from '@/ui/modal';
@@ -55,7 +56,7 @@ export function Pick<V extends string>({ label, value, options, onChange, placeh
       </Pressable>
       {error ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.red, marginTop: space.xs }]}>{error}</Text> : null}
       <Sheet open={open} title={label} close={() => setOpen(false)}>
-        {options.map(([v, l]) => <Radio key={v} label={l} on={v === value} onPress={() => { onChange(v); setOpen(false); }} />)}
+        <SearchList items={options} find={([, l]) => l}>{([v, l]) => <Radio label={l} on={v === value} onPress={() => { onChange(v); setOpen(false); }} />}</SearchList>
       </Sheet>
     </View>
   );

@@ -666,13 +666,13 @@ insert into chat_messages (conversation_id, sender, body, at) values
   (test.id('ag1217_chat'), 'staff', 'ag1217 we are on it', now() - interval '19 minutes'),   -- date-safe: a new wait after our reply
   (test.id('ag1217_chat'), 'visitor', 'ag1217 any news?', now() - interval '15 minutes');    -- date-safe: same
 update agent_escalations set status = 'cancelled' where role = 'cs' and status = 'queued';
--- 7423: a chat that writes again is answered again, up to 4 runs in 24 hours; then its person has it
+-- 7423: a chat that writes again is answered again, up to 8 runs in 24 hours (7817); then its person has it
 select app.agent_sweep();
 select test.eq('7423: a chat handed back that asks something new is queued again',
   (select count(*) from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued')::integer, 1);
 delete from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued';
 insert into agent_escalations (role, source, source_ref, title, priority, status, outcome, finished_at)
-select 'cs', 'inbox', 'c:' || test.id('ag1217_chat') || '@' || i, 'ag7423 run ' || i, 2, 'handed_back', 'ag7423 a person must act', now() from generate_series(11, 14) i;
+select 'cs', 'inbox', 'c:' || test.id('ag1217_chat') || '@' || i, 'ag7423 run ' || i, 2, 'handed_back', 'ag7423 a person must act', now() from generate_series(11, 18) i;
 select app.agent_sweep();
 select test.ok('7393: a conversation handed back in the last 12 hours waits for its person',
   not exists (select 1 from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued'));
@@ -965,7 +965,7 @@ create function test.ag1330_waits(variadic p_ids text[]) returns text language s
   select string_agg(k, ',' order by k) from unnest(p_ids) k join app.agent_waits(test.id('ag1217_admin'), now()) w
       on split_part(w.convo, ':', 2)::uuid in (test.id('ag1330_' || k), test.id('renter:ag1330_' || k)) $$;
 insert into agent_escalations (id, role, source, source_ref, title, priority, status, outcome, created_at, finished_at)
-select test.id('ag1330_run'), 'sales', 'inbox', 'l:' || l.id || '@' || floor(extract(epoch from l.created_at))::bigint, 'ag1330 run', 2, 'handed_back', 'ag1330 a person must act', now() - interval '4 hours', now() - interval '1 hour'   -- date-safe: inside the 12-hour hold
+select test.id('ag1330_run'), 'sales', 'inbox', 'l:' || l.id || '@' || floor(extract(epoch from l.created_at))::bigint, 'ag1330 run', 2, 'handed_back', 'ag1330 a person must act', now() - interval '4 hours', now() - interval '10 minutes'   -- date-safe: inside the half hour of 7817
   from leads l where l.id = test.id('ag1330_rep1');
 select test.eq('REQ-1330: a conversation handed back is not run again because its leads are now one', test.ag1330_waits('rep1', 'rep2', 'free'), 'free');
 update agent_escalations set status = 'failed', created_at = now() - interval '2 hours' where id = test.id('ag1330_run');   -- date-safe: after their last words
@@ -1036,7 +1036,12 @@ select 'cs', 'inbox', 'r:' || test.id('renter:' || l) || '@' || floor(extract(ep
 create function pg_temp.w1396(p_now timestamptz default now()) returns text language sql as $$
   select string_agg(case w.convo when 'r:' || test.id('renter:ag1396_soon') then 'soon' else 'later' end || ' ' || w.said, ',') from app.agent_waits(test.id('ag1217_admin'), p_now) w
    where w.convo in ('r:' || test.id('renter:ag1396_soon'), 'r:' || test.id('renter:ag1396_later')) $$;
-select test.eq('7750: a renter due today who writes again after a hand back is answered, one due next week keeps the 12-hour hold', pg_temp.w1396(), 'soon ag1396 are you there');
+-- 7817 (REQ-1443): the 12-hour hold is gone for someone who writes again; once answered nobody waits
+select test.eq('7817: a renter who writes again after a hand back is answered, due today or next week', (select string_agg(x, ',' order by x) from unnest(string_to_array(pg_temp.w1396(now() + interval '7 minutes'), ',')) x), 'later ag1396 are you there,soon ag1396 are you there');
+savepoint ag7817;
+insert into messages (direction, channel, body, renter_id, occurred_at, status) values ('outbound', 'portal', 'ag1396 answered', test.id('renter:ag1396_later'), now() - interval '1 minute', 'sent');   -- date-safe: the last word is ours
+select test.eq('7817: not when our words are the last', pg_temp.w1396(now() + interval '7 minutes'), 'soon ag1396 are you there');
+rollback to savepoint ag7817;
 select test.ok('7750: it waits for a 2 minute pause in their writing', pg_temp.w1396(now() - interval '3 minutes') is null);
 select app.agent_sweep();
 select test.ok('7750: it is first in the queue and names the booking', (select e.priority = 1 and e.detail like '%Due within a day: CC-139601, pickup %' from agent_escalations e
@@ -1047,9 +1052,43 @@ update agent_escalations set created_at = now() - interval '210 seconds' where s
 insert into messages (direction, channel, body, renter_id, occurred_at, status) values ('inbound', 'portal', 'ag1396 hello', test.id('renter:ag1396_soon'), now() - interval '3 minutes', 'received');   -- date-safe: same
 select test.eq('7750: their next message is', pg_temp.w1396(), 'soon ag1396 hello');
 insert into agent_escalations (role, source, source_ref, title, priority, status, outcome, created_at, finished_at)
-select 'cs', 'inbox', 'r:' || test.id('renter:ag1396_soon') || '@' || n, 'ag1396 run', 1, 'handed_back', 'x', now() - interval '2 hours', now() - interval '1 hour' from generate_series(1, 4) n;   -- date-safe: inside the day
+select 'cs', 'inbox', 'r:' || test.id('renter:ag1396_soon') || '@' || n, 'ag1396 run', 1, 'handed_back', 'x', now() - interval '2 hours', now() - interval '1 hour' from generate_series(1, 8) n;   -- date-safe: inside the day
 select test.ok('7750: after 6 runs in a day its person has it', pg_temp.w1396() is null);
 update agent_escalations set created_at = now() - interval '2 days', finished_at = now() - interval '1 day' where title = 'ag1396 run';   -- date-safe: outside the day
+savepoint ag7817b;
+-- 7817: a wait that ended without an answer gets one more run after half an hour, not a third
+delete from agent_escalations where source_ref like 'r:' || test.id('renter:ag1396_later') || '@%';
+insert into agent_escalations (id, role, source, source_ref, title, priority, status, outcome, created_at, finished_at)
+select test.id('ag7817_1'), 'cs', 'inbox', 'r:' || test.id('renter:ag1396_later') || '@' || floor(extract(epoch from w.waiting))::bigint, 'An ag7817 wait', 2, 'handed_back', 'x', now(), now() + interval '5 minutes'   -- date-safe: relative
+  from app.agent_waits(test.id('ag1217_admin'), now() + interval '20 minutes') w where w.convo = 'r:' || test.id('renter:ag1396_later');
+select test.ok('7817: the run that ended without an answer was for this wait', exists (select 1 from agent_escalations where id = test.id('ag7817_1')));
+select test.ok('7817: not within the half hour', coalesce(pg_temp.w1396(now() + interval '20 minutes'), '') not like '%later%');
+select test.ok('7817: after it they are given to an agent once more', pg_temp.w1396(now() + interval '40 minutes') like '%later%');
+insert into agent_escalations (role, source, source_ref, title, priority, status, outcome, created_at, finished_at)
+select role, source, source_ref, title, priority, status, outcome, now() + interval '41 minutes', now() + interval '42 minutes' from agent_escalations where id = test.id('ag7817_1');   -- date-safe: relative
+select test.ok('7817: and not a third time', coalesce(pg_temp.w1396(now() + interval '3 hours'), '') not like '%later%');
+-- the help is in: a person closes the hand-back with a note, the agent goes back to the customer
+delete from agent_escalations where source_ref like 'r:' || test.id('renter:ag1396_later') || '@%' and id <> test.id('ag7817_1');
+insert into tasks (id, queue, task_type, title, related_table, related_id) values (test.id('ag7817_t'), 'cs', 'agent_handback', 'An agent needs a person: ag7817', 'agent_escalations', test.id('ag7817_1'));
+create function pg_temp.n7817() returns integer language sql as $$ select count(*)::integer from agent_escalations where status = 'queued' and title like 'The help is in: ag7817%' and source_ref like 'r:' || test.id('renter:ag1396_later') || '@%' $$;
+update tasks set status = 'done', completed_at = now(), completed_by = test.id('ag1217_cs'), completion_note = 'by the agent' where id = test.id('ag7817_t');
+select test.eq('7817: not when an agent closed it', pg_temp.n7817(), 0);
+update tasks set status = 'open', completed_at = null, completed_by = null, completion_note = null where id = test.id('ag7817_t');
+update tasks set status = 'done', completed_at = now(), completed_by = test.id('mi6405_staff'), completion_note = 'The tow is booked' where id = test.id('ag7817_t');
+select test.eq('7817: a person''s note goes back to the customer through the agent', pg_temp.n7817(), 1);
+update agent_escalations set status = 'cancelled' where status = 'queued' and title like 'The help is in: ag7817%';
+update bookings set notes = 'Only a person writes to this renter.' where booking_number = 'CC-139602';
+update tasks set status = 'open', completed_at = null where id = test.id('ag7817_t'); update tasks set status = 'done', completed_at = now() where id = test.id('ag7817_t');
+select test.eq('7817: never to a renter kept with a person', pg_temp.n7817(), 0);
+update bookings set notes = null where booking_number = 'CC-139602';
+-- what came in while the agents were paused is answered once they run again
+delete from agent_escalations where title like 'The help is in: ag7817%';
+update agent_escalations set outcome = 'Agents are paused: the daily limit is used.', finished_at = now() - interval '5 minutes', created_at = now() - interval '6 minutes' where id = test.id('ag7817_1');   -- date-safe: relative
+insert into messages (direction, channel, body, renter_id, occurred_at, status) values ('outbound', 'portal', 'ag1396 holding', test.id('renter:ag1396_later'), now() - interval '5 minutes', 'sent');   -- date-safe: relative
+insert into agent_escalations (role, source, source_ref, title, status, outcome, finished_at) values ('cs', 'staff', 'ag7817_after', 'ag7817 after the pause', 'done', 'ok', now());
+select app.agent_sweep();
+select test.eq('7817: a wait met by the pause is queued again after it', (select count(*)::integer from agent_escalations where status = 'queued' and title = 'An ag7817 wait'), 1);
+rollback to savepoint ag7817b;
 select test.mk_booking('CC-139603', 'ag1396_car2', 'ag1396_later', to_char(now() at time zone 'America/Toronto' - interval '2 hours', 'YYYY-MM-DD HH24:MI'), to_char(now() at time zone 'America/Toronto' + interval '1 day', 'YYYY-MM-DD HH24:MI'), 'closed', 20000);   -- date-safe: the rule is hours from now
 select test.ok('7750: a renter who picked the car up 2 hours ago counts, one with nothing for days does not', app.renter_due_soon(test.id('renter:ag1396_later'), now()) like 'CC-139603, pickup %'
   and app.renter_due_soon(test.id('renter:ag1396_later'), now() + interval '3 days') is null);

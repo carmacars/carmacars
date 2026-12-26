@@ -8,7 +8,6 @@ import { useDoor } from './door';
 import { AddressInput } from '@/features/forms/AddressInput';
 import { siblingFill } from '@/features/forms/address-parts';
 import { adminToast } from './shell/toast';
-import { FilterSelect } from '@/components/FilterSelect';
 import { InfoTip } from '@/components/InfoTip';
 import { infoText } from '@/features/info/text';
 import { TypedInput } from '@/components/DateInput';
@@ -113,7 +112,10 @@ export function FieldInput({ f, value, set, err, idp, fill }: { f: Field; value:
         <AddressInput id={id} name={f.name} value={{ label: String(value), placeId: '' }} onChange={(x) => set(x.label)} invalid={!!err} describedBy={desc} required={f.required} placeholder={f.placeholder} testId={`${f.name}-lookup`} anywhere={f.anywhere}
           onParts={fill ? (p, label, geo) => fill(siblingFill(f.name, f.siblings ?? [f.name], p, label, geo)) : undefined} />
       ) : f.type === 'select' ? (
-        <FilterSelect id={id} value={String(value)} onChange={set} options={f.options ?? []} none={f.required ? undefined : 'None'} required={f.required} describedBy={desc} invalid={!!err} />
+        <select className="select" id={id} value={String(value)} onChange={(e) => set(e.target.value)} required={f.required} aria-describedby={desc} aria-invalid={err ? true : undefined}>
+          {!f.required && <option value="">None</option>}
+          {(f.options ?? []).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
       ) : f.type === 'textarea' || f.type === 'json' ? (
         <textarea className={`input adm-textarea${f.type === 'json' ? ' pt-mono' : ''}`} rows={f.type === 'json' ? 6 : 3} {...common} onChange={(e) => set(e.target.value)} />
       ) : f.type === 'vin' ? (

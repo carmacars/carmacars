@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useApp } from '@/app-state';
-import type { Me } from '@/shared';
+import { SEARCH_OVER, type Me } from '@/shared';
+import { Picker } from '@/ui/clients/common/parts';
 import type { BField, BForm, BFormDone } from '../../../../../web/src/features/mobile-api/routes-pages.ts';
 import { money } from '@/logic/format';
 import { color, space, type } from '@/theme';
@@ -104,6 +105,12 @@ function FormField({ x, value, error, onChange }: { x: BField; value: Val; error
     case 'select': case 'radio': case 'checks': {
       const many = x.kind === 'checks';
       const list = Array.isArray(value) ? value : [];
+      if (x.kind === 'select' && (x.options?.length ?? 0) > SEARCH_OVER) return (
+        <View style={{ marginBottom: space.md }}>
+          <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
+          <Picker label={label} value={String(value)} options={x.options ?? []} onChange={onChange} error={error} />
+          {hint}{err}
+        </View>);
       return (
         <View style={{ marginBottom: space.md }} accessibilityRole={many ? undefined : 'radiogroup'} accessibilityLabel={label}>
           <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
