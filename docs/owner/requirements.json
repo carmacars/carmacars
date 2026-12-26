@@ -21182,7 +21182,7 @@
     "owner_quote": null,
     "rule": "whole processes, not single buttons: a finger that scrolls the long pages, signs with several strokes, types with the keyboard open, uploads, and goes back halfway, for every role, on test copies with made-up people. Every step that repeats, confuses or is not needed is shortened. One list holds what was done, what broke, what is fixed and what could not be tested. A signature box holds the page still while a finger is in it and keeps every stroke. Nothing is added to CI beyond the test of a fix.",
     "done_when": "every process of every role on the CarmaCars website and app has been done start to finish by hand on the fixed version, the faults found are fixed and live, and the list says what could not be tested.",
-    "proof": "GAP",
+    "proof": "GAP. Dec 26 2026: 98 website processes done by hand at phone size on a local copy with made-up people; signing in app 1.0.39 on the Simulator (apps run 51926206524, 370 of 370 on iPhone, 360 of 360 on iPad); the phone overlaps fixed, live in 5z40 10:22Z. Open: the app's other whole jobs (owner signing, handover, booking request, licence upload), the 5z40 fixes at computer size, films of the fixed app, the one list for the owner.",
     "test": "GAP",
     "live_checks": []
   },
