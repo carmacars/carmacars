@@ -68,7 +68,7 @@ export async function settlePayreq(id: string, intentId: string, kind: PayLinkFa
     if (step === 'capture') {
       // r48 (2921): asked again just before the money is taken: a link cancelled since (a payment landed) or for more
       // than is now owed is voided, never charged
-      const owed = (await rpc('server_payreq_still_owed', { p_id: id }, SR).catch(() => null)) as unknown as { ok: boolean; message?: string } | null;
+      const owed = (await rpc('server_payreq_still_owed', { p_id: id }, SR)) as unknown as { ok: boolean; message?: string } | null;   // REQ-1460: no answer, no charge: the webhook tries again
       if (owed && !owed.ok) {
         await p.cancelIntent(i.id, `void:${i.id}`).catch(() => undefined);
         await rpc('server_payreq_void_overpaying', { p_id: id }, SR).catch(() => undefined);

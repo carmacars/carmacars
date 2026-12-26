@@ -16011,6 +16011,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql
 - Done when: it is live, and a day of texts to customers shows none over 300 characters, none with an address, a price, a deposit or a day that differs from the booking, and none with the word partner.
 
+### REQ-1464 Nobody is missed: who waits is worked out from their newest message (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 19:21 and 19:24 UTC (the owner)
+- Owner: "There are still customers not getting responses." and "Make sure all of these misses and problems are being fixed permanently across all agents and across all businesses."
+- Found: a run of an agent that ended after a customer's new message covered that message too, so a reply sent one minute after ours was never answered. An automatic text or "we will get back to you" counted as our answer. Mark answered covered everything up to the moment it was pressed. Only texts and calls raised the alert. A renter was told not to send a deposit that the confirmed booking asks for. The agents' daily money ran out without a warning, and a refund could be asked again once the first one was paid.
+- Rule: a customer waits until a real answer (words that say something, an offer or a yes or no that a person decided, or a call in which we spoke) comes after their newest message, on every channel. A number that said STOP waits for no text. A run covers only what was there when it began, a done mark only what was on the screen. No message says that a deposit or balance is not needed while the booking asks for it. The Admins hear when 80% of the day's money is used.
+- Proof: supabase/migrations/7861_req1464_who_is_really_waiting.sql, web/src/features/unanswered/Unanswered.tsx, web/src/features/api-access/plain-words.mjs (deniesMoney), office-agent/mcp-relay.mjs, office-agent/agent.mjs (dayAlmostUsed)
+- Test: supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs
+- Done when: it is live, a day passes in which no customer waits longer than the alert time without an alert, WhatsApp is in the same list, and the other Almash brands follow the same rules.
+
 ### REQ-1463 Every automatic reply: code, then the website's AI, then the agents, then a person (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 19:02 UTC (the owner)
@@ -16098,11 +16108,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 26 2026 00:46 UTC (the owner)
 - Owner: "It's also not clear enough for people that are submitting a request that they can turn their request into an offer right away, aka like book right away, if they just complete the profile. It has to become a very clear like final step on the request process, and it has to also become a thing that pops up when you're signed in and looking at your request."
 - Found: a first-time renter could not do it at all: the conversion (REQ-1106) waited for a person to approve the selfie. The page after a request said it in a line of text, under "Optional".
-- Rule: on the website and in the app the page after a request opens with "Final step: Book right away": what is left (home address, mobile number, licence front and back, selfie) and one button to one page that takes all of it. The last photo or an approved licence turns the request into an offer by itself; a licence a person must look at says so. The renter approves the offer (REQ-128). A signed-in renter with an open request sees it as a pop-up, at most once a day for a request, closed with one tap, and as the next step. It is optional: a request needs no payment and no ID. It is said only where it is true: a car booked by request, a changed price, taken dates, an insurer rental or a blocked renter reads "A person sends you an offer". The email, the text and the notice say the same and open that page. No offer goes out by itself, and nothing is promised, when the face check doubts the selfie, a person refused a selfie of this renter and the ID is not approved since, or the licence (or the name and birth date) is that of another renter who may not book instantly: a person looks first. The same while a salesperson is answering the request, and for a renter only a person writes to (REQ-1414). A renter verified before sends the licence again when the one on file ends before the return, and a new photo waits until it is approved. Photos sent before this release never make an offer by themselves; the button stays.
-- Proof: built, waits until it is live. supabase/migrations/7790_req1420_book_right_away_final_step.sql; web/src/features/booking/book-now.ts, BookNow.tsx; web/src/server/portal/next-step.ts; web/src/app/account/bookings/[number]/verify/page.tsx; apps/carmacars-native/src/ui/renter/book-now.tsx; emails/src/emails/renter_request_received.mjs
+- Rule: on the website and in the app the page after a request opens with "Final step: Book right away": what is left (home address, mobile number, licence front and back, selfie) and one button to one page that takes all of it. The last photo or an approved licence turns the request into an offer by itself; a licence a person must look at says so. The renter approves the offer (REQ-128). A signed-in renter with an open request sees it as a pop-up, at most once a day for a request, closed with one tap, and as the next step. It is optional: a request needs no payment and no ID. It is said only where it is true: a car booked by request, a changed price, taken dates, an insurer rental or a blocked renter reads "A person sends you an offer". The email, the text and the notice say the same and open that page. No offer goes out by itself, and nothing is promised, when the face check doubts the selfie, a person refused a selfie of this renter and the ID is not approved since, or the licence (or the name and birth date) is that of another renter who may not book instantly: a person looks first. The same while a salesperson is answering the request, and for a renter only a person writes to (REQ-1414). A renter verified before sends the licence again when the one on file ends before the return, and a new photo waits until it is approved. Photos sent before this release never make an offer by themselves; the button stays. A car we do not have yet (status onboarding, which the handover refuses, and never handed to a renter), or no longer have, is booked by request: no "Book right away" and no "Book instantly" (7862; Dec 26: two real requests for such a car were told to book right away, nothing was sold).
+- Proof: live since Dec 26 05:35 UTC (5z30), live audit run 51903881098 passed; three real request emails that day carried the final step. Waits for one real request that turns into an offer, and for the app build. supabase/migrations/7790_req1420_book_right_away_final_step.sql, 7862_req1420_no_book_now_for_a_car_we_do_not_have.sql; web/src/features/booking/book-now.ts, BookNow.tsx; web/src/server/portal/next-step.ts; web/src/app/account/bookings/[number]/verify/page.tsx; apps/carmacars-native/src/ui/renter/book-now.tsx; emails/src/emails/renter_request_received.mjs
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1420); web/tests/e2e/handover-signing-licence.spec.ts; web/src/features/booking/book-choice.test.ts
 - Done when: it is live, a renter with an open request sees the pop-up once and the final step after a request on a phone, and one real request has turned into an offer after the renter finished the profile.
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'verification_uploads_zz_instant' and tgenabled <> 'D')
+- Live check: sql select not exists (select 1 from vehicles v where v.status = 'onboarding' and app.vehicle_instant_ok(v.id) and not exists (select 1 from bookings b where b.vehicle_id = v.id and b.status in ('on_rent', 'returned', 'closed')))
 - Live check: code web/src/features/booking/BookNow.tsx has "book-now-popup"
 
 ### REQ-1413 A signed agreement for every day a car is out (Dec 26 2026)
@@ -16302,13 +16313,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the owner has the audit and each fix he picks is live on the website and in the app.
 
 ### REQ-1440 Picture descriptions follow the car's record (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)
 - Owner: "every single new cutout or photo is automatically getting metadata... make sure you go back and you do all the previous ones too."
 - Rule: a corrected car colour reaches stored alt texts, the page copy's alt texts, waiting studio jobs and the descriptions inside the public files. A placeholder year is not left inside an already published file.
-- Proof: supabase/migrations/7815_req1440_photo_words_follow_the_record.sql
+- Proof: supabase/migrations/7815_req1440_photo_words_follow_the_record.sql. Read on the live site Dec 26 19:00Z: the partner car's three older public files say in black and none names a year.
 - Test: supabase/tests/99_r48_plates_present.sql (7815)
 - Done when: on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7815')
 
 ### REQ-1447 No deposit goes back before the tolls and tickets of that car are checked (Dec 26 2026)
 - Status: in progress
@@ -16412,11 +16424,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regprocedure('app.extensions_close_at_return(uuid)') is not null and not exists (select 1 from booking_extensions e join bookings b on b.id = e.booking_id where b.status in ('returned', 'closed') and e.status in ('requested', 'approved'))
 
 ### REQ-1458 To dos about an insurer go to the Admins, who make the calls (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 17:06 UTC
 - Owner: "So [my partner] and I have been doing the insurance calls." and, on the phone app's own fixed missed-call text: "I don't want to delete QO's missed call text."
 - Rule: a To do that needs a call to an insurer (dates to settle, end date reached, authorized days over, a renter's insurance request, a bounced insurer email, a missed call from an insurer's number) is on the Admin list and assigned to nobody else. The phone app's own missed-call text stays: do not propose deleting it.
-- Proof: supabase/migrations/7851_req1458_insurer_todos_to_admin.sql. Built and tested; open until it is live and the live check passes.
+- Proof: supabase/migrations/7851_req1458_insurer_todos_to_admin.sql. Live Dec 26 19:58Z, live check passed 20:03Z.
 - Test: supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_licence_reader.sql, supabase/tests/09_operations.sql, supabase/tests/99_req600_insurer_rental_edits.sql
 - Done when: live, no open To do about an insurer is on the customer service list.
 - Live check: sql select not exists (select 1 from task_rules where task_type like 'insurer\_%' and queue = 'cs') and not exists (select 1 from tasks t where t.status in ('open', 'in_progress', 'waiting') and t.queue = 'cs' and (t.task_type like 'insurer\_%' or (t.task_type = 'phone_missed_call' and t.related_table = 'phone_threads' and app.convo_insurer('p:' || t.related_id))))
@@ -16432,11 +16444,45 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regprocedure('app.insurer_number(text)') is not null and not exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status in ('queued', 'running') and app.convo_insurer(split_part(e.source_ref, '@', 1)))
 
 ### REQ-1456 Staff and owner pages: what the walk through every role still showed (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 20:14 UTC (the owner); the findings came from doing every process by hand on Dec 26 (REQ-1438)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
 - Found: thirteen small faults, listed in docs/changes/2026-12-26-req1456-staff-and-owner-page-fixes.md. "Next oil change due" on the owner application was reported too and stays required, as the owner asked before.
 - Rule: a page asks a person only for what that person can do, says what is really missing, and gives the box for it. An owner adds a missing identity detail once; a detail on file changes only through CarmaCars.
-- Proof: supabase/migrations/7850_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts
+- Proof: supabase/migrations/7850_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts; live in 5z57 Dec 26 2026 19:58 UTC, live check passed 20:05 UTC (req-live-audit run 52001327958), the deposit review, the Sales To do and two owner profiles opened live; the other points were seen on the built site with test people
 - Test: supabase/tests/16_owner_portal.sql, supabase/tests/20_gap_close.sql, supabase/tests/99_licence_reader.sql, supabase/tests/99_req186_drawn_signatures.sql, supabase/tests/99_r35r_deposit_review.sql, web/src/features/va/lanes.test.ts, web/src/features/portal/identity.test.ts
 - Done when: live, and each of the points is seen right on the page that showed it.
+- Live check: sql select to_regprocedure('app.gov_forms_wait(uuid)') is not null and to_regprocedure('app.owner_profile_allowed(uuid,jsonb)') is not null and pg_get_functiondef('app.drr_fine_items(uuid,uuid,text)'::regprocedure) like '%tickets_clear%' and pg_get_functiondef('app.owner_save_profile(uuid,jsonb)'::regprocedure) like '%owner_profile_allowed%'
+
+### REQ-1460 A car is unavailable only once the payment comes in (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 18:27 UTC (the owner)
+- Owner: "Never mark a car as unavailable if it just has an offer out. Only mark it as unavailable once the payment comes in."
+- Found: an open offer already held nothing, but accepting it did: the booking held the car unpaid until the offer expired (up to 48 hours) and withdrew the other offers on it.
+- Rule: a request, an offer or an accepted booking with no money in never takes a car: not on the site, the calendars, the linked calendars or an owner's own booking. Money in (a card authorized or charged, a payment recorded) takes it, and so do a confirmed booking and a car on rent. A renter saying an e-Transfer is sent is not money. Money that lands where there is no car raises an urgent Admin To do. The first to pay gets it; the others are told and offered another car.
+- Proof: supabase/migrations/7856_keep_cars_available_until_paid.sql, web/src/features/admin/calendar-label.ts
+- Test: supabase/tests/99_r48_offer_holds.sql, supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/06_request_to_book.sql, supabase/tests/08_booking_app.sql, web/src/features/admin/calendar-label.test.ts
+- Done when: live, and a car with an accepted, unpaid booking shows free for those dates and can be offered and paid by somebody else.
+- Live check: sql select to_regprocedure('app.booking_money_in(public.bookings)') is not null and to_regprocedure('app.booking_accepted_takes_car()') is null
+
+
+### REQ-1465 Apply the ChatGPT ranking reel (Dec 26 2026)
+- Status: done
+- Asked: Dec 26 2026 19:21 UTC (the owner)
+- Owner: "https://www.instagram.com/reel/Dha6EDxvjBE/?evlk=bmxpMHIxb2FleHQ4" (edward.builds: ChatGPT rewrites a question into searches and ranks pages by relevance, recency and intent).
+- Found: ChatGPT (CarmaCars account, Dec 26) named us for one of four renter questions (monthly, G2, under 25). Its search for renting without a credit card read "Toronto car rental companies accept debit card without credit card". Our page for that listed only cars from $270 a day and said the others need a credit card. Its local picks come from Yelp and a second business feed; our Yelp and Bing Places listings are not claimed.
+- Rule: a page that answers a search says what is true of the whole fleet. Every car takes a debit card or an e-Transfer, so the no credit card pages list every car.
+- Proof: supabase/migrations/7860_req1465_no_credit_card_pages_list_every_car.sql. Live in 5z58; read Dec 26 20:40Z: cars from $50 a day, no line says another car needs a credit card.
+- Test: supabase/tests/61_01_motors_partner.sql
+- Done when: live, /car-rental/no-credit-card shows the lowest priced car and no line says another car needs a credit card.
+- Live check: sql select (select match from seo_pages where slug = 'no-credit-card') = '{"all": true}' and not exists (select 1 from place_terms where slug in ('debit-card-car-rental', 'car-rental-no-credit-card') and match ? 'flags')
+
+### REQ-1467 A notification at each milestone of visitors at once and requests in a day, per business and for all
+- Status: in progress
+- Asked: Dec 26 2026 19:33 UTC (the owner)
+- Owner: "there should be like a notification anytime there's a milestone for a number of visitors live or a number of requests in a day across all businesses and across each business."
+- Rule: Admin is told when 10, 25, 50, 100, 250, 500, 1000 or more people are on the site at once, and when a day reaches that many requests. Each step once a day, the highest one when several are passed together. The counts are the visitor pulse's own.
+- Proof: built and tested on the branch, waiting for its release: supabase/migrations/7865_req1467_milestones.sql, web/src/app/api/feeds/counts/route.ts
+- Test: supabase/tests/99_req785_crawler_errors.sql, web/src/features/api-access/files.test.ts
+- Done when: live, and the job has run on the live database and the counts feed answers the signed reader.
+

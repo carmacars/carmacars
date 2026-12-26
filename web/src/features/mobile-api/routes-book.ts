@@ -116,7 +116,7 @@ export interface BookResponses {
   };
   'book.addons': Array<{ code: string; name: string; description: string | null; photo: string | null; price: string; notes: string; can: boolean; max: number; available: number | null; per_hour: boolean; min_hours: number | null }>;
   'book.wizard': {
-    options: Array<{ slug: string; label: string; from: number; yearConfirmed: boolean; isSample: boolean }>;
+    options: Array<{ slug: string; label: string; from: number; yearConfirmed: boolean; isSample: boolean; instantOk?: boolean }>;
     car: null | { slug: string; vehicleId: string; name: string; year: number | null; trim: string | null; cover: string | null; insuranceIncluded: boolean; noCreditCard: boolean; delivery: string; ownerLocation: boolean; allowsYoung: boolean; isSample: boolean; planOffered: boolean; from: number };
     rules: { minAge: number; maxDays: number; maxAdditional: number; licenceClasses: string[]; otherLicence: boolean; noticeMinutes: number; nonRefMinDays?: number; noteMax: number };
     airports: Array<{ code: string; name: string }>; tokens: Record<string, string>; agreeLine: string; ourAddress: string | null; phone: { tel: string; display: string } | null;

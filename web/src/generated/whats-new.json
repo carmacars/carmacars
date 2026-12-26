@@ -1860,6 +1860,7 @@
      "Every car on rent with nothing signed for today shows as a To do, once for each 30-day period.",
      "Write Only a person writes to this renter in a booking's notes to stop every automatic message and every agent for that renter.",
      "You can add photos to a car that is already on the site. They show after the plate check.",
+     "A car still onboarding can be requested, but it can no longer be booked right away or instantly before we have it.",
      "Every page is in search and in the sitemaps again. Settings > Vehicle pages shows the counts, and one switch per kind takes it out.",
      "Agents no longer tell a customer that a time is not confirmed or that nobody is at the shop. They ask you who hands over the car.",
      "Bookings and the Calendar show each car's picture from the website, also for cars that only have a studio drawing.",
@@ -1897,7 +1898,14 @@
      "Everything that needs a call to an insurance company is now on your To do list, including their missed calls.",
      "Texts to customers are now short: the car, the price and one link. A message with an old price, deposit, day or address is stopped before it goes.",
      "When a customer asks an agent for a call, you get an urgent To do \"Call a customer\" with the number.",
-     "Calls you make no longer send the customer a \"Sorry we missed your call\" text, and they show as calls you made."
+     "A car with an accepted, unpaid booking now shows as free. It says \"Accepted, payment due\" and the time it lapses.",
+     "Offer the car to anyone else until the money is in.",
+     "Calls you make no longer send the customer a \"Sorry we missed your call\" text, and they show as calls you made.",
+     "Unanswered now also shows who waits in portal messages, website chat, new leads and email.",
+     "A customer who got only an automatic message stays on the list until somebody really answers.",
+     "One To do warns you when most of the agents' money for the day is used.",
+     "The no credit card pages show all your cars, including the lowest priced ones.",
+     "You get an alert when visitors on the site at once, or requests in a day, reach a milestone."
     ],
     "staff": [
      "Finance: a deposit that says 407 tolls are not checked yet waits for the 407 trips. It opens by itself when the 407 account is recorded as checked.",
@@ -1910,6 +1918,7 @@
      "New To do: a car is out and nothing is signed for today. Read the booking notes before you ask the renter.",
      "A renter we do not email can sign the next 30 days on your device: open the booking and press Sign now on this device.",
      "Customer service and fleet can add photos to a car that is already on the site. They show after the plate check.",
+     "A car still onboarding can be requested, but it can no longer be booked right away or instantly before we have it. You send the offer once the car is with us.",
      "On a booking with credit card coverage, change the coverage to the Protection Plan before you record an e-Transfer, cash or a debit payment.",
      "Bookings and the Calendar show each car's picture from the website, also for cars that only have a studio drawing.",
      "In the app, every list of cars, bookings and jobs now shows the same photo of a car as the website.",
@@ -1949,7 +1958,10 @@
      "Deposit reviews: the one tap signs tickets and tolls only after they were checked.",
      "Calls to insurance companies are no longer on the customer service list: an Admin makes them.",
      "An agent answers when the customer writes back, even right after your own message. Read the newest message before you write.",
+     "\"Accepted, payment due\" means the renter does not have the car yet. Get the payment to secure it for them.",
      "Calls you make no longer send the customer a \"Sorry we missed your call\" text, and they show as calls you made.",
+     "Unanswered now also shows who waits in portal messages, website chat, new leads and email.",
+     "Mark answered covers what you saw on the screen. If the customer writes again, they come back to the list.",
      "Notification settings: the sound switches look right again when they are on."
     ],
     "renters": [
@@ -1974,7 +1986,8 @@
      "Renting because of an accident? The booking form no longer shows prices or discounts: your insurer pays for the rental.",
      "What the plan covers: wherever you can choose the Protection Plan, you can now read what it covers and what it does not.",
      "Long lists, such as the car and the time, have a search box.",
-     "Your profile says when your driver's licence has expired."
+     "Your profile says when your driver's licence has expired.",
+     "The car is yours once your payment is in. First to pay gets it."
     ],
     "owners": [
      "Money shows your next payment first",

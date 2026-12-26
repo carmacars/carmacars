@@ -50,7 +50,7 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
   select b.vehicle_id from bookings b where b.id = p_booking
   union
   select s.from_vehicle_id from bookings b join booking_vehicle_swaps s on s.booking_id = b.id
-   where b.id = p_booking and s.swapped_at >= coalesce(b.handed_over_at, b.pickup_at) and s.swapped_at <= coalesce(b.checked_in_at, b.return_at)
+   where b.id = p_booking and (s.dated or s.swapped_at >= coalesce(b.handed_over_at, b.pickup_at)) and s.swapped_at <= coalesce(b.checked_in_at, b.return_at)
 $$;
 
 -- why the tolls of a rental are not known; null when they are. Every car the rental had counts (a car changed on the way too)

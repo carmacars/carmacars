@@ -1505,7 +1505,7 @@
    "sort_order": 245,
    "min_real_cars": 3,
    "facts": {
-    "rule": "only cars marked no credit card needed; on those a debit card in the renter's name pays and holds the deposit",
+    "rule": "every car: a debit card or an e-Transfer in the renter's name pays; only credit card coverage needs a credit card",
     "min_cars": 3,
     "nearby": [
      "under-25",
@@ -1514,37 +1514,39 @@
     ]
    },
    "match": {
-    "flags": [
-     "no_credit_card"
-    ]
+    "all": true
    },
    "copy": {
     "seo_title": "Car Rental With No Credit Card in Toronto | CarmaCars",
-    "meta_description": "Rent a car in Toronto without a credit card: on the cars listed here, a debit card in your name pays and holds the deposit. Prices confirmed first.",
-    "h1": "Car rental with no credit card in Toronto",
-    "intro": "You do not need a credit card for the cars listed on this page: a debit card in your own name pays for the rental and holds the deposit. With debit the deposit is higher and a fee is added, both shown before you pay. Each car's page says \"no credit card needed\" when it applies. If no car is listed, none is available that way right now.",
+    "meta_description": "Rent a car in Toronto without a credit card: pay by debit card or e-Transfer in your own name. Live cars and prices, confirmed before you pay.",
+    "h1": "Car rental in Toronto with no credit card",
+    "intro": "You do not need a credit card to rent from us. You can pay for any of our cars by debit card or e-Transfer in your own name. With either one the deposit is higher than with a credit card, and you see it before you pay. One thing does need a credit card: using your own card's rental coverage. Without one, choose another coverage option or a car that comes with insurance.",
     "sections": [
      {
-      "heading": "How it works with a debit card",
-      "body": "Choose one of the cars below and send a request with your dates. We confirm the car and the price in an offer, and you pay with a debit card in your name. The deposit, which is higher than with a credit card, is taken from the same card about {{depLead}} before pickup and released after the return, so make sure the account can cover it."
+      "heading": "How it works without a credit card",
+      "body": "Choose a car and send a request with your dates. We confirm the car and the price in an offer. Upload your licence and a selfie, then choose debit when you pay, or pay by e-Transfer. With debit the deposit is taken {{depWhen}}; by e-Transfer you send it when you sign and pay. It is released after the return."
      },
      {
       "heading": "Everything else is the same",
-      "body": "You still need an Ontario {{licence}} licence valid for the whole rental, and you upload photos of it and a selfie before pickup. At the handover we check the original licence and the card you paid with. The young driver fee, the kilometres included and the rules for tolls and fuel are the same as on every other car."
+      "body": "You still need an Ontario {{licence}} licence valid for the whole rental. At the handover we check the original licence. The young driver fee, the kilometres included and the rules for tolls and fuel do not change with the way you pay."
      }
     ],
     "faq": [
      {
       "question": "Can I rent a car in Toronto without a credit card?",
-      "answer": "Yes, on the cars listed on this page: a debit card in your name pays and holds the deposit."
+      "answer": "Yes. You can pay for any of our cars with a debit card or by e-Transfer in your own name."
      },
      {
-      "question": "Is the deposit different with a debit card?",
-      "answer": "Yes. With a debit card it is higher than the one on the car's page, and a fee is added. You see both before you pay. The deposit is taken from your debit card about {{depLead}} before pickup."
+      "question": "Is the deposit different with a debit card or e-Transfer?",
+      "answer": "Yes. {{depOther}} It is shown before you pay and released after the return."
+     },
+     {
+      "question": "Do I need a credit card for insurance?",
+      "answer": "Only to use your credit card's own rental coverage. A car marked insurance included needs nothing more, and other cars have other coverage options."
      },
      {
       "question": "Can I use someone else's card?",
-      "answer": "No. The card must be in the renter's own name."
+      "answer": "No. The card or the e-Transfer must be in the renter's own name."
      }
     ]
    }
