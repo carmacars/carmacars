@@ -212,13 +212,16 @@ jobs:
         run: node scripts/check-app.mjs
       - name: Native app logic and API client tests (no install, about a second; the store builds are apps-native.yml, on demand)
         working-directory: apps/carmacars-native
-        # one test compares our copy of a Swift file with the installed expo-widgets one (REQ-1123): fetch just that
-        # package, at the version the lock file holds
+        # three tests read an installed package itself (expo-widgets REQ-1123, react-native-screens REQ-1323, expo's own way of
+        # sending a form REQ-1321): fetch just those, at the versions the lock file holds. scripts/train-precheck.sh has the same list
         run: |
-          v=$(node -p "require('./package-lock.json').packages['node_modules/expo-widgets'].version")
-          mkdir -p node_modules/expo-widgets
-          npm pack -s "expo-widgets@$v" --pack-destination "$RUNNER_TEMP" > /dev/null
-          tar -xzf "$RUNNER_TEMP/expo-widgets-$v.tgz" -C node_modules/expo-widgets --strip-components=1
+          get() {
+            v=$(node -p "require('./package-lock.json').packages['node_modules/$1'].version")
+            mkdir -p "node_modules/$1"
+            npm pack -s "$1@$v" --pack-destination "$RUNNER_TEMP" > /dev/null
+            tar -xzf "$RUNNER_TEMP/$1-$v.tgz" -C "node_modules/$1" --strip-components=1
+          }
+          for p in expo-widgets expo react-native-screens; do get "$p" & done; wait
           node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts'
       - name: The native app's style table matches web/src/styles (REQ-326; apps-native android-test failed twice on a stale css.gen.ts)
         working-directory: apps/carmacars-native
