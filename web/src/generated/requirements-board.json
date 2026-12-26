@@ -13476,8 +13476,8 @@
   "status": "in progress",
   "asked": "Dec 26 2026 12:06 UTC (the owner)",
   "done_when": "live, a deposit of a car that came back after the last checked day cannot be released without an Admin's reason, and it can be once the 407 trips of that day are on file.",
-  "reason": "migrations/7830_req1447_deposits_wait_for_the_407_check.sql; web/src/features/api-access/tools.ts (record_ticket_check, place 407); live Dec 26 2026 (5z50): the preview of a release on a December return is refused (407 checked up to Nov 13), a return before that day i...",
-  "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1447 block)"
+  "reason": "migrations/7871_req1447_checked_means_it_could_be_seen.sql and 7872_req1447_plates_of_earlier_checks.sql (built, not live)",
+  "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1447 block); supabase/tests/99_r35r_deposit_review.sql (coverage); supabase/tests/99_req352_money_followups.sql"
  },
  {
   "id": "REQ-1445",
@@ -13588,6 +13588,16 @@
   "done_when": "live, and each of the points is seen right on the page that showed it.",
   "reason": "",
   "test": "supabase/tests/16_owner_portal.sql, supabase/tests/20_gap_close.sql, supabase/tests/99_licence_reader.sql, supabase/tests/99_req186_drawn_signatures.sql, supabase/tests/99_r35r_deposit_review.sql, web/src/features/va/lanes.test.ts, web/src/features/portal/identity.test.ts"
+ },
+ {
+  "id": "REQ-1460",
+  "title": "A car is unavailable only once the payment comes in (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 18:27 UTC (the owner)",
+  "done_when": "live, and a car with an accepted, unpaid booking shows free for those dates and can be offered and paid by somebody else.",
+  "reason": "migrations/7856_keep_cars_available_until_paid.sql, web/src/features/admin/calendar-label.ts",
+  "test": "supabase/tests/99_r48_offer_holds.sql, supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/06_request_to_book.sql, supabase/tests/08_booking_app.sql, web/src/features/admin/calendar-label.test.ts"
  },
  {
   "id": "REQ-1465",
