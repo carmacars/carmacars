@@ -1194,7 +1194,7 @@ jobs:
       - name: Confirmed, and no website or database release under way
         run: |
           [ "$CONFIRM" = UPDATE ] || { echo "::error title=server update::type UPDATE in confirm"; exit 1; }
-          case "$ACTION" in *-back) echo "the way back: no waiting"; exit 0 ;; esac
+          case "$ACTION" in *-back|*-check) echo "nothing to wait for"; exit 0 ;; esac
           for w in deploy-vps.yml vps-backup.yml; do for s in in_progress queued waiting; do
             n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$w/runs?status=$s&per_page=5" --jq .total_count)
             [ "$n" = 0 ] || { echo "::error title=server update::$w is $s: try again when it is done"; exit 1; }
@@ -1207,7 +1207,7 @@ jobs:
         run: |
           source scripts/deploy/vps.sh
           vps_scp infra/vps/bin/server-update /tmp/carmacars-server-update
-# as a unit of the server itself: a lost connection or a cancelled run never stops it halfway
+          # as a unit of the server itself: a lost connection or a cancelled run never stops it halfway
           vps_ssh "sudo systemd-run --quiet --wait --collect --unit=carmacars-server-update -p StandardOutput=truncate:/opt/carmacars/state/server-update.out -p StandardError=append:/opt/carmacars/state/server-update.log bash /tmp/carmacars-server-update ${ACTION#server-update-}; r=\$?; sudo cat /opt/carmacars/state/server-update.out; rm -f /tmp/carmacars-server-update; exit \$r" < /dev/null
   texts-check:
     # REQ-1228: why queued texts are not going out (heal incident 698). Counts, statuses and masked errors only (public logs).
