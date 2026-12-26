@@ -347,7 +347,6 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
         </Pressable>
         <Button label="Pick many from the camera roll" variant="outline" onPress={() => void pickMany()} testID="add-photos" />
         {unsent.length ? <><Notice tone="bad">{unsent.length === 1 ? 'One photo was not sent.' : `${unsent.length} photos were not sent.`} {addError ?? ''}</Notice><Button label="Send again" variant="outline" onPress={() => addPhotos(unsent)} testID="photos-again" /></> : null}
-        {j.vehicle.plate ? <Small style={{ marginBottom: space.sm }}>Confirm the plate is <B>{j.vehicle.plate}</B>: a different car stops the job.</Small> : null}
         {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && count === 0 ? <View>
           <Button label={reusing ? 'Working' : j.report_kind === 'return' ? 'Car came back as it left: use the check-in photos' : 'Car was not driven since: use the last check-out photos'} variant="outline" disabled={reusing || !!prev} onPress={showPreview} testID="ck-reuse" />
           {prev ? <ReusePreview items={prev.items} from={prev.from} readings={prev.readings} busy={reusing} testId="ck-reuse-preview" onUse={reuse} onCancel={() => setPrev(null)} /> : null}
@@ -427,6 +426,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
     <View testID="checklist">
       <View style={{ marginBottom: space.md }}>
         <Text testID="step-count" style={[type.h3]}>{doneCount} of {must.length} done <Text style={type.small}>{pickup ? 'Check in' : 'Check out'}{j.vehicle.plate ? `, ${j.vehicle.plate}` : ''}</Text></Text>
+        {j.vehicle.plate ? <Small testID="plate-first">First, check the plate is <B>{j.vehicle.plate}</B>. A different car stops the job.</Small> : null}
         <View accessibilityRole="progressbar" accessibilityLabel="Checklist progress" accessibilityValue={{ min: 0, max: must.length, now: doneCount, text: `${doneCount} of ${must.length} done` }} style={{ flexDirection: 'row', gap: 4, marginVertical: space.sm }}>
           {must.map((x) => <View key={x.id} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: x.ok ? color.ok : needed[0]?.id === x.id ? color.red : color.track }} />)}
         </View>
