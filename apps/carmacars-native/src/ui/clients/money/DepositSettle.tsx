@@ -153,6 +153,7 @@ function Settle({ bookingId, bookingNumber, refresh = [], ctx }: Props & { ctx: 
           {!pv.has_statement ? <View testID="deposit-statement-first"><Notice tone="info">
             <Text style={[type.body, { marginBottom: space.sm }]}>First issue the Check-out statement: it adds up the late, fuel, km and other charges of this rental. Damage waits for an Admin.</Text>
             <Btn label="Issue the statement" disabled={pending} busy={pending} onPress={issueStatement} testID="deposit-statement-go" />
+            {err ? <Text accessibilityRole="alert" style={[type.small, { color: color.red, marginTop: space.sm }]}>{err}</Text> : null}
           </Notice></View> : null}
           {g.deposit_to_charge && g.card_on_file && pv.has_statement ? <View testID="deposit-charge-first"><Notice tone="info">
             <Text style={[type.body, { marginBottom: space.sm }]}>No deposit was taken (a long rental saves the card instead). Charge the deposit of {$(g.deposit_cents)} to the saved card first, so it covers what comes in later.</Text>
@@ -172,8 +173,8 @@ function Settle({ bookingId, bookingNumber, refresh = [], ctx }: Props & { ctx: 
           </> : null}
           {needsNow ? <View testID="deposit-release-now"><Toggle label="Release now anyway (a toll or ticket that comes in later is charged to the card on file)" on={releaseNow} onChange={setReleaseNow} /></View> : null}
           {needsOverride && g.is_admin ? <Field label="Release part of it anyway: the reason (Admin, recorded)" value={override} onChangeText={setOverride} testID="deposit-override" /> : null}
-          <View testID="deposit-release" accessibilityLiveRegion="polite"><Text style={[type.body, { fontFamily: font.semi, color: color.ink, marginBottom: space.md }]}>Back to the renter: {$(release)}<Text style={{ fontFamily: font.text }}>{!pv.may_release_without_approval && release > 0 ? ' (an amount above your limit goes to an Admin to approve)' : ''}</Text></Text></View>
-          {err ? <View testID="deposit-error"><Msg msg={{ ok: false, text: err }} /></View> : null}
+          <View testID="deposit-release" accessibilityLiveRegion="polite"><Text style={[type.body, { fontFamily: font.semi, color: color.ink, marginBottom: space.md }]}>Back to the renter: {$(release)}<Text style={{ fontFamily: font.text }}>{!pv.may_release_without_approval && release > 0 ? ' (above your limit, an Admin approves it first)' : ''}</Text></Text></View>
+          {err && pv.has_statement ? <View testID="deposit-error"><Msg msg={{ ok: false, text: err }} /></View> : null}
           {done ? <View testID="deposit-done"><Msg msg={{ ok: true, text: done }} /></View> : null}
           <Btn label={pending ? 'Working' : 'Settle'} disabled={pending || !pv.has_statement || !!done} why={settleWhy} busy={pending} onPress={submit} testID="deposit-submit" />
           {g.is_admin && pv.has_statement && g.remaining_cents > 0 ? <Btn kind="ghost" label="Keep the whole deposit (damage)" onPress={() => setPanel(panel === 'keep' ? '' : 'keep')} testID="deposit-keep" /> : null}
