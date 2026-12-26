@@ -31,7 +31,7 @@ createServer((req, res) => {
 
 process.env.TEST_RUNNER_APP = 'com.apple.mobilesafari';
 sim('openurl', udid, 'http://localhost:3001/'); await sleep(8000);
-const f = await touch(udid);
+let f; for (let i = 1; !f; i++) try { f = await touch(udid); } catch (e) { if (i > 3) throw e; await sleep(90000); }
 for (const l of ['Continue', 'Not Now']) await f.press({ label: l });
 const results = [];
 for (const way of WAYS) {
