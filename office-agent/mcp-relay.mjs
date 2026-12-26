@@ -205,6 +205,14 @@ function wrong(body, rec, state, { owner = false, text = true } = {}) {
     ?? (owner ? null : differs(body, { bookings: rec.bookings, cents: rec.cents, deposits: rec.deposits, seen: state.seen, percents: new Set([...rec.percents, ...(state.percents ?? [])]) }));
 }
 
+/** REQ-1276: the descriptions of all 203 tools were sent again at every step of a run (about 80,000 tokens) and were most of its cost. An agent
+ *  gets only those it may use: the read-only ones and its role's writes. With no list everything stays, as before. */
+const WRITE = process.env.CARMA_RELAY_WRITE ? process.env.CARMA_RELAY_WRITE.split(',') : null;
+export function onlyUsable(r, write) {
+  const tools = r?.result?.tools;
+  return write && Array.isArray(tools) ? { ...r, result: { ...r.result, tools: tools.filter((t) => t.annotations?.readOnlyHint || write.includes(t.name)) } } : r;
+}
+
 /** The answer to one message from the model's side, or null for a notification. */
 export async function handle(msg, opts) {
   if (msg.id === undefined || msg.id === null) return null; // notifications need no answer
@@ -274,6 +282,7 @@ export async function handle(msg, opts) {
       if (!refusal(r2)) { r = r2; msg = other; }
     }
     if (tool) remember(tool, msg.params.arguments, r, state);
+    if (msg.method === 'tools/list') r = onlyUsable(r, opts?.write ?? WRITE);
     if (rec && !msg.params.arguments.confirm && !refusal(r)) {
       const c = r?.result?.content?.[0];
       let p;

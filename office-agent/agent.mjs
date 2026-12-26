@@ -125,7 +125,7 @@ async function claude({ role = '', ...opts }) {
   const lim = runLimits(role);
   const r = await ask({ apiKey: API_KEY, model: MODEL, budgetUsd: Math.min(lim.budget, st.left), maxTurns: lim.turns, ...opts });
   LEDGER.add(r.cost, new Date(), role);
-  if (r.usage) log(role, `run cost $${(r.cost ?? 0).toFixed(4)}, ${r.usage.turns} turns, ${r.usage.input} tokens in, ${r.usage.output} out`);
+  if (r.usage) log(role, `run cost $${(r.cost ?? 0).toFixed(4)}, ${r.usage.turns} turns, ${r.usage.input} tokens in, ${r.usage.output} out, ${r.usage.cached} from the cache, ${r.usage.written} written to it`);
   return r;
 }
 
@@ -142,7 +142,7 @@ async function alertSpend(role, level) {
 async function runClaude(role, sys, text, dir) {
   // REQ-1217: the connector through the local stdio relay (the SDK's HTTP client did not connect from the server container)
   const mcpServers = { carmacars: { type: 'stdio', command: process.execPath, args: [join(HERE, 'mcp-relay.mjs')],
-    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '/tmp', CARMA_SITE: SITE, CARMA_RELAY_KEY: KEYS[role], CARMA_RELAY_LOG: join(process.env.CARMA_STATE_DIR || HERE, 'relay.log'),
+    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '/tmp', CARMA_SITE: SITE, CARMA_RELAY_KEY: KEYS[role], CARMA_RELAY_WRITE: ['-', ...(ROLES[role].write ?? [])].join(','), CARMA_RELAY_LOG: join(process.env.CARMA_STATE_DIR || HERE, 'relay.log'),
       CARMA_DOWNLOADS: join(STATE, role === 'finance' ? 'downloads' : `downloads-${role}`) } } };
   let reads;
   try { reads = await readTools(role); } catch (e) { return { code: -1, out: '', err: `tools/list: ${e}` }; }

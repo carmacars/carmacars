@@ -21577,6 +21577,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1463",
+    "title": "Every automatic reply: code, then the website's AI, then the agents, then a person (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 19:02 UTC (the owner)",
+    "owner_quote": "\"Please ensure that all automatic responses are happening through a code based first, and then through the website's AI, and then through the agents, and then through humans.\" and, 18:56 UTC, \"Are the agents running on Haiku? How come they're spending so much?\"",
+    "rule": "a text, chat, missed call, email, WhatsApp or portal message goes through the steps in this order, and a step passes on only what it could not answer well. An answer from code answers the question asked; it never only says that we got the message. The short-text rules of REQ-1459 hold at every step. An agent is sent only the tools it may use. The website AI's own spending limit is the owner's to change.",
+    "done_when": "for each channel the share answered at each step is measured on the live site, every channel goes through the four steps in order, and a day of replies shows no simple question (price, dates, address, hours, deposit, documents) answered by an agent.",
+    "proof": "office-agent/mcp-relay.mjs (onlyUsable)",
+    "test": "office-agent/agent.test.mjs",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1462",
     "title": "A call we made is never a missed call (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
