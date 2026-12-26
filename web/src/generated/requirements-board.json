@@ -13150,6 +13150,16 @@
   "test": "office-agent/agent.test.mjs"
  },
  {
+  "id": "REQ-1455",
+  "title": "The agents state the car, price and offer of this moment, never an old one (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 14:06 UTC (the coordinator, from a fault another thread reported), under the owner's Dec 22 rule: \"Check the dates urself don't just trust what renters say ever. Make sure that rule is followed.\"",
+  "done_when": "the agents on the server run with it, and a day of messages names no car or price that differs from the booking of that moment.",
+  "reason": "office-agent/mcp-relay.mjs (shorten, record, strangeAmounts), office-agent/briefs/common.md",
+  "test": "office-agent/agent.test.mjs"
+ },
+ {
   "id": "REQ-1449",
   "title": "The agents' blocks are found out about and fixed (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

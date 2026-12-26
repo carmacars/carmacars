@@ -15995,6 +15995,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs
 - Done when: the agents on the server run with it.
 
+### REQ-1455 The agents state the car, price and offer of this moment, never an old one (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 14:06 UTC (the coordinator, from a fault another thread reported), under the owner's Dec 22 rule: "Check the dates urself don't just trust what renters say ever. Make sure that rule is followed."
+- Found: the Customer service agent told a renter the first car and price of a booking that had moved to another car 15 minutes before. The Agent SDK shows a model only the first 2,000 characters of an answer over 50,000. Conversations are listed oldest first, so of a long one the agent saw only the oldest lines, and it answered without opening the booking.
+- Rule: every answer an agent reads fits, with the newest lines kept. When a message to a customer is previewed, and again when it is sent, code reads the booking of that moment: the agent gets the record beside its message, an amount that no open booking shows is stopped once, and a message is not sent when the booking or the conversation changed after its preview.
+- Proof: office-agent/mcp-relay.mjs (shorten, record, strangeAmounts), office-agent/briefs/common.md
+- Test: office-agent/agent.test.mjs
+- Done when: the agents on the server run with it, and a day of messages names no car or price that differs from the booking of that moment.
+
 ### REQ-1449 The agents' blocks are found out about and fixed (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 11:45 UTC (the owner)
