@@ -22234,6 +22234,8 @@
     "done_when": "live, and the job has run on the live database and the counts feed answers the signed reader.",
     "proof": "built and tested on the branch, waiting for its release: supabase/migrations/7865_req1467_milestones.sql, web/src/app/api/feeds/counts/route.ts",
     "test": "supabase/tests/99_req785_crawler_errors.sql, web/src/features/api-access/files.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'carmacars-milestones' and d.status = 'succeeded')"
+    ]
   }
 ]
