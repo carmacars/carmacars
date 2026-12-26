@@ -75,14 +75,16 @@ function longer(o) {
   Object.values(o).forEach(longer);
 }
 
-/** Answers from the folder. `log` holds every question of the app with its time, in order: { t, ask, status }. */
-export async function replay({ dir, port, web }) {
+/** Answers from the folder. `log` holds every question of the app with its time, in order: { t, ask, status }.
+ *  `photos` (film-photos.mjs): real car photos in place of the drawings. */
+export async function replay({ dir, port, web, photos }) {
   const exact = new Map(); const loose = new Map(); const people = new Map(); const log = [];
   for (const l of readFileSync(path.join(dir, 'index.jsonl'), 'utf8').split('\n').filter(Boolean)) {
     const a = JSON.parse(l); exact.set(a.exact, a); loose.set(a.loose, a);
     if (a.exact.startsWith('sign-in ')) { const s = json(readFileSync(path.join(dir, 'files', a.file)))?.data; if (s) for (const t of [s.access_token, s.refresh_token]) people.set(t, a.exact.slice(8)); }
   }
   const server = await listen(createServer(async (req, res) => {
+    if (photos && req.url.startsWith('/sample-photos/film/')) { const b = await photos.bytes(req.url).catch(() => null); res.writeHead(b ? 200 : 404, { 'content-type': 'image/jpeg' }); res.end(b ?? undefined); return undefined; }
     if (web && !ofSite(req.url)) return page(web, req, res);
     const body = await bodyOf(req); const signIn = /\/auth\/(sign-in|refresh)$/.test(req.url);
     const q = question(req, body, people.get(req.headers.authorization?.replace(/^Bearer /, '')));
@@ -92,7 +94,7 @@ export async function replay({ dir, port, web }) {
     if (!a) { res.writeHead(404, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, code: 'not_found', message: 'Not in this check.' })); return undefined; }
     let out = readFileSync(path.join(dir, 'files', a.file)); const here = `http://localhost:${port}`;
     if (isText(a.type)) {
-      const s = out.toString('utf8').replaceAll(SITE, here); const j = json(Buffer.from(s));
+      let s = out.toString('utf8').replaceAll(SITE, here); if (photos && /json/.test(a.type)) s = await photos.swap(s); const j = json(Buffer.from(s));
       // the kept sign-in lasts for the whole check
       if (signIn && j?.data?.expires_at) j.data.expires_at = Math.round(Date.now() / 1000) + 30 * 86400;
       if (j && /chat|thread|message/i.test(a.loose)) longer(j);
