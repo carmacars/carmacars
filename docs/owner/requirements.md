@@ -16018,6 +16018,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/49_listing_no_roadblocks.sql (REQ-1415 section)
 - Done when: it is live and the inside photos of the Palisade and the Tucson are on their listings.
 
+### REQ-1426 A changed car photo reaches the car's page at once (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 25 2026 (the owner, listing photos live for all cars); Dec 26 2026 (the coordinator: the 2016 Macan page kept the old pictures for over 30 minutes after the uploads)
+- Owner: "Basically, every single car should have photos."
+- Rule: when the listing worker makes or changes a public picture, the car pages, the fleet page and the home page are made again in that run, not when their saved copies run out.
+- Proof: web/src/server/listing-worker.ts (revalidateCarPages)
+- Test: web/src/features/listing/worker.test.ts (the run test)
+- Done when: on the live site a photo uploaded in Admin shows on its car page within five minutes.
+
 ### REQ-1421 A clear, valid licence passes by itself and never holds up a pickup (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 26 2026 02:19 UTC (the owner)

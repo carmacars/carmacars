@@ -21616,6 +21616,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1426",
+    "title": "A changed car photo reaches the car's page at once (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 (the owner, listing photos live for all cars); Dec 26 2026 (the coordinator: the 2016 Macan page kept the old pictures for over 30 minutes after the uploads)",
+    "owner_quote": "\"Basically, every single car should have photos.\"",
+    "rule": "when the listing worker makes or changes a public picture, the car pages, the fleet page and the home page are made again in that run, not when their saved copies run out.",
+    "done_when": "on the live site a photo uploaded in Admin shows on its car page within five minutes.",
+    "proof": "web/src/server/listing-worker.ts (revalidateCarPages)",
+    "test": "web/src/features/listing/worker.test.ts (the run test)",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1421",
     "title": "A clear, valid licence passes by itself and never holds up a pickup (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
