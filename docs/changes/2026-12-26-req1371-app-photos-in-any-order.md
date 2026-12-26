@@ -7,6 +7,10 @@
 - When a check-in is refused, the reason stands at the button. It stood at the top of the page, out of sight.
 - A photo never waits for an unanswered question about the location.
 - Fixes from one rental done by hand: ticks and signatures of a check-in are kept when the app closes, the camera roll asks no permission, a renter picks many photos at once, agreements show no ** marks, and the pay page names the deposit once.
+- In the deposit form a missing Check-out statement is issued with a button there, and a refusal stands beside its button.
+- An owner's new bank account is used from the next payout; the page no longer promises a phone call. Forms C and D name the one step still missing.
+- A street typed in full and not chosen from the list is kept. An investor's details have their Fix link. Forms opened in a row of buttons stay inside the screen.
+- On an iPad, car cards on Saved cars and under Similar cars stand side by side.
 - Test: src/logic/staff.test.ts; scripts/sign-live-test.mjs case job (a driver's check-in against a real local site); scripts/offline-test.mjs.
 
 ## For field staff
