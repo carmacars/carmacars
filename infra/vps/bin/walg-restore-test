@@ -36,11 +36,15 @@ touch "$W/data/recovery.signal"
 uid=$(docker exec supabase-db id -u postgres); gid=$(docker exec supabase-db id -g postgres)
 chown -R "$uid:$gid" "$W/data"; chmod 700 "$W/data"
 img=$(docker inspect -f '{{.Config.Image}}' supabase-db)
-docker run -d --name "$NAME" --network none --shm-size 1g \
-  -v "$W/data:/var/lib/postgresql/data" -v supabase_db-config:/etc/postgresql-custom:ro \
-  -e POSTGRES_PASSWORD=unused "$img" postgres -c config_file=/etc/postgresql/postgresql.conf \
-  -c archive_mode=off -c restore_command=/bin/false -c recovery_target_action=promote \
-  -c shared_buffers=1GB -c max_connections=50 > /dev/null
+# start_copy <image>: the restored directory in a container with no network; its scheduled jobs stay still
+start_copy() {
+  docker run -d --name "$NAME" --network none --shm-size 1g \
+    -v "$W/data:/var/lib/postgresql/data" -v supabase_db-config:/etc/postgresql-custom:ro \
+    -e POSTGRES_PASSWORD=unused "$1" postgres -c config_file=/etc/postgresql/postgresql.conf \
+    -c archive_mode=off -c restore_command=/bin/false -c recovery_target_action=promote \
+    -c shared_buffers=1GB -c max_connections=50 -c cron.launch_active_jobs=off > /dev/null
+}
+start_copy "$img"
 ok=false
 for _ in $(seq 1 180); do
   if docker exec "$NAME" psql -U supabase_admin -d postgres -XAtc "select not pg_is_in_recovery()" 2>/dev/null | grep -q t; then ok=true; break; fi
@@ -61,3 +65,52 @@ report=$(jq -n --argjson lt "$live_tables" --argjson ct "$copy_tables" --argjson
     auth_users: $u, newest_job_run_hours_ago: $n, wal_segments_fetched: $f, seconds: $s}')
 echo "$report"
 jq -e .ok <<<"$report" > /dev/null
+[ "${1:-}" = update ] || exit 0
+
+# ---------------------------------------------------------------- walg-restore-test update: a rehearsal of the next image
+# The newest image of the same major version opens the restored copy, then today's image opens it again (the way back).
+# The log is public: it says yes, no and counts, never a version, a row or an error text (those stay in state/).
+next=$(curl -fsS "https://hub.docker.com/v2/repositories/${img%%:*}/tags?page_size=100&name=$(sed -E 's/^[^:]*:([0-9]+)\..*/\1/' <<<"$img")." \
+  | jq -r '.results[].name' | grep -E '^[0-9]+(\.[0-9]+)+$' | sort -V | tail -n 1)
+[ -n "$next" ] || { echo '{"ok":false,"error":"no newer image found"}'; exit 1; }
+next="${img%%:*}:$next"
+log="$D/state/update-rehearsal.log"; ( umask 077; echo "today $img, next $next" > "$log" )
+docker pull -q "$next" >> "$log" 2>&1
+# every table with its number of rows, as one fingerprint
+counts() {
+  q "$NAME" "select md5(string_agg(t || ' ' || n, ',' order by t)) from (select format('%I.%I', table_schema, table_name) t,
+    (xpath('/row/c/text()', query_to_xml(format('select count(*) c from %I.%I', table_schema, table_name), false, true, '')))[1]::text n
+    from information_schema.tables where table_schema in ('public', 'app', 'auth', 'storage', 'vault') and table_type = 'BASE TABLE') x"
+}
+switch_to() { # <image>: seconds from the stop to the first answer, or "no"
+  local t; t=$(date +%s)
+  docker stop -t 120 "$NAME" >> "$log" 2>&1; docker rm "$NAME" >> "$log" 2>&1; start_copy "$1"
+  for _ in $(seq 1 120); do
+    q "$NAME" "select 1" > /dev/null 2>&1 && { echo $(( $(date +%s) - t )); return; }
+    sleep 1
+  done
+  docker logs --tail 60 "$NAME" >> "$log" 2>&1; echo '"no"'
+}
+c0=$(counts); up=$(switch_to "$next"); c1=$(counts 2>> "$log" || echo none)
+docker logs "$NAME" 2>&1 | grep -E 'ERROR|FATAL|PANIC|WARNING' >> "$log" || true; bad=$(docker logs "$NAME" 2>&1 | grep -cE 'FATAL|PANIC' || true)
+coll=$(q "$NAME" "select count(*) from pg_database where datallowconn and datcollversion is distinct from pg_database_collation_actual_version(oid)" 2>> "$log" || echo -1)
+# every btree index read against its table; one that fails is rebuilt on the live database right after the update
+q "$NAME" "create extension if not exists amcheck" >> "$log" 2>&1 || true
+q "$NAME" "do \$\$ declare r record; n int := 0; k int := 0; begin
+  for r in select c.oid, c.relname from pg_class c join pg_am a on a.oid = c.relam join pg_index i on i.indexrelid = c.oid
+            where a.amname = 'btree' and c.relkind = 'i' and c.relpersistence = 'p' and i.indisvalid loop
+    k := k + 1;
+    begin perform bt_index_check(r.oid, true); exception when others then n := n + 1; raise warning 'index %: %', r.relname, sqlerrm; end;
+  end loop; raise notice 'INDEXES % %', k, n; end \$\$" > /dev/null 2> "$W/idx" || true
+cat "$W/idx" >> "$log"; read -r ik ib < <(sed -n 's/.*INDEXES \([0-9]*\) \([0-9]*\).*/\1 \2/p' "$W/idx"; echo "0 -1")
+reads=true
+for s in "select count(*) from public.public_vehicle_listings" "select app.today()" "select count(*) from cron.job" "select count(*) from vault.decrypted_secrets where decrypted_secret is not null"; do
+  q "$NAME" "$s" > /dev/null 2>> "$log" || reads=false
+done
+back=$(switch_to "$img"); c2=$(counts 2>> "$log" || echo none)
+jq -n --arg a "$c0" --arg b "$c1" --arg c "$c2" --argjson up "$up" --argjson back "$back" --argjson bad "${bad:-0}" --argjson coll "$coll" \
+  --argjson ik "$ik" --argjson ib "$ib" --argjson r "$reads" --argjson same "$([ "$img" = "$next" ] && echo true || echo false)" \
+  '{ok: ($up != "no" and $back != "no" and $a == $b and $a == $c and $bad == 0 and $r and $ib == 0 and $coll == 0), already_newest: $same,
+    seconds_to_next: $up, seconds_back: $back, rows_same_after: ($a == $b), rows_same_back: ($a == $c), fatal_lines: $bad,
+    databases_with_other_sorting: $coll, indexes_read: $ik, indexes_to_rebuild: $ib, reads_work: $r}' | tee "$W/r.json"
+jq -e .ok "$W/r.json" > /dev/null
