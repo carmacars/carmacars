@@ -1,0 +1,283 @@
+Attributes: Application, 0x10722ef80, pid: 2056, label: ' '
+Element subtree:
+ →Application, 0x10722ef80, pid: 2056, label: ' '
+    Window, 0x10722f0c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10722f200, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10722f340, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10722f480, {{0.0, 0.0}, {402.0, 100.0}}
+        Other, 0x10722f5c0, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Home screen icons'
+          Other, 0x10722f700, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10722f840, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10722f980, {{1206.0, 0.0}, {402.0, 874.0}}
+              Icon, 0x10722fac0, {{0.0, 0.0}, {0.0, 0.0}}
+                Icon, 0x10722fc00, {{24.3, 88.0}, {168.3, 191.0}}, identifier: 'CarmaCars', label: 'CarmaCars', value: Widget
+                  Other, 0x10722fd40, {{26.3, 90.0}, {164.3, 178.3}}
+                    Other, 0x10722fe80, {{26.3, 90.0}, {164.3, 164.3}}
+                      Other, 0x10a3e4000, {{26.3, 90.0}, {164.3, 164.3}}
+                        Other, 0x10a3e4140, {{26.3, 90.0}, {164.3, 164.3}}
+                          ScrollView, 0x10a3e4280, {{26.3, 90.0}, {164.3, 164.3}}
+                            Other, 0x10a3e43c0, {{26.3, 90.0}, {164.3, 164.3}}
+                              Other, 0x10a3e4500, {{26.3, 90.0}, {164.3, 164.3}}
+                                Other, 0x10a3e4640, {{26.3, 90.0}, {164.3, 164.3}}
+                                  Other, 0x10a3e4780, {{26.3, 90.0}, {164.3, 164.3}}
+                                    Other, 0x10a3e48c0, {{26.3, 90.0}, {164.3, 164.3}}
+                                      Other, 0x10a3e4a00, {{26.3, 90.0}, {164.3, 164.3}}
+                                        Other, 0x10a3e4b40, {{26.3, 90.0}, {164.3, 164.3}}
+                                          Other, 0x10a3e4c80, {{26.3, 90.0}, {164.3, 164.3}}, label: 'CarmaCars'
+                                            Other, 0x10a3e4dc0, {{26.3, 90.0}, {164.3, 164.3}}
+                                              Other, 0x10a3e4f00, {{26.3, 90.0}, {164.3, 164.3}}
+                                                Other, 0x10a3e5040, {{26.3, 90.0}, {164.3, 164.3}}
+                                                  Other, 0x10a3e5180, {{0.0, 0.0}, {0.0, 0.0}}
+                                                  Other, 0x10a3e52c0, {{40.3, 106.0}, {133.3, 136.3}}
+                                                    StaticText, 0x10a3e5400, {{40.3, 106.0}, {55.0, 14.3}}, label: 'Requests'
+                                                    StaticText, 0x10a3e5540, {{143.0, 106.3}, {24.7, 13.3}}, label: 'New'
+                                                    StaticText, 0x10a3e5680, {{40.3, 123.0}, {28.0, 49.3}}, label: '3'
+                                                    Image, 0x10a3e57c0, {{43.7, 173.0}, {130.0, 49.0}}
+                                                    StaticText, 0x10a3e5900, {{40.3, 228.0}, {56.3, 14.3}}, label: 'Requests'
+                                                    StaticText, 0x10a3e5a40, {{101.7, 229.0}, {65.7, 12.3}}, label: 'Waiting for you'
+                                            Other, 0x10a3e5b80, {{26.3, 90.0}, {164.3, 164.3}}, label: 'CarmaCars'
+                                  Other, 0x10a3e5cc0, {{26.3, 90.0}, {164.3, 164.3}}
+                                    Other, 0x10a3e5e00, {{26.3, 90.0}, {164.3, 164.3}}
+                                      Other, 0x10a3e5f40, {{26.3, 90.0}, {164.3, 164.3}}
+                            Other, 0x10a3e6080, {{26.3, 221.3}, {164.3, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x10a3e61c0, {{29.3, 248.3}, {96.3, 3.0}}
+                            Other, 0x10a3e6300, {{26.3, 221.3}, {164.3, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x10a3e6440, {{29.3, 248.3}, {96.3, 3.0}}
+                    Other, 0x10a3e6580, {{68.0, 257.3}, {80.7, 19.7}}, identifier: 'label-view'
+                      Other, 0x10a3e66c0, {{68.0, 257.3}, {80.7, 19.7}}
+                        Image, 0x10a3e6800, {{59.4, 246.7}, {98.7, 39.7}}
+                        Image, 0x10a3e6940, {{68.0, 257.3}, {80.7, 19.7}}
+                Icon, 0x10a3e6a80, {{24.3, 288.7}, {353.7, 391.7}}, identifier: 'CarmaCars', label: 'CarmaCars', value: Widget
+                  Other, 0x10a3e6bc0, {{26.3, 290.7}, {349.7, 379.0}}
+                    Other, 0x10a3e6d00, {{26.3, 290.7}, {349.7, 365.0}}
+                      Other, 0x10a3e6e40, {{26.3, 290.7}, {349.7, 365.0}}
+                        Other, 0x10a3e6f80, {{26.3, 290.7}, {349.7, 365.0}}
+                          ScrollView, 0x10a3e70c0, {{26.3, 290.7}, {349.7, 365.0}}
+                            Other, 0x10a3e7200, {{26.3, 290.7}, {349.7, 365.0}}
+                              Other, 0x10a3e7340, {{26.3, 290.7}, {349.7, 365.0}}
+                                Other, 0x10a3e7480, {{26.3, 290.7}, {349.7, 365.0}}
+                                  Other, 0x10a3e75c0, {{26.3, 290.7}, {349.7, 365.0}}
+                                    Other, 0x10a3e7700, {{26.3, 290.7}, {349.7, 365.0}}
+                                      Other, 0x10a3e7840, {{26.3, 290.7}, {349.7, 365.0}}
+                                        Other, 0x10a3e7980, {{26.3, 290.7}, {349.7, 365.0}}
+                                          Other, 0x10a3e7ac0, {{26.3, 290.7}, {349.7, 365.0}}, label: 'CarmaCars'
+                                            Other, 0x10a3e7c00, {{26.3, 290.7}, {349.7, 365.0}}
+                                              Other, 0x10a3e7d40, {{26.3, 290.7}, {349.7, 365.0}}
+                                                Other, 0x10a3e7e80, {{26.3, 290.7}, {349.7, 365.0}}
+                                                  Other, 0x10a3ec000, {{0.0, 0.0}, {0.0, 0.0}}
+                                                  Other, 0x10a3ec140, {{38.3, 305.0}, {325.7, 330.7}}
+                                                    StaticText, 0x10a3ec280, {{42.3, 305.0}, {53.3, 15.7}}, label: 'Cars out'
+                                                    StaticText, 0x10a3ec3c0, {{321.0, 306.0}, {30.0, 13.3}}, label: '1 late'
+                                                    StaticText, 0x10a3ec500, {{42.3, 331.3}, {112.7, 100.3}}, label: '23'
+                                                    Button, 0x10a3ec640, {{163.0, 332.7}, {197.0, 94.0}}
+                                                      Image, 0x10a3ec780, {{163.0, 332.7}, {197.0, 99.0}}
+                                                    StaticText, 0x10a3ec8c0, {{42.3, 443.3}, {56.7, 14.3}}, label: '9:31 p.m.'
+                                                    StaticText, 0x10a3eca00, {{104.0, 443.3}, {100.0, 14.3}}, label: 'Chrysler Pacifica'
+                                                    Image, 0x10a3ecb40, {{298.0, 445.0}, {9.3, 11.0}}, label: 'Refresh'
+                                                    StaticText, 0x10a3ecc80, {{310.3, 444.0}, {49.7, 13.3}}, label: '12:44 AM'
+                                                    Button, 0x10a3ecdc0, {{38.3, 465.7}, {103.3, 42.0}}, label: '1, No check-in'
+                                                      StaticText, 0x10a3ecf00, {{48.3, 476.0}, {12.3, 21.7}}, label: '1'
+                                                      StaticText, 0x10a3ed040, {{65.7, 480.0}, {65.7, 13.3}}, label: 'No check-in'
+                                                    Button, 0x10a3ed180, {{149.7, 465.7}, {103.0, 42.0}}, label: '3, Requests'
+                                                      StaticText, 0x10a3ed2c0, {{167.0, 476.0}, {12.3, 21.7}}, label: '3'
+                                                      StaticText, 0x10a3ed400, {{184.3, 480.0}, {51.0, 13.3}}, label: 'Requests'
+                                                    Button, 0x10a3ed540, {{260.7, 465.7}, {103.3, 42.0}}, label: '9, To do'
+                                                      StaticText, 0x10a3ed680, {{288.7, 476.0}, {12.3, 21.7}}, label: '9'
+                                                      StaticText, 0x10a3ed7c0, {{306.0, 480.0}, {30.0, 13.3}}, label: 'To do'
+                                                    Button, 0x10a3ed900, {{50.3, 523.7}, {56.0, 30.0}}, label: 'Honda Civic Touring, Check-out S-00021, Late'
+                                                      Image, 0x10a3eda40, {{50.3, 523.7}, {56.0, 30.0}}
+                                                      StaticText, 0x10a3edb80, {{116.3, 524.3}, {127.0, 15.7}}, label: 'Honda Civic Touring'
+                                                      StaticText, 0x10a3edcc0, {{116.3, 540.0}, {106.0, 13.3}}, label: 'Check-out S-00021'
+                                                      StaticText, 0x10a3ede00, {{323.7, 531.0}, {28.3, 15.7}}, label: 'Late'
+                                                    Button, 0x10a3edf40, {{50.3, 564.7}, {56.0, 30.0}}, label: 'Chrysler Pacifica, Check-in S-00024, 9:31 p.m.'
+                                                      Image, 0x10a3ee080, {{50.3, 564.7}, {56.0, 30.0}}
+                                                      StaticText, 0x10a3ee1c0, {{116.3, 565.3}, {107.0, 15.7}}, label: 'Chrysler Pacifica'
+                                                      StaticText, 0x10a3ee300, {{116.3, 581.0}, {99.7, 13.3}}, label: 'Check-in S-00024'
+                                                      StaticText, 0x10a3ee440, {{289.0, 572.0}, {63.0, 15.7}}, label: '9:31 p.m.'
+                                                    Button, 0x10a3ee580, {{50.3, 605.7}, {56.0, 30.0}}, label: 'Ram 1500 Sport, Check-out S-00025, 11:31 p.m.'
+                                                      Image, 0x10a3ee6c0, {{50.3, 605.7}, {56.0, 30.0}}
+                                                      StaticText, 0x10a3ee800, {{116.3, 606.3}, {101.7, 15.7}}, label: 'Ram 1500 Sport'
+                                                      StaticText, 0x10a3ee940, {{116.3, 622.0}, {107.7, 13.3}}, label: 'Check-out S-00025'
+                                                      StaticText, 0x10a3eea80, {{280.3, 613.0}, {71.7, 15.7}}, label: '11:31 p.m.'
+                                            Other, 0x10a3eebc0, {{26.3, 290.7}, {349.7, 365.0}}, label: 'CarmaCars'
+                                  Other, 0x10a3eed00, {{26.3, 290.7}, {349.7, 365.0}}
+                                    Other, 0x10a3eee40, {{26.3, 290.7}, {349.7, 365.0}}
+                                      Other, 0x10a3eef80, {{26.3, 290.7}, {349.7, 365.0}}
+                            Other, 0x10a3ef0c0, {{26.3, 622.7}, {349.7, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x10a3ef200, {{29.3, 649.7}, {340.7, 3.0}}
+                            Other, 0x10a3ef340, {{26.3, 622.7}, {349.7, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x10a3ef480, {{29.3, 649.7}, {340.7, 3.0}}
+                    Other, 0x10a3ef5c0, {{160.7, 658.7}, {80.7, 19.7}}, identifier: 'label-view'
+                      Other, 0x10a3ef700, {{160.7, 658.7}, {80.7, 19.7}}
+                        Image, 0x10a3ef840, {{152.1, 648.1}, {98.7, 39.7}}
+                        Image, 0x10a3ef980, {{160.7, 658.7}, {80.7, 19.7}}
+              Icon, 0x10a3efac0, {{0.0, 0.0}, {0.0, 0.0}}
+                Icon, 0x10a3efc00, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'CarmaCars', label: 'CarmaCars'
+                Icon, 0x10a3efd40, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Maps', label: 'Maps'
+                Icon, 0x10a3efe80, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Calendar', label: 'Calendar'
+                Icon, 0x10a3f4000, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Calendar', label: 'Calendar', value: Saturday, December...
+                Icon, 0x10a3f4140, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Photos', label: 'Photos'
+                Icon, 0x10a3f4280, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Reminders', label: 'Reminders'
+                Icon, 0x10a3f43c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'News', label: 'News'
+                Icon, 0x10a3f4500, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Maps', label: 'Maps'
+                Icon, 0x10a3f4640, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Health', label: 'Health'
+                Icon, 0x10a3f4780, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Wallet', label: 'Wallet'
+                Icon, 0x10a3f48c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Settings', label: 'Settings'
+              Icon, 0x10a3f4a00, {{0.0, 0.0}, {0.0, 0.0}}
+                Icon, 0x10a3f4b40, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Fitness', label: 'Fitness'
+                Icon, 0x10a3f4c80, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Watch', label: 'Watch'
+                Icon, 0x10a3f4dc0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Contacts', label: 'Contacts'
+                Icon, 0x10a3f4f00, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Files', label: 'Files'
+                Icon, 0x10a3f5040, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Preview', label: 'Preview'
+                Icon, 0x10a3f5180, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Utilities', label: 'Utilities folder'
+                  Icon, 0x10a3f52c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Shortcuts', label: 'Shortcuts'
+                  Icon, 0x10a3f5400, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Passwords', label: 'Passwords'
+                Icon, 0x10a3f5540, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'CarmaCars', label: 'CarmaCars'
+                Icon, 0x10a3f5680, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'WidgetCheck-Runner', label: 'WidgetCheck-Runner'
+              Other, 0x10a3f57c0, {{162.0, 703.7}, {78.0, 30.0}}, identifier: 'spotlight-pill', label: 'Search', value: Page 1 of 3
+                PageIndicator, 0x10a3f5900, {{162.0, 703.7}, {78.0, 35.0}}, identifier: 'Page control', value: Page 1 of 3
+                Other, 0x10a3f5a40, {{162.0, 703.7}, {78.0, 30.0}}, identifier: 'spotlight-pill'
+                  Other, 0x10a3f5b80, {{162.0, 703.7}, {78.0, 30.0}}
+                    Image, 0x10a3f5cc0, {{173.7, 713.0}, {11.3, 10.7}}, identifier: 'magnifyingglass', label: 'Search'
+                    StaticText, 0x10a3f5e00, {{188.0, 711.3}, {40.3, 14.3}}, label: 'Search'
+              Other, 0x10a3f5f40, {{0.0, 753.7}, {402.0, 120.3}}
+                Other, 0x10a3f6080, {{17.0, 753.7}, {368.0, 103.3}}
+                  Other, 0x10a3f61c0, {{0.0, 753.7}, {402.0, 103.3}}, label: 'Dock'
+                    Other, 0x10a3f6300, {{0.0, 753.7}, {402.0, 103.3}}
+                    Icon, 0x10a3f6440, {{123.0, 771.3}, {68.0, 68.0}}, identifier: 'Safari', label: 'Safari'
+                      Other, 0x10a3f6580, {{125.0, 773.3}, {64.0, 64.0}}
+                        Other, 0x10a3f66c0, {{125.0, 773.3}, {64.0, 64.0}}
+                          Other, 0x10a3f6800, {{125.0, 773.3}, {64.0, 64.0}}
+                            Other, 0x10a3f6940, {{125.0, 773.3}, {64.0, 64.0}}
+                    Icon, 0x10a3f6a80, {{211.0, 771.3}, {68.0, 68.0}}, identifier: 'Messages', label: 'Messages'
+                      Other, 0x10a3f6bc0, {{213.0, 773.3}, {64.0, 64.0}}
+                        Other, 0x10a3f6d00, {{213.0, 773.3}, {64.0, 64.0}}
+                          Other, 0x10a3f6e40, {{213.0, 773.3}, {64.0, 64.0}}
+                            Other, 0x10a3f6f80, {{213.0, 773.3}, {64.0, 64.0}}
+          Other, 0x10a3f70c0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10a3f7200, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10a3f7340, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a3f7480, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x10a3f75c0, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x10a3f7700, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a3f7840, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x10a3f7980, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10a3f7ac0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10a3f7c00, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a3f7d40, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x10a3f7e80, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x10a3fc000, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a3fc140, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x10a3fc280, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a3fc3c0, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x10a3fc500, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a3fc640, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a3fc780, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x10a3fc8c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a3fca00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a3fcb40, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10a3fcc80, {{138.3, 14.0}, {125.3, 36.7}}
+            Other, 0x10a3fcdc0, {{138.3, 14.0}, {125.3, 36.7}}
+    Window, 0x10a3fcf00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a3fd040, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a3fd180, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10a3fd2c0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10a3fd400, {{102.0, 14.0}, {198.3, 36.7}}
+              Other, 0x10a3fd540, {{100.3, 12.3}, {201.7, 40.0}}
+              Other, 0x10a3fd680, {{102.0, 14.0}, {198.3, 36.7}}
+              Other, 0x10a3fd7c0, {{102.0, 14.0}, {198.3, 36.7}}
+                Other, 0x10a3fd900, {{102.0, 14.0}, {198.3, 36.7}}
+              Other, 0x10a3fda40, {{103.0, 15.0}, {196.3, 34.7}}
+          Other, 0x10a3fdb80, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10a3fdcc0, {{102.0, 14.0}, {198.3, 36.7}}
+              Other, 0x10a3fde00, {{102.7, 14.7}, {197.0, 35.3}}
+            Other, 0x10a3fdf40, {{138.3, 14.0}, {125.3, 36.7}}
+              Other, 0x10a3fe080, {{138.3, 14.0}, {125.3, 36.7}}
+          Other, 0x10a3fe1c0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10a3fe300, {{102.0, 14.0}, {198.3, 36.7}}, identifier: 'jindo-container-view:1,client-identifier:com.apple.chrono.WidgetRenderer-Activities,element-identifier:activity:EEA9B9EE-504C-4A37-BE7C-BAF6209137D7:0x116bba1c0'
+              Other, 0x10a3fe440, {{92.0, 10.0}, {218.3, 52.0}}
+              Other, 0x10a3fe580, {{102.0, 14.0}, {198.3, 36.7}}
+                Other, 0x10a3fe6c0, {{102.0, 14.0}, {198.3, 36.7}}
+                  Other, 0x10a3fe800, {{102.0, 14.0}, {198.3, 36.7}}
+                    Other, 0x10a3fe940, {{102.0, 14.0}, {198.3, 36.7}}
+                      Other, 0x10a3fea80, {{102.0, 14.0}, {198.3, 36.7}}, identifier: 'regular.view', label: 'Warning, Late'
+                        Other, 0x10a3febc0, {{102.0, 14.0}, {198.3, 36.7}}
+                          Other, 0x10a3fed00, {{14.0, 14.0}, {374.0, 160.0}}
+                            Other, 0x10a3fee40, {{14.0, 14.0}, {374.0, 160.0}}
+                              Other, 0x10a3fef80, {{14.0, 14.0}, {374.0, 160.0}}
+                                Other, 0x10a3ff0c0, {{14.0, 14.0}, {374.0, 160.0}}
+                                  Other, 0x10a3ff200, {{102.0, 14.0}, {198.3, 36.7}}
+                                    Other, 0x10a3ff340, {{102.0, 14.0}, {36.3, 36.7}}
+                                      Other, 0x10a3ff480, {{102.0, 14.0}, {36.3, 36.7}}
+                                        Other, 0x10a3ff5c0, {{102.0, 14.0}, {36.3, 36.7}}
+                                          Other, 0x10a3ff700, {{88.0, -0.0}, {36.3, 36.7}}
+                                            Image, 0x10a3ff840, {{109.0, 19.3}, {29.3, 26.0}}, label: 'Warning'
+                                    Other, 0x10a3ff980, {{263.7, 14.0}, {36.7, 36.7}}
+                                      Other, 0x10a3ffac0, {{263.7, 14.0}, {36.7, 36.7}}
+                                        Other, 0x10a3ffc00, {{263.7, 14.0}, {36.7, 36.7}}
+                                          Other, 0x10a3ffd40, {{249.7, -0.0}, {36.7, 36.7}}
+                                            StaticText, 0x10a3ffe80, {{263.7, 23.7}, {29.7, 17.3}}, label: 'Late'
+                        Other, 0x11780c000, {{102.0, 14.0}, {36.3, 36.7}}
+                          Other, 0x11780c140, {{102.0, 14.0}, {36.3, 36.7}}
+                            Other, 0x11780c280, {{102.0, 14.0}, {36.3, 36.7}}
+                        Other, 0x11780c3c0, {{102.0, 14.0}, {36.3, 36.7}}
+                          Other, 0x11780c500, {{102.0, 14.0}, {36.3, 36.7}}
+                            Other, 0x11780c640, {{102.0, 14.0}, {36.3, 36.7}}
+                        Other, 0x11780c780, {{263.7, 14.0}, {36.7, 36.7}}
+                          Other, 0x11780c8c0, {{263.7, 14.0}, {36.7, 36.7}}
+                            Other, 0x11780ca00, {{263.7, 14.0}, {36.7, 36.7}}
+          Other, 0x11780cb40, {{218.0, 28.0}, {9.0, 9.0}}
+    Window, 0x11780cc80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11780cdc0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11780cf00, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11780d040, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11780d180, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11780d2c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11780d400, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11780d540, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11780d680, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11780d7c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11780d900, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11780da40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11780db80, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11780dcc0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11780de00, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11780df40, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11780e080, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11780e1c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11780e300, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11780e440, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11780e580, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11780e6c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11780e800, {{0.0, 0.0}, {402.0, 874.0}}
+    Window (Main), 0x11780e940, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11780ea80, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x11780ebc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11780ed00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11780ee40, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x11780ef80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11780f0c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11780f200, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x11780f340, {{0.0, 0.0}, {134.0, 291.3}}
+      Other, 0x11780f480, {{0.0, 0.0}, {134.0, 291.3}}
+        Other, 0x11780f5c0, {{0.0, 0.0}, {134.0, 291.3}}
+    Window, 0x11780f700, {{0.0, 0.0}, {402.0, 874.0}}
+      StatusBar, 0x11780f840, {{0.0, 0.0}, {402.0, 54.0}}
+        Other, 0x11780f980, {{0.0, 0.0}, {402.0, 54.0}}
+          Other, 0x11780fac0, {{0.0, 0.0}, {402.0, 54.0}}
+            StaticText, 0x11780fc00, {{35.7, 22.9}, {42.3, 19.1}}, label: '12:45 AM'
+            Other, 0x11780fd40, {{319.2, 26.7}, {16.0, 11.6}}, identifier: '3 of 3 Wi-Fi bars', value: SSID, 3 of 3 Wi-Fi...
+            Other, 0x11780fe80, {{340.8, 26.4}, {25.7, 12.2}}, label: '100% battery power', value: Not charging
+    Window, 0x117818000, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x117818140, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x117818280, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1178183c0, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x117818500, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x117818640, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x10722ef80, pid: 2056, label: ' '
+Query chain:
+ →Find: Application 'com.apple.springboard'
+  Output: {
+    Application, 0x117818780, pid: 2056, label: ' '
+  }
