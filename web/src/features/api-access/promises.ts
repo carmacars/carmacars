@@ -3,7 +3,7 @@
 // refused and hands back; an Admin's key may send it only with promise_approved: who of the owners approved this exact thing, and when.
 // Pure functions, read sentence by sentence, tested on the messages that went wrong (tools.test.ts).
 
-import { notYourTurn, plainWords, sentToday, type ThreadItem } from './plain-words.mjs';
+import { chasedToday, notYourTurn, plainWords, sentToday, type ThreadItem } from './plain-words.mjs';
 
 /** The words of each tool that the customer reads. */
 const WORDS: Record<string, string[]> = {
@@ -131,7 +131,8 @@ export async function plainHeld(tool: string, args: unknown, facts: () => Promis
   // an offer's message and a chosen or usual email are read as an email; a car owner reads about their own agreement
   const text = APPROVABLE.includes(tool) && !f.owner && !/^e:/i.test(String(a.convo ?? '')) && !(a.by === 'email' || (!a.by && tool === 'reply_message' && f.by === 'email'));
   const turn = text ? notYourTurn(f.items) : null;
-  const why = (turn && !(/^\s*(?:sorry|correction)\b/i.test(String(a.body)) && !(await agent())) ? turn : null)
+  const chased = f.owner ? null : keys.map((k) => chasedToday(a[k], f.items)).find(Boolean) ?? null;
+  const why = (turn && !(/^\s*(?:sorry|correction)\b/i.test(String(a.body)) && !(await agent())) ? turn : null) ?? chased
     ?? keys.map((k) => plainWords(a[k], { places: f.places, owner: f.owner, text, sent: text ? sentToday(f.items) : [] })).find(Boolean);
   return why ? `REQ-1459: not sent. ${why}` : null;
 }

@@ -22193,5 +22193,20 @@
     "live_checks": [
       "sql select (select match from seo_pages where slug = 'no-credit-card') = '{\"all\": true}' and not exists (select 1 from place_terms where slug in ('debit-card-car-rental', 'car-rental-no-credit-card') and match ? 'flags')"
     ]
+  },
+  {
+    "id": "REQ-1469",
+    "title": "Fewer repeated messages and To dos (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 20:29 UTC (the owner)",
+    "owner_quote": "\"A lot of notifications and alerts are kind of repetitive and redundant. Do a review of that across all businesses.\"",
+    "rule": "one event, one message and one To do. The confirmation of something typed on the site waits 15 minutes and is dropped when another message reaches the person first. An agent or a thread chases the same amount at most once a day. A signature flagged for the name and the drawing is one check, and \"job not acknowledged\" ends when the handover or return is recorded. Payment, agreement, safety, legal and late-return notices stay.",
+    "done_when": "live, a form on the site followed by our own message sends no \"We have your details\", and no booking has two open signature checks.",
+    "proof": "supabase/migrations/7869_req1469_one_confirmation.sql, supabase/migrations/7870_req1469_fewer_todos.sql, web/src/features/api-access/plain-words.mjs",
+    "test": "supabase/tests/99_req1469_fewer_repeats.sql, web/src/features/api-access/tools.test.ts",
+    "live_checks": [
+      "sql select to_regprocedure('app.contact_confirm_drop(text,text)') is not null and to_regprocedure('app.tg_one_signature_check()') is not null"
+    ]
   }
 ]

@@ -1,0 +1,16 @@
+# REQ-1469: fewer repeated messages and To dos
+
+- The "We have your details" email and text wait 15 minutes, and are dropped when another message reaches the person first. A text or email they sent us is still answered at once.
+- An agent or a thread cannot chase the same amount twice in a day unless the person has written since.
+- A signature flagged for both the typed name and the drawing is one To do.
+- "Job not acknowledged" ends when the pickup or return is recorded on the booking.
+
+Migrations 7869 and 7870.
+
+## For Admin
+- A signature with a different name and a different drawing is now one To do.
+- "Job not acknowledged" To dos close by themselves once the handover or return is recorded.
+- People who fill a form and get another message from us right away no longer also get "We have your details".
+
+## For Customer Service
+- A signature with a different name and a different drawing is now one To do.
