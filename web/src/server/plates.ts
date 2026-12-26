@@ -37,10 +37,17 @@ export const photoFiles = (s: StorageAdapter) => ({
   removePrivate: (path) => s.remove('vehicle-originals', path)
 }) satisfies Partial<WorkerDeps['files']>;
 
+const carPages = () => { for (const x of ['/cars/[slug]', '/cars/[slug]/[model]', '/cars/[slug]/[model]/[year]', '/cars/[slug]/[model]/[year]/[trim]']) revalidatePath(x, 'page'); revalidatePath('/cars'); };
+
 /** The pages that show a car's photos, made again after a photo's file changed. */
 export function revalidateCars(): void {
-  for (const x of ['/cars/[slug]', '/cars/[slug]/[model]', '/cars/[slug]/[model]/[year]', '/cars/[slug]/[model]/[year]/[trim]']) revalidatePath(x, 'page');
-  revalidatePath('/cars'); revalidatePath('/', 'layout');
+  carPages(); revalidatePath('/', 'layout');
+}
+
+/** REQ-1426: the same after a listing worker run, which can be every five minutes: the car pages, the fleet and the home page
+ *  only, not every page of the site. It also marks the server's kept copies out of date (lib/edge/page-cache.ts). */
+export function revalidateCarPages(): void {
+  carPages(); revalidatePath('/');
 }
 
 /** New photos of partner cars. They are public as soon as they are copied (the owner, Dec 5), so their plates are covered right

@@ -154,7 +154,10 @@ export interface WorkerDeps {
   plainCopy?: boolean;
 }
 
-export interface RunSummary { claimed: number; succeeded: number; failed: number; held: { photos: boolean; copy: boolean }; due: number; errors: string[] }
+export interface RunSummary { claimed: number; succeeded: number; failed: number; held: { photos: boolean; copy: boolean }; due: number; errors: string[]; photos_changed: boolean }
+
+/** REQ-1426: the steps whose success changes a picture the public pages show; the run then asks the site to make those pages again. */
+export const PUBLIC_PHOTO_KINDS: ReadonlySet<JobContext['kind']> = new Set(['process_photo', 'resize', 'publish', 'plate_redo', 'plate_auto', 'photo_resort', 'photo_r45', 'cover_model', 'cover_flyer', 'angle_make']);
 
 const ext = (type: string) => (type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg');
 
@@ -177,7 +180,7 @@ export async function runListingWorker(d: WorkerDeps, o: { maxJobs?: number; bat
   const start = now();
   const deadline = o.deadlineMs ?? 25_000;
   const max = o.maxJobs ?? 12;
-  const sum: RunSummary = { claimed: 0, succeeded: 0, failed: 0, held: { photos: false, copy: false }, due: 0, errors: [] };
+  const sum: RunSummary = { claimed: 0, succeeded: 0, failed: 0, held: { photos: false, copy: false }, due: 0, errors: [], photos_changed: false };
   // the neurons and transformations used in this run, on top of what the claim reported
   const used = { neurons: 0, transformations: 0 };
   let r45Batches = 0;
@@ -200,7 +203,7 @@ export async function runListingWorker(d: WorkerDeps, o: { maxJobs?: number; bat
       if (r.ok) sum.succeeded++; else { sum.failed++; sum.errors.push(`${j.kind}: ${r.error ?? 'failed'}`); }
       const report = async () => {
         for (let attempt = 0; attempt < 3; attempt++) {
-          try { await d.report(j.id, r); return; } catch (e) {
+          try { await d.report(j.id, r); if (r.ok && PUBLIC_PHOTO_KINDS.has(j.kind)) sum.photos_changed = true; return; } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
             if (attempt === 2 || !/deadlock|could not serialize|lock/i.test(msg)) { sum.errors.push(`report ${j.kind}: ${msg}`); return; }
           }
