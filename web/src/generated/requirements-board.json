@@ -12716,7 +12716,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:19 UTC and 20:28 UTC (the owner)",
   "done_when": "on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.",
-  "reason": "migrations/7548_req1354_etransfer_pairs_itself.sql; migrations/7731_req1354_report_waits_for_its_part.sql; web/src/features/money/interac-dkim.ts",
+  "reason": "migrations/7548_req1354_etransfer_pairs_itself.sql; migrations/7731_req1354_report_waits_for_its_part.sql; migrations/7795_req1354_text_twin_sender.sql (another sender's text of the same amount is not a copy); web/src/features/money/interac-dkim.ts",
   "test": "supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts"
  },
  {
@@ -13198,6 +13198,16 @@
   "done_when": "it is live and the inside photos of the Palisade and the Tucson are on their listings.",
   "reason": "migrations/7788_req1415_approved_listing_takes_photos.sql. Live check Dec 25 11 pm Toronto: staff uploaded inside photos to two live cars whose review is Approved (Palisade, Tucson); each was accepted, processed and public, and both cars stayed on the site. The photos...",
   "test": "supabase/tests/49_listing_no_roadblocks.sql (REQ-1415 section)"
+ },
+ {
+  "id": "REQ-1426",
+  "title": "A changed car photo reaches the car's page at once (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 (the owner, listing photos live for all cars); Dec 26 2026 (the coordinator: the 2016 Macan page kept the old pictures for over 30 minutes after the uploads)",
+  "done_when": "on the live site a photo uploaded in Admin shows on its car page within five minutes.",
+  "reason": "web/src/server/listing-worker.ts (revalidateCarPages)",
+  "test": "web/src/features/listing/worker.test.ts (the run test)"
  },
  {
   "id": "REQ-1421",

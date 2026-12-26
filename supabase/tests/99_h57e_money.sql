@@ -77,6 +77,17 @@ select test.eq('one tap: recorded, the booking confirmed, the request paid, the 
   || '/' || (select status from etransfer_receipts where receipt_number = test.h57v('r1') ->> 'receipt_number'), 'confirmed/paid/recorded');
 select test.ok('the renter is told it was received', exists (select 1 from app_events where code = 'renter_etransfer_confirmed' and entity_id = (test.h57b('b1')).id));
 
+-- 7795: the text of another person's e-Transfer of the same amount is not a copy of this one; its own text is
+insert into test.h57 select 'tw1', public.server_etransfer_receive(jsonb_build_object('source', 'quo_sms', 'ref', 'quo-h57-tw1', 'sender_name', 'IVO MARCHBANK',
+  'amount_cents', r.amount_cents)) from etransfer_receipts r where r.receipt_number = test.h57v('r1') ->> 'receipt_number';
+insert into test.h57 select 'tw2', public.server_etransfer_receive(jsonb_build_object('source', 'quo_sms', 'ref', 'quo-h57-tw2', 'sender_name', 'NORA FIELDSTONE',
+  'amount_cents', r.amount_cents)) from etransfer_receipts r where r.receipt_number = test.h57v('r1') ->> 'receipt_number';
+select test.eq('another sender''s text waits for a person, the same sender''s is the copy', (test.h57v('tw1') ->> 'status') || '/' || (test.h57v('tw2') ->> 'status'), 'unmatched/ignored');
+select app.etransfer_settle(r.id, r.booking_id, r.recorded_payment_ids, r.match_how) from etransfer_receipts r where r.receipt_number = test.h57v('r1') ->> 'receipt_number';
+select test.eq('an email settled after it leaves another sender''s text open', (select status from etransfer_receipts where receipt_number = test.h57v('tw1') ->> 'receipt_number'), 'unmatched');
+select test.eq('two people: no word in common; a missing name is not another person', app.etransfer_other_sender('Ivo Marchbank', 'NORA FIELDSTONE')::text || '/' || app.etransfer_other_sender('N FIELDSTONE', 'Nora Fieldstone')::text
+  || '/' || app.etransfer_other_sender(null, 'Nora Fieldstone')::text, 'true/false/false');
+
 -- ================================================================ 3. no booking number: the one open request of that amount from that renter
 insert into test.h57 select 'q2', public.server_renter_etransfer_request((test.h57b('b2')).id, test.h57u('b2'));
 insert into test.h57 select 'r2', public.server_etransfer_receive(jsonb_build_object('source', 'quo_sms', 'ref', 'quo-h57-2', 'sender_name', 'OMAR QUILLFEATHER',

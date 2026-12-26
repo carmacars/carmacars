@@ -15483,7 +15483,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "You're supposed to pair all incoming e-transfers to bookings yourself. So just do it for me right now and make sure that in the future, every single time it gets done automatically," ... "We have a recurring problem with recording e-transfers. Fix it. Don't make me have to go through this again. So fix it permanently."
 - Found: matching ran once, on arrival, before the renter's "Done" text or screenshot; then only after 3 days. It knew only the exact amounts owed, not the amount agreed by text; a good match still waited for a person; a second transfer on an open report was not added to it; a transfer recorded by hand could be recorded again from its receipt (two bookings held a doubled deposit).
 - Rule: an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental. A report that a deposit was sent is confirmed only by money recorded as the deposit, never by rental money (Dec 25: a reviewer's find, 7731).
-- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; supabase/migrations/7731_req1354_report_waits_for_its_part.sql; web/src/features/money/interac-dkim.ts
+- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; supabase/migrations/7731_req1354_report_waits_for_its_part.sql; supabase/migrations/7795_req1354_text_twin_sender.sql (another sender's text of the same amount is not a copy); web/src/features/money/interac-dkim.ts
 - Test: supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts
 - Done when: on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.
 
@@ -15819,7 +15819,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 25 2026 21:49 UTC (the owner)
 - Owner: "The staff assistant tool is nowhere near good enough. Improve it."
 - Rule: a staff member asks in their own words, on the website or in the app, and gets the answer from live data: pickups and returns, one booking, one car, what is out, overdue or free, money owed, leads, who works, and how something is done (the guide). Common questions are understood in plain code; the model (Cloudflare Workers AI only) reads what was looked up and may say no number that is not in it. Nobody sees more than their own portal shows. A change is a card with Confirm; money out is only prepared. Every question is kept 90 days with whether it had an answer (Admins only).
-- Proof: supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), supabase/migrations/7764_req1403_assistant_live_check.sql (the other 3, live Dec 26). Second live check, Dec 26: 19 of 20 right, counts of cars out and overdue the same as the bookings list; an extend card opened right and was cancelled (Confirm is covered by the tests and a local run, not pressed live). The 20th ("how do I extend a rental") read the wrong guide part: fixed in answers.ts, ships with the next release; web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts
+- Proof: supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), supabase/migrations/7764_req1403_assistant_live_check.sql (the other 3, live Dec 26). Second live check, Dec 26: 19 of 20 right (the 20th, how to extend a rental, asked again after 5z25: right), counts of cars out and overdue the same as the bookings list; an extend card opened right and was cancelled (Confirm is covered by the tests and a local run, not pressed live). The 20th ("how do I extend a rental") read the wrong guide part: fixed in answers.ts, ships with the next release; web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts
 - Test: web/src/features/assistant/assistant.test.ts, supabase/tests/60_usage_guard_assistant.sql
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7764')
 - Done when: the 20 questions tried live on Dec 25 (2 answered then) are asked again live and at least 18 are answered right, each role gets its own answers and no more, and staff can extend a rental, answer a renter and close a task from the assistant with a card to confirm.
@@ -16017,6 +16017,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the sender of an email is who it is from. Services, bank notices, sales pitches and job mail make no lead and get no automatic answer; the email is still stored for a person. Code texts and code voicemails make no lead. A customer is never dropped: when it is unclear, it stays a lead. Leads already there that are clearly not customers are set aside (status spam, "Open again" undoes it), never deleted.
 - Proof: supabase/migrations/7782_req1412_only_customers_become_leads.sql, 7783_req1412_set_aside_what_is_there.sql, web/src/app/api/inbound/ask/route.ts, web/src/features/auto-reply/faq.ts (notACustomer), web/src/features/phone/automated.ts
 - Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/auto-reply/faq.test.ts, web/src/features/phone/automated.test.ts
+- Live proof (Dec 25 9:55 pm Toronto, release 5z25): the Stripe, Stripe help desk, Quo, company mailbox and sales pitch leads show as spam on the live Admin, and the three new email leads left are all customers. Not yet seen live: a service email or a code text arriving after the release and making no lead.
 - Done when: on the live site the Stripe and Quo mail leads are set aside, and new mail from them and new code texts make no lead.
 ### REQ-1415 Staff can add photos to a live car whose listing review is Approved (Dec 26 2026)
 - Status: in progress
@@ -16026,6 +16027,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7788_req1415_approved_listing_takes_photos.sql. Live check Dec 25 11 pm Toronto: staff uploaded inside photos to two live cars whose review is Approved (Palisade, Tucson); each was accepted, processed and public, and both cars stayed on the site. The photos are hidden again until the outside views are public
 - Test: supabase/tests/49_listing_no_roadblocks.sql (REQ-1415 section)
 - Done when: it is live and the inside photos of the Palisade and the Tucson are on their listings.
+
+### REQ-1426 A changed car photo reaches the car's page at once (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 25 2026 (the owner, listing photos live for all cars); Dec 26 2026 (the coordinator: the 2016 Macan page kept the old pictures for over 30 minutes after the uploads)
+- Owner: "Basically, every single car should have photos."
+- Rule: when the listing worker makes or changes a public picture, the car pages, the fleet page and the home page are made again in that run, not when their saved copies run out.
+- Proof: web/src/server/listing-worker.ts (revalidateCarPages)
+- Test: web/src/features/listing/worker.test.ts (the run test)
+- Done when: on the live site a photo uploaded in Admin shows on its car page within five minutes.
 
 ### REQ-1421 A clear, valid licence passes by itself and never holds up a pickup (Dec 25 2026)
 - Status: in progress
