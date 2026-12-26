@@ -11,7 +11,7 @@ import { TypedInput } from '@/components/DateInput';
 import { expiryRange } from '@/lib/date-input';
 import { torontoToday } from '@/lib/dates';
 import { CARD_ACK, OPCF_ACK, TITLE, changeText, label, planText, resultText, whatHappens, coverageChoiceProblem, type Opt, type ProtectionOptions, type ProtectionResult } from './model';
-
+import { PlanTerms } from './PlanTerms';
 import { WhyDisabled } from '@/components/WhyDisabled';
 // "Change my protection" on the renter's booking page (2540, 2541), in the r40 portal's card language. The three ways
 // damage to the car is covered, with their prices; the coverage order (a card on our list that covers the car and paying
@@ -81,7 +81,7 @@ export function MyProtection({ number, x, cards }: { number: string; x: Protecti
               <label key={o.option} className="option" data-testid={`my-protection-opt-${o.option}`}>
                 <input type="radio" name="my-pr" value={o.option} disabled={o.current || !o.available} checked={to === o.option} onChange={() => setTo(o.option)} />
                 <span className="option__title">{TITLE[o.option]} <span className="small muted">{changeText(o)}</span></span>
-                <span className="option__body">{o.option === 3 && x.plan_cents !== null ? `${planText(x)}. ` : ''}You provide: {o.needs.replace(/the renter's/g, 'your').replace(/the renter/g, 'you')}.{!o.current && o.problem ? ` ${o.problem}.` : ''}</span>
+                <span className="option__body">{o.option === 3 && x.plan_cents !== null ? `${planText(x)}. ` : ''}You provide: {o.needs.replace(/the renter's/g, 'your').replace(/the renter/g, 'you')}.{!o.current && o.problem ? ` ${o.problem}.` : ''}{o.option === 3 && <> <PlanTerms /></>}</span>
               </label>))}
           </fieldset>
           {pick && <p className="small" data-testid="my-protection-preview">{whatHappens(pick, x)} New total {fmt(pick.new_total_cents)}.</p>}
