@@ -7,7 +7,7 @@ import { FILE_PATHS, SIGN } from '@/logic/investor';
 import { locate } from '@/native';
 import { color, space, type } from '@/theme';
 import { Appear, Button, Card, Check, Field, H2, Notice, P, Small } from '@/ui/kit';
-import { SignaturePad } from '@/ui/inputs';
+import { InitialBox, SignaturePad } from '@/ui/inputs';
 import { useFile } from '@/ui/investor';
 
 // Signing an investor's documents on the phone (features/signing/PackageSignForm.tsx and EsignFlow.tsx): the site's own
@@ -28,6 +28,7 @@ export function SignForm({ docs, words, onDone }: { docs: SignDoc[]; words: Sign
   const [code, setCode] = useState('');
   const [fullName, setFullName] = useState('');
   const [drawn, setDrawn] = useState<string | null>(null);
+  const [mine, setMine] = useState<string | null>(null);
   const [padKey, setPadKey] = useState(0);
   const [advice, setAdvice] = useState<'' | 'obtained' | 'declined'>('');
   const [adviser, setAdviser] = useState('');
@@ -100,7 +101,8 @@ export function SignForm({ docs, words, onDone }: { docs: SignDoc[]; words: Sign
             <Card key={c}>
               <Text style={type.h3}>{t?.title ?? c.replace(/_/g, ' ')}</Text>
               {t?.text ? <Text style={[type.body, { marginVertical: space.sm }]}>{t.text}</Text> : null}
-              <Button label={`${SIGN.reuseInitials}: ${initialsOf(signer)}`} onPress={() => void step(`initial-${c}`, { kind: 'initial', code: c, typed: initialsOf(signer) })} busy={busy === `initial-${c}`} testID={`initial-${c}`} />
+              <InitialBox title={t?.title ?? c.replace(/_/g, ' ')} mine={mine} busy={busy === `initial-${c}`} testID={`initial-${c}`}
+                onSave={(png) => void step(`initial-${c}`, { kind: 'initial', code: c, png }).then((r) => { if (r.ok) setMine(png); })} />
             </Card>
           );
         })}

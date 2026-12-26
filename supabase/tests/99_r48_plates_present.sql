@@ -343,3 +343,9 @@ select test.eq('7760: one car''s views only', (select string_agg(distinct e ->> 
 select test.eq('7760: and how many of them wait', (test.gs49('gs49_b', 1, 0) ->> 'total')::int, 2);
 select test.ok('7760: the next page has the next view', test.gs49('gs49_b', 1, 0) #>> '{items,0,photo_id}' <> test.gs49('gs49_b', 1, 1) #>> '{items,0,photo_id}');
 select test.ok('7760: the server only', not has_function_privilege('authenticated', 'public.server_studio_list(uuid, integer, uuid, integer)', 'execute'));
+
+-- REQ-1202 (7809): a placeholder model year never reaches photo names or the studio's car facts
+update vehicles set year_approximate = true where id = test.id('vehicle:gs19_car');
+select test.ok('7809: no placeholder year in photo names', (select app.photo_alt_text(v.id, 'left') !~ ('^' || v.year) and not app.photo_r45_car(v.id) ? 'year' from vehicles v where v.id = test.id('vehicle:gs19_car')));
+update vehicles set year_approximate = false where id = test.id('vehicle:gs19_car');
+select test.ok('7809: a real year stays', (select app.photo_alt_text(v.id, 'left') like v.year || ' %' and (app.photo_r45_car(v.id) ->> 'year')::int = v.year from vehicles v where v.id = test.id('vehicle:gs19_car')));

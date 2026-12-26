@@ -13460,8 +13460,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 14 2026 (the owner, via the coordinator)
 - Owner: "i want the exact same angles" (and: a listing that mixed an Escalade with another car's interior from dummy bookings had the wrong colour and spec)
 - Rule: a Gemini view is made only from the actual car's own photos: never the stock photo of the model when the car has photos, never the check-in or check-out photos of a test or stand-in booking. Every view has a sample angle reference, and a result that comes back off-angle is not pasted but made again. The three-quarter views have their own drawn camera reference (7580); the rear one is taken from the passenger side, so the nose points right as the sample photo does.
-- Proof: web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7223_req1202_gemini_sources_no_test_bookings.sql; web/src/features/car/quarter.ts and supabase/migrations/7580_req1202_three_quarter_guides.sql (three-quarter and wheel references). Dec 24: one live C-Class listing (car code CC-SY2B) holds photos of a silver and of a blue car. Left: Admin > Vehicles > that car > Listing > Photos, Remove the photos of the other car (the partner says which colour is right); then the Gemini studio pass in the CarmaCars Chrome re-checks the made views and picks a three-quarter sample picture.
-- Test: web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block)
+- Proof: web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7223_req1202_gemini_sources_no_test_bookings.sql; web/src/features/car/quarter.ts and supabase/migrations/7580_req1202_three_quarter_guides.sql (three-quarter and wheel references). Dec 24: one live C-Class listing (car code CC-SY2B) holds photos of a silver and of a blue car. Left: Admin > Vehicles > that car > Listing > Photos, Remove the photos of the other car (the partner says which colour is right); then the Gemini studio pass in the CarmaCars Chrome re-checks the made views and picks a three-quarter sample picture. Dec 26: supabase/migrations/7809_req1202_no_placeholder_year.sql (a placeholder model year stays out of photo alt text, file names and studio car facts).
+- Test: web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block); 99_r48_plates_present.sql (7809 block)
 - Done when: the renders already made are re-checked in Chrome, the three-quarter views have a sample reference, and no listing mixes in another car's photos.
 
 ### REQ-1204 Townhall locks undone, under-minimum townhalls never count, unlock resets the count
@@ -16081,6 +16081,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/styles/pages.css and portal-mobile.css (REQ-1432 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/src/features/owner-path/OwnerPath.tsx. Not live yet
 - Test: GAP (layout only; docs/testing.md gives layout no test)
 - Done when: live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline.
+### REQ-1429 The website chat is interactive: car cards, like or not, car types by buttons, saved to the renter's profile (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:57 UTC (the owner)
+- Owner: "The live chat bot, or even like the chat on the website, should be more like intelligent. Like it should be able to send like vehicles that the person might want, and give you the option to say that you like it or you don't like it, and like let you pick a class of car through like good UI stuff, like like button clicks, shit like that. And it should update like your render profile and stuff like that. Like it should just be like better UI for the chat, not just a simple chat, but like something interactive."
+- Rule: on the website and in the app the assistant shows cars as cards with a photo and the real price ("I like it", "Not for me", "Book this", "View"), car types as buttons and a date picker. A car turned down is not suggested again unless the visitor names it, a liked car is saved and comes first. Likes, turned down cars, car type and dates are kept for the visitor (and the renter they are) and staff read them beside the chat, on the renter's page and on a booking request from the chat. Plain code, no model. Words in the text stay complete for email, text and transcripts.
+- Proof: built, waits until it is live. supabase/migrations/7800_req1429_chat_car_cards.sql; web/src/features/chat/ui.ts; web/src/features/live/ChatCars.tsx; apps/carmacars-native/src/ui/chat-cars.tsx
+- Test: supabase/tests/99_phone_gate.sql (REQ-1429); web/src/features/chat/rules.test.ts
+- Done when: it is live, a visitor on a phone picks a car type and dates by taps, sees cards with photos and totals, likes one, turns one down and it does not come back, and staff see both beside the chat.
+- Live check: sql select to_regclass('public.car_tastes') is not null
 
 ### REQ-1424 Credit card coverage is paid by that credit card only (Dec 26 2026)
 - Status: in progress
@@ -16125,3 +16134,47 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7811_req1439_checkout_fills_card_on_file.sql. Not live yet
 - Test: supabase/tests/99_r48_signing.sql (REQ-1439)
 - Done when: live, checkout opens with the card's bank, last four digits and licence number filled in wherever we already hold them.
+### REQ-1433 A check-in starts from the car's last check-out (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 06:21 UTC (the owner)
+- Owner: "we'll always just use the previous bookings checkout as the check-in by default, or ask the renter to do so by default through prompts on their screens." and "maybe it should show like the previous checkout or check-in, whatever photos or that are stored to the renter, and the renter has a button to click, yes, this is accurate, or no, upload my own check-in. And when they upload their own check-in, then that counts as a check-in instead." and "And the field staff can obviously also upload a check-in."
+- Rule: the renter's check-in page shows the car's last photos, km and fuel with their date; "Yes, this is accurate" records them as the check-in, "No, upload my own check-in" opens the form. Staff can upload or use the same. An unconfirmed earlier reading is written on the report and never charged against. A licence and selfie already given are not asked for again there.
+- Proof: built, waits for the release: supabase/migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx
+- Test: supabase/tests/99_r48ops_checkin_id.sql
+- Done when: live, a renter with no check-in of their own sees the last check-out with its date and can accept it in one tap.
+
+### REQ-1434 One person is one signer (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:17 UTC (the owner)
+- Owner: "Why is he there as a driver and additional driver"
+- Rule: a renter moved to additional driver for a licence from outside Ontario is listed once on the signing page, with their own licence and why the booking waits. When they are the main driver again, no second line stays.
+- Proof: built, waits for the release: supabase/migrations/7810_req1434_one_person_listed_once.sql
+- Test: supabase/tests/99_req487_foreign_licence.sql
+- Done when: live, "Sign now on this device" never lists one person twice.
+
+### REQ-1435 Nothing overlaps and the signature box holds a signature, everywhere (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:34 UTC (the owner)
+- Owner: "Overlapping text and also the signing isn't working" and "Make sure to fix those issues across the whole app, not just in this one section, because I'm sure they appear in other places as well."
+- Rule: in the app a box the site scrolls takes its full height, so no words run under other words. In every signature box each stroke stays and the page holds still while the finger draws.
+- Proof: built, waits for the next app build: apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx
+- Test: GAP
+- Done when: on a phone with the next build, the agreement reads cleanly and a signature of several strokes is kept.
+
+### REQ-1436 A renter is never asked again for what they already gave (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:34 UTC (the owner)
+- Owner: "when a renter has inputted their ID and stuff and any sort of information on their request, then don't make them do it again when they are accepting the offer and paying."
+- Rule: a licence or selfie that was sent, by the renter or by staff for them, shows as done ("Received") with nothing more to send; only a rejected photo is asked for again.
+- Proof: built, waits for the release: web/src/features/portal/still-needed.ts, web/src/features/portal/UploadCard.tsx, web/src/features/portal/DriverLicence.tsx
+- Test: web/src/features/portal/still-needed.test.ts
+- Done when: live, a renter whose licence was sent is not asked for it again while accepting, paying or after.
+
+### REQ-1437 Seen in person is matched (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:43 UTC (the owner)
+- Owner: "It's obviously a match if the guy came in person, right?" and "I literally like watched him do his ID check. Like obviously it's a match. Like it's a very stupid workflow."
+- Rule: when a staff member or Admin confirms the name and the original licence and the renter signs on their device, that is the face match, recorded with who and when; "It's a match" is not asked again. Expired, class, age, province and name problems still wait for a person. A renter who sent photos from home and was not seen keeps the check.
+- Proof: built, waits for the release: app.in_person_face_match in supabase/migrations/7810_req1434_one_person_listed_once.sql
+- Test: supabase/tests/99_req487_foreign_licence.sql
+- Done when: live, after an in-person signing the check-in shows the ID matched with no further press.

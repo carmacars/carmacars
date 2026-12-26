@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { useAct } from '@/app-state';
 import type { AgreementBlock, ApiResult, EsignView } from '@/shared';
-import { consentsLeft, initialsLeft, initialsOf, progress, stageOf, type SignStage } from '@/logic/esign';
+import { consentsLeft, initialsLeft, progress, stageOf, type SignStage } from '@/logic/esign';
 import { locate } from '@/native';
 import { color, font, space, type } from '@/theme';
 import { Button, Card, Check, Field, H2, Notice, P, Small } from '@/ui/kit';
-import { SignaturePad } from '@/ui/inputs';
+import { InitialBox, SignaturePad } from '@/ui/inputs';
 
 // The steps of a signing session (migration 0154), one screen at a time: the one-time code, the document to read, the
 // key terms to initial, the e-signing statements and the drawn signature. The agreement (sign.tsx) and a booking
@@ -35,6 +35,8 @@ export function EsignSteps({ call, legal, blocks, terms, consentText, readLabel,
   const [path, setPath] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [drawn, setDrawn] = useState<string | null>(null);
+  // the initials drawn once: one tap puts them on each next term
+  const [mine, setMine] = useState<string | null>(null);
   // REQ-186 (5420): the full name in its own field; the signature itself is always drawn
   const [fullName, setFullName] = useState('');
   const [padKey, setPadKey] = useState(0);
@@ -94,7 +96,8 @@ export function EsignSteps({ call, legal, blocks, terms, consentText, readLabel,
             <Card key={c}>
               <Text style={type.h3}>{t?.title ?? c.replace(/_/g, ' ')}</Text>
               {t?.text ? <Text style={[type.body, { marginVertical: space.sm }]}>{t.text}</Text> : null}
-              <Button label={`Initial: ${initialsOf(who)}`} onPress={() => void step(`initial-${c}`, { kind: 'initial', code: c, typed: initialsOf(who) })} busy={busy === `initial-${c}`} testID={`initial-${c}`} />
+              <InitialBox title={t?.title ?? c.replace(/_/g, ' ')} mine={mine} busy={busy === `initial-${c}`} testID={`initial-${c}`}
+                onSave={(png) => void step(`initial-${c}`, { kind: 'initial', code: c, png }).then((r) => { if (r.ok) setMine(png); })} />
               <Small>{initialsLeft(view).length - 1} more after this one.</Small>
             </Card>
           );

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack } from 'expo-router';
@@ -12,6 +12,7 @@ import { Busy, Button, Failed, Field, H1, Notice, P, Row, Screen, Small } from '
 import { WhenField } from '@/ui/inputs';
 import { RenterTop } from '@/ui/account/top';
 import { Select } from './booking';
+import { img } from '@/ui/book/img';
 import { useGo } from './parts';
 
 // Check in at the car yourself (the site's /account/bookings/[number]/pickup with HandoverOneScreen for the renter):
@@ -32,6 +33,11 @@ export function SelfPickup({ number }: { number: string }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [done, setDone] = useState('');
+  // REQ-1433: the car's last check-out, to accept in one tap
+  type Last = { completed_at?: string; odometer_km?: number | null; fuel_pct?: number | null; items?: Array<{ i: number; ok: boolean; url?: string | null }>; photos?: Array<{ bucket: string; path: string; angle: string | null }> };
+  const [last, setLast] = useState<Last | null>(null);
+  useEffect(() => { void api.call<'trip.checkinPrevious'>('trip.checkinPrevious', { params: { number }, body: { preview: true } }).then((r) => { if (r.ok) setLast(r.data as Last); }); }, [api, number]);
   if (trip.loading) return <Screen grouped><Busy /></Screen>;
   if (!trip.data) return <Failed message={trip.error ?? 'Not loaded.'} onRetry={trip.reload} />;
   const b = trip.data.booking;
@@ -54,6 +60,22 @@ export function SelfPickup({ number }: { number: string }) {
     const [p, fix] = await Promise.all([upload('selfie', { front: true }), locate()]);
     if (p) setReading((s) => ({ ...s, selfie: { bucket: p.bucket, path: p.path, taken_at: p.takenAt, live: selfieLive(Date.parse(p.takenAt)), latitude: fix?.lat ?? null, longitude: fix?.lng ?? null } }));
   };
+  const finished = (status: string) => {
+    setDone(status === 'applied' ? 'You are checked in. Drive safely: your photos and readings are on the check-in report.'
+      : 'Thank you, we have your photos and readings. A team member confirms the pickup with you shortly.');
+    forgetLoaded('trip'); forgetLoaded('renter.'); trip.reload();
+  };
+  const accept = async () => {
+    setMsg(null); setBusy('previous');
+    const c = await api.call('trip.checkinPrevious', { params: { number }, body: { preview: false } });
+    if (!c.ok || !c.data.photos) { setBusy(null); setMsg({ ok: false, text: c.ok ? 'Upload your own check-in below.' : c.message }); setLast(null); return; }
+    const photos = c.data.photos.map(({ bucket, path, angle }) => ({ bucket, path, angle: angle ?? undefined }));
+    const fuel = FUEL_EIGHTHS.map(([, p]) => p).reduce((a, p) => (Math.abs(p - (c.data.fuel_pct ?? 0)) < Math.abs(a - (c.data.fuel_pct ?? 0)) ? p : a));
+    const r = await api.call('trip.checkin', { params: { number }, body: { at: undefined, note: undefined, reading: undefined, odometer_km: String(c.data.odometer_km ?? ''), fuel_pct: String(fuel), reused: true, photos } });
+    setBusy(null);
+    if (!r.ok) { setMsg({ ok: false, text: r.message }); setLast(null); return; }
+    finished(r.data.status);
+  };
   const send = async () => {
     setMsg(null);
     const problem = readingProblem(reading);
@@ -61,16 +83,15 @@ export function SelfPickup({ number }: { number: string }) {
     const v = readingValues(reading);
     setBusy('submit');
     const r = await api.call('trip.checkin', { params: { number }, body: { at: torontoInstant(day, time), odometer_km: v.odometer_km, fuel_pct: v.fuel_pct, note: note.trim() || undefined,
-      photos: [...photos.map(({ bucket, path, angle }) => ({ bucket, path, angle: angle ?? undefined })), ...readingPhotos(reading)], reading: readingPayload(reading) } });
+      photos: [...photos.map(({ bucket, path, angle }) => ({ bucket, path, angle: angle ?? undefined })), ...readingPhotos(reading)], reading: readingPayload(reading), reused: undefined } });
     setBusy(null);
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
-    setMsg({ ok: true, text: r.data.status === 'applied' ? 'You are checked in. Drive safely: your photos and readings are on the check-in report.'
-      : `Thank you, we have your photos and readings. Not finished by itself yet${r.data.reason ? `: ${r.data.reason}` : ''}. A team member confirms the pickup with you shortly.` });
-    forgetLoaded('trip'); forgetLoaded('renter.'); trip.reload();
+    finished(r.data.status);
   };
   const link = (label: string, href: string) => <Text style={{ color: color.red }} onPress={() => go(href)}>{label}</Text>;
   const path = (sub: string) => `/account/bookings/${b.booking_number}/${sub}`;
 
+  if (done) return <Screen grouped testID="self-pickup"><RenterTop /><Notice tone="ok">{done}</Notice></Screen>;
   return (
     <Screen grouped testID="self-pickup">
       <Stack.Screen options={{ title: `Booking ${b.booking_number}` }} />
@@ -80,6 +101,17 @@ export function SelfPickup({ number }: { number: string }) {
       {!signed && b.status !== 'on_rent' ? <Notice tone="warn">Sign the rental agreement first: {link('sign now', path('checkout'))}.</Notice> : null}
       {pickupNotRecorded(b) ? <Notice>Your pickup time has passed. You can still check in here. Returning the car? {link('Return it here', path('returned'))}.</Notice> : null}
       {b.status === 'on_rent' ? <Notice tone="ok">Your trip has started. You can still add your check-in photos, km and fuel here: they join the pickup report.</Notice> : null}
+
+      {last?.items?.length && typeof last.odometer_km === 'number' && typeof last.fuel_pct === 'number' && last.completed_at ? (
+        <View testID="os-pickup-previous" style={{ padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, marginBottom: space.md }}>
+          <Text style={[type.label, { marginBottom: space.xs }]}>Last check-out, {torontoParts(new Date(last.completed_at)).date}</Text>
+          <Small>Odometer {last.odometer_km.toLocaleString('en-CA')} km, fuel {last.fuel_pct}%.</Small>
+          <Row style={{ gap: space.xs, flexWrap: 'wrap', marginVertical: space.sm }}>
+            {last.items.filter((x) => x.url).map((x) => <Image key={x.i} source={{ uri: img(x.url!) }} style={{ width: 72, height: 54, borderRadius: radius.sm, backgroundColor: color.field }} contentFit="cover" accessibilityLabel={`Photo ${x.i + 1}`} />)}
+          </Row>
+          <Button label="Yes, this is accurate" busy={busy === 'previous'} disabled={!!busy} onPress={() => void accept()} testID="os-pickup-previous-yes" />
+          <Button label="No, upload my own check-in" variant="outline" disabled={!!busy} onPress={() => setLast(null)} testID="os-pickup-previous-no" />
+        </View>) : null}
 
       <PhotoPicker label="Photos of the car as you get it (all sides, inside, any damage)" photos={photos} onChange={setPhotos} onAdd={(library) => void add(library)} busy={busy === 'photo'} testID="os-pickup-photos" />
 

@@ -11,6 +11,9 @@ import type { Reach } from '@/features/phone/alerts';
 import { RenterEdit, type RenterForm } from '@/features/money/RenterEdit';
 import { RenterMerge, RenterMerges, type DuplicateRow, type MergeRow } from '@/features/money/RenterMerge';
 import { door } from '@/server/door';
+import { rpc } from '@/lib/db/repo';
+import { wantsWords } from '@/features/chat/ui';
+import type { ChatPicks } from '@/features/live/staff';
 import { BookingConversation } from '@/features/messages/BookingConversation';
 import type { Conversation } from '@/features/messages/email-choices';
 import { NameChangeCard } from '@/features/admin/NameChangeCard';
@@ -54,6 +57,9 @@ export default async function Renter({ params, searchParams }: { params: Promise
   const latest = [...r.bookings].sort((a, b) => (a.pickup_at < b.pickup_at ? 1 : -1))[0];
   const chosen = r.bookings.find((b) => b.number === sp.booking) ?? latest;
   const conv = chosen ? await door<Conversation>(user.id, 'ops_read', 'booking_conversation', { booking: chosen.number }).catch(() => null) : null;
+  // REQ-1429: the cars they liked and turned down on the chat's cards
+  const picks = (await rpc('server_renter_picks', { p_renter: id }, { role: 'service_role' }).catch(() => null)) as unknown as ChatPicks | null;
+  const picked = picks && (picks.liked_names.length > 0 || picks.passed_names.length > 0 || Object.keys(picks.wants).length > 0) ? picks : null;
   return (
     <>
       <PageHead record title={r.name} kicker="Renter"><Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/renters">All renters</Link></PageHead>
@@ -66,6 +72,8 @@ export default async function Renter({ params, searchParams }: { params: Promise
           <RenterMerge renterId={id} name={r.name} rows={dupes} />
           <RenterMerges rows={merges.rows} admin={merges.admin} />
           <Card title="Details"><Kv rows={[['Email', <span key="e">{r.email ?? ''}{r.has_sign_in && !r.email_confirmed && <> <span className="adm-b adm-b--amber" data-testid="email-not-confirmed">Email not confirmed</span></>}</span>], ['Phone', r.mobile ? <ContactButtons key="p" phone={r.mobile} name={r.name} renter={r.id} look="link" inbox="/admin/visitors?view=chat" testId="renter-phone">{r.mobile}</ContactButtons> : ''], ['City', r.city ?? ''], ['Identity', <Badge key="i" s={r.identity_status} />], ['Blocked', r.is_blocked ? 'Yes' : 'No'], ['Since', d(r.created_at)]]} /></Card>
+          {picked && <Card title="Cars they tapped in the chat" testId="renter-picks"><Kv rows={[...(Object.keys(picked.wants).length ? [['Looking for', wantsWords(picked.wants)] as [string, string]] : []),
+            ['Liked', picked.liked_names.join(', ')], ['Not for them', picked.passed_names.join(', ')]]} /></Card>}
           {!!r.captured?.length && (
             <Card title="Typed into forms" testId="renter-captured">
               {r.account_opened_from_form && <p className="small muted">The account was opened from a form{r.account_closed ? ' and closed: the email was not confirmed in time' : ''}. It cannot accept an offer, sign or pay until the email is confirmed.</p>}

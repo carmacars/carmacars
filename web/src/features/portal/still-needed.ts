@@ -4,7 +4,7 @@
 // first), works out the progress and where each action goes.
 
 export type NeedStatus = 'missing' | 'review' | 'rejected' | 'done';
-export interface NeedItem { key: string; label: string; status: NeedStatus; reason: string | null; action: { label: string; path: string } | null }
+export interface NeedItem { /** sent by the renter, not yet looked at */ sent?: boolean; key: string; label: string; status: NeedStatus; reason: string | null; action: { label: string; path: string } | null }
 export interface StillNeeded { items: NeedItem[]; done: number; total: number; complete: boolean }
 
 /** What the renter sees for each status. */
@@ -14,8 +14,10 @@ export const NEED_STATUS: Record<NeedStatus, { word: string; tone: 'todo' | 'wai
   review: { word: 'Under review', tone: 'wait' },
   done: { word: 'Done', tone: 'ok' }
 };
+const SENT = /^(licence|selfie):/;
+
 /** The line under an item: its status and reason. The deposit on a saved card is not being reviewed: it waits for its day. */
-export const needWord = (i: NeedItem) => (i.key === 'deposit' && i.status === 'review' ? 'Nothing to do' : NEED_STATUS[i.status].word);
+export const needWord = (i: NeedItem) => (i.key === 'deposit' && i.status === 'review' ? 'Nothing to do' : i.sent ? 'Received' : NEED_STATUS[i.status].word);
 const ORDER: Record<NeedStatus, number> = { rejected: 0, missing: 1, review: 2, done: 3 };
 
 /** The list as the database sent it, or null when there is none (an old read, or a booking with nothing to do). */
@@ -25,6 +27,8 @@ export function stillNeededOf(b: { still_needed?: Partial<StillNeeded> | null; s
   const payAfter = b?.status === 'on_rent' && b.sign_pay?.pay_after === true;
   if (!s || !Array.isArray(s.items) || s.items.length === 0) return null;
   const items = s.items.filter((i): i is NeedItem => !!i && typeof i.key === 'string' && typeof i.label === 'string' && i.status in NEED_STATUS)
+    // REQ-1436: a licence or selfie the renter sent is their step done, not one still open
+    .map((i) => (i.status === 'review' && SENT.test(i.key) ? { ...i, status: 'done' as const, sent: true, reason: null, action: null } : i))
     .map((i) => (payAfter && i.key === 'payment' && i.status === 'done' ? { ...i, status: 'missing' as const, action: { label: 'Pay', path: 'checkout' } } : i))
     // "Needed: Still needed: X" under the label "X": the label says it. What is with us needs no button.
     .map((i) => ({ ...i, reason: i.reason?.replace(/\s*Still needed: .*$/, '') || null, action: i.status !== 'review' && i.action && typeof i.action.path === 'string' ? i.action : null }));
@@ -35,13 +39,13 @@ export function stillNeededOf(b: { still_needed?: Partial<StillNeeded> | null; s
 /** The renter sent every licence photo and selfie, and our team is checking them. */
 export const licenceInReview = (s: StillNeeded | null): boolean => {
   const l = (s?.items ?? []).filter((i) => /^(licence|selfie):/.test(i.key));
-  return l.some((i) => i.status === 'review') && l.every((i) => i.status === 'review' || i.status === 'done');
+  return l.some((i) => i.sent) && l.every((i) => i.status === 'done');
 };
 
 /** REQ-1421: every licence and selfie is done (a passed licence counts its selfie: the face is matched at the car). */
 export const licenceCleared = (s: StillNeeded | null): boolean => {
   const l = (s?.items ?? []).filter((i) => /^(licence|selfie):/.test(i.key));
-  return l.length > 0 && l.every((i) => i.status === 'done');
+  return l.length > 0 && l.every((i) => i.status === 'done' && !i.sent);
 };
 
 /** Rejected first (it needs sending again), then needed, then under review, then done; the database's order within each. */

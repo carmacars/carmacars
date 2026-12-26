@@ -38,13 +38,13 @@ export async function SignNowPage({ userId, aal, booking, base, backLabel }: { u
       <p><Link prefetch={false} className="link" href={base}>{backLabel}</Link></p>
       <header className="stack"><p className="pt-kicker">Booking {s.booking_number}</p><h1 className="d2">Sign now on this device</h1>
         <p className="muted">Check the signer&apos;s name and original licence, then hand them this device. They read the agreements and sign; the record shows it was signed in person with you.</p></header>
-      {blank.length > 0 && <p className="alert alert--warn" role="status" data-testid="sign-now-blank"><span className="alert__title">The agreement still has blanks</span>
-        <span>{blank.map((m) => m.label).join('; ')}. Fill them on the booking&apos;s Rental agreements card first, so the signed copy has them. <Link prefetch={false} className="link" href={base}>{backLabel}</Link></span></p>}
       {onSite ? <section className="pt-card stack" data-testid="sign-now-on-site"><h2 className="d4">Sign on our website</h2>
         <p>This version of the app cannot take the signature. The button opens the same page in the browser: sign in there once, then hand over the phone.</p>
         <p><a className="btn btn--primary btn--lg" href={sitePathOf(onSite)}>Open the signing page</a></p></section>
       : <SignNow s={s} base={base} staffName={roles.name ?? 'the staff member'} consents={consents()} terms={bundle ? keyTerms(bundle) : []}
         pickupPrinted={!!bundle?.x.pickup}
+        notice={blank.length > 0 && <p className="alert alert--warn" role="status" data-testid="sign-now-blank"><span className="alert__title">The agreement still has blanks</span>
+        <span>{blank.map((m) => m.label).join('; ')}. Fill them on the booking&apos;s Rental agreements card first, so the signed copy has them. <Link prefetch={false} className="link" href={base}>{backLabel}</Link></span></p>}
         agreement={ub ? <AgreementView blocks={blocksFor(ub.f, undefined, ub)} /> : <p className="small muted">The agreement text is in the PDF on the booking.</p>} />}
     </div>
   );
