@@ -203,7 +203,7 @@ select test.eq('profile: a licence number, a date of birth and a province on fil
 update owner_private_details set licence_number = null, date_of_birth = null, licence_province = 'BC' where owner_id = test.opv('app');
 select test.throws('profile: a missing date of birth must be an adult''s', $$select public.owner_save_profile(test.id('o16_olivia'), '{"date_of_birth":"2020-01-01"}')$$, '18 or older');
 select test.throws('profile: a missing licence number must look like one', $$select public.owner_save_profile(test.id('o16_olivia'), '{"licence_number":"<b>"}')$$, 'licence number');
-select public.owner_save_profile(test.id('o16_olivia'), '{"date_of_birth":"1985-05-05"}');
+select public.owner_save_profile(test.id('o16_olivia'), '{"date_of_birth":"1985-05-05","licence_number":"\t"}');
 select public.owner_save_profile(test.id('o16_olivia'), (select jsonb_build_object('licence_number', licence_number, 'date_of_birth', '1971-01-01') from op_lic));
 select test.eq('profile: each missing detail is taken once, beside the province on file',
   (select licence_number || '/' || date_of_birth || '/' || licence_province from owner_private_details where owner_id = test.opv('app')), (select licence_number || '/' || date_of_birth from op_lic) || '/BC');

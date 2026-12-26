@@ -10,7 +10,7 @@
 - Extend did not mention an extension that already waits for payment, so a rental could get two.
 - "The renter says the car is back" stood on two tabs, and only for people who check cars in. Every tab and role reads it.
 - An owner read "Your turn: Sign your agreements" when only a value we fill in was missing, or when their own licence number
-  was: the first is with CarmaCars, the second opens the page with the box.
+  or the plate was. The first is with CarmaCars and the Admin To do names the value; the others open the page with the box.
 - The owner's profile named the missing details with no box for them. It has one for each, on the website and in the app.
   A detail on file is never changed there.
 - "co registrant" on the owner application is "Co-Registrant".

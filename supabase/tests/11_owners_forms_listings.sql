@@ -315,6 +315,10 @@ select test.eq('E a value only CarmaCars has waits on CarmaCars, on the checklis
   (app.gov_forms_wait(test.ofl_v(1)) ->> 'who') || '/' || (select waits_on from app.onboarding_checklist(test.ofl_v(1)) where code = 'government_forms')
   || '/' || (select string_agg(i ->> 'who', ',') from jsonb_array_elements(app.owner_stage_track(test.ofl_v(1)) -> 'stages') x, jsonb_array_elements(x -> 'items') i
               where x ->> 'code' = 'agreements' and i ->> 'label' ilike '%government forms%'), 'carmacars/carmacars/carmacars');
+create temp table ofl_plate as select plate from vehicles where id = test.ofl_v(1);
+update vehicles set plate = null where id = test.ofl_v(1);
+select test.eq('E a car with no plate: the owner adds it', app.gov_forms_wait(test.ofl_v(1)) ->> 'button', 'Add the plate');
+update vehicles set plate = (select plate from ofl_plate) where id = test.ofl_v(1);
 update owner_private_details set licence_number = null where owner_id = (select owner_id from ofl_lic);
 select test.eq('E the owner''s missing licence number is theirs to add', app.gov_forms_wait(test.ofl_v(1)) ->> 'label', 'Add your missing details: Driver''s licence number');
 update owner_private_details set licence_number = (select licence_number from ofl_lic) where owner_id = (select owner_id from ofl_lic);

@@ -1,8 +1,8 @@
 -- 7848 (REQ-1456, Dec 26 2026: what the walk through every role still showed on the staff and owner pages).
 --   1. An owner may add a detail their agreements still miss (licence number, date of birth, corporation, signing officer), only while
 --      nothing is on file. A detail on file still changes only through CarmaCars. The registry forms are made again with it.
---   2. An owner's agreements step waits on the owner only for what the owner can do: a government form that misses a value only
---      CarmaCars has (a plate, a body type) is with CarmaCars.
+--   2. An owner's agreements step waits on the owner only for what the owner can do (sign, add their own detail, add the plate): a
+--      government form that misses a value only CarmaCars has is with CarmaCars, and the step and its To do name that value.
 --   3. Photo review: a photo stored without its angle and sorted later counts for its angle.
 --   4. The words of a clock-in without a location, and of a photo that is not a licence.
 --   5. An owner, investor, partner or staff signing opened again within its two hours brings back the name and the drawings, for the
@@ -29,7 +29,8 @@ begin
   for r in select * from (values ('licence_number', 'Driver''s licence number'), ('date_of_birth', 'Date of birth'), ('corporation_name', 'Corporation name'),
                                  ('corporation_number', 'Corporation number'), ('signing_officer_name', 'Signing officer name'),
                                  ('signing_officer_title', 'Signing officer title')) x(key, label) loop
-    if not r.label = any (v_missing) or nullif(btrim(v_out ->> r.key), '') is null then v_out := v_out - r.key;
+    -- a value of spaces or tabs only is no value: kept, it would count as on file and close the box
+    if not r.label = any (v_missing) or coalesce(v_out ->> r.key, '') !~ '[[:alnum:]]' then v_out := v_out - r.key;
     elsif length(btrim(v_out ->> r.key)) > 200 then raise exception '% is too long', r.label using errcode = '22023';
     end if;
   end loop;
@@ -68,18 +69,23 @@ select pg_temp.patch_fn('app.owner_save_profile(uuid, jsonb)', $o$  perform app.
   end if;$n$);
 
 -- ---------------------------------------------------------------- 2. who the government forms wait on
--- null when they do not hold the car up; else who, and what is asked of them
+-- read only while the checklist says the forms are open: who acts, what is asked of them, and the owner's page for it
 create function app.gov_forms_wait(p_vehicle uuid) returns jsonb
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
   select case
     when exists (select 1 from app.gov_forms_sign_rows(p_vehicle) r where r.state in ('unsigned', 'changed') and r.signable)
-      then jsonb_build_object('who', 'owner', 'what', 'sign', 'label', 'Sign the government forms (Form A and the transfer forms)')
-    when exists (select 1 from government_form_fills g where g.vehicle_id = p_vehicle and g.superseded_at is null and g.status = 'draft')
-      then case when cardinality(m.missing) > 0
-             then jsonb_build_object('who', 'owner', 'what', 'details', 'label', 'Add your missing details: ' || array_to_string(m.missing, ', '))
-             else jsonb_build_object('who', 'carmacars', 'what', 'values', 'label', 'CarmaCars completes the government forms') end
-    else jsonb_build_object('who', 'carmacars', 'what', 'make', 'label', 'CarmaCars makes the government forms') end
-    from vehicles v, lateral (select app.owner_missing_fields(v.owner_id) as missing) m
+      then jsonb_build_object('who', 'owner', 'label', 'Sign the government forms (Form A and the transfer forms)', 'href', '/owner/sign/forms/' || v.id)
+    when g.n > 0 and cardinality(m.missing) > 0
+      then jsonb_build_object('who', 'owner', 'label', 'Add your missing details: ' || array_to_string(m.missing, ', '), 'button', 'Add your missing details', 'href', '/owner/account?tab=profile')
+    -- the owner adds the plate on the car's page (5212)
+    when g.plate and app.plate_missing(v.plate)
+      then jsonb_build_object('who', 'owner', 'label', 'Add the plate: the government forms need it', 'button', 'Add the plate', 'href', '/owner/vehicles/' || v.id || '#plate')
+    when g.n > 0 then jsonb_build_object('who', 'carmacars', 'label', 'CarmaCars completes the government forms' || coalesce(': ' || g.labels, ''))
+    else jsonb_build_object('who', 'carmacars', 'label', 'CarmaCars makes the government forms') end
+    from vehicles v, lateral (select app.owner_missing_fields(v.owner_id) as missing) m,
+         lateral (select count(*) as n, coalesce(bool_or(x = 'Plate'), false) as plate, string_agg(distinct x, ', ') filter (where x not like 'PDF field%') as labels
+                    from government_form_fills f left join lateral unnest(f.missing) x on true
+                   where f.vehicle_id = v.id and f.superseded_at is null and f.status = 'draft') g
    where v.id = p_vehicle
 $$;
 revoke all on function app.gov_forms_wait(uuid) from public, anon, authenticated;
@@ -95,19 +101,32 @@ select pg_temp.patch_fn('app.onboarding_checklist(uuid)', $o$    return next;
 
 select pg_temp.patch_fn('app.owner_stage_track(uuid)', $o$  v_owner_wait boolean;
 $o$, $n$  v_owner_wait boolean;
-  v_gov jsonb;
+  v_gov jsonb;  -- app.gov_forms_wait, while the forms are open
 $n$);
 select pg_temp.patch_fn('app.owner_stage_track(uuid)', $o$then v_items := v_items || jsonb_build_object('label', 'Sign the government forms (Form A and the transfer forms)', 'done', false, 'who', 'owner'); end if;$o$,
   $n$then
         v_gov := app.gov_forms_wait(v.id);
         v_items := v_items || jsonb_build_object('label', v_gov ->> 'label', 'done', false, 'who', v_gov ->> 'who');
       end if;$n$);
+-- nothing is left but the forms, and they are ours to complete: the step, its To do and its reason say that, and nobody nudges the owner
+select pg_temp.patch_fn('app.owner_stage_track(uuid)', $o$v_actor := 'admin'; v_block := v_block || 'CarmaCars still has to make or send the agreements'::text; end if;$o$,
+  $n$
+        v_actor := 'admin';
+        if v_gov ->> 'who' = 'carmacars' and jsonb_array_length(v_items) = 1 then
+          v_block := v_block || (v_gov ->> 'label');
+          d.staff_action := v_gov ->> 'label'; d.owner_action := v_gov ->> 'label';
+        else
+          v_block := v_block || 'CarmaCars still has to make or send the agreements'::text;
+        end if;
+      end if;$n$);
 select pg_temp.patch_fn('app.owner_stage_track(uuid)', $o$      v_action := jsonb_build_object('owner', jsonb_build_object('label', d.owner_action,
-                    'href', case when jsonb_array_length(v_sign) = 0$o$,
-  $n$      -- only the owner's own details are missing: the button opens the page that takes them
-      v_action := jsonb_build_object('owner', jsonb_build_object('label', case when v_gov ->> 'what' = 'details' and jsonb_array_length(v_sign) = 0 then 'Add your missing details' else d.owner_action end,
-                    'href', case when v_gov ->> 'what' = 'details' and jsonb_array_length(v_sign) = 0 then '/owner/account?tab=profile'
-                         when jsonb_array_length(v_sign) = 0$n$);
+                    'href', case when jsonb_array_length(v_sign) = 0 and coalesce(v_ck ->> 'government_forms', '') = 'open' then '/owner/sign/forms/' || v.id$o$,
+  $n$      v_action := jsonb_build_object('owner', jsonb_build_object('label', case when jsonb_array_length(v_sign) = 0 and v_gov ->> 'who' = 'owner' then coalesce(v_gov ->> 'button', d.owner_action) else d.owner_action end,
+                    'href', case when jsonb_array_length(v_sign) = 0 and v_gov ->> 'who' = 'owner' then v_gov ->> 'href'$n$);
+select pg_temp.patch_fn('app.owner_stage_track(uuid)', $o$                         else '/owner/sign' end),
+                  'staff', jsonb_build_object('label', d.staff_action, 'op', 'nudge'),$o$,
+  $n$                         else '/owner/sign' end),
+                  'staff', case when v_owner_wait then jsonb_build_object('label', d.staff_action, 'op', 'nudge') end,$n$);
 
 -- ---------------------------------------------------------------- 3. a photo sorted to its angle later
 create function app.photo_shot(p_shot text, p_angle text) returns text

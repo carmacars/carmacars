@@ -309,7 +309,10 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const insurerBilled = b.bill_to !== 'renter' && !!b.insurer_id;
   // REQ-1456: an extension asked for or waiting for payment, said on the edit form
-  const openExtension = (b.extensions as unknown as OpenExtension[]).find((x) => ['requested', 'approved'].includes(x.status)) ?? null;
+  const openExt = (b.extensions as unknown as OpenExtension[]).find((x) => ['requested', 'approved'].includes(x.status));
+  const extSection = openExt?.status === 'requested' ? (can.extras ? 'extras' : null) : can.money ? 'money' : null;
+  const openExtension = openExt ? { seq: openExt.seq, status: openExt.status, new_return_at: openExt.new_return_at,
+    section: extSection ? { key: extSection, label: BOOKING_SECTIONS.find(([k]) => k === extSection)![1] } : null } : null;
   // the renter's report that the car is back (its card, for whoever checks cars in, is on Overview and Car)
   const saysBack = b.return_state === 'returned_pending_confirmation' && b.status === 'on_rent' && !(can.handover && (section === 'overview' || section === 'car'));
   const extrasCount = b.change_requests.filter((c) => ['requested', 'proposed'].includes(String(c.status))).length + b.extensions.filter((x) => x.status === 'requested').length;

@@ -26,9 +26,9 @@ interface Preview { before: Shape; after: Shape; result: { changed?: boolean; no
 type Start = 'edit' | 'extend' | null;
 
 /** REQ-1456: the extension already open on this booking, so nobody makes a second one here. */
-interface OpenExtension { seq: number; status: string; new_return_at: string }
+interface OpenExtension { seq: number; status: string; new_return_at: string; section?: { key: string; label: string } | null }
 const openExtensionWords = (e: OpenExtension): string => `${e.status === 'requested' ? `The renter already asked to extend to ${when(e.new_return_at)} and waits for an answer.`
-  : `An extension to ${when(e.new_return_at)} is already waiting for the renter's payment.`} Finish it on the Money tab instead of extending here as well.`;
+  : `An extension to ${when(e.new_return_at)} is already waiting for the renter's payment.`} ${e.section ? `Finish it under ${e.section.label}` : 'Finish that one'} instead of extending here as well.`;
 
 export const BookingEdit: ClientComp<{ x: EditForm; fees: Fees | null; start?: Start; openExtension?: OpenExtension | null }> = ({ p, ctx }) =>
   <Edit key={p.start ?? 'closed'} x={p.x} fees={p.fees} start={p.start ?? null} openExtension={p.openExtension ?? null} ctx={ctx} />;

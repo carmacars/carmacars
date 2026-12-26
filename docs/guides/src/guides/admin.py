@@ -245,7 +245,7 @@ def build():
     ])
     g.tip('A booking with a payment taken cannot switch: move or refund the payment first. Admins, Finance and customer service can switch, on the website and the app.')
 
-    g.task('Edit a booking that has started', f'On a confirmed, on-trip or returned booking (an Admin: a closed one too), press {B("Edit")} at the top of the booking, or {B("Extend")} for a new return only. When an extension is already asked for or waiting for payment, a line at the top says so: finish that one on the Money tab.')
+    g.task('Edit a booking that has started', f'On a confirmed, on-trip or returned booking (an Admin: a closed one too), press {B("Edit")} at the top of the booking, or {B("Extend")} for a new return only. When an extension is already asked for or waiting for payment, a line at the top says so and links to it: finish that one instead of extending again.')
     g.steps([
         'Change the pickup or the return (extend or shorten: the rental charge is worked out again at this booking\'s rates), the car (on trip: the car it leaves goes to Out of service for Fleet to check), the rental charge for the trip, each fee, the kilometres a day, the deposit (an Admin) and the note.',
         f'Type why, if you like, and tick {B("Email the renter what changed")}, or leave it off for a silent correction. Press {B("Show the effect")}: the dates, rental, total and deposit before and after show, nothing saved yet. Then press {B("Save the changes")}.',

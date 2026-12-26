@@ -38,8 +38,8 @@ interface Shape { pickup_at: string; return_at: string; billable_days: number; r
 interface Preview { preview: true; before: Shape; after: Shape; result: { changed?: boolean; note?: string; open_cents?: number } }
 
 /** REQ-1456: the extension already open on this booking, so nobody makes a second one here. */
-export interface OpenExtension { seq: number; status: string; new_return_at: string }
-export const openExtensionWords = (e: OpenExtension): string => (e.status === 'requested'
+export interface OpenExtension { seq: number; status: string; new_return_at: string; /** the booking's section this person answers or collects it in */ section?: { key: string; label: string } | null }
+const openExtensionWords = (e: OpenExtension): string => (e.status === 'requested'
   ? `The renter already asked to extend to ${when(e.new_return_at)} and waits for an answer.`
   : `An extension to ${when(e.new_return_at)} is already waiting for the renter's payment.`);
 
@@ -123,7 +123,7 @@ export function BookingEdit({ x, fees, start = null, openExtension = null }: { x
         {!x.refusal && !open && <button className="btn btn--primary btn--sm" type="button" onClick={() => setOpen(true)} data-testid="be-open">Edit</button>}</div>
       {x.refusal ? <p className="small muted">{x.refusal}.</p> : !open && <p className="small muted">Dates (extend or shorten), car, rental charge, fees, kilometres{x.admin ? ', deposit' : ''} and the note, even on trip{x.admin ? ' or closed' : ''}. Each edit is recorded.</p>}
       {open && <div className="stack">
-        {openExtension && <p className="alert alert--warn" role="status" data-testid="be-open-extension"><span>{openExtensionWords(openExtension)} <a className="link" href="?tab=money">Finish it on the Money tab</a> instead of extending here as well.</span></p>}
+        {openExtension && <p className="alert alert--warn" role="status" data-testid="be-open-extension"><span>{openExtensionWords(openExtension)} {openExtension.section ? <a className="link" href={`?tab=${openExtension.section.key}`}>Finish it under {openExtension.section.label}</a> : 'Finish that one'} instead of extending here as well.</span></p>}
         <div className="adm-fields">
           {!extendOnly && text('pickup_at', 'Pickup', { type: 'datetime-local' })}
           {text('return_at', 'Return', { type: 'datetime-local', hint: `Now ${x.now.billable_days} days. A new length keeps the rate of the booked period, and each per-trip fee (like the Protection Plan) scales with it.` })}
