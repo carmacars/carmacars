@@ -13948,12 +13948,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Make sure the ticket checkers are working. I don't want to be checking tickets on my own every single time."
 - Owner (Dec 26 2026, 11:44 UTC): "Also, is the active checking for tickets and tolls being done?"
 - Owner (Dec 26 2026, 11:45 UTC): "If the agents are running into blocks, then I should be finding out about this so that we can fix it, right? You definitely have to implement fixes for all of this, because tickets and tolls should be getting paid, disputed, and checked all by the agent. That's extremely important. And all tasks for each type of agent should be completed."
-- Rule (Dec 26 2026): a sweep with places that did not work says NOT COMPLETE and names them, the Admins get one To do with what each page showed (once for each set of places, closed by itself when the pages work), and a sweep that stops half way for 20 hours is said too. The agent never accepts terms or passes a robot check: there the mailed notice is the way.
+- Owner (Dec 26 2026, 17:06 UTC): "there has to be a way to get into the ticket searching websites." and "just ask Mod to send over all the ownerships, or look through the emails with the email to insurance, and you can see all the ownerships there."
+- Owner (Dec 26 2026, 17:42 UTC): "all of those cities for ticket searching, you can use their online tool to use the RAN to look for the tickets." (RAN read as RIN.)
+- Rule (Dec 26 2026, 17:42 UTC): the online tool comes first and no city is emailed. Each tool was opened to its last page in a person's browser: Richmond Hill takes the plate alone (7854, searched by the agent from now on); Toronto parking takes the RIN from day 16 to 30, after terms a person accepts; Newmarket, Burlington, Oakville and Richmond Hill also offer an account that lists its own vehicles, to be made by the owner; the others refuse a search without the ticket number.
+- Rule (Dec 26 2026): where the online search needs the ticket number, the way in is the city's own staff by phone or email with the plate and the ownership (published by Brampton, Vaughan, York Region and Pickering; asked of the others). An email to a city goes out only after the owner's yes. Open: the ownerships are filed on their cars, the cities are asked, and each answer is recorded.
+- Rule (Dec 26 2026): a sweep with places that did not work says NOT COMPLETE and names them, the Admins get one To do with what each page showed (once for each set of places, closed by itself when the pages work), and a sweep that stops half way for 20 hours is said too. The agent never accepts terms or passes a robot check: there the mailed notice is the way. A waiting page that opens by itself, with nothing to press, is only waited for (Richmond Hill).
 - Proof: supabase/migrations/7829_req1230_1231_ticket_check_says_what_it_missed.sql (read in a browser Dec 26: Milton, Oshawa and Richmond Hill had new addresses; Milton, Oshawa and Burlington ask for the notice number; Toronto and Richmond Hill have a robot check)
 - Rule: the deposit check sweep (Mon, Wed, Fri) reaches the Finance agent and is done by it: every ticket place on the sweep is looked up for every plate in its browser, found tickets are downloaded and read with read_toll_notice, and the To do is completed with what each place showed. The browser starts on the server (it asked for Google Chrome, which is not installed, so every run since Dec 18 failed). Open sweep, pay, dispute and failed-charge To dos are re-sent to the agent once.
 - Proof: office-agent/agent.mjs (--browser chromium); supabase/migrations/7342_req1230_1232_toll_statements_pay_dispute.sql (agent_finance_steps, tasks_agent_finance for ticket_pay, re-send of open To dos); office-agent/roles.json
 - Checked: Dec 23 2026 live: the browser started on the server, but the sweep (17 cars, 44 bookings) checked no plate: its steps sent the agent to Money > Deposit reviews, where its browser has no sign-in. Most cities also need the ticket number (Vaughan, Markham, Whitby, Oakville, Barrie, Pickering, Toronto cameras, Ontario), so a ticket there can only be seen on its mailed notice. 7410: the agent gets what is left from ticket_sweep and records with record_ticket_check; a place that cannot be searched by plate is found out once; an unfinished sweep goes on (at most 4 runs); the To do closes by itself with a result per place.
 - Proof: supabase/migrations/7410_req1231_ticket_sweep_tool.sql; web/src/features/api-access/tools.ts (TICKET_TOOLS); office-agent/agent.mjs (signin407); office-agent/briefs/finance.md
+- Proof: supabase/migrations/7854_req1231_richmond_hill_is_searched_by_plate.sql
 - Test: office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines)
 - Checked: Dec 23 2026 22:38 UTC live: the agent finished the sweep by itself, a result for each of 20 places and the To do closed. No city showed a ticket by plate: 13 need the ticket number, 7 pages stopped the agent (blocked, tried again at the next sweep). A ticket there is seen when its notice is mailed.
 - Done when: on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person. From Dec 26: and a place that could not be checked is on an Admin To do.
@@ -16299,14 +16304,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from phone_activity a where a.renter_id = (select renter_id from bookings where booking_number = 'CC-10293')) and not exists (select 1 from phone_activity a join phone_threads t on t.id = a.thread_id join renters r on r.id = (select renter_id from bookings where booking_number = 'CC-10293') where t.number = app.phone_e164(r.mobile) and a.renter_id = (select renter_id from bookings where booking_number = 'CC-10849'))
 
 ### REQ-1448 What the Protection Plan covers is said in our own words, and its provider is not named in public (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 11:40 UTC and 17:06 UTC (the owner)
 - Owner (17:06 UTC, the one that counts): "Do not make it public on the website that the protection plan is offered through rental cover."
 - Owner (11:40 UTC): "Just use Google for figuring out the policy information, or straight up tell them that we outsource it through rental cover."
 - Owner (12:06 UTC): "it's not technically peer-to-peer because we are managing the cars for them. So it's actually still B2C."
 - Rule: no public page, app screen, email, guide or listing names RentalCover or links its site. Every place that offers the plan links "What the plan covers" (/requirements#plan), written by us and true to the provider's policy; it says that a third-party provider supplies the plan, never that CarmaCars insures. A renter who asks who provides the plan, or for its terms, may be told directly. A renter who bought the plan still sees the provider and its claim page on their own accident card, because they need it to claim. Admin screens may name it.
 - History: from 13:04 UTC (5z47) the site said "Provided through RentalCover" and linked its terms; taken back the same day.
-- Proof: built, waits for the release: web/src/features/protection/plan-covers.ts, web/src/features/protection/PlanCovers.tsx, apps/carmacars-native/src/ui/renter/plan-covers.tsx
+- Proof: PASS REQ-1448, req-live-audit run 51986279465, Dec 26 2026 (17 public pages, their scripts and the app content read live, the name is in no text); web/src/features/protection/plan-covers.ts, web/src/features/protection/PlanCovers.tsx, apps/carmacars-native/src/ui/renter/plan-covers.tsx
 - Test: web/src/features/protection/model.test.ts
 - Done when: live, the public pages, the request form, the app's content and the renter guide do not have the name, and "What the plan covers" opens our own words.
 - Live check: page /requirements lacks "RentalCover"
@@ -16369,6 +16374,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7842_req1454_after_the_return.sql, web/src/features/deposit-review/ReviewPage.tsx, web/src/app/staff/page.tsx, web/src/features/guides/GuideClient.tsx
 - Test: supabase/tests/99_extend_offers.sql, supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_r49_etransfer_reports.sql
 - Done when: it is live, a returned booking has no unpaid extension or pay link open, and a deposit review can be signed with the one button.
+
+### REQ-1458 To dos about an insurer go to the Admins, who make the calls (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 17:06 UTC
+- Owner: "So [my partner] and I have been doing the insurance calls." and, on the phone app's own fixed missed-call text: "I don't want to delete QO's missed call text."
+- Rule: a To do that needs a call to an insurer (dates to settle, end date reached, authorized days over, a renter's insurance request, a bounced insurer email, a missed call from an insurer's number) is on the Admin list and assigned to nobody else. The phone app's own missed-call text stays: do not propose deleting it.
+- Proof: supabase/migrations/7851_req1458_insurer_todos_to_admin.sql. Built and tested; open until it is live and the live check passes.
+- Test: supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_licence_reader.sql, supabase/tests/09_operations.sql, supabase/tests/99_req600_insurer_rental_edits.sql
+- Done when: live, no open To do about an insurer is on the customer service list.
+- Live check: sql select not exists (select 1 from task_rules where task_type like 'insurer\_%' and queue = 'cs') and not exists (select 1 from tasks t where t.status in ('open', 'in_progress', 'waiting') and t.queue = 'cs' and (t.task_type like 'insurer\_%' or (t.task_type = 'phone_missed_call' and t.related_table = 'phone_threads' and app.convo_insurer('p:' || t.related_id))))
 
 ### REQ-1453 Nothing automatic is texted to an insurance company (Dec 26 2026)
 - Status: done

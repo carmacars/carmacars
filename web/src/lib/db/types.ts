@@ -7922,8 +7922,10 @@ export type Database = {
           renter_day_cap_cents: number;
           payout_item_cap_cents: number;
           payout_day_cap_cents: number;
+          plan_cursor: string | null;
+          plan_budget_ms: number;
         };
-        Insert: Insert<Database['public']['Tables']['money_auto']['Row'], 'id' | 'mode' | 'on_since' | 'set_by' | 'set_at' | 'renter_item_cap_cents' | 'renter_day_cap_cents' | 'payout_item_cap_cents' | 'payout_day_cap_cents'>;
+        Insert: Insert<Database['public']['Tables']['money_auto']['Row'], 'id' | 'mode' | 'on_since' | 'set_by' | 'set_at' | 'renter_item_cap_cents' | 'renter_day_cap_cents' | 'payout_item_cap_cents' | 'payout_day_cap_cents' | 'plan_cursor' | 'plan_budget_ms'>;
         Update: Partial<Database['public']['Tables']['money_auto']['Row']>;
         Relationships: [];
       };
