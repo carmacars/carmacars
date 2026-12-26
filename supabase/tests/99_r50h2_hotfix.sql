@@ -241,14 +241,14 @@ select test.eq('REQ-1470: an unpaid offer is followed up once, three hours after
 delete from agent_escalations where source_ref like 'chase:%';
 -- a lead with two lines is one person; their question in one conversation stops the follow-up in all of them; a hand-back stays; nothing left runs at night
 insert into leads (kind, name, email, phone, message, source, created_at) values
-  ('other', 'h2f lead', 'h2f.chase@gmail.com', '+14165550171', 'Typed into the booking request and not sent yet.', 'unfinished_form', '2027-02-02 12:00+00'),
-  ('other', 'h2f lead', 'h2f.chase@gmail.com', '+14165550171', 'Discount game: claimed 5% off', 'discount_game', '2027-02-02 12:05+00');
+  ('other', 'h2f lead', 'h2f.chase@gmail.example.test', '+14165550171', 'Typed into the booking request and not sent yet.', 'unfinished_form', '2027-02-02 12:00+00'),
+  ('other', 'h2f lead', 'h2f.chase@gmail.example.test', '+14165550171', 'Discount game: claimed 5% off', 'discount_game', '2027-02-02 12:05+00');
 create temp table h2f_two (n serial, got text);
 insert into h2f_two (got) select coalesce(string_agg(c.grp, ','), 'nobody') from app.chase_rows('2027-02-03 12:00 America/Toronto') c where c.convo in (select 'l:' || l.id from leads l where l.name = 'h2f lead');
 insert into leads (kind, name, email, phone, message, source, created_at) values
-  ('contact', 'h2f lead', 'h2f.chase@gmail.com', '+14165550171', 'Offer for the car expired without an answer.', 'expired_offer', '2027-02-02 12:10+00'),
-  ('contact', 'h2f lead', 'h2f.chase@gmail.com', '+14165550171', 'Offer for the other car expired without an answer.', 'expired_offer', '2027-02-02 12:12+00'),
-  ('contact', 'h2f supplier', 'h2f@supplier-example.com', null, 'Your quote', 'email', '2027-02-02 12:00+00');
+  ('contact', 'h2f lead', 'h2f.chase@gmail.example.test', '+14165550171', 'Offer for the car expired without an answer.', 'expired_offer', '2027-02-02 12:10+00'),
+  ('contact', 'h2f lead', 'h2f.chase@gmail.example.test', '+14165550171', 'Offer for the other car expired without an answer.', 'expired_offer', '2027-02-02 12:12+00'),
+  ('contact', 'h2f supplier', 'h2f@supplier.example.test', null, 'Your quote', 'email', '2027-02-02 12:00+00');
 create function test.h2f_leads() returns text language sql as $f$ select coalesce(string_agg(c.grp || ':' || c.state, ','), 'nobody') from app.chase_rows('2027-02-03 12:00 America/Toronto') c
   where c.convo in (select 'l:' || l.id from leads l where l.name in ('h2f lead', 'h2f supplier')) $f$;
 insert into h2f_two (got) values (test.h2f_leads());
@@ -257,7 +257,7 @@ insert into h2f_two (got) select string_agg(distinct status, ',') from agent_esc
 insert into phone_threads (number, last_at) values ('+14165550171', '2027-02-03 11:50 America/Toronto');
 insert into phone_activity (thread_id, kind, direction, body, started_at) select id, 'text', 'in', 'Is the Malibu free?', '2027-02-03 11:50 America/Toronto' from phone_threads where number = '+14165550171';
 insert into h2f_two (got) values (test.h2f_leads());
-update leads set do_not_contact_at = now() where email = 'h2f.chase@gmail.com';
+update leads set do_not_contact_at = now() where email = 'h2f.chase@gmail.example.test';
 insert into h2f_two (got) values (test.h2f_leads());
 select test.eq('REQ-1470: a form never sent and a game without consent are left alone; an expired offer is one line per person, a supplier none; what did not run by 9 pm is dropped; a text of theirs waits for an answer instead; and do not contact is nobody',
   (select string_agg(got, ' / ' order by n) from h2f_two), 'nobody / lead:due / cancelled / lead:waits for our answer / nobody');
