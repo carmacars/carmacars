@@ -76,7 +76,7 @@ update program_settings set second_signing_officer_name = null, second_signing_o
 
 -- ---------------------------------------------------------------- 3. updated terms to accept
 insert into site_content_blocks (block_key, page, kind, body) values ('legal.terms', 'terms', 'rich_text', 'The terms of use before this version, long enough.') on conflict (block_key) do nothing;
-update users set created_at = now() - interval '1 day' where id in (test.id('q3f_renter'), test.id('q3f_field'), test.id('q3f_cs'), test.id('q3f_admin'), test.id('q33_web'));
+update users set created_at = '2026-11-06 10:00-05' where id in (test.id('q3f_renter'), test.id('q3f_field'), test.id('q3f_cs'), test.id('q3f_admin'), test.id('q33_web'));
 select test.throws('only an Admin publishes', $$select app.door(test.id('q3f_cs'), 'aal2', 'admin_do', 'terms_publish', '{"doc_key": "terms", "version": "x", "summary": "Something changed here."}')$$, '');
 select test.throws('the summary is asked', $$select app.terms_publish(test.id('q3f_admin'), '{"doc_key": "privacy", "version": "2026-11-07", "body": "The new privacy text, long enough to read."}')$$, 'summary');
 insert into q3f select 'tv', app.door(test.id('q3f_admin'), 'aal2', 'admin_do', 'terms_publish',

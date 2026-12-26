@@ -15839,8 +15839,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 25 2026 21:51 UTC (the owner)
 - Owner: "There are a ton of errors and bug reports all over the website. Make sure you resolve everything. Look through the alerts as well so you can get a good idea."
 - Rule: every alert is fixed at its cause or, when it is a false alarm, the check that raises it is corrected. An offer reopened with new dates is priced for those dates. A coverage proof is asked only from a renter who has one to send. A page closed while it loads is not a crash. A rollback's incident closes once a newer build runs. A To do with nothing left to do closes by itself with its reason (the car went out again, the renter has the car, the wanted dates are over, the request was sent, a second To do says the same); one about money, a claim or a car that is not back stays for a person. Live checks of REQ-464, 886, 888, 985, 1082 and 1112 follow the live texts and settings.
-- Proof: built, waits for the release and the check on the live site: supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, supabase/migrations/7779_req1405_return_without_pickup.sql (BR-506), supabase/migrations/7781_req1405_rollback_incident_closes.sql, supabase/migrations/7785_req1405_licence_photos_read_again.sql, web/src/features/booking/retry.ts, web/src/lib/client-error/noise.ts
-- Test: supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, supabase/tests/99_r48ops_checkin_id.sql, web/src/lib/client-error/noise.test.ts, web/src/features/booking/book-choice.test.ts
+- Proof: live and checked Dec 26 (the last one waits for its release): supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, supabase/migrations/7779_req1405_return_without_pickup.sql (BR-506), supabase/migrations/7781_req1405_rollback_incident_closes.sql, supabase/migrations/7785_req1405_licence_photos_read_again.sql, supabase/migrations/7791_req1405_campaign_audience_fast.sql (Email campaigns timed out), web/src/features/booking/retry.ts, web/src/lib/client-error/noise.ts
+- Test: supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, supabase/tests/99_r48ops_checkin_id.sql, supabase/tests/99_req814_automated_senders.sql, web/src/lib/client-error/noise.test.ts, web/src/features/booking/book-choice.test.ts
 - Done when: live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates. The hourly sweep closes finished and duplicate To dos of these kinds.
 
 ### REQ-1406 A greeting on every holiday, with a small discount and points (Dec 25 2026)
@@ -15969,3 +15969,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_licence_reader.sql
 - Done when: live, a clear licence uploaded for an open booking is approved with no person, the renter gets the approval message, and the booking page shows nothing under review for the ID.
 
+### REQ-1415 Staff can add photos to a live car whose listing review is Approved (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 25 2026 (the owner, to make listing photos for all cars); Dec 26 2026 (the coordinator, after the Palisade and Tucson refused new photos)
+- Owner: "Basically, every single car should have photos."
+- Rule: an Admin or a customer service or fleet assistant adds photos to a published or paused car whose review is Approved, without sending the review back or taking the car off the site. A new photo is plate checked before it shows and never takes the cover from a photo the site shows. Owners keep their rules. A one-photo angle the site shows is not swapped: reject it in the review first.
+- Proof: supabase/migrations/7788_req1415_approved_listing_takes_photos.sql
+- Test: supabase/tests/49_listing_no_roadblocks.sql (REQ-1415 section)
+- Done when: it is live and the inside photos of the Palisade and the Tucson are on their listings.

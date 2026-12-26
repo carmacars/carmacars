@@ -13026,8 +13026,8 @@
   "status": "in progress",
   "asked": "Dec 25 2026 21:51 UTC (the owner)",
   "done_when": "live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates. The hourly sweep closes finished and duplicate To dos of these kinds.",
-  "reason": "built, waits for the release and the check on the live site: migrations/7766_req1405_alerts_and_reopened_price.sql, migrations/7767_req1405_todos_close_themselves.sql, migrations/7779_req1405_return_without_pickup.sql (BR-506), migrations/77...",
-  "test": "supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, supabase/tests/99_r48ops_checkin_id.sql, web/src/lib/client-error/noise.test.ts, web/src/features/booking/book-choice.test.ts"
+  "reason": "live and checked Dec 26 (the last one waits for its release): migrations/7766_req1405_alerts_and_reopened_price.sql, migrations/7767_req1405_todos_close_themselves.sql, migrations/7779_req1405_return_without_pickup.sql (BR-506), migrations/7...",
+  "test": "supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, supabase/tests/99_r48ops_checkin_id.sql, supabase/tests/99_req814_automated_senders.sql, web/src/lib/client-error/noise.test.ts, web/src/features/booking/book-choice.test.ts"
  },
  {
   "id": "REQ-1406",
@@ -13158,5 +13158,15 @@
   "done_when": "live, a clear licence uploaded for an open booking is approved with no person, the renter gets the approval message, and the booking page shows nothing under review for the ID.",
   "reason": "built, waits for the release: migrations/7793_req1421_licence_never_waits.sql, web/src/features/portal/still-needed.ts, office-agent/briefs/cs.md",
   "test": "supabase/tests/99_licence_reader.sql"
+ },
+ {
+  "id": "REQ-1415",
+  "title": "Staff can add photos to a live car whose listing review is Approved (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 (the owner, to make listing photos for all cars); Dec 26 2026 (the coordinator, after the Palisade and Tucson refused new photos)",
+  "done_when": "it is live and the inside photos of the Palisade and the Tucson are on their listings.",
+  "reason": "migrations/7788_req1415_approved_listing_takes_photos.sql",
+  "test": "supabase/tests/49_listing_no_roadblocks.sql (REQ-1415 section)"
  }
 ]
