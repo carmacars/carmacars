@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { memo, startTransition as later, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { CarCard } from '@/components/CarCard';
+import { Icon } from '@/components/Icon';
 import { DateRange } from '@/features/calendar/DateRange';
 import { TimeSelect } from '@/features/calendar/TimeSelect';
 import { browserRpc } from '@/lib/browser-rpc';
@@ -121,10 +122,13 @@ function Browser({ cars, labels, classes, maxDays, gate, inside, p, sync }: Prop
   const [panel, setPanel] = useState(false);
   const [, startTransition] = useTransition();
   const openBtn = useRef<HTMLButtonElement>(null);
+  const tripBtn = useRef<HTMLButtonElement>(null); const foldBtn = useRef<HTMLButtonElement>(null);
   // the dates and sorting bar folds to one line (the owner's request of October 23, 2026): open at the top of the page,
   // folded by itself on a phone once the visitor scrolls into the cars, open again back at the top; the arrow folds or
   // opens it at any width (on a desktop folding also hides the filters column, so the cars take the whole width)
   const [folded, setFolded] = useState(false);
+  // REQ-1429: on a phone the bar is one "Trip dates" row and a Filters button, as in the app, until it is opened
+  const [trip, setTrip] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLElement>(null);
   const mode = p.get('mode') ?? '';
@@ -194,7 +198,7 @@ function Browser({ cars, labels, classes, maxDays, gate, inside, p, sync }: Prop
       raf = 0;
       if (!top.current || !bar.current) return;
       const y = top.current.getBoundingClientRect().top; const stick = parseFloat(getComputedStyle(bar.current).top) || 0;
-      if (!past && y < stick - 200) { past = true; if (phone.matches) setFolded(true); }
+      if (!past && y < stick - 200) { past = true; if (phone.matches) { setFolded(true); setTrip(false); } }
       else if (past && y > stick - 1) { past = false; if (phone.matches) setFolded(false); }
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(check); };
@@ -232,13 +236,20 @@ function Browser({ cars, labels, classes, maxDays, gate, inside, p, sync }: Prop
     return `/cars/${slug}?${q}`;
   };
   const heading = W.heading(hasDates, free, hasDates ? shortDate(dates.from) : '', hasDates ? shortDate(dates.to) : '', shown.length < cars.length);
+  const openPanel = (e: { currentTarget: HTMLButtonElement }) => { openBtn.current = e.currentTarget; setPanel(true); };
   const closePanel = () => { setPanel(false); openBtn.current?.focus(); };
   const summary = [hasDates ? `${shortDate(dates.from)} to ${shortDate(dates.to)}` : W.anyDates, chips.length ? W.active(chips.length) : W.filters, plural(shown.length, 'car')].join(' · ');
 
   return (
     <div className={[loading && 'is-loading', folded && 'is-folded'].filter(Boolean).join(' ') || undefined}>
       <div ref={top} aria-hidden="true"></div>
-      <section className={`fleet-bar${folded ? ' is-folded' : ''}`} aria-label="Dates and sorting" ref={bar}>
+      <section className={`fleet-bar${folded ? ' is-folded' : ''}${trip ? ' is-trip' : ''}`} aria-label="Dates and sorting" ref={bar}>
+        <div className="wrap fleet-bar__trip">
+          <button type="button" className="fleet-bar__open" aria-expanded={false} aria-controls="fleet-options" data-testid="fleet-trip" ref={tripBtn} onClick={() => { setFolded(false); setTrip(true); requestAnimationFrame(() => foldBtn.current?.focus()); }}>
+            <Icon name="cal" /><span><b>{hasDates ? `${shortDate(dates.from)} to ${shortDate(dates.to)}` : 'Trip dates'}</b><span className="small muted">{hasDates ? `${plural(shown.length, 'car')} · times and sort` : 'See prices, set times and sort'}</span></span>
+          </button>
+          <button type="button" className="btn btn--ghost btn--sm" aria-expanded={panel} aria-controls="filter-panel" data-testid="fleet-trip-filters" onClick={openPanel}>Filters{chips.length ? ` (${chips.length})` : ''}</button>
+        </div>
         <div className="fleet-bar__fold" id="fleet-options" data-testid="fleet-options">
           <div className="wrap fleet-bar__in">
             <div className="field fleet-bar__dates">
@@ -252,13 +263,13 @@ function Browser({ cars, labels, classes, maxDays, gate, inside, p, sync }: Prop
                 {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </div>
-            <button type="button" className="btn btn--ghost fleet-bar__filters" aria-expanded={panel} aria-controls="filter-panel" ref={openBtn} onClick={() => setPanel(true)}>
+            <button type="button" className="btn btn--ghost fleet-bar__filters" aria-expanded={panel} aria-controls="filter-panel" onClick={openPanel}>
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M6 10h8M8.5 14h3" fill="none" stroke="currentColor" strokeWidth="2" /></svg>Filters<b>{chips.length ? ` (${chips.length})` : ''}</b>
             </button>
           </div>
         </div>
         <div className="wrap fleet-bar__tog">
-          <button type="button" className="fleet-bar__toggle" aria-expanded={!folded} aria-controls="fleet-options" data-testid="fleet-fold" onClick={() => setFolded(!folded)}>
+          <button type="button" className="fleet-bar__toggle" aria-expanded={!folded} aria-controls="fleet-options" data-testid="fleet-fold" ref={foldBtn} onClick={() => { if (trip) { setTrip(false); requestAnimationFrame(() => tripBtn.current?.focus()); } else setFolded(!folded); }}>
             {folded ? <><span className="vh">Show dates and filters: </span><span className="fleet-bar__sum">{summary}</span></> : <span className="vh">Hide dates and filters</span>}
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12.5l5-5 5 5" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
           </button>

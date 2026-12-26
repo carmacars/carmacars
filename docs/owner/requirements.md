@@ -16073,6 +16073,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /sitemap-vehicles-tiers-1.xml status 200
 - Live check: page /sitemap-vehicles-own-1.xml status 200
 
+### REQ-1429 The website takes the app's better layout and flow (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:58 UTC (the owner)
+- Owner: "The app apparently has like better flow and design than the website actually in a lot of places. So make sure to edit that website where relevant to"
+- Rule: where the app's screen is clearly better than the phone website, the website takes the app's layout and flow. Buttons, colours and motion stay the design kit's. Booking and check-in screens belong to their own threads.
+- Proof: web/src/styles/pages.css and portal-mobile.css (REQ-1429 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/src/features/owner-path/OwnerPath.tsx. Not live yet
+- Test: GAP (layout only; docs/testing.md gives layout no test)
+- Done when: live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline.
+
 ### REQ-1424 Credit card coverage is paid by that credit card only (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:34 UTC (the owner)

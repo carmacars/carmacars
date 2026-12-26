@@ -163,3 +163,14 @@
 /* the renter holds the device on a sign-now page: no staff bar under the signature */
 html:has(.hr-sign, .hr-sign__handoff) .adm .adm__who .gd-frame-links { display: none; }
 @media print { html .adm .adm__who .gd-frame-links, html .pt--dock .pm { display: none; } }
+
+/* REQ-1429 (Dec 26): the portal pages where the app's layout was clearly better than the phone website. */
+@media (max-width: 47.99rem) {
+  /* owner Money: what you receive next comes first, each thing holding the payout is a row, the invoice choice is two rows */
+  html [data-testid="owner-money-numbers"] > [data-testid="money-receive"] { order: -1; grid-column: 1 / -1; }
+  html [data-testid="owner-payout-waiting"] ul { padding-left: 0 !important; list-style: none; gap: 0; width: 100%; }
+  html [data-testid="owner-payout-waiting"] li { margin: 0; }
+  html [data-testid="owner-payout-waiting"] li a { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 44px; border-top: 1px solid var(--grey-200); text-decoration: none; }
+  html [data-testid="owner-payout-waiting"] li a::after { content: ""; flex: none; width: 8px; height: 8px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+  html [data-testid="payout-choice"] [role="radiogroup"] > .btn { flex: 1 1 100%; justify-content: flex-start; text-align: left; }
+}

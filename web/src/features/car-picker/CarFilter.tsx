@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useCallback, useMemo } from 'react';
+import { Suspense, useCallback, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCarFacts } from './facts';
 import { CAR_FILTER_ROWS, CAR_PARAMS, carChosen, carFacets, carPasses, carsOf, NO_CAR_CHOICE, readCarChoice, withCarChoice, type CarChoice, type CarFacts } from './model';
@@ -43,10 +43,12 @@ function CarFilterControls({ refs, local }: { refs: ReadonlyArray<string | null>
   const router = useRouter();
   const sp = useSearchParams();
   const chosen = carChosen(value);
+  // REQ-1429: on a phone the four fields are one "Cars: All cars" row, as in the app; a choice keeps them in sight
+  const [open, setOpen] = useState(false);
   const cars = new Set((facts ?? []).flatMap((f) => carsOf(f).map((x) => x.id))).size;
   // REQ-1307: while the cars are read the fields stand there, closed: they pushed the list down under a finger
   if (!facts && STAFF.test(path ?? '') && refs.length >= CAR_FILTER_ROWS && refs.some((r) => r?.trim())) {
-    return <div className="carf" aria-hidden="true">{FIELDS.map(([k, , all]) => <select key={k} className="select select--sm" disabled><option>{all}</option></select>)}</div>;
+    return <div className="carf" aria-hidden="true"><button type="button" className="carf__toggle" disabled>Cars: All cars</button>{FIELDS.map(([k, , all]) => <select key={k} className="select select--sm" disabled><option>{all}</option></select>)}</div>;
   }
   // a list the filter left empty (read from the database for the chosen cars) still offers the way back
   if (chosen ? refs.length > 0 && !facts?.some(Boolean) : !cars || refs.length < CAR_FILTER_ROWS || cars < 2) return null;
@@ -60,7 +62,8 @@ function CarFilterControls({ refs, local }: { refs: ReadonlyArray<string | null>
   };
   const shown = refs.filter((_, i) => keeps(i)).length;
   return (
-    <div className="carf" role="group" aria-label="Filter the cars" data-testid="car-filter">
+    <div className={`carf${open || chosen ? ' is-open' : ''}`} role="group" aria-label="Filter the cars" data-testid="car-filter">
+      {refs.length >= CAR_FILTER_ROWS && !chosen && <button type="button" className="carf__toggle" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="car-filter-toggle">Cars: All cars</button>}
       {/* a short or empty list says how many it kept; the fields stand above the page's longer list */}
       {refs.length >= CAR_FILTER_ROWS && <CarFilterFields facts={facts ?? []} value={value} onChange={go} />}
       {chosen && refs.length > 0 && <span className="small muted" role="status" data-testid="car-filter-count">{shown} of {refs.length}</span>}
