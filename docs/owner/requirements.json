@@ -22136,12 +22136,12 @@
     "id": "REQ-1458",
     "title": "To dos about an insurer go to the Admins, who make the calls (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 26 2026 17:06 UTC",
     "owner_quote": "\"So [my partner] and I have been doing the insurance calls.\" and, on the phone app's own fixed missed-call text: \"I don't want to delete QO's missed call text.\"",
     "rule": "a To do that needs a call to an insurer (dates to settle, end date reached, authorized days over, a renter's insurance request, a bounced insurer email, a missed call from an insurer's number) is on the Admin list and assigned to nobody else. The phone app's own missed-call text stays: do not propose deleting it.",
     "done_when": "live, no open To do about an insurer is on the customer service list.",
-    "proof": "supabase/migrations/7851_req1458_insurer_todos_to_admin.sql. Built and tested; open until it is live and the live check passes.",
+    "proof": "supabase/migrations/7851_req1458_insurer_todos_to_admin.sql. Live Dec 26 2026 19:58 UTC (train 5z57); live check passed 20:00 UTC (req-live-audit run 52000757130).",
     "test": "supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_licence_reader.sql, supabase/tests/09_operations.sql, supabase/tests/99_req600_insurer_rental_edits.sql",
     "live_checks": [
       "sql select not exists (select 1 from task_rules where task_type like 'insurer\\_%' and queue = 'cs') and not exists (select 1 from tasks t where t.status in ('open', 'in_progress', 'waiting') and t.queue = 'cs' and (t.task_type like 'insurer\\_%' or (t.task_type = 'phone_missed_call' and t.related_table = 'phone_threads' and app.convo_insurer('p:' || t.related_id))))"

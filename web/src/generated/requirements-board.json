@@ -13553,10 +13553,10 @@
   "id": "REQ-1458",
   "title": "To dos about an insurer go to the Admins, who make the calls (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 17:06 UTC",
   "done_when": "live, no open To do about an insurer is on the customer service list.",
-  "reason": "migrations/7851_req1458_insurer_todos_to_admin.sql. Built and tested; open until it is live and the live check passes.",
+  "reason": "",
   "test": "supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_licence_reader.sql, supabase/tests/09_operations.sql, supabase/tests/99_req600_insurer_rental_edits.sql"
  },
  {
