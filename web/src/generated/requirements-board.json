@@ -12966,7 +12966,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026, the owner: \"Do this\" (with a field staff member's message asking for \"a check-in there like on the top\" beside To do, Requests, Messages, Alerts and Menu, so they do not have to look for the booking).",
   "done_when": "everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.",
-  "reason": "migration 7696, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts",
+  "reason": "migration 7696, migration 7873, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts",
   "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts, web/src/features/access/roles.test.ts, apps/carmacars-native/src/logic/staff.test.ts"
  },
  {
@@ -13638,5 +13638,25 @@
   "done_when": "it is live and a car marked as keeping is not counted in \"cars late back\".",
   "reason": "migrations/7863_req1466_keeping_the_car_is_not_late.sql",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1466 part)"
+ },
+ {
+  "id": "REQ-1468",
+  "title": "An e-Transfer is matched by code, then the website AI, then an agent, and only then a person (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 20:27 UTC (the owner)",
+  "done_when": "on the live site an e-Transfer up to $1 over what is owed is recorded by itself within minutes, and every new To do \"Match e-Transfer\" from a proven bank email shows that the AI and the agent looked first.",
+  "reason": "migrations/7866_req1468_etransfer_slightly_over.sql; migrations/7867_req1468_etransfer_ai_then_agent.sql; web/src/server/etransfer-judge.ts",
+  "test": "supabase/tests/99_h57e_money.sql (REQ-1468)"
+ },
+ {
+  "id": "REQ-1470",
+  "title": "Every request and lead is answered at once: code, the website's AI, an agent, then the owner (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 21:47 and 21:48 UTC (the owner)",
+  "done_when": "live, a real request got its offer from code within 3 minutes, and an agent sent an offer or an answer to somebody with an open booking.",
+  "reason": "built and tested on the branch, waiting for its release: migrations/7875_req1470_requests_answered_at_once.sql, office-agent/agent.mjs, office-agent/briefs/sales.md, web/src/features/api-access/plain-words.mjs",
+  "test": "supabase/tests/99_r50h2_hotfix.sql, supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs"
  }
 ]

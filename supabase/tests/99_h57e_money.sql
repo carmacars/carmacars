@@ -428,6 +428,133 @@ select test.h57_in('c12x', 'Harriet Vellacott', app.deposit_for_method(test.h57b
 select test.eq('REQ-1354: a report of more than the deposit is confirmed once the deposit is paid in full, and so is one of less', test.h57_report('c11111111111') || '/' || test.h57_report('c111111111111'),
   format('confirmed/%s/confirmed/%s', app.deposit_for_method(test.h57b('c11111111111'), 'e_transfer'), app.deposit_for_method(test.h57b('c111111111111'), 'e_transfer')));
 
+-- ---------------------------------------------------------------- REQ-1468: slightly over, then the AI, then the agent, then a person
+select test.h57_offer(repeat('d', n), w, 'd' || n || '.h57@example.test', make_interval(days => 132 + (n - 14) * 6)) from (values
+  (14, 'Orla Penhallow'), (15, 'Quentin Ashgrove'), (16, 'Quentin Ashgrove'), (17, 'Rhea Montclaire'), (18, 'Silas Thornbury'), (19, 'Tessa Birchwood')) v(n, w);
+insert into test.h57 select 'rent_' || repeat('d', n), to_jsonb(test.h57_rent(repeat('d', n))) from generate_series(14, 19) n;
+create function test.h57_all(p_n integer) returns bigint language sql stable as $$
+  select (test.h57v('rent_' || repeat('d', p_n))::text)::bigint + app.deposit_for_method(test.h57b(repeat('d', p_n)), 'e_transfer') $$;
+create function test.h57_pick(p_in text, p_n integer, p_who text, p_why text default 'their texts say they sent it') returns text language plpgsql as $$
+begin
+  return app.etransfer_pick((test.h57v(p_in) ->> 'id')::uuid, (test.h57b(repeat('d', p_n))).id, p_who, p_why) ->> 'status';
+exception when others then return sqlerrm; end $$;
+-- the renter was asked for the exact amount, a report of it was open, and the next whole dollar came
+insert into etransfer_reports (booking_id, amount_cents, covers, reported_by, proof_document_id)
+values ((test.h57b(repeat('d', 14))).id, test.h57_all(14), 'both', test.id('h57_admin'), (select min(d.id::text)::uuid from documents d));
+select test.h57_in('d14in', 'ORLA PENHALLOW', test.h57_all(14) + 84);
+select test.eq('REQ-1468: 84 cents over, the renter''s name, one booking: recorded by itself, the extra goes with the deposit, the report is confirmed',
+  test.h57v('d14in') ->> 'status' || '/' || test.h57_paid(repeat('d', 14)) || '/' || (select q.status from etransfer_reports q where q.booking_id = (test.h57b(repeat('d', 14))).id),
+  format('recorded/deposit:%s,rental:%s/confirmed', app.deposit_for_method(test.h57b(repeat('d', 14)), 'e_transfer') + 84, test.h57v('rent_' || repeat('d', 14))));
+-- two bookings of one renter, both a few cents under: the code and the AI never guess, the agent may say which
+update bookings set debit_deposit_cents = app.deposit_for_method(test.h57b(repeat('d', 16)), 'e_transfer') + test.h57_all(15) - test.h57_all(16) where id = (test.h57b(repeat('d', 16))).id;
+select test.h57_in('d15in', 'Quentin Ashgrove', greatest(test.h57_all(15), test.h57_all(16)) + 50);
+select test.eq('REQ-1468: two bookings that both fit: not recorded, and the AI is refused', test.h57v('d15in') ->> 'status' || '/' || (test.h57_pick('d15in', 15, 'the website AI') like '% fits as well')::text, 'unmatched/true');
+select test.h57_in('d17low', 'Rhea Montclaire', test.h57_all(17) + 500);
+select test.eq('REQ-1468: $5 over: the code leaves it, the AI may place it on the one booking of that name',
+  test.h57v('d17low') ->> 'status' || '/' || test.h57_pick('d17low', 17, 'the website AI') || '/' || test.h57_pick('d17low', 17, 'the website AI'), 'unmatched/recorded/This e-Transfer is no longer waiting for its booking');
+select test.h57_in('d18big', 'Silas Thornbury', test.h57_all(18) + 5000);
+select test.h57_in('d18str', 'Unknown Person', test.h57_all(18));
+select test.h57_in('d18unp', 'Silas Thornbury', test.h57_all(18) + 300, '{"verified":false}');
+select test.eq('REQ-1468: refused: $50 over, a sender with nothing but the amount, a sender not proven, another renter''s booking',
+  test.h57_pick('d18big', 18, 'the Finance agent') || '|' || test.h57_pick('d18str', 18, 'the Finance agent') || '|' || test.h57_pick('d18unp', 18, 'the Finance agent') || '|' || test.h57_pick('d18big', 19, 'the Finance agent') || '|' || test.h57_paid(repeat('d', 18)),
+  'Nothing ties this e-Transfer to that booking, or the booking owes nothing like this amount|One sign alone (the amount is what is owed) is not enough|'
+  || case when test.h57v('d18unp') ->> 'status' = 'matched' then 'This e-Transfer is no longer waiting for its booking' else 'The sender of this e-Transfer is not proven: a person checks the bank' end
+  || '|Nothing ties this e-Transfer to that booking, or the booking owes nothing like this amount|none');
+-- the ladder: the AI, then the agent, then one To do that says what both found
+select test.mk_user('h57_agent', 'admin');
+update agent_roles set user_id = test.id('h57_agent'), enabled = true where role = 'finance';
+create function test.h57_step(p_in text) returns text language sql stable as $$
+  select concat_ws('/', case when r.ai_at is null then 'ai waits' else 'ai done' end, coalesce((select e.status from agent_escalations e where e.id = r.agent_item), 'no agent'), cardinality(r.todo_task_ids) > 0)
+    from etransfer_receipts r where r.id = (test.h57v(p_in) ->> 'id')::uuid $$;
+update etransfer_receipts set created_at = now() - interval '5 minutes' where id in ((test.h57v('d15in') ->> 'id')::uuid, (test.h57v('d18str') ->> 'id')::uuid);
+select app.job_etransfer_pair(date_trunc('hour', now()) + interval '1 minute' + (now() - date_trunc('hour', now())));
+insert into test.h57 select 'd15s1', to_jsonb(test.h57_step('d15in'));
+select test.eq('REQ-1468: the AI is given the bookings it may choose from, the likely ones first', (select (x #>> '{bookings,0,renter}') || '/' || (x #>> '{bookings,1,renter}') from jsonb_array_elements(public.server_etransfer_ai_due()) x where x ->> 'id' = test.h57v('d15in') ->> 'id'), 'Quentin Ashgrove/Quentin Ashgrove');
+select public.server_etransfer_ai_result(jsonb_build_object('id', test.h57v('d15in') ->> 'id', 'booking', (test.h57b(repeat('d', 16))).booking_number, 'why', 'the later booking looks right'));
+select app.job_etransfer_pair(date_trunc('hour', now()) + interval '1 minute' + (now() - date_trunc('hour', now())));
+insert into test.h57 select 'd15s2', to_jsonb(test.h57_step('d15in'));
+select test.eq('REQ-1468: first the AI (refused: two fit), then the agent, no person yet', (test.h57v('d15s1') #>> '{}') || ' > ' || (test.h57v('d15s2') #>> '{}'), 'ai waits/no agent/f > ai done/queued/f');
+select test.eq('REQ-1468: two people of one name: the agent is refused as well', (test.h57_pick('d15in', 15, 'the Finance agent') like '% fits as well')::text, 'true');
+update bookings set renter_id = (test.h57b(repeat('d', 15))).renter_id where id = (test.h57b(repeat('d', 16))).id;
+select test.eq('REQ-1468: the agent, who read the messages, says which of the renter''s two bookings: recorded; a person''s match stays a check',
+  app.etransfer_receipt_decide(test.id('h57_agent'), jsonb_build_object('receipt', test.h57v('d15in') ->> 'receipt_number', 'decision', 'match', 'booking', (test.h57b(repeat('d', 15))).booking_number, 'reason', 'their text names this booking')) ->> 'status'
+  || '/' || (app.etransfer_receipt_decide(test.id('h57_admin'), jsonb_build_object('receipt', test.h57v('d18big') ->> 'receipt_number', 'decision', 'match', 'booking', (test.h57b(repeat('d', 18))).booking_number)) ->> 'status'), 'recorded/matched');
+insert into test.h57 select 'd18a', to_jsonb(app.job_etransfer_pair(date_trunc('hour', now()) + interval '8 minutes' + (now() - date_trunc('hour', now()))));
+update agent_escalations set status = 'handed_back', finished_at = now(), outcome = 'The name is on no booking of ours' where id = (select agent_item from etransfer_receipts where id = (test.h57v('d18str') ->> 'id')::uuid);
+select app.job_etransfer_pair(date_trunc('hour', now()) + interval '8 minutes' + (now() - date_trunc('hour', now())));
+select app.job_etransfer_pair(date_trunc('hour', now()) + interval '9 minutes' + (now() - date_trunc('hour', now())));
+select test.eq('REQ-1468: when the agent gives up too, a person gets the To do with what was found', test.h57_step('d18str') || '/' ||
+  (select bool_and(t.detail like '%The Finance agent: The name is on no booking of ours.%')::text from tasks t where t.status = 'open' and t.id = any ((select todo_task_ids from etransfer_receipts where id = (test.h57v('d18str') ->> 'id')::uuid)::uuid[])), 'ai done/handed_back/t/true');
+-- a stranger pays exactly what one booking owes: another renter's texts of that hour never take it, by the AI or the agent
+create function test.h57_owes(p_short bigint) returns void language sql as $$   -- d18 owes what d19 owes, less this
+  update bookings set debit_deposit_cents = app.deposit_for_method(test.h57b(repeat('d', 18)), 'e_transfer') + test.h57_all(19) - test.h57_all(18) - p_short where id = (test.h57b(repeat('d', 18))).id $$;
+select test.h57_owes(0);
+select test.h57_text(repeat('d', 18), '+14165550918', 'Can you send me the pickup address please?');
+update phone_activity set started_at = now() where body = 'Can you send me the pickup address please?' and booking_id = (test.h57b(repeat('d', 18))).id;
+select test.h57_in('d19str', 'Zed Newcomer', test.h57_all(19));
+insert into test.h57 select 'd19a', to_jsonb(test.h57_pick('d19str', 18, 'the website AI') || '|' || test.h57_pick('d19str', 18, 'the Finance agent'));
+select test.h57_text(repeat('d', 18), '+14165550918', format('I sent %s', app.fmt_money(test.h57_all(19))));
+select test.h57_owes(1500);
+insert into test.h57 select 'd19b', to_jsonb(test.h57_pick('d19str', 18, 'the website AI') || '|' || test.h57_pick('d19str', 18, 'the Finance agent'));
+select test.eq('REQ-1468: a text about something else, or one that names the amount on a booking that owes less, never takes what another booking owes exactly',
+  regexp_replace((test.h57v('d19a') #>> '{}') || ' > ' || (test.h57v('d19b') #>> '{}'), 'CC-[0-9]+|\([^)]*\)', 'X', 'g') || ' > ' || test.h57_paid(repeat('d', 18)),
+  'X fits as well|X fits as well > One sign alone X is not enough|One sign alone X is not enough > none');
+create function test.h57_ignore() returns text language plpgsql as $$
+begin
+  return app.etransfer_receipt_decide(test.id('h57_agent'), jsonb_build_object('receipt', test.h57v('d19str') ->> 'receipt_number', 'decision', 'ignore', 'reason', 'not a renter of ours')) ->> 'status';
+exception when others then return sqlerrm; end $$;
+select test.h57_owes(0);
+select test.eq('REQ-1468: the agent never sets aside an amount a booking owes; the renter whose own text names it gets it', test.h57_ignore() || '|' || test.h57_pick('d19str', 18, 'the website AI'),
+  'It has the name, the number or the amount of a booking: match it, or hand it back to a person|recorded');
+-- our own text of a near amount is no proof; a near amount pays the rental before the deposit; an old one goes to a person at once
+select test.h57_text(repeat('d', 19), '+14165550919', format('Please send %s by Friday', app.fmt_money(test.h57_all(19) + 75)), 'out');
+select test.h57_in('d19near', 'Yan Outsider', test.h57_all(19) + 75);
+insert into test.h57 select 'd19c', to_jsonb(test.h57_rcpt('d19near') || '/' || test.h57_paid(repeat('d', 19)) || '/' || (test.h57_pick('d19near', 19, 'the Finance agent') like 'One sign alone%')::text);
+select test.h57_in('d19rent', 'Tessa Birchwood', (test.h57v('rent_' || repeat('d', 19)) #>> '{}')::bigint + 50);
+select test.h57_in('d19old', 'Xena Farouk', 12345, jsonb_build_object('sent_at', now() - interval '22 days'));
+select test.eq('REQ-1468: our own text proves nothing for a near amount; a near rental amount pays the rental; one older than the job reads goes to a person now',
+  (test.h57v('d19c') #>> '{}') || ' > ' || test.h57_paid(repeat('d', 19)) || ' > ' || (select (cardinality(todo_task_ids) > 0)::text from etransfer_receipts where id = (test.h57v('d19old') ->> 'id')::uuid),
+  format('unmatched/-/none/true > fees:50,rental:%s > true', test.h57v('rent_' || repeat('d', 19)) #>> '{}'));
+-- a stranger with the renter's first name; and the job that waited while another recorded it
+select test.h57_in('d19part', 'Tessa Outsider', app.deposit_for_method(test.h57b(repeat('d', 19)), 'e_transfer'));
+insert into test.h57 select 'd19d', to_jsonb(test.h57_pick('d19part', 19, 'the website AI') || '|' || test.h57_pick('d19part', 19, 'the Finance agent'));
+select test.eq('REQ-1468: a shared first name and the amount are not enough without a text; one recorded meanwhile is never asked about',
+  (test.h57v('d19d') #>> '{}') || '|' || (app.etransfer_receipt_unmatched_ask((test.h57v('d19rent') ->> 'id')::uuid) ->> 'status') || '|' || test.h57_step('d19rent'),
+  'A shared name is not enough: no text of this renter goes with this amount|A shared name is not enough: no text of this renter goes with this amount|recorded|ai waits/no agent/f');
+-- the same money, written down by hand a few cents off: never a second time, by the code, the AI or the agent
+select test.h57_offer(repeat('e', n), w, 'e' || n || '.h57@example.test', make_interval(days => 170 + (n - 14) * 6)) from (values (14, 'Ursula Fenwick'), (15, 'Victor Halloran'), (16, 'Wanda Isherwood'), (17, 'Yorick Jessop')) v(n, w);
+insert into test.h57 select 'rent_' || repeat('e', n), to_jsonb(test.h57_rent(repeat('e', n))) from generate_series(14, 17) n;
+create function test.h57_hand(p_n integer, p_covers text, p_cents bigint) returns void language sql as $$
+  select app.record_booking_payment(test.id('h57_admin'), jsonb_build_object('booking', (test.h57b(repeat('e', p_n))).id, 'covers', p_covers, 'method', 'e_transfer', 'amount_cents', p_cents, 'reference', 'etransfer', 'received_on', app.today())) $$;
+create function test.h57_epick(p_in text, p_n integer, p_who text) returns text language plpgsql as $$
+begin
+  return app.etransfer_pick((test.h57v(p_in) ->> 'id')::uuid, (test.h57b(repeat('e', p_n))).id, p_who, 'their texts say they sent it') ->> 'status';
+exception when others then return regexp_replace(sqlerrm, '^.* was already', 'was already'); end $$;
+create function test.h57_erent(p_n integer) returns bigint language sql stable as $$ select (test.h57v('rent_' || repeat('e', p_n)) #>> '{}')::bigint $$;
+-- the rental by hand, the bank shows 84 cents more; and all of it by hand, the renter's own text names the bank's amount
+select test.h57_hand(14, 'rental', test.h57_erent(14));
+select test.h57_in('e14in', 'Ursula Fenwick', test.h57_erent(14) + 84);
+select test.h57_hand(15, 'rental', test.h57_erent(15));
+select test.h57_hand(15, 'deposit', app.deposit_for_method(test.h57b(repeat('e', 15)), 'e_transfer'));
+select test.h57_text(repeat('e', 15), '+14165550921', format('sent %s', app.fmt_money(test.h57_erent(15) + app.deposit_for_method(test.h57b(repeat('e', 15)), 'e_transfer') + 84)));
+select test.h57_in('e15in', 'Victor Halloran', test.h57_erent(15) + 84 + (select sum(amount_cents)::bigint from manual_payments where booking_id = (test.h57b(repeat('e', 15))).id and covers = 'deposit'));
+insert into test.h57 select 'e_picks', to_jsonb((select string_agg(test.h57_epick('e' || n || 'in', n, w), '|' order by n, w) from (values (14), (15)) a(n), (values ('the Finance agent'), ('the website AI')) b(w)));
+select test.eq('REQ-1468: typed by hand a few cents off: the bank''s email of it is never recorded again, by the code, the AI or the agent',
+  (test.h57v('e14in') ->> 'status') || '/' || (test.h57v('e15in') ->> 'status') || ' ' || (test.h57v('e_picks') #>> '{}') || ' ' || (select count(*) from manual_payments where booking_id in ((test.h57b(repeat('e', 14))).id, (test.h57b(repeat('e', 15))).id) and voided_at is null),
+  'unmatched/unmatched ' || (select string_agg('was already written down by hand around that day, with no bank email of its own: a person checks whether it is this one', '|') from generate_series(1, 4)) || ' 3');
+-- typed as a bank transfer, on the renter's other booking, far off, four days before: still a person's
+select test.h57_offer(repeat('e', 18), 'Zelda Kirkbride', 'e18.h57@example.test', make_interval(days => 194));
+select test.h57_offer(repeat('e', 19), 'Zelda Kirkbride', 'e19.h57@example.test', make_interval(days => 200));
+update bookings set renter_id = (test.h57b(repeat('e', 18))).renter_id where id = (test.h57b(repeat('e', 19))).id;
+select app.record_booking_payment(test.id('h57_admin'), jsonb_build_object('booking', (test.h57b(repeat('e', 19))).id, 'covers', 'rental', 'method', 'bank_transfer', 'amount_cents', 5000, 'reference', 'typed', 'received_on', app.today() - 4));
+select test.h57_in('e18in', 'Zelda Kirkbride', test.h57_rent(repeat('e', 18)));
+select test.eq('REQ-1468: a hand payment on the renter''s other booking, as a bank transfer, another amount: a person looks', (test.h57v('e18in') ->> 'status') || '/' || test.h57_epick('e18in', 18, 'the Finance agent'),
+  'unmatched/was already written down by hand around that day, with no bank email of its own: a person checks whether it is this one');
+-- a number in the message is not enough when the sender's own booking waits for exactly this
+select test.h57_in('e16in', 'Wanda Isherwood', test.h57_erent(16), jsonb_build_object('memo', (test.h57b(repeat('e', 17))).booking_number));
+select test.eq('REQ-1468: the number of another renter''s booking, and the sender''s own booking owes exactly this: not recorded', (test.h57v('e16in') ->> 'status') || '/' || test.h57_paid(repeat('e', 17)) || '/' || test.h57_paid(repeat('e', 16)), 'unmatched/none/none');
+update agent_roles set user_id = null, enabled = false where role = 'finance';
+
 -- voided: back on the list, and never placed there again by itself
 select app.void_manual_payment(test.id('h57_admin'), m.id, 'h57 wrong booking') from manual_payments m where m.booking_id = (test.h57b('a333')).id and m.voided_at is null;
 select app.job_etransfer_pair(date_trunc('hour', now()));
@@ -441,5 +568,5 @@ select test.eq('7548: only e-Transfers with no bank email are asked about, each 
   (select count(*) from tasks t join manual_payments m on t.dedupe_key = 'etransfer_no_email:' || m.payment_id join etransfer_receipts e on m.payment_id = any (e.recorded_payment_ids))::text
   || '/' || (select coalesce(max(n), 0) from (select count(*) n from tasks where dedupe_key like 'etransfer_no_email:%' group by dedupe_key) x)::text, '0/1');
 select test.eq('7548: the browser roles run none of it', (select count(*) from pg_proc p where p.pronamespace = 'app'::regnamespace
-  and p.proname in ('etransfer_pair', 'etransfer_auto_record', 'etransfer_settle', 'etransfer_candidates', 'job_etransfer_pair', 'etransfer_decide', 'record_booking_payment', 'etransfer_receipt_unmatched')
+  and p.proname in ('etransfer_pair', 'etransfer_auto_record', 'etransfer_settle', 'etransfer_candidates', 'job_etransfer_pair', 'etransfer_decide', 'record_booking_payment', 'etransfer_receipt_unmatched', 'etransfer_pick', 'etransfer_ladder', 'server_etransfer_ai_due', 'server_etransfer_ai_result')
   and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);

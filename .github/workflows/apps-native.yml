@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; wallet-cert = Apple's Wallet certificate, made and kept in the server's vault, so the next website deploy shows Add to Apple Wallet; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; store-status = where each App Store version, its pictures and its review stand, read only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = version's newest build to App Review with the listing texts and, with apps_run set, that screenshots run's pictures; a version still waiting in line is withdrawn first)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; wallet-cert = Apple's Wallet certificate, made and kept in the server's vault, so the next website deploy shows Add to Apple Wallet; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; store-status = where each App Store version, its pictures and its review stand, read only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; sim-safari = the website in Safari on the iPhone Simulator, where a finger taps a drop-down on the live car application page and on one screen of each portal of a local site, pictures only; submit = version's newest build to App Review with the listing texts and, with apps_run set, that screenshots run's pictures; a version still waiting in line is withdrawn first)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, store-status, store-hold, store-demo, sim-tour, sim-devices, sim-video, web-video, sim-widgets, android-widgets, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, store-status, store-hold, store-demo, sim-tour, sim-safari, sim-devices, sim-video, web-video, sim-widgets, android-widgets, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -702,7 +702,7 @@ jobs:
   # Mac, opens the screens of each portal; it fails on every screen that closes the app. No secrets, no real data.
   # the site is built on Linux: next dev beside a Simulator took all the Mac's memory and the runner dropped out twice (Dec 22)
   tour-site:
-    if: inputs.platform == 'sim-tour'
+    if: inputs.platform == 'sim-tour' || inputs.platform == 'sim-safari'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -786,6 +786,55 @@ jobs:
         if: always()
         env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
         run: bash scripts/tour-shots.sh "${{ github.run_id }}"
+
+  # REQ-1450: a tap on a long drop-down in Safari opens our searchable list, not Apple's picker. No secrets, seeded people only.
+  sim-safari:
+    if: inputs.platform == 'sim-safari'
+    needs: tour-site
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 80
+    permissions:
+      contents: write   # the pictures go to the app-shots branch
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      DATABASE_URL: postgresql://postgres@127.0.0.1:54322/tour
+      CARMACARS_LOCAL_DB: tour
+      REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: tour-site, path: "${{ runner.temp }}/site" }
+      - name: The local site and its database
+        run: |
+          mkdir -p build/tour
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          which xcodegen || brew install -q xcodegen
+          brew list postgresql@16 >/dev/null 2>&1 || brew install -q postgresql@16
+          export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
+          cd ../../web
+          npm ci --no-audit --no-fund
+          cp .env.example .env.local
+          bash scripts/local-db.sh up
+          tar -xzf "$RUNNER_TEMP/site/site.tgz"
+          PORT=3000 NODE_OPTIONS=--max-old-space-size=1500 nohup node scripts/serve.mjs > ../apps/carmacars-native/build/web.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS -m 60 http://localhost:3000/api/m/v1/config >/dev/null 2>&1 && break; sleep 3; done
+      - name: The iPhone
+        run: |
+          id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)/.exec(rt);if(m)for(const d of ds)if(/^iPhone \d+ Pro$/.test(d.name))all.push([+m[1],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1]));process.stdout.write(all[0][2])})')
+          sudo mdutil -a -i off >/dev/null 2>&1 || true
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b >/dev/null
+          for i in $(seq 1 60); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$l" -lt 20 ] && break; sleep 15; done; echo "load $l"
+          echo "SIM=$id" >> "$GITHUB_ENV"
+      - name: Tap the drop-downs
+        timeout-minutes: 40
+        run: node scripts/sim-safari.mjs --udid "$SIM" --out build/tour
+      - name: Pictures and result to the app-shots branch
+        if: always()
+        run: bash scripts/tour-shots.sh "safari-${{ github.run_id }}"
 
   # REQ-1323 (the owner Dec 24: "simulate all the app builds ... in iPhone Duo, iPad, regular iPhone, all of the modes"): the real app
   # with real touches on three devices. The site runs once on Linux and its answers are kept, so a Mac has only the Simulator.
