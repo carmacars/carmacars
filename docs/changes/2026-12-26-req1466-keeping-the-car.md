@@ -7,7 +7,7 @@
 Migration 7863.
 
 ## Guides
-Admin guide: the late list and the "keeping the car" mark (docs/guides/src/guides/admin.py).
+`admin/requests-offers-and-bookings`: the "Keeping the car: waiting for payment" button and what it changes.
 
 ## For Admin
 - A renter who is extending and has not paid yet is shown as keeping the car, not as late.
