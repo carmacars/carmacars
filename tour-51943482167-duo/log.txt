@@ -41,3 +41,11 @@ admin: signed in
 13:33:45 admin 4/12 /s?path=%2Fadmin%2Fsettings
 13:35:00 admin 5/12 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
 13:35:51 admin 6/12 /bookings
+13:36:52 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
+13:37:39 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+13:38:20 admin 9/12 /fleet
+13:39:11 admin 10/12 /s?path=%2Fadmin%2Fsales-leads
+13:39:50 admin 11/12 /s?path=%2Fadmin%2Fhandovers
+13:40:33 admin 12/12 /s?path=%2Fadmin%2Frequests
+cs: signed in
+13:42:06 cs 1/12 /more
