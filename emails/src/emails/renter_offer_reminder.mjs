@@ -22,7 +22,7 @@ export default {
       notice('alert', 'Upload your driver\'s licence', 'We need the front and back of your licence and a selfie holding it before you can accept the offer. It takes a minute: [upload your licence](@booking_verify).'),
     ]),
     small('If the dates no longer work, [ask for a change](@booking_change). If you have changed your mind, do nothing and the offer will expire. No charge either way.'),
-    small('The car is booked for you once you approve. Until then, if another renter approves the same car and dates first, we withdraw the offer and tell you.'),
+    small('The car is yours once your payment is in. If another renter pays for the same car and dates first, we withdraw the offer and tell you.'),
   ],
   sample: { offer_expires_at: 'Wed, Oct 21 at 2:15 pm', time_left: '6 hours' },
 };

@@ -131,9 +131,12 @@ select test.eq('book now (Admin): the offer is the approved version at once; wai
 select test.ok('book now (Admin): the renter''s user comes back for the Sign and pay link', (select r #>> '{book_now,renter_user_id}' from rk_o1) is not null);
 select test.eq('book now (Admin): the "approve your offer" email is skipped (the Sign and pay link is the one link)',
   (select count(*) from notification_outbox where booking_id = (select (r ->> 'booking_id')::uuid from rk_o1) and code = 'renter_offer_ready' and status in ('queued', 'delayed')), 0::bigint);
--- the car is held as for an approved offer: another offer for overlapping dates is refused
+-- 7856: the car is taken once money is in; then another offer for overlapping dates is refused
+insert into payments (booking_id, purpose, kind, amount_cents, status) values ((select (r ->> 'booking_id')::uuid from rk_o1), 'booking_total', 'charge', 1000, 'succeeded');
 select test.throws('book now: the car is held for the booked dates',
   $$select test.rk_offer('rk_cs', 'rhea.two@example.test', interval '7 days', true)$$, 'not available');
+-- the checks below are of a booking with nothing paid
+update payments set status = 'cancelled' where booking_id = (select (r ->> 'booking_id')::uuid from rk_o1);
 -- REQ-470: booked now is not yet a rental: the renter still signs and pays in one step (Sign and pay); until both, nothing moves
 select test.throws('book now (REQ-470): it is not confirmed until the renter signs',
   format($$update bookings set status = 'confirmed' where id = %L$$, (select r ->> 'booking_id' from rk_o1)), 'A booking is confirmed only when the agreement is signed');

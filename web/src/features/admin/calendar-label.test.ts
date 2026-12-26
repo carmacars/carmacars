@@ -110,7 +110,7 @@ describe('fleet calendar soft holds (r48, 2961)', () => {
   const iso = (ms: number) => new Date(ms).toISOString();
   const bk = (o: Partial<Span>): Span => ({ type: 'booking', status: 'pending_payment', blocks: true, reason: null, starts_at: iso(T - 2 * H), ends_at: iso(T + 2 * D), renter: 'Sam Lee', booking_number: 'R-1', booking_type: 'standard', ...o });
 
-  it('an open offer and an accepted unpaid booking hold softly until their time; after it nothing', () => {
+  it('an open offer and an accepted unpaid booking show their time; after it nothing', () => {
     assert.equal(holding(bk({ hold_until: iso(now + H) }), now), true);
     assert.equal(holding(bk({ status: 'offered', hold_until: iso(now + H) }), now), true);
     assert.equal(holding(bk({ hold_until: iso(now - 1) }), now), false);
@@ -119,22 +119,21 @@ describe('fleet calendar soft holds (r48, 2961)', () => {
     assert.equal(holdEnds(bk({})), null);
   });
   it('the words: until when, then ended', () => {
-    assert.equal(holdWords(bk({ hold_until: '2026-11-14T20:40:00Z' }), now), 'Held until Nov 14, 3:40 pm');
+    assert.equal(holdWords(bk({ hold_until: '2026-11-14T20:40:00Z' }), now), 'Not paid, lapses Nov 14, 3:40 pm');
     assert.equal(holdWords(bk({ status: 'offered', hold_until: '2026-11-14T20:40:00Z' }), now), 'Offer open until Nov 14, 3:40 pm');
-    assert.equal(holdWords(bk({ hold_until: iso(now - 1) }), now), 'Hold ended, not paid');
+    assert.equal(holdWords(bk({ hold_until: iso(now - 1) }), now), 'Not paid in time');
     assert.equal(holdWords(bk({ status: 'offered', hold_until: iso(now - 1) }), now), 'Offer expired');
   });
-  it('an accepted unpaid booking takes the car while its hold runs, not after; an offer never does', () => {
-    const held = availability({ status: 'available', entries: [bk({ hold_until: iso(now + H) })] }, now, days, T);
-    assert.equal(held.kind, 'busy');
-    assert.match(held.now, /^Held until .*: Sam Lee, not paid yet$/);
-    assert.equal(held.freeToday, false);
-    assert.equal(availability({ status: 'available', entries: [bk({ hold_until: iso(now - 1) })] }, now, days, T).kind, 'free');
+  it('7856: an offer or an unpaid acceptance never takes the car; a paid one waiting to be confirmed does', () => {
+    assert.equal(availability({ status: 'available', entries: [bk({ hold_until: iso(now + H) })] }, now, days, T).kind, 'free');
     assert.equal(availability({ status: 'available', entries: [bk({ status: 'offered', hold_until: iso(now + H) })] }, now, days, T).kind, 'free');
+    const paid = availability({ status: 'available', entries: [bk({})] }, now, days, T);
+    assert.equal(paid.kind, 'busy');
+    assert.match(paid.now, /^Paid, not confirmed yet: Sam Lee/);
   });
   it('the calendar draws the hold hatched, says so in the legend and fades a lapsed one', () => {
     const tsx = read('./MasterCalendar.tsx');
-    for (const t of ['mcal__busy is-hold', 'hatched: held until the offer or payment time ends', "c.push('is-lapsed')"]) assert.ok(tsx.includes(t), t);
+    for (const t of ['mcal__busy is-hold', 'hatched: offer out or not paid (the car is still free)', "c.push('is-lapsed')"]) assert.ok(tsx.includes(t), t);
     assert.match(read('./master-calendar.css'), /\.mcal \.mcal__busy\.is-hold \{ background: repeating-linear-gradient/);
   });
 });
