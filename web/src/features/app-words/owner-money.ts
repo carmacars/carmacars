@@ -315,9 +315,11 @@ export const PAYOUT_FORM = {
   account: 'Account number',
   accountHint: 'On a void cheque or in your bank app. Encrypted before it is stored.',
   email: 'e-Transfer email',
-  security: 'For your security we confirm new payout details by phone before we use them, and we email you that they changed.',
+  security: 'We use the account you enter from your next payout, and email you each time it changes.',
+  securityEtransfer: 'We check a new e-Transfer address before we use it, and email you that it changed.',
   receivedTitle: 'Received',
-  received: 'Being verified. We call you on the number on file before the first payout to it.',
+  received: 'Your next payout goes to this account. We emailed you that it changed.',
+  receivedEtransfer: 'We check it before the first payout to it, and email you that it changed.',
   saving: 'Saving',
   submit: 'Submit payout details'
 };
