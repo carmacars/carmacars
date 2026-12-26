@@ -233,6 +233,16 @@ select test.ok('the biggest place is inside it and the smallest of the fixtures 
 select test.ok('the place sitemap lists the ring''s places and leaves the others out',
   exists (select 1 from jsonb_array_elements(public.place_sitemap('rental', 'car-rental', 1)) e where e ->> 'path' like '%/ring-t-600')
   and not exists (select 1 from jsonb_array_elements(public.place_sitemap('rental', 'car-rental', 1)) e where e ->> 'path' like '%/ring-t-1'));
+-- REQ-1422: no ring is every place, a place added later joins with the daily job, and none is told noindex
+update program_settings set sitemap_place_ring = null;
+insert into places (kind, region_id, slug, name, country, population, is_active, lat, lng)
+select 6, (select id from place_regions where code = 'CA-ON'), 'ring-t-late', 'Ring T Late', 'CA', null, true, 43.65, -79.38;
+select app.sitemap_ring_tick(now());
+select test.eq('REQ-1422: with no ring every place is indexable and in the place sitemap',
+  (select format('%s|%s', bool_and(app.place_hub_indexable(p, t, false, 0)), count(*) filter (where s.path is not null)) from places p
+     join place_terms t on t.vertical = 'rental' and t.slug = 'car-rental'
+     left join (select e ->> 'path' path from jsonb_array_elements(public.place_sitemap('rental', 'car-rental', 1)) e) s on s.path = '/car-rental/car-rental/' || p.slug
+    where p.slug like 'ring-t-%'), 't|601');
 update program_settings set sitemap_place_ring = 200;
 select test.eq('the trigger refreshes the ring when the setting changes', (select count(*) from app.sitemap_ring_place), 200::bigint);
 
@@ -267,7 +277,7 @@ delete from client_errors where path = '/t/echo-7202';
 -- leave nothing for later files (REQ-851 fixtures)
 delete from places where slug like 'ring-t-%';
 delete from app.gsc_coverage_log;
-update program_settings set sitemap_place_ring = 500, sitemap_place_ring_step = 500, sitemap_place_ring_max = 20000;
+update program_settings set sitemap_place_ring = null, sitemap_place_ring_step = 500, sitemap_place_ring_max = 20000;
 
 -- ================================================================ 12. REQ-1176 (7404): the sitemaps list pages in search only; a stored 404 that answers again clears
 insert into places (kind, slug, name, country, is_active, region_id, lat, lng, population)

@@ -278,14 +278,15 @@ test('r50 hotfix 2 (dbbusy): on the server a long-tail page answers from a copy 
 
 test('REQ-561: sitemap files are kept 6 hours by this process; robots.txt and pages are not', () => {
   const start = 1_000_000, hour = 3_600_000;
-  assert.equal(keptSitemap('/sitemap-vehicles-t-wax-tiers-1873.xml'), true);
-  assert.equal(keptSitemap('/sitemap-vehicles-tiers-601.xml'), true);
+  // REQ-1422: made in memory, about a hundred thousand of them: never kept
+  for (const p of ['/sitemap-vehicles-t-wax-tiers-1873.xml', '/sitemap-vehicles-tiers-601.xml', '/sitemap-vehicles-own-3.xml']) assert.equal(keptSitemap(p), false, p);
+  assert.equal(keptSitemap('/sitemap-vehicles-toyota-years.xml'), true);
   assert.equal(keptSitemap('/sitemap-places-on-2.xml'), true);
   assert.equal(keptSitemap('/sitemap.xml'), true);
   assert.equal(keptSitemap('/robots.txt'), false);
   assert.equal(keptSitemap('/car-rental/suv/toronto-on'), false);
-  assert.equal(sitemapCopyFresh('/sitemap-vehicles-tiers-601.xml', start + 1, start, start + 5 * hour), true);
-  assert.equal(sitemapCopyFresh('/sitemap-vehicles-tiers-601.xml', start + 1, start, start + 1 + SITEMAP_TTL_S * 1000), false);
-  assert.equal(sitemapCopyFresh('/sitemap-vehicles-tiers-601.xml', start - 1, start, start + hour), false, 'a copy from an earlier process');
+  assert.equal(sitemapCopyFresh('/sitemap-vehicles-toyota-years.xml', start + 1, start, start + 5 * hour), true);
+  assert.equal(sitemapCopyFresh('/sitemap-vehicles-toyota-years.xml', start + 1, start, start + 1 + SITEMAP_TTL_S * 1000), false);
+  assert.equal(sitemapCopyFresh('/sitemap-vehicles-toyota-years.xml', start - 1, start, start + hour), false, 'a copy from an earlier process');
   assert.equal(sitemapCopyFresh('/robots.txt', start + 1, start, start + hour), false);
 });

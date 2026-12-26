@@ -19,10 +19,10 @@ export function pagePaths(o: { trackers: boolean; careers: string[] }): string[]
   return [...FIXED, ...(o.trackers ? TRACKER_PATHS : []), SOFTWARE_PATH, ...ACCIDENT_PATHS, ...CHAUFFEUR_PATHS, ...OWNER_PATHS, ...TURO_PATHS, ...PARTNER_PATHS, ...o.careers];
 }
 
-/** The families file: the database's list without the tracker's own pages (in the pages file: each address in one
- *  file), with the tracker's install pages of the places we reach. */
+/** The families file: the database's list without the tracker's own pages (in the pages file) and the renting and owning
+ *  pages of a car (in their own files, ownFileRows): each address in one file. With the tracker's install page of every place. */
 export function familiesOf<T extends { path: string; lastmod: string | null }>(fam: T[], places: Array<{ slug: string }>): Array<{ path: string; lastmod: string | null }> {
-  return [...fam.filter((r) => !TRACKER_PATHS.includes(r.path)), ...places.map((x) => ({ path: `/trackers/install/${x.slug}`, lastmod: null }))];
+  return [...fam.filter((r) => !TRACKER_PATHS.includes(r.path) && !r.path.startsWith('/rent-vs-own/')), ...places.map((x) => ({ path: `/trackers/install/${x.slug}`, lastmod: null }))];
 }
 
 /** REQ-148 (Nov 28: the live /sitemap.xml answered 503 with nothing in the site's errors): why a sitemap could not be
@@ -45,3 +45,31 @@ export async function languagesFile<T>(read: () => Promise<T>, count: (v: T) => 
   const v = await read();
   return count(v) > 0 ? v : null;
 }
+
+/** REQ-1422: the lists the big sitemap files are made from (public.vehicle_tier_lists, stored every half hour): the model
+ *  years with a page [path, date], every Ontario place [slug, date, is it a city], and every model year of the catalog
+ *  ('make/model/year') for the renting and owning pages. A file is one slice of (model year, place) pairs, worked out from
+ *  its number: no database read for a file. */
+export type TierLists = { years: Array<[string, string | null]>; places: Array<[string, string | null, boolean]>; own: string[] };
+type PathRow = { path: string; lastmod: string | null };
+export const PAIRS_PER_FILE = 50_000;
+const filesOf = (pairs: number): number => Math.ceil(pairs / PAIRS_PER_FILE);
+/** Pairs of file n (from 1) of a list of a x b, or null when there is no such file. */
+function pairsOf<A, B>(a: A[], b: B[], n: number, row: (x: A, y: B) => PathRow): PathRow[] | null {
+  const total = a.length * b.length;
+  if (!Number.isInteger(n) || n < 1 || n > filesOf(total)) return null;
+  const from = (n - 1) * PAIRS_PER_FILE;
+  return Array.from({ length: Math.min(PAIRS_PER_FILE, total - from) }, (_, k) => row(a[Math.floor((from + k) / b.length)]!, b[(from + k) % b.length]!));
+}
+const later = (x: string | null, y: string | null) => (x && y ? (Date.parse(x) >= Date.parse(y) ? x : y) : x ?? y);
+
+/** Every model year in every place: how many files a tree has, and the addresses of one. */
+export const tierFileCount = (l: TierLists): number => filesOf(l.years.length * l.places.length);
+export const tierFileRows = (l: TierLists, n: number): PathRow[] | null =>
+  pairsOf(l.years, l.places, n, ([path, a], [slug, b]) => ({ path: `${path}/${slug}`, lastmod: later(a, b) }));
+
+/** Renting and owning: every model year, on its own and in every city. */
+const ownWhere = (l: TierLists): string[] => ['', ...l.places.filter((p) => p[2]).map((p) => `/${p[0]}`)];
+export const ownFileCount = (l: TierLists): number => filesOf(l.own.length * ownWhere(l).length);
+export const ownFileRows = (l: TierLists, n: number): PathRow[] | null =>
+  pairsOf(l.own, ownWhere(l), n, (car, where) => ({ path: `/rent-vs-own/${car}${where}`, lastmod: null }));

@@ -228,6 +228,12 @@ select test.eq('every model year from 2005 has its Ontario place pages, each onc
   (select count(*) || '/' || count(distinct path) from vp_all),
   (select n || '/' || n from (select (select count(*) from vehicle_catalog_years where year >= 2005) * (select count(*) from app.vpage_matrix_places(1, app.vpage_place_max())) n) x));
 select test.ok('every place address is a year page and a place', not exists (select 1 from vp_all where path !~ '^/cars/[a-z0-9-]+/[a-z0-9-]+/20[0-9]{2}/[a-z0-9-]+$'));
+-- REQ-1422: the lists the website makes the same files from hold the same addresses
+select test.eq('REQ-1422: the stored years times places are exactly the addresses of the place files',
+  (select count(*) || '/' || count(*) filter (where a.path is not null) from (
+     select (y ->> 0) || '/' || (p ->> 0) path from (select public.vehicle_tier_lists() l) x, jsonb_array_elements(l -> 'years') y, jsonb_array_elements(l -> 'places') p) b
+     left join (select distinct path from vp_all) a using (path)),
+  (select count(*) || '/' || count(*) from vp_all));
 select test.ok('no file past the last', not exists (select 1 from app.vehicle_tier_sitemap(public.vehicle_tier_files_count() + 1, -1, 4000)));
 select test.ok('the index: every tree has the level files and the tiers files', (public.vehicle_sitemap_index(0, 1) ->> 'total')::integer
   = (select count(*) from app.vpage_trees()) * ((select count(*) from app.vehicle_sitemap_files()) + public.vehicle_tier_files_count()));
@@ -253,6 +259,8 @@ update indexnow_sweep set backoff_until = null, backoff_s = 0, file_i = 0, pos =
 -- the switches: off takes the tier out of search at once
 select app.vehicle_sitemap_files_refresh();
 select app.vehicle_sitemap_shape_refresh();
+select test.ok('REQ-1422: the job stores the lists too, for the service role alone', public.sitemap_read('vehicle_tier_lists') = public.vehicle_tier_lists()
+  and not has_function_privilege('anon', 'public.vehicle_tier_lists()', 'execute'));
 select test.ok('0119: the stored shape names the /buy tree while it is on', public.vehicle_sitemap_shape() -> 'trees' ? 'buy-');
 update program_settings set vpage_place_index = false, vpage_buy_index = false, vpage_detailing_index = false where id = (app.settings()).id;
 select test.ok('0119: a switch turned off is in the sitemap shape at once, not after the job', not (public.vehicle_sitemap_shape() -> 'trees' ? 'buy-')
