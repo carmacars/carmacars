@@ -69,7 +69,7 @@ export function investorFields(f: InvestorFacts, exemption: { category: string; 
     { key: 'investment_date', label: 'Investment Date', value: first ? day(first.investment_date) : '', required: true },
     { key: 'lockup_end', label: 'Lockup End Date', value: first ? day(first.lockup_end_date) : '', required: true },
     // never left blank in the agreement: the investor's own address, or the one an Admin types here
-    { key: 'address', label: 'Investor\'s address', value: f.investor.address ?? '', required: true, hint: 'The investor enters it in their profile; type it here when it is missing.' },
+    { key: 'address', label: 'Investor\'s address', value: f.investor.address ?? '', required: true, hint: 'From the investor\'s record. Type it here when the record has none.' },
     { key: 'exemption_paragraph', label: 'Accredited investor paragraph (if accredited)', value: exemption.paragraph }
   ];
 }
