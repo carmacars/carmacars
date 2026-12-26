@@ -389,6 +389,25 @@ select test.ok('a city with no search is clear when no notice has come', app.tic
 select test.ok('Richmond Hill is searched by plate, so it needs its own check (REQ-1231, 7854)', test.stops($b$delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key = 'richmond_hill'$b$, $e$select jsonb_build_object('checks', jsonb_build_array(jsonb_build_object('k', 'tickets', 'ok', app.tickets_clear(test.id('booking:MC-3')))))$e$, 'tickets'), null);
 delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key = 'toronto';
 select test.ok('Toronto needs its own check', not app.tickets_clear(test.id('booking:MC-3')), null);
+-- 7881: a person cannot release it either, and money held makes the review even with the deposit waived on the booking
+do $$
+declare v_kind boolean; v_review boolean;
+begin
+  begin
+    update program_settings set deposit_review_required = true;
+    v_kind := exists (select 1 from jsonb_array_elements(app.deposit_blockers(test.id('booking:MC-3'))) x where x ->> 'kind' = 'ticket_check' and x ->> 'label' like '%Toronto%');
+    update bookings set status = 'returned', deposit_cents = 0 where id = test.id('booking:MC-3');
+    delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3');
+    delete from deposit_review_items where booking_id = test.id('booking:MC-3');
+    delete from deposit_reviews where booking_id = test.id('booking:MC-3');
+    update deposits set amount_cents = amount_cents where booking_id = test.id('booking:MC-3');
+    v_review := exists (select 1 from deposit_reviews where booking_id = test.id('booking:MC-3'));
+    raise exception 'undo';
+  exception when others then if sqlerrm <> 'undo' then raise; end if;
+  end;
+  perform test.ok('an unsearched city holds a release by a person', v_kind, null);
+  perform test.ok('held money makes the review when the booking says no deposit', v_review, null);
+end $$;
 insert into deposit_review_ticket_checks (booking_id, place_key, place_name, result, checked_by) values (test.id('booking:MC-3'), 'toronto', 'Toronto', 'none_found', test.id('mc_fin'));
 update money_auto set renter_item_cap_cents = 50000;
 select test.ok('over the limit is held', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))) like '%within the limit%', null);
