@@ -364,3 +364,8 @@ update vehicles set colour = 'Black' where id = test.id('vehicle:gs49_a');
 select test.ok('7815: alt texts follow the colour', (select bool_and(alt_text = 'Mercedes-Benz C-Class in black, front left view') from vehicle_photos where vehicle_id = test.id('vehicle:gs49_a')));
 select test.ok('7815: the files are stamped again', not exists (select 1 from photo_meta_done where path like 'vehicles/' || test.id('vehicle:gs49_a') || '/%'));
 select test.ok('7815: waiting studio jobs name the new colour', not exists (select 1 from listing_jobs where vehicle_id = test.id('vehicle:gs49_a') and status = 'queued' and input #> '{r45,car}' is not null and input #>> '{r45,car,colour}' <> 'Black'));
+insert into car_copy (vehicle_id, facts, facts_hash, source, copy)
+  values (test.id('vehicle:gs49_a'), '{}', 'x', 'template', '{"alt_texts": {"a": "Mercedes-Benz C-Class in black, front left view"}}')
+  on conflict (vehicle_id) do update set copy = excluded.copy;
+update vehicles set colour = 'Black "gloss" \ 2' where id = test.id('vehicle:gs49_a');
+select test.ok('7815: a colour with a quote and a backslash is saved and reaches the page copy', (select copy #>> '{alt_texts,a}' = 'Mercedes-Benz C-Class in black "gloss" \ 2, front left view' from car_copy where vehicle_id = test.id('vehicle:gs49_a')));
