@@ -324,6 +324,8 @@ export const HANDLERS: Handlers = {
     // the Sign and pay page opens the agreement when the offer is approved and none is open yet; so does this
     if (!b.agreement && b.offer_approved_version) { await openAgreement(b.id, u.id).catch((e) => console.error('mobile: open agreement', e instanceof Error ? maskPersonal(e.message).slice(0, 200) : 'error')); b = (await findBooking({ id: u.id, email: u.email }, c.params.number!)) ?? b; }
     if (!b.agreement) return fail('no_agreement', 'There is no agreement to sign yet.', 409);
+    const old = await import('./site-signing');
+    if (b.agreement.status === 'open' && old.signsOnSite()) return fail('update', old.signOnSiteWords(b.booking_number), 409);
     const [blocks, companion, profile, terms] = await Promise.all([screenBlocks(b.id, u.id), b.agreement.status === 'open' ? companionOf(b.id).catch(() => null) : null,
       rpc('my_profile', {}, asUser(u.id)).catch(() => null) as Promise<unknown>,
       import('@/server/agreements/bundle').then(async (m) => m.keyTerms(await m.loadBundle(b!.id, u.id))).catch(() => [])]);

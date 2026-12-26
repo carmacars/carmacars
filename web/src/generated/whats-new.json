@@ -1857,7 +1857,8 @@
      "In the app, every list of cars, bookings and jobs now shows the same photo of a car as the website.",
      "From app version 1.0.40, buttons sink under your finger, switches slide, and a button that worked turns green and says \"Saved\" or \"Sent\".",
      "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it.",
-     "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it."
+     "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it.",
+     "Sign now on this device in the phone app shows \"Open the signing page\". Press it, sign in once, then hand over the phone. The next app version signs by itself."
     ],
     "admins": [
      "A payment text with the same amount as another renter's e-Transfer now gets its own To do.",
@@ -1871,13 +1872,15 @@
      "A photo you upload or change now shows on the car's page within a few minutes.",
      "From app version 1.0.40, buttons sink under your finger, switches slide, and a button that worked turns green and says \"Saved\" or \"Sent\".",
      "A second request for a refund that is already asked for or sent is refused, with the amount still left to refund.",
-     "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it."
+     "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it.",
+     "The same on your phone: \"Open the signing page\" until the next app version."
     ],
     "renters": [
      "With your credit card's coverage, the rental and deposit are paid by that card. Choosing e-Transfer or debit switches you to the Protection Plan, and you see the new total first.",
      "Your trips show the same photo of the car as its page on the website.",
      "Your booking page now lists only what is left for you to do.",
      "After you report the car back, we say whether the trip is completed or we check the car first.",
+     "If your phone app cannot take your signature, it now opens our website's signing page. Sign in there once, then sign with your finger.",
      "Checkout now fills in your card and licence details when we already have them, so you only check and save."
     ]
    }
