@@ -16212,4 +16212,3 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7815_req1440_photo_words_follow_the_record.sql
 - Test: supabase/tests/99_r48_plates_present.sql (7815)
 - Done when: on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.
-
