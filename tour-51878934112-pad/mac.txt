@@ -76,3 +76,55 @@ PID    COMMAND         %CPU MEM
 2439   backboardd      0.0  73M 
 2561   PosterBoard     0.0  71M 
 3491   Spotlight       0.0  64M 
+Sat Dec 26 02:54:03 UTC 2026
+ 2:54  up 33 mins, 1 user, load averages: 134.54 128.65 119.17
+Load Avg: 127.85, 127.36, 118.77 
+CPU usage: 46.96% user, 52.52% sys, 0.50% idle 
+SharedLibs: 94M resident, 26M data, 38M linkedit.
+MemRegions: 91256 total, 570M resident, 73M private, 604M shared.
+PhysMem: 6974M used (2146M wired, 2323M compressor), 174M unused.
+VM: 312T vsize, 6144M framework vsize, 34476(0) swapins, 73932(0) swapouts.
+Networks: packets: 4537785/6036M in, 258698/62M out.
+Disks: 1493605/40G read, 328867/21G written.
+
+PID    COMMAND          %CPU MEM 
+2407   SimMetalHost     0.0  275M
+2392   SimRenderServer  0.0  268M
+73043  CarmaCars        0.0  235M
+2418   SpringBoard      0.0  185M
+2409   SimMetalHost     0.0  114M
+1039   Runner.Worker    0.0  94M 
+1033   Runner.Listener  0.0  82M 
+3733   MobileCal        0.0  81M 
+437    Spotlight        0.0  75M 
+2561   PosterBoard      0.0  71M 
+2439   backboardd       0.0  71M 
+3491   Spotlight        0.0  70M 
+3488   Family           0.0  60M 
+3487   WidgetRenderer_D 0.0  56M 
+Sat Dec 26 02:56:12 UTC 2026
+ 2:56  up 35 mins, 1 user, load averages: 48.22 94.37 106.59
+Load Avg: 48.22, 94.37, 106.59 
+CPU usage: 44.50% user, 55.49% sys, 0.0% idle 
+SharedLibs: 255M resident, 56M data, 50M linkedit.
+MemRegions: 91652 total, 577M resident, 69M private, 961M shared.
+PhysMem: 6977M used (2030M wired, 2540M compressor), 176M unused.
+VM: 317T vsize, 6144M framework vsize, 36488(0) swapins, 73932(0) swapouts.
+Networks: packets: 5811023/7710M in, 299290/78M out.
+Disks: 1601763/43G read, 352806/24G written.
+
+PID    COMMAND         %CPU MEM 
+2407   SimMetalHost    0.0  275M
+2392   SimRenderServer 0.0  267M
+73043  CarmaCars       0.0  234M
+2418   SpringBoard     0.0  185M
+75363  git             0.0  123M
+2409   SimMetalHost    0.0  116M
+1039   Runner.Worker   0.0  91M 
+3733   MobileCal       0.0  81M 
+1033   Runner.Listener 0.0  76M 
+437    Spotlight       0.0  75M 
+2561   PosterBoard     0.0  71M 
+2439   backboardd      0.0  70M 
+3491   Spotlight       0.0  70M 
+3488   Family          0.0  60M 

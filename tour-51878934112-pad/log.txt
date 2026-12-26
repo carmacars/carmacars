@@ -58,3 +58,4 @@ admin: signed in
 02:53:48 admin-dark 3/5 /s?path=%2Fadmin%2Fsettings
 02:53:51 admin-dark 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
 02:53:54 admin-dark 5/5 /bookings
+pad: 132 checks, 0 failed, 0 close(s), 0 screen(s) not reached
