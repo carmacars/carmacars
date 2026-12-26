@@ -115,9 +115,15 @@ declare v text;
 begin
   if new.status not in ('approved', 'processing') or (tg_op = 'UPDATE' and new.status = old.status)
      or not exists (select 1 from payments y where y.id = new.payment_id and y.purpose = 'deposit') then return new; end if;
-  select case when b.status = 'on_rent' then 'the car is still out'
-              else (select string_agg(x ->> 'label', '; ') from jsonb_array_elements(app.deposit_blockers(b.id)) x where x ->> 'kind' in ('toll', 'toll_data')) end
-    into v from bookings b where b.id = new.booking_id;
+  -- the booking of the payment, and every booking the deposit was carried to
+  with recursive c as (
+    select new.booking_id booking_id
+    union
+    select n.booking_id from c join deposits o on o.booking_id = c.booking_id join deposits n on n.carried_from_deposit_id = o.id)
+  select string_agg(w.why, '; ') into v from c join bookings b on b.id = c.booking_id cross join lateral (
+    select 'the car is still out' why where b.status = 'on_rent'
+    union all
+    select x ->> 'label' from jsonb_array_elements(app.deposit_blockers(b.id)) x where b.status <> 'on_rent' and x ->> 'kind' in ('toll', 'toll_data')) w;
   if v is not null then
     raise exception 'This refund is the deposit, and it waits: %. After the return an Admin can release it on the booking''s Money tab with the reason.', v using errcode = '23514';
   end if;

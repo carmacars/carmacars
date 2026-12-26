@@ -647,7 +647,12 @@ update bookings set status = 'on_rent' where id = test.dgb('A0-T1');
 select test.throws('407 hold: the deposit is not refunded while the car is out', $$update refunds set status = 'approved' where id = test.id('rt7:dref')$$, 'the car is still out');
 update bookings set status = 'returned' where id = test.dgb('A0-T1');
 select test.throws('407 hold: a refund that names the deposit is not approved', $$select app.refund_decide(test.id('dgx_admin'), jsonb_build_object('id', test.id('rt7:dref'), 'approve', true))$$, 'This refund is the deposit');
+-- carried to a rental that is still out: the first booking is clear, the deposit is not
 update toll_account_checks set checked_through = app.today() where note = 'start';
+select test.mk_booking('A0-T2', 'DGC2', 'dgx_r', test.dgl(-2), test.dgl(2), 'on_rent');
+insert into deposits (booking_id, amount_cents, method, status, carried_from_deposit_id) select test.dgb('A0-T2'), 100, 'carried_over', 'held', id from deposits where booking_id = test.dgb('A0-T1');
+select test.throws('407 hold: nor when it was carried to a rental that is still out', $$update refunds set status = 'approved' where id = test.id('rt7:dref')$$, 'the car is still out');
+delete from deposits where booking_id = test.dgb('A0-T2');
 update refunds set status = 'approved', approved_by = test.id('dgx_admin') where id = test.id('rt7:dref');
 update toll_account_checks set checked_through = (select u from rt7_c) where note = 'start';
 insert into payment_processor_details (payment_id, processor, processor_payment_id) values (test.id('hold:A0-T1'), 'airwallex', 'int_rt7') on conflict (payment_id) do update set processor_payment_id = 'int_rt7';

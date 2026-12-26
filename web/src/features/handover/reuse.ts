@@ -3,7 +3,7 @@
 import { pickDash, eighthsToPct, pctToEighths } from './reading.ts';
 
 export interface ReusePhoto { bucket: string; path: string; shot: string; angle: string | null }
-export interface ReuseSource {
+export interface ReuseSource { held?: 'review' | 'applied';
   found: boolean; why?: string; report_id?: string; kind?: 'pickup' | 'return'; completed_at?: string; booking_number?: string | null;
   odometer_km?: number | null; fuel_pct?: number | null; photos?: ReusePhoto[];
 }
@@ -35,3 +35,7 @@ export function matchShots(slots: ReadonlyArray<{ seq: number; shot: string }>, 
   }
   return out;
 }
+
+/** REQ-1433: the app's renter preview when a check-in of theirs is already in: it says so; the copy itself stays refused. */
+export const heldPreview = (src: ReuseSource, renter: boolean, preview: boolean) =>
+  (renter && preview && !src.found && src.held ? { ok: true as const, held: src.held } : null);
