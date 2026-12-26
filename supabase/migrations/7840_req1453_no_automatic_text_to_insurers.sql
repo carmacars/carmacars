@@ -30,7 +30,9 @@ grant execute on function app.insurer_number(text) to service_role;
 -- a conversation with an insurance company's number: an unknown number's, or a lead's that gave it
 create function app.convo_insurer(p_convo text) returns boolean
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
-  select exists (select 1 from unnest(app.convo_person(p_convo)) k(v) where k.v like 't:%' and app.insurer_number(substr(k.v, 3)))
+  -- app.convo_person raises on null, and a To do may have no conversation
+  select case when p_convo is null then false
+         else exists (select 1 from unnest(app.convo_person(p_convo)) k(v) where k.v like 't:%' and app.insurer_number(substr(k.v, 3))) end
 $$;
 revoke all on function app.convo_insurer(text) from public, anon, authenticated;
 grant execute on function app.convo_insurer(text) to service_role;
