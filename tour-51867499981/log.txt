@@ -73,3 +73,20 @@ Test Case '-[WidgetCheck.WidgetCheck test6Tinted]' passed (37.652 seconds).
 00:47:11 app without the activity's drawing code installed
 ca.carmacars.app: 1641
 the app: signed in
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' started.
+SEEN lock: Check-in S-00024
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' passed (20.541 seconds).
+** TEST SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' started.
+SEEN 8-left-behind: Check-in S-00024
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' passed (12.680 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' started.
+SEEN 8-opened-before-1.0.36: 
+/Users/runner/work/carmacars/carmacars/apps/carmacars-native/scripts/widget-check/WidgetCheck.swift:120: error: -[WidgetCheck.WidgetCheck test5Leftover] : XCTAssertEqual failed: ("false") is not equal to ("true") - the Lock Screen should show box
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' failed (13.842 seconds).
+** TEST EXECUTE FAILED **
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' started.
+SEEN 8-opened-now: 
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' passed (11.663 seconds).
+** TEST EXECUTE SUCCEEDED **
