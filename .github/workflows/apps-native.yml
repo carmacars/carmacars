@@ -1002,7 +1002,7 @@ jobs:
           npx expo export --platform web --output-dir build/web > /dev/null
           node scripts/real-photos.mjs || echo "::warning::sample pictures instead of car photos"
           node scripts/walk-day.mjs   # cars out, pickups, returns and requests today, or every staff list is empty
-          node scripts/walk-plan.mjs --who "$WHO" --minutes 75
+          node scripts/walk-plan.mjs --who "$(echo "$WHO" | tr , "\n" | sed "s/@.*//" | sort -u | paste -sd,)" --minutes 75   # "admin@0-45" films a part, the plan is of the whole portal
           tar -czf build/answers.tgz -C build answers
       - uses: actions/upload-artifact@v4
         with: { name: devices-answers, path: apps/carmacars-native/build/answers.tgz, retention-days: 1 }

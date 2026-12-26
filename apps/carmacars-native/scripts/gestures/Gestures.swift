@@ -29,6 +29,21 @@ import XCTest
     return q.allElementsBoundByIndex.last { $0.exists && !$0.frame.isEmpty && app.frame.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
   }
 
+  private let no = ["Don\u{2019}t Allow", "Don't Allow", "Not now", "Not Now", "Cancel", "Close", "OK"]
+  private func asked() -> XCUIElement? { [home, app].map { $0.alerts.firstMatch }.first { $0.exists } }
+  /// a window of iOS itself over the app (share sheet, web page, photos, files): its page cannot be reached until that is closed. One search, each costs a slow Mac a second
+  private func foreign() -> Bool {
+    app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'ActivityListView', 'OpenInSafariButton', 'photos_layout', 'FullDocumentManagerViewControllerNavigationBar'} OR label == 'Open in Safari'")).firstMatch.exists
+  }
+  private func putAway(all: Bool) -> Bool {
+    if let a = asked() { (no.map { a.buttons[$0] }.first { $0.exists } ?? a.buttons.firstMatch).tap(); return true }
+    let over = foreign(); guard all || over else { return false }
+    let shut = app.buttons.matching(NSPredicate(format: over ? "label IN {'Close', 'Cancel', 'Done'}" : "label IN {'Close', 'Cancel'}")).allElementsBoundByIndex.last { $0.exists && !$0.frame.isEmpty && $0.frame.midY > 50 && $0.frame.midY < app.frame.height * 0.75 }
+    if let f = shut?.frame { at(f.midX, f.midY).tap(); return true }
+    guard over else { return false }
+    at(app.frame.midX, 70).tap(); return true // beside a half sheet
+  }
+
   func testSteps() {
     continueAfterFailure = true; neverWait()
     var said: [String: Any] = ["ready": true]
@@ -37,6 +52,9 @@ import XCTest
       switch step {
       case "size": said["w"] = app.frame.width; said["h"] = app.frame.height
       case "allow": for l in ["Allow", "Allow While Using App", "OK", "Not Now"] where home.buttons[l].exists { home.buttons[l].tap(); said["pressed"] = l }
+      case "clear": // puts away what iOS or the app left on top: a question, the share sheet, a web page, a picker. all = also the app's own open window
+        said["ok"] = false
+        for i in 0..<5 { guard putAway(all: i == 0 && (c["all"] as? Bool ?? false)) else { said["ok"] = true; break }; said["did"] = true; Thread.sleep(forTimeInterval: 0.8) }
       case "tap": at(n("x"), n("y")).tap()
       case "type": app.typeText(c["text"] as? String ?? "") // into the field that has the keyboard
       case "press": if let e = find(c) { said["x"] = e.frame.midX; said["y"] = e.frame.midY; said["at"] = Int(Date().timeIntervalSince1970 * 1000); at(e.frame.midX, e.frame.midY).tap() } else { said["ok"] = false }
