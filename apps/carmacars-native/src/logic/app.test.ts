@@ -206,6 +206,17 @@ test('REQ-1123: the app and its widget share one keychain group, and the sign-in
   assert.equal(screen.split('@implementation CarmaListTop').length, 2);
   assert.equal(screen.split('#import <objc/runtime.h>').length, 2);
   assert.match(screen, /fmax\(y, -bar\)/);
+  // REQ-1428: a sideways stroke in a signature box went back and closed the page: every view that takes a drag itself is named,
+  // and the swipe back does not start in one
+  const { OWN_DRAG } = await import('../ui/hold-page.ts');
+  const stack = readFileSync(join(screens, 'RNSScreenStack.mm'), 'utf8');
+  assert.equal(stack.split(`nativeId isEqualToString:@"${OWN_DRAG}"`).length, 2);
+  assert.equal(stack.split('#import <React/RCTViewComponentView.h>').length, 2);
+  const { readdirSync } = await import('node:fs');
+  for (const dir of ['src', 'app']) for (const f of readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' })) {
+    if (!f.endsWith('.tsx') || f.endsWith('pull-actions.tsx')) continue; // pulled down only
+    for (const m of readFileSync(join(root, dir, f), 'utf8').matchAll(/(\S+ )\{\.\.\.\w+\.panHandlers\}/g)) assert.equal(m[1], 'nativeID={OWN_DRAG} ', `${f}: a view with panHandlers says nativeID={OWN_DRAG}`);
+  }
   // REQ-084: the Control Center button is in the extension once, is told of new figures, and never says an amount
   const control = withControl(withControl('struct X: WidgetBundle {\n    WidgetLiveActivity()\n}'));
   assert.equal(control.split('struct CarmaCarsControl').length, 2);

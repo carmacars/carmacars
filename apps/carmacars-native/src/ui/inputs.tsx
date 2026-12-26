@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Image, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { holdPage } from '@/ui/hold-page';
+import { holdPage, OWN_DRAG } from '@/ui/hold-page';
 import { Modal } from '@/ui/modal';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import Svg, { Path } from 'react-native-svg';
@@ -72,7 +72,7 @@ export function SignaturePad({ label, onSigned, height = 170, as = 'data-url' }:
     <View style={{ marginBottom: space.md }}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <ViewShot ref={shot as never} options={{ format: 'png', result: as === 'file' ? 'tmpfile' : 'base64', quality: 1 }} style={{ backgroundColor: color.white }}>
-        <View ref={box} accessible accessibilityLabel={`${label}. Draw your signature with a finger.`} style={[s.pad, { height, backgroundColor: color.white }]} {...pan.panHandlers}>
+        <View ref={box} accessible accessibilityLabel={`${label}. Draw your signature with a finger.`} style={[s.pad, { height, backgroundColor: color.white }]} nativeID={OWN_DRAG} {...pan.panHandlers}>
           {/* the touch is measured from the pad itself, never from a line already drawn */}
           <Svg width="100%" height="100%" pointerEvents="none">
             {[...strokes, live.current].filter((p) => p.length > 1).map((p, i) => <Path key={i} d={pathOf(p)} stroke={color.black} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
@@ -117,7 +117,7 @@ export function Range({ label, value, min, max, step = 1, onChange, valueText, h
         <Text style={[type.label, { flex: 1 }]}>{label}</Text>
         <Text style={[type.h3, { fontVariant: ['tabular-nums'] }]} testID={testID ? `${testID}-out` : undefined}>{valueText}</Text>
       </View>
-      <View {...pan.panHandlers} onLayout={(e) => { w.current = Math.max(1, e.nativeEvent.layout.width); }} testID={testID}
+      <View nativeID={OWN_DRAG} {...pan.panHandlers} onLayout={(e) => { w.current = Math.max(1, e.nativeEvent.layout.width); }} testID={testID}
         accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ min, max, now: value, text: valueText }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => onChange(Math.min(max, Math.max(min, value + (e.nativeEvent.actionName === 'increment' ? step : -step))))}

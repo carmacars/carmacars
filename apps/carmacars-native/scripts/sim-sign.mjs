@@ -2,7 +2,7 @@
 // REQ-1428 (the owner, Dec 26: "the signing isn't working"): signs on the real app with a real finger. On an iPhone a page can move
 // away under a finger that draws, which no browser shows. The page is a document sent for signature, with made-up answers: the
 // name is typed, the page scrolled with the keyboard open, four strokes drawn (three up and down, as in a real name), the tick
-// set and the document sent. What arrives is the proof: signature.png must hold every stroke.
+// set and the document sent. The last stroke goes sideways: iOS 26 took that as "go back" and closed the page. What arrives is the proof: signature.png must hold every stroke.
 //   node scripts/sim-sign.mjs --udid <simulator> --answers build/answers --out build/sign
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -36,7 +36,7 @@ const { w, h } = await hand.size(); const res = waiting; waiting = null; clearTi
 await hand.shot(`${out}/1-open.jpg`);
 const PAD = 'Draw your signature. Draw your signature with a finger.';
 // the page is moved at its right edge: a finger at the left edge is the iPhone's own way back
-const reach = async (label, id) => { for (let i = 0; i < 8; i++) { const f = await hand.place(label, id); if (!f.ok) return f; if (f.y > 150 && f.y < h * 0.55) return f; const by = Math.max(-h * 0.35, Math.min(h * 0.35, f.y - h * 0.42)); await hand.swipe(w - 24, h * 0.42 + by / 2, w - 24, h * 0.42 - by / 2); await sleep(900); } return hand.place(label, id); };
+const reach = async (label, id) => { for (let i = 0; i < 8; i++) { const f = await hand.place(label, id); say(`     ${label}: ${f.ok ? Math.round(f.y) : 'not there'} of ${Math.round(h)}`); if (!f.ok) return f; if (f.y > 150 && f.y < h * 0.55) return f; const by = Math.max(-h * 0.35, Math.min(h * 0.35, f.y - h * 0.42)); await hand.swipe(w - 24, h * 0.42 + by / 2, w - 24, h * 0.42 - by / 2); await sleep(900); } return hand.place(label, id); };
 for (const [label, text] of [['Street address', '1 Sample Street'], ['City', 'Toronto'], ['Postal code', 'M5V 1A1'], ['Emergency contact', 'Alex Sample'], ['Your full legal name', 'Sam Sample']]) {
   const f = await reach(label); check(f.ok, `the field "${label}" is there`); if (!f.ok) continue;
   await hand.tap(f.x, f.y); await sleep(900); await hand.type(text); await sleep(500);

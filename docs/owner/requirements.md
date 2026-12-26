@@ -16094,9 +16094,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 26 2026 05:34 UTC (the owner)
 - Owner: "Overlapping text and also the signing isn't working" and "Make sure to fix those issues across the whole app, not just in this one section, because I'm sure they appear in other places as well."
-- Rule: in the app a box the site scrolls takes its full height, so no words run under other words. In every signature box each stroke stays and the page holds still while the finger draws.
-- Proof: built, waits for the next app build: apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx, apps/carmacars-native/app/trip/[number]/sign.tsx
-- Test: apps/carmacars-native/scripts/sign-live-test.mjs
+- Rule: in the app a box the site scrolls takes its full height, so no words run under other words. In every signature box each stroke stays and the page holds still while the finger draws; a sideways stroke never goes back.
+- Proof: built, waits for the next app build: apps/carmacars-native/plugins/with-carmacars.js, apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx, apps/carmacars-native/app/trip/[number]/sign.tsx
+- Test: apps/carmacars-native/scripts/sign-live-test.mjs, apps/carmacars-native/scripts/sim-sign.mjs, apps/carmacars-native/src/logic/app.test.ts
 - Done when: on a phone with the next build, the agreement reads cleanly and a signature of several strokes is kept.
 
 ### REQ-1436 A renter is never asked again for what they already gave (Dec 26 2026)

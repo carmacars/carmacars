@@ -8,6 +8,7 @@ import { color, motion, radius, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { Button, Row, Small, useReducedMotion } from '@/ui/kit';
 import { shareFile } from './_ui';
+import { OWN_DRAG } from '@/ui/hold-page';
 
 // The deck's frame: the slide counter, previous and next, a jump list, swipe (left and right) navigation, and Download PDF
 // (the website's print to PDF, one slide per landscape page: each slide is drawn as on screen at the page's shape, taken
@@ -75,7 +76,7 @@ export const DeckFrame: ClientComp<{ titles: string[] }> = ({ p, kids }) => {
         <View style={{ alignItems: 'flex-start' }}><Button label="Download PDF" busy={making} onPress={() => void pdf()} testID="deck-pdf" /></View>
         {problem ? <Small style={{ color: color.red }}>{problem}</Small> : null}
       </View>
-      <Animated.View {...pan.panHandlers} style={{ opacity: fade }}>{slides[cur] ?? null}</Animated.View>
+      <Animated.View nativeID={OWN_DRAG} {...pan.panHandlers} style={{ opacity: fade }}>{slides[cur] ?? null}</Animated.View>
       {printing !== null ? (
         // the slide being taken for the PDF, drawn off screen at the page's shape
         <View pointerEvents="none" style={{ position: 'absolute', left: -10000, top: 0 }}>

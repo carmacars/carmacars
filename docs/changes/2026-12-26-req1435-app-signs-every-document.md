@@ -2,6 +2,7 @@
 
 - App version 1.0.38 and older could not finish a signature: the server refused it. From 1.0.39 a renter, an additional driver, another Owner and staff signing in person can sign in the app.
 - The signing page of the app asks for missing details (address, licence, card) before the first step, as the website does. It used to refuse at the last button.
+- On an iPhone a sideways stroke in a signature box went back and closed the page (iOS 26 and later). A drag in a signature box, a slider, a scratch card or a calendar bar now stays there; a swipe anywhere else still goes back.
 - Test: apps/carmacars-native/scripts/sign-live-test.mjs signs six kinds of document in the app against a real local site with the live signing settings, and reads the stored signature.
 
 ## For renters

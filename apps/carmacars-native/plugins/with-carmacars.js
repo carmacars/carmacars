@@ -185,11 +185,25 @@ const TOP = ['RNSScreen.mm', '@implementation RNSScreenView {\n', `@interface Ca
 
 @implementation RNSScreenView {
 `];
+// REQ-1428: since iOS 26 a stroke to the right anywhere on a page goes back, so a signature with a sideways stroke closed its own
+// page (Dec 26). A view that takes the drag itself carries nativeID OWN_DRAG (src/ui/hold-page.ts); a touch there never goes back.
+const DRAG = ['RNSScreenStack.mm', `- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceivePressOrTouchEvent:(NSObject *)event
+{
+`, `- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceivePressOrTouchEvent:(NSObject *)event
+{
+  if ([event isKindOfClass:[UITouch class]]) {
+    for (UIView *v = ((UITouch *)event).view; v != nil && v != self; v = v.superview) {
+      if ([v isKindOfClass:[RCTViewComponentView class]] && [((RCTViewComponentView *)v).nativeId isEqualToString:@"own-drag"]) {
+        return NO;
+      }
+    }
+  }
+`];
 function barFollows(lib) {
-  for (const [f, from, to] of [['RNSScreen.mm', '#import "RNSScreen.h"\n', '#import "RNSScreen.h"\n#import <objc/runtime.h>\n'], TOP, SCREEN, FIELD, ...VEIL]) {
+  for (const [f, from, to] of [['RNSScreen.mm', '#import "RNSScreen.h"\n', '#import "RNSScreen.h"\n#import <objc/runtime.h>\n'], TOP, SCREEN, FIELD, ['RNSScreenStack.mm', '#import <React/RCTSurfaceView.h>\n', '#import <React/RCTSurfaceView.h>\n#import <React/RCTViewComponentView.h>\n'], DRAG, ...VEIL]) {
     const p = path.join(lib, f); const s = fs.readFileSync(p, 'utf8');
     if (s.includes(to)) continue;
-    if (s.split(from).length !== 2) throw new Error(`react-native-screens' ${f} changed: update TOP, SCREEN, FIELD and VEIL in plugins/with-carmacars.js`);
+    if (s.split(from).length !== 2) throw new Error(`react-native-screens' ${f} changed: update TOP, SCREEN, FIELD, DRAG and VEIL in plugins/with-carmacars.js`);
     fs.writeFileSync(p, s.replace(from, () => to));
   }
 }
