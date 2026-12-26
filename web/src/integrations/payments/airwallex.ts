@@ -308,9 +308,10 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
     },
     async refund(r) {
       const id = r.paymentIntentId;
-      if (!id) throw new Error(r.chargeId ? `${r.chargeId} is not an Airwallex payment: refund it where it was taken` : 'No payment to refund');
+      // REQ-1446: refused before anything was sent to Airwallex
+      if (!id) throw Object.assign(new Error(r.chargeId ? `${r.chargeId} is not an Airwallex payment: refund it where it was taken` : 'No payment to refund'), { refused: true });
       const i = await must(id);
-      if (statusOf(i.status) !== 'succeeded') throw new Error(`This payment cannot be refunded because it has a status of ${statusOf(i.status)}.`);
+      if (statusOf(i.status) !== 'succeeded') throw Object.assign(new Error(`This payment cannot be refunded because it has a status of ${statusOf(i.status)}.`), { refused: true });
       const left = cents(i.captured_amount ?? i.amount) - cents(i.latest_payment_attempt?.refunded_amount);
       if (r.amountCents > left) throw new Error('Refund amount is greater than the charge.');
       return refundOf(await api.refund({ request_id: await requestId(`refund:${r.idempotencyKey}`), payment_intent_id: id, amount: dollars(r.amountCents),

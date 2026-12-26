@@ -70,7 +70,7 @@ export interface MoneyOutcome { ok: boolean; error?: string | null; intent_statu
 export function outcomeOf(step: MoneyStep, r: { status?: string; id?: string; chargeId?: string | null; lastError?: string | null; failureReason?: string | null }): MoneyOutcome {
   switch (step.call) {
     case 'skip': return { ok: true };
-    case 'none': return { ok: false, error: step.reason };
+    case 'none': return { ok: false, refused: true, error: step.reason };
     case 'capture':
     case 'charge':
       return r.status === 'succeeded' ? { ok: true, intent_id: r.id ?? null, charge_id: r.chargeId ?? null, intent_status: r.status }

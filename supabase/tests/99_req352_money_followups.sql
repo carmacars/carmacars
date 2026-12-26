@@ -445,6 +445,20 @@ set session_replication_role = replica;
 update payments set status = 'cancelled' where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
 update deposits set status = 'captured', released_cents = 0 where booking_id = test.id('booking:MC-3');
 set session_replication_role = default;
+-- an approver who has left does not block a late confirmation; an unanswered try stays unclear; a failure the processor reports puts it back
+set session_replication_role = replica;
+update payments set server_put_back = true, server_unclear = false where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
+update deposits set release_approved_by = null where booking_id = test.id('booking:MC-3');
+set session_replication_role = default;
+update payments set status = 'succeeded' where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
+select test.eq('late success with no active approver is still recorded', (select status || ':' || released_cents from deposits where booking_id = test.id('booking:MC-3')), 'settled:100000');
+set session_replication_role = replica;
+update payments set kind = 'refund', status = 'pending', server_put_back = false, server_unclear = false, server_asked_at = now() - interval '1 hour', server_attempted_at = null where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
+set session_replication_role = default;
+select public.server_money_action((select id from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit'));
+select test.eq('a try with no answer stays unclear', (select count(*)::int from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit' and server_unclear), 1);
+select public.server_airwallex_refund_event(jsonb_build_object('refund_id', 'rfd_mc3', 'status', 'failed', 'site_refund_id', (select id::text from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit')));
+select test.eq('a failure the processor reports first holds the deposit again', (select status || ':' || released_cents from deposits where booking_id = test.id('booking:MC-3')), 'captured:0');
 
 -- deposit by e-Transfer
 select test.mk_booking('MC-4', 'MCD', 'mc_depb', '2026-11-05 10:00', '2026-11-08 10:00', 'returned');

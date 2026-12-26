@@ -41,6 +41,7 @@ test('Stripe\'s answers: done only when the intent succeeded (capture, charge) o
   assert.deepEqual(outcomeOf(rf, { status: 'pending', id: 're_1' }), { ok: true, refund_id: 're_1', refund_status: 'pending', intent_id: 'pi_1' });
   assert.equal(outcomeOf(rf, { status: 'failed', failureReason: 'expired_or_canceled_card' }).error, 'expired_or_canceled_card');
   assert.equal(outcomeOf(rf, { status: 'failed' }).refused, true, 'REQ-1446: a refund answered as failed was not made');
+  assert.equal(outcomeOf({ call: 'none', reason: 'No reference' }, {}).refused, true, 'REQ-1446: nothing was sent');
 });
 
 test('captures run first', () => {

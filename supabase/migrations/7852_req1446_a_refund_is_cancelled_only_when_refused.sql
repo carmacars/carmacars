@@ -5,13 +5,14 @@ alter table public.payments add column server_unclear boolean not null default f
 update public.payments set server_unclear = true where server_action = 'refund_deposit' and status = 'pending' and server_attempts > 0;
 
 -- the deposit and the statement go back to held: only for a refund that was never made
-create function app.deposit_refund_put_back(p_payment uuid) returns boolean
+create function app.deposit_refund_put_back(p_payment uuid, p_processor_says boolean default false) returns boolean
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare x payments; v_dep uuid;
 begin
   select * into x from payments where id = p_payment for update;
-  if x.id is null or x.server_action is distinct from 'refund_deposit' or x.server_put_back or x.server_unclear
-     or exists (select 1 from payment_processor_details pd where pd.payment_id = x.id and pd.processor_refund_id is not null) then
+  -- p_processor_says: the processor itself reported this refund as failed
+  if x.id is null or x.server_action is distinct from 'refund_deposit' or x.server_put_back
+     or (not p_processor_says and (x.server_unclear or exists (select 1 from payment_processor_details pd where pd.payment_id = x.id and pd.processor_refund_id is not null))) then
     return false;
   end if;
   update deposits set released_cents = greatest(released_cents - x.amount_cents, 0), status = 'captured',
@@ -28,11 +29,15 @@ end $$;
 -- the processor says after all that it went: returned again, and a person checks it was not also sent by hand
 create function app.deposit_refund_came_late() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
-declare b bookings; v_id uuid; v_st uuid;
+declare b bookings; v_dep uuid; v_id uuid; v_st uuid;
 begin
+  select id into v_dep from deposits where booking_id = new.booking_id;
+  -- the money has already moved: whoever approved the release need not be able to approve it today
+  perform set_config('app.deposit_expiry', coalesce(v_dep::text, ''), true);
   update deposits set released_cents = released_cents + new.amount_cents,
          status = case when applied_cents + released_cents + new.amount_cents = amount_cents then 'settled' else status end, released_at = now()
    where booking_id = new.booking_id and applied_cents + held_back_cents + released_cents + new.amount_cents <= amount_cents returning id into v_id;
+  perform set_config('app.deposit_expiry', '', true);
   if v_id is not null then
     update booking_statements set deposit_returned_cents = deposit_returned_cents + new.amount_cents
      where id = (select id from booking_statements where booking_id = new.booking_id limit 1) returning id into v_st;
@@ -47,8 +52,8 @@ begin
 end $$;
 create trigger deposit_refund_came_late after update of status on public.payments
   for each row when (old.server_put_back and new.status = 'succeeded' and old.status is distinct from new.status) execute function app.deposit_refund_came_late();
-revoke all on function app.deposit_refund_put_back(uuid), app.deposit_refund_came_late() from public, anon, authenticated;
-grant execute on function app.deposit_refund_put_back(uuid), app.deposit_refund_came_late() to service_role;
+revoke all on function app.deposit_refund_put_back(uuid, boolean), app.deposit_refund_came_late() from public, anon, authenticated;
+grant execute on function app.deposit_refund_put_back(uuid, boolean), app.deposit_refund_came_late() to service_role;
 
 create or replace function public.server_money_auto_plan() returns jsonb
 language plpgsql volatile security definer set search_path = public, app, pg_temp as $$
@@ -88,3 +93,11 @@ select pg_temp.patch_fn('public.server_money_action_finish(uuid, jsonb)', $o$   
 select pg_temp.patch_fn('public.server_money_action_finish(uuid, jsonb)', $o$else 'Do it in Stripe or give it back another way, then record it on the booking (Money).' end,$o$,
   $n$when x.server_action = 'refund_deposit' then 'Look in Airwallex first: give it back by hand only if no refund is there, then record it on the booking (Money).'
                                                          else 'Do it in Stripe or give it back another way, then record it on the booking (Money).' end,$n$);
+-- a try whose answer never came stays unclear for good: a later refusal says nothing about it
+select pg_temp.patch_fn('public.server_money_action(uuid)', 'update payments set server_asked_at = now() where',
+  $n$update payments set server_unclear = server_unclear or (server_action = 'refund_deposit' and server_asked_at is not null and (server_attempted_at is null or server_attempted_at < server_asked_at)),
+    server_asked_at = now() where$n$);
+-- the processor reports the refund failed (also before the runner recorded it): held again
+select pg_temp.patch_fn('public.server_airwallex_refund_event(jsonb)', $o$      update payments set status = 'failed' where id = rp.id;$o$,
+  $n$      update payments set status = 'failed' where id = rp.id;
+      perform app.deposit_refund_put_back(rp.id, true);$n$);
