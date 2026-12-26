@@ -11,7 +11,7 @@ import { staffDo } from '@/server/actions/staff-tools';
 import { currentUser } from '@/server/portal/data';
 import { door, sessionAal, VA_FN_COOKIE } from '@/server/door';
 import { serverReadingProblem } from '@/features/handover/reading';
-import { reuseNote, type ReuseSource } from '@/features/handover/reuse';
+import { reuseFuel, reuseNote, type ReuseSource } from '@/features/handover/reuse';
 import { shortDate, torontoParts } from '@/lib/dates';
 import { storage } from '@/integrations/storage';
 import { photoKey, type PickedPhoto } from '@/features/handover/angles';
@@ -65,10 +65,14 @@ export async function selfPickup(p: { number: string; at?: string; odometer_km?:
     const b = await findBooking(user, p.number);
     if (!b) return { ok: false, message: 'Booking not found.' };
     let confirmed = '';
+    let on = '';
     if (p.reused) {
       const src = await rpc('server_renter_carry_source' as never, { p_by: user.id, p_booking: b.id } as never, SR) as unknown as ReuseSource;
-      if (!src.found) return { ok: false, message: src.why ?? 'Upload your own check-in.' };
-      confirmed = `The renter confirmed the photos and readings of the last check-out of ${shortDate(torontoParts(src.completed_at!).date)} are accurate.`;
+      if (!src.found || typeof src.odometer_km !== 'number' || typeof src.fuel_pct !== 'number') return { ok: false, message: src.why ?? 'Upload your own check-in.' };
+      // the readings are the report's own, never the browser's
+      p = { ...p, odometer_km: String(src.odometer_km), fuel_pct: reuseFuel(src.fuel_pct) };
+      on = shortDate(torontoParts(src.completed_at!).date);
+      confirmed = `The renter confirmed the photos and readings of the last check-out of ${on} are accurate.`;
     }
     const before = await seen(user.id, p.save_key);
     if (before) return { ok: true, data: before.result as { status: string; reason?: string } };
@@ -76,6 +80,7 @@ export async function selfPickup(p: { number: string; at?: string; odometer_km?:
     if (km && !/^\d{1,7}$/.test(km)) return { ok: false, message: 'Enter the odometer in whole kilometres.' };
     const out = (await rpc('server_self_handover_submit' as never, { p_user: user.id, p: { booking: b.id, kind: 'pickup', at: p.at || null, odometer_km: km || null,
       fuel_pct: p.fuel_pct || null, note: [p.note, confirmed].filter(Boolean).join(' '), photos: p.photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), reading: p.reading ?? null } } as never, SR)) as unknown as { status: string; reason?: string };
+    if (on) await rpc('server_renter_carried_note' as never, { p_by: user.id, p_booking: b.id, p_on: on } as never, SR);
     await record(user.id, p.save_key, out);
     revalidatePath(bookingPath(p.number));
     after(() => sortHandover(b.id));

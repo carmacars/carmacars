@@ -27,8 +27,10 @@ export function useCarList(name: ListName) {
     return () => { live = false; subs.delete(pull); };
   }, [name]);
   const flip = useCallback(async (slug: string) => { const r = toggle(await read(name), slug, CAPS[name]); if (!r.full) await write(name, r.list); return !r.full; }, [name]);
+  /** In or out of the list, whatever it held before: safe to call before the list has loaded. */
+  const put = useCallback(async (slug: string, on: boolean) => { if ((await read(name)).includes(slug) !== on) await flip(slug); }, [name, flip]);
   const clear = useCallback(() => write(name, []), [name]);
-  return { list, flip, clear };
+  return { list, flip, put, clear };
 }
 /** A car page puts its car first in Recently viewed. */
 export async function rememberCar(slug: string) {

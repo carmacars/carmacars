@@ -74,7 +74,9 @@ export function newWaitingMessages(rows: ChatRow[], seen: Map<string, number>): 
 }
 export const seenFrom = (rows: ChatRow[]) => new Map(rows.map((c) => [c.id, c.last_visitor_id ?? 0] as [string, number]));
 export interface Thread { chat: ChatRow; mine: boolean; messages: ChatMsg[]; session: SessionDetail | null;
-  renter: { id: string; name: string; email: string | null; mobile: string | null; bookings: Array<{ number: string; status: string; pickup_at: string }> } | null }
+  renter: { id: string; name: string; email: string | null; mobile: string | null; bookings: Array<{ number: string; status: string; pickup_at: string }> } | null; picks?: ChatPicks }
+/** REQ-1429: what the visitor liked and turned down on the chat's cards, and what they asked for. */
+export interface ChatPicks { liked_names: string[]; passed_names: string[]; wants: { class?: string; seats?: number; from?: string; to?: string } }
 
 export async function liveRead<T>(what: string, p: Record<string, string | number | undefined> = {}): Promise<T> {
   const q = new URLSearchParams({ what });

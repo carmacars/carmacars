@@ -7,6 +7,7 @@ import Link from '@/components/Link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { agoWords, aiPausedText, clock, closedWords, EVENT_WORDS, liveDo, liveRead, newWaitingMessages, seenFrom, STATUS_WORDS, type ChatMsg, type ChatRow, type Inbox, type Thread } from './staff';
 import { poller } from '@/lib/poll/poll';
+import { wantsWords } from '@/features/chat/ui';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // Admin > Bookings > Live chat and the assistants' Live chat (migration 0060): every conversation, the assistant's or a
@@ -180,6 +181,13 @@ function ChatThread({ id, portal, onChange }: { id: string; portal: 'admin' | 'v
           {s && typeof s.score === 'number' && <div><dt>Likely to book</dt><dd data-testid="chat-score">{s.score} of 100{(s.reasons?.length ?? 0) > 0 ? `: ${s.reasons!.map((r) => r.why || r.label).join(', ')}` : ''}</dd></div>}
         </dl>
         {s && s.signals.length > 0 && <p className="lv-badges">{s.signals.map((g, i) => <span key={i} className={`lv-badge lv-badge--${g.kind}`}>{g.label}</span>)}</p>}
+        {/* REQ-1429: what they tapped on the chat's car cards, and what they asked for */}
+        {t.picks && (t.picks.liked_names.length > 0 || t.picks.passed_names.length > 0 || Object.keys(t.picks.wants).length > 0) && (
+          <dl className="pt-dl adm-kv" data-testid="chat-picks">
+            {Object.keys(t.picks.wants).length > 0 && <div><dt>Looking for</dt><dd>{wantsWords(t.picks.wants)}</dd></div>}
+            {t.picks.liked_names.length > 0 && <div><dt>Liked</dt><dd>{t.picks.liked_names.join(', ')}</dd></div>}
+            {t.picks.passed_names.length > 0 && <div><dt>Not for them</dt><dd>{t.picks.passed_names.join(', ')}</dd></div>}
+          </dl>)}
         {t.renter && (
           <div className="small"><p><b>{t.renter.name}</b>{portal === 'admin' && <> · <Link prefetch={false} className="link" href={`/admin/renters/${t.renter.id}`}>Renter page</Link></>}</p>
             {t.renter.bookings.length > 0 && <ul className="lc-bk">{t.renter.bookings.map((b) => <li key={b.number}><Link prefetch={false} className="link" href={`/${portal}/bookings/${encodeURIComponent(b.number)}`}>{b.number}</Link> <span className="muted">{b.status.replace(/_/g, ' ')}</span></li>)}</ul>}</div>)}

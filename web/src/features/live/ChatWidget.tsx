@@ -11,7 +11,8 @@ import { SavedAsYouType, useCapture } from '@/features/capture/useCapture';
 import { greetingAllowed, greetingWait } from './greeting';
 import { aiWriting } from './ai-writing';
 import { keepClear } from './clear-of';
-import { CHAT, chatStatus, contactAsk, PERSON_TAIL } from './chat-words';
+import { CARD, CHAT, chatStatus, contactAsk, PERSON_TAIL, typeAsk, withoutCarLines, type ChatUiShown } from './chat-words';
+import { ChatAsk, ChatCars, useTastes } from './ChatCars';
 import { ACCIDENT_HUB } from '@/features/accident-help/content';
 
 // REQ-1171: a car accident in the visitor's words (not a scratch, a theft or a breakdown)
@@ -22,7 +23,7 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 // assistant answers first; "Talk to a person" (or anything it should not answer) brings a staff member, who can also
 // start a chat from the Live visitors page. New messages are read straight from the database every few seconds
 // while the chat is open (public.chat_poll, by the conversation's secret); sending goes through /api/chat.
-type Msg = { id: number; at: string; sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; name?: string | null; pending?: boolean };
+type Msg = { id: number; at: string; sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; name?: string | null; pending?: boolean; ui?: ChatUiShown };
 type Conv = { token: string; number: string; status: 'ai' | 'waiting' | 'human' | 'closed'; offline?: boolean; has_contact?: boolean; agent?: string | null };
 type Poll = { ok: boolean; error?: string; number: string; status: Conv['status']; offline: boolean; staff_typing: boolean; has_contact: boolean; agent: string | null; messages: Msg[] };
 const KEY = 'cc_chat';
@@ -75,6 +76,8 @@ export function ChatWidget() {
   // a discount game is on screen: the greeting stays hidden until it closes (0100)
   const [gameOpen, setGameOpen] = useState(false);
   const [error, setError] = useState('');
+  // REQ-1429: the car types of this site, for the first buttons of an empty chat
+  const [types, setTypes] = useState<string[]>([]);
   const [banner, setBanner] = useState(true);
   // REQ-687: the optional contact prompt, once the visitor wrote; "No thanks" hides it for this conversation
   const [skipContact, setSkipContact] = useState<string | null>(() => { try { return sessionStorage.getItem(SKIP); } catch { return null; } });
@@ -188,7 +191,14 @@ export function ChatWidget() {
     vv.addEventListener('scroll', fit);
     return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); el.style.removeProperty('height'); el.style.removeProperty('top'); };
   }, [open]);
-  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [msgs, typing, open]);
+  // REQ-1429: a tall answer (cards) is read from its top; anything else keeps the newest words in view
+  useEffect(() => {
+    const el = log.current;
+    if (!el) return;
+    const last = msgs[msgs.length - 1];
+    const card = last?.ui?.cars ? el.querySelector<HTMLElement>(`[data-mid="${last.id}"]`) : null;
+    el.scrollTo({ top: card ? card.offsetTop - el.offsetTop - 8 : el.scrollHeight });
+  }, [msgs, typing, open]);
 
   // REQ-1316: opening the box and sending at once on a slow line opened two conversations, and the second lost what was said first
   const opening = useRef<Promise<Conv | null> | null>(null);
@@ -197,10 +207,11 @@ export function ChatWidget() {
   const openConversation = async (opts: { greeting?: boolean; greetingPage?: string; token?: string } = {}) => {
     setError('');
     const ctx = pageContext(path);
-    const r = await post<{ ok: boolean; error?: string; token: string; number: string; status: Conv['status']; has_contact: boolean; on_shift: boolean; messages: Msg[] }>({
+    const r = await post<{ ok: boolean; error?: string; token: string; number: string; status: Conv['status']; has_contact: boolean; on_shift: boolean; messages: Msg[]; types?: string[] }>({
       action: 'open', vid: visitorId(), sid: sessionId(), page: storedPath(path), slug: ctx.slug, greeting: opts.greeting, greeting_page: storedPath(opts.greetingPage), token: opts.token ?? conv?.token, device: device() });
     if (!r.ok) { setError(r.error === 'limited' ? CHAT.limited : CHAT.unavailable); return null; }
     store.set(r.token);
+    setTypes(r.types ?? []);
     const c: Conv = { token: r.token, number: r.number, status: r.status, has_contact: r.has_contact };
     setConv(c);
     lastId.current = 0;
@@ -218,14 +229,15 @@ export function ChatWidget() {
     if (!conv || conv.status === 'closed') await start({ greeting: from === 'greeting', greetingPage: from === 'greeting' ? b?.page : undefined });
   };
 
-  const send = async (e?: React.FormEvent) => {
+  // `say`: what a button says for the visitor; the box keeps what they were writing
+  const send = async (e?: React.FormEvent, say?: string) => {
     e?.preventDefault();
-    const body = text.trim();
+    const body = (say ?? text).trim();
     if (!body || busy) return;
     setBusy(true); setError('');
     const c = conv && conv.status !== 'closed' ? conv : await start();
     if (!c) { setBusy(false); return; }
-    setText('');
+    if (!say) setText('');
     setMsgs((m) => [...m, { id: -Date.now(), at: new Date().toISOString(), sender: 'visitor', body, pending: true }]);
     try {
       const r = await post<Poll>({ action: 'send', token: c.token, body, after: lastId.current });
@@ -234,6 +246,9 @@ export function ChatWidget() {
     } catch { setError('Your message did not go. Check your connection and try again.'); }
     setBusy(false);
   };
+
+  const tastes = useTastes(open ? conv?.token : undefined);
+  const say = (words: string) => void send(undefined, words);
 
   const person = async () => {
     if (!conv) return;
@@ -292,11 +307,19 @@ export function ChatWidget() {
             {/* order: a chat reads oldest first */ msgs.map((m) => m.sender === 'system'
               ? <p key={m.id} className="ccw-sys">{m.body}</p>
               : (
-                <div key={m.id} className={`ccw-msg ccw-msg--${m.sender === 'visitor' ? 'me' : 'them'}`} data-sender={m.sender}>
+                <div key={m.id} data-mid={m.id} className={`ccw-msg ccw-msg--${m.sender === 'visitor' ? 'me' : 'them'}${m.ui?.cars ? ' ccw-msg--wide' : ''}`} data-sender={m.sender}>
                   {m.sender !== 'visitor' && <span className="ccw-name">{m.name ?? 'CarmaCars'}</span>}
-                  <p className="ccw-text">{m.body}</p>
+                  <p className="ccw-text">{withoutCarLines(m.body, m.ui)}</p>
                   <span className="ccw-time">{m.pending ? 'Sending' : time(m.at)}</span>
+                  {m.ui?.cars && <ChatCars cars={m.ui.cars} tastes={tastes} onSay={say} busy={busy || conv?.status === 'closed'} />}
+                  {/* the buttons answer the last question only */}
+                  {m.ui?.ask && m.id === msgs[msgs.length - 1]?.id && conv?.status !== 'closed' && <ChatAsk ui={m.ui} onSay={say} busy={busy} />}
                 </div>))}
+            {!msgs.some((m) => m.sender === 'visitor') && types.length > 0 && conv?.status === 'ai' && (
+              <div className="ccw-chips" role="group" aria-label={CARD.find} data-testid="chat-types">
+                <p className="ccw-chips__t">{CARD.find}</p>
+                {types.map((t) => <button key={t} type="button" className="ccw-chip" disabled={busy} onClick={() => say(typeAsk(t))}>{t}</button>)}
+              </div>)}
             {typing && <p className="ccw-sys" data-testid="chat-typing">{CHAT.typing(conv?.agent)}</p>}
             {writing && <p className="ccw-sys" data-testid="chat-ai-writing">{CHAT.writing}</p>}
           </div>

@@ -387,7 +387,7 @@ select test.eq('A every table that holds money, pricing or status is audited',
   (select string_agg(c.relname, ',') from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r'
       and c.relname not in ('audit_log', 'status_history', 'data_access_log', 'job_runs', 'tracker_status',
-                            'condition_report_photos', 'vehicle_photos', 'photo_jobs', 'messages', 'incident_events', 'app_events',
+                            'condition_report_photos', 'vehicle_photos', 'photo_jobs', 'messages', 'incident_events', 'app_events', 'car_tastes',
                             -- Drive photo import (0760): the folders and files a run walks, progress rows with no money, pricing or status
                             -- (the run itself, drive_imports, is audited)
                             'drive_import_folders', 'drive_import_files',
