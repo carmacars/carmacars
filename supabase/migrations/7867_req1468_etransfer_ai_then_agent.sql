@@ -11,6 +11,7 @@ begin
 end $$;
 
 alter table etransfer_receipts add column ai_at timestamptz, add column ai_said text check (length(ai_said) <= 500), add column agent_item uuid references agent_escalations (id) on delete set null;
+create index etransfer_receipts_agent_item_idx on etransfer_receipts (agent_item) where agent_item is not null;
 comment on column etransfer_receipts.ai_at is '7867 (REQ-1468): when the website AI was done with it (it named a booking, none, or did not answer).';
 comment on column etransfer_receipts.agent_item is '7867 (REQ-1468): the Finance agent''s work item for it.';
 alter table agent_escalations drop constraint agent_escalations_source_check, add constraint agent_escalations_source_check
