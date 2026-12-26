@@ -341,7 +341,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
         {m.deposit_state?.owed_cents ? <Kv k="Under" v={`under, still owed ${fmt(m.deposit_state.owed_cents)}`} testID="bm-deposit-under" /> : null}
         {dep?.held_as_charge ? <Kv k="Why charged" v="The card processor's hold lasts 7 days, shorter than this rental, so the deposit was charged. Release refunds it; Capture keeps what is owed and refunds the rest." testID="bm-held-as-charge" /> : null}
         {dep?.method === 'card_hold' && dep.status === 'held' && dep.hold_expires_at && word !== 'Hold expired' ? <Kv k="Hold expires" v={`${when(dep.hold_expires_at)}${dep.hold_days_left !== null ? ` (${dep.hold_days_left} day${dep.hold_days_left === 1 ? '' : 's'} left)` : ''}`} /> : null}
-        {dep?.captured_cents ? <Kv k="Kept" v={fmt(dep.captured_cents)} /> : null}
+        {dep?.method === 'card_hold' && dep.captured_cents ? <Kv k="Kept" v={fmt(dep.captured_cents)} /> : null}
         {dep?.released_cents ? <Kv k="Released" v={fmt(dep.released_cents)} /> : null}
         <View style={s.acts}>
           {next === 'collect' && (may.collect || (may.hold && !cardsOff) || may.record) ? <Btn kind={due > 0 ? 'ghost' : 'primary'} label={`Collect ${fmt(depAmount)} deposit`} onPress={() => toggle('dcollect')} testID="bm-deposit-collect" /> : null}
@@ -408,7 +408,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
           const dl = m.deposit_link; const sentAt = dl.emailed_at ?? dl.texted_at;
           return <Small>{sentAt ? `Deposit link ${dl.emailed_at ? 'emailed' : 'texted'} ${when(sentAt)}` : `Deposit link not sent: ${dl.error}`}{dl.opened_at ? `, opened ${when(dl.opened_at)}` : sentAt ? ', not opened yet' : ''}{dl.status === 'paid' ? ': the hold is placed.' : '.'}</Small>;
         })() : null}
-        {m.debit ? <Small>{m.debit.coverage ? 'Card coverage: paid on the credit card that carries the coverage (no debit or prepaid card).'
+        {m.debit && !dep ? <Small>{m.debit.coverage ? 'Card coverage: paid on the credit card that carries the coverage (no debit or prepaid card).'
           : m.debit.allowed_at ? `Debit and prepaid cards allowed for this booking${m.debit.by ? ` by ${m.debit.by}` : ''} on ${when(m.debit.allowed_at)}: ${m.debit.reason ?? ''}`
           : m.debit.takes ? 'This booking takes a debit or prepaid card (the car or the site-wide setting).' : 'A credit card is required (no debit or prepaid card).'}</Small> : null}
         {m.debit_deposit && m.debit_deposit.takes ? <Small>Debit deposit: {m.debit_deposit.set_by_staff ? `${fmt(m.debit_deposit.cents)} (set for this booking)` : `${Number(m.debit_deposit.multiplier)}x (${fmt(m.debit_deposit.cents)})`}.</Small> : null}
