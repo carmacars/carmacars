@@ -66,6 +66,7 @@ test('transfer: the payout\'s own request id, dollars, CAD local', () => {
 test('a refusal is final only when the request itself is wrong', () => {
   assert.equal(refusalIsFinal({ status: 400, code: 'validation_failed' }), true);
   assert.equal(refusalIsFinal({ status: 400, code: 'request_id_duplicate' }), false, 'a duplicate is looked up, never failed');
+  assert.equal(refusalIsFinal({ status: 400, code: 'duplicate_request' }), false, 'REQ-1446: a refund asked twice may exist');
   for (const s of [401, 403, 404, 409, 429, 500, 503, 0]) assert.equal(refusalIsFinal({ status: s }), false, String(s));
   assert.equal(refusalIsFinal(new Error('fetch failed')), false);
 });

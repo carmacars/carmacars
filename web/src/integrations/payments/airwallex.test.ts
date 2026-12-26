@@ -396,6 +396,8 @@ test('release a hold, refund a payment (never more than was paid), ids of the ol
   const paid = await a.retrieveIntent(p.id);
   assert.equal(paid.card?.last4, '4444');
   await assert.rejects(a.refund({ paymentIntentId: p.id, chargeId: null, amountCents: 20000, idempotencyKey: 'r1', metadata: {} }), /greater than the charge/);
+  // REQ-1446: refused before anything is sent says so; an amount already used up does not
+  await assert.rejects(a.refund({ paymentIntentId: null, chargeId: null, amountCents: 100, idempotencyKey: 'r0', metadata: {} }), (e: { refused?: boolean }) => e.refused === true);
   const r = await a.refund({ paymentIntentId: p.id, chargeId: null, amountCents: 4000, idempotencyKey: 'r2', metadata: { refund_id: 'x' } });
   assert.deepEqual([r.status, r.amountCents], ['pending', 4000]);
   await assert.rejects(a.retrieveIntent('pi_123'), /old card processor/);
