@@ -383,6 +383,41 @@ select test.eq('and no To do sends a person after it', (select count(*)::int fro
 update payments set status = 'failed' where booking_id = test.id('booking:MC-3') and server_action = 'release_hold';
 select public.server_money_auto_plan();
 select test.eq('when the job gives up, a person gets it', (select status from money_auto_sends where item_id = test.id('booking:MC-3')), 'failed');
+-- 7849: a hold release not done in three days: nobody is told to send money, and it is not cancelled
+update money_auto_sends set status = 'claimed', created_at = now() - interval '4 days' where item_id = test.id('booking:MC-3');
+set session_replication_role = replica;
+update payments set status = 'pending', server_attempts = 0, server_attempted_at = null, created_at = now() - interval '4 days' where booking_id = test.id('booking:MC-3') and server_action = 'release_hold';
+set session_replication_role = default;
+select public.server_money_auto_plan();
+select test.eq('a stuck hold release stays with the job', (select string_agg(distinct status::text, ',') from payments where booking_id = test.id('booking:MC-3') and server_action = 'release_hold'), 'pending');
+select test.ok('and the To do says send no money', exists (select 1 from tasks where dedupe_key = 'money_auto_held:deposit:' || test.id('booking:MC-3') and status = 'open' and detail like '%send no money%'), null);
+select public.server_money_auto_result((select id from money_auto_sends where item_id = test.id('booking:MC-3')), '{"status": "failed", "error": "the card refused it"}');
+select test.ok('a hold release refused to the end asks for no money', exists (select 1 from tasks where dedupe_key = 'money_auto_held:deposit:' || test.id('booking:MC-3') and status = 'open' and detail like '%send no money%' and detail not like '%sending it another way%'), null);
+update money_auto_sends set status = 'claimed' where item_id = test.id('booking:MC-3');
+-- a deposit refund: never cancelled while asked with no answer, cancelled and held again once answered
+set session_replication_role = replica;
+update payments set server_action = 'refund_deposit', amount_cents = 100000, server_asked_at = now() - interval '1 hour' where booking_id = test.id('booking:MC-3') and server_action = 'release_hold';
+update deposits set status = 'settled', released_cents = amount_cents where booking_id = test.id('booking:MC-3');
+update money_auto_sends set rail = 'card_refund' where item_id = test.id('booking:MC-3');
+set session_replication_role = default;
+select public.server_money_auto_plan();
+select test.eq('a refund being asked is not cancelled', (select string_agg(distinct status::text, ',') from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit'), 'pending');
+select test.ok('and the To do says not to send it by hand', exists (select 1 from tasks where dedupe_key = 'money_auto_held:deposit:' || test.id('booking:MC-3') and status = 'open' and detail like '%Do not send it by hand%'), null);
+update booking_statements set deposit_returned_cents = 100000 where booking_id = test.id('booking:MC-3');
+set session_replication_role = replica;
+update payments set server_attempts = 1, server_attempted_at = server_asked_at where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
+set session_replication_role = default;
+select public.server_money_auto_plan();
+select test.eq('a refused refund left three days is cancelled', (select string_agg(distinct status::text, ',') from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit'), 'cancelled');
+select test.eq('and the deposit is held again', (select status || ':' || released_cents from deposits where booking_id = test.id('booking:MC-3')), 'captured:0');
+select test.eq('and the statement no longer says returned', (select sum(deposit_returned_cents)::int from booking_statements where booking_id = test.id('booking:MC-3')), 0);
+select test.eq('and then a person has it', (select status from money_auto_sends where item_id = test.id('booking:MC-3')), 'failed');
+select public.server_money_action((select id from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit'));
+select test.eq('a cancelled step is not marked as asked again', (select count(*)::int from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit' and server_asked_at > now() - interval '5 minutes'), 0);
+update payments set status = 'pending' where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
+select public.server_money_action((select id from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit'));
+select test.eq('a step is marked before the processor is called', (select count(*)::int from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit' and server_asked_at > now() - interval '5 minutes'), 1);
+update payments set status = 'cancelled' where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
 
 -- deposit by e-Transfer
 select test.mk_booking('MC-4', 'MCD', 'mc_depb', '2026-11-05 10:00', '2026-11-08 10:00', 'returned');
@@ -460,6 +495,11 @@ select test.eq('approved', (select status from payouts where id = (select id fro
 update money_auto set payout_item_cap_cents = 1000;
 select public.server_money_auto_plan();
 select test.eq('an approved payout over the limit is named on a To do', (select count(*)::int from tasks where dedupe_key = 'money_auto_held:payout:' || (select id from mp) and status = 'open'), 1);
+update tasks set status = 'done', completed_at = now(), completion_note = 'seen' where dedupe_key = 'money_auto_held:payout:' || (select id from mp);
+select public.server_money_auto_plan();
+select test.eq('a To do a person closed is not raised again', (select count(*)::int from tasks where dedupe_key = 'money_auto_held:payout:' || (select id from mp) and status = 'open'), 0);
+update tasks set status = 'open', completion_note = null where dedupe_key = 'money_auto_held:payout:' || (select id from mp);
+select test.ok('it closes when the payout goes', test.stops($b$set local session_replication_role = origin; update payouts set status = 'cancelled' where id = (select id from mp)$b$, $e$select jsonb_build_object('checks', jsonb_build_array(jsonb_build_object('k', 'open', 'ok', exists (select 1 from tasks where dedupe_key = 'money_auto_held:payout:' || (select id from mp) and status = 'open'))))$e$, 'open'), null);
 update money_auto set payout_item_cap_cents = 1000000;
 update money_auto set payout_day_cap_cents = 1000;
 select test.eq('the payouts job keeps the day limit', (public.server_payout_claim((select id from mp)) ->> 'ok'), 'false');
@@ -494,3 +534,18 @@ insert into money_auto_sends (id, kind, item_id, booking_id, amount_cents, rail,
 values (test.id('mas:back'), 'refund', test.id('refund:bf-back'), test.id('booking:MC-1'), 100, 'interac', 'done');
 select test.eq('a transfer that came back is taken', public.server_money_auto_result(test.id('mas:back'), '{"status":"failed"}') ->> 'ok', 'true');
 select test.eq('and only once', public.server_money_auto_result(test.id('mas:back'), '{"status":"failed"}') ->> 'ok', 'false');
+-- 7849: an account an owner typed in is asked of an Admin until a person confirms it
+insert into owner_payout_accounts (owner_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current, verified_at)
+values (test.id('owner:mc_bf'), 'bank_transfer', 'Mc Bf', '003', '54321', 'v1.cccc.eeee', '9999', true, now());
+select test.eq('an account nobody confirmed is named to the Admin', public.server_money_auto_unconfirmed(test.id('mc_admin'), test.id('owner:mc_bf')) ->> 'last4', '9999');
+select app.verify_payout_account((public.server_money_auto_unconfirmed(test.id('mc_admin'), test.id('owner:mc_bf')) ->> 'id')::uuid, test.id('mc_admin'), 'a call');
+select test.ok('and no longer once confirmed', public.server_money_auto_unconfirmed(test.id('mc_admin'), test.id('owner:mc_bf')) is null, null);
+insert into owner_payout_accounts (owner_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current, verified_at, created_at)
+values (test.id('owner:mc_bf'), 'bank_transfer', 'Mc Bf', '003', '54321', 'v1.dddd.eeee', '1111', false, now(), now() - interval '2 days');
+do $$ begin
+  perform app.verify_payout_account((select id from owner_payout_accounts where account_last4 = '1111'), test.id('mc_admin'), 'a call');
+  perform test.ok('a replaced account cannot be confirmed', false, 'it was');
+exception when others then
+  perform test.ok('a replaced account cannot be confirmed', sqlerrm like '%saved another account%', sqlerrm);
+end $$;
+select test.eq('and payouts stay on the new one', (select account_last4 from owner_payout_accounts where owner_id = test.id('owner:mc_bf') and is_current), '9999');
