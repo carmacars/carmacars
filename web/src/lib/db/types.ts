@@ -953,6 +953,23 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['assistant_actions']['Row']>;
         Relationships: [];
       };
+      assistant_questions: {
+        Row: {
+          id: string;
+          user_id: string;
+          portal: string;
+          fn: string | null;
+          question: string;
+          tools: string[];
+          answered: boolean;
+          by_code: boolean;
+          ms: number | null;
+          created_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['assistant_questions']['Row'], 'id' | 'fn' | 'tools' | 'ms' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['assistant_questions']['Row']>;
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           id: number;

@@ -7,6 +7,7 @@
 - The To do about marketing emails that do not send shows today's list, not the list of the day it was made.
 - To dos with nothing left to do close by themselves, with the reason: a detail for a car that went out again, a renter waiting who has the car, a safety certificate already covered by its renewal To do, a settled extension request, a late pickup of a finished rental with nothing owed, an example car asked for dates that are over, and an unfinished request that was sent after all.
 - The Check-in page lists a car that came back although nobody recorded its pickup (BR-506). One button records the pickup at the booked time and opens the check-out.
+- A car page asks for the price once more when the first answer is lost. Before, one dropped answer left "We could not price these dates" on the screen.
 
 ## Guides
 - `field/a-return`: the new button on the Check-in page.
