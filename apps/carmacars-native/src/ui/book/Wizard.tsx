@@ -657,7 +657,7 @@ const s = StyleSheet.create({
   h2: { ...type.h1, fontSize: textSize.d2, lineHeight: 34, marginBottom: GAP },
   legend: { ...type.h3, fontSize: textSize.d4, lineHeight: 23, color: color.ink, marginBottom: space.sm },
   group: { marginBottom: space.md },
-  link: { color: color.red, fontFamily: font.semi },
+  link: { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red },
   box: { ...RAISED, padding: space.lg, marginBottom: GAP },
   car: { flexDirection: 'row', alignItems: 'center', gap: GAP, padding: 12, marginBottom: GAP }, carPic: { width: 112, height: 75, borderRadius: radius.md, backgroundColor: color.black },
   steps: { flexDirection: 'row', gap: 6, marginTop: space.sm },

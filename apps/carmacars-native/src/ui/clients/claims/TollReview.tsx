@@ -114,7 +114,7 @@ export const TollReview: ClientComp<{ read: Read; base: '/admin' | '/staff' }> =
             {held.map((h, i) => <Small key={i}>{h}</Small>)}
             <Check label="I checked these against the statement" on={release} onChange={setRelease} testID="read-release" />
           </View> : null}
-          <Check label={`Charge renters matched with high confidence now (the notice and the administration fee)${held.length > 0 && !release ? ': held until you check the items above' : ''}`} on={charge} onChange={setCharge} testID="read-charge" />
+          <Check sw label={`Charge renters matched with high confidence now (the notice and the administration fee)${held.length > 0 && !release ? ': held until you check the items above' : ''}`} on={charge} onChange={setCharge} testID="read-charge" />
           <Small style={{ marginBottom: space.sm }}>{goes.length} line(s) will be imported. {stays.length ? `${stays.length} line(s) with a problem not checked by a person stay here as exceptions.` : ''} Lines read at {read.min_confidence}% or more with nothing missing need no check.</Small>
           <Button label={pending ? 'Working' : 'Confirm and import'} busy={pending} testID="read-confirm" disabled={pending || !read.lines.some((l) => l.status !== 'excluded') || Object.keys(drafts).length > 0}
             onPress={() => void act(() => fn('claims.tollReadConfirm', { p: { read: read.id, charge, release_hold: held.length > 0 && release }, refresh: [...here, `${base}/tolls`] }), 'Confirmed: the lines went to the toll work queue.')} />
@@ -151,7 +151,7 @@ export const TollReview: ClientComp<{ read: Read; base: '/admin' | '/staff' }> =
             {F(l, 'authority', 'Issuer')}{F(l, 'notice_number', 'Notice number')}{F(l, 'plate', 'Plate')}
             <WhenField label="Date and time (Toronto)" mode="date" value={day ?? ''} onChange={(v) => put(l, { when: `${v}T${time || '10:00'}` })} testID={`line-${l.line_no}-when`} />
             <WhenField label="Date and time (Toronto): time" mode="time" value={time ?? ''} onChange={(v) => put(l, { when: `${day || ''}T${v}` })} />
-            <Check label="Time not on the notice" on={d.time_unknown} onChange={(v) => { if (editable(l) && !pending) put(l, { time_unknown: v }); }} />
+            <Check sw label="Time not on the notice" on={d.time_unknown} onChange={(v) => { if (editable(l) && !pending) put(l, { time_unknown: v }); }} />
             {F(l, 'amount', 'Amount ($)', 'decimal-pad')}{F(l, 'fees', 'Of which fees ($)', 'decimal-pad')}
             {F(l, 'entry', 'Entry')}{F(l, 'exit', 'Exit')}{F(l, 'place', 'Location')}{F(l, 'transponder', 'Transponder')}
             <WhenField label="Due date" mode="date" value={d.due_on} onChange={(v) => put(l, { due_on: v })} testID={`line-${l.line_no}-due_on`} />
