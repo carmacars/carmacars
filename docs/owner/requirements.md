@@ -16496,3 +16496,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_phone_gate.sql, web/src/features/api-access/tools.test.ts
 - Done when: live, a form on the site followed by our own message sends no "We have your details", and no booking has two open signature checks.
 - Live check: sql select to_regprocedure('app.contact_confirm_drop(text,text)') is not null and to_regprocedure('app.tg_one_signature_check()') is not null
+### REQ-1466 A renter keeping the car is not shown as late (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 20:07 UTC (the owner)
+- Owner: "Why does it say 3 cars are late to be returned back? Like, the Kia Forte is still on the booking. Is it not? And so is the Jetta. I don't know what the 3rd car is, but I'm pretty sure all these cars are still on bookings."
+- Owner (card, Dec 26 20:15 UTC, whether to hold the automatic late notices to two of these renters that day): "No, let them send".
+- Rule: a renter who is keeping the car shows as "Extending, waiting for payment", not late, in the Admin box, overview, home, the check-out lists and the booking. Keeping = staff marked it with a pay-by time, or (to the end of the return day, and at least 6 hours after the return time) an extension waits for payment or the "keeping the car?" To do was answered EXTENDING. Unpaid after that, it is late again. Late notices and To dos are unchanged.
+- Proof: supabase/migrations/7863_req1466_keeping_the_car_is_not_late.sql
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1466 part)
+- Done when: it is live and a car marked as keeping is not counted in "cars late back".
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7863')
