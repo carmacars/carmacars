@@ -12016,8 +12016,8 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:14 UTC (the owner)",
   "done_when": "on a phone in flight mode the last opened trip and field job open with their age shown, and a photo taken then is on the job once the signal is back.",
-  "reason": "apps/carmacars-native/src/saved.ts; apps/carmacars-native/src/photo-queue.ts; apps/carmacars-native/scripts/offline-test.mjs",
-  "test": "apps/carmacars-native/src/logic/staff.test.ts (REQ-1321)"
+  "reason": "apps/carmacars-native/src/api/form-files.ts; apps/carmacars-native/src/saved.ts; apps/carmacars-native/src/photo-queue.ts; apps/carmacars-native/scripts/offline-test.mjs",
+  "test": "apps/carmacars-native/src/api/form-files.test.ts; apps/carmacars-native/src/logic/staff.test.ts (REQ-1321)"
  },
  {
   "id": "REQ-1322",
@@ -13036,7 +13036,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 (the owner), widened the same day at 22:19 UTC",
   "done_when": "live, the first greeting reached the marketing audience on its holiday, and Admin shows how many it reached.",
-  "reason": "migrations/7769_req1406_holiday_greetings.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx",
+  "reason": "migrations/7769_req1406_holiday_greetings.sql; migrations/7789_req1406_text_stop_holds_marketing_email.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx",
   "test": "supabase/tests/99_req352_money_followups.sql (REQ-1406)"
  },
  {
@@ -13128,5 +13128,15 @@
   "done_when": "it is live, CC-10293's renter-signed agreement counts again, every car on rent with nothing signed for today has a To do or a person's decision, and CC-10864 and CC-10293 have the right agreement to sign.",
   "reason": "migrations/7786_req1413_an_agreement_for_every_day_out.sql, web/src/features/agreement/model.ts",
   "test": "supabase/tests/86_long_rentals_2.sql, web/src/features/agreement/accuracy.test.ts"
+ },
+ {
+  "id": "REQ-1412",
+  "title": "Only real customers become leads (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 00:36 UTC (the owner)",
+  "done_when": "on the live site the card processor and phone service mail leads are set aside, and new mail from them and new code texts make no lead.",
+  "reason": "migrations/7782_req1412_only_customers_become_leads.sql, 7783_req1412_set_aside_what_is_there.sql, web/src/app/api/inbound/ask/route.ts, web/src/features/auto-reply/faq.ts (notACustomer), web/src/features/phone/automated.ts",
+  "test": "supabase/tests/99_req814_automated_senders.sql, web/src/features/auto-reply/faq.test.ts, web/src/features/phone/automated.test.ts"
  }
 ]
