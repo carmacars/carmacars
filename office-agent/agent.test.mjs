@@ -182,7 +182,7 @@ test('REQ-1409, REQ-1443: after a stopped promise the customer still gets an ans
   const calls = [];
   const f = async (url, init) => { const m = JSON.parse(init.body); calls.push(m.params.name);
     return { text: async () => JSON.stringify(m.params.arguments.body === 'free day' ? { jsonrpc: '2.0', id: 1, error: { code: -32001, message: 'REQ-1409: this message was not sent. It promises' } } : { jsonrpc: '2.0', id: 1, result: {} }) }; };
-  const opts = { site: 'https://x.test', key: 'k', f, waits: [], run: { held: 0 } };
+  const opts = { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } };
   const call = (name, body) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { body } } }, opts);
   assert.ok((await call('reply_message', 'hello')).result);
   assert.match((await call('reply_message', 'free day')).error.message, /not sent/);
@@ -218,7 +218,7 @@ test('REQ-1449: a slip in how a call is written is put right, never what it says
   };
   const f = async (url, init) => { const { name, arguments: a } = JSON.parse(init.body).params; sent.push(a); const out = answer(name, a);
     return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }], isError: Boolean(out.error) } }) }; };
-  const opts = { site: 'https://x.test', key: 'k', f, waits: [], run: { held: 0 } };
+  const opts = { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } };
   const call = async (name, a) => { sent.length = 0; const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: a } }, opts); return [r, sent.at(-1)]; };
   // no booking: the preview goes by text, and so does its confirm, with the words of the call
   assert.equal((await call('reply_message', { convo: R, body: 'Hi', by: 'email' }))[1].by, 'sms');
@@ -249,7 +249,7 @@ test('REQ-1455: a long conversation reaches the agent with its newest lines, and
       : name === 'get_booking' ? { booking_number: a.booking_number, car, status: 'pending_payment', total_due_cents: total, owed_cents: total, paid_cents: 0, deposit_cents: 50000, price_lines: [] }
         : name === 'list_todos' ? { items: [...Array(200)].map(() => ({ detail: 'z'.repeat(900) })), next_cursor: 'c' } : a.confirm ? { done: true } : { preview_id: `p${sent.length}` };
     return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
-  const opts = { site: 'https://x.test', key: 'k', f, waits: [], run: { held: 0 } };
+  const opts = { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } };
   const call = (name, a) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: a } }, opts);
   const text = (r) => r.result.content[0].text;
   const th = text(await call('message_thread', { convo }));
@@ -407,7 +407,7 @@ test('REQ-1459: the two conversations of Dec 26: our own address, our cars, a sh
     if (name === 'reply_message') sent.push(a.body);
     const out = { message_thread: { items, reply_by: 'sms', context: { bookings: [{ number: 'CC-1', status: 'offered' }] } }, get_booking: { booking_number: 'CC-1', pickup_place: places[1] }, get_settings: { site: { street_address: places[0] } } }[name] ?? { preview_id: 'p1' };
     return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
-  const call = (name, a) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: a } }, { site: 'https://x.test', key: 'k', f, waits: [], run: { held: 0 } });
+  const call = (name, a) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: a } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
   const say = (body) => call('reply_message', { convo: 'CC-1', body });
   assert.match((await say("We are at 1571 McLean's Way.")).error.message, /not an address of ours/);
   assert.ok((await say('Pickup is at 25 Main Street North, Brampton.')).result);

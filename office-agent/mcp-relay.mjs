@@ -62,6 +62,8 @@ const PLAIN = /\ba person (?:on our team )?will (?:confirm|review|check|look at)
 /** Always allowed after a stopped message, so that nobody is left without a word. */
 export const HOLDING = 'Thanks for your message. We are checking that now and will answer you here.';
 const REWRITE = 'Answer the parts that the records show (prices on the offer, dates, what they need to do) and say "we are checking the rest and will answer you here".';
+/** Dec 26, 1 pm: no agent writes to a customer until the checks of REQ-1459 are proven on drafts. */
+export const PAUSED = true;
 const TO_CUSTOMER = ['reply_message', 'send_text', 'send_offer', 'create_offer', 'revise_offer', 'reopen_offer', 'withdraw_offer', 'decline_request'];
 
 /** REQ-1449: small slips in a call are put right here, because each one cost a refused answer (7 days to Dec 26: 400 calls, many of them a
@@ -178,6 +180,9 @@ export async function handle(msg, opts) {
   const state = opts?.run ?? run;
   const tool = msg.method === 'tools/call' ? msg.params?.name : null;
   if (tool) msg = { ...msg, params: { ...msg.params, arguments: fit(tool, msg.params.arguments ?? {}, state) } };
+  if (tool && (opts?.paused ?? PAUSED) && ['reply_message', 'send_text'].includes(tool)) {
+    return { jsonrpc: '2.0', id: msg.id, error: { code: -32001, message: 'Messages to customers wait for a few checks today (the owner, Dec 26). Send nothing and try no other way: finish the rest of your item, then hand back with the reply you would have sent. A person answers the customer.' } };
+  }
   if (state.person && msg.method === 'tools/call' && TO_CUSTOMER.includes(msg.params?.name)) {
     return { jsonrpc: '2.0', id: msg.id, error: { code: -32001, message: 'REQ-1409: the note on this booking says that only a person writes to this renter. Send nothing: hand back to a person now, with what they asked for.' } };
   }
