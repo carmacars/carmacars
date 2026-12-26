@@ -20,6 +20,10 @@ export const WIZ = {
   deliveryAddress: 'Delivery address', pickupAddress: 'Pickup address', optional: 'optional',
   sameAddress: 'Leave empty if it is the same as the delivery address.', typeAddress: 'Start typing and choose your address.',
   airport: 'At the airport', airportBody: (names: string) => `${names}. An airport surcharge may apply.`, airportLabel: 'Airport', chooseAirport: 'Choose an airport', flight: 'Add your flight number in the notes on step 3.',
+  // REQ-1442: an insurance replacement shows no price anywhere on the form
+  airportBodyNoPrice: (names: string) => `${names}.`, ageHintNoPrice: (minAge: string) => `Drivers must be ${minAge} or older at pickup.`,
+  driversHintNoPrice: (licence: string) => `Each one needs a ${licence} licence and signs the agreement.`,
+  addonsHintNoPrice: 'Optional extras for your trip. Anything that needs our confirmation is confirmed with you.',
   toDriver: 'Continue to driver details',
   // step 2
   s2: 'The driver', fromProfile: 'Filled in from your profile', fromProfileBody: 'Check each detail and change anything that is out of date.', yourProfile: 'Your profile', toUpdate: 'To update:',

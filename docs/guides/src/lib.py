@@ -7,7 +7,6 @@ import hashlib
 import html
 import json
 import os
-from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # GUIDE_SCREENS and GUIDE_IMG: the guide upkeep run (web/scripts/guide-upkeep.mjs) crops freshly taken screens into a
@@ -105,6 +104,7 @@ class Shot:
         if not os.path.exists(out) and not os.path.exists(src) and os.environ.get('GUIDE_SCREENS'):
             return 'img/' + name  # the upkeep run did not retake this screen: nothing to compare
         if not os.path.exists(out):
+            from PIL import Image
             im = Image.open(src).convert('RGB')
             body = im.crop((x0 * sc, y0 * sc, x1 * sc, y1 * sc))
             if hh:

@@ -25,6 +25,7 @@ def build():
         note='Sent a request before you had an account? Once your email is confirmed, those requests are added to your '
              'account and My bookings says "We found earlier requests made with your email".')
 
+    g.task('Lists')
     g.para(f'Lists open newest first. Change {B("Sort")} and that list opens your way next time, on every device.')
 
     # ---------------------------------------------------------------- 1

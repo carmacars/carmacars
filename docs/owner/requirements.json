@@ -21858,6 +21858,19 @@
     ]
   },
   {
+    "id": "REQ-1442",
+    "title": "No discount and no pricing on an insurance replacement (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 11:21 UTC (the owner)",
+    "owner_quote": "\"Also, the non-refundable discount thing should not be available for when you're selecting that you've been in an accident. Like pricing in general doesn't need to be visible at all anymore when you're selecting that option, right? Because the insurance company is paying for it, not you.\"",
+    "rule": "Once the renter picks the insurance replacement (accident) option, on the website and in the app, no price and no discount shows anywhere on the form or on the request's own screens, and the request is never sent as non-refundable or with a promo code. Staff and Admin still see amounts. Builds on REQ-1171.",
+    "done_when": "With the option picked, the form, the review and the sent page show no amount and no non-refundable choice at 375 and 1440 px; other renters see the same prices as before.",
+    "proof": "web/src/features/booking/RequestWizard.tsx (noPrice), apps/carmacars-native/src/ui/book/Wizard.tsx (noPrice), web/src/server/actions/booking.ts (standard booking, no promo code)",
+    "test": "web/src/features/booking/nonref.test.ts",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1441",
     "title": "One design kit across the website and the app: audit (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -21866,7 +21879,7 @@
     "owner_quote": "\"And also, like, I feel like the design kit is like not consistent across the entire website and app. Like, for example, like the buttons, a lot of them are 2D, like the red ones, and a lot of them are 3D in like random places. Like it's not fully consistent across the entire website and app for design kit. Like with the animations for buttons and the UI, UX, and like special stuff like charts, drop downs, multi-choice stuff, buttons hasn't been consistent across everything. Do a thorough audit and tell me what things should change. I like how everything looks, but I'm just a bit concerned about the inconsistencies.\"",
     "rule": "audit and report first; no design change until the owner picks it. Decided Dec 26 11:27 UTC (decision card \"Which solid red buttons should be raised (3D)?\"): \"Only the big ones\", so the raised edge stays as it is.",
     "done_when": "the owner has the audit and each fix he picks is live on the website and in the app.",
-    "proof": "audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.",
+    "proof": "audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Fixed: sound switch knob (web/src/styles/push.css, REQ-788). App matched to the website: tab rows, Visitors map panel, on/off switches and links (apps/carmacars-native/src/ui/screen/render.tsx, clients/ops/LiveMap.tsx, ui/kit.tsx).",
     "test": "GAP",
     "live_checks": []
   },

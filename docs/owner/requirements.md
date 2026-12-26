@@ -16188,14 +16188,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'in_person_face_match')
 - Done when: live, after an in-person signing the check-in shows the ID matched with no further press.
 
+### REQ-1442 No discount and no pricing on an insurance replacement (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:21 UTC (the owner)
+- Owner: "Also, the non-refundable discount thing should not be available for when you're selecting that you've been in an accident. Like pricing in general doesn't need to be visible at all anymore when you're selecting that option, right? Because the insurance company is paying for it, not you."
+- Rule: Once the renter picks the insurance replacement (accident) option, on the website and in the app, no price and no discount shows anywhere on the form or on the request's own screens, and the request is never sent as non-refundable or with a promo code. Staff and Admin still see amounts. Builds on REQ-1171.
+- Done when: With the option picked, the form, the review and the sent page show no amount and no non-refundable choice at 375 and 1440 px; other renters see the same prices as before.
+- Proof: web/src/features/booking/RequestWizard.tsx (noPrice), apps/carmacars-native/src/ui/book/Wizard.tsx (noPrice), web/src/server/actions/booking.ts (standard booking, no promo code)
+- Test: web/src/features/booking/nonref.test.ts
+
 ### REQ-1441 One design kit across the website and the app: audit (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 11:19 UTC (the owner)
 - Owner: "And also, like, I feel like the design kit is like not consistent across the entire website and app. Like, for example, like the buttons, a lot of them are 2D, like the red ones, and a lot of them are 3D in like random places. Like it's not fully consistent across the entire website and app for design kit. Like with the animations for buttons and the UI, UX, and like special stuff like charts, drop downs, multi-choice stuff, buttons hasn't been consistent across everything. Do a thorough audit and tell me what things should change. I like how everything looks, but I'm just a bit concerned about the inconsistencies."
+- Asked again: Dec 26 2026 11:29 UTC (the owner): "I don't think that design inconsistency audit is as thorough as it should be. There's other stuff I've noticed as well, such as like the drop-down lists, which I've told you several times now to make very searchable, which they're still not, as well as just a few like other minor stuff I've noticed that are just different. For example, like on the visitors section across the app and website, it just looks different. So just try to clean that up a little bit in terms of inconsistencies. Make your audit a little bit more thorough across every single page and portal and whatever."
+- Read as: go through every page of every portal on both, and fix what differs to the existing design kit. Searchable dropdowns are handled on their own.
 - Rule: audit and report first; no design change until the owner picks it. Decided Dec 26 11:27 UTC (decision card "Which solid red buttons should be raised (3D)?"): "Only the big ones", so the raised edge stays as it is.
-- Proof: audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.
+- Proof: audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Fixed: sound switch knob (web/src/styles/push.css, REQ-788). App matched to the website: tab rows, Visitors map panel, on/off switches and links (apps/carmacars-native/src/ui/screen/render.tsx, clients/ops/LiveMap.tsx, ui/kit.tsx).
 - Test: GAP
 - Done when: the owner has the audit and each fix he picks is live on the website and in the app.
+
 ### REQ-1440 Picture descriptions follow the car's record (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)

@@ -22,7 +22,7 @@ export const AppUnlockCard: ClientComp = () => {
   return (
     <Card testID="app-unlock-card">
       <H3>App lock</H3>
-      <Check label={`Unlock with ${label}. Asked when the app opens and after 5 minutes away, not after a quick look at another app. On this phone only.`} on={app.lockEnabled} onChange={(v) => { if (!busy) void toggle(v); }} testID="app-unlock-switch" />
+      <Check sw label={`Unlock with ${label}. Asked when the app opens and after 5 minutes away, not after a quick look at another app. On this phone only.`} on={app.lockEnabled} onChange={(v) => { if (!busy) void toggle(v); }} testID="app-unlock-switch" />
       {msg ? <Small>{msg}</Small> : null}
     </Card>
   );
