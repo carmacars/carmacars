@@ -13636,7 +13636,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 21:47 and 21:48 UTC (the owner)",
   "done_when": "live, a real request got its offer from code within 3 minutes, and an agent sent an offer or an answer to somebody with an open booking.",
-  "reason": "built and tested on the branch, waiting for its release: migrations/7875_req1470_requests_answered_at_once.sql, office-agent/agent.mjs, office-agent/briefs/sales.md, web/src/features/api-access/plain-words.mjs",
+  "reason": "built and tested on the branch, waiting for its release: migrations/7875_req1470_requests_answered_at_once.sql, migrations/7876_req1470_agents_chase.sql, office-agent/agent.mjs, office-agent/briefs/sales.md, web/src/features/api-access/plain-words.mjs",
   "test": "supabase/tests/99_r50h2_hotfix.sql, supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs"
  }
 ]

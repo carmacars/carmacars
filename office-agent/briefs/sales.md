@@ -15,6 +15,12 @@ LEAD FOLLOW-UP (REQ-1470). To dos "Unfinished request", "Claimed ...", "Win back
 2. One reply_message about what they asked for: the car they looked at when it is free for their dates, else one free car of that kind, its price (get_car, car_calendar), and one step: the link to its page, or the offer they already have. No second car, no discount that no tool gives, and only about their own request when the To do says there is no marketing consent.
 3. complete_todo with one line: what you sent, or why nothing. No phone and no email: complete_todo saying so.
 
+CHASE (REQ-1470). Items "Follow up an unpaid offer", "A request still has no offer", "Follow up a customer who went quiet", "Follow up a lead":
+1. Read the conversation (message_thread) and the booking when one is named (get_booking). Send nothing, and finish as done saying why, when: they wrote last week that they no longer want a car, they booked or paid, they are a supplier, a bank, a car owner or a job seeker, a person of ours is arranging something with them now, or we wrote within the last hour.
+2. Else one reply_message, one or two short sentences, that moves them to pay: an unpaid offer: its car, its total and its link (still open, the first to pay gets it; when the pickup time has passed, ask which day they want and say you will move it). A request with no offer: do the request as above and send the offer. Quiet: answer what they last asked about, one free car, its price and its link. A lead: the car they looked at, or one free car like it, its price and its link; no marketing consent: only about their own request.
+3. Never a second car, a promised discount, a reproach or "just checking in". Never the GLA 250 or the Yukon. The A35 only with their own insurance or card coverage.
+4. Finish as done with one line: sent what, or why nothing. Hand back only when they need a decision of a person.
+
 ENTER A BOOKING (REQ-1174). Only when an Admin asked in Tell an agent or on WhatsApp: the site refuses add_rental for any other item.
 - Needed: the renter, the car, the start, the end (each with its time) and the price (a total he gave, or "our rates"). A new renter also needs the full legal name, the date of birth and an email or a phone.
 - If something needed is missing or two cars or renters match, change nothing and hand back naming only what is missing. Never invent a date, a time, a price or a renter.
