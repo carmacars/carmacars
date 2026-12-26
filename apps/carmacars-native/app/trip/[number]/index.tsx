@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Linking, Platform, Pressable, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import { ASK, REQUEST_POINTS, REQUEST_TITLE, moneyOf } from '@/logic/renter/shared';
+import { ASK, REQUEST_POINTS, REQUEST_POINTS_INSURER, REQUEST_TITLE, moneyOf } from '@/logic/renter/shared';
 import { TripMessages } from '@/ui/renter/messages';
 import { RenterTop } from '@/ui/account/top';
 import { openSite } from '@/native';
@@ -98,7 +98,7 @@ export default function TripScreen() {
       {b.status === 'on_rent' ? <OnTheRoad number={b.number} back={b.hero.tiles.find((t) => t.key === 'return')?.href ?? null} /> : null}
 
       {b.request_notice ? (
-        <Appear><Notice title={REQUEST_TITLE}>{REQUEST_POINTS.map((p) => <P key={p}>{`• ${p}`}</P>)}</Notice></Appear>
+        <Appear><Notice title={REQUEST_TITLE}>{(b.money.price_note ? REQUEST_POINTS_INSURER : REQUEST_POINTS).map((p) => <P key={p}>{`• ${p}`}</P>)}</Notice></Appear>
       ) : null}
       {b.checkin ? <CheckinLine line={b.checkin} number={b.number} /> : null}
 

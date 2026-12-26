@@ -381,6 +381,7 @@
    "summary": "Owners sign their agreement before any car comes over, card payments move to a new Canadian card processor with e-Transfer whenever cards are off, field expenses say whose money paid, and every car is shown in one studio look whose renders now actually finish.",
    "sections": {
     "renters": [
+     "Renting because of an accident? The booking form shows no prices or discounts: your insurer pays for the rental",
      "Checkout now fills in your card and licence details when we already have them, so you only check and save.",
      "With your credit card's coverage, the rental and deposit are paid by that card. Choosing e-Transfer or debit switches you to the Protection Plan, and you see the new total first.",
      "Had an accident? Choose Insurance replacement when you book: your insurer sets the rate, so you see no price",
@@ -1890,6 +1891,7 @@
      "A licence that shows \"Received\" needs nothing more from the renter.",
      "Sign now on this device in the phone app shows \"Open the signing page\". Press it, sign in once, then hand over the phone. The next app version signs by itself.",
      "After a call ends on your phone, the caller card leaves room for the page. Tap the page to make the card small.",
+     "When you correct a renter's phone number, their calls and texts move to the right renter by themselves.",
      "Notification settings: the sound switches look right again when they are on."
     ],
     "renters": [
@@ -1906,7 +1908,8 @@
      "After you send your check-in, the page tells you that we have it. You do not send it twice.",
      "Once your licence and selfie are sent, we show them as received and do not ask again.",
      "If your phone app cannot take your signature, it now opens our website's signing page. Sign in there once, then sign with your finger.",
-     "Checkout now fills in your card and licence details when we already have them, so you only check and save."
+     "Checkout now fills in your card and licence details when we already have them, so you only check and save.",
+     "Renting because of an accident? The booking form no longer shows prices or discounts: your insurer pays for the rental."
     ],
     "owners": [
      "Money shows your next payment first",
