@@ -1761,6 +1761,7 @@
      "It gets everyday work done, each with a card to confirm: \"Extend CC-10991 to Jan 5\", \"Tell the renter of CC-10991 the car is ready\", \"Note on CC-10991: wants a child seat\", \"Close the task about the keys\".",
      "Confirm works again for publishing a car, setting rates, sending a payment link and confirming a toll.",
      "Fewer false alarms: coverage proof To do's for renters with the Protection Plan close by themselves.",
+     "Email campaigns opens again: it no longer times out while it counts who may get a campaign.",
      "Holiday greetings: Marketing, Promo calendar, Holiday greetings lists every holiday we email people on, with the gift, the words and a test to yourself.",
      "Settings > Usage has a card \"AI this month\": what the site's AI cost, by job.",
      "Car texts and guide chapters that keep failing are no longer asked again all day.",
@@ -1841,11 +1842,13 @@
    "sections": {
     "staff": [
      "In the phone app, photos, documents and voice notes are sent again. Update the app first. Job photos still waiting on your phone go when you open it.",
-     "Ask the assistant how to extend a rental and it shows the steps for a new return date."
+     "Ask the assistant how to extend a rental and it shows the steps for a new return date.",
+     "Customer service and fleet can add photos to a car that is already on the site. They show after the plate check."
     ],
     "admins": [
      "Ask the assistant how to extend a rental and it shows the steps for a new return date.",
-     "Write Only a person writes to this renter in a booking's notes to stop every automatic message and every agent for that renter."
+     "Write Only a person writes to this renter in a booking's notes to stop every automatic message and every agent for that renter.",
+     "You can add photos to a car that is already on the site. They show after the plate check."
     ]
    }
   }
