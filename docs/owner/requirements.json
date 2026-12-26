@@ -21882,5 +21882,18 @@
     "proof": "supabase/migrations/7815_req1440_photo_words_follow_the_record.sql",
     "test": "supabase/tests/99_r48_plates_present.sql (7815)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1445",
+    "title": "Calls and texts are filed under the renter who has the number (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)",
+    "owner_quote": "\"There are a ton of errors and bug reports all over the website. Make sure you resolve everything.\"",
+    "rule": "when a number that was only on a renter's driver record, never their own phone, is corrected, its calls and texts made during another renter's rental go to that renter and booking. A phone the renter really had keeps its history, and anything tied or moved by hand stays as set.",
+    "done_when": "live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.",
+    "proof": "built, waits for the release: supabase/migrations/7818_req1445_calls_follow_the_number.sql",
+    "test": "supabase/tests/99_req814_automated_senders.sql",
+    "live_checks": []
   }
 ]

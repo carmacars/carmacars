@@ -1890,6 +1890,7 @@
      "A licence that shows \"Received\" needs nothing more from the renter.",
      "Sign now on this device in the phone app shows \"Open the signing page\". Press it, sign in once, then hand over the phone. The next app version signs by itself.",
      "After a call ends on your phone, the caller card leaves room for the page. Tap the page to make the card small.",
+     "When you correct a renter's phone number, their calls and texts move to the right renter by themselves.",
      "Notification settings: the sound switches look right again when they are on."
     ],
     "renters": [
