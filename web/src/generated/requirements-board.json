@@ -13483,10 +13483,10 @@
   "id": "REQ-1452",
   "title": "The Protection Plan is offered on all of our own cars (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 11:21 UTC (the owner)",
   "done_when": "every car of ours (not a partner's) that RentalCover will insure offers the plan in the request form, and any it will not insure is named to the owner.",
-  "reason": "migrations/7839_req1452_own_cars_always_offered_the_plan.sql",
+  "reason": "",
   "test": "supabase/tests/99_r35h_rentalcover.sql (REQ-1452)"
  }
 ]
