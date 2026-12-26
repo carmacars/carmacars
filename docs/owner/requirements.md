@@ -15689,7 +15689,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1386 lines)
 - Done when: on the live site a rental with unpaid rent and a paid later charge is on Overdue payments with its full unpaid rent.
 - Live check: sql select pg_get_functiondef('app.booking_pay_schedule(uuid,timestamptz)'::regprocedure) like '%booking_rental_paid_cents%'
-### REQ-1428 Every process on every site and app done by hand, start to finish, and made easy (Dec 26 2026)
+### REQ-1438 Every process on every site and app done by hand, start to finish, and made easy (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:34 and 05:55 UTC (the owner), with a recording of the app's "Sign now on this device" page
 - Owner (05:34): "Overlapping text and also the signing isn't working"

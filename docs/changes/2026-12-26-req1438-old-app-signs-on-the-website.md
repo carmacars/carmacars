@@ -1,4 +1,4 @@
-# The phone app already in the stores can sign, through the website (REQ-1436)
+# The phone app already in the stores can sign, through the website (REQ-1438)
 
 The app up to 1.0.38 cannot sign: in person it starts no signing session, and a renter's initials go as typed text, which the
 database refuses. No rule of a signature is changed. For those versions only (`x-carmacars-app` below 1.0.39) the server:
@@ -9,7 +9,6 @@ database refuses. No rule of a signature is changed. For those versions only (`x
 - answers the app's own signing screen, and typed initials, with the words that say where to sign.
 
 App 1.0.39 is the first that signs by itself, so no build numbered 1.0.39 or higher may go out without the signing fixes.
-In the app from 1.0.39, an instant booking asks for the missing address, licence and card details before the reading, not after the signature.
 
 Checked on a local copy with a made-up renter and staff member: both reach the signing page after signing in, and the fixed
 app signs to the end (the agreement is stored as signed, with five drawn initials and a drawn signature).

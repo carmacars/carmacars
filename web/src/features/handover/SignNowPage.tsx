@@ -32,7 +32,7 @@ export async function SignNowPage({ userId, aal, booking, base, backLabel }: { u
   const blank = (st?.missing ?? []).filter((m) => m.key !== 'company.hst_number');
   const roles = await rolesOf(userId);
   const page = (screenPath() ?? '').split(/[?#]/)[0]!;
-  const onSite = signsOnSite() && isSigningPage(page) ? page : null; // REQ-1436
+  const onSite = signsOnSite() && isSigningPage(page) ? page : null; // REQ-1438
   return (
     <div className="stack-lg">
       <p><Link prefetch={false} className="link" href={base}>{backLabel}</Link></p>

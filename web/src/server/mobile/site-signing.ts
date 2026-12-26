@@ -3,7 +3,7 @@ import { compareVersions } from '@/features/mobile-api/contract';
 import { mobileApp } from './context';
 import { PUBLIC_HOST, sitePathOf } from '@/features/signing/site-path';
 
-// REQ-1436: the store app up to 1.0.38 cannot sign. In person it starts no signing session, and a renter's initials go as
+// REQ-1438: the store app up to 1.0.38 cannot sign. In person it starts no signing session, and a renter's initials go as
 // typed text, which the database refuses (both are right to be refused). Until those phones update, the server leads them to
 // the website's own signing page in the app's browser. The first app that signs by itself:
 const SIGNS_FROM = '1.0.39';
