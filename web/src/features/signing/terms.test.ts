@@ -47,7 +47,7 @@ test('the certificate of an owner document names the confirmations initialled', 
 
 test('an app that cannot sign is sent to our own signing pages only (REQ-1438)', () => {
   for (const p of ['/account/bookings/CC-10043/checkout', '/admin/bookings/CC-10043/sign-now', '/staff/bookings/CC-10043/sign-now', '/staff/field/help/CC-10043/sign', '/staff/field/jobs/0b7a2c1e-1111-4222-8333-944455556666/sign-now']) {
-    assert.ok(isSigningPage(p), p); assert.equal(sitePathOf(p), `/go/sign${p}`);
+    assert.ok(isSigningPage(p), p); assert.equal(sitePathOf(p), `/sign/site${p}`);
   }
   for (const p of ['//evil.example', '/account/bookings/CC-10043/cancel', '/account/bookings/CC-1/checkout/../../..', '/admin/staff', '/https://evil.example/account/bookings/CC-1/checkout']) assert.ok(!isSigningPage(p), p);
 });
