@@ -35,13 +35,13 @@ export function SelfPickup({ number }: { number: string }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [done, setDone] = useState('');
   // REQ-1433: the car's last check-out, to accept in one tap
-  type Last = { completed_at?: string; odometer_km?: number | null; fuel_pct?: number | null; items?: Array<{ i: number; ok: boolean; url?: string | null }>; photos?: Array<{ bucket: string; path: string; angle: string | null }> };
+  type Last = { /** this booking already has its check-in: with the team, or done */ held?: string; completed_at?: string; odometer_km?: number | null; fuel_pct?: number | null; items?: Array<{ i: number; ok: boolean; url?: string | null }>; photos?: Array<{ bucket: string; path: string; angle: string | null }> };
   const [last, setLast] = useState<Last | null>(null);
   // the page waits for that answer (6 seconds at most): a form already in use is never swapped for the question
   const [looked, setLooked] = useState(false);
   useEffect(() => {
     let open = true;
-    const end = (found: Last | null) => { if (!open) return; open = false; setLast(found); setLooked(true); };
+    const end = (found: Last | null) => { if (!open) return; open = false; if (found?.held) setDone(checkedIn(found.held)); setLast(found); setLooked(true); };
     const t = setTimeout(() => end(null), 6000);
     void api.call<'trip.checkinPrevious'>('trip.checkinPrevious', { params: { number }, body: { preview: true } }).then((r) => end(r.ok ? r.data as Last : null), () => end(null));
     return () => { open = false; clearTimeout(t); };
@@ -69,8 +69,7 @@ export function SelfPickup({ number }: { number: string }) {
     if (p) setReading((s) => ({ ...s, selfie: { bucket: p.bucket, path: p.path, taken_at: p.takenAt, live: selfieLive(Date.parse(p.takenAt)), latitude: fix?.lat ?? null, longitude: fix?.lng ?? null } }));
   };
   const finished = (status: string) => {
-    setDone(status === 'applied' ? 'You are checked in. Drive safely: your photos and readings are on the check-in report.'
-      : 'Thank you, we have your photos and readings. A team member confirms the pickup with you shortly.');
+    setDone(checkedIn(status));
     forgetLoaded('trip'); forgetLoaded('renter.'); trip.reload();
   };
   const accept = async () => {
@@ -136,6 +135,10 @@ export function SelfPickup({ number }: { number: string }) {
     </Screen>
   );
 }
+
+/** What the renter reads after their check-in, and when they open the page again (the site's renterDone). */
+const checkedIn = (status: string) => (status === 'applied' ? 'You are checked in. Drive safely: your photos and readings are on the check-in report.'
+  : 'Thank you, we have your photos and readings. A team member confirms the pickup with you shortly.');
 
 /** The time the page opened, in Toronto, as the date and time boxes hold it. */
 export function nowParts(): { day: string; time: string } {

@@ -9,7 +9,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFil
 import { createServer } from 'node:http';
 import path from 'node:path';
 
-const API = '/api/m/v1'; const LOCAL = '/_local/vehicle-public/'; const SITE = '@@SITE@@';
+const API = '/api/m/v1'; const LOCAL = '/_local/vehicle-public/'; const SITE = '@@SITE@@'; const LIVE = 'https://carmacars.ca';
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.ico': 'image/x-icon' };
 const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 24);
 const bodyOf = (req) => new Promise((done) => { const all = []; req.on('data', (d) => all.push(d)); req.on('end', () => done(Buffer.concat(all))); });
@@ -47,15 +47,21 @@ export function record({ dir, up, port, web }) {
     // the answers are for the iPhone app, though a browser asks
     for (const k of Object.keys(headers)) if (/^(origin|referer|sec-)/.test(k)) delete headers[k];
     if (headers['x-carmacars-app']) headers['x-carmacars-app'] = headers['x-carmacars-app'].replace('android', 'ios');
-    let r; try { r = await fetch(up + req.url, { method: req.method, headers, body: body.length ? body : undefined, redirect: 'manual' });
+    let r; try {
+      const ask = () => fetch(up + req.url, { method: req.method, headers, body: body.length ? body : undefined, redirect: 'manual' });
+      // the site's public pages as they are live: their scenes have the fleet's own cars, the seeded ones have none (Home stood black)
+      r = req.method === 'GET' && req.url.startsWith(`${API}/content/`) ? await fetch(LIVE + req.url).then((x) => (x.ok ? x : null), () => null) : null;
+      r ??= await ask();
+      // six people at once: "too many" is asked again, else the walk finds a page with no answer
+      for (let n = 0; n < 4 && req.method === 'GET' && (r.status === 429 || r.status >= 500); n += 1) { await new Promise((d) => { setTimeout(d, 3000); }); r = await ask(); }
       // a photo real-photos.mjs gave a sample car: the public one
-      if (r.status === 404 && req.url.startsWith(LOCAL)) r = await fetch(`https://carmacars.ca/storage/v1/object/public/vehicle-public/${req.url.slice(LOCAL.length)}`);
+      if (r.status === 404 && req.url.startsWith(LOCAL)) r = await fetch(`${LIVE}/storage/v1/object/public/vehicle-public/${req.url.slice(LOCAL.length)}`);
     } catch { res.writeHead(502); res.end(); return undefined; }
     const type = r.headers.get('content-type') ?? ''; let out = Buffer.from(await r.arrayBuffer());
     res.writeHead(r.status, { 'content-type': type, 'cache-control': 'no-store', ...(r.headers.get('location') ? { location: r.headers.get('location') } : {}) }); res.end(out);
     const said = isText(type) ? json(out) : null; const email = /\/auth\/(sign-in|refresh)$/.test(req.url) ? json(body)?.email ?? people.get(json(body)?.refresh_token) : null;
     if (email && said?.data?.access_token) { people.set(said.data.access_token, email); people.set(said.data.refresh_token, email); }
-    if (r.status >= 500 || r.status === 429) return undefined;
+    if (r.status >= 500 || r.status === 429) { console.log(`NOT KEPT ${r.status} ${req.method} ${req.url.split('?')[0]}`); return undefined; }
     if (isText(type)) out = Buffer.from(out.toString('utf8').replaceAll(up, SITE).replaceAll(`http://localhost:${port}`, SITE));
     const file = sha(out); writeFileSync(path.join(dir, 'files', file), out);
     const q = question(req, body, people.get(token));
