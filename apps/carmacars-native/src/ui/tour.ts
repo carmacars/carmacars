@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Settings, Platform } from 'react-native';
 import { captureScreen } from 'react-native-view-shot';
-import { API_URL } from '@/native';
+import { API_URL, fileBlob } from '@/native';
 import { screenHref } from '@/logic/links';
 import { hereNow, notes, wrong } from '@/ui/problem';
 import type { createClient } from '@/api/client';
@@ -33,6 +33,9 @@ export async function runTour(url: string, api: ReturnType<typeof createClient>,
   if (setting('tourUpload')) {
     const r = await captureScreen({ format: 'jpg', quality: 0.8, result: 'tmpfile' }).then((uri) => api.upload('field.photo', { id: 'upload-check' }, { uri, name: 'upload check.jpg', type: 'image/jpeg' }, { shot: 'front', seq: '1' }), (e: unknown) => ({ ok: false as const, message: `no picture: ${String(e)}` }));
     note += r.ok ? ', a photo was sent' : `, a photo was NOT sent: ${r.message}`;
+    // and the way a licence, a selfie or an insurance proof goes: the file itself, to a one-time link
+    note += await captureScreen({ format: 'jpg', quality: 0.8, result: 'tmpfile' }).then(async (u) => fetch(`${API_URL}/put-check`, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: await fileBlob(u.startsWith('/') ? `file://${u}` : u) }))
+      .then((x) => `, a licence picture was answered ${x.status}`, (e: unknown) => `, a licence picture was NOT sent: ${String(e)}`);
   }
   let links: string[] = [];
   let last = '';

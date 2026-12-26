@@ -46,13 +46,18 @@ for (const [k, [, g]] of Object.entries(CARDS)) people[`card-${k}`] = g;
 export const show = (who) => { const v = glanceView({ now: new Date().toISOString(), ...people[who] }); API['GET /glance'] = { ok: true, data: who.startsWith('card-') ? v : glanceForApp(v, '1.0.99 ios') }; };
 show('admin');
 /** what arrived of the photo the app sends (src/ui/tour.ts, tourUpload) */
-export const upload = { bytes: null, text: 'no photo arrived' };
+export const upload = { bytes: null, text: 'no photo arrived', put: 'no licence picture arrived', ok: () => !!upload.bytes && upload.put.startsWith('arrived') };
+const isJpeg = (b) => b[0] === 0xff && b[1] === 0xd8 && b.length > 5000;
 export const site = createServer((req, res) => {
+  if (req.method === 'PUT' && req.url === '/put-check') {
+    const b = []; req.on('data', (d) => b.push(d)); req.on('end', () => { const all = Buffer.concat(b); upload.put = `${isJpeg(all) ? 'arrived' : 'NOT a picture'}: ${req.headers['content-type']} ${all.length} bytes`; res.writeHead(200); res.end(); });
+    return;
+  }
   if (req.method === 'POST' && req.url.endsWith('/field/jobs/upload-check/photos')) {
     const b = []; req.on('data', (d) => b.push(d)); req.on('end', async () => {
       try {
         const f = await new Response(Buffer.concat(b), { headers: { 'content-type': req.headers['content-type'] ?? '' } }).formData(); const p = f.get('file');
-        const bytes = Buffer.from(await p.arrayBuffer()); const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes.length > 5000;
+        const bytes = Buffer.from(await p.arrayBuffer()); const jpeg = isJpeg(bytes);
         if (jpeg) upload.bytes = bytes;
         upload.text = `${jpeg ? 'photo arrived' : 'NOT a photo'}: ${p.name} ${p.type} ${bytes.length} bytes, shot ${f.get('shot')}, seq ${f.get('seq')}`;
       } catch (e) { upload.text = `the form could not be read: ${e}`; }
