@@ -6,6 +6,9 @@
 - A car on rent with nothing signed for today raises a To do, for insurance rentals too.
 - "Resend an agreement" works for a first agreement that was never signed.
 
+## Guides
+- `admin/partners-company-cars-and-rentals-added-by-hand` and `va/add-a-rental-by-hand`: what the next period's agreement covers.
+
 ## For staff
 - A long rental's next agreement now also covers any earlier days the renter did not sign for. A signed agreement is never cancelled by the next one.
 - New To do: a car is out and nothing is signed for today. Read the booking notes before you ask the renter.
