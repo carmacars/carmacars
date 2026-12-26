@@ -313,4 +313,4 @@ select test.ok('the return and the failed debit still alert by themselves',
 select test.ok('a visitor nobody was told about yet', not app.visitor_alerted(test.id('rp:v')));
 select app.staff_alert('visitor_signal', 'visitor', test.id('rp:v'), 'a', 'Came back for the same car: Rp', 'why', '{}');
 select test.ok('once told, no second alert about them that day', app.visitor_alerted(test.id('rp:v')));
-select test.ok('the message check sees the emails too', public.server_message_facts('{}') ? 'emails');
+select test.eq('the message check sees the emails too, and none for a stranger', public.server_message_facts('{"to": "+14165550199"}') -> 'emails', '[]'::jsonb);
