@@ -217,6 +217,68 @@ update bookings set coverage_option = null where booking_number = 'H2F-A2';
 select app.job_request_offers();
 select test.eq('REQ-1470: once the hold is closed the offer goes', test.h2f_got('H2F-A2'), 'offered:false:1:done');
 
+-- who the Sales agent follows up, once a day, by day (7876)
+create temp table h2f_sales as select user_id, enabled from agent_roles where role = 'sales';
+update agent_roles set user_id = test.id('h2f_admin'), enabled = true where role = 'sales';
+create function test.h2f_chase(t text) returns text language sql as $f$ select coalesce(string_agg(c.grp || ':' || c.state, ','), 'nobody') from app.chase_rows(('2027-02-03 ' || t)::timestamp at time zone 'America/Toronto') c where c.convo = 'r:' || test.id('renter:h2f_r71') $f$;
+select test.mk_renter('h2f_r71');
+select test.h2f_new('H2F-A3', 'h2f_r71', interval '130 days');
+select app.send_offer(test.id('booking:H2F-A3'), test.id('h2f_admin'), null, null);
+update bookings set created_at = '2027-02-02 12:00+00' where booking_number = 'H2F-A3';
+create temp table h2f_turn (n serial, got text);
+insert into h2f_turn (got) values (test.h2f_chase('12:00'));
+insert into messages (renter_id, channel, direction, body, sent_by, occurred_at) values (test.id('renter:h2f_r71'), 'portal', 'outbound', 'The car is free. First to pay gets it.', test.id('h2f_admin'), '2027-02-03 11:00 America/Toronto');
+insert into h2f_turn (got) values (test.h2f_chase('12:00')), (test.h2f_chase('14:30'));
+insert into h2f_turn (got) select app.agent_chase('2027-02-03 22:00 America/Toronto')::text;
+select app.agent_chase('2027-02-03 14:30 America/Toronto'); select app.agent_chase('2027-02-03 14:40 America/Toronto');
+insert into h2f_turn (got) select count(*)::text from agent_escalations where source_ref = 'chase:r:' || test.id('renter:h2f_r71') || '@2027-02-03';
+insert into messages (renter_id, channel, direction, body, occurred_at) values (test.id('renter:h2f_r71'), 'portal', 'inbound', 'Can I pay by card?', '2027-02-03 15:00 America/Toronto');
+insert into h2f_turn (got) values (test.h2f_chase('15:10'));
+-- said they paid by e-Transfer, told us STOP, or no email on the booking: nobody presses them
+insert into documents (id, kind, storage_bucket, storage_path, booking_id) values (test.id('doc:h2f_et'), 'id_front', 'documents', 'h2f/et.jpg', test.id('booking:H2F-A3'));
+insert into etransfer_reports (booking_id, amount_cents, covers, reported_by, proof_document_id) values (test.id('booking:H2F-A3'), 1500, 'rental', test.id('h2f_admin'), test.id('doc:h2f_et'));
+insert into h2f_turn (got) values (test.h2f_chase('15:10'));
+delete from etransfer_reports where booking_id = test.id('booking:H2F-A3');
+update renters set sms_opt_out_at = now() where id = test.id('renter:h2f_r71');
+insert into h2f_turn (got) values (test.h2f_chase('15:10'));
+update renters set sms_opt_out_at = null where id = test.id('renter:h2f_r71');
+-- we answered, and their insurer pays the open request: not a customer who went quiet
+insert into messages (renter_id, channel, direction, body, sent_by, occurred_at) values (test.id('renter:h2f_r71'), 'portal', 'outbound', 'Yes, by card.', test.id('h2f_admin'), '2027-02-03 15:05 America/Toronto');
+update bookings set status = 'requested' where booking_number = 'H2F-A3';
+update bookings set bill_to = 'insurer', insurer_id = (select id from insurers order by id limit 1) where booking_number = 'H2F-A3';
+insert into h2f_turn (got) values (test.h2f_chase('15:10'));
+update bookings set bill_to = 'renter' where booking_number = 'H2F-A3';
+update bookings set notes = 'Only a person writes to this renter' where booking_number = 'H2F-A3';
+insert into h2f_turn (got) values (test.h2f_chase('15:10'));
+select test.eq('REQ-1470: an unpaid offer is followed up once, three hours after our last words, never at night, not when they wrote last, never who says they paid, sent STOP or has an insurer paying, and never where only a person writes',
+  (select string_agg(got, ' / ' order by n) from h2f_turn), 'offer:due / offer:resting / offer:due / 0 / 1 / offer:waits for our answer / nobody / nobody / nobody / nobody');
+delete from agent_escalations where source_ref like 'chase:%';
+-- a lead with two lines is one person; their question in one conversation stops the follow-up in all of them; a hand-back stays; nothing left runs at night
+insert into leads (kind, name, email, phone, message, source, created_at) values
+  ('other', 'h2f lead', 'h2f.chase@gmail.example.test', '+14165550171', 'Typed into the booking request and not sent yet.', 'unfinished_form', '2027-02-02 12:00+00'),
+  ('other', 'h2f lead', 'h2f.chase@gmail.example.test', '+14165550171', 'Discount game: claimed 5% off', 'discount_game', '2027-02-02 12:05+00');
+create temp table h2f_two (n serial, got text);
+insert into h2f_two (got) select coalesce(string_agg(c.grp, ','), 'nobody') from app.chase_rows('2027-02-03 12:00 America/Toronto') c where c.convo in (select 'l:' || l.id from leads l where l.name = 'h2f lead');
+insert into leads (kind, name, email, phone, message, source, created_at) values
+  ('contact', 'h2f lead', 'h2f.chase@gmail.example.test', '+14165550171', 'Offer for the car expired without an answer.', 'expired_offer', '2027-02-02 12:10+00'),
+  ('contact', 'h2f lead', 'h2f.chase@gmail.example.test', '+14165550171', 'Offer for the other car expired without an answer.', 'expired_offer', '2027-02-02 12:12+00'),
+  ('contact', 'h2f supplier', 'h2f@supplier.example.test', null, 'Your quote', 'email', '2027-02-02 12:00+00');
+create function test.h2f_leads() returns text language sql as $f$ select coalesce(string_agg(c.grp || ':' || c.state, ','), 'nobody') from app.chase_rows('2027-02-03 12:00 America/Toronto') c
+  where c.convo in (select 'l:' || l.id from leads l where l.name in ('h2f lead', 'h2f supplier')) $f$;
+insert into h2f_two (got) values (test.h2f_leads());
+select app.agent_chase('2027-02-03 19:00 America/Toronto'); select app.agent_chase('2027-02-03 21:00 America/Toronto');
+insert into h2f_two (got) select string_agg(distinct status, ',') from agent_escalations where source_ref like 'chase:%';
+insert into phone_threads (number, last_at) values ('+14165550171', '2027-02-03 11:50 America/Toronto');
+insert into phone_activity (thread_id, kind, direction, body, started_at) select id, 'text', 'in', 'Is the Malibu free?', '2027-02-03 11:50 America/Toronto' from phone_threads where number = '+14165550171';
+insert into h2f_two (got) values (test.h2f_leads());
+update leads set do_not_contact_at = now() where email = 'h2f.chase@gmail.example.test';
+insert into h2f_two (got) values (test.h2f_leads());
+select test.eq('REQ-1470: a form never sent and a game without consent are left alone; an expired offer is one line per person, a supplier none; what did not run by 9 pm is dropped; a text of theirs waits for an answer instead; and do not contact is nobody',
+  (select string_agg(got, ' / ' order by n) from h2f_two), 'nobody / lead:due / cancelled / lead:waits for our answer / nobody');
+delete from agent_escalations where source_ref like 'chase:%';
+update bookings set status = 'expired', notes = null where booking_number = 'H2F-A3';
+update agent_roles r set user_id = s.user_id, enabled = s.enabled from h2f_sales s where r.role = 'sales';
+
 -- ---------------------------------------------------------------- 6b. "Book right away" for a first-time renter (7790, REQ-1420)
 create function test.h2f_say(b text) returns text language sql as $f$ select (x ->> 'book_now') || '|' || (x ->> 'next_step') || '|' || (x ->> '_url')
   from app.notification_payload('renter_request_received', jsonb_populate_record(null::app_events, jsonb_build_object('id', 1, 'code', 'renter_request_received', 'entity', 'booking', 'entity_id', test.id('booking:' || b), 'payload', '{}'::jsonb)), '{"audience": "renter", "name": "Maya Test"}') x $f$;
