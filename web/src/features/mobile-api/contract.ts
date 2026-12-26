@@ -152,7 +152,9 @@ export const ROUTES = {
   'trip.licence': send('POST', '/trips/:number/licence', obj({ licence_number: str({ min: 3, max: 40, what: 'The licence number' }), licence_class: str({ min: 1, max: 20 }), licence_issuer: str({ min: 2, max: 100 }), licence_expiry: str({ re: DAY, what: 'The expiry date' }) })),
   'trip.checkinPhoto': photo('/trips/:number/checkin/photos'),
   'trip.checkin': send('POST', '/trips/:number/checkin', obj({ at: opt(str({ max: 40 })), odometer_km: opt(str({ max: 12 })), fuel_pct: opt(str({ max: 6 })), note: opt(str({ max: 2000 })),
-    photos: arr(photoRef, { max: 40 }), reading: opt(bag({ maxBytes: 8000 })) })),
+    photos: arr(photoRef, { max: 40 }), reading: opt(bag({ maxBytes: 8000 })), reused: opt(bool) })),
+  // REQ-1433: the car's last check-out, to accept as the check-in (preview first, then the copy)
+  'trip.checkinPrevious': send('POST', '/trips/:number/checkin-previous', obj({ preview: opt(bool) })),
   'trip.returnPhoto': photo('/trips/:number/return/photos'),
   'trip.return': send('POST', '/trips/:number/return', obj({ returned_at: opt(str({ max: 40 })), odometer_km: opt(str({ max: 12 })), fuel_pct: opt(str({ max: 6 })), note: opt(str({ max: 1000 })),
     photos: arr(photoRef, { max: 30 }), reading: opt(bag({ maxBytes: 8000 })) })),
@@ -423,7 +425,7 @@ export interface Responses extends PagesResponses, BookResponses, RenterResponse
   'me.location': MyLocation; 'me.locationAct': MyLocation & { stored?: boolean };
   'me.deletionAsk': Deletion; 'me.deletionWithdraw': Deletion; 'me.pushOn': PushState; 'me.pushOff': PushState; 'me.pushTopics': PushState; 'me.pushTest': { queued: number };
   'trip.wallet': { url: string }; 'trip.googleWallet': { url: string }; 'me.rewardsWallet': { url: string }; 'owner.wallet': { url: string }; 'me.pass': { url: string }; 'tracker.view': TrackerCustomerView; 'tracker.join': { device_id: string }; 'live.token': { ok: true }; 'live.start': { ok: true }; 'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
-  'trip.checkinPhoto': { bucket: string; path: string }; 'trip.returnPhoto': { bucket: string; path: string }; 'trip.checkin': { status: string; reason?: string }; 'trip.return': { status: string }; 'field.photo': { key: string; problems?: string[] };
+  'trip.checkinPhoto': { bucket: string; path: string }; 'trip.returnPhoto': { bucket: string; path: string }; 'trip.checkin': { status: string; reason?: string }; 'trip.checkinPrevious': { completed_at?: string; odometer_km?: number | null; fuel_pct?: number | null; items?: Array<{ i: number; ok: boolean; url?: string | null }>; photos?: Array<{ bucket: string; path: string; angle: string | null }> }; 'trip.return': { status: string }; 'field.photo': { key: string; problems?: string[] };
 }
 export type ResponseOf<I extends RouteId> = I extends keyof Responses ? Responses[I] : unknown;
 
