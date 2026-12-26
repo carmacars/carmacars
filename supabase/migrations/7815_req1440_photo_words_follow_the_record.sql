@@ -1,0 +1,31 @@
+-- REQ-1440: when a car's colour is corrected, the words about its pictures follow: stored alt texts, the alt texts of the
+-- page copy, waiting studio jobs, and the descriptions inside the public files (stamped again by the metadata backfill).
+create or replace function app.vehicle_colour_follow() returns trigger
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare v_old text := ' in ' || lower(nullif(btrim(old.colour), '')) || ', '; v_new text := ' in ' || lower(nullif(btrim(new.colour), '')) || ', ';
+begin
+  if v_old is not null and v_new is not null then
+    update vehicle_photos set alt_text = replace(alt_text, v_old, v_new) where vehicle_id = new.id and position(v_old in alt_text) > 0;
+    update car_copy set copy = jsonb_set(copy, '{alt_texts}', replace((copy -> 'alt_texts')::text, v_old, v_new)::jsonb)
+     where vehicle_id = new.id and jsonb_typeof(copy -> 'alt_texts') = 'object' and position(v_old in (copy -> 'alt_texts')::text) > 0;
+  end if;
+  if v_new is not null then
+    update listing_jobs set input = jsonb_set(input, '{r45,car,colour}', to_jsonb(new.colour))
+     where vehicle_id = new.id and status = 'queued' and input #> '{r45,car}' is not null;
+  end if;
+  delete from photo_meta_done where path like 'vehicles/' || new.id || '/%' or path like 'site/cutouts/' || new.id || '/%';
+  return new;
+end $$;
+drop trigger if exists vehicle_colour_follow on vehicles;
+create trigger vehicle_colour_follow after update of colour on vehicles
+  for each row when (old.colour is distinct from new.colour) execute function app.vehicle_colour_follow();
+
+-- Colours corrected before this trigger: alt texts that name another colour than the record.
+update vehicle_photos ph set alt_text = regexp_replace(ph.alt_text, ' in [a-z]+, ([a-z0-9 -]+ view)$', ' in ' || lower(v.colour) || ', \1')
+  from vehicles v
+ where v.id = ph.vehicle_id and nullif(btrim(v.colour), '') is not null
+   and ph.alt_text ~ ' in [a-z]+, [a-z0-9 -]+ view$' and position(' in ' || lower(v.colour) || ', ' in ph.alt_text) = 0;
+-- Their files, and the files of cars with a placeholder year (REQ-1202), are stamped again.
+delete from photo_meta_done d using vehicles v
+ where (v.year_approximate or exists (select 1 from vehicle_photos ph where ph.vehicle_id = v.id and position(' in ' || lower(v.colour) || ', ' in ph.alt_text) > 0))
+   and (d.path like 'vehicles/' || v.id || '/%' or d.path like 'site/cutouts/' || v.id || '/%');

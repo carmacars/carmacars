@@ -21856,5 +21856,18 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'in_person_face_match')"
     ]
+  },
+  {
+    "id": "REQ-1440",
+    "title": "Picture descriptions follow the car's record (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)",
+    "owner_quote": "\"every single new cutout or photo is automatically getting metadata... make sure you go back and you do all the previous ones too.\"",
+    "rule": "a corrected car colour reaches stored alt texts, the page copy's alt texts, waiting studio jobs and the descriptions inside the public files. A placeholder year is not left inside an already published file.",
+    "done_when": "on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.",
+    "proof": "supabase/migrations/7815_req1440_photo_words_follow_the_record.sql",
+    "test": "supabase/tests/99_r48_plates_present.sql (7815)",
+    "live_checks": []
   }
 ]
