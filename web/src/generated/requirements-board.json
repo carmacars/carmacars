@@ -13216,7 +13216,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 (the owner, listing photos live for all cars); Dec 26 2026 (the coordinator: the 2016 Macan page kept the old pictures for over 30 minutes after the uploads)",
   "done_when": "on the live site a photo uploaded in Admin shows on its car page within five minutes.",
-  "reason": "web/src/server/listing-worker.ts (revalidateCarPages). Live check Dec 26 2026 09:55Z: not met yet, about 10 minutes after a publish the first page load was still the old copy and the next one showed the new pictures.",
+  "reason": "web/src/server/listing-worker.ts (revalidateCarPages). Live check Dec 26 2026 09:55Z: not met yet, about 10 minutes after a publish the first page load was still the old copy and the next one showed the new pictures. A second publish at 10:45Z showed after 50 seconds; two firs...",
   "test": "web/src/features/listing/worker.test.ts (the run test)"
  },
  {
@@ -13316,7 +13316,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 06:21 UTC (the owner)",
   "done_when": "live, a renter with no check-in of their own sees the last check-out with its date and can accept it in one tap.",
-  "reason": "migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx. Live in 5z38 Dec 26 2026 (7806, 7814, the web check-in page); the app part waits for its next build.",
+  "reason": "migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx. Live in 5z38 Dec 26 2026 (7806, 7814, the web check-in page); the app part waits for its next build. Dec 26 ...",
   "test": "supabase/tests/99_r48ops_checkin_id.sql"
  },
  {

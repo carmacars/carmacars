@@ -16046,7 +16046,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 25 2026 (the owner, listing photos live for all cars); Dec 26 2026 (the coordinator: the 2016 Macan page kept the old pictures for over 30 minutes after the uploads)
 - Owner: "Basically, every single car should have photos."
 - Rule: when the listing worker makes or changes a public picture, the car pages, the fleet page and the home page are made again in that run, not when their saved copies run out.
-- Proof: web/src/server/listing-worker.ts (revalidateCarPages). Live check Dec 26 2026 09:55Z: not met yet, about 10 minutes after a publish the first page load was still the old copy and the next one showed the new pictures.
+- Proof: web/src/server/listing-worker.ts (revalidateCarPages). Live check Dec 26 2026 09:55Z: not met yet, about 10 minutes after a publish the first page load was still the old copy and the next one showed the new pictures. A second publish at 10:45Z showed after 50 seconds; two first loads after a publish are still to be read.
 - Test: web/src/features/listing/worker.test.ts (the run test)
 - Done when: on the live site a photo uploaded in Admin shows on its car page within five minutes.
 
@@ -16143,7 +16143,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 26 2026 06:21 UTC (the owner)
 - Owner: "we'll always just use the previous bookings checkout as the check-in by default, or ask the renter to do so by default through prompts on their screens." and "maybe it should show like the previous checkout or check-in, whatever photos or that are stored to the renter, and the renter has a button to click, yes, this is accurate, or no, upload my own check-in. And when they upload their own check-in, then that counts as a check-in instead." and "And the field staff can obviously also upload a check-in."
 - Rule: the renter's check-in page shows the car's last photos, km and fuel with their date; "Yes, this is accurate" records them as the check-in, "No, upload my own check-in" opens the form. Staff can upload or use the same. An unconfirmed earlier reading is written on the report and never charged against. A licence and selfie already given are not asked for again there.
-- Proof: supabase/migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx. Live in 5z38 Dec 26 2026 (7806, 7814, the web check-in page); the app part waits for its next build.
+- Proof: supabase/migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx. Live in 5z38 Dec 26 2026 (7806, 7814, the web check-in page); the app part waits for its next build. Dec 26 2026: the one tap was refused when the last check-out had no photo tagged as the dashboard; corrected in web/src/features/handover/reading.ts (5z42).
 - Test: supabase/tests/99_r48ops_checkin_id.sql
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'condition_report_carried_note' and not tgisinternal) and exists (select 1 from pg_proc where proname = 'server_renter_carry_source')
 - Done when: live, a renter with no check-in of their own sees the last check-out with its date and can accept it in one tap.
