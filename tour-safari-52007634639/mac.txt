@@ -1,0 +1,52 @@
+Sat Dec 26 21:28:18 UTC 2026
+21:28  up 29 mins, 1 user, load averages: 96.88 92.63 90.99
+Load Avg: 102.90, 93.95, 91.47 
+CPU usage: 49.77% user, 50.22% sys, 0.0% idle 
+SharedLibs: 136M resident, 27M data, 14M linkedit.
+MemRegions: 107838 total, 715M resident, 106M private, 982M shared.
+PhysMem: 7071M used (2239M wired, 2861M compressor), 80M unused.
+VM: 351T vsize, 6144M framework vsize, 5375(0) swapins, 62768(0) swapouts.
+Networks: packets: 1480749/1693M in, 418580/110M out.
+Disks: 1355751/35G read, 459946/12G written.
+
+PID    COMMAND          %CPU MEM 
+4365   SimRenderServer  0.0  398M
+3180   node             0.0  392M
+4392   SimMetalHost     0.0  201M
+4415   SpringBoard      0.0  162M
+49149  xcodebuild       0.0  115M
+2170   postgres         0.0  110M
+45142  com.apple.WebKit 0.0  91M 
+53234  com.apple.WebKit 0.0  91M 
+1043   Runner.Worker    0.0  88M 
+45042  MobileSafari     0.0  85M 
+424    Spotlight        0.0  75M 
+1038   Runner.Listener  0.0  75M 
+4536   PosterBoard      0.0  71M 
+50963  Gestures-Runner  0.0  68M 
+Sat Dec 26 21:32:30 UTC 2026
+21:32  up 33 mins, 1 user, load averages: 70.14 69.10 80.35
+Load Avg: 70.14, 69.10, 80.35 
+CPU usage: 41.99% user, 58.0% sys, 0.0% idle 
+SharedLibs: 87M resident, 22M data, 10M linkedit.
+MemRegions: 112536 total, 553M resident, 48M private, 1424M shared.
+PhysMem: 7005M used (2338M wired, 2823M compressor), 148M unused.
+VM: 354T vsize, 6144M framework vsize, 7971(0) swapins, 79912(0) swapouts.
+Networks: packets: 2922729/3565M in, 493138/131M out.
+Disks: 1511864/40G read, 482805/17G written.
+
+PID    COMMAND          %CPU MEM 
+4365   SimRenderServer  0.0  479M
+3180   node             0.0  411M
+4392   SimMetalHost     0.0  197M
+4415   SpringBoard      0.0  162M
+58827  git              0.0  113M
+2170   postgres         0.0  110M
+49149  xcodebuild       0.0  109M
+68959  com.apple.WebKit 0.0  98M 
+45142  com.apple.WebKit 0.0  91M 
+1043   Runner.Worker    0.0  88M 
+45042  MobileSafari     0.0  85M 
+1038   Runner.Listener  0.0  78M 
+53234  com.apple.WebKit 0.0  78M 
+424    Spotlight        0.0  75M 
