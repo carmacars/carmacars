@@ -40,3 +40,8 @@ admin: signed in
 00:01:07 admin 12/12 /s?path=%2Fadmin%2Frequests
 owner: signed in
 00:01:57 owner 1/12 /more
+00:03:04 owner 2/12 /owner
+00:03:46 owner 3/12 /owner/bookings
+00:04:32 owner 4/12 /owner/money
+00:05:13 owner 5/12 /chat
+00:06:08 owner 6/12 /owner/vehicles
