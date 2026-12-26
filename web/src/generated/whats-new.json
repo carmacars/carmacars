@@ -1891,7 +1891,8 @@
      "Eight 01 Motors cars have a new value and now offer the plan. You can change a value on the car page.",
      "Deposit reviews: one tap signs the items the site found fine, for Fleet and for Finance.",
      "Extensions: a returned car's unpaid extension and its pay link close by themselves.",
-     "The agents check the booking again right before each answer, so a customer hears the current car and price."
+     "The agents check the booking again right before each answer, so a customer hears the current car and price.",
+     "Everything that needs a call to an insurance company is now on your To do list, including their missed calls."
     ],
     "staff": [
      "Finance: a deposit that says 407 tolls are not checked yet waits for the 407 trips. It opens by itself when the 407 account is recorded as checked.",
@@ -1936,6 +1937,7 @@
      "Photo reviews: \"Review done\" now works, and signing the whole deposit review closes it too.",
      "Extensions: when the car comes back, an unpaid extension and its pay link close by themselves.",
      "To do: the Open number matches the list, and e-Transfers show only if you may confirm them.",
+     "Calls to insurance companies are no longer on the customer service list: an Admin makes them.",
      "Notification settings: the sound switches look right again when they are on."
     ],
     "renters": [
