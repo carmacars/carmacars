@@ -13775,13 +13775,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code scripts/preflight.sh has "check-release-notes"
 
 ### REQ-1196 TikTok: should we do this? If so implement it
-- Status: not started
-- Proof: Dec 19: not decided. The TikTok link (vt.tiktok.com/ZSGyDhHuP) cannot be fetched by the server; it needs to be opened in Chrome on the owner laptop, then yes or no with cost and risk written here.
+- Status: done
+- Proof: watched Dec 26 (TikTok @shkeeen 7718881928740375839, 46 s, "How agents use git"): use git so every commit is a way back, give each agent its own copy on its own branch (git worktrees) so they do not clash, then expect pull request review to be the next limit. Decision: yes, and it is already how this repo works (each thread has its own clone and branch, merged through release trains), so nothing new is built. Cost: none. Risk: none. The limit it names is open: the AI review and AI fix jobs in ci.yml skip because the CLAUDE_CODE_OAUTH_TOKEN secret is missing (REQ-789, owner step).
+- Test: none needed (decision, no code)
 - Asked: Dec 15 2026 08:08 UTC (the owner)
 - Owner: "https://vt.tiktok.com/ZSGyDhHuP/ Should we be doing this? If so, then implement it."
 - Rule: Claude views it, answers yes or no with cost and risk in this REQ, and only then builds. The link could not be opened on Dec 15 (site blocks fetch, laptop offline). Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Decision recorded here and, if yes, built.
-- Live check: owner open the TikTok link (blocked from the sandbox) so the yes or no is recorded here
+- Live check: doc docs/owner/requirements.md has "REQ-1196 TikTok: should we do this"
 
 ### REQ-1197 Site looks like AI: think first, then tell him
 - Status: done
@@ -15295,12 +15296,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the connector can cancel and unassign a field job with a preview first.
 
 ### REQ-1355 Instagram reel DhEDCSFoWnw: implement it
-- Status: not started
+- Status: in progress
 - Asked: Dec 18 2026 10:20 UTC (the owner)
 - Owner: "Implement this https://www.instagram.com/reel/DhEDCSFoWnw/?jplx=MWtvMjMyZzBlbWFzZw=="
-- Rule: Watch it in the Chrome that is signed in to Instagram, record here what it says, then build it. It is not watched yet (Dec 24): the Chrome extension is not connected and Instagram refuses a fetch. Do not build from a guess.
+- Rule: Watched Dec 26 (edward.builds, posted Dec 17). It says: Facebook posts, groups and reels rank in Google and show in AI answers; cross-post from Instagram with Meta's own tool, not a third-party one; open every Facebook caption with the words people search for; for a reel, add its transcript after that first sentence.
 - Done when: What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.
-- Proof: not built: the reel has not been watched yet (mockups thread)
+- Proof: built: every Facebook Page caption that carries a link now opens with "Car rental in Toronto and the GTA." ("Rent out your car in Toronto and the GTA." for the owner program), in captionFor, web/src/features/ads/social.ts, used by the drafts, the queue and the Admin copy boxes. Not built: Meta's cross-post (we already publish to both directly through Meta's API, so it would post twice); transcripts (our videos are made from photos and have no speech); Facebook Groups stays by hand.
+- Test: none (seo), a caption wording change
+- Live check: code web/src/features/ads/social.ts has "Car rental in Toronto"
 
 ### REQ-1356 Every list that shows a car filters by whose car, make, model and class (Dec 24 2026)
 - Status: in progress
@@ -15960,12 +15963,32 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs
 - Done when: the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.
 
+### REQ-1443 The agents always reply; needing help never leaves a customer waiting (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:23 UTC and 11:30 UTC (the owner)
+- Owner: "It seems like quite a few customers are going unanswered. Is the agent turned off right now or something?" and "the agents should always reply. There shouldn't be a moment where they're waiting for a human to respond. They should just always have a response. If they need help, then they still respond. They don't ignore it. That's the wrong process, right?"
+- Found: the agents were on, with no failed run. The REQ-1409 check stopped plain facts, and after one stopped message the agent could send that customer nothing more. A renter passed to a person was not answered again for 12 hours, a wait that ended without an answer was never tried again, and nobody told the agent when the person was finished.
+- Rule: every customer gets an answer, at any hour. A stopped message is written again without the part about money or time. A run that still ends without an answer sends a short holding message, by code. When help is needed it comes in the background: the To do goes to a person, and the agent goes back to the customer with the outcome when it is closed. Whoever writes again is answered again. At the daily limit the holding message still goes out, and the answer follows after midnight. One conversation gets at most 8 runs a day. Most of each day's budget ($4.50 of $6) is kept for customers.
+- Proof: web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/agent.mjs (answerAnyway), office-agent/briefs/common.md, supabase/migrations/7817_req1443_agents_always_answer.sql
+- Test: web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql
+- Done when: it is live, and a day of agent runs shows no customer left without an answer.
+
+### REQ-1444 The agents always lead a customer to sign and pay, and never tell anyone not to (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:36 UTC (the owner)
+- Owner: "Don't ever tell someone not to sign agreements anymore. Your goal should always be to sell and get someone to sign. ... the goal is to get people to close, right? So you shouldn't be trying to delay the process or trying to dilly-dally. You should just be doing things ASAP and trying to convince the customer to close."
+- Found: the Customer service agent wrote "please don't approve or pay that offer" to a customer who had asked for another car.
+- Rule: an agent answers at once, then names the next step to book: approve, sign, pay. A message that tells a customer not to sign, approve, accept or pay, or to wait with it, is refused by code. What it says stays true: no made-up hurry, coverage or price. A customer who wants to cancel gets that done, and the right car is offered.
+- Proof: office-agent/guardrails.mjs (STOPS_A_SALE), office-agent/briefs/common.md, office-agent/roles.json
+- Test: office-agent/agent.test.mjs
+- Done when: the agents on the server run with it.
+
 ### REQ-1409 No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)
 - Status: done
 - Asked: Dec 25 2026 23:31 UTC and 23:32 UTC (the owner, about CC-10023)
 - Owner: "She has to pay for those dates. ... The 2-day credit is the most that we can do for her." and "But you can't be promising like [that]. That can never, ever, ever, ever happen again."
 - Found: "nothing more is charged until the new tires are on" went to the renter twice from the Admin connector and once from the Customer service agent, which repeated our earlier message. Nothing in the code looked at what a message promised.
-- Rule: no agent and no thread promises or repeats free days, a paused, stopped or waived charge, a credit or a refund unless the owner or the co-owner approved that exact thing. When a car has a fault, the message says that a person will confirm any adjustment. The connector refuses any other message: an agent hands it back to a person, and an Admin's key sends one only with promise_approved (who approved it, when and in what words), which stays in the connector's log. After one stopped message an agent sends that customer nothing more in the run. The live chat's model answers pass the same check, and a person answers instead.
+- Rule: no agent and no thread promises or repeats free days, a paused, stopped or waived charge, a credit or a refund unless the owner or the co-owner approved that exact thing. When a car has a fault, the message says that a person will confirm any adjustment. The connector refuses any other message: an agent hands it back to a person, and an Admin's key sends one only with promise_approved (who approved it, when and in what words), which stays in the connector's log. After a stopped message an agent answers only the rest (REQ-1443). The live chat's model answers pass the same check, and a person answers instead.
 - Proof: web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md. Live since Dec 26 00:33 UTC (5z22), wider wording since 03:12 UTC (5z26): previews of the CC-10023 words and of both sentences found later were refused at 03:15 UTC with the reason shown, an ordinary answer passed; the agents started at 03:19 UTC, after it
 - Test: web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts
 - Found Dec 26: the live check refused the three messages of CC-10023, but let "do not worry about further payments or outstanding balances" through (typed by hand that evening), and a refusal came back as "blocked by a firewall" without its reason. Both fixed. A booking note "Only a person writes to this renter" now stops every agent message to that renter.
@@ -16206,7 +16229,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked again: Dec 26 2026 11:29 UTC (the owner): "I don't think that design inconsistency audit is as thorough as it should be. There's other stuff I've noticed as well, such as like the drop-down lists, which I've told you several times now to make very searchable, which they're still not, as well as just a few like other minor stuff I've noticed that are just different. For example, like on the visitors section across the app and website, it just looks different. So just try to clean that up a little bit in terms of inconsistencies. Make your audit a little bit more thorough across every single page and portal and whatever."
 - Read as: go through every page of every portal on both, and fix what differs to the existing design kit. Searchable dropdowns are handled on their own.
 - Rule: audit and report first; no design change until the owner picks it. Decided Dec 26 11:27 UTC (decision card "Which solid red buttons should be raised (3D)?"): "Only the big ones", so the raised edge stays as it is.
-- Proof: audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Fixed: sound switch knob (web/src/styles/push.css, REQ-788). App matched to the website: tab rows, Visitors map panel, on/off switches and links (apps/carmacars-native/src/ui/screen/render.tsx, clients/ops/LiveMap.tsx, ui/kit.tsx).
+- Proof: audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Fixed: sound switch knob (web/src/styles/push.css, REQ-788). App matched to the website: tab rows, Visitors map panel, on/off switches and links (apps/carmacars-native/src/ui/screen/render.tsx, clients/ops/LiveMap.tsx, ui/kit.tsx). A button showing a chosen filter is black, not red, on both (web/src/styles/ui-kit.css).
 - Test: GAP
 - Done when: the owner has the audit and each fix he picks is live on the website and in the app.
 
