@@ -1,4 +1,4 @@
-// REQ-1444 (Abbas, Dec 26: "the drop-down lists, which I've told you several times now to make very searchable"): the one
+// REQ-1444 (the owner, Dec 26: "the drop-down lists, which I've told you several times now to make very searchable"): the one
 // searchable drop-down of the website and every portal. It takes over every <select> on every page, so none is written
 // differently and a new one is searchable without doing anything. The select itself stays: its value, name, required check,
 // onChange and the tests that pick by value all work as before. A tap or a key opens this list over it; choosing sets the

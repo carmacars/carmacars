@@ -95,7 +95,7 @@ for (const f of [...files(SRC, '.ts'), ...files(SRC, '.tsx')]) {
   for (const line of readFileSync(f, 'utf8').split('\n')) if (/:has\(/.test(line) && !/^\s*(\/\/|\*)|\/\/.*:has\(/.test(line)) bad('`:has()` in a script (older browsers throw)', `${relative(SRC, f)}: ${line.trim().slice(0, 80)}`);
 }
 
-// REQ-1444 (Abbas, Dec 26: make the drop-down lists "very searchable"): one searchable drop-down each for the website and the app.
+// REQ-1444 (the owner, Dec 26: make the drop-down lists "very searchable"): one searchable drop-down each for the website and the app.
 //   - website: the root layout mounts SearchableSelects, which takes over every <select>; a multiple or sized select is not
 //     taken over, so there is none, and no page draws its own role="listbox" list from fixed choices with <datalist>.
 //   - app: rows of choices in a sheet, or in a Select or Pick, are drawn by SearchList (ui/search-list.tsx). A list that
