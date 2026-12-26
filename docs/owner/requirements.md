@@ -16412,6 +16412,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req352_money_followups.sql, web/src/server/payout-steps.test.ts
 - Done when: live, the report lists the real open items with their checklists, the owner has turned it on, and a passing item has been sent once with no Admin press.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7855') and exists (select 1 from money_auto)
+- 7881 (Dec 26): an unsearched city also holds a release by a person (an Admin can override with a reason, as for tolls), and a returned rental that holds money gets a deposit review even when the booking says no deposit. Proof: `supabase/migrations/7881_req1446_no_release_before_the_ticket_search.sql`. Test: `supabase/tests/99_req352_money_followups.sql`.
 
 ### REQ-1454 After the return: fewer taps, nothing left open, nothing held up (Dec 26 2026)
 - Status: done
