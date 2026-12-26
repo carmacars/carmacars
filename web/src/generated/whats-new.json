@@ -1846,8 +1846,10 @@
    "summary": "What went live on December 26, 2026.",
    "sections": {
     "admins": [
+     "New pictures of a car with no confirmed year carry no made-up year.",
      "Photos of a car with no confirmed year no longer show a made-up year in Gemini studio or in picture file names.",
      "A payment text with the same amount as another renter's e-Transfer now gets its own To do.",
+     "A photo pasted into the Gemini studio no longer shows its licence plate in the floor reflection.",
      "Ask the assistant how to extend a rental and it shows the steps for a new return date.",
      "Every car on rent with nothing signed for today shows as a To do, once for each 30-day period.",
      "Write Only a person writes to this renter in a booking's notes to stop every automatic message and every agent for that renter.",
@@ -1861,9 +1863,12 @@
      "A second request for a refund that is already asked for or sent is refused, with the amount still left to refund.",
      "The renter's page shows the cars they liked and turned down in the chat.",
      "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it.",
+     "Bookings shows the cars sooner on a phone",
      "A check-in saved with no reading says on the report what it starts from. No km is charged from it.",
      "If an expiry, age, province or name problem remains after an in-person signing, it still waits for you.",
-     "The same on your phone: \"Open the signing page\" until the next app version."
+     "The same on your phone: \"Open the signing page\" until the next app version.",
+     "Live visitors on a phone: the notes under the figures stay in their own column.",
+     "When you correct a car's colour, its picture descriptions and waiting Gemini studio boxes use the new colour."
     ],
     "staff": [
      "In the phone app, photos, documents and voice notes are sent again. Update the app first. Job photos still waiting on your phone go when you open it.",
@@ -1880,9 +1885,12 @@
      "Beside a live chat you now see the cars the visitor liked and turned down, and the type and dates they want.",
      "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it.",
      "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it.",
+     "Bookings shows the cars sooner on a phone",
      "A renter can now accept the car's last check-out as their check-in.",
      "A licence that shows \"Received\" needs nothing more from the renter.",
-     "Sign now on this device in the phone app shows \"Open the signing page\". Press it, sign in once, then hand over the phone. The next app version signs by itself."
+     "Sign now on this device in the phone app shows \"Open the signing page\". Press it, sign in once, then hand over the phone. The next app version signs by itself.",
+     "After a call ends on your phone, the caller card leaves room for the page. Tap the page to make the card small.",
+     "Notification settings: the sound switches look right again when they are on."
     ],
     "renters": [
      "With your credit card's coverage, the rental and deposit are paid by that card. Choosing e-Transfer or debit switches you to the Protection Plan, and you see the new total first.",
@@ -1893,7 +1901,9 @@
      "The menu is now at the bottom of your phone",
      "Messages show which car each booking is about",
      "Add your trip dates from one row when browsing cars",
+     "On a phone, the car on the home page shows again, above the search card.",
      "Check in with one tap if the car's last check-out photos are accurate, or upload your own.",
+     "After you send your check-in, the page tells you that we have it. You do not send it twice.",
      "Once your licence and selfie are sent, we show them as received and do not ask again.",
      "In the new app version you can sign your rental agreement and any change to it. Details we still need are asked first.",
      "If your phone app cannot take your signature, it now opens our website's signing page. Sign in there once, then sign with your finger.",

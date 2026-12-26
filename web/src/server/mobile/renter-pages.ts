@@ -152,6 +152,12 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   const cardOff = !cardOn(card);
   if (cardOff && sends) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
   if (cardOff && sends) await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
+  // REQ-1107: the renter's choice of credit card, debit card or e-Transfer (the site's PayChoice); the box follows it
+  const payChoice = paying ? ((await rpc('server_renter_pay_choice', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as PayChoiceState | null) : null;
+  // REQ-1424: the renter's e-Transfer request that waited for a new signature goes out now (once per amount)
+  if (!cardOff && payChoice?.chosen && payChoice.choice === 'e_transfer') await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
+  // card coverage is paid by that card only (a booking whose e-Transfer was arranged before the rule keeps it)
+  const cardOnly = (await rpc('server_booking_card_pays_only', { p_booking: b.id }, SR).catch(() => false)) === true;
   const [etAll, offline, depState, debitDeposit, tips, lic, gift] = await Promise.all([
     s.pay_after || sends ? (rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null) as unknown as Promise<RenterEtransfer | null>) : Promise.resolve(null),
     rpc('renter_offline_pay_facts', { p_booking: b.id }, SR).catch(() => null) as unknown as Promise<{ rental_pay_method: string; deposit_pay_method: string; e_transfer_email: string | null; open_cents: number } | null>,
@@ -161,10 +167,8 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
     paying ? licenceState(b.id, user.id) : Promise.resolve(null),
     // 3600: the renter's gift cards and what they pay of this booking (the balance before the card)
     paying ? (rpc('server_booking_gift_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null) as unknown as Promise<GiftState | null>) : Promise.resolve(null)]);
-  // REQ-1107: the renter's choice of credit card, debit card or e-Transfer (the site's PayChoice); the box follows it
-  const payChoice = paying ? ((await rpc('server_renter_pay_choice', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as PayChoiceState | null) : null;
   // REQ-1424: card coverage is paid by that card only: never an e-Transfer box while it is the coverage
-  const et = b.coverage_option !== 2 && (cardOff || etAll?.request || payChoice?.choice === 'e_transfer') ? etAll : null;
+  const et = !cardOnly && (cardOff || etAll?.request || payChoice?.choice === 'e_transfer') ? etAll : null;
   const due = c$(s.due_cents || b.renter_due_at_booking_cents);
   // REQ-1043: a deposit taken, waived, or set to e-Transfer or cash says so, never "held on your card"
   const depositLine = (await depositOwnLine(b.id)) ?? (cardOff
@@ -182,7 +186,7 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   return {
     number: b.booking_number, step: s.step, kicker: noPay ? 'Your rental agreement' : 'Sign and pay', title: noPay ? 'Sign your rental agreement' : live ? 'Sign and pay for your rental' : 'Sign and pay for your booking',
     words: words ? { title: words.title, left: words.left } : null, steps: signPaySteps(s), no_pay: noPay, due, deposit_line: depositLine, signed_at: s.signed_at ? when(s.signed_at) : null,
-    agreement_doc: b.agreement?.document_id ?? null, waiting: s.waiting, before_pickup: l?.length ? [`Driver's licence (${l.join(', ')})`] : [], card_off: cardOff, paying,
+    agreement_doc: b.agreement?.document_id ?? null, waiting: s.waiting, before_pickup: l?.length ? [`Driver's licence (${l.join(', ')})`] : [], card_off: cardOff, card_closed: cardOff && cardOnly, paying,
     pushed_back: paying && b.status !== 'pending_payment' && !live ? PUSH_BACK : null, etransfer: s.pay_after ? et : deposit,
     offline: o ? { text: o.rental_pay_method === 'e_transfer' ? `Send an Interac e-Transfer of ${c$(o.open_cents)} to ${o.e_transfer_email}, with ${b.booking_number} as the message. We confirm your booking as soon as it arrives.`
         : o.rental_pay_method === 'cash' ? `Pay ${c$(o.open_cents)} in cash, as agreed with our team. We confirm your booking when it is received.`

@@ -369,9 +369,10 @@ export function EsignSteps({ box, onReady }: { box: SignBox; onReady: (r: EsignR
       {codeOk && v.viewed && initialsDone && consentsDone ? (
         <Step n={n0 + (want.length > 0 ? 4 : 3)} title={ESIGN.stepSign} done={!!v.signature}>
           <Field label={ESIGN.fullName} value={fullName} onChangeText={setFullName} autoCapitalize="words" autoComplete="name" testID="esign-full-name" />
-          {nameSaved ? <Small style={{ marginTop: -space.sm, marginBottom: space.sm }}>{ESIGN.nameSaved}</Small> : null}
-          {mySig && !sigPath && !sigBusy && !sigFailed ? <Button label={ESIGN.reuseSignature} disabled={busy} onPress={() => saveSignature(mySig, ++sigSeq.current)} testID="esign-reuse-signature" /> : null}
+          {/* the line keeps its room: the box below must not move under a finger that draws (REQ-1435) */}
+          <Small style={{ marginTop: -space.sm, marginBottom: space.sm }}>{nameSaved ? ESIGN.nameSaved : ' '}</Small>
           <SignaturePad key={padKey} label={ESIGN.sigBox} onSigned={drew} />
+          {mySig && !sigPath && !sigBusy && !sigFailed ? <Button label={ESIGN.reuseSignature} disabled={busy} onPress={() => saveSignature(mySig, ++sigSeq.current)} testID="esign-reuse-signature" /> : null}
           {sigBusy ? <Notice>{ESIGN.checking}</Notice> : null}
           {sigFailed && !sigBusy ? <Button label={ESIGN.retry} onPress={() => saveSignature(sigFailed, ++sigSeq.current)} testID="esign-sig-retry" /> : null}
         </Step>

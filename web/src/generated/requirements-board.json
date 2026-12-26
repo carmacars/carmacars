@@ -12896,7 +12896,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 05:34 and 05:55 UTC (the owner), with a recording of the app's \"Sign now on this device\" page",
   "done_when": "every process of every role on the CarmaCars website and app has been done start to finish by hand on the fixed version, the faults found are fixed and live, and the list says what could not be tested.",
-  "reason": "GAP",
+  "reason": "GAP. Dec 26 2026: 98 website processes done by hand at phone size on a local copy with made-up people; signing in app 1.0.39 on the Simulator (apps run 51926206524, 370 of 370 on iPhone, 360 of 360 on iPad); the phone overlaps fixed, live in 5z40 10:22Z. Open: the app's other ...",
   "test": ""
  },
  {
@@ -12977,7 +12977,7 @@
   "asked": "Dec 7 2026 07:49 UTC (the owner; the gap was found Dec 25 while the live photos were covered by hand)",
   "done_when": "on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.",
   "reason": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; migrations/7722_req1393_plates_on_our_server.sql; migrations/7756_req1393_plate_checks_get_a_turn.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left...",
-  "test": "web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block; a full queue of studio steps)"
+  "test": "web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block; a full queue of studio steps); web/src/features/listing/r48.test.ts (REQ-1393: a pasted render is covered on the car before the reflection)"
  },
  {
   "id": "REQ-1370",
@@ -13216,7 +13216,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 (the owner, listing photos live for all cars); Dec 26 2026 (the coordinator: the 2016 Macan page kept the old pictures for over 30 minutes after the uploads)",
   "done_when": "on the live site a photo uploaded in Admin shows on its car page within five minutes.",
-  "reason": "web/src/server/listing-worker.ts (revalidateCarPages)",
+  "reason": "web/src/server/listing-worker.ts (revalidateCarPages). Live check Dec 26 2026 09:55Z: not met yet, about 10 minutes after a publish the first page load was still the old copy and the next one showed the new pictures. A second publish at 10:45Z showed after 50 seconds; two firs...",
   "test": "web/src/features/listing/worker.test.ts (the run test)"
  },
  {
@@ -13245,7 +13245,7 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 26 2026 05:58 UTC (the owner)",
-  "done_when": "live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline.",
+  "done_when": "live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline with the whole hero car showing above it.",
   "reason": "web/src/styles/pages.css and portal-mobile.css (REQ-1432 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/sr...",
   "test": ""
  },
@@ -13256,7 +13256,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 05:57 UTC (the owner)",
   "done_when": "it is live, a visitor on a phone picks a car type and dates by taps, sees cards with photos and totals, likes one, turns one down and it does not come back, and staff see both beside the chat.",
-  "reason": "built, waits until it is live. migrations/7800_req1429_chat_car_cards.sql; web/src/features/chat/ui.ts; web/src/features/live/ChatCars.tsx; apps/carmacars-native/src/ui/chat-cars.tsx",
+  "reason": "migrations/7800_req1429_chat_car_cards.sql; web/src/features/chat/ui.ts; web/src/features/live/ChatCars.tsx; apps/carmacars-native/src/ui/chat-cars.tsx. Live in 5z38 Dec 26 2026 09:21Z: schema 7814, the chat cards checked on the live site at 375 and 1440 with the chat...",
   "test": "supabase/tests/99_phone_gate.sql (REQ-1429); web/src/features/chat/rules.test.ts"
  },
  {
@@ -13266,7 +13266,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 05:34 UTC (the owner)",
   "done_when": "live, a booking on card coverage cannot be paid by e-Transfer or debit, and picking either one explains the change to the Protection Plan before anything changes.",
-  "reason": "migrations/7796_req1424_card_coverage_pays_by_that_card.sql, web/src/features/money/pay-choice.ts, web/src/features/money/PayChoice.tsx, apps/carmacars-native/app/trip/[number]/pay.tsx. Not live yet",
+  "reason": "migrations/7796_req1424_card_coverage_pays_by_that_card.sql, migrations/7812_req1424_card_coverage_followups.sql, web/src/features/money/pay-choice.ts, web/src/features/money/PayChoice.tsx, apps/carmacars-native/app/trip/[number]/pay.tsx. Live in 5z35 (7796) ...",
   "test": "supabase/tests/99_r33i_sign_pay.sql (REQ-1424), supabase/tests/96_field_finance_owner_mtd.sql, web/src/features/money/etransfer.test.ts"
  },
  {
@@ -13306,7 +13306,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 06:52 UTC (passed on by the project coordinator; no owner wording on file)",
   "done_when": "live, checkout opens with the card's bank, last four digits and licence number filled in wherever we already hold them.",
-  "reason": "migrations/7811_req1439_checkout_fills_card_on_file.sql. Not live yet",
+  "reason": "migrations/7811_req1439_checkout_fills_card_on_file.sql. Live in 5z35 Dec 26 2026 08:24Z; live check passed (req-live-audit run 51923891882). Not yet seen live: a checkout that opens filled in.",
   "test": "supabase/tests/99_r48_signing.sql (REQ-1439)"
  },
  {
@@ -13316,7 +13316,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 06:21 UTC (the owner)",
   "done_when": "live, a renter with no check-in of their own sees the last check-out with its date and can accept it in one tap.",
-  "reason": "built, waits for the release: migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx",
+  "reason": "migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx. Live in 5z38 Dec 26 2026 (7806, 7814, the web check-in page); the app part waits for its next build. Dec 26 ...",
   "test": "supabase/tests/99_r48ops_checkin_id.sql"
  },
  {
@@ -13326,7 +13326,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 05:17 UTC (the owner)",
   "done_when": "live, \"Sign now on this device\" never lists one person twice.",
-  "reason": "built, waits for the release: migrations/7810_req1434_one_person_listed_once.sql",
+  "reason": "migrations/7810_req1434_one_person_listed_once.sql. Live in 5z38 Dec 26 2026 (7810).",
   "test": "supabase/tests/99_req487_foreign_licence.sql"
  },
  {
@@ -13346,7 +13346,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 05:34 UTC (the owner)",
   "done_when": "live, a renter whose licence was sent is not asked for it again while accepting, paying or after.",
-  "reason": "built, waits for the release: web/src/features/portal/still-needed.ts, web/src/features/portal/UploadCard.tsx, web/src/features/portal/DriverLicence.tsx",
+  "reason": "web/src/features/portal/still-needed.ts, web/src/features/portal/UploadCard.tsx, web/src/features/portal/DriverLicence.tsx. Live in 5z38 Dec 26 2026.",
   "test": "web/src/features/portal/still-needed.test.ts"
  },
  {
@@ -13356,7 +13356,27 @@
   "status": "in progress",
   "asked": "Dec 26 2026 05:43 UTC (the owner)",
   "done_when": "live, after an in-person signing the check-in shows the ID matched with no further press.",
-  "reason": "built, waits for the release: app.in_person_face_match in migrations/7810_req1434_one_person_listed_once.sql",
+  "reason": "app.in_person_face_match in migrations/7810_req1434_one_person_listed_once.sql. Live in 5z38 Dec 26 2026 (7810).",
   "test": "supabase/tests/99_req487_foreign_licence.sql"
+ },
+ {
+  "id": "REQ-1441",
+  "title": "One design kit across the website and the app: audit (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:19 UTC (the owner)",
+  "done_when": "the owner has the audit and each fix he picks is live on the website and in the app.",
+  "reason": "audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.",
+  "test": ""
+ },
+ {
+  "id": "REQ-1440",
+  "title": "Picture descriptions follow the car's record (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)",
+  "done_when": "on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.",
+  "reason": "migrations/7815_req1440_photo_words_follow_the_record.sql",
+  "test": "supabase/tests/99_r48_plates_present.sql (7815)"
  }
 ]

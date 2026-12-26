@@ -355,6 +355,8 @@ test('the licence is uploaded from the request before the offer can be accepted'
   // REQ-1420: the final step after a request, and its pop-up over the open request: once, not on every page view
   await expect(page.getByTestId('sent-book-now')).toContainText('Book right away');
   await check(page, 'request sent, final step');
+  // it opens once a day, and signing in lands on My trips, which may have opened it already
+  await page.evaluate((k) => window.localStorage.removeItem(k), `cc-book-now.${req.booking_number}`);
   await page.goto(`/account/bookings/${req.booking_number}`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('book-now-popup')).toBeVisible({ timeout: 10_000 });
   await check(page, 'book right away pop-up');

@@ -68,10 +68,10 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
         <section className="bn-sec bn-sec--out" id="out" aria-labelledby="bn-out-h" data-testid="bn-out">
           <header className="bn-sec__head">
             <h2 id="bn-out-h">Out now <span className="bn-count">{outAll.length}</span></h2>
-            <div className="bn-chips" role="group" aria-label="Show">
+            {outAll.length > 0 && <div className="bn-chips" role="group" aria-label="Show">
               {([['all', 'All'], ['late', 'Overdue'], ['today', 'Due today'], ...(b.scope === 'full' ? [['pay', 'Payment due']] : [])] as Array<[OutFilter, string]>).map(([k, l]) => (
                 <button key={k} type="button" className="bn-chip" aria-pressed={filter === k} onClick={() => setFilter(k)} data-testid={`bn-filter-${k}`}>{l}</button>))}
-            </div>
+            </div>}
           </header>
           {out.length ? (
             <div className="bn-table" role="list">

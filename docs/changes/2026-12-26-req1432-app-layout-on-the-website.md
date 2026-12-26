@@ -13,3 +13,9 @@ No guide change: the same buttons and pages, laid out differently on a phone.
 ## For owners
 - Money shows your next payment first
 - Your setup steps show the current one
+
+## For admins
+- Bookings shows the cars sooner on a phone
+
+## For staff
+- Bookings shows the cars sooner on a phone

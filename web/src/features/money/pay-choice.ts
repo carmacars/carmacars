@@ -32,7 +32,8 @@ export function payOptions(s: PayChoiceState, fmt: (cents: number) => string): P
     return { ...o, note: `Changes your coverage to the Protection Plan: ${price}`, confirm: {
       title: 'Your coverage changes to the Protection Plan',
       body: `Your rental car coverage is on your credit card, and it counts only when that card pays. If you pay by ${o.label === 'e-Transfer' ? 'e-Transfer' : 'debit card'}, your coverage changes to the CarmaCars Protection Plan. It ${price}. You then sign the updated agreement before you pay.`,
-      yes: `Switch and pay by ${o.label === 'e-Transfer' ? 'e-Transfer' : 'debit card'}` } };
+      yes: `Switch and pay by ${o.label === 'e-Transfer' ? 'e-Transfer' : 'debit card'}`,
+      total_cents: plan.new_total_cents } };
   });
 }
 
