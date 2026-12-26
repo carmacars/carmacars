@@ -197,6 +197,15 @@ test('REQ-1123: the app and its widget share one keychain group, and the sign-in
   const factory = readFileSync(join(lib, 'LiveActivityFactory.swift'), 'utf8');
   assert.equal(factory.split('Self.clearEnded()').length - 1, 2, 'an activity iOS ended is taken away when the app starts and each time it looks');
   assert.match(factory, /where activity\.activityState == \.ended \{\n\s+Task \{ await activity\.end\(nil, dismissalPolicy: \.immediate\) \}/);
+  // REQ-1323: the changes to the screens library too: a page at its top stays clear of the iPhone's bar when a keyboard is spoken of
+  const { barFollows } = createRequire(import.meta.url)('../../plugins/with-carmacars.js') as { barFollows(lib: string): void };
+  const screens = mkdtempSync(join(tmpdir(), 'screens-'));
+  cpSync(join(root, 'node_modules/react-native-screens/ios'), screens, { recursive: true });
+  barFollows(screens); barFollows(screens);
+  const screen = readFileSync(join(screens, 'RNSScreen.mm'), 'utf8');
+  assert.equal(screen.split('@implementation CarmaListTop').length, 2);
+  assert.equal(screen.split('#import <objc/runtime.h>').length, 2);
+  assert.match(screen, /fmax\(y, -bar\)/);
   // REQ-084: the Control Center button is in the extension once, is told of new figures, and never says an amount
   const control = withControl(withControl('struct X: WidgetBundle {\n    WidgetLiveActivity()\n}'));
   assert.equal(control.split('struct CarmaCarsControl').length, 2);
