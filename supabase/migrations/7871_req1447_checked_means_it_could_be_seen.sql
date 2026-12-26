@@ -6,11 +6,7 @@
 -- ------------------------------------------------------------------ 407: which plates the account showed
 alter table public.toll_account_checks add column checked_from date, add column plates text[] not null default '{}';
 comment on column public.toll_account_checks.plates is 'REQ-1447 (7871): the plates the account listed for the whole time from checked_from to checked_through. A car that is not here was not checked.';
--- the checks before this: only a plate with a trip on file is known to be on the account
-update public.toll_account_checks c set
-  checked_from = (select max(o.checked_through) + 1 from toll_account_checks o where o.voided_at is null and o.checked_through < c.checked_through),
-  plates = coalesce((select array_agg(distinct app.norm_plate(t.plate)) from toll_tickets t
-     where t.kind = 'toll_invoice' and t.authority like '%407%' and app.norm_plate(t.plate) is not null and app.local_date(t.occurred_at) <= c.checked_through + 1), '{}');
+-- the checks before this get their plates in 7872
 
 create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn);
