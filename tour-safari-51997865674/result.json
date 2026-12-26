@@ -34,5 +34,13 @@
   "ourList": false,
   "noList": true,
   "note": "no page of this portal showed a long list"
+ },
+ {
+  "who": "renter",
+  "where": "/account /account/profile /account/incident /account/rewards /account/trackers /account/messages /account/documents /account/guide /account/gift-cards",
+  "tapped": false,
+  "ourList": false,
+  "noList": true,
+  "note": "no page of this portal showed a long list"
  }
 ]
