@@ -26,26 +26,30 @@ language sql immutable set search_path to 'public', 'app', 'pg_temp' as $$
     select btrim(regexp_replace(x, '^\s*(hi|hey|hello|thanks|thank you|carmacars( automatic reply)?)\M[^.!?,:]{0,30}[,:!]\s*', '', 'i')) as t
       from regexp_split_to_table(regexp_replace(regexp_replace(translate(coalesce(p_body, ''), chr(8217) || chr(8216), ''''''), '''ll\M', ' will', 'gi'), '''re\M', ' are', 'gi'),
              '(?<=[.!?])\s+|\n+') x)
+  -- every pattern is the whole sentence: "Got your message, yes you can" and "I will call them and extend it" say more
   select coalesce(bool_and(t !~ '\$ ?[0-9]|[0-9]{1,2}(:[0-9]{2})? ?[ap]\.?m\M' and t ~* any (array[
-      '^((it''s|this is) )?carmacars[.!]?$', '^(hi|hey|hello)\M[^.!?]{0,30}[.!]?$', '^(thanks|thank you)\M[^.!?]{0,60}[.!]?$', '^(we are |i am )?(so |very )?sorry (for|about)\M[^.!?]{0,40}[.!]?$',
+      '^((it''s|this is) )?carmacars[.!]?$', '^(hi|hey|hello)( (?!yes|no|your)[a-z''-]+){0,2}[,.!]*$', '^((noted|got it)(,? (thanks|thank you))?|(thanks|thank you)( (so much|again|a lot|(?!yes|no|you)[a-z''-]+))?( for (your|the|reaching|writing|contacting|texting|calling)( [a-z]+){0,2})?)[.!]?$',
+      '^(we are |i am )?(so |very )?sorry (for|about) (the|any|that|this|your)( [a-z]+){0,2}[.!]?$',
       '\m(get|gets|getting) (right )?back to you\M', '\m(we|i|they|someone|somebody|person|human|team|staff|agents?|manager|colleague|salesperson|representative)\M[^.!?]{0,30}\mwill (be with you|be in touch|reply|respond|follow up|contact you|reach out)\M',
-      -- who, then what they will do for "it", "that" or "you", then the end: "I will call them and extend it" says more
-      '^(we|i|they|someone|somebody|((a|an|our|the|one of our) )?((real|human|live) )?(person|human|team|staff|agents?|manager|colleague|salesperson|representative))\M[^.!?]{0,30}\m(will ((quickly|just|also) )?(confirm|call|text|message|answer|check|look|help)|is on|are on|(is|are|am) (checking|looking))( (you|it|this|that|on|into|at|with|for|and|let|know|back|here|the rest|the details|shortly|soon|now|today|tomorrow|right away|asap|by (text|phone|email)))*[.!]?$',
-      '\m(we|i) (got|received|have) your (message|voicemail|text|email|call)\M', '^got your (message|voicemail|text|email)\M', 'missed your call', '\mone (moment|sec|second)\M', '^(still )?(checking|looking into)\M',
-      'are (all )?here: ?(https?://)?(www\.)?carmacars\.ca/account', 'save us as a contact', '^(just )?reply here\M', '^reply stop\M', 'anything else\?', 'this is the carmacars assistant'])), false)
-    from s where t ~ '[A-Za-z0-9]'
+      '^(we|i|they|someone|somebody|((a|an|our|the|one of our) )?((real|human|live) )?(person|human|team|staff|agents?|manager|colleague|salesperson|representative))\M[^.!?,]{0,30}\m(will ((quickly|just|also) )?(confirm|call|text|message|answer|check|look|help|ask|review|update|let)|is on|are on|(is|are|am) (checking|looking|reviewing|working))' || k.tail,
+      '^(ok(ay)?|sure|noted|got it)?,? ?(just |please )?(let me|will|going to) (confirm|check|look|ask|review|update|let you know|find out)' || k.tail,
+      '^(ok(ay)?|sure|noted|got it)?,? ?(still |just |please )?(checking|looking into|working|hold on|hang on|bear with|give (me|us))' || k.tail,
+      '^((we|i) )?(have )?(got|received|have) your (message|voicemail|text|email|call)(,? (thanks|thank you|and (we )?will (reply|respond|call)[^,]*))?[.!]?$', 'missed your call(,? (and )?(we|i) will (call|text)' || k.tail || '|[.!]?$)', '^(just )?one (moment|sec|second|minute)( please)?[.!]?$',
+      'are (all )?here: ?(https?://)?(www\.)?carmacars\.ca/account', 'save us as a contact', '^(just )?reply here( any ?time| with any questions?| if you (have|need)[^.!?,]{0,30})*[.!]?$', '^reply stop\M', '^((is|was) there |do you need |can (we|i) help( you)? with )?anything else[^.!?,]{0,20}\?$', 'this is the carmacars assistant'])), false)
+    -- words that only fill up such a sentence
+    from s cross join (select '( (you|me|us|it|this|that|them|on|into|at|with|for|and|let|know|back|here|the|my|our|your|a|an|few|rest|details|team|manager|minutes?|moment|request|message|respond|reply|get|update|check|see|please|shortly|soon|now|today|tomorrow|right|away|asap|by|text|phone|email))*[.!]?$' as tail) k where t ~ '[A-Za-z0-9]'
 $$;
 -- "Ok thanks" and STOP: nothing is asked. "Ok" alone is not one: it can be the yes to an offer.
 create function app.msg_closer(p_body text) returns boolean
 language sql immutable set search_path to 'public', 'app', 'pg_temp' as $$
-  select (x.t ~ '^((ok|okay|k|kk|thanks|thank you|thank u|thx|ty|great|perfect|awesome|cool|got it|sounds good|no problem|np|much|so|very|a lot|appreciate it|have a good|have a great|day|night|one|you too|bye|sir|man|bro)( +|$))+$'
+  select (x.t ~ '^((ok|okay|k|kk|thanks|thank you|thank u|thx|ty|great|perfect|awesome|cool|got it|sounds good|no problem|np|much|so|very|a lot|for|your|the|help|ya|yeah|alright|see|then|appreciate it|have a good|have a great|day|night|one|you too|bye|sir|man|bro)( +|$))+$'
            and x.t ~ '\m(thanks|thank|thx|ty|appreciate|have a|bye)\M')
       or x.t ~ '^(stop|stopall|unsubscribe)$' or coalesce(p_body, '') ~* '^(liked|loved|emphasized|laughed at) (“|"|an image)'
     from (select btrim(regexp_replace(regexp_replace(lower(coalesce(p_body, '')), '[^a-z ]', ' ', 'g'), ' +', ' ', 'g')) as t) x
 $$;
 -- the notices that are somebody's decision on what the customer asked: an offer with its price, a yes or a no. A reminder or a receipt is not one.
 create function app.msg_code_answers(p_code text) returns boolean language sql immutable as $$
-  select coalesce(p_code, '') in ('offer_sent', 'pay_link', 'renter_offer_ready', 'renter_request_declined', 'renter_request_needs_info', 'renter_extension_approved',
+  select coalesce(p_code, '') in ('offer_sent', 'renter_offer_ready', 'renter_request_declined', 'renter_request_needs_info', 'renter_extension_approved',
     'renter_extension_declined', 'renter_change_proposed', 'renter_change_request_approved', 'renter_change_request_declined')
 $$;
 -- an item of a conversation that answers: typed by a person or an agent, an answer of the site, or a real call. The rule holds from here on.
@@ -65,13 +69,16 @@ begin
     -- the kind is on the text once it is sent through the site ('staff', 'auto_reply' or the code of the notice); a text from the Quo app has none
     v_kind := coalesce(a.sms_kind, (select o.kind from phone_outbox o where o.id = a.outbox_id), 'staff');
     if app.msg_code_answers(v_kind) then return true; end if;
-    return v_kind in ('staff', 'auto_reply') and not app.quo_fixed_text(p_body) and not app.msg_stall(p_body)
+    -- a pay link that a person sent; the one of the collection round has no sender
+    if v_kind = 'pay_link' then return a.sent_by is not null; end if;
+    return v_kind in ('staff', 'auto_reply', 'recruit') and not app.quo_fixed_text(p_body) and not app.msg_stall(p_body)
        -- the text after a missed call answers only when the FAQ or the assistant had the answer
        and not exists (select 1 from missed_call_replies m where m.outbox_id = a.outbox_id and coalesce(m.how, '') not in ('faq', 'assistant'));
   end if;
   if p_dir <> 'out' then return false; end if;
   if left(p_id, 1) = 'm' then
     select m.template_code into v_kind from messages m where m.id = substr(p_id, 2)::uuid;
+    if exists (select 1 from messages m where m.id = substr(p_id, 2)::uuid and m.sent_by is null and m.subject like 'Payment for booking %') then return false; end if;   -- the collection round
     return case when v_kind is null then not app.msg_stall(p_body) else app.msg_code_answers(v_kind) end;
   end if;
   return not app.msg_stall(p_body);
@@ -121,11 +128,13 @@ select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure,
 create function app.phone_wait_over(p_convo text, p_last timestamptz) returns boolean
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
   select exists (select 1 from phone_threads t
-                  where p_convo in ('r:' || t.renter_id, 'o:' || t.owner_id, 'l:' || t.lead_id, 'p:' || t.id) and (t.opted_out_at is not null or t.answered_mark_at >= p_last)
-                    and exists (select 1 from phone_activity a where a.thread_id = t.id and a.direction = 'in' and a.started_at >= p_last))
+                  where p_convo in ('r:' || t.renter_id, 'o:' || t.owner_id, 'l:' || t.lead_id, 'p:' || t.id) 
+                    and exists (select 1 from phone_activity a where a.thread_id = t.id and a.direction = 'in' and a.started_at = p_last
+                                  and (t.answered_mark_at >= p_last or (t.opted_out_at is not null and a.kind = 'text'))))
 $$;
 select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure, $q$and coalesce(w.last_in, w.waiting) < p_now - interval '2 minutes'$q$,
   $q$and coalesce(w.last_in, w.waiting) < p_now - interval '2 minutes' and not app.phone_wait_over(w.convo, coalesce(w.last_in, w.waiting)) /* 7861 */$q$);
+select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure, $q$where v.last_in is null and q.dir = 'in' order by$q$, $q$where v.last_in is null and q.dir = 'in' and not app.msg_closer(q.body) order by$q$);
 
 -- 3 and the same rule for the phone line's own list
 create or replace function app.unanswered_rows(p_now timestamptz default now()) returns table(thread_id uuid, waiting_since timestamptz, kind text, preview text)
@@ -168,7 +177,7 @@ begin
      -- the phone line's list has their texts and calls
      and not exists (select 1 from app.unanswered_rows(p_now) u join phone_threads t on t.id = u.thread_id
                       where x.convo = case when t.renter_id is not null then 'r:' || t.renter_id when t.owner_id is not null then 'o:' || t.owner_id when t.lead_id is not null then 'l:' || t.lead_id end)
-     and not app.phone_wait_over(x.convo, case when x.last_dir = 'in' then x.last_at else (select max(i.at) from app.msg_items_raw(x.convo, 60) i where i.dir = 'in') end)
+     and not app.phone_wait_over(x.convo, case when x.last_dir = 'in' then x.last_at else (select max(i.at) from app.msg_items_raw(x.convo, 60) i where i.dir = 'in' and not app.msg_closer(i.body)) end)
      -- an agent read it after they wrote and found nothing to answer
      and not exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status = 'done' and e.source_ref like x.convo || '@%' and e.created_at >= x.last_at)
   union all

@@ -1143,7 +1143,7 @@ jobs:
           n as (select convo, max(at) as at from i where dir = 'in' and not (channel <> 'call' and coalesce(body, '') ~* '^[^a-z]*(ok|okay|thanks|thank you|thx|great|perfect|stop)([^a-z]+(ok|thanks|thank you|so much|sir|great))*[^a-z]*$')
                  and not (channel = 'call' and coalesce(body, '') !~ '^Missed') group by convo),
           w as (select c.kind, c.last_dir, n.at from n join c using (convo)
-                 where not exists (select 1 from i left join phone_activity a on left(i.id, 1) = 't' and a.id = substr(i.id, 2)::uuid left join messages g on left(i.id, 1) = 'm' and g.id = substr(i.id, 2)::uuid
+                 where not exists (select 1 from i left join phone_activity a on a.id = case when left(i.id, 1) = 't' then substr(i.id, 2)::uuid end left join messages g on g.id = case when left(i.id, 1) = 'm' then substr(i.id, 2)::uuid end
                     where i.convo = n.convo and i.at >= n.at and case when i.channel = 'call' then not coalesce(a.missed, false) and a.answered_at is not null and coalesce(a.duration_seconds, 30) >= 10
                       else i.dir = 'out' and coalesce(a.sms_kind, g.template_code, 'staff') in ('staff', 'auto_reply', 'offer_sent', 'pay_link', 'renter_offer_ready', 'renter_request_declined', 'renter_request_needs_info', 'renter_extension_approved', 'renter_extension_declined', 'renter_change_proposed', 'renter_change_request_approved', 'renter_change_request_declined')
                         and (coalesce(i.body, '') !~* 'back to you|missed your call|will (reply|respond|be in touch)|thanks for messaging|are here: .*carmacars' or i.body ~ '[$] ?[0-9]') end)

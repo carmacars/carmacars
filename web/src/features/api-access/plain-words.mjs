@@ -200,9 +200,9 @@ const show = (c) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigit
  *  not to send a deposit that the confirmed booking asks for). */
 const NO_DEPOSIT = /\b(?:no|without (?:a|any)) (?:security |damage )?deposit\b|\bdeposits?\b[^.!?]{0,30}\b(?:is|are|was)(?: not|n't)\b[^.!?]{0,15}\b(?:needed|required|necessary|due)\b|\bdeposits?\b[^.!?]{0,30}\b(?:is|are|was) (?:waived|optional|zero|\$0)|\b(?:don't|do not|doesn't|does not|no need to|needn't|not have to) (?:\w+ ){0,3}(?:send|pay|transfer|leave|make|need|require)\b[^.!?]{0,40}\bdeposit\b/i;
 const NO_BALANCE = /\b(?:no|zero|\$0) (?:\w+ )?balance\b|\bbalance (?:is|was|has been) (?:now )?(?:zero|\$0|cleared|settled|paid)\b|\bnothing (?:is |more |else |left )*(?:owed|due|to pay|owing|outstanding)\b|\bowe (?:us )?nothing\b|\b(?:you are|you're|it is|it's) (?:now )?(?:fully|all) paid\b|\bpaid in full\b/i;
-const NO_SENDING = /\b(?:don't|do not|no need to) (?:\w+ ){0,3}(?:send|pay|transfer)\b(?! (?:\w+ )?(?:by|with|via|through)\b)[^.!?]{0,30}(?:\$\s?\d|\b(?:money|payment|e-?transfer|balance|anything|now|yet)\b)/i;
+const NO_SENDING = /\b(?:don't|do not|no need to) (?:\w+ ){0,3}(?:send|pay|transfer)\b(?! (?:by|with|via|through) (?:e-?transfer|interac|(?:a )?(?:credit|debit)|(?:a )?card|cash|cheque)\b)[^.!?]{0,30}(?:\$\s?\d|\b(?:money|payment|e-?transfer|balance|anything|now|yet)\b)/i;
 /** "No deposit from the second driver": about somebody else than who pays. */
-const OTHERS = /\b(?:second|other|additional|extra|another) drivers?\b/i;
+const OTHERS = /\b(?:from|for) (?:(?:a|an|the|your) )?(?:second|other|additional|extra|another) drivers?\b/i;
 /** "Once the balance is paid", "if you do not pay the deposit": it still asks for the money. */
 const STILL_ASKS = /\b(?:once|when|until|after|if|before|as soon as|unless)\b/i;
 /** Why a message that says no money is needed is wrong for these bookings, or null. due: [{ number, owed_cents, deposit_cents }], what each still asks for. */
