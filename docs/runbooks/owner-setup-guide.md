@@ -31,16 +31,19 @@ The deploy then lists what is still waiting: every production deploy ends with t
 - Paste: GitHub secret `AUTH_GOOGLE_CLIENT_SECRET`. Click: **Add secret**.
 - Check: after the next deploy, sign in with Google on the live site.
 
-### B2. Google client: calendar, reviews and Search Console
+### B2. Google client: calendar, reviews, Search Console and the backups' Drive
 - Open: https://console.cloud.google.com/apis/credentials > the Web application OAuth client of the CarmaCars project.
 - Click, once: under **Authorized redirect URIs** press **Add URI** for each of
-  `https://carmacars.ca/api/google/calendar/callback`, `https://carmacars.ca/api/google/reviews/callback` and
-  `https://carmacars.ca/api/google/search-console/callback`, then **Save**. In APIs and Services > Library enable
-  "Google Calendar API" and "Google Search Console API".
+  `https://carmacars.ca/api/google/calendar/callback`, `https://carmacars.ca/api/google/reviews/callback`,
+  `https://carmacars.ca/api/google/search-console/callback` and `https://carmacars.ca/api/google/drive/callback`, then
+  **Save**. In APIs and Services > Library enable "Google Calendar API", "Google Search Console API" and
+  "Google Drive API".
 - Copy: **Client ID**. Paste: GitHub secret `GOOGLE_REVIEWS_CLIENT_ID`. Click: **Add secret**.
 - Copy: **Client secret**. Paste: GitHub secret `GOOGLE_REVIEWS_CLIENT_SECRET`. Click: **Add secret**.
 - Then, after the next deploy: Admin > Hiring > **Connect Google Calendar**, signed in to Google as rent@, and Admin >
   Marketing > SEO > **Connect Google Search Console** (one click each).
+- The second copy of the backups (REQ-1410): Admin > Self-healing > **Connect Google Drive**, signed in to Google as rent@,
+  tick the Drive box if Google shows one, then **Allow**. The first copy is made the next night.
 - Check: the deploy's note reads "Google reviews sync: OAuth client set"; the Hiring page names the connected calendar.
 
 ### B3. After a release that changes the programmatic pages: Validate fix

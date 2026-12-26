@@ -4156,6 +4156,18 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['documents']['Row']>;
         Relationships: [];
       };
+      drive_backup_link: {
+        Row: {
+          id: boolean;
+          account_email: string | null;
+          connected_at: string | null;
+          connected_by: string | null;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['drive_backup_link']['Row'], 'id' | 'account_email' | 'connected_at' | 'connected_by' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['drive_backup_link']['Row']>;
+        Relationships: [];
+      };
       drive_import_files: {
         Row: {
           id: string;

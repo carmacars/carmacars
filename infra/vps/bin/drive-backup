@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+# REQ-1410: the second copy of the backups, on the company's Google Drive (docs/backups.md, "The copy on Google Drive"). Run
+# every night by carmacars-drive-backup.timer (08:40 UTC, after the copy to the backup bucket). It never touches the site,
+# the backup bucket (R2) or its backups.
+#   CarmaCars backups/database/<stamp>/      a fresh database backup (scripts/backup/backup.sh, already encrypted with age); the last 7 days
+#   CarmaCars backups/files/current/         the uploaded files as they are now (only new or changed files go up)
+#   CarmaCars backups/files/trash/<day>/     files deleted or replaced on the server that day, 14 days
+# Everything is encrypted here before it leaves (rclone crypt: contents, file and folder names), with the wal-g key of
+# walg.env as the password, as in bin/storage-backup. No key goes to Drive. What is removed on Drive goes to Drive's own bin.
+# The connection: an Admin presses Connect Google Drive once (Admin > Self-healing); the token is in the database's vault and can
+# only reach files this job made (the drive.file scope). Not connected: it says so and stops, without an error.
+#   drive-backup            make the copy, then fetch the database copy and 3 files back and compare them
+#   drive-backup fetch      the newest database copy on Drive, as a tar on stdout (vps-ops, drive-backup-restore-test)
+#   drive-backup install    from the unpacked repository files: this script, its timer (the deploy and vps-ops)
+# Writes state/drive-backup.json and a job_runs row 'backup-drive'. Counts and sizes only: no file name, address or token.
+set -euo pipefail
+D="${CARMACARS_DIR:-/opt/carmacars}"
+HOME_DIR=$D/drive-backup   # the repository files this uses (scripts/backup, scripts/deploy)
+
+if [ "${1:-}" = install ]; then
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+  install -d -m 755 "$D/bin"
+  install -m 755 "$here/bin/drive-backup" "$D/bin/drive-backup"
+  install -m 644 "$here"/systemd/carmacars-drive-backup.* /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable --now carmacars-drive-backup.timer > /dev/null 2>&1
+  exit 0
+fi
+
+SRC=$D/supabase/volumes/storage
+COPIES=$D/backup/server-copy
+IMAGE="${RCLONE_IMAGE:-rclone/rclone:1.68.2}"
+KEEP_DAYS=7; TRASH_DAYS=14; SPARE=2000000000
+STAMP_RE='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}Z$'
+t0=$(date +%s); run_key=$(date -u +%FT%TZ); recorded=""; T=""
+log() { echo "drive-backup: $*" >&2; }
+dbq() { docker exec -i supabase-db psql -U supabase_admin -d postgres -XAtq -v ON_ERROR_STOP=1; }
+
+install -d -m 700 "$D/state" "$D/backup"
+state() { # state summary-json error
+  jq -n --arg at "$(date -u +%FT%TZ)" --arg state "$1" --argjson s "$2" --arg error "${3:-}" --argjson secs "$(( $(date +%s) - t0 ))" \
+    '{at: $at, state: $state, error: (if $error == "" then null else $error end), seconds: $secs} + $s' > "$D/state/drive-backup.json"
+}
+record() { # succeeded|failed summary-json error (fixed words only: the row shows on Site health)
+  recorded=1
+  state "$1" "$2" "${3:-}"
+  dbq > /dev/null <<SQL || log "the run could not be recorded in the database"
+insert into public.job_runs (job_name, run_key, status, started_at, finished_at, summary, error)
+values ('backup-drive', '$run_key', '$1', to_timestamp($t0), now(), '$2'::jsonb, nullif('${3:-}', '')) on conflict (job_name, run_key) do nothing;
+SQL
+}
+fail() { log "$1"; [ "$MODE" = fetch ] || record failed '{}' "$1"; exit 1; }
+finish() {
+  local rc=$?
+  [ -z "$T" ] || rm -rf "$T"
+  if [ "$rc" != 0 ] && [ -z "$recorded" ] && [ "$MODE" = copy ]; then record failed '{}' "The copy stopped before it finished"; fi
+}
+MODE=copy; [ "${1:-}" != fetch ] || MODE=fetch
+if [ "$MODE" = copy ]; then
+  exec 9> "$D/state/drive-backup.lock"
+  flock -n 9 || { log "already running"; exit 1; }
+fi
+trap finish EXIT
+
+# ---------------------------------------------------------------- the connection
+secrets=$(dbq <<< "select coalesce(json_object_agg(name, decrypted_secret), '{}') from vault.decrypted_secrets
+  where name in ('google_drive_refresh_token', 'deploy_google_reviews_client_id', 'deploy_google_reviews_client_secret')") || fail "The database did not answer"
+if ! jq -e '.google_drive_refresh_token' <<<"$secrets" > /dev/null; then
+  log "Google Drive is not connected (Admin > Self-healing > Connect Google Drive); nothing to do"
+  if [ "$MODE" = fetch ]; then exit 3; fi
+  state not_connected '{}'; exit 0
+fi
+jq -e '.deploy_google_reviews_client_id and .deploy_google_reviews_client_secret' <<<"$secrets" > /dev/null || fail "The Google app keys are not in the vault"
+[ -f "$D/backup/walg.env" ] || fail "The backup key is not on this server"
+WALG_LIBSODIUM_KEY=$( set -a; . "$D/backup/walg.env"; printf '%s' "${WALG_LIBSODIUM_KEY:-}" )
+[ -n "$WALG_LIBSODIUM_KEY" ] || fail "The backup key is not on this server"
+# rclone's settings as environment variables, never on a command line. The access token is a dummy that ended long ago, so
+# rclone asks Google for a fresh one with the refresh token.
+obscured=$(printf '%s' "$WALG_LIBSODIUM_KEY" | docker run --rm -i "$IMAGE" obscure -) || fail "rclone did not start"
+[ -n "$obscured" ] || fail "rclone did not start"
+RCLONE_CONFIG_GD_CLIENT_ID=$(jq -r .deploy_google_reviews_client_id <<<"$secrets")
+RCLONE_CONFIG_GD_CLIENT_SECRET=$(jq -r .deploy_google_reviews_client_secret <<<"$secrets")
+RCLONE_CONFIG_GD_TOKEN=$(jq -c '{access_token: "expired", token_type: "Bearer", refresh_token: .google_drive_refresh_token, expiry: "2020-01-01T00:00:00Z"}' <<<"$secrets")
+export RCLONE_CONFIG_GD_CLIENT_ID RCLONE_CONFIG_GD_CLIENT_SECRET RCLONE_CONFIG_GD_TOKEN \
+  RCLONE_CONFIG_GD_TYPE=drive RCLONE_CONFIG_GD_SCOPE=drive.file RCLONE_CONFIG_GD_USE_TRASH=true \
+  RCLONE_CONFIG_DC_TYPE=crypt RCLONE_CONFIG_DC_REMOTE="gd:CarmaCars backups" RCLONE_CONFIG_DC_PASSWORD="$obscured" \
+  RCLONE_CONFIG_DC_FILENAME_ENCRYPTION=standard RCLONE_CONFIG_DC_DIRECTORY_NAME_ENCRYPTION=true
+unset secrets
+envs=()
+for v in $(env | grep -oE '^RCLONE_CONFIG_[A-Z0-9_]+' | sort -u); do envs+=(-e "$v"); done
+T=$(mktemp -d "$D/backup/drive.XXXXXX"); mkdir "$T/back" "$T/dump" "$T/tools"
+install -d -m 700 "$COPIES"
+# low priority next to the site (--cpu-shares), and slow enough for Google's limits
+rclone() {
+  docker run --rm --cpu-shares 128 "${envs[@]}" -v "$SRC:/data:ro" -v "$COPIES:/db:ro" -v "$T/back:/back" "$IMAGE" \
+    "$@" --transfers 2 --checkers 4 --tpslimit 8 --stats-one-line --stats 60s < /dev/null
+}
+about=$(rclone about gd: --json 2> "$T/err") || {
+  if grep -q 'invalid_grant' "$T/err"; then fail "Google no longer accepts the connection: press Connect again"
+  elif grep -qE 'accessNotConfigured|SERVICE_DISABLED|has not been used in project' "$T/err"; then fail "The Google Drive API is not enabled in the Google Cloud project"
+  else fail "Google Drive did not answer"; fi
+}
+# only names this job's key made decrypt, so nothing else is ever listed here (or removed below)
+stamps() { rclone lsf --dirs-only "dc:$1" 2>/dev/null | tr -d '/' | sort || true; }
+
+if [ "$MODE" = fetch ]; then
+  newest=$(stamps database | grep -E "$STAMP_RE" | tail -n 1) || fail "No database copy on Google Drive yet"
+  rclone copy "dc:database/$newest" /back 2> /dev/null || fail "The database copy could not be fetched from Google Drive"
+  tar -C "$T/back" -cf - .
+  exit 0
+fi
+
+# ---------------------------------------------------------------- 1. a fresh database backup on the server's own disk
+# scripts/backup/backup.sh as in vps-ops server-backup-copy, run here instead of on a GitHub runner: PostgreSQL's programs
+# come from the database's own image, its encrypted parts go to backup/server-copy/<stamp>/
+img=$(docker inspect -f '{{.Config.Image}}' supabase-db)
+for p in pg_dump pg_restore psql; do
+  cat > "$T/tools/$p" <<TOOL
+#!/usr/bin/env bash
+exec docker run --rm -i --network host --user 0 --cpu-shares 128 -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE -e PGCONNECT_TIMEOUT -e PGAPPNAME -v "$T/dump:$T/dump" --entrypoint $p "$img" "\$@"
+TOOL
+  chmod 755 "$T/tools/$p"
+done
+env PATH="$T/tools:$PATH" VPS_LOCAL=1 DB_BACKEND=vps VPS_KONG_PORT=8000 VPS_META_PORT=8085 VPS_PG_PORT=5432 \
+  BACKUP_TARGET=server BACKUP_DIR="$T/dump" bash "$HOME_DIR/scripts/backup/backup.sh" > "$T/backup.out" || { tail -n 3 "$T/backup.out" >&2; fail "The fresh database backup failed"; }
+STAMP=$(tail -n 1 "$T/backup.out"); rm -rf "$T/dump"
+[[ "$STAMP" =~ $STAMP_RE ]] && [ -f "$COPIES/$STAMP/manifest.json" ] || fail "The fresh database backup failed"
+# on the server only the newest 2 copies this job made stay (it lists its own; a copy made by hand is never on that list)
+own=$D/state/drive-backup.copies
+echo "$STAMP" >> "$own"
+for s in $(sort -u "$own" | head -n -2); do
+  if [[ "$s" =~ $STAMP_RE ]]; then rm -rf -- "${COPIES:?}/$s"; fi
+done
+sort -u "$own" | tail -n 2 > "$own.new" && mv "$own.new" "$own"
+
+# ---------------------------------------------------------------- 2. does it fit
+# not copied, as in bin/storage-backup: the stock photos, public files the seo-photos workflow fetches again
+SKIP='*/vehicle-public/seo-photos/*'
+read -r files bytes < <(find "$SRC" -type f ! -path "$SKIP" -printf '%s\n' | awk '{n++; t += $1} END {printf "%d %.0f\n", n, t}')
+[ "$files" -gt 0 ] || fail "The uploaded files were not found on the server"
+db_bytes=$(du -sb --apparent-size "$COPIES/$STAMP" | cut -f1)
+there=$(rclone size dc:files/current --fast-list --json 2>/dev/null | jq -r '.bytes') || there=0
+need=$(( db_bytes + (bytes > there ? bytes - there : 0) + SPARE ))
+free=$(jq -r '.free // empty' <<<"$about")   # Google names no figure for an account without a limit
+if [ -n "$free" ] && [ "$free" -lt "$need" ]; then
+  fail "Not enough free space on Google Drive: $((free / 1000000000)) GB free, $((need / 1000000000 + 1)) GB needed"
+fi
+
+# ---------------------------------------------------------------- 3. the database copy: up, back, compared; then the old ones
+rclone copy "/db/$STAMP" "dc:database/$STAMP" || fail "The database copy did not reach Google Drive"
+[ "$(stamps database | grep -E "$STAMP_RE" | tail -n 1)" = "$STAMP" ] || fail "The database copy is not listed on Google Drive"
+rclone copy "dc:database/$STAMP" /back/db || fail "The database copy could not be fetched back"
+(cd "$COPIES/$STAMP" && sha256sum -- *) > "$T/sums"
+(cd "$T/back/db" && sha256sum --check --quiet --strict "$T/sums") > /dev/null 2>&1 || fail "The database copy fetched back from Google Drive is not the same"
+rm -rf "$T/back/db"
+# the copies of the 7 newest days stay
+for s in $(stamps database | grep -E "$STAMP_RE" | sort -r | awk -v keep="$KEEP_DAYS" '{d = substr($0, 1, 10); if (!(d in seen)) {seen[d]; n++}} n > keep'); do
+  rclone purge "dc:database/$s" || log "an old database copy could not be moved to Drive's bin"
+done
+copies=$(stamps database | grep -cE "$STAMP_RE")
+
+# ---------------------------------------------------------------- 4. the uploaded files: an exact mirror
+rclone sync /data dc:files/current --exclude '**/vehicle-public/seo-photos/**' --backup-dir "dc:files/trash/$(date -u +%F)" --fast-list \
+  || fail "The uploaded files did not all reach Google Drive"
+cutoff=$(date -u -d "-$TRASH_DAYS days" +%F)
+for d in $(stamps files/trash); do
+  [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && "$d" < "$cutoff" ]] || continue
+  rclone purge "dc:files/trash/$d" || log "an old trash folder could not be moved to Drive's bin"
+done
+# 3 files at random, fetched back and compared (one deleted on the server meanwhile does not count)
+checked=0; i=0
+while IFS= read -r f; do
+  i=$((i + 1))
+  rclone copyto "dc:files/current/$f" "/back/$i" 2> /dev/null || { [ ! -f "$SRC/$f" ] || fail "An uploaded file could not be fetched back"; continue; }
+  if [ -f "$SRC/$f" ]; then
+    cmp -s "$SRC/$f" "$T/back/$i" || fail "An uploaded file fetched back from Google Drive is not the same"
+    checked=$((checked + 1))
+  fi
+done < <(find "$SRC" -type f ! -path "$SKIP" ! -newermt "@$t0" -printf '%P\n' | shuf -n 3)
+[ "$checked" -gt 0 ] || fail "No uploaded file could be checked"
+
+record succeeded "$(jq -nc --argjson d "$db_bytes" --argjson c "$copies" --argjson f "$files" --argjson b "$bytes" --argjson k "$checked" --argjson free "${free:-null}" \
+  '{database_bytes: $d, database_copies: $c, files: $f, file_bytes: $b, database_checked: true, files_checked: $k, free_bytes_before: $free}')"
+log "done: the database ($db_bytes bytes, $copies copies kept) and $files files ($bytes bytes); fetched back and equal: the database copy and $checked files"

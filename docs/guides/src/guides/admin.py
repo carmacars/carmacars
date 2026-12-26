@@ -2037,6 +2037,7 @@ def build():
         'Every Monday the newest backup is checked again: it must be under 30 hours old and restore cleanly.',
         'A failed backup, or none for 30 hours, opens a site alert: an email (outside the quiet hours), a task and a line on To do. Tell your developer the same day.',
         'Keep a copy of the backup key in the company password manager. Without it no backup can be read.',
+        f'A second, encrypted copy goes to the company Google Drive every night. To start it, open {B("Self-healing")}, press {B("Connect Google Drive")} and allow it once, signed in to Google as rent@carmacars.ca. The card shows the last copy.',
     ])
 
     g.task('Site health and alerts', f'{P("Today", "To do")}, the Site health card at the bottom.')

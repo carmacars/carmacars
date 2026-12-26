@@ -284,6 +284,29 @@ select app.uptime_internal(now());
 select test.eq('no good backup for 31 hours: failing', (select status || ' ' || (last_detail like 'No good backup for more than 30 hours%') from uptime_checks where key = 'backup'), 'failing true');
 update job_runs set finished_at = now(), started_at = now() where job_name = 'backup-nightly' and run_key = 'c62';
 select app.uptime_internal(now());
+-- REQ-1410 (7780): the second copy on Google Drive. The test database has no vault: a stand-in is dropped again
+create schema vault;
+create table vault.secrets (id uuid primary key default gen_random_uuid(), name text unique, secret text);
+create function vault.create_secret(p_secret text, p_name text, p_about text) returns uuid language sql as $$ insert into vault.secrets (name, secret) values (p_name, p_secret) returning id $$;
+create function vault.update_secret(p_id uuid, p_secret text) returns void language sql as $$ update vault.secrets set secret = p_secret where id = p_id $$;
+select test.throws('Drive: not for assistants', $$ select app.door(test.id('c62_cs'), '', 'admin_do', 'drive_backup_connect', '{"refresh_token": "t62", "email": "rent@carmacars.ca"}') $$, null);
+select test.throws('Drive: its state is not for assistants', $$ select app.door(test.id('c62_cs'), '', 'admin_read', 'drive_backup_state') $$, null);
+select test.throws('Drive: another Google account is refused', $$ select app.door(test.id('c62_admin'), '', 'admin_do', 'drive_backup_connect', '{"refresh_token": "t62", "email": "someone@example.test"}') $$, 'Sign in to Google as rent@carmacars.ca');
+select test.eq('Drive: nothing was stored by the refused tries', (select count(*) from vault.secrets), 0::bigint);
+insert into s41 values ('drive', app.door(test.id('c62_admin'), '', 'admin_do', 'drive_backup_connect', '{"refresh_token": "t62-secret", "email": "rent@carmacars.ca"}'));
+select test.eq('Drive: connected, the token in the vault and never answered',
+  (select (test.s41('drive') ->> 'connected') || ' ' || (select count(*) from vault.secrets where name = 'google_drive_refresh_token' and secret = 't62-secret')
+     || ' ' || (test.s41('drive')::text || app.door(test.id('c62_admin'), '', 'admin_read', 'drive_backup_state')::text || (select l::text from drive_backup_link l) ~ 't62-secret')), 'true 1 false');
+select app.uptime_internal(now());
+select test.eq('Drive: just connected, no alert yet', (select status from uptime_checks where key = 'backup'), 'ok');
+update drive_backup_link set connected_at = now() - interval '40 hours';
+insert into job_runs (job_name, run_key, status, started_at, finished_at) values ('backup-drive', 'c62', 'succeeded', now() - interval '31 hours', now() - interval '31 hours');
+select app.uptime_internal(now());
+select test.eq('Drive: connected and no good copy for 31 hours: the backup check fails', (select status || ' ' || (last_detail like 'No good copy of the backups on Google Drive for more than 30 hours%') from uptime_checks where key = 'backup'), 'failing true');
+update job_runs set finished_at = now() where job_name = 'backup-drive' and run_key = 'c62';
+select app.uptime_internal(now());
+select test.eq('Drive: a new good copy ends it', (select status from uptime_checks where key = 'backup'), 'ok');
+drop schema vault cascade;
 -- the job without pg_net: runs the internal checks, asks nothing
 update uptime_checks set last_checked_at = now() - interval '10 minutes' where kind = 'internal';
 select test.eq('job: due, no pg_net here', app.job_uptime(now()), 'collected 0, asked 0');
