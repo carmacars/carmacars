@@ -21373,7 +21373,9 @@
     "done_when": "live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates. The hourly sweep closes finished and duplicate To dos of these kinds.",
     "proof": "live and checked Dec 26 (the last one waits for its release): supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, supabase/migrations/7779_req1405_return_without_pickup.sql (BR-506), supabase/migrations/7781_req1405_rollback_incident_closes.sql, supabase/migrations/7785_req1405_licence_photos_read_again.sql, supabase/migrations/7791_req1405_campaign_audience_fast.sql (Email campaigns timed out), web/src/features/booking/retry.ts, web/src/lib/client-error/noise.ts",
     "test": "supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, supabase/tests/99_r48ops_checkin_id.sql, supabase/tests/99_req814_automated_senders.sql, web/src/lib/client-error/noise.test.ts, web/src/features/booking/book-choice.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "sql select (with t as materialized (select clock_timestamp() as t0), r as materialized (select t0, public.server_marketing_emails((select ur.user_id from user_roles ur where ur.role::text = 'admin' order by ur.user_id limit 1)) as d from t) select (d ->> 'audience')::integer > 0 and clock_timestamp() - t0 < interval '5 seconds' from r)"
+    ]
   },
   {
     "id": "REQ-1406",
