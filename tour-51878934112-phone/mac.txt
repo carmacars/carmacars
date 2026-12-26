@@ -50,3 +50,55 @@ PID    COMMAND          %CPU MEM
 2049   backboardd       0.0  62M 
 6884   MercuryPosterExt 0.0  61M 
 3297   Family           0.0  60M 
+Sat Dec 26 02:46:04 UTC 2026
+ 2:46  up 30 mins, 1 user, load averages: 81.02 115.47 113.81
+Load Avg: 77.81, 114.23, 113.38 
+CPU usage: 48.61% user, 43.75% sys, 7.63% idle 
+SharedLibs: 94M resident, 27M data, 38M linkedit.
+MemRegions: 96363 total, 846M resident, 135M private, 504M shared.
+PhysMem: 6936M used (2057M wired, 2399M compressor), 215M unused.
+VM: 337T vsize, 6144M framework vsize, 1507(0) swapins, 37644(0) swapouts.
+Networks: packets: 3299412/4313M in, 241966/62M out.
+Disks: 1384057/37G read, 313337/16G written.
+
+PID    COMMAND          %CPU MEM 
+73718  CarmaCars        0.0  202M
+2015   SimMetalHost     0.0  195M
+2026   SpringBoard      0.0  170M
+2012   SimRenderServer  0.0  161M
+1038   Runner.Worker    0.0  88M 
+20087  MobileCal        0.0  83M 
+1027   Runner.Listener  0.0  80M 
+440    Spotlight        0.0  75M 
+6884   MercuryPosterExt 0.0  75M 
+3299   Spotlight        0.0  73M 
+2172   PosterBoard      0.0  70M 
+2016   SimMetalHost     0.0  66M 
+3297   Family           0.0  60M 
+2049   backboardd       0.0  57M 
+Sat Dec 26 02:46:31 UTC 2026
+ 2:46  up 31 mins, 1 user, load averages: 59.28 106.75 110.70
+Load Avg: 59.28, 106.75, 110.70 
+CPU usage: 45.89% user, 54.10% sys, 0.0% idle 
+SharedLibs: 134M resident, 32M data, 40M linkedit.
+MemRegions: 96433 total, 843M resident, 149M private, 512M shared.
+PhysMem: 7032M used (2014M wired, 2419M compressor), 119M unused.
+VM: 339T vsize, 6144M framework vsize, 2187(0) swapins, 37644(0) swapouts.
+Networks: packets: 3303916/4315M in, 246186/64M out.
+Disks: 1391489/37G read, 313861/16G written.
+
+PID    COMMAND          %CPU MEM 
+73718  CarmaCars        0.0  202M
+2015   SimMetalHost     0.0  195M
+2026   SpringBoard      0.0  170M
+2012   SimRenderServer  0.0  160M
+1038   Runner.Worker    0.0  92M 
+20087  MobileCal        0.0  83M 
+1027   Runner.Listener  0.0  80M 
+440    Spotlight        0.0  75M 
+6884   MercuryPosterExt 0.0  74M 
+3299   Spotlight        0.0  73M 
+2172   PosterBoard      0.0  70M 
+3297   Family           0.0  60M 
+2049   backboardd       0.0  56M 
+162    WindowServer     0.0  54M 
