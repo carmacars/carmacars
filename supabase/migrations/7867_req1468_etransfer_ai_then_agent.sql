@@ -54,12 +54,12 @@ begin
   v_said := exists (select 1 from phone_activity a join bookings b on b.id = k.booking_id
      where (a.booking_id = b.id or (a.booking_id is null and a.renter_id = b.renter_id)) and a.kind = 'text' and a.direction = 'in' and a.body ~ app.amount_pattern(r.amount_cents)
        and a.started_at between coalesce(r.sent_at, r.created_at) - interval '24 hours' and coalesce(r.sent_at, r.created_at) + interval '2 hours');
-  if not v_sure and k.weak < 2 and not (k.over > 0 and v_said) then
+  if not v_sure and k.weak < 2 then
     raise exception 'One sign alone (%) is not enough', k.why using errcode = '23514';
   end if;
   if k.over > 2000 and p_who <> 'the Finance agent' then raise exception 'It is % more than the booking owes', app.fmt_money(k.over) using errcode = '23514'; end if;
-  -- above what is owed: the full name or the number; or, for the agent who reads the messages, the renter's own text of the amount
-  if k.over > 2000 and not v_said or k.over > 0 and not v_sure and not (v_said and p_who = 'the Finance agent') then
+  -- above what is owed: the full name or the number; or, for the agent who reads the messages, a shared name and the renter's own text of the amount
+  if k.over > 2000 and not v_said or k.over > 0 and not v_sure and not (v_said and k.name_part and p_who = 'the Finance agent') then
     raise exception 'It is % more than the booking owes and the renter''s own texts or name do not explain it', app.fmt_money(k.over) using errcode = '23514';
   end if;
   if not k.name_full then
@@ -238,13 +238,15 @@ begin
   -- 7548 (REQ-1354): already recorded, or certain enough to record now
   v_pair := app.etransfer_pair(r.id);
   if v_pair is not null then return v_pair; end if;
-  -- 7867 (REQ-1468): the job looks every minute, then the AI, then the agent
-  if app.etransfer_proven(r) then
+  -- 7867 (REQ-1468): the job looks every minute, then the AI, then the agent. It reads 21 days back: an older one goes to a person now
+  if app.etransfer_proven(r) and coalesce(r.sent_at, now()) > now() - interval '20 days' then
     update etransfer_receipts set match_how = coalesce(match_how, 'Looking for its booking') where id = r.id;
     return jsonb_build_object('ok', true, 'id', r.id, 'receipt_number', r.receipt_number, 'status', 'unmatched', 'why', 'Looking for its booking');
   end if;
   return app.etransfer_ask_person(r.id);
 end $$;
+
+select pg_temp.patch_fn('app.etransfer_receipt_unmatched(uuid, text)', $a$and r.created_at > now() - interval '10 minutes'$a$, $b$and r.created_at > now() - interval '10 minutes' and coalesce(r.sent_at, now()) > now() - interval '20 days'$b$);
 
 -- the person's To do says what the AI and the agent found
 create or replace function app.etransfer_receipt_unmatched_ask(p_receipt uuid) returns jsonb
@@ -279,7 +281,8 @@ select pg_temp.patch_fn('app.etransfer_receipt_decide(uuid, jsonb)', $a$    v :=
     end if;$b$);
 select pg_temp.patch_fn('app.etransfer_receipt_decide(uuid, jsonb)', $a$    if length(v_reason) > 500 then raise exception 'The reason is too long (500 characters at most)' using errcode = '22023'; end if;
     update etransfer_receipts set status = 'ignored'$a$, $b$    if length(v_reason) > 500 then raise exception 'The reason is too long (500 characters at most)' using errcode = '22023'; end if;
-    if exists (select 1 from agent_roles ar where ar.user_id = p_by) and exists (select 1 from app.etransfer_candidates(r.id) k where k.live and (k.by_number or k.name_full or k.fits or k.quoted)) then
+    if exists (select 1 from agent_roles ar where ar.user_id = p_by) and exists (select 1 from app.etransfer_candidates(r.id) k where k.live and (k.by_number or k.name_full or k.quoted or k.covers is not null))
+       or exists (select 1 from agent_roles ar where ar.user_id = p_by) and exists (select 1 from etransfer_reports q where q.status = 'open' and q.receipt_id is null and abs(q.amount_cents - r.amount_cents) <= 100) then
       raise exception 'It has the name, the number or the amount of a booking: match it, or hand it back to a person' using errcode = '42501';
     end if;
     update etransfer_receipts set status = 'ignored'$b$);

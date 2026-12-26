@@ -497,8 +497,8 @@ select test.h57_text(repeat('d', 18), '+14165550918', format('I sent %s', app.fm
 select test.h57_owes(1500);
 insert into test.h57 select 'd19b', to_jsonb(test.h57_pick('d19str', 18, 'the website AI') || '|' || test.h57_pick('d19str', 18, 'the Finance agent'));
 select test.eq('REQ-1468: a text about something else, or one that names the amount on a booking that owes less, never takes what another booking owes exactly',
-  regexp_replace((test.h57v('d19a') #>> '{}') || ' > ' || (test.h57v('d19b') #>> '{}'), 'CC-[0-9]+', 'X', 'g') || ' > ' || test.h57_paid(repeat('d', 18)),
-  'X fits as well|X fits as well > It is $15.00 more than the booking owes and the renter''s own texts or name do not explain it|X fits as well > none');
+  regexp_replace((test.h57v('d19a') #>> '{}') || ' > ' || (test.h57v('d19b') #>> '{}'), 'CC-[0-9]+|\([^)]*\)', 'X', 'g') || ' > ' || test.h57_paid(repeat('d', 18)),
+  'X fits as well|X fits as well > One sign alone X is not enough|One sign alone X is not enough > none');
 create function test.h57_ignore() returns text language plpgsql as $$
 begin
   return app.etransfer_receipt_decide(test.id('h57_agent'), jsonb_build_object('receipt', test.h57v('d19str') ->> 'receipt_number', 'decision', 'ignore', 'reason', 'not a renter of ours')) ->> 'status';
@@ -506,6 +506,15 @@ exception when others then return sqlerrm; end $$;
 select test.h57_owes(0);
 select test.eq('REQ-1468: the agent never sets aside an amount a booking owes; the renter whose own text names it gets it', test.h57_ignore() || '|' || test.h57_pick('d19str', 18, 'the website AI'),
   'It has the name, the number or the amount of a booking: match it, or hand it back to a person|recorded');
+-- our own text of a near amount is no proof; a near amount pays the rental before the deposit; an old one goes to a person at once
+select test.h57_text(repeat('d', 19), '+14165550919', format('Please send %s by Friday', app.fmt_money(test.h57_all(19) + 75)), 'out');
+select test.h57_in('d19near', 'Yan Outsider', test.h57_all(19) + 75);
+insert into test.h57 select 'd19c', to_jsonb(test.h57_rcpt('d19near') || '/' || test.h57_paid(repeat('d', 19)) || '/' || (test.h57_pick('d19near', 19, 'the Finance agent') like 'One sign alone%')::text);
+select test.h57_in('d19rent', 'Tessa Birchwood', (test.h57v('rent_' || repeat('d', 19)) #>> '{}')::bigint + 50);
+select test.h57_in('d19old', 'Xena Farouk', 12345, jsonb_build_object('sent_at', now() - interval '22 days'));
+select test.eq('REQ-1468: our own text proves nothing for a near amount; a near rental amount pays the rental; one older than the job reads goes to a person now',
+  (test.h57v('d19c') #>> '{}') || ' > ' || test.h57_paid(repeat('d', 19)) || ' > ' || (select cardinality(todo_task_ids) from etransfer_receipts where id = (test.h57v('d19old') ->> 'id')::uuid),
+  format('unmatched/-/none/true > fees:50,rental:%s > 1', test.h57v('rent_' || repeat('d', 19)) #>> '{}'));
 update agent_roles set user_id = null, enabled = false where role = 'finance';
 
 -- voided: back on the list, and never placed there again by itself

@@ -27,9 +27,9 @@ begin
         (7, $a$, $b$        -- 7866: up to $1 above one of them. The extra goes with the deposit, else it stays on the rental
         (60, e.rent > 0 and e.dep > 0 and e.amt - e.rent - e.dep between 1 and 100, 'both', e.amt - e.rent, true, e.amt - e.rent - e.dep),
         (61, e.rent > 0 and e.dep > 0 and e.dep1 > 0 and e.amt - e.rent - e.dep1 between 1 and 100, 'both', e.amt - e.rent, true, e.amt - e.rent - e.dep1),
-        (62, e.dep > 0 and e.amt - e.dep between 1 and 100, 'deposit', e.amt, true, e.amt - e.dep),
-        (63, e.dep > 0 and e.dep1 > 0 and e.amt - e.dep1 between 1 and 100, 'deposit', e.amt, true, e.amt - e.dep1),
-        (64, e.rent > 0 and e.amt - e.rent between 1 and 100, 'rental', 0::bigint, true, e.amt - e.rent),
+        (62, e.rent > 0 and e.amt - e.rent between 1 and 100, 'rental', 0::bigint, true, e.amt - e.rent),
+        (63, e.dep > 0 and e.amt - e.dep between 1 and 100, 'deposit', e.amt, true, e.amt - e.dep),
+        (64, e.dep > 0 and e.dep1 > 0 and e.amt - e.dep1 between 1 and 100, 'deposit', e.amt, true, e.amt - e.dep1),
         -- part of what is owed: the rental first, the rest to the deposit
         (70, $b$),
     ('(8, e.rent > 0 and e.amt > e.rent', '(71, e.rent > 0 and e.amt > e.rent'),
@@ -70,7 +70,7 @@ select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', $a$where (k ->> 'fi
 select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', $a$select x.*, case when x.by_number then 1 when x.name_full then 2 else 3 end tier from jsonb_to_recordset(v_c) as x (booking_id uuid, $a$,
   $b$select x.*, case when x.by_number then 1 when x.name_full then 2 else 3 end tier from jsonb_to_recordset(v_c) as x (over bigint, booking_id uuid, $b$);
 select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', $a$or (x.quoted and (x.timing or x.name_part or (x.fits and v_fit = 1) or r.amount_cents % 100 <> 0))$a$,
-  $b$or (x.quoted and (x.timing or x.name_part or (x.fits and x.over = 0 and v_fit = 1) or r.amount_cents % 100 <> 0))$b$);
+  $b$or (x.quoted and x.over = 0 and (x.timing or x.name_part or (x.fits and v_fit = 1) or r.amount_cents % 100 <> 0))$b$);
 select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', $a$or (x.timing and x.fits and v_fit = 1))),$a$, $b$or (x.timing and x.fits and x.over = 0 and v_fit = 1))),$b$);
 select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', $a$f as (select * from t where t.fits or not exists (select 1 from t t2 where t2.fits))$a$,
   $b$f as (select * from t where case when exists (select 1 from t t2 where t2.fits and t2.over = 0) then t.fits and t.over = 0
