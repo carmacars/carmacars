@@ -562,8 +562,9 @@ select test.eq('REQ-1468: the To do about money that may be typed by hand alread
 -- a number in the message is not enough when the sender's own booking waits for exactly this
 select test.h57_in('e16in', 'Wanda Isherwood', test.h57_erent(16), jsonb_build_object('memo', (test.h57b(repeat('e', 17))).booking_number));
 select test.eq('REQ-1468: the number of another renter''s booking, and the sender''s own booking owes exactly this: not recorded', (test.h57v('e16in') ->> 'status') || '/' || test.h57_paid(repeat('e', 17)) || '/' || test.h57_paid(repeat('e', 16)), 'unmatched/none/none');
+-- (each of these bookings has its own length, so no two owe the same)
 -- a bank account's name that paid for one renter before is that renter's; one word, or one that paid for two renters, is not
-select test.h57_offer(repeat('f', n), w, 'f' || n || '.h57@example.test', make_interval(days => 210 + (n - 14) * 6)) from (values (14, 'Aurelio Bastos Pinheiro'), (15, 'Aurelio Bastos Pinheiro'), (16, 'Clementine Durrell'), (17, 'Dorian Eastwick')) v(n, w);
+select test.h57_offer(repeat('f', n), w, 'f' || n || '.h57@example.test', make_interval(days => 310 + (n - 14) * 8), make_interval(days => n - 10)) from (values (14, 'Aurelio Bastos Pinheiro'), (15, 'Aurelio Bastos Pinheiro'), (16, 'Clementine Durrell'), (17, 'Dorian Eastwick')) v(n, w);
 update bookings set renter_id = (test.h57b(repeat('f', 14))).renter_id where id = (test.h57b(repeat('f', 15))).id;
 create function test.h57_part(p_n integer) returns bigint language sql stable as $$ select test.h57_rent(repeat('f', p_n)) $$;
 -- the first one: a person confirms whose it is
@@ -589,6 +590,27 @@ select test.h57_late(14);
 select test.h57_in('f14odd', 'Aurel Minibank', 6100);
 select test.eq('REQ-1468: a renter who once paid for a friend pays his own booking; a known sender''s other amount is not recorded by itself',
   (select b.booking_number = (test.h57b(repeat('f', 19))).booking_number from etransfer_receipts e left join bookings b on b.id = e.booking_id where e.id = (test.h57v('f18own') ->> 'id')::uuid)::text || '/' || (test.h57v('f14odd') ->> 'status'), 'true/unmatched');
+-- another renter owes the same and says who sent it: what we remember never beats it, and nothing is recorded on the first renter
+select test.h57_offer(repeat('f', 22), 'Nerissa Oakley', 'f22.h57@example.test', make_interval(days => 302));
+select test.h57_text(repeat('f', 22), '+14165550929', format('my dad just sent the %s e-transfer', app.fmt_money(test.h57_part(22))));
+insert into test.h57 select 'f_owes', to_jsonb(test.h57_part(20) = test.h57_part(22));
+select test.h57_in('f22in', 'Aurel Minibank', test.h57_part(22));
+select test.eq('REQ-1468: two renters owe the same, one was paid for by this sender before: never the first one''s by memory',
+  (test.h57v('f_owes') #>> '{}') || '/' || test.h57_paid(repeat('f', 20)) || '/' || (select count(*) from etransfer_receipts e where e.id = (test.h57v('f22in') ->> 'id')::uuid and e.booking_id = (test.h57b(repeat('f', 20))).id), 'true/none/0');
+-- what the site placed by itself on a text teaches nothing; a voided payment is forgotten; a refunded one too
+insert into test.h57 select 'f_mem', to_jsonb((app.etransfer_payer((test.h57v('f14odd') ->> 'id')::uuid) = (test.h57b(repeat('f', 14))).renter_id)::text);
+update etransfer_receipts set match_how = 'Recorded by the site: the exact amount is in its texts' where id = (test.h57v('f14in') ->> 'id')::uuid;
+insert into test.h57 select 'f_mem2', to_jsonb(coalesce((select count(*) from etransfer_receipts e where e.id = (test.h57v('f14odd') ->> 'id')::uuid and app.etransfer_payer(e.id) is null), 0));
+update etransfer_receipts set match_how = 'matched by h57' where id = (test.h57v('f14in') ->> 'id')::uuid;
+insert into refunds (booking_id, payment_id, reason, amount_cents, status) select b.id, (select m.payment_id from manual_payments m where m.booking_id = b.id and m.voided_at is null limit 1), 'other', 100, 'pending_approval' from (select (test.h57b(repeat('f', 14))).id) b;
+insert into test.h57 select 'f_mem3', to_jsonb((app.etransfer_payer((test.h57v('f14odd') ->> 'id')::uuid) is null)::text);
+delete from refunds where booking_id = (test.h57b(repeat('f', 14))).id;
+select test.eq('REQ-1468: a sender is learned from a person or a number, not from what the site placed on a text, and forgotten after a refund',
+  (test.h57v('f_mem') #>> '{}') || '/' || (test.h57v('f_mem2') #>> '{}') || '/' || (test.h57v('f_mem3') #>> '{}'), 'true/1/true');
+-- a notice that is not proven, on a booking with a payment typed by hand: its To do says so as well
+select test.h57_in('e18unp', 'Zelda Kirkbride', 3900, jsonb_build_object('verified', false, 'memo', (test.h57b(repeat('e', 18))).booking_number));
+select test.eq('REQ-1468: the To do of a notice not proven names the payment typed by hand', (select bool_or(t.detail like 'CHECK FIRST:%')::text from etransfer_receipts r join tasks t on t.status = 'open'
+  and (t.id = any (r.todo_task_ids) or (t.related_table = 'etransfer_reports' and t.related_id = r.report_id)) where r.id = (test.h57v('e18unp') ->> 'id')::uuid), 'true');
 select test.h57_first('f16in', 'Aurel Minibank', 16);
 select test.h57_in('f17in', 'Aurel Minibank', test.h57_part(17));
 select test.eq('REQ-1468: a sender who paid for two renters is neither''s', test.h57v('f17in') ->> 'status' || '/' || (select count(*) from app.etransfer_candidates((test.h57v('f17in') ->> 'id')::uuid) k where k.name_full), 'unmatched/0');

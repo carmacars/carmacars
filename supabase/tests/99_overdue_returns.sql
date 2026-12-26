@@ -584,3 +584,35 @@ select 'extend_ask', 'cs', 'keeping?', 'done', b.id, 'extend_ask:' || b.id || ':
   from bookings b where b.id = test.id('booking:OR-KEEP');
 select test.ok('keeping: an EXTENDING answer counts to the end of the day, then the car is late',
   app.keeping_until(test.id('booking:OR-KEEP')) is not null and app.keeping_until(test.id('booking:OR-KEEP'), now() + interval '2 days') is null);
+-- the connector marks it too: a preview changes nothing, the confirm does (REQ-1466)
+delete from tasks where booking_id = test.id('booking:OR-KEEP') and task_type = 'extend_ask';
+create temp table keep_ps as select api_access_enabled e from program_settings;
+update program_settings set api_access_enabled = true where id is not null;
+select app.api_key_create(test.id('or_admin'), test.id('or_admin'), 'Keep', array['admin:read', 'admin:write'], encode(sha256(convert_to('cc_live_or_keep', 'UTF8')), 'hex'), 'cc_live_or_k');
+create temp table keep_args as select jsonb_build_object('booking', (select booking_number from bookings where id = test.id('booking:OR-KEEP')), 'pay_by', now() + interval '1 day') a;
+create temp table keep_prev as select app.api_call(encode(sha256(convert_to('cc_live_or_keep', 'UTF8')), 'hex'), 'mark_keeping_car', a, 'test') r from keep_args;
+select test.ok('keeping: the connector preview changes nothing: ' || (select coalesce(r ->> 'error', 'ok') from keep_prev),
+  (select (r ->> 'ok')::boolean from keep_prev) and app.keeping_until(test.id('booking:OR-KEEP')) is null);
+select app.api_call(encode(sha256(convert_to('cc_live_or_keep', 'UTF8')), 'hex'), 'mark_keeping_car',
+  a || jsonb_build_object('confirm', true, 'preview_id', (select r #>> '{result,preview_id}' from keep_prev)), 'test') from keep_args;
+select test.ok('keeping: the confirmed connector call marks it', app.keeping_until(test.id('booking:OR-KEEP')) is not null);
+update program_settings set api_access_enabled = (select e from keep_ps) where id is not null;
+-- a weekly rental paid to date is waiting for its next week, not late, and the owner is not told it is not back (7885)
+delete from booking_keeping where booking_id = test.id('booking:OR-KEEP');
+delete from tasks where booking_id = test.id('booking:OR-KEEP') and task_type = 'extend_ask';
+select test.ok('weekly: without the weekly plan the car is late', app.keeping_until(test.id('booking:OR-KEEP')) is null);
+insert into rolling_rentals (booking_id) values (test.id('booking:OR-KEEP'));
+select test.ok('weekly: paid to date, it is waiting for payment to the end of the day, then late',
+  app.keeping_until(test.id('booking:OR-KEEP')) is not null and app.keeping_until(test.id('booking:OR-KEEP'), now() + interval '2 days') is null);
+select app.job_r49_notices(now());
+select test.ok('weekly: the owner is not told the car is not back',
+  not exists (select 1 from app_events where code = 'owner_late_return' and entity_id = test.id('booking:OR-KEEP')));
+insert into booking_line_items (booking_id, charge_type, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage)
+values (test.id('booking:OR-KEEP'), 'rental_charge', 1, 500000, 500000, false, 0, (select revenue_class from fee_types where code = 'rental_charge'), 'booking');
+select test.ok('weekly: owing a day or more, the car is late', app.keeping_until(test.id('booking:OR-KEEP')) is null);
+delete from booking_line_items where booking_id = test.id('booking:OR-KEEP') and amount_cents = 500000;
+update rolling_rentals set end_at = (select return_at from bookings where id = booking_id) where booking_id = test.id('booking:OR-KEEP');
+select test.ok('weekly: after notice the car is late', app.keeping_until(test.id('booking:OR-KEEP')) is null);
+select app.job_r49_notices(now());
+select test.ok('weekly: and then the owner is told',
+  exists (select 1 from app_events where code = 'owner_late_return' and entity_id = test.id('booking:OR-KEEP')));

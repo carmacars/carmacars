@@ -19,22 +19,39 @@ revoke all on function app.etransfer_typed_warning(uuid, uuid) from public, anon
 grant execute on function app.etransfer_typed_warning(uuid, uuid) to service_role;
 
 select pg_temp.patch_fn('app.etransfer_guess(uuid)', $a$select concat_ws('. ',$a$, $b$select concat_ws('. ', app.etransfer_typed_warning(p_receipt),$b$);
--- and on a Check e-Transfer, which names one booking and has no best guess
-select pg_temp.patch_fn('app.etransfer_receipt_unmatched_ask(uuid)', '  return v;', $b$  if r.status = 'matched' and app.etransfer_typed_warning(r.id, r.booking_id) is not null then
-    update tasks set detail = left(app.etransfer_typed_warning(r.id, r.booking_id) || '. ' || coalesce(detail, ''), 6000)
-     where status = 'open' and (id = any (r.todo_task_ids) or (related_table = 'etransfer_reports' and related_id = r.report_id)) and coalesce(detail, '') not like 'CHECK FIRST:%';
-  end if;
-  return v;$b$);
+-- and on the To do itself, whichever step opened it: a Match, a Check that names one booking, or the notice of an e-Transfer not proven
+create function app.etransfer_warn_typed(p_receipt uuid) returns void
+language sql security definer set search_path = public, app, pg_temp as $$
+  update tasks t set detail = left(app.etransfer_typed_warning(r.id, r.booking_id) || '. ' || coalesce(t.detail, ''), 6000)
+    from etransfer_receipts r
+   where r.id = p_receipt and r.status in ('matched', 'unmatched') and app.etransfer_typed_warning(r.id, r.booking_id) is not null
+     and t.status = 'open' and (t.id = any (r.todo_task_ids) or (t.related_table = 'etransfer_reports' and t.related_id = r.report_id)) and coalesce(t.detail, '') not like '%CHECK FIRST:%'
+$$;
+revoke all on function app.etransfer_warn_typed(uuid) from public, anon, authenticated;
+grant execute on function app.etransfer_warn_typed(uuid) to service_role;
+select pg_temp.patch_fn('app.etransfer_receipt_unmatched_ask(uuid)', '  return v;', '  perform app.etransfer_warn_typed(p_receipt);
+  return v;');
+select pg_temp.patch_fn('app.etransfer_receive(jsonb)', '  return app.etransfer_ask_person(r.id);', '  v_pair := app.etransfer_ask_person(r.id);
+  perform app.etransfer_warn_typed(r.id);
+  return v_pair;');
 
 -- a sender we know: the same name (two words or more) already paid for one renter, and only for that one, and is nobody else we know. It
--- counts as the renter's own name only for exactly what the booking owes. Found Dec 26: a renter who pays every week from a bank
+-- counts as the renter's own name only for exactly what the booking owes, and only when no other renter owes the same or wrote about that amount. It is
+-- learned from a person's confirmation or a booking number in the message, never from what the site placed on weaker signs, and
+-- forgotten when that payment is voided or refunded. Found Dec 26: a renter who pays every week from a bank
 -- account with a short name was asked about every week
 create function app.etransfer_payer(p_receipt uuid) returns uuid
 language sql stable security definer set search_path = public, app, pg_temp as $$
   with e as (select id, sender_name n, app.name_words(sender_name) w from etransfer_receipts where id = p_receipt),
   h as (select case when count(distinct b.renter_id) = 1 then min(b.renter_id::text)::uuid end renter from e join etransfer_receipts p on p.id <> e.id and app.name_words(p.sender_name) = e.w join bookings b on b.id = p.booking_id
+         left join etransfer_reports q on q.id = p.report_id
+         cross join lateral (select coalesce(nullif(p.recorded_payment_ids, '{}'), q.payment_ids) ids) y
          where p.source = 'bank_email' and p.status = 'recorded' and cardinality(e.w) >= 2
-           and (p.recorded_payment_ids = '{}' or exists (select 1 from manual_payments m where m.payment_id = any (p.recorded_payment_ids) and m.voided_at is null)))
+           and (upper(coalesce(p.memo, '')) ~ ('CC[^0-9A-Z]{0,2}' || substring(b.booking_number from '[0-9]+') || '([^0-9]|$)')
+                or p.match_how like 'matched by %')
+           and exists (select 1 from manual_payments m where m.payment_id = any (y.ids))
+           and not exists (select 1 from manual_payments m where m.payment_id = any (y.ids) and m.voided_at is not null)
+           and not exists (select 1 from refunds f where f.payment_id = any (y.ids) and f.status <> 'rejected'))
   select h.renter from h, e where h.renter is not null and app.etransfer_sender_known(e.n) is null
      and not exists (select 1 from renters o where o.id <> h.renter and o.merged_into is null and app.etransfer_names_close(e.n, o.legal_name))
      and not exists (select 1 from booking_drivers d join bookings b on b.id = d.booking_id where b.renter_id <> h.renter and app.etransfer_names_close(e.n, d.full_name))
@@ -43,5 +60,11 @@ revoke all on function app.etransfer_payer(uuid) from public, anon, authenticate
 grant execute on function app.etransfer_payer(uuid) to service_role;
 select pg_temp.patch_fn('app.etransfer_candidates(uuid)', $a$from 'CC[^0-9A-Z]{0,2}([0-9]{4,7})') num$a$, $b$from 'CC[^0-9A-Z]{0,2}([0-9]{4,7})') num, app.etransfer_payer(e.id) payer$b$);
 select pg_temp.patch_fn('app.etransfer_candidates(uuid)', 'app.etransfer_names_close(r.sender_name, bd.full_name)) name_full,', 'app.etransfer_names_close(r.sender_name, bd.full_name)) name_full, coalesce(b.renter_id = r.payer, false) paid_before,');
-select pg_temp.patch_fn('app.etransfer_candidates(uuid)', 'coalesce(s.name_full, false)', 'coalesce(s.name_full, false) or (s.paid_before and s.fits and s.over = 0)');
-select pg_temp.patch_fn('app.etransfer_candidates(uuid)', 'case when s.name_full then', $b$case when s.paid_before and s.fits and s.over = 0 then 'this sender paid for this renter before' when s.name_full then$b$);
+select pg_temp.patch_fn('app.etransfer_candidates(uuid)', '
+    from s
+', '
+    from (select z.*, z.paid_before and z.fits and z.over = 0
+                 and not exists (select 1 from s o where o.renter_id <> z.renter_id and not o.refused and (o.quoted or (o.live and o.fits))) known from s z) s
+');
+select pg_temp.patch_fn('app.etransfer_candidates(uuid)', 'coalesce(s.name_full, false)', 'coalesce(s.name_full, false) or s.known');
+select pg_temp.patch_fn('app.etransfer_candidates(uuid)', 'case when s.name_full then', $b$case when s.known then 'this sender paid for this renter before' when s.name_full then$b$);

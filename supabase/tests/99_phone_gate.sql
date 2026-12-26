@@ -314,3 +314,21 @@ select test.ok('a visitor nobody was told about yet', not app.visitor_alerted(te
 select app.staff_alert('visitor_signal', 'visitor', test.id('rp:v'), 'a', 'Came back for the same car: Rp', 'why', '{}');
 select test.ok('once told, no second alert about them that day', app.visitor_alerted(test.id('rp:v')));
 select test.eq('the message check sees the emails too, and none for a stranger', public.server_message_facts('{"to": "+14165550199"}') -> 'emails', '[]'::jsonb);
+
+-- 7879: two checks from before the merge become one that keeps both texts, and nobody is notified
+select test.mk_booking('RP2', 'RP1', 'rp_renter', '2027-03-01 10:00', '2027-03-04 10:00', 'confirmed');
+alter table tasks disable trigger one_signature_check;
+select app.raise_task(p_type => 'signature_name_review', p_title => 'Check a typed signature', p_detail => 'rp old name',
+  p_booking => test.id('booking:RP2'), p_queue => 'cs', p_dedupe => 'rp2-name');
+select app.raise_task(p_type => 'signature_id_review', p_title => 'Check a signature against the ID', p_detail => 'rp old drawing',
+  p_booking => test.id('booking:RP2'), p_queue => 'cs', p_dedupe => 'rp2-id');
+alter table tasks enable trigger one_signature_check;
+create table test.rp_sent as select (select count(*) from notification_outbox) as mail, (select count(*) from notifications) as notes, (select count(*) from app_events) as events;
+select app.merge_signature_checks();
+select test.eq('the old pair: one stays open with both texts, one is closed',
+  (select count(*) filter (where status = 'open') || '/' || count(*) filter (where status = 'done') || '/' ||
+          bool_or(status = 'open' and task_type = 'signature_id_review' and detail like '%rp old name%' and detail like '%rp old drawing%')
+     from tasks where booking_id = test.id('booking:RP2') and task_type like 'signature%'), '1/1/true');
+select test.ok('and nobody is notified',
+  (select mail = (select count(*) from notification_outbox) and notes = (select count(*) from notifications) and events = (select count(*) from app_events) from test.rp_sent));
+select test.eq('a second run finds nothing', app.merge_signature_checks()::text, '0');

@@ -18788,8 +18788,8 @@
     "owner_quote": "\"Make sure the ticket checkers are working. I don't want to be checking tickets on my own every single time.\"",
     "rule": "the deposit check sweep (Mon, Wed, Fri) reaches the Finance agent and is done by it: every ticket place on the sweep is looked up for every plate in its browser, found tickets are downloaded and read with read_toll_notice, and the To do is completed with what each place showed. The browser starts on the server (it asked for Google Chrome, which is not installed, so every run since Dec 18 failed). Open sweep, pay, dispute and failed-charge To dos are re-sent to the agent once.",
     "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person. From Dec 26: and a place that could not be checked is on an Admin To do.",
-    "proof": "supabase/migrations/7854_req1231_richmond_hill_is_searched_by_plate.sql",
-    "test": "office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines)",
+    "proof": "supabase/migrations/7877_req1231_every_rental_is_searched.sql (built, not live)",
+    "test": "office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines); supabase/tests/99_r50_return_gate.sql (undone return)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7410')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7829')"
@@ -22023,7 +22023,7 @@
     "owner_quote": "\"We can't be returning a single deposit until you have checked tickets and tools across all cars.\" (tools = tolls)",
     "rule": "a ticket on file that is not charged yet already holds the deposit. The 5 business days, tickets and damage are REQ-1446's checklist. Read in a browser Dec 26: only Toronto searches without the ticket number (by RIN or owner's name, day 16 to 30), Richmond Hill hides its form behind a robot check, every other place asks for the ticket number. There \"no notice received\" is recorded, never \"checked with the city\".",
     "done_when": "live, a deposit of a car that came back after the last checked day cannot be released without an Admin's reason, and it can be once the 407 trips of that day are on file.",
-    "proof": "supabase/migrations/7871_req1447_checked_means_it_could_be_seen.sql and 7872_req1447_plates_of_earlier_checks.sql (built, not live)",
+    "proof": "supabase/migrations/7871_req1447_checked_means_it_could_be_seen.sql and 7872_req1447_plates_of_earlier_checks.sql, live Dec 26 2026 22:18 UTC (5z63)",
     "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1447 block); supabase/tests/99_r35r_deposit_review.sql (coverage); supabase/tests/99_req352_money_followups.sql",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7830')"
@@ -22083,7 +22083,7 @@
     "status": "in progress",
     "asked": "Dec 26 2026 11:31 UTC (the owner)",
     "owner_quote": "\"Yeah, we buy the protection plan ourselves from Rental Cover, right? You were always supposed to build it so that it can be done automated, but I don't think you ever got to it. So maybe work on that if you can. But yeah, we're buying it ourselves at the moment.\" and \"No need to worry about every car that's out on the plan right now. We've sorted that ourselves already. What I'm telling you to do is to use their API so that the rental cover can be purchased automatically moving forward.\"",
-    "rule": "a paid Protection Plan booking confirmed from 7838 on gets its RentalCover policy bought through their API, once, never retried by itself. Buying ships switched off, with a daily limit an Admin sets ($500 to start). It is not bought for a car or driver their rules exclude, unpaid, nor above what the renter paid. Otherwise an Admin To do carries the details, the number is recorded on the booking, the document goes under Photos and files, and a pickup within 24 hours with no policy raises an urgent To do. Earlier bookings are left alone.",
+    "rule": "a paid Protection Plan booking confirmed from 7838 on gets its RentalCover policy bought through their API, once, never retried by itself. Buying ships switched off, with a daily limit an Admin sets ($500 to start). It is not bought for a car or driver their rules exclude, unpaid, nor above what the renter paid. Otherwise an Admin To do carries the details, the number is recorded on the booking, the document goes under Photos and files, and each booking has one To do, made urgent when pickup is within 24 hours (the owner Dec 26: the To do is the only place he is asked, no thread posts asks to buy policies). Earlier bookings are left alone.",
     "done_when": "live with their key, a paid plan booking shows a policy number without anyone buying it.",
     "proof": "supabase/migrations/7838_req1451_protection_plan_policy_buying.sql, web/src/server/cover-buy.ts, web/src/integrations/rentalcover/client.ts, web/src/features/cover-policy. Open: RentalCover partner access (API key, production address, their yes to invoicing us); nothing is bought until then.; live Dec 26 2026 13:42 UTC (5z49): Settings shows automatic buying off, the daily limit $500 and nothing it would have bought",
     "test": "supabase/tests/99_r35h_rentalcover.sql; web/src/integrations/rentalcover/client.test.ts",
@@ -22248,7 +22248,7 @@
     "owner_quote": "\"A lot of notifications and alerts are kind of repetitive and redundant. Do a review of that across all businesses.\"",
     "rule": "one event, one message and one To do. The confirmation of something typed on the site waits 15 minutes and is dropped when another message reaches the person first. An agent or a thread chases the same amount at most once a day. A signature flagged for the name and the drawing is one check, and \"job not acknowledged\" ends when the handover or return is recorded. A visitor is one alert a day, and a phone alert that only repeats another one becomes a digest line. Payment, agreement, safety, legal and late-return notices stay.",
     "done_when": "live, a form on the site followed by our own message sends no \"We have your details\", and no booking has two open signature checks.",
-    "proof": "built and tested on the branch, waiting for its release: supabase/migrations/7869_req1469_one_confirmation.sql, supabase/migrations/7870_req1469_fewer_todos.sql, web/src/features/api-access/plain-words.mjs",
+    "proof": "7869 and 7870 live in 5z63 Dec 26 2026 21:18 UTC (schema 7872), live check passed (req-live-audit run 52017145288): supabase/migrations/7869_req1469_one_confirmation.sql, supabase/migrations/7870_req1469_fewer_todos.sql, web/src/features/api-access/plain-words.mjs. The one-time merge of the older double signature checks waits for its release: supabase/migrations/7879_req1469_merge_open_signature_checks.sql",
     "test": "supabase/tests/99_phone_gate.sql, web/src/features/api-access/tools.test.ts",
     "live_checks": [
       "sql select to_regprocedure('app.contact_confirm_drop(text,text)') is not null and to_regprocedure('app.tg_one_signature_check()') is not null"
@@ -22276,7 +22276,7 @@
     "status": "in progress",
     "asked": "Dec 26 2026 20:27 UTC (the owner)",
     "owner_quote": "\"You shouldn't ever be asking me that question. You should just be matching it automatically. And it should be done through code, and then through the website AI, and then through an agent, and then you ask a human. There's a lot of steps before you ask a human.\"",
-    "rule": "a sender (two words or more) whose e-Transfer was recorded for one renter, and only that one, counts as that renter's own name when the amount is exactly what is owed (7880). Never when the name is another renter's, a driver's of another renter, an owner's or a partner's.",
+    "rule": "a sender (two words or more) whose e-Transfer was recorded for one renter, and only that one, counts as that renter's own name when the amount is exactly what is owed (7880). Never when the name is another renter's, a driver's of another renter, an owner's or a partner's, nor when another renter owes the same amount. Learned only from a person's confirmation or a booking number, and forgotten when that payment is voided or refunded.",
     "done_when": "on the live site an e-Transfer up to $1 over what is owed is recorded by itself within minutes, and every new To do \"Match e-Transfer\" from a proven bank email shows that the AI and the agent looked first.",
     "proof": "supabase/migrations/7866_req1468_etransfer_slightly_over.sql; supabase/migrations/7867_req1468_etransfer_ai_then_agent.sql; supabase/migrations/7880_req1468_typed_by_hand_is_said.sql; web/src/server/etransfer-judge.ts",
     "test": "supabase/tests/99_h57e_money.sql (REQ-1468)",

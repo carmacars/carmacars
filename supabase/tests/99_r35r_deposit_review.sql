@@ -235,6 +235,13 @@ select test.ok('digest: the Finance morning lines (from 5:00 Toronto)', extract(
   or (select count(*) >= 2 from staff_digest_items where dedupe_key like 'drr:%:va_finance:' || to_char(app.local_date(now()), 'YYYY-MM-DD')));
 
 -- ================================================================ 7. the sweep
+-- REQ-1231 (7877): a rental with no deposit review is searched too, long after the window, and so is a review made before the car had a plate
+select test.mk_vehicle('RRN', 'rr_o'); select test.mk_vehicle('RRM', 'rr_o');
+select test.mk_booking('RR-N', 'RRN', 'rr_r', test.dgl(-62), test.dgl(-60), 'returned'); select test.mk_booking('RR-M', 'RRM', 'rr_r', test.dgl(-62), test.dgl(-60), 'returned');
+update bookings set checked_in_at = return_at where id in (test.dgb('RR-N'), test.dgb('RR-M'));
+delete from deposit_reviews where booking_id = test.dgb('RR-N');
+update deposit_reviews set plate = null, finance_done_at = now() where booking_id = test.dgb('RR-M');
+select test.eq('coverage: a place never searched says no date of a search', (select bool_or(p.why like 'Needs a search on or after ___%') || '/' || bool_or(p.why like '%last one%') from app.booking_ticket_places(test.dgb('RR-N')) p), 'true/false');
 create temp table rr_w as select app.drr_sweep(test.base(1)) t;
 select test.ok('sweep: Monday from 6:00 makes one Finance To do with the plates', (select status from tasks where id = (select t from rr_w)) = 'open'
   and (select detail like '%' || (select plate from vehicles where id = test.id('vehicle:RRA')) || '%' from tasks where id = (select t from rr_w)));
@@ -251,6 +258,14 @@ select test.eq('ticket sweep: Richmond Hill is searched by plate, and an error t
 -- one place that is searched by plate (7829: Burlington itself needs the notice number now)
 update program_settings s set deposit_review_ticket_places = (select jsonb_agg(case when x.v ->> 'key' = 'burlington' then x.v || '{"lookup": "plate"}' else x.v end order by x.o)
   from jsonb_array_elements(s.deposit_review_ticket_places) with ordinality x(v, o));
+-- the list as it would be with every place searched for this rental (rolled back)
+create function test.rr_all_searched(p text, p_hold boolean default false) returns text language plpgsql as $$ declare v text; begin
+  insert into deposit_review_ticket_checks (booking_id, place_key, place_name, result, checked_by) select test.dgb(p), x ->> 'key', x ->> 'name', 'none_found', test.id('rr_fin')
+    from jsonb_array_elements((app.settings()).deposit_review_ticket_places) x on conflict (booking_id, place_key) do nothing;
+  if p_hold then perform test.dg_hold(p, now() + interval '10 days'); end if;
+  v := app.drr_sweep_rows(now(), now())::text;
+  raise exception 'back' using errcode = 'P0099';
+exception when sqlstate 'P0099' then return v; end $$;
 create function test.rr_plates() returns jsonb language sql as $$ select jsonb_agg(y ->> 'plate') from (select plates from deposit_review_sweeps order by run_on desc limit 1) w, jsonb_array_elements(w.plates) y where y ->> 'plate' <> '(no plate)' $$;
 create function test.rr_check(p jsonb, p_user text default 'rr_fin') returns jsonb language sql as $$ select test.rr_do(p_user, 'ticket_sweep_record', p) $$;
 select test.eq('ticket sweep: a place searched by plate and one not known yet are left, one that needs the ticket number is not',
@@ -258,9 +273,17 @@ select test.eq('ticket sweep: a place searched by plate and one not known yet ar
   'ajax:unknown,burlington:plate');
 select test.throws('ticket sweep: Finance only', $$select test.rr_check('{"place": "burlington", "result": "none_found"}', 'rr_cs')$$, 'Finance or an Admin');
 select test.throws('ticket sweep: nothing found is refused where a plate cannot be searched', $$select test.rr_check(jsonb_build_object('place', 'vaughan', 'result', 'none_found', 'plates', test.rr_plates()))$$, 'not searched by plate');
+select test.eq('ticket sweep: a rental without a review, and one whose review has no plate, are on it under the plate of the car (7877)',
+  (select string_agg(p.booking_number, ',' order by p.booking_number) from app.ticket_sweep_pairs((select id from deposit_review_sweeps order by run_on desc limit 1)) p
+    where p.place_key = 'burlington' and p.booking_id in (test.dgb('RR-N'), test.dgb('RR-M')) and p.plate = (select v.plate from bookings b join vehicles v on v.id = b.vehicle_id where b.id = p.booking_id)), 'RR-M,RR-N');
 select test.throws('ticket sweep: only plates of the sweep', $$select test.rr_check('{"place": "burlington", "result": "none_found", "plates": ["NOTOURS1"]}')$$, 'Not a plate of this sweep');
 select test.throws('ticket sweep: a place left out says why', $$select test.rr_check('{"place": "ajax", "result": "number_needed"}')$$, 'Say in note');
 select test.rr_check(jsonb_build_object('place', 'burlington', 'result', 'none_found', 'plates', test.rr_plates()));
+select test.eq('ticket sweep: the search is kept for the rental without a review, and that city is clear for it (7877)',
+  (select clear from app.booking_ticket_places(test.dgb('RR-N')) where place_key = 'burlington'), true);
+select test.ok('ticket sweep: once every city is searched late enough, an old rental with nothing held leaves the list (7877)',
+  test.dgb('RR-N') is not null and app.drr_sweep_rows(now(), now())::text like '%RR-N%' and test.rr_all_searched('RR-N') not like '%RR-N%', null);
+select test.ok('ticket sweep: with a deposit still held it stays (7877)', test.rr_all_searched('RR-N', true) like '%RR-N%', null);
 create temp table rr_k1 as select test.rr_check(jsonb_build_object('place', 'ajax', 'result', 'ticket', 'plates', jsonb_build_array((select plate from vehicles where id = test.id('vehicle:RRA'))),
   'notice_number', 'AJ-77', 'amount_cents', 3000, 'occurred_at', (select pickup_at + interval '5 hours' from bookings where id = test.dgb('RR-1')))) r;
 create temp table rr_k2 as select test.rr_check(jsonb_build_object('place', 'ajax', 'result', 'ticket', 'plates', jsonb_build_array((select plate from vehicles where id = test.id('vehicle:RRA'))),
