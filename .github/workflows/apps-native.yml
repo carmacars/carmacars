@@ -463,8 +463,10 @@ jobs:
             mkdir -p build/shots
             cp -R "$RUNNER_TEMP/shots/$SHOTS_RUN/." build/shots/
           fi
+          command -v bundle > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ruby-full ruby-bundler build-essential > /dev/null; }   # not a Mac
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
+          bundle exec fastlane lanes > /dev/null   # it starts on this machine
           scripts/review-signin.sh
           node scripts/store-withdraw.mjs
           bundle exec fastlane ios submit
