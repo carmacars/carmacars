@@ -96,7 +96,15 @@ export async function runMoneyAuto(io: MoneyAutoIo = {}, limit = 25): Promise<Mo
   const card = io.card ?? (() => payments() as Promise<Card>);
   const settle = io.settle ?? (async (id: string, a: AutoClaim['server_actions']) => (await import('@/server/deposit-guard')).runSettlement(id, a));
   await followUp(bank);
-  const plan = (await call('server_money_auto_plan', {})) as { mode: string; items: AutoItem[] };
+  // each call of the plan stops after a few seconds so the database's time limit never undoes it; asked until the round is done
+  const until = Date.now() + 30_000;
+  const plan: { mode: string; items: AutoItem[] } = { mode: 'off', items: [] };
+  for (let more = true; more && Date.now() < until; ) {
+    const part = (await call('server_money_auto_plan', {})) as { mode: string; items: AutoItem[]; more?: boolean };
+    plan.mode = part.mode;
+    plan.items.push(...part.items);
+    more = part.more === true;
+  }
   const out: MoneyAutoRun = { mode: plan.mode, checked: 0, sent: [], held: [] };
   for (const item of plan.items) {
     // the cap is on sends: a held item never takes a passing one's turn

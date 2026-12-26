@@ -268,6 +268,24 @@ select test.ok('card refund: processor stops it', test.stops($b$update payment_p
 select test.ok('the trial holds nothing for being already there', not test.stops($b$update money_auto set on_since = now() + interval '1 minute'$b$, $e$select app.money_auto_refund_checks(test.id('refund:r1'))$e$, 'new_since_on'), null);
 select test.ok('card refund: day_limit stops it', test.stops($b$update money_auto set renter_day_cap_cents = 1$b$, $e$select app.money_auto_refund_checks(test.id('refund:r1'))$e$, 'day_limit'), null);
 select test.eq('report mode: nothing claimed', (public.server_money_auto_claim('refund', test.id('refund:r1')) ->> 'ok'), 'false');
+-- the run stops inside the database's time limit: with no time left each call still does one item, says there is more,
+-- and the calls after it finish the round
+set session_replication_role = replica;
+insert into refunds select (jsonb_populate_record(r, jsonb_build_object('id', test.id('mc_r2')))).* from refunds r where r.id = test.id('refund:r1');
+set session_replication_role = default;
+update money_auto set plan_budget_ms = 0, plan_cursor = null where id;
+create temp table mb as select public.server_money_auto_plan() v;
+select test.eq('budget: one item, more to do', (select (v ->> 'more') from mb) || ':' || ((select plan_cursor from money_auto) is not null)::text, 'true:true');
+do $$ begin
+  for i in 1..200 loop
+    exit when (public.server_money_auto_plan() ->> 'more') = 'false';
+  end loop;
+end $$;
+select test.eq('budget: the round ends and starts over', (select coalesce(plan_cursor, 'none') from money_auto), 'none');
+update money_auto set plan_budget_ms = 3000 where id;
+set session_replication_role = replica;
+delete from refunds where id = test.id('mc_r2');
+set session_replication_role = default;
 select test.eq('plan returns it', (select jsonb_array_length(public.server_money_auto_plan() -> 'items')::text), '1');
 select public.server_money_auto_report('refund', test.id('refund:r1'), true, null);
 select test.eq('report: would send', test.ml('refund:r1'), 'would_send:true');
@@ -460,6 +478,14 @@ select public.server_money_action((select id from payments where booking_id = te
 select test.eq('a try with no answer stays unclear', (select count(*)::int from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit' and server_unclear), 1);
 select public.server_airwallex_refund_event(jsonb_build_object('refund_id', 'rfd_mc3', 'status', 'failed', 'site_refund_id', (select id::text from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit')));
 select test.eq('a failure the processor reports first holds the deposit again', (select status || ':' || released_cents from deposits where booking_id = test.id('booking:MC-3')), 'captured:0');
+select test.ok('a failed card refund is for a person, never taken again', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))) like '%a person finishes%', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))));
+-- marked failed after no answer, still shown as returned: the processor's "failed" holds it again
+set session_replication_role = replica;
+update deposits set released_cents = amount_cents - applied_cents, status = 'settled' where booking_id = test.id('booking:MC-3');
+update payments set status = 'failed', server_put_back = false where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
+set session_replication_role = default;
+select public.server_airwallex_refund_event(jsonb_build_object('refund_id', 'rfd_mc3', 'status', 'failed'));
+select test.eq('a late failure report on a failed refund holds the deposit', (select status || ':' || released_cents from deposits where booking_id = test.id('booking:MC-3')), 'captured:0');
 
 -- deposit by e-Transfer
 select test.mk_booking('MC-4', 'MCD', 'mc_depb', '2026-11-05 10:00', '2026-11-08 10:00', 'returned');
