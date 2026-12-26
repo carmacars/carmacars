@@ -199,4 +199,8 @@ test('a long rental in periods: the length in all and the period this version co
   const text = all(await read(await agreementPdf(agreementBlocks(g, { privacyUrl: 'https://carmacars.ca/privacy', extra: x, insurer: bs.insurer }), { title: 't', createdAt: new Date(0), footer: 'test' })));
   has(text, ['90 days in all, in 3 periods, each with its own agreement', 'This agreement covers', 'Period 2 of 3', '(30 days)', 'with HST: $2,147'], 'the period');
   none(text, 'the period');
+  // REQ-1413: nobody signed for the first period, so this one covers it too
+  const g2 = { ...g, period: { ...g.period, from_seq: 1, starts_at: '2027-06-01T14:00:00Z', days: 60 } };
+  const both = all(await read(await agreementPdf(agreementBlocks(g2, { privacyUrl: 'https://carmacars.ca/privacy', extra: x, insurer: bs.insurer }), { title: 't', createdAt: new Date(0), footer: 'test' })));
+  has(both, ['Periods 1 to 2 of 3', '(60 days)', 'no signed agreement covers'], 'two periods');
 });

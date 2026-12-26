@@ -15844,6 +15844,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: live and checked Dec 26 (the last one waits for its release): supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, supabase/migrations/7779_req1405_return_without_pickup.sql (BR-506), supabase/migrations/7781_req1405_rollback_incident_closes.sql, supabase/migrations/7785_req1405_licence_photos_read_again.sql, supabase/migrations/7791_req1405_campaign_audience_fast.sql (Email campaigns timed out), web/src/features/booking/retry.ts, web/src/lib/client-error/noise.ts
 - Test: supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, supabase/tests/99_r48ops_checkin_id.sql, supabase/tests/99_req814_automated_senders.sql, web/src/lib/client-error/noise.test.ts, web/src/features/booking/book-choice.test.ts
 - Done when: live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates. The hourly sweep closes finished and duplicate To dos of these kinds.
+- Live check: sql select (with t as materialized (select clock_timestamp() as t0), r as materialized (select t0, public.server_marketing_emails((select ur.user_id from user_roles ur where ur.role::text = 'admin' order by ur.user_id limit 1)) as d from t) select (d ->> 'audience')::integer > 0 and clock_timestamp() - t0 < interval '5 seconds' from r)
 
 ### REQ-1406 A greeting on every holiday, with a small discount and points (Dec 25 2026)
 - Status: in progress
@@ -15970,6 +15971,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'verification_uploads_zz_instant' and tgenabled <> 'D')
 - Live check: code web/src/features/booking/BookNow.tsx has "book-now-popup"
 
+### REQ-1413 A signed agreement for every day a car is out (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:57 UTC (from the project's coordinator, after the refund work found cars on rent with no signed terms)
+- Found: a rental over 30 days has an agreement for each period. Starting the next period cancelled the one before it when the renter had not signed it yet, or had signed and CarmaCars had not countersigned; the new agreement covered only the later days (CC-10653, CC-10293, CC-10023, CC-10022). CC-10653 went out unsigned through an Admin override with a reason, not through a gap.
+- Rule: no period cancels an agreement the renter signed: it is kept for its own days. An unsigned one stays open until the new one is made, and the new one covers its days too. A period already sent follows the booking's return; the price of a period signed, charged or paid never moves, the difference goes on the periods after it. A rental brought back early keeps an agreement to sign until the days left are signed for. A later period's signature is countersigned and gets its signed PDF, for website rentals too. A renter the site sends nothing to signs a later period with Sign now on this device. A car on rent for 2 hours or more with nothing signed for today raises a Fleet To do once for each period, insurance rentals included (marked done, it does not come back; before, 2 days and never for a later period). "Resend an agreement" also sends a first agreement. A signature keeps the day it was made: nothing is backdated.
+- Proof: supabase/migrations/7786_req1413_an_agreement_for_every_day_out.sql, web/src/features/agreement/model.ts
+- Test: supabase/tests/86_long_rentals_2.sql, web/src/features/agreement/accuracy.test.ts
+- Done when: it is live, CC-10293's renter-signed agreement counts again, every car on rent with nothing signed for today has a To do or a person's decision, and CC-10864 and CC-10293 have the right agreement to sign.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7786') and not exists (select 1 from rental_agreements where status = 'voided' and renter_signed_at is not null and void_reason like 'Replaced by the agreement for period %')
 
 ### REQ-1412 Only real customers become leads (Dec 25 2026)
 - Status: in progress

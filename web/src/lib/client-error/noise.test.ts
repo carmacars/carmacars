@@ -18,6 +18,7 @@ test('foreignError: extension and injected scripts are left out, our own crashes
 test('NOISE: chunk and abort errors are not crashes', () => {
   assert.ok(NOISE.test('ChunkLoadError: Loading chunk 12 failed'));
   assert.ok(NOISE.test('Promise was rejected because the browsing context is going away')); // REQ-1405
+  assert.ok(NOISE.test('Non-error thrown: Error name=Error message=Invalid call to runtime.sendMessage(). Tab not found.')); // a browser extension's own call
   assert.ok(!NOISE.test("Cannot read properties of undefined (reading 'toLowerCase')"));
 });
 test('hydrationHints (REQ-1059): names what changed the page before React, no text', () => {

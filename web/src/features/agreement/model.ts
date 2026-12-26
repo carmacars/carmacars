@@ -50,7 +50,7 @@ export interface AgreementFacts {
     coverage_provider?: string | null; activation_ref?: string | null } | null;
   company: { legal_name: string | null; trade_name: string | null; email: string | null; phone: string | null; address: string | null; incident_line: string | null; deductible_cents: number | null };
   /** A long rental's period this version covers (long rentals, 0148); null or absent when the rental fits in one period. */
-  period?: { seq: number; of: number; starts_at: string; ends_at: string; days: number; amount_cents: number } | null;
+  period?: { seq: number; from_seq?: number; of: number; starts_at: string; ends_at: string; days: number; amount_cents: number } | null;
 }
 
 export function when(iso: string | null | undefined, withTime = true): string {
@@ -185,6 +185,9 @@ function returnBlocks(f: AgreementFacts, x: AgreementExtra): Block[] {
   return out;
 }
 
+/** "Period 2 of 3", or "Periods 1 to 2 of 3" when nobody signed for the earlier one (REQ-1413). */
+const periodName = (p: NonNullable<AgreementFacts['period']>) => (p.from_seq ?? p.seq) < p.seq ? `Periods ${p.from_seq} to ${p.seq} of ${p.of}` : `Period ${p.seq} of ${p.of}`;
+
 export function agreementBlocks(f: AgreementFacts, o: BuildOptions): Block[] {
   const b = f.booking;
   // r44: after the trip nothing is "to be given before pickup": what is not on file is left blank
@@ -223,7 +226,7 @@ export function agreementBlocks(f: AgreementFacts, o: BuildOptions): Block[] {
     ['Pickup', `${when(b.pickup_at)}, ${b.pickup_place ?? (f.company.address ? `Our location, ${f.company.address}` : 'our location')}. ${b.pickup_method === 'delivered' ? 'Delivered by us' : 'Collected by you'}`],
     ['Return', `${when(b.return_at)}, ${b.return_place ?? (f.company.address ? `Our location, ${f.company.address}` : 'our location')}. ${b.return_method === 'picked_up' ? 'Picked up by us' : 'Returned by you'}`],
     ['Length', f.period ? `${b.billable_days} days in all, in ${f.period.of} periods, each with its own agreement` : `${b.billable_days} day${b.billable_days === 1 ? '' : 's'}`],
-    ...(f.period ? [['This agreement covers', `Period ${f.period.seq} of ${f.period.of}: ${when(f.period.starts_at)} to ${when(f.period.ends_at)} (${f.period.days} days). Rent and fees for this period, with HST: ${money(f.period.amount_cents)}. The terms of the earlier periods' agreements continue unchanged.`]] : []),
+    ...(f.period ? [['This agreement covers', `${periodName(f.period)}: ${when(f.period.starts_at)} to ${when(f.period.ends_at)} (${f.period.days} days). Rent and fees for ${(f.period.from_seq ?? f.period.seq) < f.period.seq ? 'these periods' : 'this period'}, with HST: ${money(f.period.amount_cents)}. ${(f.period.from_seq ?? f.period.seq) < f.period.seq ? 'It includes the days since then that no signed agreement covers; each signature shows the day it was made.' : "The terms of the earlier periods' agreements continue unchanged."}`]] : []),
     ['Rate', rate],
     ['Mileage', b.km_allowance_per_day === null ? 'Unlimited kilometres' : `Allowance: ${b.km_allowance_per_day} km per day × ${b.billable_days} days = ${b.km_allowance_total ?? 0} km  Overage: ${money(b.overage_cents_per_km, { cents: true })} per km`],
     ['Deposit', x ? depositText(x) : `${money(b.deposit_cents)}, taken on the day of pickup as a hold on the card, renewed before it lapses on a longer rental`],
