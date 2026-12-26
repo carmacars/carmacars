@@ -1842,12 +1842,14 @@
      "Ask the assistant how to extend a rental and it shows the steps for a new return date.",
      "A long rental's next agreement now also covers any earlier days the renter did not sign for. A signed agreement is never cancelled by the next one.",
      "New To do: a car is out and nothing is signed for today. Read the booking notes before you ask the renter.",
-     "A renter we do not email can sign the next 30 days on your device: open the booking and press Sign now on this device."
+     "A renter we do not email can sign the next 30 days on your device: open the booking and press Sign now on this device.",
+     "Customer service and fleet can add photos to a car that is already on the site. They show after the plate check."
     ],
     "admins": [
      "Ask the assistant how to extend a rental and it shows the steps for a new return date.",
      "Every car on rent with nothing signed for today shows as a To do, once for each 30-day period.",
-     "Write Only a person writes to this renter in a booking's notes to stop every automatic message and every agent for that renter."
+     "Write Only a person writes to this renter in a booking's notes to stop every automatic message and every agent for that renter.",
+     "You can add photos to a car that is already on the site. They show after the plate check."
     ]
    }
   }

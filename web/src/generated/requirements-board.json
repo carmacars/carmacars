@@ -13158,5 +13158,15 @@
   "done_when": "on the live site the card processor and phone service mail leads are set aside, and new mail from them and new code texts make no lead.",
   "reason": "migrations/7782_req1412_only_customers_become_leads.sql, 7783_req1412_set_aside_what_is_there.sql, web/src/app/api/inbound/ask/route.ts, web/src/features/auto-reply/faq.ts (notACustomer), web/src/features/phone/automated.ts",
   "test": "supabase/tests/99_req814_automated_senders.sql, web/src/features/auto-reply/faq.test.ts, web/src/features/phone/automated.test.ts"
+ },
+ {
+  "id": "REQ-1415",
+  "title": "Staff can add photos to a live car whose listing review is Approved (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 (the owner, to make listing photos for all cars); Dec 26 2026 (the coordinator, after the Palisade and Tucson refused new photos)",
+  "done_when": "it is live and the inside photos of the Palisade and the Tucson are on their listings.",
+  "reason": "migrations/7788_req1415_approved_listing_takes_photos.sql",
+  "test": "supabase/tests/49_listing_no_roadblocks.sql (REQ-1415 section)"
  }
 ]
