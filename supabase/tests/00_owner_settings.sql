@@ -12,9 +12,9 @@ select test.eq('settings: the email footer address is the mailing address', app.
 select test.eq('settings: Program settings hold the mailing address for CarmaCars'' documents (0079)', (app.settings()).company_address,
   '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8');
 
--- REQ-1153 (7200): the repeated vehicle tiers are out of search as the migrations leave them; the base vehicle and place tiers stay
-select test.ok('the term, for-sale, detailing, body shop and colour tiers are out of search',
-  (select not (vpage_term_index or vpage_buy_index or vpage_detailing_index or vpage_bodyshop_index or vpage_colour_index) from app.settings()));
+-- REQ-1422 (7792): every page is in search as the migrations leave it, and no ring holds a place back
+select test.ok('the place, term, for-sale, detailing and body shop pages are in search, and every place is',
+  (select vpage_place_index and vpage_term_index and vpage_buy_index and vpage_detailing_index and vpage_bodyshop_index and sitemap_place_ring is null from app.settings()));
 
 -- moved from 13_owner_answers.sql (12): earlier files edit these settings, so they are read here, as the migrations leave them
 select test.eq('settings: one number for phone, WhatsApp and roadside; the Instagram and TikTok profiles; airport delivery offered',

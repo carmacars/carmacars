@@ -41,7 +41,7 @@ import { crossSiteRefusal, crossSiteWriteRefused, unusedFrameworkPath } from '..
 import { refreshSession } from '../src/lib/auth/edge-refresh.ts';
 import { emailLinkCookie } from '../src/lib/track/shared.ts';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '../src/lib/schema-marker.ts';
-import { EDGE_HEADER, FIXED_PAGES, FRONT_PAGES, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, busyPage, hasSession, isCarPage, isProbe, keptCopyFresh, keptSitemap, readyRefreshMs, readyTtl, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
+import { EDGE_HEADER, FIXED_PAGES, FRONT_PAGES, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, busyPage, gatedSitemap, hasSession, isCarPage, isProbe, keptCopyFresh, keptSitemap, readyRefreshMs, readyTtl, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
 import { checkPage, deletedPlace, fromEngine, listedPlaceNames, liveTermKeys, longTail, marketOf, marketStored, movedTo, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, removedPageTarget, scraperGuard, unlistedSitemap, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
 import { RATE_LIMITED_BOT, keptToScope, shield, shieldResponse } from '../src/lib/edge/bot-shield.ts';
 import { hostAction } from '../src/lib/edge/canonical-host.ts';
@@ -440,8 +440,8 @@ async function handle(req, res) {
     return;
   }
   const smKey = sitemaps && (method === 'GET' || method === 'HEAD') && keptSitemap(pathname) ? `${host}${pathname}` : null;
-  if (smKey) {
-    const c = await sitemaps.get(smKey);
+  if (sitemaps && (method === 'GET' || method === 'HEAD') && gatedSitemap(pathname)) {
+    const c = smKey ? await sitemaps.get(smKey) : null;
     if (c && sitemapCopyFresh(pathname, c.storedAt, STARTED_AT, Date.now())) {
       req.resume();
       res.writeHead(200, { 'content-type': 'application/xml; charset=utf-8', 'cache-control': SITEMAP_BROWSER_CC, 'content-length': String(c.body.length), [EDGE_HEADER]: 'HIT', ...secHeaders(), ...(altHost ? { 'x-robots-tag': 'noindex' } : {}) });

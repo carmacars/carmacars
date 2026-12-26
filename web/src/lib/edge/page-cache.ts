@@ -141,15 +141,17 @@ export function keptCopyFresh(pathname: string, storedAt: number, startedAt: num
   return ttl > 0 && now - storedAt < ttl * 1000;
 }
 
-/** REQ-561 (Dec 4): the sitemap files on the company's server are kept for SITEMAP_TTL_S and answered from the copy: a
- *  crawler's visit to a vehicle tier file read 600-row slices from the database every time (vehicle_tier_sitemap ran
- *  15.8 million times since Oct 23, the database's largest cost). The files stay listed (REQ-185); a new page shows in
- *  them within this time, or at the next deploy. robots.txt is not kept.
- *  REQ-785 (Dec 11): 24 hours (was 6). With the search scope Full, Google and Bing read about 190,000 tier files and each
- *  read held a database connection for 80 slices: the pool ran dry and the home page failed for visitors. */
+/** REQ-561 (Dec 4): the sitemap files on the company's server are kept for SITEMAP_TTL_S and answered from the copy, so a
+ *  crawler's visit reads nothing from the database (REQ-185: the files stay listed). A new page shows in them within this
+ *  time, or at the next deploy. robots.txt is not kept.
+ *  REQ-1422: nor are the car-in-a-place and the renting and owning files: they are made in memory with no database read of
+ *  their own, there are about a hundred thousand, and copies of them would push every other file out of the store. */
 export const SITEMAP_TTL_S = 24 * 3600;
 export const SITEMAP_BROWSER_CC = 'public, max-age=3600';
-export const keptSitemap = (pathname: string) => pathname !== '/robots.txt' && SITEMAP.test(pathname);
+const MADE_IN_MEMORY = /^\/sitemap-vehicles-(?:[a-z0-9-]+-)?(?:tiers|own)-\d+\.xml$/;
+/** Every sitemap file takes a turn at the sitemap gate (vps-server), kept or not. */
+export const gatedSitemap = (pathname: string) => pathname !== '/robots.txt' && SITEMAP.test(pathname);
+export const keptSitemap = (pathname: string) => gatedSitemap(pathname) && !MADE_IN_MEMORY.test(pathname);
 export function sitemapCopyFresh(pathname: string, storedAt: number, startedAt: number, now: number): boolean {
   return keptSitemap(pathname) && storedAt >= startedAt && storedAt <= now && now - storedAt < SITEMAP_TTL_S * 1000;
 }

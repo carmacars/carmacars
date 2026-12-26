@@ -8,7 +8,7 @@ import { when } from '@/features/agreement/model';
 import { amendmentBlocks, AMENDMENT_STATEMENT, moneyLine } from '@/features/agreement/amendment';
 import { CONSENTS } from '@/features/agreement/extra';
 import { carName, offerChanges } from '@/features/portal/status';
-import { licenceInReview, stillNeededOf } from '@/features/portal/still-needed';
+import { licenceCleared, licenceInReview, stillNeededOf } from '@/features/portal/still-needed';
 import { addedLive } from '@/features/portal/types';
 import { companionOf } from '@/server/portal/blindspot';
 import { placeText } from '@/features/portal/Blocks';
@@ -310,7 +310,7 @@ export async function walkView(user: SessionUser, b: MyBooking): Promise<WalkVie
     overageText: b.overage_cents_per_km ? c$(b.overage_cents_per_km) : null,
     prepaidFuel: (addons?.items ?? []).some((a) => a.prepaid_fuel), phone: s.phone_display ?? s.phone ?? null, roadside: s.roadside_phone_display ?? s.roadside_phone ?? null,
     mapsPickup: mapLink(b.pickup_place), mapsReturn: mapLink(b.return_place), handedOver: !!b.handed_over_at, checkedIn: !!b.checked_in_at,
-    licenceInReview: licenceInReview(stillNeededOf(b))
+    licenceInReview: licenceInReview(stillNeededOf(b)), licenceCleared: licenceCleared(stillNeededOf(b))
   };
   return { number: b.booking_number, walk: w, facts, car: carName(b), dates: `${when(b.pickup_at)} to ${when(b.return_at)}` };
 }
