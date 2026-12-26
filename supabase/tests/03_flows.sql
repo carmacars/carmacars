@@ -594,7 +594,9 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             -- of photo sorting calls; no money, pricing or status (the reports they save are audited)
                             'handover_saves', 'handover_ai_use',
                             -- the sort a person chose for a list (7558, REQ-1336): a screen preference; no money, pricing or status
-                            'list_sorts')
+                            'list_sorts',
+                            -- the milestones already told (7865, REQ-1467): counts and times written by app.job_milestones; no money, pricing or status
+                            'milestone_hits')
       and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'audit_' || c.relname)), null::text);
 select test.eq('A a new rate card is logged',
   (select count(*) > 0 from audit_log where entity_table = 'rate_cards' and action = 'INSERT' and after ->> 'daily_rate_cents' = '10000'), true);

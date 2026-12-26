@@ -16448,3 +16448,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/61_01_motors_partner.sql
 - Done when: live, /car-rental/no-credit-card shows the lowest priced car and no line says another car needs a credit card.
 - Live check: sql select (select match from seo_pages where slug = 'no-credit-card') = '{"all": true}' and not exists (select 1 from place_terms where slug in ('debit-card-car-rental', 'car-rental-no-credit-card') and match ? 'flags')
+
+### REQ-1467 A notification at each milestone of visitors at once and requests in a day, per business and for all
+- Status: in progress
+- Asked: Dec 26 2026 19:33 UTC (the owner)
+- Owner: "there should be like a notification anytime there's a milestone for a number of visitors live or a number of requests in a day across all businesses and across each business."
+- Rule: Admin is told when 10, 25, 50, 100, 250, 500, 1000 or more people are on the site at once, and when a day reaches that many requests. Each step once a day, the highest one when several are passed together. The counts are the visitor pulse's own.
+- Proof: built and tested on the branch, waiting for its release: supabase/migrations/7865_req1467_milestones.sql, web/src/app/api/feeds/counts/route.ts
+- Test: supabase/tests/99_req1467_milestones.sql, web/src/features/counts-feed/verify.test.ts
+- Done when: live, and the job has run on the live database and the counts feed answers the signed reader.
+
