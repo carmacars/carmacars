@@ -1,0 +1,9 @@
+renter: signed in
+typing-renter-1-upright: the box was at {"ok":true,"x":179.00000509619713,"y":810.4999993741512}, is at {"x":179.00000509619713,"ok":true,"y":516.4999993741512} of 874
+  the app heard: will show at 546, a field false; did show at 546, a field true; keyboard away; keyboard away; will show at 546, a field true; did show at 546, a field true
+typing-renter-2-upright: the box was at {"x":179.00000509619713,"y":810.5000184476376,"ok":true}, is at {"y":516.4999879300594,"ok":true,"x":179.00000509619713} of 874
+  the app heard: keyboard away; keyboard away; will show at 546, a field false; will show at 546, a field false; did show at 546, a field true; did show at 546, a field true
+typing-renter-3-upright: the box was at {"x":201,"y":693.6666495005289,"ok":true}, is at {"x":201,"y":488.66664950052893,"ok":true} of 874
+  the app heard: keyboard away; keyboard away; keyboard away; keyboard away; will show at 546, a field false; will show at 546, a field false; did show at 546, a field true; did show at 546, a field true
+renter: signed in
+01:13:54 renter 1/12 /more
