@@ -357,10 +357,10 @@ select test.ok('7813: file names leave a placeholder year out', (select bool_and
   from unnest(array['app.listing_job_context_pre0073(uuid)', 'app.photo_recompose_get(uuid, jsonb)', 'public.cover_name_due(integer)']::regprocedure[]) f));
 
 -- REQ-1440 (7815): a corrected colour reaches the stored words and the files are stamped again
-update vehicles set colour = 'White' where id = test.id('vehicle:gs19_car');
-update vehicle_photos set alt_text = 'Mercedes-Benz C-Class in white, front left view' where vehicle_id = test.id('vehicle:gs19_car');
-insert into photo_meta_done (path) values ('vehicles/' || test.id('vehicle:gs19_car') || '/a.jpg') on conflict do nothing;
-update vehicles set colour = 'Black' where id = test.id('vehicle:gs19_car');
-select test.ok('7815: alt texts follow the colour', (select bool_and(alt_text = 'Mercedes-Benz C-Class in black, front left view') from vehicle_photos where vehicle_id = test.id('vehicle:gs19_car')));
-select test.ok('7815: the files are stamped again', not exists (select 1 from photo_meta_done where path like 'vehicles/' || test.id('vehicle:gs19_car') || '/%'));
-select test.ok('7815: waiting studio jobs name the new colour', not exists (select 1 from listing_jobs where vehicle_id = test.id('vehicle:gs19_car') and status = 'queued' and input #> '{r45,car}' is not null and input #>> '{r45,car,colour}' <> 'Black'));
+update vehicles set colour = 'White' where id = test.id('vehicle:gs49_a');
+update vehicle_photos set alt_text = 'Mercedes-Benz C-Class in white, front left view' where vehicle_id = test.id('vehicle:gs49_a');
+insert into photo_meta_done (path) values ('vehicles/' || test.id('vehicle:gs49_a') || '/a.jpg') on conflict do nothing;
+update vehicles set colour = 'Black' where id = test.id('vehicle:gs49_a');
+select test.ok('7815: alt texts follow the colour', (select bool_and(alt_text = 'Mercedes-Benz C-Class in black, front left view') from vehicle_photos where vehicle_id = test.id('vehicle:gs49_a')));
+select test.ok('7815: the files are stamped again', not exists (select 1 from photo_meta_done where path like 'vehicles/' || test.id('vehicle:gs49_a') || '/%'));
+select test.ok('7815: waiting studio jobs name the new colour', not exists (select 1 from listing_jobs where vehicle_id = test.id('vehicle:gs49_a') and status = 'queued' and input #> '{r45,car}' is not null and input #>> '{r45,car,colour}' <> 'Black'));
