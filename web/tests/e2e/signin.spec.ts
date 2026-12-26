@@ -321,7 +321,8 @@ test('invite: an Admin invites an assistant and an owner on file; each chooses a
   const held = new Promise<void>((r) => { send = r; });
   await page.route('**/admin/portals', async (r) => { if (r.request().method() === 'POST') await held; await r.continue(); });
   await f.getByRole('button', { name: 'Invite' }).click();
-  await expect(f.getByRole('button', { name: 'Inviting' })).toBeVisible();
+  // the page may still be refreshing after the first invite; the request is held, so the label stays once it is there
+  await expect(f.getByRole('button', { name: 'Inviting' })).toBeVisible({ timeout: 60_000 });
   await expect(f.getByRole('status')).toHaveCount(0);
   send();
   // Next runs this one only after the page's refresh for the first has ended

@@ -13626,7 +13626,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 20:29 UTC (the owner)",
   "done_when": "live, a form on the site followed by our own message sends no \"We have your details\", and no booking has two open signature checks.",
-  "reason": "built and tested on the branch, waiting for its release: migrations/7869_req1469_one_confirmation.sql, migrations/7870_req1469_fewer_todos.sql, web/src/features/api-access/plain-words.mjs",
+  "reason": "7869 and 7870 live in 5z63 Dec 26 2026 21:18 UTC (schema 7872), live check passed (req-live-audit run 52017145288): migrations/7869_req1469_one_confirmation.sql, migrations/7870_req1469_fewer_todos.sql, web/src/features/api-access/plain-words.mjs. The one-tim...",
   "test": "supabase/tests/99_phone_gate.sql, web/src/features/api-access/tools.test.ts"
  },
  {

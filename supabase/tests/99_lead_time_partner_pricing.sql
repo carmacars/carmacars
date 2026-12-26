@@ -172,6 +172,9 @@ update rate_cards r set weekend_rate_cents = x.weekend_rate_cents from ltp_rc x 
 -- ================================================================ 8. 01 Motors: listed rates less 10%, our rules, the 20% kickback
 create function test.ltp_pm(p_sheet text) returns uuid language sql stable as $$
   select v.id from vehicles v join partners p on p.id = v.partner_id where p.business_name = '01 Motors' and v.partner_sheet_name = p_sheet $$;
+-- 01 Motors is on 'purchase' since December (we buy at their rate, 99_r50h2_partner_agreements tests that); the kickback basis is still
+-- offered to a partner, so this part puts it on that basis in its own copy of the database
+update partners set payout_basis = 'partner_rate' where business_name = '01 Motors';
 select test.eq('the partner: no markup, 10% discount, 20% kickback',
   (select format('%s %s %s %s', p.markup_bps is null, coalesce(p.discount_bps, (app.settings()).partner_discount_bps), p.commission_bps, p.payout_basis) from partners p where p.business_name = '01 Motors'), 't 1000 2000 partner_rate');
 select test.eq('listed rates kept as given (C43 AMG Blue: $250 / $225 / $200)',

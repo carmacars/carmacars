@@ -9,5 +9,6 @@ No guide change: the same page, a longer list.
 
 ## For admin
 - Ticket checks: every returned rental is now searched, also the ones without a deposit.
+
 ## For finance
 - Deposit reviews, This sweep: rentals without a deposit are on the list too, marked "no deposit review".
