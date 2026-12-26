@@ -18788,7 +18788,7 @@
     "owner_quote": "\"Make sure the ticket checkers are working. I don't want to be checking tickets on my own every single time.\"",
     "rule": "the deposit check sweep (Mon, Wed, Fri) reaches the Finance agent and is done by it: every ticket place on the sweep is looked up for every plate in its browser, found tickets are downloaded and read with read_toll_notice, and the To do is completed with what each place showed. The browser starts on the server (it asked for Google Chrome, which is not installed, so every run since Dec 18 failed). Open sweep, pay, dispute and failed-charge To dos are re-sent to the agent once.",
     "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person. From Dec 26: and a place that could not be checked is on an Admin To do.",
-    "proof": "supabase/migrations/7410_req1231_ticket_sweep_tool.sql; web/src/features/api-access/tools.ts (TICKET_TOOLS); office-agent/agent.mjs (signin407); office-agent/briefs/finance.md",
+    "proof": "supabase/migrations/7854_req1231_richmond_hill_is_searched_by_plate.sql",
     "test": "office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7410')",
@@ -22005,12 +22005,12 @@
     "id": "REQ-1448",
     "title": "What the Protection Plan covers is said in our own words, and its provider is not named in public (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 26 2026 11:40 UTC and 17:06 UTC (the owner)",
     "owner_quote": null,
     "rule": "no public page, app screen, email, guide or listing names RentalCover or links its site. Every place that offers the plan links \"What the plan covers\" (/requirements#plan), written by us and true to the provider's policy; it says that a third-party provider supplies the plan, never that CarmaCars insures. A renter who asks who provides the plan, or for its terms, may be told directly. A renter who bought the plan still sees the provider and its claim page on their own accident card, because they need it to claim. Admin screens may name it.",
     "done_when": "live, the public pages, the request form, the app's content and the renter guide do not have the name, and \"What the plan covers\" opens our own words.",
-    "proof": "built, waits for the release: web/src/features/protection/plan-covers.ts, web/src/features/protection/PlanCovers.tsx, apps/carmacars-native/src/ui/renter/plan-covers.tsx",
+    "proof": "PASS REQ-1448, req-live-audit run 51986279465, Dec 26 2026 (17 public pages, their scripts and the app content read live, the name is in no text); web/src/features/protection/plan-covers.ts, web/src/features/protection/PlanCovers.tsx, apps/carmacars-native/src/ui/renter/plan-covers.tsx",
     "test": "web/src/features/protection/model.test.ts",
     "live_checks": [
       "page /requirements lacks \"RentalCover\"",
@@ -22103,6 +22103,21 @@
     "proof": "supabase/migrations/7842_req1454_after_the_return.sql, web/src/features/deposit-review/ReviewPage.tsx, web/src/app/staff/page.tsx, web/src/features/guides/GuideClient.tsx",
     "test": "supabase/tests/99_extend_offers.sql, supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_r49_etransfer_reports.sql",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1458",
+    "title": "To dos about an insurer go to the Admins, who make the calls (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 17:06 UTC",
+    "owner_quote": "\"So [my partner] and I have been doing the insurance calls.\" and, on the phone app's own fixed missed-call text: \"I don't want to delete QO's missed call text.\"",
+    "rule": "a To do that needs a call to an insurer (dates to settle, end date reached, authorized days over, a renter's insurance request, a bounced insurer email, a missed call from an insurer's number) is on the Admin list and assigned to nobody else. The phone app's own missed-call text stays: do not propose deleting it.",
+    "done_when": "live, no open To do about an insurer is on the customer service list.",
+    "proof": "supabase/migrations/7851_req1458_insurer_todos_to_admin.sql. Built and tested; open until it is live and the live check passes.",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_licence_reader.sql, supabase/tests/09_operations.sql, supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select not exists (select 1 from task_rules where task_type like 'insurer\\_%' and queue = 'cs') and not exists (select 1 from tasks t where t.status in ('open', 'in_progress', 'waiting') and t.queue = 'cs' and (t.task_type like 'insurer\\_%' or (t.task_type = 'phone_missed_call' and t.related_table = 'phone_threads' and app.convo_insurer('p:' || t.related_id))))"
+    ]
   },
   {
     "id": "REQ-1453",

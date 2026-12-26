@@ -235,6 +235,8 @@ select test.eq('sweep: the list for the page groups by plate', (select jsonb_typ
 -- REQ-1231 (7410): the agent checks the sweep with two tools, no portal page; what is left, what is refused, what is kept
 create temp table rr_pl as select id, deposit_review_ticket_places p from program_settings;
 create temp table rr_ar as select role, user_id, enabled from agent_roles where role = 'finance';
+select test.eq('ticket sweep: Richmond Hill is searched by plate, and an error there is no answer (7854)',
+  (select (x ->> 'lookup') || '/' || (x ->> 'lookup_note' like '%search that plate again%') from jsonb_array_elements((select p from rr_pl limit 1)) x where x ->> 'key' = 'richmond_hill'), 'plate/true');
 -- one place that is searched by plate (7829: Burlington itself needs the notice number now)
 update program_settings s set deposit_review_ticket_places = (select jsonb_agg(case when x.v ->> 'key' = 'burlington' then x.v || '{"lookup": "plate"}' else x.v end order by x.o)
   from jsonb_array_elements(s.deposit_review_ticket_places) with ordinality x(v, o));
