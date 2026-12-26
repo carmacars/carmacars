@@ -1,7 +1,6 @@
 // Mirrors web/src/features/deck/DeckFrame.tsx
 import { Children, isValidElement, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
-import { useNoSwipeBack } from '@/ui/no-swipe-back';
 import { Modal } from '@/ui/modal';
 import * as Print from 'expo-print';
 import { ImageFormat, makeImageFromView } from '@shopify/react-native-skia';
@@ -57,7 +56,6 @@ export const DeckFrame: ClientComp<{ titles: string[] }> = ({ p, kids }) => {
     setPrinting(null); setMaking(false);
   };
   // swipe: a mostly horizontal stroke of 60 px or more
-  useNoSwipeBack();
   const pan = useRef(PanResponder.create({
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 20 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
     onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) >= 60) go(curRef.current + (g.dx < 0 ? 1 : -1)); }

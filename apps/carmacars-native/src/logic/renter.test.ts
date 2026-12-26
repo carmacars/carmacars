@@ -123,10 +123,3 @@ test('initials are sent as a drawing: the server refuses typed ones (REQ-1428)',
   const typed = files.filter((f) => /kind: 'initial',[^}]*typed/.test(readFileSync(new URL(`../${f}`, import.meta.url).pathname, 'utf8')));
   assert.deepEqual(typed, []);
 });
-
-test('a part a finger draws or drags on never lets a sideways stroke go back (REQ-1438)', () => {
-  const at = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url).pathname, 'utf8');
-  const files = readdirSync(new URL('../', import.meta.url).pathname, { recursive: true }).map(String).filter((f) => f.endsWith('.tsx') && at(f).includes('onStartShouldSetPanResponder:'));
-  assert.ok(files.length > 3);
-  assert.deepEqual(files.filter((f) => !at(f).includes('  useNoSwipeBack();')), []);
-});

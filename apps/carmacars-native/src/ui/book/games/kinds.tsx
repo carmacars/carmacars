@@ -4,7 +4,6 @@ import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { coinFlip, cupSwaps, deck, dieFace, handValue, jarCookies, jarRound, jarVerdict, MYSTERY_BOXES, packCards, plinkoPath, plinkoSlots, PUMP_TARGET, pumpCents, pumpEnd, pumpMoney, settle, shortScale, slotStops,
   slotStrip, tearProgress, TORN, wheelSlices, wheelStop, type CoinSide, type GameKind, type HandResult, type PrizeWord, type PumpKnots } from '@/logic/book/web';
-import { useNoSwipeBack } from '@/ui/no-swipe-back';
 import { color, font, radius, space, type } from '@/theme';
 import { Button } from '@/ui/kit';
 
@@ -110,7 +109,6 @@ export function Scratch({ prize, reduced, onReveal }: GameProps) {
       return next;
     });
   };
-  useNoSwipeBack();
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
     onPanResponderGrant: (e) => rub(e.nativeEvent.locationX, e.nativeEvent.locationY),
@@ -327,7 +325,6 @@ export function Pack({ prize, reduced, onReveal }: GameProps) {
   const openRef = useRef(tearOpen); openRef.current = tearOpen;
   const tear = (t: number) => { tornRef.current = t; setTorn(t); if (t >= TORN) openRef.current(); };
   const strip = useRef({ w: 168, moved: false });
-  useNoSwipeBack();
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
     onPanResponderGrant: () => { strip.current.moved = false; },
