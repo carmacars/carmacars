@@ -4,10 +4,11 @@ import { DOCS, FILE_PATHS, SIGN, day } from '@/logic/investor';
 import { color, space, type } from '@/theme';
 import { Button, Notice, Screen, Small } from '@/ui/kit';
 import { Gate, Panel, useFile, useInvestor } from '@/ui/investor';
-import { SignForm, SignSummary, type SignDoc, type SignWords } from '@/ui/investor-sign';
+import { SignForm, type SignDoc, type SignWords } from '@/ui/investor-sign';
+import { SignSummary } from '@/ui/owner-docs';
 
 // One document sent to sign (features/manual/SignPages.tsx SignOne): check the details, read it, sign it here.
-interface Facts extends SignDoc, SignWords { status: string; signed_at: string | null; method: string | null; signed_document_id: string | null; summary: Array<{ label: string; value: string }> }
+interface Facts extends SignDoc, SignWords { status: string; signed_at: string | null; method: string | null; signed_document_id: string | null; summary: Array<{ label: string; value: string; fix?: string | null }> }
 
 export default function SignOne() {
   const { id } = useLocalSearchParams<{ id: string }>();

@@ -137,7 +137,7 @@ export function SignProgress({ items, title = PROGRESS.title }: { items: Progres
     </Card>
   );
 }
-export function SignSummary({ rows, title = PROGRESS.summaryTitle }: { rows: SummaryRow[]; title?: string }) {
+export function SignSummary({ rows, title = PROGRESS.summaryTitle, next }: { rows: SummaryRow[]; title?: string; /** what to do once checked */ next?: string }) {
   const { open } = useApp();
   if (!rows.length) return null;
   return (
@@ -150,6 +150,7 @@ export function SignSummary({ rows, title = PROGRESS.summaryTitle }: { rows: Sum
           {r.fix ? <Text accessibilityRole="link" style={[s.link, { paddingVertical: 12, minHeight: 44, alignSelf: 'flex-start' }]} onPress={() => open(r.fix!)} testID="sign-fix">{PROGRESS.fix}</Text> : null}
         </View>
       ))}
+      {next ? <Small style={{ marginTop: space.sm, color: color.ink }}>{next}</Small> : null}
     </Card>
   );
 }
