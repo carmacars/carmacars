@@ -153,6 +153,13 @@ select test.drgap_open('1');
 select test.eq('nothing signed: today is not covered', app.agreement_signed_for(test.drgap()), false);
 select public.server_period_begin(test.drgap(), 2);
 select test.eq('unsigned: the next period leaves it open until the new one is made', (select string_agg(status || ':' || period_seq, ',') from rental_agreements where booking_id = test.drgap()), 'open:1');
+-- the renter signs it while the new one is being made: it stays theirs for period 1, and period 2 gets its own
+begin;
+update rental_agreements set status = 'signed', renter_signed_at = now() where booking_id = test.drgap() and status = 'open';
+select test.drgap_open('9');
+select string_agg(status || ':' || covers_from_seq || '-' || period_seq, ',' order by period_seq) as drbetween from rental_agreements where booking_id = test.drgap() \gset
+rollback;
+select test.eq('signed in between: kept for period 1, period 2 gets its own', :'drbetween', 'superseded:1-1,open:2-2');
 select test.drgap_open('2');
 select public.server_period_done(test.drgap(), 2, true);
 select test.eq('unsigned: the new one covers both periods', (select covers_from_seq || '-' || period_seq from rental_agreements where booking_id = test.drgap() and status = 'open'), '1-2');
@@ -184,6 +191,12 @@ update bookings set return_at = return_at + interval '4 days', billable_days = b
 select test.eq('a later return: the period already sent ends then too', (select ends_at from booking_periods where booking_id = test.drgap() and seq = 3), (select return_at from bookings where id = test.drgap()));
 update bookings set return_at = pickup_at + interval '50 days', billable_days = 50, km_allowance_total = km_allowance_per_day * 50 where id = test.drgap();
 select test.eq('an earlier return: the unsigned period goes, the signed ones stay', (select string_agg(seq || ':' || status, ',' order by seq) from booking_periods where booking_id = test.drgap()), '1:issued,2:issued');
+begin;
+update rental_agreements set status = 'voided', voided_at = now(), void_reason = 'test' where booking_id = test.drgap() and period_seq < 3;
+update rental_agreements set status = 'signed', renter_signed_at = now() where booking_id = test.drgap() and period_seq = 3 and status = 'open';
+select app.agreement_signed_for(b.id, b.return_at - interval '1 hour') as drgone from bookings b where b.id = test.drgap() \gset
+rollback;
+select test.eq('an agreement for a period that went counts for the last one left', :'drgone', 't');
 select test.eq('and the signed one covers up to the return', app.agreement_signed_for(test.drgap(), pickup_at + interval '50 days'), true) from bookings where id = test.drgap();
 
 -- ================================================================ 4. an insurance replacement added by hand (sim item 3)
