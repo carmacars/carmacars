@@ -417,6 +417,9 @@ select test.ok('a supplier receipt waits in Vendor invoices to sort',
 select app.email_vendor_invoice(jsonb_build_object('id', (select id from inbound_emails where message_id = '<m1380-9@x>'), 'amount_cents', 10000, 'hst_cents', 1300));
 select test.ok('its amounts are kept for the person who files it', (select amount_cents = 10000 and hst_cents = 1300 and status = 'review' from vendor_invoices v join inbound_emails e on e.vendor_invoice_id = v.id where e.message_id = '<m1380-9@x>'));
 select test.ok('a look-alike address is not the supplier', (select (e).filed_as is null and (e).vendor_invoice_id is null from test.mail('10', 'orders@homedepot.com.m1380.test', 'Your receipt', 'Sold to CarmaCars') e));
+select test.ok('an Admin reads an automatic email on the site, and cannot answer it',
+  (select t #>> '{items,0,body}' = 'Sold to CarmaCars. Total $113.00' and jsonb_array_length(t -> 'items') = 1 and t ->> 'no_reply' like '%automatic%'
+     from app.api_msg_thread(test.id('c999_admin'), jsonb_build_object('convo', 'e:' || (select id from inbound_emails where message_id = '<m1380-9@x>'))) t));
 select test.mail('11', 'no-reply@supabase.com', 'Your payment failed', 'Pay here now');
 select test.mail('12', 'billing@supabase.com', 'Payment failed again');
 select test.ok('a failed payment is one Finance To do a sender, and nothing is paid',
@@ -466,3 +469,37 @@ select test.eq('no lead for the company mailbox', (select count(*) from leads wh
 update leads set status = 'spam', handled_at = now(), payload = coalesce(payload, '{}') || '{"set_aside":{"was":"contacted"}}' where email = 'renter.r1412@people.example';
 update leads set handled_at = null where email = 'renter.r1412@people.example';
 select test.eq('set aside is undone', (select status from leads where email = 'renter.r1412@people.example'), 'contacted');
+
+-- REQ-1445 (7818): correcting a renter's number moves the calls and texts of the wrong number to the renter who has it
+select test.mk_renter('c1442_right');
+select test.mk_renter('c1442_wrong');
+update renters set mobile = '4165550777' where id = test.id('renter:c1442_right');
+update renters set mobile = '4165550778' where id = test.id('renter:c1442_wrong');
+update drivers set mobile = '4165550777' where renter_id = test.id('renter:c1442_wrong');
+update renters set created_at = created_at - interval '1 day' where id = test.id('renter:c1442_right');
+select test.mk_vehicle('c1442_car', 'c999_owner');
+select test.mk_booking('CC-91442', 'c1442_car', 'c1442_right', '2027-02-01 10:00', '2027-02-20 10:00', 'confirmed', 20000);
+select test.eq('the number is first filed under the wrong renter', (app.phone_thread_for('4165550777')).renter_id, test.id('renter:c1442_wrong'));
+insert into phone_activity (thread_id, renter_id, kind, direction, body, started_at)
+select t.id, t.renter_id, 'text', 'in', x.b, x.a from phone_threads t,
+  (values ('c1442 tire', timestamptz '2027-02-10 10:00-05'), ('c1442 old', timestamptz '2026-01-10 10:00-05'), ('c1442 hand', timestamptz '2027-02-11 10:00-05')) x(b, a) where t.number = '+14165550777';
+select test.eq('while the wrong renter has the number nothing moves', app.phone_calls_follow_number('4165550777', test.id('renter:c1442_wrong')), 0);
+-- the wrong renter was renting too, and one text was moved to that rental by hand
+select test.mk_vehicle('c1442_car2', 'c999_owner');
+select test.mk_booking('CC-91443', 'c1442_car2', 'c1442_wrong', '2026-12-20 10:00', '2027-02-15 10:00', 'confirmed', 20000);
+select app.comms_link(test.id('c999_admin'), jsonb_build_object('kind', 'activity', 'id', (select id from phone_activity where body = 'c1442 hand'), 'booking', 'CC-91443'));
+select app.renter_contact_update(test.id('c999_admin'), jsonb_build_object('renter_id', test.id('renter:c1442_wrong'), 'changes', jsonb_build_object('phone', '4165550778')));
+select test.eq('corrected: the conversation is the right renter''s', (select renter_id from phone_threads where number = '+14165550777'), test.id('renter:c1442_right'));
+select test.eq('...and so is the text sent during their rental, on its booking',
+  (select a.renter_id::text || ' ' || b.booking_number from phone_activity a join bookings b on b.id = a.booking_id where a.body = 'c1442 tire'), test.id('renter:c1442_right')::text || ' CC-91442');
+select test.eq('a text from before any rental of theirs stays', (select renter_id from phone_activity where body = 'c1442 old'), test.id('renter:c1442_wrong'));
+select test.eq('again: nothing moves twice', app.phone_calls_follow_number('4165550777', test.id('renter:c1442_wrong')), 0);
+select test.eq('a text a person moved stays where they put it', (select renter_id from phone_activity where body = 'c1442 hand'), test.id('renter:c1442_wrong'));
+-- a phone the renter really had keeps its history when they change it
+update phone_threads set renter_id = null where number = '+14165550778';
+select app.phone_thread_for('4165550778');
+insert into phone_activity (thread_id, renter_id, kind, direction, body, started_at)
+select id, test.id('renter:c1442_wrong'), 'text', 'in', 'c1442 own', timestamptz '2027-02-10 11:00-05' from phone_threads where number = '+14165550778';
+update renters set mobile = '4165550778' where id = test.id('renter:c1442_right');
+select app.renter_contact_update(test.id('c999_admin'), jsonb_build_object('renter_id', test.id('renter:c1442_wrong'), 'changes', jsonb_build_object('phone', '4165550779')));
+select test.eq('a phone the renter had themselves keeps its history', (select renter_id from phone_activity where body = 'c1442 own'), test.id('renter:c1442_wrong'));

@@ -134,7 +134,7 @@ function ModeChange({ c, data, paths, onClose, ctx }: { c: Row_; data: Data; pat
       {list.length > 0 ? <Select label="Onboarding Method" value={chosen} options={list.map((o) => [o.method, `${o.label}${o.recommended ? ' (recommended)' : ''}`] as const)} onChange={(v) => { setMethod(v); setPlan(null); }} testID="car-mode-method" /> : null}
       {mode === 'managed' ? <Field label="Management fee (Revenue Share, %)" keyboardType="decimal-pad" value={share} placeholder="the standard share" onChangeText={(v) => { setShare(v); setPlan(null); }} testID="car-mode-share" /> : null}
       <DateMin label="From" value={from} min={data.today} onChange={(v) => { setFrom(v); setPlan(null); }} />
-      <Check label="The owner asked for this" on={asked} onChange={(v) => { setAsked(v); setPlan(null); }} testID="car-mode-asked" />
+      <Check sw label="The owner asked for this" on={asked} onChange={(v) => { setAsked(v); setPlan(null); }} testID="car-mode-asked" />
       <Field label="Reason (the owner reads it)" value={reason} onChangeText={setReason} testID="car-mode-reason" />
       {plan ? <View accessibilityLiveRegion="polite" testID="car-mode-plan">
         {plan.lines.map((l) => <Text key={l.label} style={type.small}>{l.label}: <Text style={{ textDecorationLine: 'line-through' }}>{l.before}</Text> to <Text style={{ fontFamily: font.semi, color: color.ink }}>{l.after}</Text></Text>)}

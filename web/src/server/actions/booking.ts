@@ -9,6 +9,7 @@ import { getFacts, getFleet } from '@/lib/site';
 import { consentTexts, rules } from '@/server/booking-data';
 import { maps } from '@/integrations/maps';
 import { verifyTurnstile } from '@/integrations/turnstile';
+import { bookingTypeFor } from '@/features/booking/nonref';
 import { dobIso, migrateExtras, requestSchema, type RequestData } from '@/features/booking/schema';
 import type { RenterProfile } from '@/features/booking/profile-fill';
 import { typedReferralCode } from '@/features/referral/model';
@@ -122,7 +123,8 @@ export async function submitBookingRequest(input: SubmitInput): Promise<SubmitRe
       vehicle_id: car.vehicle_id,
       pickup_at: torontoInstant(v.from, v.tf),
       return_at: torontoInstant(v.to, v.tt),
-      booking_type: v.bookingType,
+      // REQ-1442: never the non-refundable discount on an insurance replacement, whatever the screen sent
+      booking_type: bookingTypeFor(v.coverage, v.bookingType),
       pickup_method: far(v.pickupAt) ? 'delivered' : 'collected',
       return_method: far(v.returnAt) ? 'picked_up' : 'returned',
       // 2670: an airport our list no longer names keeps its code, so the request is not refused for "no address"
@@ -146,7 +148,7 @@ export async function submitBookingRequest(input: SubmitInput): Promise<SubmitRe
         marketing: { opted_in: v.marketing, version: consent.marketing.version, text: consent.marketing.text }
       },
       // a referral link (/r/<code>: a field staff member's or an owner's) kept for 30 days
-      promo_code: v.promo ? v.promo.toUpperCase() : null,
+      promo_code: v.promo && v.coverage !== '5' ? v.promo.toUpperCase() : null,
       // a code typed in the form (a partner's code from a flyer) wins over the link's cookie when it is written like a code
       // (capitals or digits); a plain word such as a first name is only a code when there is no cookie. The database ignores a code nobody holds.
       // 5132: the person chosen in "Who referred you?" (the database credits them; a partner's key is its code)

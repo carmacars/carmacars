@@ -207,6 +207,9 @@ jobs:
       - name: Guides name only pages, buttons and settings the app has (r49; academy chapter links too)
         working-directory: .
         run: node scripts/check-guides-accuracy.mjs
+      - name: The guide sources export (the guides workflow runs it after each deploy; no install, about a second)
+        working-directory: .
+        run: bash scripts/check-guides-export.sh
       - name: Store app config and listing text (no install, about a second)
         working-directory: apps/carmacars
         run: node scripts/check-app.mjs

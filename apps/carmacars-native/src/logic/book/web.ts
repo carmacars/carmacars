@@ -8,13 +8,13 @@ export { QUIZ, QUIZ_QUESTIONS } from '../../../../../web/src/features/fleet/quiz
 export { BOOKING, CHOICE } from '../../../../../web/src/features/car/booking-copy.ts';
 export { STEPS, WIZ } from '../../../../../web/src/features/booking/wizard-copy.ts';
 export { SENT, type SentTokens } from '../../../../../web/src/features/booking/sent-copy.ts';
-export { REQUEST_NEXT, REQUEST_ONE_LINE, REQUEST_POINTS, REQUEST_TITLE } from '../../../../../web/src/features/booking/request-copy.ts';
+export { REQUEST_NEXT, REQUEST_NEXT_INSURER, REQUEST_ONE_LINE, REQUEST_POINTS, REQUEST_POINTS_INSURER, REQUEST_TITLE } from '../../../../../web/src/features/booking/request-copy.ts';
 export { instantWhyNot, type BookHow } from '../../../../../web/src/features/booking/book-choice-rules.ts';
 export { addDriver, removeLastDriver, stepperHint, type DriverRow } from '../../../../../web/src/features/booking/drivers-stepper.ts';
 export { CAPS, parseList, pick, pushRecent, toggle, type ListName } from '../../../../../web/src/features/car-lists/store.ts';
 export type { BookResponses, CardCar, DayInfo as ServerDay, PhotoFit } from '../../../../../web/src/features/mobile-api/routes-book.ts';
-export { addonsFromQuery, addonsPayload, ageOn, band, noOwnerPlace, quoteOptions, stepOfKey, type AddonChoice, type Place } from '../../../../../web/src/features/booking/request-options.ts';
-export { nonRefAllowed } from '../../../../../web/src/features/booking/nonref.ts';
+export { unpricedLabel, addonsFromQuery, addonsPayload, ageOn, band, noOwnerPlace, quoteOptions, stepOfKey, type AddonChoice, type Place } from '../../../../../web/src/features/booking/request-options.ts';
+export { bookingTypeFor, nonRefAllowed } from '../../../../../web/src/features/booking/nonref.ts';
 export { CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, type Channel } from '../../../../../web/src/features/phone/alerts.ts';
 export { ADDRESS_LIMITED } from '../../../../../web/src/features/forms/address-words.ts';
 export { MYREQ } from '../../../../../web/src/features/booking/my-request-copy.ts';
