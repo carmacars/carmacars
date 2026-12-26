@@ -79,8 +79,8 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
           {draft && <p className="pt-note" data-testid="resumed">{APPLY_PAGE.resumed(draft.data?.vehicles?.length ?? 0)}</p>}
           {sp.expired && <p className="alert alert--error" role="alert"><span>{APPLY_PAGE.expired}</span></p>}
         </header>
-        {/* 0354: what the car could earn, before the questions (the numbers come from the database API in the browser) */}
-        <EarningsCalculator compact />
+        {/* 0354: what the car could earn, before the questions only (the numbers come from the database API in the browser) */}
+        {!initial.started && <EarningsCalculator compact />}
         <ApplyWizard initial={initial} facts={facts} signedIn={!!user} ownerOnFile={!!home} fleetOnFile={fleetOnFile} fleetFacts={fleetFacts} />
       </div>
     </div>
