@@ -1849,6 +1849,7 @@
     "admins": [
      "New pictures of a car with no confirmed year carry no made-up year.",
      "Photos of a car with no confirmed year no longer show a made-up year in Gemini studio or in picture file names.",
+     "Ticket checks: every returned rental is now searched, also the ones without a deposit.",
      "Ticket checks: Richmond Hill is now searched by plate for every car on the check.",
      "A deposit now stays held until the 407 tolls are checked up to the return day. You can still release it with a reason.",
      "You now get a To do when the agent could not check a city for tickets, and when 407 statements are missing.",
@@ -1922,6 +1923,7 @@
      "The Sales agent now follows up unpaid offers, open leads and customers who went quiet, from 9 am to 9 pm."
     ],
     "staff": [
+     "Deposit reviews, This sweep: rentals without a deposit are on the list too, marked \"no deposit review\".",
      "Finance: a deposit that says 407 tolls are not checked yet waits for the 407 trips. It opens by itself when the 407 account is recorded as checked.",
      "The deposit check sweep names the places that were not checked.",
      "In the phone app, photos, documents and voice notes are sent again. Update the app first. Job photos still waiting on your phone go when you open it.",

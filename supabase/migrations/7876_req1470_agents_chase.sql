@@ -127,7 +127,11 @@ do $$
 declare d text := pg_get_functiondef('app.agent_sweep(timestamptz)'::regprocedure); v_old text := $q$and t.task_type <> 'verify_renter'$q$;
 begin
   if (length(d) - length(replace(d, v_old, ''))) / length(v_old) <> 1 then raise exception '7876: app.agent_sweep has changed'; end if;
-  execute replace(d, v_old, $q$and t.task_type not in ('verify_renter', 'capture_follow_up' /* 7876 */)$q$);
+  d := replace(d, v_old, $q$and t.task_type not in ('verify_renter', 'capture_follow_up' /* 7876 */)$q$);
+  -- a lead that customer service did before leads went to Sales (7875) is done: no second run
+  v_old := $q$and (e.role = tr.to_role or e.status in ('queued', 'running'))$q$;
+  if (length(d) - length(replace(d, v_old, ''))) / length(v_old) <> 1 then raise exception '7876: app.agent_sweep has changed (2)'; end if;
+  execute replace(d, v_old, $q$and (e.role = tr.to_role or e.status in ('queued', 'running') or app.agent_lead_todo(t.task_type) and t.task_type <> 'booking_request' /* 7876 */)$q$);
 end $$;
 
 -- a hand-back about one customer is not folded into the next one as a daily round is
