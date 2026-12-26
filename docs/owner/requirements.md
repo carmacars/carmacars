@@ -4461,6 +4461,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Asked: Oct 27 (chat turns 2145, 2147, 2149; date inferred)
 - Owner: "Every box needs to be filled out. ... Odometer and pickup at return should get updated with the checkin process for photos and kms and gas level and it should update the rental agreement. Insurance boxes is not only for bookings to an insurer, it's used in every instance. When booking is using opcf27, their insurer details go there. When booking is using credit card coverage, their coverage details go there ... And when booking is using rental coverage, that goes there as well. Claim and adjuster is only for insurer billing's" | "Just the n/a"
 - Rule: Every box of the Blind Spot form is filled. A box that does not apply prints N/A (no home phone or employer is collected; the renter's phone goes in). The insurance boxes hold the booking's own coverage: OPCF 27 insurer details, credit card coverage details or Protection Plan details, on every direct rental. Claim and adjuster boxes are for insurer billing only. Check-in km and fuel update the agreement. The owner's GST/HST number for the form is stored in settings, never in this repo. REQ-201 and REQ-233 cover fuel, km and the fee boxes only.
+- Owner (Dec 26): on the card about box 16, which prints "Full Value" for renters who bought the Protection Plan too: "Keep 'Full Value'". Do not change it.
 - Done when: for a direct rental on each of OPCF 27, credit card coverage and Protection Plan, the insurance boxes hold that coverage's details; every box that does not apply prints N/A; check-in km and fuel update the agreement; a test lists every box of the form and fails on an empty one.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='blindspot_boxes_save')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='blindspot_box_overrides')
@@ -16185,3 +16186,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req487_foreign_licence.sql
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'in_person_face_match')
 - Done when: live, after an in-person signing the check-in shows the ID matched with no further press.
+
+### REQ-1442 Calls and texts are filed under the renter who has the number (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)
+- Owner: "There are a ton of errors and bug reports all over the website. Make sure you resolve everything."
+- Rule: when a renter's phone number is corrected, the number it replaced is matched again, and its calls and texts made during another renter's rental go to that renter and booking. A conversation tied by hand stays as set.
+- Proof: built, waits for the release: supabase/migrations/7816_req1442_calls_follow_the_number.sql
+- Test: supabase/tests/99_req814_automated_senders.sql
+- Done when: live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.

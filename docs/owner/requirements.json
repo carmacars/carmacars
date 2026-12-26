@@ -21856,5 +21856,18 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'in_person_face_match')"
     ]
+  },
+  {
+    "id": "REQ-1442",
+    "title": "Calls and texts are filed under the renter who has the number (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)",
+    "owner_quote": "\"There are a ton of errors and bug reports all over the website. Make sure you resolve everything.\"",
+    "rule": "when a renter's phone number is corrected, the number it replaced is matched again, and its calls and texts made during another renter's rental go to that renter and booking. A conversation tied by hand stays as set.",
+    "done_when": "live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.",
+    "proof": "built, waits for the release: supabase/migrations/7816_req1442_calls_follow_the_number.sql",
+    "test": "supabase/tests/99_req814_automated_senders.sql",
+    "live_checks": []
   }
 ]

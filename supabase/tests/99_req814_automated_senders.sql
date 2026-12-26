@@ -466,3 +466,24 @@ select test.eq('no lead for the company mailbox', (select count(*) from leads wh
 update leads set status = 'spam', handled_at = now(), payload = coalesce(payload, '{}') || '{"set_aside":{"was":"contacted"}}' where email = 'renter.r1412@people.example';
 update leads set handled_at = null where email = 'renter.r1412@people.example';
 select test.eq('set aside is undone', (select status from leads where email = 'renter.r1412@people.example'), 'contacted');
+
+-- REQ-1442 (7816): correcting a renter's number moves the calls and texts of the wrong number to the renter who has it
+select test.mk_renter('c1442_right');
+select test.mk_renter('c1442_wrong');
+update renters set mobile = '4165550777' where id = test.id('renter:c1442_right');
+update renters set mobile = '4165550778' where id = test.id('renter:c1442_wrong');
+update drivers set mobile = '4165550777' where renter_id = test.id('renter:c1442_wrong');
+update renters set created_at = created_at - interval '1 day' where id = test.id('renter:c1442_right');
+select test.mk_vehicle('c1442_car', 'c999_owner');
+select test.mk_booking('CC-91442', 'c1442_car', 'c1442_right', '2027-02-01 10:00', '2027-02-20 10:00', 'confirmed', 20000);
+select test.eq('the number is first filed under the wrong renter', (app.phone_thread_for('4165550777')).renter_id, test.id('renter:c1442_wrong'));
+insert into phone_activity (thread_id, renter_id, kind, direction, body, started_at)
+select t.id, t.renter_id, 'text', 'in', x.b, x.a from phone_threads t,
+  (values ('c1442 tire', timestamptz '2027-02-10 10:00-05'), ('c1442 old', timestamptz '2026-01-10 10:00-05')) x(b, a) where t.number = '+14165550777';
+select test.eq('while the wrong renter has the number nothing moves', app.phone_calls_follow_number('4165550777'), 0);
+select app.renter_contact_update(test.id('c999_admin'), jsonb_build_object('renter_id', test.id('renter:c1442_wrong'), 'changes', jsonb_build_object('phone', '4165550778')));
+select test.eq('corrected: the conversation is the right renter''s', (select renter_id from phone_threads where number = '+14165550777'), test.id('renter:c1442_right'));
+select test.eq('...and so is the text sent during their rental, on its booking',
+  (select a.renter_id::text || ' ' || b.booking_number from phone_activity a join bookings b on b.id = a.booking_id where a.body = 'c1442 tire'), test.id('renter:c1442_right')::text || ' CC-91442');
+select test.eq('a text from before any rental of theirs stays', (select renter_id from phone_activity where body = 'c1442 old'), test.id('renter:c1442_wrong'));
+select test.eq('again: nothing moves twice', app.phone_calls_follow_number('4165550777'), 0);

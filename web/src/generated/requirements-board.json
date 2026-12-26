@@ -13358,5 +13358,15 @@
   "done_when": "live, after an in-person signing the check-in shows the ID matched with no further press.",
   "reason": "app.in_person_face_match in migrations/7810_req1434_one_person_listed_once.sql. Live in 5z38 Dec 26 2026 (7810).",
   "test": "supabase/tests/99_req487_foreign_licence.sql"
+ },
+ {
+  "id": "REQ-1442",
+  "title": "Calls and texts are filed under the renter who has the number (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)",
+  "done_when": "live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.",
+  "reason": "built, waits for the release: migrations/7816_req1442_calls_follow_the_number.sql",
+  "test": "supabase/tests/99_req814_automated_senders.sql"
  }
 ]
