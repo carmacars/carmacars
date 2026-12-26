@@ -326,7 +326,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
           : j.booking?.extras?.length ? <p className="small">Extras ordered: {j.booking.extras.join(', ')}</p> : null)}
       </div>) },
     { id: 'photos', title: 'Photos', ok: count > 0, need: 'Photos', body: <>
-      <AddPhotos count={count} sending={sending} refused={refused} add={addPhotos} />
+      <AddPhotos j={j} count={count} sending={sending} refused={refused} add={addPhotos} />
       {/* REQ-684: a car not driven since the other side's report: use its photos */}
       {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && count === 0 && (
         <div className="stack">
@@ -414,7 +414,6 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
     <div className="fd-screen fd-flow fd-one" data-testid="checklist" data-guide="ho-checklist" data-kind={pickup ? 'pickup' : 'return'}>
       <div className="fd-flow__head">
         <p className="fd-stepcount" data-testid="step-count">{doneCount} of {mustCount} done<span className="fd-stepcount__job">{pickup ? 'Check in' : 'Check out'}{j.vehicle.plate ? <>, <Plate plate={j.vehicle.plate} small /></> : null}</span></p>
-        {j.vehicle.plate && <p className="small" data-testid="plate-first">First, check the plate is <b>{j.vehicle.plate}</b>. A different car stops the job.</p>}
         <div className="fd-progress" role="progressbar" aria-label="Checklist progress" aria-valuemin={0} aria-valuemax={mustCount} aria-valuenow={doneCount} aria-valuetext={`${doneCount} of ${mustCount} done`}>
           {shown.filter((x) => !x.optional).map((x) => <span key={x.id} className={x.ok ? 'is-done' : needed[0]?.id === x.id ? 'is-now' : undefined} />)}
         </div>
@@ -533,7 +532,7 @@ function Stepper({ label, value, set }: { label: string; value: number; set: (v:
 }
 // REQ-1371: all the photos in one go, no shot list. The camera stays open, one tap a photo (REQ-1300), or many are picked
 // from the phone's photos. They send behind the person and the site sorts them into angles, so nobody files or counts shots.
-function AddPhotos({ count, sending, refused, add }: { count: number; sending: number; refused: string | undefined; add: (files: File[]) => void }) {
+function AddPhotos({ j, count, sending, refused, add }: { j: FieldJob; count: number; sending: number; refused: string | undefined; add: (files: File[]) => void }) {
   return (
     <div className="stack">
       <ShotCamera count={count} take={(f) => add([f])} />
@@ -545,6 +544,7 @@ function AddPhotos({ count, sending, refused, add }: { count: number; sending: n
       </label>
       <p className={`fd-upload__line${count && !sending ? ' is-ok' : ''}`} aria-live="polite" data-testid="upload-count">{count} photo{count === 1 ? '' : 's'} added{count ? sending ? ` · ${sending} still uploading: carry on` : ' · all uploaded' : ''}</p>
       {refused && <p className="alert alert--error small" role="alert"><span>{refused}</span></p>}
+      {j.vehicle.plate && <p className="small">Confirm the plate is <b>{j.vehicle.plate}</b>; a different car stops the job.</p>}
     </div>
   );
 }

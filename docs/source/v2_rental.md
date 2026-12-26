@@ -58,7 +58,7 @@ CarmaCars: phone [●], email [●], address [●]. 24-hour incident and roadsid
 - **Charges**: every amount you owe under this Agreement.
 - **Damage**: loss of or damage to the Vehicle, including theft, vandalism, glass, tire and interior damage, but not ordinary wear.
 - **Owner**: the person who enrolled the Vehicle in our fleet.
-- **Rental Period**: pickup until Check-out (section 4.3).
+- **Rental Period**: pickup until Check-in (section 4.3).
 - **Tracker**: the GPS tracking and remote disabling device in the Vehicle.
 - **Vehicle**: the vehicle in the Summary or its replacement, with its keys, accessories and Tracker.
 
@@ -88,13 +88,13 @@ CarmaCars: phone [●], email [●], address [●]. 24-hour incident and roadsid
 
 **4.2 Condition Report.** The Condition Report is completed at pickup and at return. If no representative is present, you must take and upload the required photos. It is proof of the Vehicle's condition, odometer reading and fuel or charge level. Damage first recorded at return happened during the Rental Period, unless you show otherwise. We may add damage that could not reasonably be seen at return if we report it to you within 48 hours.
 
-**4.3 Return.** You must return the Vehicle to the return place by the return time, in the same condition except for ordinary wear. Dents, paint scratches, glass chips, wheel damage, tears, burns, stains and odours are not ordinary wear. "Check-out" happens when you hand the Vehicle and keys to our representative or, for an unattended return we approved, when we inspect it, and no later than noon on our next business day. Leaving the Vehicle anywhere else is not a return.
+**4.3 Return.** You must return the Vehicle to the return place by the return time, in the same condition except for ordinary wear. Dents, paint scratches, glass chips, wheel damage, tears, burns, stains and odours are not ordinary wear. "Check-in" happens when you hand the Vehicle and keys to our representative or, for an unattended return we approved, when we inspect it, and no later than noon on our next business day. Leaving the Vehicle anywhere else is not a return.
 
 ### 5. Charges, Deposit and payment
 
 **5.1 Rental charge and fees.** The rental charge uses the Vehicle's rates quoted at booking and the days billed. For 1 to 6 days, each day is charged at the daily rate, or at the weekend rate if it starts on a Friday or Saturday, up to the weekly rate. For 7 to 29 days, each day is charged at one-seventh of the weekly rate, up to the monthly rate. For 30 days, the monthly rate applies. The "booking's daily rate" is the rental charge divided by the days billed. The mileage allowance is the daily allowance in the Summary multiplied by the days billed. You must also pay each Schedule fee that applies. Distance is measured by the odometer or, if it fails or is tampered with, by the Tracker.
 
-**5.2 Deposit.** The Deposit secures all Charges and does not limit what you owe. We take it on the day of pickup, before handover, as a card hold (which we may place on the Card on File that morning). A card hold lapses after about 7 days, or up to about 30 days where your card issuer allows a longer hold, so we may renew it on the Card on File before it lapses, or charge the Deposit instead if it cannot be renewed. At Check-out we capture or keep what you owe, and what we reasonably expect you to owe for a claim, toll or ticket still being assessed, and release the rest within 7 business days. We refund any amount held back and not owed within 30 days after Check-out. On a renewal, the Deposit carries over to the new agreement.
+**5.2 Deposit.** The Deposit secures all Charges and does not limit what you owe. We take it on the day of pickup, before handover, as a card hold (which we may place on the Card on File that morning). A card hold lapses after about 7 days, or up to about 30 days where your card issuer allows a longer hold, so we may renew it on the Card on File before it lapses, or charge the Deposit instead if it cannot be renewed. At Check-in we capture or keep what you owe, and what we reasonably expect you to owe for a claim, toll or ticket still being assessed, and release the rest within 7 business days. We refund any amount held back and not owed within 30 days after Check-in. On a renewal, the Deposit carries over to the new agreement.
 
 **5.3 Card authorization.** You must pay the total in the Summary at booking. The Card on File must be a valid credit card in your name. You authorize us to charge it, without asking you again, for every Charge, whenever it arises, including tolls, tickets, fees and Damage that become known only after return, until all Charges are paid. We will email you an itemized statement with the supporting record for anything charged after return or taken from the Deposit.
 
