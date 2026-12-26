@@ -180,7 +180,7 @@ def build():
               blurb='Odometer, fuel, keys, cleanliness, photos, new damage, belongings and signatures.')
     g.task('Take the car back')
     g.steps([
-        f'Nobody recorded the pickup of this car? Press {B("It is back: start the check-out")} on its row in your list of cars due. The pickup is recorded at the booked time first.',
+        f'Open Check-in when nobody recorded the pickup of a returned car. Press {B("It is back: start the check-out")}. The pickup is recorded at the booked time first.',
         'Car and keys received: confirm you have the car and its keys.',
         'Odometer, then Fuel or charge, as at pickup.',
         'Keys and extras: count what came back.',

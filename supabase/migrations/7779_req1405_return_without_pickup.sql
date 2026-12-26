@@ -1,4 +1,4 @@
--- 7777 (REQ-1405, staff bug report BR-506, Dec 25 2026): a car came back and the Check-in page did not list its check-out,
+-- 7779 (REQ-1405, staff bug report BR-506, Dec 25 2026): a car came back and the Check-in page did not list its check-out,
 -- because nobody had recorded the pickup: the booking was still "confirmed", and only "on rent" bookings were listed.
 -- The check-out is listed too once the pickup time has passed and the return is due today or late, marked "unrecorded":
 -- the page then records the pickup at the booked time (4730's one tap, with its own checks) before the check-out opens.
@@ -9,7 +9,7 @@ language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
   if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then
-    raise exception '7777: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
+    raise exception '7779: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
   end if;
   execute replace(d, p_old, p_new);
 end $$;

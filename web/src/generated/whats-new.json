@@ -412,6 +412,7 @@
      "3-row SUVs listed with 5 seats now show their real seat count, so the 7+ filter finds them (REQ-426)."
     ],
     "admins": [
+     "An agent can no longer promise a renter free days, a credit, a refund or a paused charge: the message is stopped and the question comes back to you",
      "On a car's Listing tab, each photo has Hide from the site (kept, shown again with one press) and Move to another car for a photo filed on the wrong car. The Claude connector can do both, with a preview first",
      "Registrations, under Cars and Vehicles: drop many car registrations at once; each is matched to its car, and the rest wait for you to pick the car",
      "The Claude connector can cancel a field job or take it off a person; it shows who holds it and who is told, and waits for your yes",
@@ -1747,7 +1748,8 @@
      "Ask it \"What could you not answer?\" to see what staff asked in the last 30 days without an answer.",
      "It gets everyday work done, each with a card to confirm: \"Extend CC-10991 to Jan 5\", \"Tell the renter of CC-10991 the car is ready\", \"Note on CC-10991: wants a child seat\", \"Close the task about the keys\".",
      "Confirm works again for publishing a car, setting rates, sending a payment link and confirming a toll.",
-     "Fewer false alarms: coverage proof To do's for renters with the Protection Plan close by themselves."
+     "Fewer false alarms: coverage proof To do's for renters with the Protection Plan close by themselves.",
+     "An agent can no longer promise a renter free days, a credit, a refund or a paused charge. It hands the question back to you."
     ],
     "renters": [
      "The What's new note no longer opens on top of your offer, signing or payment page. It waits for your next page.",
