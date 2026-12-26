@@ -34,5 +34,12 @@
   "ourList": false,
   "noList": true,
   "note": "no page of this portal showed a long list"
+ },
+ {
+  "who": "renter",
+  "where": "/account/bookings/S-00013",
+  "tapped": true,
+  "ourList": false,
+  "saw": "touchstart:ASIDE touchend:ASIDE touchstart:ASIDE touchend:ASIDE touchstart:P touchend:P mousedown:P click:P"
  }
 ]
