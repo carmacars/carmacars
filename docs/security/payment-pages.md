@@ -7,11 +7,12 @@ form), so its scripts are listed, controlled and checked every day (PCI DSS 6.4.
 ## What may run on a payment page
 
 A payment page is any page with a card form: the pay links, the invoice links, the booking's payment step, gift cards and
-the portals. All use one loader (`web/src/lib/card-js.ts`) and one policy (`web/src/lib/security/csp.ts`).
+the portals. All use one loader (`web/src/lib/card-js.ts`) and the policy in
+`web/src/lib/security/csp.ts` (the staff and Admin portals add the addresses their phone calls need).
 
 | Script | Why it is needed | What controls it |
 | --- | --- | --- |
-| Our own files under `/_next/static/chunks/` | The page itself | Built from this repository; released only through the checks in CI; the daily check compares each file with the build's copy |
+| Our own files under `/_next/static/chunks/` | The page itself | Built from this repository; released only through the checks in CI; the daily check compares each file with the server's copy and with the last good check |
 | Our own scripts inside the page | Older browsers, a page left open across a release, translated pages, paused motion, where a visit came from, the phone app | Listed word for word with the reason in `web/src/lib/security/payment-page.ts` (`OWN_INLINE`); each response has its own nonce |
 | React's and Next's code inside the page | Puts the parts of the page in place and hands over its data | Listed by fingerprint (`FIXED_INLINE`); page data must be plain JSON |
 | Airwallex.js, `static.airwallex.com` | Opens Airwallex's card form | Its address is the only one the loader uses; its fingerprint is kept with each daily check. Airwallex changes it without notice, so a new fingerprint alone is not an alarm |
@@ -24,23 +25,25 @@ code list above and in this table.
 
 ## The daily check
 
-`/api/jobs/payment-page` runs once a day (`app.payment_page_due`). It reads `/pay/check` and `/pay/invoice/check` from
-outside, through Cloudflare, as a payer's browser does. These two open without a person's own link and have the same frame,
-headers and scripts as every pay page. It compares:
+`/api/jobs/payment-page` runs once a day (`app.payment_page_due`). It reads `/gift-cards`, `/pay/check` and
+`/pay/invoice/check` from outside, through Cloudflare. The first has a card form; the other two are the pay pages as they
+open without a person's own link, and they name the same script files, the card form's included. It compares:
 
 1. every security header, the content security policy included, with the one this release sends;
 2. every script in the page with the list;
-3. every script file with the build's own copy.
+3. every script file with the copy on our server, and with the same file at the last good check.
 
 Each run is a row in `payment_page_checks`: that table is the evidence. A difference alerts the Admins at once
-(`payment_page_changed`, urgent). A page that cannot be read is tried again each hour and alerts after two days without a
-good check. PCI DSS asks for a check at least every seven days.
+(`payment_page_changed`, urgent). A difference counts when it is still there a minute later, so a release going
+live is not an alarm. While a check is not good it runs again each hour and alerts at most once a day; pages that cannot
+be read alert after two days without a good check. PCI DSS asks for a check at least every seven days.
 
-After an alert: if a release or a Cloudflare setting explains the change, correct the list in the next release. If nothing
+After an alert: if a release, a Cloudflare setting or an update of Cloudflare's own script explains the change, correct the list in the next release. If nothing
 explains it, follow [card-data-incident-plan.md](card-data-incident-plan.md) at once.
 
-The check reads the page as the server sends it. It does not see what a browser extension or a virus on the payer's own
-device adds.
+The check reads the pages as our server and Cloudflare send them. It does not see what a browser extension or a virus on
+the payer's own device adds, nor code that shows itself to some visitors only. It is one layer: the policy above, the
+checks before a release and the locks on the server are the others.
 
 ## Providers that touch card payments
 

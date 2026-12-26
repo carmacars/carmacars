@@ -10,8 +10,11 @@ import { cspHeader, securityHeaders } from './csp.ts';
 // the scripts listed here, each with its reason, and must carry the security headers of csp.ts unchanged. What the list is for
 // and who acts on an alert: docs/security/payment-pages.md. Pure: the reads are in src/server/payment-page.ts.
 
-/** The pages read: every pay page has the same frame, headers and scripts, and these two open without a person's own link. */
-export const PAYMENT_PAGES = ['/pay/check', '/pay/invoice/check'];
+/** The pages read: the gift card page with its card form, and the two pay pages as they open without a person's own link. */
+export const PAYMENT_PAGES = ['/pay/check', '/pay/invoice/check', '/gift-cards'];
+
+/** The attributes our script tags carry. Any other (href on a script inside an svg loads a file) is reported. */
+const SCRIPT_ATTRS = new Set(['src', 'async', 'defer', 'nonce', 'id', 'type', 'crossorigin', 'integrity', 'nomodule']);
 
 /** Inline scripts of our own, compared word for word. */
 const OWN_INLINE: Array<{ why: string; text: string }> = [
@@ -31,7 +34,7 @@ export const FIXED_INLINE: Record<string, string> = {
   'e53a88761f342a08e20f9b94b73d8e8436b90e51addf7c4957a94ae17504f98a': 'React: shows a part of the page again after an error',
   '1c8c044fd61ba420d20d9c528c3c018543fab32c03d2f7db00f6ec8230db3785': 'React: the same, sent with its first call',
   'ee6bb81f4e9fc030a39a7c71affc4d1f2b900baa4b4c7af83361388d7c39599b': 'React: notes when the page was first drawn',
-  '89efc667c6dddcd6365ad187d7d596ba9bb77771e94a69eccdae37e5ba921f7e': 'Cloudflare: its bot check (JavaScript detections), from our own address under /cdn-cgi/challenge-platform/'
+  '89efc667c6dddcd6365ad187d7d596ba9bb77771e94a69eccdae37e5ba921f7e': 'the bot check of the network in front of the site, from our own address under /cdn-cgi/challenge-platform/'
 };
 
 const sha256 = async (s: string): Promise<string> =>
@@ -67,7 +70,7 @@ function attributes(s: string): Map<string, string> | null {
   const out = new Map<string, string>();
   for (const m of s.matchAll(/\s+([\w-]+)(?:="([^"]*)")?/g)) {
     const k = m[1]!.toLowerCase();
-    if (out.has(k)) return null;
+    if (out.has(k) || !(SCRIPT_ATTRS.has(k) || k.startsWith('data-'))) return null;
     out.set(k, m[2] ?? '');
   }
   return out;
@@ -90,11 +93,14 @@ export async function checkPaymentPage(page: PaymentPage, connectOrigins: string
   }
 
   const found: Array<{ attrs: string; body: string }> = [];
-  const rest = page.html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi, (_all, attrs: string, body: string) => { found.push({ attrs, body: body.trim() }); return ''; });
+  // a browser ends a script at </script followed by a space, a slash or >, whatever stands behind it
+  const rest = page.html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script(?=[\s/>])[^>]*>/gi, (_all, attrs: string, body: string) => { found.push({ attrs, body: body.trim() }); return ''; });
   if (/<script\b/i.test(rest)) changed.push(`${page.path}: a script tag that does not close`);
   for (const s of found) {
     const attrs = attributes(s.attrs);
     if (!attrs) { changed.push(`${page.path}: a script tag we cannot read`); continue; }
+    // our own code and React's data never hold these; with them a browser may end the script elsewhere than we do
+    if (/<!--|<script\b/i.test(s.body)) { changed.push(`${page.path}: a script with another tag inside it`); continue; }
     const src = attrs.get('src');
     if (src !== undefined) {
       if (/^\/_next\/static\/chunks\/[\w.~-]+\.js$/.test(src)) files.add(src);

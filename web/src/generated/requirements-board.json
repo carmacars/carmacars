@@ -13010,6 +13010,16 @@
   "test": "web/src/features/assistant/assistant.test.ts, supabase/tests/60_usage_guard_assistant.sql"
  },
  {
+  "id": "REQ-1408",
+  "title": "The card security form (PCI) is right, and what it says is true (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 23:22 and 23:37 UTC (the owner)",
+  "done_when": "live, a daily check is recorded as good, payment account provider has corrected the form, and an Admin has signed it before Feb 15 2027.",
+  "reason": "built, waits for the release and the first check on the live site: migrations/7777_req1408_payment_page_watch.sql, web/src/lib/security/payment-page.ts, web/src/server/payment-page.ts, docs/security/payment-pages.md, docs/security/card-data-incident-plan.md",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql, web/src/lib/security/csp.test.ts"
+ },
+ {
   "id": "REQ-1405",
   "title": "The errors and false alarms the alerts showed (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

@@ -15818,7 +15818,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 25 2026 23:22 and 23:37 UTC (the owner)
 - Owner: "Just get it done early." "Get the AirWallex form all finished up."
-- Rule: the form Airwallex filled in is signed only when every answer is true. The payment pages are checked once a day from outside: a script that is not on the list, a script file that is not the one released or a changed security header alerts the Admins at once. The list of scripts with their reasons, the list of providers and the plan for a theft of card data are written. No one but an Admin ticks, signs or sends the form.
+- Rule: the form Airwallex filled in is signed only when every answer is true. The payment pages are checked once a day from outside: a script that is not on the list, a script file that changed without a release or a changed security header alerts the Admins at once. The list of scripts with their reasons, the list of providers and the plan for a theft of card data are written. No one but an Admin ticks, signs or sends the form.
 - Proof: built, waits for the release and the first check on the live site: supabase/migrations/7777_req1408_payment_page_watch.sql, web/src/lib/security/payment-page.ts, web/src/server/payment-page.ts, docs/security/payment-pages.md, docs/security/card-data-incident-plan.md
 - Test: supabase/tests/99_req556_manager_invite_door.sql, web/src/lib/security/csp.test.ts
 - Done when: live, a daily check is recorded as good, Airwallex has corrected the form, and an Admin has signed it before Feb 15 2027.

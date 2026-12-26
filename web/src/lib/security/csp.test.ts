@@ -63,8 +63,9 @@ test('a payment page passes as released, and any other script or a changed heade
     + '<script nonce="abc=">self.__next_f.push([1,"x static/chunks/b2.js"])</script><script nonce="abc=">$RC("B:0","S:0")</script>');
   assert.deepEqual(good, { changed: [], files: ['/_next/static/chunks/a1.js', '/_next/static/chunks/b2.js'], scripts: 5 });
   for (const bad of ['<script src="https://evil.example.test/x.js"></script>', '<script/src=//evil.example.test></script>', '<script src=//evil.example.test></script>', '<script>steal()</script>',
-    '<script>self.__next_f.push([1,"x"]);steal()</script>', '<script>$RC("B:0","S:0");steal()</script>', '<script type="text/javascript" type="application/json">steal()</script>', '<script src="/uploads/x.js"></script>', '<script>steal()']) {
-    assert.equal((await page(bad)).changed.length, 1, bad);
+    '<script>self.__next_f.push([1,"x"]);steal()</script>', '<script>$RC("B:0","S:0");steal()</script>', '<script type="text/javascript" type="application/json">steal()</script>', '<script src="/uploads/x.js"></script>', '<script>steal()',
+    '<script>self.__next_f.push([1,"</script x><script nonce=abc= src=//evil.example.test/x.js>"])</script>', '<svg><script href="https://evil.example.test/x.js"></script></svg>', '<script>self.__next_f.push([1,"<!--<script>"])</script>']) {
+    assert.ok((await page(bad)).changed.length > 0, bad);
   }
   assert.match((await page('', head({ 'Content-Security-Policy': "script-src *" }))).changed[0]!, /Content-Security-Policy header is not the one we send/);
   const none = head(); none.delete('x-frame-options');
