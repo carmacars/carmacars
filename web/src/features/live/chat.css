@@ -76,3 +76,29 @@
 @keyframes ccw-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ccw-sheet__card { animation: none; } }
 html[data-cc-chat] .ccg { z-index: 59; }
+/* REQ-1429: car cards, car type buttons and the date picker under an answer */
+.ccw-msg--wide { align-self: stretch; max-width: 100%; }
+.ccw-msg--wide > .ccw-text { align-self: flex-start; max-width: 85%; }
+.ccw-cars { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ccw-car { flex: none; background: var(--white); border: 1px solid var(--line); border-radius: var(--ui-r-card); overflow: hidden; }
+.ccw-car__photo { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.ccw-car__body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
+.ccw-car__name { margin: 0; font-weight: 700; font-size: var(--fs-sm); }
+.ccw-car__meta { margin: 0; font-size: var(--fs-xs); color: var(--text-2); }
+.ccw-car__price { margin: 0; font-size: var(--fs-xs); }
+.ccw-car__price b { font-size: var(--fs-body); }
+.ccw-car__btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.ccw-car__btns > * { flex: 1 1 120px; justify-content: center; }
+.ccw-car--passed { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 12px; font-size: var(--fs-xs); }
+.ccw-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.ccw-chips__t { flex: 1 0 100%; margin: 0; font-size: var(--fs-xs); font-weight: 600; text-align: center; }
+.ccw-log > .ccw-chips { justify-content: center; }
+.ccw-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--grey-400); border-radius: var(--ui-r-pill); background: var(--white); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.ccw-chip[aria-pressed='true'] { background: var(--black); border-color: var(--black); color: var(--white); }
+.ccw-chip:disabled { opacity: 0.5; cursor: default; }
+.ccw-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ccw-ask { display: flex; flex-direction: column; gap: 8px; }
+.ccw-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.ccw-dates .ccw-field { min-width: 0; }
+.ccw-dates .input { width: 100%; min-width: 0; font-size: 16px; }
+.ccw-dates button { grid-column: 1 / -1; min-height: 44px; }
