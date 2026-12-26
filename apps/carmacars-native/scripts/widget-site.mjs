@@ -45,7 +45,21 @@ for (const [k, [, g]] of Object.entries(CARDS)) people[`card-${k}`] = g;
 // what this build gets from the website; a named card is drawn also while the website holds it back (an Admin's)
 export const show = (who) => { const v = glanceView({ now: new Date().toISOString(), ...people[who] }); API['GET /glance'] = { ok: true, data: who.startsWith('card-') ? v : glanceForApp(v, '1.0.99 ios') }; };
 show('admin');
+/** what arrived of the photo the app sends (src/ui/tour.ts, tourUpload) */
+export const upload = { bytes: null, text: 'no photo arrived' };
 export const site = createServer((req, res) => {
+  if (req.method === 'POST' && req.url.endsWith('/field/jobs/upload-check/photos')) {
+    const b = []; req.on('data', (d) => b.push(d)); req.on('end', async () => {
+      try {
+        const f = await new Response(Buffer.concat(b), { headers: { 'content-type': req.headers['content-type'] ?? '' } }).formData(); const p = f.get('file');
+        const bytes = Buffer.from(await p.arrayBuffer()); const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes.length > 5000;
+        if (jpeg) upload.bytes = bytes;
+        upload.text = `${jpeg ? 'photo arrived' : 'NOT a photo'}: ${p.name} ${p.type} ${bytes.length} bytes, shot ${f.get('shot')}, seq ${f.get('seq')}`;
+      } catch (e) { upload.text = `the form could not be read: ${e}`; }
+      res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(upload.bytes ? { ok: true, data: { key: 'k1' } } : { ok: false, code: 'invalid', message: upload.text }));
+    });
+    return;
+  }
   if (req.url === '/car.webp') { res.writeHead(200, { 'content-type': 'image/webp' }); res.end(readFileSync(path.join(import.meta.dirname, 'widget-check/car.webp'))); return; }
   const a = API[`${req.method} ${new URL(req.url, 'http://x').pathname.replace('/api/m/v1', '')}`];
   res.writeHead(a ? 200 : 404, { 'content-type': 'application/json' }); res.end(JSON.stringify(a ?? { ok: false, code: 'not_found', message: 'Not in this check.' }));

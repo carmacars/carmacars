@@ -14739,8 +14739,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 20:14 UTC (the owner)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
 - Rule: a trip, a field job or a page that was opened before opens again with no signal and says how old it is. Photos of a check-in or a check-out taken with no signal wait on the phone and send by themselves. A copy belongs to one person and goes when they sign out. A job is never completed while a photo waits or was refused.
-- Proof: apps/carmacars-native/src/saved.ts; apps/carmacars-native/src/photo-queue.ts; apps/carmacars-native/scripts/offline-test.mjs
-- Test: apps/carmacars-native/src/logic/staff.test.ts (REQ-1321)
+- Found (Dec 26 2026): no build ever sent a photo, a document or a voice note: Expo 58's fetch refuses a file given as { uri, name, type } and the app said there was no connection. Fixed in one place (src/api/form-files.ts), for the build after 26900. Open: a real photo seen arriving from a phone.
+- Proof: apps/carmacars-native/src/api/form-files.ts; apps/carmacars-native/src/saved.ts; apps/carmacars-native/src/photo-queue.ts; apps/carmacars-native/scripts/offline-test.mjs
+- Test: apps/carmacars-native/src/api/form-files.test.ts; apps/carmacars-native/src/logic/staff.test.ts (REQ-1321)
 - Done when: on a phone in flight mode the last opened trip and field job open with their age shown, and a photo taken then is on the job once the signal is back.
 
 ### REQ-1322 Renter extras: licence scan, directions, parked car, rating (Dec 24 2026)
