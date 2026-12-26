@@ -194,6 +194,20 @@ select test.eq('profile: contact details change, the legal name does not',
   (public.owner_save_profile(test.id('o16_olivia'), '{"phone":"+16475550199","legal_name":"Someone Else","hst_number":"123456789RT0001"}') ->> 'phone')
   || '/' || (select legal_name from owners where id = test.opv('app')), '+16475550199/Olivia Owner');
 select test.throws('profile: a malformed HST number is refused', $$select public.owner_save_profile(test.id('o16_olivia'), '{"hst_number":"12345"}')$$, 'HST number');
+-- REQ-1456 (7848): the owner adds a detail that is missing, and never changes one on file
+create temp table op_lic as select licence_number, date_of_birth from owner_private_details where owner_id = test.opv('app');
+select public.owner_save_profile(test.id('o16_olivia'), '{"licence_number":"Z9999-99999-99999","date_of_birth":"1970-01-01","corporation_name":"Not Mine Inc.","licence_province":"QC"}');
+select test.eq('profile: a licence number, a date of birth and a province on file do not change, and an individual gets no corporation',
+  (select licence_number || '/' || date_of_birth || '/' || licence_province || '/' || coalesce(o.corporation_name, 'none') from owner_private_details d join owners o on o.id = d.owner_id where o.id = test.opv('app')),
+  (select licence_number || '/' || date_of_birth from op_lic) || '/ON/none');
+update owner_private_details set licence_number = null, date_of_birth = null, licence_province = 'BC' where owner_id = test.opv('app');
+select test.throws('profile: a missing date of birth must be an adult''s', $$select public.owner_save_profile(test.id('o16_olivia'), '{"date_of_birth":"2020-01-01"}')$$, '18 or older');
+select test.throws('profile: a missing licence number must look like one', $$select public.owner_save_profile(test.id('o16_olivia'), '{"licence_number":"<b>"}')$$, 'licence number');
+select public.owner_save_profile(test.id('o16_olivia'), '{"date_of_birth":"1985-05-05"}');
+select public.owner_save_profile(test.id('o16_olivia'), (select jsonb_build_object('licence_number', licence_number, 'date_of_birth', '1971-01-01') from op_lic));
+select test.eq('profile: each missing detail is taken once, beside the province on file',
+  (select licence_number || '/' || date_of_birth || '/' || licence_province from owner_private_details where owner_id = test.opv('app')), (select licence_number || '/' || date_of_birth from op_lic) || '/BC');
+update owner_private_details set licence_province = 'ON' where owner_id = test.opv('app');
 select public.owner_submit_payout_account(test.id('o16_olivia'), '{"method":"e_transfer","e_transfer_email":"olivia.op@example.test"}');
 select test.eq('payout: new details wait for verification, with the security email queued',
   (select is_current::text from owner_payout_accounts where owner_id = test.opv('app') order by created_at desc limit 1)

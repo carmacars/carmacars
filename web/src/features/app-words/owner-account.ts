@@ -32,8 +32,17 @@ export const OWNER_PROFILE = {
   corpNo: (name: string, no: string | null) => `${name}${no ? `, no. ${no}` : ''}`,
   officerLine: (name: string, title: string | null) => `${name}, ${title ?? ''}`,
   legalNote: 'A change of corporation changes your agreements: call or message us and we prepare them again. For a change of your own name, use Request a name change above.',
-  missing: (list: string[]) => `Still needed for your agreements and registry forms: ${list.join(', ')}.`
+  missing: (list: string[]) => `Still needed for your agreements and registry forms: ${list.join(', ')}.`,
+  missingOnce: 'Check it before you save: once it is on file, only CarmaCars can change it.'
 } as const;
+
+/** REQ-1456: the missing details an owner may add on the profile, by the name the database gives them (app.owner_missing_fields).
+ *  The others in that list are the contact form's own boxes. */
+export type MissingDetail = 'licence_number' | 'date_of_birth' | 'corporation_name' | 'corporation_number' | 'signing_officer_name' | 'signing_officer_title';
+export const MISSING_DETAILS: Record<string, MissingDetail> = {
+  "Driver's licence number": 'licence_number', 'Date of birth': 'date_of_birth', 'Corporation name': 'corporation_name', 'Corporation number': 'corporation_number',
+  'Signing officer name': 'signing_officer_name', 'Signing officer title': 'signing_officer_title'
+};
 
 /** The address lines with their lookup (features/forms/AddressFields). */
 export const ADDRESS = {

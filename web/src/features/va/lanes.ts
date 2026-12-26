@@ -70,17 +70,22 @@ export interface Lane extends LaneDef {
 export const CALL_TYPES = new Set(['phone_missed_call', 'call_back', 'callback']);
 const PRI: Record<string, number> = { urgent: 3, high: 2, normal: 1, low: 0 };
 
-/** How urgent a task is: higher first. Overdue and escalated tasks lead, then priority, then the longest waiting. */
+/** How urgent a task is: higher first. Overdue and escalated tasks lead, then priority; a reply also by how long the person waits.
+ *  Tasks of the same score go in order of time (sortTasks). */
 export function taskScore(t: Task, now: number, targetMin: number, reply: boolean): number {
   const waited = Math.max(0, (now - Date.parse(t.created_at)) / 60_000);
   const late = t.overdue || (t.due_at !== null && Date.parse(t.due_at) < now);
-  return (t.escalated ? 4000 : 0) + (late ? 2000 : 0) + (reply && waited > targetMin ? 1500 : 0) + (PRI[t.priority] ?? 1) * 300 + (CALL_TYPES.has(t.task_type) ? 200 : 0) + Math.min(waited, 299);
+  return (t.escalated ? 4000 : 0) + (late ? 2000 : 0) + (reply && waited > targetMin ? 1500 : 0) + (PRI[t.priority] ?? 1) * 300 + (CALL_TYPES.has(t.task_type) ? 200 : 0) + (reply ? Math.min(waited, 299) : 0);
 }
 
-/** The most urgent task first. */
+/** The time a task is ordered by: a reply by when the person started waiting, other work by when it is due (REQ-1456). */
+const timeOf = (t: Task, reply: boolean): number => Date.parse(reply ? t.created_at : t.due_at ?? t.created_at);
+
+/** The most urgent task first; the same urgency in order of time. */
 export function sortTasks(fn: Fn, tasks: Task[], now: number, targetMin: number): Task[] {
   const reply = new Set(LANES[fn].filter((l) => l.reply).flatMap((l) => l.types));
-  return [...tasks].sort((a, b) => taskScore(b, now, targetMin, reply.has(b.task_type)) - taskScore(a, now, targetMin, reply.has(a.task_type)));
+  return [...tasks].sort((a, b) => taskScore(b, now, targetMin, reply.has(b.task_type)) - taskScore(a, now, targetMin, reply.has(a.task_type))
+    || timeOf(a, reply.has(a.task_type)) - timeOf(b, reply.has(b.task_type)));
 }
 
 /**
@@ -100,11 +105,12 @@ export function buildLanes(fn: Fn, tasks: Task[], now: number, targetMin: number
     const urgent = mine.filter((t) => t.priority === 'urgent' || t.escalated).length;
     const pastTarget = !!def.reply && waited !== null && waited > targetMin;
     const heat = !count ? 0 : (urgent && (overdue || pastTarget)) ? 3 : (overdue || pastTarget) ? 2 : 1;
-    return { lane: { ...def, count, overdue, urgent, since: count ? since : null, waited: count ? waited : null, first: mine[0] ?? null, heat } as Lane, order };
+    return { lane: { ...def, count, overdue, urgent, since: count ? since : null, waited: count ? waited : null, first: mine[0] ?? null, heat } as Lane, order,
+      at: def.reply || !mine[0] ? Date.parse(since ?? '') : timeOf(mine[0], false) };
   });
   return lanes
     .filter(({ lane }) => lane.key !== 'other' || lane.count > 0)
-    .sort((a, b) => (b.lane.heat - a.lane.heat) || (Number(b.lane.key === 'phone' && b.lane.count > 0) - Number(a.lane.key === 'phone' && a.lane.count > 0)) || ((b.lane.count ? 1 : 0) - (a.lane.count ? 1 : 0)) || (b.lane.count && a.lane.count ? (b.lane.waited ?? 0) - (a.lane.waited ?? 0) : 0) || a.order - b.order)
+    .sort((a, b) => (b.lane.heat - a.lane.heat) || (Number(b.lane.key === 'phone' && b.lane.count > 0) - Number(a.lane.key === 'phone' && a.lane.count > 0)) || ((b.lane.count ? 1 : 0) - (a.lane.count ? 1 : 0)) || (b.lane.count && a.lane.count ? (a.at || 0) - (b.at || 0) : 0) || a.order - b.order)
     .map(({ lane }) => lane);
 }
 

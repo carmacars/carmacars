@@ -16346,3 +16346,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req556_manager_invite_door.sql
 - Done when: live, the number rule is in the database and no role agent has an open item for an insurance company's number.
 - Live check: sql select to_regprocedure('app.insurer_number(text)') is not null and not exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status in ('queued', 'running') and app.convo_insurer(split_part(e.source_ref, '@', 1)))
+
+### REQ-1456 Staff and owner pages: what the walk through every role still showed (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (the owner); the findings came from doing every process by hand on Dec 26 (REQ-1438)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
+- Found: twelve small faults, listed in docs/changes/2026-12-26-req1456-staff-and-owner-page-fixes.md. "Next oil change due" on the owner application was reported too and stays required, as the owner asked before.
+- Rule: a page asks a person only for what that person can do, says what is really missing, and gives the box for it. An owner adds a missing identity detail once; a detail on file changes only through CarmaCars.
+- Proof: supabase/migrations/7848_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts
+- Test: supabase/tests/16_owner_portal.sql, supabase/tests/20_gap_close.sql, supabase/tests/99_licence_reader.sql, supabase/tests/99_req186_drawn_signatures.sql, web/src/features/va/lanes.test.ts, web/src/features/portal/identity.test.ts
+- Done when: live, and each of the points is seen right on the page that showed it.

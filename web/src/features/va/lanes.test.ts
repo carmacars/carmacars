@@ -43,6 +43,14 @@ test('escalated and overdue tasks come first, then priority, then the longest wa
   assert.deepEqual(s.map((t) => t.id), ['c', 'd', 'b', 'a']);
 });
 
+test('REQ-1456: work of the same urgency goes in order of time, in a lane and between lanes', () => {
+  const day = (d: number) => ({ due_at: ago(-d * 1440) });
+  const s = sortTasks('fleet', [task('late1', 'late_return', 400, { due_at: ago(60) }), task('late2', 'late_return', 9000, { due_at: ago(30) }), task('b', 'schedule_handover', 9000, day(3)), task('a', 'schedule_handover', 10, day(1))], NOW, 5);
+  assert.deepEqual(s.map((t) => t.id), ['late1', 'late2', 'a', 'b']);
+  const lanes = buildLanes('fleet', [task('photos', 'review_photos', 9000, { due_at: ago(30) }), task('back', 'late_return', 20, { due_at: ago(300) })], NOW, 5);
+  assert.equal(lanes[0]!.first?.id, 'back');
+});
+
 test('waits in words', () => {
   assert.deepEqual([waitWords(0), waitWords(4), waitWords(60), waitWords(72), waitWords(1500)], ['just now', '4 min', '1 h', '1 h 12 min', '1 d 1 h']);
 });

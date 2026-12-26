@@ -26,7 +26,7 @@ export default async function Review({ params, searchParams }: { params: Promise
   const sign = async (x: RawSide | null): Promise<Side | null> => x && ({ ...x, photos: await Promise.all(x.photos.map(async (p) => ({ seq: p.seq, shot: p.shot,
     src: await s.signedDownloadUrl(p.bucket as Bucket, p.path, 300).catch(() => null) }))) });
   const [pickup, ret] = await Promise.all([sign(v.pickup), sign(v.return)]);
-  const facts = (x: RawSide | null): Array<[string, string]> => x ? [['Taken by', x.performed_by_name ?? ''], ['Completed', t(x.completed_at)], ['Odometer', x.odometer_km !== null ? `${x.odometer_km} km` : ''],
+  const facts = (x: RawSide | null): Array<[string, string]> => x ? [['Taken by', x.performed_by_name ?? ''], ['Completed', t(x.completed_at)], ['Odometer', x.odometer_km !== null ? `${Number(x.odometer_km).toLocaleString('en-CA')} km` : ''],
     ['Fuel', x.fuel_pct !== null ? `${x.fuel_pct}%` : ''], ['Keys', x.keys_count !== null ? String(x.keys_count) : ''], ['Damage', x.damages.map((d) => `${d.label} ${d.location ?? ''}${d.is_new ? ' (new)' : ''}`).join('; ') || 'none recorded']] : [];
   return (<>
     <PageHead kicker={<><Link prefetch={false} className="link" href="/staff/reviews">Photo reviews</Link> · <Link prefetch={false} className="link" href={`/staff/bookings/${encodeURIComponent(n)}`}>{n}</Link></>} title={`${v.vehicle} ${v.plate}`}>

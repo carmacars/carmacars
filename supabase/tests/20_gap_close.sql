@@ -192,6 +192,12 @@ create temp table gc_pr as select public.door(test.id('gc_fleet'), null, 'va_rea
 select test.eq('review: pickup and return sets side by side, with the missing return shots listed',
   (select jsonb_array_length(r -> 'pickup' -> 'photos') || '/' || jsonb_array_length(r -> 'return' -> 'photos') || '/' || (r -> 'return' -> 'missing')::text || '/' || jsonb_array_length(r -> 'pickup' -> 'missing') from gc_pr),
   (select count(*) from app.required_shots_for('pickup', 'premium')) || '/' || ((select count(*) from app.required_shots_for('pickup', 'premium')) - 2) || '/["roof", "instrument_cluster"]/0');
+-- REQ-1456 (7848): a photo stored without its angle and sorted later stands on its row
+insert into condition_report_photos (condition_report_id, seq, shot, angle, storage_path) values (test.id('gc_cr_r'), 90, 'other', 'dashboard', 'bookings/x/return/90.jpg');
+select test.eq('review: a photo sorted to its angle later is not missing',
+  (select (r -> 'return' -> 'missing')::text || '/' || (select count(*) from jsonb_array_elements(r -> 'return' -> 'photos') p where p ->> 'shot' = 'instrument_cluster')
+     from public.door(test.id('gc_fleet'), null, 'va_read', 'photo_review', jsonb_build_object('booking', 'GC-3')) r), '["roof"]/1');
+delete from condition_report_photos where condition_report_id = test.id('gc_cr_r') and seq = 90;
 select test.throws('review: Fleet chooses which shots to take again', format($$select public.door(%L, null, 'va_do', 'request_reshoot', jsonb_build_object('booking', 'GC-3', 'which', 'return', 'shots', '[]'::jsonb))$$, test.id('gc_fleet')), 'Choose the shots');
 create temp table gc_rs as select public.door(test.id('gc_fleet'), null, 'va_do', 'request_reshoot', jsonb_build_object('booking', 'GC-3', 'which', 'return', 'shots', jsonb_build_array('roof', 'instrument_cluster', 'not_a_shot'), 'at', now() + interval '1 hour')) r;
 select test.eq('review: "Ask for a re-shoot" gives a field job for those shots to whoever took the set',

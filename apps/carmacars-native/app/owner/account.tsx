@@ -4,6 +4,7 @@ import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Check, Failed, Field, H2, Notice, Pair, Row, Screen, Small } from '@/ui/kit';
+import { DateBox } from '@/ui/clients/money/parts';
 import { AccountTabs, AddressLookup, CardTitle, NoticeList, NotifyPrefs, OffersCard, Said } from '@/ui/owner-account';
 // build once (REQ-791): the same parts the Admin and staff screens draw for these website components
 import { SelfProfile } from '@/ui/clients/settings/SelfProfile';
@@ -12,7 +13,7 @@ import { NotifyChannelCard } from '@/ui/clients/smisc/NotifyChannel';
 import type { OwnerProfile } from '../../../../web/src/features/owner/types.ts';
 import type { Notice as SiteNotice } from '../../../../web/src/features/portal/types.ts';
 import type { Reach } from '../../../../web/src/features/phone/alerts.ts';
-import { ACCOUNT, ADDRESS, NOTICES, OWNER_PROFILE as W, PHONE_CARDS } from '../../../../web/src/features/app-words/owner-account.ts';
+import { ACCOUNT, ADDRESS, NOTICES, MISSING_DETAILS, OWNER_PROFILE as W, PHONE_CARDS } from '../../../../web/src/features/app-words/owner-account.ts';
 
 // Account (web app/owner/account/page.tsx): the Profile and Notifications tabs, with the website's words and its server
 // actions through the mobile API. /owner/profile and /owner/notifications open this screen on their tab, as the site
@@ -20,7 +21,9 @@ import { ACCOUNT, ADDRESS, NOTICES, OWNER_PROFILE as W, PHONE_CARDS } from '../.
 type Tab = 'profile' | 'notifications';
 interface AccountData { owner: OwnerProfile; unread: number; banking: number; sign_in: Record<string, unknown> | null; reach: Reach | null; self: Record<string, unknown> | null; marketing: boolean; marketing_text: string }
 type Load<T> = Promise<{ ok: true; data: T } | { ok: false; code: string; message: string }>;
-const KEYS = ['email', 'phone', 'address_line1', 'address_line2', 'city', 'province', 'postal_code', 'hst_number'] as const;
+const KEYS = ['email', 'phone', 'address_line1', 'address_line2', 'city', 'province', 'postal_code', 'hst_number',
+  // REQ-1456: a detail still missing on file
+  'licence_number', 'date_of_birth', 'corporation_name', 'corporation_number', 'signing_officer_name', 'signing_officer_title'] as const;
 type Form = Record<(typeof KEYS)[number], string>;
 
 export function OwnerAccountScreen({ initial }: { initial?: Tab }) {
@@ -62,7 +65,8 @@ function ProfileTab({ d, onSaved }: { d: AccountData; onSaved: () => void }) {
   const router = useRouter();
   const ctx = { open, reload: onSaved, path: '/owner/account' };
   const o = d.owner;
-  const [v, setV] = useState<Form>({ email: o.email ?? '', phone: o.phone ?? '', address_line1: o.address_line1 ?? '', address_line2: o.address_line2 ?? '', city: o.city ?? '', province: o.province ?? 'ON', postal_code: o.postal_code ?? '', hst_number: o.hst_number ?? '' });
+  const [v, setV] = useState<Form>({ email: o.email ?? '', phone: o.phone ?? '', address_line1: o.address_line1 ?? '', address_line2: o.address_line2 ?? '', city: o.city ?? '', province: o.province ?? 'ON', postal_code: o.postal_code ?? '', hst_number: o.hst_number ?? '',
+    licence_number: '', date_of_birth: '', corporation_name: '', corporation_number: '', signing_officer_name: '', signing_officer_title: '' });
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<{ ok: boolean; message?: string; fieldErrors?: Record<string, string> } | null>(null);
   const [lockMsg, setLockMsg] = useState<string | null>(null);
@@ -70,7 +74,7 @@ function ProfileTab({ d, onSaved }: { d: AccountData; onSaved: () => void }) {
   const err = (k: keyof Form) => res?.fieldErrors?.[k] ?? null;
   const save = async () => {
     setBusy(true); setRes(null);
-    const r = await api.call('owner.profileSave', { body: { ...v, address_line2: v.address_line2 || undefined, hst_number: v.hst_number || undefined } });
+    const r = await api.call('owner.profileSave', { body: { ...v, ...Object.fromEntries(['address_line2', 'hst_number', ...Object.values(MISSING_DETAILS)].map((k) => [k, v[k as keyof Form].trim() || undefined])) } });
     setBusy(false);
     setRes(r.ok ? { ok: true } : { ok: false, message: r.message, fieldErrors: r.fieldErrors });
     if (r.ok) onSaved();
@@ -92,6 +96,12 @@ function ProfileTab({ d, onSaved }: { d: AccountData; onSaved: () => void }) {
             <View style={{ flex: 1 }}><Field label={ADDRESS.postal} value={v.postal_code} onChangeText={set('postal_code')} error={err('postal_code')} autoCapitalize="characters" autoComplete="postal-code" testID="ow-pr-postal_code" /></View>
           </Row>
           <Field label={W.hst} value={v.hst_number} onChangeText={set('hst_number')} error={err('hst_number')} placeholder={W.hstPlaceholder} autoCapitalize="characters" testID="ow-pr-hst_number" />
+          {o.missing.length ? <View style={{ gap: space.sm }} testID="owner-missing-details">
+            <Notice tone="warn">{W.missing(o.missing)}</Notice>
+            {o.missing.filter((m) => MISSING_DETAILS[m]).map((m) => { const k = MISSING_DETAILS[m]!; return k === 'date_of_birth' ? <DateBox key={k} label={m} value={v[k]} onChange={set(k)} testID={`ow-pr-${k}`} />
+              : <Field key={k} label={m} value={v[k]} onChangeText={set(k)} error={err(k)} autoCapitalize={k === 'licence_number' ? 'characters' : 'words'} testID={`ow-pr-${k}`} />; })}
+            {o.missing.some((m) => MISSING_DETAILS[m]) ? <Small>{W.missingOnce}</Small> : null}
+          </View> : null}
           {res && !res.ok && !res.fieldErrors ? <Notice tone="bad">{res.message}</Notice> : null}
           {res?.ok ? <Said msg={{ ok: true, text: W.saved }} /> : null}
           <Button label={busy ? W.saving : W.save} onPress={() => void save()} busy={busy} testID="ow-pr-save" />
@@ -121,7 +131,6 @@ function ProfileTab({ d, onSaved }: { d: AccountData; onSaved: () => void }) {
         {o.corporation_name ? <Pair k={W.corporation} v={W.corpNo(o.corporation_name, o.corporation_number)} /> : null}
         {o.signing_officer_name ? <Pair k={W.officer} v={W.officerLine(o.signing_officer_name, o.signing_officer_title)} /> : null}
         <Small style={{ marginTop: space.sm }}>{W.legalNote}</Small>
-        {o.missing.length ? <View style={{ marginTop: space.sm }}><Notice tone="warn">{W.missing(o.missing)}</Notice></View> : null}
       </Card>
       <Card>
         <CardTitle>{PHONE_CARDS.delete}</CardTitle>

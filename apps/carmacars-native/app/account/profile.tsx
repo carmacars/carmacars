@@ -10,12 +10,13 @@ import { AccountTabs, breakable, Dl, Say, Section } from '@/ui/account/parts';
 import { ContactForm } from '@/ui/account/contact-form';
 import { BirthdayForm } from '@/ui/account/birthday';
 import { ProfileChecklistCard } from '@/ui/account/profile-checklist';
+import { identityWord, licenceExpired } from '../../../../web/src/features/portal/identity-word.ts';
+import { torontoToday } from '@/ui/clients/common/rules';
 import { ChannelCard, SelfProfileCard, SignInCard } from '@/ui/account/profile-cards';
 
 // Account > Profile (/account/profile, web app/account/profile/ProfileTab.tsx): who you are, your contact details with the
 // address lookup, a secondary contact, your birthday, your name and password, sign-in, card on file, drivers and how we
 // reach you. Alerts on this phone, the app lock, passkeys, location and deleting the account are on the Profile tab.
-const STATUS: Record<string, string> = { verified: 'Verified', pending: 'In review', unverified: 'Not verified yet', rejected: 'Needs new photos' };
 
 export default function Profile() {
   const { api, reloadMe } = useApp();
@@ -23,6 +24,9 @@ export default function Profile() {
   const saved = () => { r.reload(); void reloadMe(); };
   const p = r.data;
   const rn = p?.renter;
+  const today = torontoToday();
+  const mine = p?.drivers.find((d) => d.is_account_holder)?.licence_expiry;
+  const ok = rn?.identity_status === 'verified' && !licenceExpired(mine, today);
   return (
     <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-profile" grouped>
       <Stack.Screen options={{ title: 'Account' }} />
@@ -35,7 +39,7 @@ export default function Profile() {
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
               <Text style={type.h3} accessibilityLabel={`Legal name: ${rn?.legal_name ?? p.user?.full_name ?? ''}`}>{rn?.legal_name ?? p.user?.full_name ?? ''}</Text>
               <Text style={[type.small, { fontSize: textSize.sub, lineHeight: 20 }]}>{breakable(p.user?.email ?? p.email ?? '')}</Text>
-              <Pill label={rn ? STATUS[rn.identity_status] ?? rn.identity_status : 'Checked with your first booking'} tone={rn?.identity_status === 'verified' ? 'ok' : rn?.identity_status === 'rejected' ? 'red' : 'grey'} />
+              <Pill label={rn ? identityWord(rn.identity_status, mine, today) : 'Checked with your first booking'} tone={ok ? 'ok' : rn?.identity_status === 'rejected' ? 'red' : 'grey'} />
             </View>
           </View>
           {/* REQ-852: a complete profile with a verified ID is Rewards Gold and books instantly */}
@@ -62,7 +66,7 @@ export default function Profile() {
             : <Small>Saved when you pay for your first booking.</Small>}
         </Section>
         <Section title="Drivers" icon="car" delay={280}>
-          {p.drivers.length ? <Dl rows={p.drivers.map((d) => [d.full_name, `${d.is_account_holder ? 'You' : 'Additional driver'}, ${STATUS[d.identity_status] ?? d.identity_status}`])} />
+          {p.drivers.length ? <Dl rows={p.drivers.map((d) => [d.full_name, `${d.is_account_holder ? 'You' : 'Additional driver'}, ${identityWord(d.identity_status, d.licence_expiry, today)}`])} />
             : <Small>None yet. Add a driver from a booking: Manage your trip, Add a driver.</Small>}
         </Section>
         {p.reach ? <ChannelCard reach={p.reach} onSaved={r.reload} delay={320} /> : null}

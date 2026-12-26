@@ -155,6 +155,16 @@ select test.eq('kept: until then nothing is restored or ready',
 insert into h67_x values ('ip', test.h67_start('in_person')::text);
 update esign_sessions set created_at = now() - interval '3 hours' where id = (select v::uuid from h67_x where k = 'ip');
 select test.eq('kept: a signature collected by staff still starts again after 2 hours', test.h67_start('in_person')::text <> (select v from h67_x where k = 'ip'), true);
+-- REQ-1456 (7848): the owner's, investor's and staff documents too, for their two hours; a co-signer's emailed link restores nothing
+create function test.h67_kept(p_context text, p_age interval, p_verified boolean) returns text language sql as $$
+  with s as (insert into esign_sessions (context, signer_ref, signer_role, signer_name, method, documents, email, required_initials, required_consents, full_name, signature_method, signature_path, otp_verified_at, created_at)
+    values (p_context, test.id('h67_cs'), 'signer', 'Doc Signer', 'remote', '[{"kind": "request", "ref": "x", "title": "T", "sha256": "a"}]', 'doc@example.test', '{}', '{}', 'Doc Signer', 'drawn', 'esign/d/sig.png',
+            case when p_verified then now() end, now() - p_age) returning id) select id::text from s $$;
+create temp table h67_docs as select n, test.h67_kept(c, a, v)::uuid as id from (values (1, 'documents', interval '1 hour', true), (2, 'documents', interval '3 hours', true),
+  (3, 'documents', interval '1 hour', false), (4, 'owner_cosigner', interval '1 hour', true)) x(n, c, a, v);
+select test.eq('kept: a document signing opened again brings back the name and the drawing; not after two hours, not before its code, not on a co-signer''s link',
+  (select string_agg(coalesce(public.server_esign_kept(x.id) ->> 'signature_path', 'none'), '/' order by n) from h67_docs x),
+  'esign/d/sig.png/none/none/none');
 select test.eq('kept: the server only', has_function_privilege('authenticated', 'public.server_esign_kept(uuid)', 'execute'), false);
 
 -- ---------------------------------------------------------------- 3. the renter signs; the connector reads this agreement

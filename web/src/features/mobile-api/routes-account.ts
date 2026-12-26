@@ -109,7 +109,7 @@ export interface AccProfile {
   renter: { legal_name: string | null; identity_status: string; mobile: string | null; address_line1: string | null; address_line2: string | null; city: string | null; province: string | null; postal_code: string | null; country: string | null } | null;
   user: { full_name: string | null; email: string | null; phone: string | null } | null;
   cards: Array<{ brand: string; last4: string; exp_month: number; exp_year: number }>;
-  drivers: Array<{ full_name: string; is_account_holder: boolean; identity_status: string }>;
+  drivers: Array<{ full_name: string; is_account_holder: boolean; identity_status: string; licence_expiry: string | null }>;
   sign_in: AccSignIn | null; reach: AccReach | null; self: AccSelf | null;
   secondary: { name: string; relationship: string; phone: string | null; email: string | null } | null;
   birthday: { month: number | null; day: number | null; year: number | null; from_licence: boolean; label: string | null } | null;

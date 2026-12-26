@@ -309,6 +309,15 @@ grant all on ofl_fill1 to authenticated, anon;
 select test.eq('E the S3 vehicle gets its two forms as data sheets (templates unverified); CarmaCars'' RIN is missing so they stay drafts',
   (select string_agg(form_code || ':' || mode || ':' || status || ':' || array_to_string(missing, ','), ' ' order by form_code) from ofl_fill1),
   'SR-LV-006:data_sheet:draft:CarmaCars registrant identification number SR-LV-012:data_sheet:draft:CarmaCars registrant identification number');
+-- REQ-1456 (7848): the RIN is ours, so the step is not the owner's turn; the owner's own missing detail is
+create temp table ofl_lic as select d.* from owner_private_details d where d.owner_id = ((select r from ofl_app) ->> 'owner_id')::uuid;
+select test.eq('E a value only CarmaCars has waits on CarmaCars, on the checklist and on the owner''s own steps',
+  (app.gov_forms_wait(test.ofl_v(1)) ->> 'who') || '/' || (select waits_on from app.onboarding_checklist(test.ofl_v(1)) where code = 'government_forms')
+  || '/' || (select string_agg(i ->> 'who', ',') from jsonb_array_elements(app.owner_stage_track(test.ofl_v(1)) -> 'stages') x, jsonb_array_elements(x -> 'items') i
+              where x ->> 'code' = 'agreements' and i ->> 'label' ilike '%government forms%'), 'carmacars/carmacars/carmacars');
+update owner_private_details set licence_number = null where owner_id = (select owner_id from ofl_lic);
+select test.eq('E the owner''s missing licence number is theirs to add', app.gov_forms_wait(test.ofl_v(1)) ->> 'label', 'Add your missing details: Driver''s licence number');
+update owner_private_details set licence_number = (select licence_number from ofl_lic) where owner_id = (select owner_id from ofl_lic);
 select test.throws('E a draft fill cannot be printed', format($$select app.set_government_form_status(%L, 'printed', %L)$$, (select fill_id from ofl_fill1 limit 1), test.id('ofl_omar')), 'missing values');
 update program_settings set company_rin = 'RIN-CC-001' where id = (app.settings()).id;
 create temp table ofl_fill2 as select * from app.fill_vehicle_government_forms(test.ofl_v(1), test.id('ofl_cs'));

@@ -25,7 +25,13 @@ interface Shape { pickup_at: string; return_at: string; billable_days: number; r
 interface Preview { before: Shape; after: Shape; result: { changed?: boolean; note?: string; open_cents?: number } }
 type Start = 'edit' | 'extend' | null;
 
-export const BookingEdit: ClientComp<{ x: EditForm; fees: Fees | null; start?: Start }> = ({ p, ctx }) => <Edit key={p.start ?? 'closed'} x={p.x} fees={p.fees} start={p.start ?? null} ctx={ctx} />;
+/** REQ-1456: the extension already open on this booking, so nobody makes a second one here. */
+interface OpenExtension { seq: number; status: string; new_return_at: string }
+const openExtensionWords = (e: OpenExtension): string => `${e.status === 'requested' ? `The renter already asked to extend to ${when(e.new_return_at)} and waits for an answer.`
+  : `An extension to ${when(e.new_return_at)} is already waiting for the renter's payment.`} Finish it on the Money tab instead of extending here as well.`;
+
+export const BookingEdit: ClientComp<{ x: EditForm; fees: Fees | null; start?: Start; openExtension?: OpenExtension | null }> = ({ p, ctx }) =>
+  <Edit key={p.start ?? 'closed'} x={p.x} fees={p.fees} start={p.start ?? null} openExtension={p.openExtension ?? null} ctx={ctx} />;
 
 /** Before and after, in words. */
 function effect({ before: b, after: a, result: r }: Preview): string {
@@ -38,7 +44,7 @@ function effect({ before: b, after: a, result: r }: Preview): string {
     r.changed === false && r.note ? r.note : ''].filter(Boolean).join(' ');
 }
 
-function Edit({ x, fees, start, ctx }: { x: EditForm; fees: Fees | null; start: Start; ctx: ClientCtx }) {
+function Edit({ x, fees, start, openExtension, ctx }: { x: EditForm; fees: Fees | null; start: Start; openExtension: OpenExtension | null; ctx: ClientCtx }) {
   const { offers, fn } = useMoneyAct();
   const [open, setOpen] = useState(!!start && !x.refusal);
   // Extend shows only the new return; Show every field opens the whole form
@@ -107,6 +113,7 @@ function Edit({ x, fees, start, ctx }: { x: EditForm; fees: Fees | null; start: 
     <Panel title={extendOnly ? 'Extend the booking' : 'Edit the booking'} aside={!x.refusal && !open ? <Btn label="Edit" onPress={() => setOpen(true)} testID="be-open" /> : undefined} testID="booking-edit">
       {x.refusal ? <Small muted>{x.refusal}.</Small> : !open ? <Small muted>Dates (extend or shorten), car, rental charge, fees, kilometres{x.admin ? ', deposit' : ''} and the note, even on trip{x.admin ? ' or closed' : ''}. Each edit is recorded.</Small> : null}
       {open ? <View>
+        {openExtension ? <Notice tone="warn">{openExtensionWords(openExtension)}</Notice> : null}
         {extendOnly ? null : <DateTimeBox label="Pickup" value={f.pickup_at} onChange={set('pickup_at')} testID="be-pickup_at" />}
         <DateTimeBox label="Return" value={f.return_at} onChange={set('return_at')} testID="be-return_at" />
         <Small>Now {x.now.billable_days} days. A new length keeps the rate of the booked period, and each per-trip fee (like the Protection Plan) scales with it.</Small>

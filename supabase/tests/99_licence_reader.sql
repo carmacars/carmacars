@@ -43,6 +43,8 @@ update program_settings set licence_auto_approve = false;
 -- ================================================================ each flag
 select test.lic_read('LIC-1', 'lic_rita', '{"side": "licence_front", "source": "vision", "quality": "blurry", "model": "fake"}'::jsonb);
 select test.eq('a blurry front: flagged, a new photo is needed', test.lic_check('LIC-1', 'lic_rita', 'photo'), 'false: The front is blurry: ask the renter for a new photo');
+select test.lic_read('LIC-1', 'lic_rita', '{"side": "licence_front", "source": "vision", "quality": "not_licence", "model": "fake"}'::jsonb);
+select test.eq('a photo of something else, in words', test.lic_check('LIC-1', 'lic_rita', 'photo'), 'false: The front is not a licence: ask the renter for a new photo');
 select test.lic_read('LIC-1', 'lic_rita', '{"side": "licence_front", "source": "vision", "quality": "ok", "last_name": "Rita", "date_of_birth": "1990-05-05",
   "licence_number": "R1234-56789-00599", "expires_on": "2031-03-03", "issuer": "ON", "model": "fake"}'::jsonb);
 select test.eq('front and back not the same licence', test.lic_check('LIC-1', 'lic_rita', 'front_back'), 'false');

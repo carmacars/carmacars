@@ -17,6 +17,7 @@ import { APPLY, BRANDED_NOT_ELIGIBLE, FORM_C_WARNING, FUELS, MODES, PERMISSIONS,
 import { DateInput } from '@/components/DateInput';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { METHOD_LABEL } from './types';
 // The owner application (04-owner.md section 3, steps 1 to 3): about you once, then each vehicle,
 // then how each one will work (management mode, onboarding method, the registry estimate the owner
 // pays directly), then review and submit. Every change autosaves (form_drafts); a link by email
@@ -572,7 +573,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
             <section key={v.key} className="pt-card" aria-label={vName(v)}>
               <div className="pt-card__head"><h3 className="d4">{vName(v)}</h3><button type="button" className="btn btn--quiet btn--sm" onClick={() => { setS((x) => ({ ...x, active: i })); go(1); }}>Edit</button></div>
               {fleet ? <p className="small" data-testid="apply-review-fleet">{[cleanVin(v.vin), v.plate.toUpperCase()].filter(Boolean).join(' · ')} · {v.lease_tier === 'troubled' ? 'Troubled' : 'Regular'}{fleetFacts ? `, ${money(v.lease_tier === 'troubled' ? fleetFacts.troubled_cents : fleetFacts.regular_cents)} a month` : ''} · {v.fleet_transfer?.registered_to === 'corporation' ? 'registered to your corporation' : v.fleet_transfer?.registered_to === 'seller' ? `bought from ${v.fleet_transfer.name}` : `moving in from ${v.fleet_transfer?.name ?? ''}`}</p>
-                : <p className="small">{[cleanVin(v.vin), v.plate.toUpperCase()].filter(Boolean).join(' · ')} · {v.colour} · {Number(v.odometer_km || 0).toLocaleString('en-CA')} km · next oil change at {Number(v.next_oil_change_km || 0).toLocaleString('en-CA')} km · {MODES.find((m) => m.v === v.management_mode)?.t}{v.onboarding_method && v.onboarding_method !== 'none' ? ` · ${optsFor(v)?.find((m) => m.method === v.onboarding_method)?.label ?? v.onboarding_method.replace(/_/g, ' ')}` : ''}</p>}
+                : <p className="small">{[cleanVin(v.vin), v.plate.toUpperCase()].filter(Boolean).join(' · ')} · {v.colour} · {Number(v.odometer_km || 0).toLocaleString('en-CA')} km · next oil change at {Number(v.next_oil_change_km || 0).toLocaleString('en-CA')} km · {MODES.find((m) => m.v === v.management_mode)?.t}{v.onboarding_method && v.onboarding_method !== 'none' ? ` · ${optsFor(v)?.find((m) => m.method === v.onboarding_method)?.label ?? METHOD_LABEL[v.onboarding_method] ?? ''}` : ''}</p>}
             </section>
           ))}
           {!signedIn && (

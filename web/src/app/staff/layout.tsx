@@ -100,7 +100,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const countsP = user && roles && staff ? loadCounts(user.id, office, held) : Promise.resolve(NO_COUNTS);
   // the first sign-in (0059): the home address, asked on every page until it is in
   // 0325: view-as shows the frame exactly as the person sees it (the card too while their address is missing)
-  const addressP = user && roles && staff ? homeAddressOf(user.id, office ? 'va' : 'field') : null;
+  // REQ-1456: only for the people who add rentals; a driver, Fleet or Finance person never does
+  const sells = held.includes('sales') || held.includes('cs');
+  const addressP = user && roles && staff && sells ? homeAddressOf(user.id, office ? 'va' : 'field') : null;
   const portal = office ? 'va' : 'field';
   const live = await livePromise;
   return (

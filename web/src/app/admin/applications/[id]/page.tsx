@@ -6,6 +6,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
 import { page } from '@/server/admin/api';
 import { door } from '@/server/door';
+import { METHOD_LABEL } from '@/features/owner/types';
 import { SignGate } from '@/features/owner-path/SignGate';
 import type { SignStatus } from '@/features/owner-path/path';
 import { Badge, Card, Kv, PageHead, Tabs, d, t } from '@/features/admin/ui';
@@ -90,7 +91,7 @@ export default async function Application({ params, searchParams }: { params: Pr
             <Card key={x.id} title={x.name} testId="app-vehicle" guide="app-vehicle" aside={<Badge s={x.onboarding_status} />}>
               <Kv rows={[['VIN', <span key="v" className="pt-mono">{x.vin}</span>], ['VIN decode', x.decode ? (x.decode.ok ? [x.decode.year, x.decode.make, x.decode.model, x.decode.trim, x.decode.body_class, x.decode.fuel, x.decode.drivetrain].filter(Boolean).join(' · ') : `Could not decode (${x.decode.error_code ?? 'no answer'})`) : 'Not decoded yet'],
                 ['Plate', x.plate], ['Colour', x.colour], ['Odometer', x.odometer_km ? `${x.odometer_km.toLocaleString('en-CA')} km` : ''], ['Held as', label(x.title_status)], ['Lender', x.finance_party_name],
-                ['Insurer now', x.current_insurer], ['How it will work', label(x.management_mode)], ['Onboarding method', label(x.proposed_onboarding_method)], ['Registry estimate', x.estimate_cents ? money(x.estimate_cents, { cents: true }) : '']]} />
+                ['Insurer now', x.current_insurer], ['How it will work', label(x.management_mode)], ['Onboarding method', METHOD_LABEL[x.proposed_onboarding_method ?? ''] ?? label(x.proposed_onboarding_method)], ['Registry estimate', x.estimate_cents ? money(x.estimate_cents, { cents: true }) : '']]} />
               <p className="small"><Link prefetch={false} className="link" href={`/admin/vehicles/${x.id}`}>Open the car</Link></p>
             </Card>))}
           <Card title={`Documents uploaded (${v.documents.length})`} testId="app-documents" guide="app-documents">

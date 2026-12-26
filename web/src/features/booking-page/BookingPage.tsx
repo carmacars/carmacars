@@ -45,7 +45,7 @@ import type { ProtectionOptions } from '@/features/protection/model';
 import { cardName, type CardList } from '@/features/coverage/cards';
 import { storage } from '@/integrations/storage';
 import type { Bucket } from '@/integrations/storage/types';
-import { BookingEdit, type EditForm } from '@/features/money/BookingEdit';
+import { BookingEdit, type EditForm, type OpenExtension } from '@/features/money/BookingEdit';
 import { BookingPeriods, type PeriodRow } from '@/features/money/BookingPeriods';
 import { RenterEdit, type RenterForm } from '@/features/money/RenterEdit';
 import { RenterMerge, type DuplicateRow } from '@/features/money/RenterMerge';
@@ -308,6 +308,10 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
     ? await ops<NameChange[]>('name_change_pending', { renter_id: b.renter.id }).catch(none([] as NameChange[])) : [] as NameChange[];
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const insurerBilled = b.bill_to !== 'renter' && !!b.insurer_id;
+  // REQ-1456: an extension asked for or waiting for payment, said on the edit form
+  const openExtension = (b.extensions as unknown as OpenExtension[]).find((x) => ['requested', 'approved'].includes(x.status)) ?? null;
+  // the renter's report that the car is back (its card, for whoever checks cars in, is on Overview and Car)
+  const saysBack = b.return_state === 'returned_pending_confirmation' && b.status === 'on_rent' && !(can.handover && (section === 'overview' || section === 'car'));
   const extrasCount = b.change_requests.filter((c) => ['requested', 'proposed'].includes(String(c.status))).length + b.extensions.filter((x) => x.status === 'requested').length;
   const tabs: Array<[string, string, number?]> = BOOKING_SECTIONS
     .filter(([k]) => (k !== 'money' || can.money) && (k !== 'extras' || can.extras))
@@ -479,6 +483,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {near && !notOwner && <p className="alert alert--info" role="note" data-testid="owner-trip-note"><span className="alert__title">Owner booking ($0)</span><span>The owner booked their own car for their own use: no charge, nothing to price or send. Get the car ready for the dates.</span></p>}
       {noShift.length > 0 && <p className="alert alert--warn" role="status" data-testid="no-shift-warning">{noShift.map((w) => `${w.leg === 'handover' ? 'The handover' : 'The return'} is on ${dayOf(`${w.day}T17:00:00Z`)}, a day with no field shifts${w.work_day ? `: its job is planned for ${dayOf(`${w.work_day}T17:00:00Z`)}` : ''}.`).join(' ')} Someone must cover it, or the booking time must move.</p>}
 
+      {saysBack && <p className="alert alert--warn" role="status" data-testid="renter-says-back"><span>The renter says the car is back. {can.handover ? <Link prefetch={false} className="link" href={`${base}?tab=overview`}>Confirm or deny it</Link> : 'Fleet or an Admin confirms it.'}</span></p>}
       {late?.late && <LatePanel l={late} fleet={fn === 'fleet'} refresh={refresh} returning={can.returningNow} />}
       </PhoneSlot>
       <PhoneSlot at={4}>
@@ -569,7 +574,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       )}
       {/* conflicting dates on this car (0284), once the booking is past the request */}
       {can.admin && on('overview') && b.competing.length > 0 && <Card title="Also on this car for these dates" testId="date-conflicts-card"><DateConflicts items={b.competing} self={{ placeholder: !!b.placeholder?.on }} /></Card>}
-      {on('overview') && editForm && <div id="booking-edit"><More summary={versions?.versions.length ? `Edit the booking, or restore one of its ${versions.versions.length} versions` : 'Edit the booking'} open={!!editStart} testId="booking-edit-fold"><div className="stack"><BookingEdit key={editStart ?? 'closed'} x={editForm} fees={fees} start={editStart} />{versions && <BookingVersions x={versions} />}</div></More></div>}
+      {on('overview') && editForm && <div id="booking-edit"><More summary={versions?.versions.length ? `Edit the booking, or restore one of its ${versions.versions.length} versions` : 'Edit the booking'} open={!!editStart} testId="booking-edit-fold"><div className="stack"><BookingEdit key={editStart ?? 'closed'} x={editForm} fees={fees} start={editStart} openExtension={openExtension} />{versions && <BookingVersions x={versions} />}</div></More></div>}
       {/* REQ-989, REQ-997: a partner's car: the parties, its rules, what we pay the partner and the profit */}
       {(on('overview') || on('money')) && <BookingPartnerCard userId={user.id} aal={aal} va={fn} booking={b.booking_number} refresh={[base]} showMoney={can.admin || fn === 'finance'} />}
       {(on('overview') || on('money')) && insurerCard?.billed_to_insurer && <BookingInsurer x={insurerCard} />}
