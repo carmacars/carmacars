@@ -13336,8 +13336,8 @@
   "status": "in progress",
   "asked": "Dec 26 2026 05:34 UTC (the owner)",
   "done_when": "on a phone with the next build, the agreement reads cleanly and a signature of several strokes is kept.",
-  "reason": "built, waits for the next app build: apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx",
-  "test": ""
+  "reason": "built, waits for the next app build: apps/carmacars-native/plugins/with-carmacars.js, apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx, apps/carmacars-native/app/trip/[number]/sign.tsx",
+  "test": "apps/carmacars-native/scripts/sign-live-test.mjs, apps/carmacars-native/scripts/sim-sign.mjs, apps/carmacars-native/src/logic/app.test.ts"
  },
  {
   "id": "REQ-1436",
