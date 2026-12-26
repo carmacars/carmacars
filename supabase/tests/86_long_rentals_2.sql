@@ -240,6 +240,12 @@ update rental_agreements set status = 'completed', completed_at = now(), period_
 update booking_periods set status = 'upcoming', issued_at = null where booking_id = test.drgap() and seq = 2;
 select app.in_person_signing(test.id('dr_admin'), test.drgap()) ->> 'agreement' is null and (public.server_sign_now_prepare(test.drgap(), test.id('dr_admin')) ->> 'period') = '2' as drhand \gset
 select public.server_period_begin(test.drgap(), 2);
+savepoint q;
+update renters set user_id = null where id = (select renter_id from bookings where id = test.drgap());
+select app.open_rental_agreement(test.drgap(), test.id('dr_admin'), 'v-test', repeat('8', 64), 'bookings/test/gap-8.pdf') as drq \gset
+select public.server_period_done(test.drgap(), 2, true);
+select count(*) as drquiet from app_events where code = 'renter_agreement_ready' and payload ->> 'signer_role' = 'renter' and payload ->> 'booking_id' = test.drgap()::text and created_at >= now() \gset
+rollback to q;
 select test.drgap_open('7');
 select public.server_period_done(test.drgap(), 2, true);
 select :'drhand' || ':' || (app.in_person_signing(test.id('dr_admin'), test.drgap()) #>> '{agreement,status}') || ':' || (public.server_sign_now_prepare(test.drgap(), test.id('dr_admin')) ->> 'ready') as drhand \gset
@@ -251,6 +257,7 @@ update rental_agreement_signers g set required_before_payment = false from renta
 select app.manual_agreement_complete(test.drgap()) is not null as drsign \gset
 select :'drsign' || ':' || (select status from pdf_jobs where kind = 'renter_signed_copy' and ref = test.drgap()) as drsign \gset
 rollback;
+select test.eq('and emails nothing to a renter with no account', :'drquiet', '0');
 select test.eq('Sign now on this device makes a later period''s agreement', :'drhand', 't:open:true');
 select test.eq('a website rental''s later period is countersigned and its signed PDF queued', :'drsign', 't:queued');
 -- MONEY: a period paid or signed keeps its price; 30 days more for $4,500 are all on the new period
@@ -274,6 +281,13 @@ select pg_temp.cents() as drm5 \gset
 update bookings set total_due_at_booking_cents = 900000, return_at = pickup_at + interval '90 days', billable_days = 90, km_allowance_total = km_allowance_per_day * 90 where id = test.drgap();
 select pg_temp.cents() as drm7 \gset
 rollback to m;
+-- shortened to 20 days for $2,000 and paid, then 60 days for $6,000
+update bookings set total_due_at_booking_cents = 200000, return_at = pickup_at + interval '20 days', billable_days = 20, km_allowance_total = km_allowance_per_day * 20 where id = test.drgap();
+select pg_temp.cents() as drm9 \gset
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at) select id, renter_id, 'booking_total', 'charge', 'cash', 200000, 'succeeded', now() from bookings where id = test.drgap();
+update bookings set total_due_at_booking_cents = 600000, return_at = pickup_at + interval '60 days', billable_days = 60, km_allowance_total = km_allowance_per_day * 60 where id = test.drgap();
+select :'drm9' || ' ' || pg_temp.cents() as drm9 \gset
+rollback to m;
 -- 25 days paid $2,500, then 30 more for $3,000
 insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at) select id, renter_id, 'booking_total', 'charge', 'cash', 250000, 'succeeded', now() from bookings where id = test.drgap();
 delete from booking_periods where booking_id = test.drgap();
@@ -293,6 +307,7 @@ select test.eq('and nothing is overdue', coalesce(:'drm4', '0'), '0');
 select test.eq('shortened after paying: never more than the rental costs', :'drm5', '300000,150000');
 select test.eq('longer again: the price paid comes back', :'drm7', '300000,300000,300000');
 select test.eq('a short rental paid, then extended past 30 days: only the new part is asked for', :'drm8', '250000,300000');
+select test.eq('shortened to one period, then longer: the price paid for the short one stays', :'drm9', '200000 200000,400000');
 select test.eq('a period charged to the card keeps its price', split_part(:'drm6', ',', 2) || ':' || (select sum(x::bigint) from unnest(string_to_array(:'drm6', ',')) x), '300000:1050000');
 
 -- ================================================================ 4. an insurance replacement added by hand (sim item 3)

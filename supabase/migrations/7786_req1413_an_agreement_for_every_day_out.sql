@@ -109,6 +109,11 @@ $q$  if a.id is null or (a.status in ('signed', 'completed') and coalesce(a.peri
 select pg_temp.patch_fn('public.server_period_done(uuid,integer,boolean,text)'::regprocedure,
 $q$  perform public.server_agreement_auto_done(p_booking, true, null, 'period');$q$,
 $q$  if exists (select 1 from renters x where x.id = b.renter_id and x.user_id is not null) then perform public.server_agreement_auto_done(p_booking, true, null, 'period'); end if;$q$);
+select pg_temp.patch_fn('app.agreement_kept_quiet(uuid,uuid)'::regprocedure,
+$q$  select max(o.opened_at) into v_since from$q$,
+$q$  if exists (select 1 from booking_periods x join bookings k on k.id = x.booking_id join renters n on n.id = k.renter_id
+              where x.booking_id = p_booking and x.seq > 1 and x.status = 'opening' and n.user_id is null) then return true; end if;
+  select max(o.opened_at) into v_since from$q$);
 
 select pg_temp.patch_fn('public.server_agreement_facts_pre2812(uuid,uuid)'::regprocedure,
 $q$  v_n integer;
@@ -192,7 +197,8 @@ begin
   end if;
   if v_n = 1 and not exists (select 1 from booking_periods bp where bp.booking_id = p_booking and bp.seq > 1 and bp.status in ('opening', 'issued')) then
     delete from booking_periods where booking_id = p_booking and status in ('upcoming', 'cancelled');
-    return 0;
+    -- the first one stays when it is there, with the dates and the price of the shorter rental
+    if not exists (select 1 from booking_periods bp where bp.booking_id = p_booking) then return 0; end if;
   end if;
   -- one kept past the return costs nothing now
   update booking_periods bp set amount_cents = 0,
