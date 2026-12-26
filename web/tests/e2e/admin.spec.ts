@@ -359,6 +359,7 @@ test('admin: rates, site settings, listing review, tolls, statements', async ({ 
     await sd.getByLabel('Month (first day)').fill(String(ow.month));
     await sd.getByTestId('statement-build-submit').click();
     await ap.waitForURL(/\/admin\/statements\/[0-9a-f-]{36}/, { timeout: 15_000 });
+    await ap.waitForFunction(() => document.title !== ''); // the title can follow the address
   } else {
     // every month already approved (an earlier run): reissue the latest, which builds the next version as a draft
     const [ls] = await sql`select id, owner_id, statement_month::text m from owner_statements where status = 'approved' order by built_at desc limit 1`;

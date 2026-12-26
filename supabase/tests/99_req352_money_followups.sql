@@ -420,6 +420,47 @@ select public.server_money_action((select id from payments where booking_id = te
 select test.eq('a step is marked before the processor is called', (select count(*)::int from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit' and server_asked_at > now() - interval '5 minutes'), 1);
 update payments set status = 'cancelled' where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
 
+-- 7852: a timeout is not an answer; a clear refusal is; a refund confirmed late is shown as returned again
+set session_replication_role = replica;
+update payments set status = 'pending', server_attempts = 0, server_put_back = false, server_unclear = false, server_asked_at = null, server_attempted_at = null, created_at = now() - interval '4 days'
+ where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
+update deposits set status = 'settled', released_cents = amount_cents where booking_id = test.id('booking:MC-3');
+update booking_statements set deposit_returned_cents = 100000 where booking_id = test.id('booking:MC-3');
+set session_replication_role = default;
+select public.server_money_action_finish((select id from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit'), '{"ok": false, "error": "timed out"}');
+update money_auto_sends set status = 'claimed' where item_id = test.id('booking:MC-3');
+set session_replication_role = replica;
+update payments set server_asked_at = now() - interval '1 hour', server_attempted_at = now() - interval '1 hour' where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
+set session_replication_role = default;
+select public.server_money_auto_plan();
+select test.eq('a refund that timed out is never cancelled', (select string_agg(distinct status::text, ',') from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit'), 'pending');
+set session_replication_role = replica;
+update payments set server_unclear = false, server_attempts = 4 where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
+set session_replication_role = default;
+select public.server_money_action_finish((select id from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit'), '{"ok": false, "refused": true, "error": "refused"}');
+select test.eq('after five refusals the deposit and statement are held again', (select d.status || ':' || d.released_cents || ':' || (select sum(deposit_returned_cents) from booking_statements where booking_id = d.booking_id) from deposits d where d.booking_id = test.id('booking:MC-3')), 'captured:0:0');
+update payments set status = 'succeeded' where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
+select test.eq('confirmed late: returned again', (select d.status || ':' || d.released_cents || ':' || (select sum(deposit_returned_cents) from booking_statements where booking_id = d.booking_id) from deposits d where d.booking_id = test.id('booking:MC-3')), 'settled:100000:100000');
+select test.eq('and a person is told to check', (select count(*)::int from tasks where booking_id = test.id('booking:MC-3') and dedupe_key like 'deposit_refund_late:%'), 1);
+set session_replication_role = replica;
+update payments set status = 'cancelled' where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
+update deposits set status = 'captured', released_cents = 0 where booking_id = test.id('booking:MC-3');
+set session_replication_role = default;
+-- an approver who has left does not block a late confirmation; an unanswered try stays unclear; a failure the processor reports puts it back
+set session_replication_role = replica;
+update payments set server_put_back = true, server_unclear = false where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
+update deposits set release_approved_by = null where booking_id = test.id('booking:MC-3');
+set session_replication_role = default;
+update payments set status = 'succeeded' where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
+select test.eq('late success with no active approver is still recorded', (select status || ':' || released_cents from deposits where booking_id = test.id('booking:MC-3')), 'settled:100000');
+set session_replication_role = replica;
+update payments set kind = 'refund', status = 'pending', server_put_back = false, server_unclear = false, server_asked_at = now() - interval '1 hour', server_attempted_at = null where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
+set session_replication_role = default;
+select public.server_money_action((select id from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit'));
+select test.eq('a try with no answer stays unclear', (select count(*)::int from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit' and server_unclear), 1);
+select public.server_airwallex_refund_event(jsonb_build_object('refund_id', 'rfd_mc3', 'status', 'failed', 'site_refund_id', (select id::text from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit')));
+select test.eq('a failure the processor reports first holds the deposit again', (select status || ':' || released_cents from deposits where booking_id = test.id('booking:MC-3')), 'captured:0');
+
 -- deposit by e-Transfer
 select test.mk_booking('MC-4', 'MCD', 'mc_depb', '2026-11-05 10:00', '2026-11-08 10:00', 'returned');
 delete from booking_line_items where booking_id = test.id('booking:MC-4');

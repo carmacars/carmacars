@@ -16373,17 +16373,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7846_req1446_money_releases_by_checklist.sql, supabase/migrations/7847_req1446_a_moved_statement_says_where_it_went.sql, /admin/money-auto
 - Test: supabase/tests/99_req352_money_followups.sql, web/src/server/payout-steps.test.ts
 - Done when: live, the report lists the real open items with their checklists, the owner has turned it on, and a passing item has been sent once with no Admin press.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7849') and exists (select 1 from money_auto)
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7852') and exists (select 1 from money_auto)
 
 ### REQ-1454 After the return: fewer taps, nothing left open, nothing held up (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 20:14 UTC (the owner); the findings came from walking one whole rental as every role on Dec 26 (REQ-1438)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
 - Found: a car returned early kept its unpaid extension and an open pay link; the deposit review took about 32 taps; 8 of 20 ticket places can only be searched with a ticket number but were recorded as "None found"; "Review done" on a photo review was always refused, so the statement waited for the night job; the site's own note of the return held the deposit as a message about damage; e-Transfer To dos were shown to a person whose limit does not let them confirm; Sales read "6 things need you" beside "0 Open"; the guide banner had to be closed on every page.
 - Rule: closing a return closes its unpaid extension and pay link. One tap signs only what the site has read and found fine, both people still sign (REQ-616), and damage is always looked at. A check that could not be done never reads as "None found". A To do is shown to somebody who may do it.
-- Proof: supabase/migrations/7842_req1454_after_the_return.sql, web/src/features/deposit-review/ReviewPage.tsx, web/src/app/staff/page.tsx, web/src/features/guides/GuideClient.tsx
+- Proof: supabase/migrations/7842_req1454_after_the_return.sql, web/src/features/deposit-review/ReviewPage.tsx, web/src/app/staff/page.tsx, web/src/features/guides/GuideClient.tsx; live in 5z53 Dec 26 2026 15:47 UTC, live check passed 16:14 UTC (req-live-audit run 51973545068), a live deposit review opened
 - Test: supabase/tests/99_extend_offers.sql, supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_r49_etransfer_reports.sql
 - Done when: it is live, a returned booking has no unpaid extension or pay link open, and a deposit review can be signed with the one button.
+- Live check: sql select to_regprocedure('app.extensions_close_at_return(uuid)') is not null and not exists (select 1 from booking_extensions e join bookings b on b.id = e.booking_id where b.status in ('returned', 'closed') and e.status in ('requested', 'approved'))
 
 ### REQ-1458 To dos about an insurer go to the Admins, who make the calls (Dec 26 2026)
 - Status: in progress
@@ -16404,3 +16405,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req556_manager_invite_door.sql
 - Done when: live, the number rule is in the database and no role agent has an open item for an insurance company's number.
 - Live check: sql select to_regprocedure('app.insurer_number(text)') is not null and not exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status in ('queued', 'running') and app.convo_insurer(split_part(e.source_ref, '@', 1)))
+
+### REQ-1456 Staff and owner pages: what the walk through every role still showed (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (the owner); the findings came from doing every process by hand on Dec 26 (REQ-1438)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
+- Found: thirteen small faults, listed in docs/changes/2026-12-26-req1456-staff-and-owner-page-fixes.md. "Next oil change due" on the owner application was reported too and stays required, as the owner asked before.
+- Rule: a page asks a person only for what that person can do, says what is really missing, and gives the box for it. An owner adds a missing identity detail once; a detail on file changes only through CarmaCars.
+- Proof: supabase/migrations/7850_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts
+- Test: supabase/tests/16_owner_portal.sql, supabase/tests/20_gap_close.sql, supabase/tests/99_licence_reader.sql, supabase/tests/99_req186_drawn_signatures.sql, supabase/tests/99_r35r_deposit_review.sql, web/src/features/va/lanes.test.ts, web/src/features/portal/identity.test.ts
+- Done when: live, and each of the points is seen right on the page that showed it.
