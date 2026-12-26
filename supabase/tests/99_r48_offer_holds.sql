@@ -214,3 +214,12 @@ select test.ok('7856: a payment locks the car before the booking',
   and position('for no key update' in pg_get_functiondef('app.record_booking_payment(uuid, jsonb, bigint, integer, jsonb, text, uuid)'::regprocedure)) > 0);
 select test.ok('7856: an unpaid booking is not called a double booking',
   position('app.unpaid_hold_over(b) then ''offered''' in pg_get_functiondef('app.calendar_conflicts_check(uuid, timestamptz)'::regprocedure)) > 0);
+
+-- 7878: money on a cancelled booking is told to a person; the other payment paths take the car first
+update bookings set status = 'cancelled' where booking_number = 'OH4809';
+insert into payments (booking_id, purpose, kind, amount_cents, status) values (test.id('booking:OH4809'), 'booking_total', 'charge', 800, 'succeeded');
+select test.ok('7878: a payment on a cancelled booking raises an urgent To do',
+  exists (select 1 from tasks where booking_id = test.id('booking:OH4809') and title = 'Paid, no car: OH4809' and priority = 'urgent'));
+select test.ok('7878: revive, reopen for edit and record a card payment lock the car',
+  (select bool_and(position('for no key update' in pg_get_functiondef(f::regprocedure)) > 0)
+     from unnest(array['app.booking_revive(uuid, jsonb)', 'app.offer_reopen_for_edit(uuid, uuid, boolean)', 'app.record_card_payment(uuid, jsonb)']) f));
