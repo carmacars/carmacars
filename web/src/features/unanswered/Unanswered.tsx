@@ -37,7 +37,7 @@ export async function Unanswered({ userId, aal, base }: { userId: string; aal?: 
         { key: 'kind', label: 'What', render: (r) => OTHER[r.kind] },
         { key: 'preview', label: 'Said', render: (r) => <span className="small">{r.preview ?? ''}</span> },
         { key: 'minutes', label: 'Waiting', render: (r) => <span className={r.late ? 'adm-late' : undefined}>{waitWords(r.minutes)}</span> },
-        { key: 'convo', label: '', render: (r) => <Link prefetch={false} className="btn btn--sm btn--primary" href={`${base}/messages?c=${encodeURIComponent(r.convo)}`}>Reply</Link> }]} />
+        { key: 'convo', label: '', render: (r) => <Link prefetch={false} className="btn btn--sm btn--primary" href={r.kind === 'email' ? `${base}/comms-unmatched` : `${base}/messages?c=${encodeURIComponent(r.convo)}`}>{r.kind === 'email' ? 'Open' : 'Reply'}</Link> }]} />
     </Card>}
   </>);
 }

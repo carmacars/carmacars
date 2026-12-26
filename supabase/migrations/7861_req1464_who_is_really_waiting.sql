@@ -24,19 +24,23 @@ create function app.msg_stall(p_body text) returns boolean
 language sql immutable set search_path to 'public', 'app', 'pg_temp' as $$
   with s as (
     select btrim(regexp_replace(x, '^\s*(hi|hey|hello|thanks|thank you|carmacars( automatic reply)?)\M[^.!?,:]{0,30}[,:!]\s*', '', 'i')) as t
-      from regexp_split_to_table(translate(coalesce(p_body, ''), chr(8217) || chr(8216), ''''''), '(?<=[.!?])\s+|\n+') x)
-  select coalesce(bool_and(t !~* '[a-z]{2}' or t ~* any (array[
-      '\m(get|gets|getting) (right )?back to you\M', '\m(will|''ll) (be with you|be in touch|reply|respond|answer|follow up|confirm|contact you|reach out)\M',
-      '\m(will|''ll) (give you a |)(call|text|message)\M', '\m(we''re|we are|is) on it\M', '\m(got|received|have) your (message|voicemail|text|email|call)\M',
-      'missed your call', '\mone (moment|sec|second|minute)\M', '\m(person|human|someone|somebody|team|staff|agent|manager|colleague)\M[^.!?]{0,40}\m(will|''ll|is|are|to)\M', '\m(checking|looking into|look into)\M', 'are (all )?here: ?(https?://)?(www\.)?carmacars\.ca/account',
-      'save us as a contact', '^(thanks|thank you|sorry)\M[^.!?]{0,60}[.!]?$', '^(just )?reply here\M', 'anything else\?', 'this is the carmacars assistant', '^(hi|hey|hello)\M[^.!?]{0,30}[.!]?$'])), true)
-    from s where t <> ''
+      from regexp_split_to_table(regexp_replace(regexp_replace(translate(coalesce(p_body, ''), chr(8217) || chr(8216), ''''''), '''ll\M', ' will', 'gi'), '''re\M', ' are', 'gi'),
+             '(?<=[.!?])\s+|\n+') x)
+  select coalesce(bool_and(t !~ '\$ ?[0-9]|[0-9]{1,2}(:[0-9]{2})? ?[ap]\.?m\M' and t ~* any (array[
+      '^((it''s|this is) )?carmacars[.!]?$', '^(hi|hey|hello)\M[^.!?]{0,30}[.!]?$', '^(thanks|thank you)\M[^.!?]{0,60}[.!]?$', '^(we are |i am )?(so |very )?sorry (for|about)\M[^.!?]{0,40}[.!]?$',
+      '\m(get|gets|getting) (right )?back to you\M', '\mwill (be with you|be in touch|reply|respond|follow up|contact you|reach out)\M',
+      '^(we|i|they|someone|somebody|((a|an|our|the|one of our) )?((real|human|live) )?(person|human|team|staff|agents?|manager|colleague))\M[^.!?]{0,50}\m(will (confirm|call|text|message|answer|check|look|help|be)|is on|are on|(is|are|am) (checking|looking))\M',
+      '\m(we|i) (got|received|have) your (message|voicemail|text|email|call)\M', '^got your (message|voicemail|text|email)\M', 'missed your call', '\mone (moment|sec|second)\M', '^(still )?(checking|looking into)\M',
+      'are (all )?here: ?(https?://)?(www\.)?carmacars\.ca/account', 'save us as a contact', '^(just )?reply here\M', '^reply stop\M', 'anything else\?', 'this is the carmacars assistant'])), false)
+    from s where t ~ '[A-Za-z0-9]'
 $$;
--- "Ok thanks": nothing is asked, so an automatic message may be the last word
+-- "Ok thanks" and STOP: nothing is asked. "Ok" alone is not one: it can be the yes to an offer.
 create function app.msg_closer(p_body text) returns boolean
 language sql immutable set search_path to 'public', 'app', 'pg_temp' as $$
-  select btrim(regexp_replace(lower(coalesce(p_body, '')), '[^a-z ]', ' ', 'g')) ~ '^((ok|okay|k|kk|thanks|thank you|thank u|thx|ty|great|perfect|awesome|cool|got it|sounds good|will do|no problem|np|much|so|very|a lot|appreciate it|have a good|have a great|day|night|one|you too|bye|sir|man|bro)( +|$))+$'
-      or coalesce(p_body, '') ~* '^(liked|loved|emphasized|laughed at) (“|"|an image)'
+  select (x.t ~ '^((ok|okay|k|kk|thanks|thank you|thank u|thx|ty|great|perfect|awesome|cool|got it|sounds good|no problem|np|much|so|very|a lot|appreciate it|have a good|have a great|day|night|one|you too|bye|sir|man|bro)( +|$))+$'
+           and x.t ~ '\m(thanks|thank|thx|ty|appreciate|have a|bye)\M')
+      or x.t ~ '^(stop|stopall|unsubscribe)$' or coalesce(p_body, '') ~* '^(liked|loved|emphasized|laughed at) (“|"|an image)'
+    from (select btrim(regexp_replace(regexp_replace(lower(coalesce(p_body, '')), '[^a-z ]', ' ', 'g'), ' +', ' ', 'g')) as t) x
 $$;
 -- an item of a conversation that answers: typed by a person or an agent, an answer of the site, or a real call. The rule holds from here on.
 create function app.msg_talks(p_id text, p_dir text, p_channel text, p_body text) returns boolean
@@ -48,7 +52,9 @@ begin
     if a.kind = 'call' then return not a.missed and coalesce(a.duration_seconds, 30) >= 30 and (p_dir = 'out' or not app.call_nobody_spoke(a)); end if;
     if p_dir <> 'out' then return false; end if;
     select o.kind into v_kind from phone_outbox o where o.id = a.outbox_id;
-    return a.sms_kind is null and coalesce(v_kind, 'staff') in ('staff', 'auto_reply') and not app.msg_stall(p_body);
+    return a.sms_kind is null and coalesce(v_kind, 'staff') in ('staff', 'auto_reply') and not app.quo_fixed_text(p_body) and not app.msg_stall(p_body)
+       -- the text after a missed call answers only when the FAQ or the assistant had the answer
+       and not exists (select 1 from missed_call_replies m where m.outbox_id = a.outbox_id and coalesce(m.how, '') not in ('faq', 'assistant'));
   end if;
   if p_dir <> 'out' then return false; end if;
   if left(p_id, 1) = 'm' then
@@ -66,18 +72,26 @@ language plpgsql stable security definer set search_path to 'public', 'app', 'pg
 begin
   return query
   with raw as materialized (select i.id, i.body, i.at, i.dir, i.by, i.name_of, i.channel from app.msg_items_raw(p_convo, 60) i),
-       newest as (select r.at, r.body from raw r where r.dir = 'in' order by r.at desc limit 1),
-       -- 7861: from the newest words of theirs on, only a real answer counts. A team chat has no answers.
-       strict as (select coalesce((select n.at > app.waits_from() and left(p_convo, 2) <> 'g:' and not app.msg_closer(n.body) from newest n), false) as on),
-       q as materialized (select r.*, case when s.on and r.channel = 'call' and r.dir = 'in' and app.msg_talks(r.id, r.dir, r.channel, r.body) then 'out'
-                                           when s.on and r.dir = 'out' and r.at > app.waits_from() and not app.msg_talks(r.id, r.dir, r.channel, r.body) then 'auto'
-                                           else r.dir end as says from raw r, strict s),
-       o as (select max(q.at) as last_out from q where q.says = 'out'),
+       -- 7861: the newest words of theirs that ask for something: "ok thanks" does not, except as the answer to a question of ours. Read from
+       -- the newest item back and stopped at the first that counts: this runs for every conversation of the Messages list.
+       newest as (select z.at from (select r.* from raw r where r.dir = 'in' order by r.at desc offset 0) z
+                   where z.channel = 'call' or not app.msg_closer(z.body)
+                      or (select p.body ~ '[?]' from raw p where p.dir = 'out' and p.at < z.at order by p.at desc limit 1) limit 1),
+       -- from there on only a real answer counts. A team chat has no answers.
+       strict as (select coalesce((select n.at > app.waits_from() and left(p_convo, 2) <> 'g:' from newest n), false) as on),
+       o as (select case when s.on then (select z.at from (select r.* from raw r where r.dir = 'out' or (r.dir = 'in' and r.channel = 'call') order by r.at desc offset 0) z
+                                          where case when z.at > app.waits_from() then app.msg_talks(z.id, z.dir, z.channel, z.body) else z.dir = 'out' end limit 1)
+                         else (select max(r.at) from raw r where r.dir = 'out') end as last_out from strict s),
+       q as materialized (select r.*, case when not s.on or r.at < o.last_out then r.dir
+                                           when r.at = o.last_out and r.channel = 'call' then 'out' when r.at = o.last_out then r.dir
+                                           when r.dir = 'out' then 'auto'
+                                           when r.dir = 'in' and r.at > (select n.at from newest n) then 'closer'
+                                           else r.dir end as says from raw r, strict s, o),
        w as (select min(q.at) as since from q, o where q.says = 'in' and q.at > coalesce(o.last_out, '-infinity'::timestamptz)),
        -- somebody waits and our automatic line came after: the list shows their words
-       l as (select q.body, q.at, q.says as dir, q.by, q.name_of from q, w where not (q.says = 'auto' and w.since is not null) order by q.at desc limit 1)
-  select l.body, l.at, case when l.dir = 'auto' then 'out' else l.dir end, case when l.name_of is null then l.by else app.sent_by_line(l.name_of) end, o.last_out, w.since,
-         (select count(*)::int from q where q.says = 'in'
+       l as (select q.body, q.at, q.says as dir, q.by, q.name_of from q, w where not (q.says in ('auto', 'closer') and w.since is not null) order by q.at desc limit 1)
+  select l.body, l.at, case l.dir when 'auto' then 'out' when 'closer' then 'in' else l.dir end, case when l.name_of is null then l.by else app.sent_by_line(l.name_of) end, o.last_out, w.since,
+         (select count(*)::int from q where q.says in ('in', 'closer')
              and q.at > greatest(coalesce(p_read, '-infinity'::timestamptz), coalesce(o.last_out, '-infinity'::timestamptz), app.msg_staff_epoch()))
     from o cross join w left join l on true;
 end $$;
@@ -99,12 +113,13 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
                          case when a.kind = 'call' then coalesce('Voicemail: ' || left(a.voicemail_text, 140), 'Missed call') else left(a.body, 160) end preview
                     from phone_activity a
                    where a.thread_id = t.id and a.direction = 'in' and (a.kind = 'text' or (a.missed and not a.missed_handled))
+                     and not (a.kind = 'text' and a.started_at > app.waits_from() and app.msg_closer(a.body))   -- 7861
                    order by a.started_at desc limit 1) x on true
    where t.last_at > p_now - interval '14 days' and t.match_kind <> 'staff' and t.opted_out_at is null and not t.automated
      and x.at > coalesce(t.answered_mark_at, '-infinity'::timestamptz)
      and not exists (select 1 from phone_activity o where o.thread_id = t.id and o.started_at >= x.at
                        and (o.direction = 'out' or (o.kind = 'call' and not coalesce(o.missed, false)))
-                       and (x.at <= app.waits_from() or app.msg_closer(x.body) or app.msg_talks('t' || o.id, o.direction, o.kind, o.body)))   -- 7861
+                       and (x.at <= app.waits_from() or app.msg_talks('t' || o.id, o.direction, o.kind, o.body)))   -- 7861
 $$;
 select pg_temp.patch_fn('app.unanswered_done(uuid,jsonb)'::regprocedure, $q$set answered_mark_at = now(), answered_mark_by$q$,
   $q$set answered_mark_at = least(now(), coalesce(nullif(p ->> 'seen', '')::timestamptz, now())) /* 7861: only what was on the screen */, answered_mark_by$q$);
@@ -122,12 +137,15 @@ begin
   return query
   select x.convo, x.waiting_since, case x.kind when 'c' then 'chat' when 'l' then 'lead' else 'message' end, x.title, x.ref, left(x.last_body, 160)
     from app.msg_list_rows(v_viewer) x
-   where x.kind in ('r', 'o', 'l', 'c') and x.last_dir = 'in' and x.waiting_since > greatest(p_now - interval '14 days', app.waits_from()) and not app.msg_closer(x.last_body)
+   where x.kind in ('r', 'o', 'l', 'c') and x.last_dir = 'in' and x.waiting_since > greatest(p_now - interval '14 days', app.waits_from())
      and not app.convo_person_only(x.convo)
      and (x.kind <> 'c' or exists (select 1 from chat_conversations c where c.id = split_part(x.convo, ':', 2)::uuid and (c.status <> 'closed' or c.phone is not null or c.email is not null)))
      -- the phone line's list has their texts and calls
      and not exists (select 1 from app.unanswered_rows(p_now) u join phone_threads t on t.id = u.thread_id
                       where x.convo = case when t.renter_id is not null then 'r:' || t.renter_id when t.owner_id is not null then 'o:' || t.owner_id when t.lead_id is not null then 'l:' || t.lead_id end)
+     -- Mark answered on the phone line covers what was there
+     and not exists (select 1 from phone_threads t where t.answered_mark_at >= x.last_at
+                      and x.convo in ('r:' || t.renter_id, 'o:' || t.owner_id, 'l:' || t.lead_id))
      -- an agent read it after they wrote and found nothing to answer
      and not exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status = 'done' and e.source_ref like x.convo || '@%' and e.created_at >= x.last_at)
   union all
@@ -147,7 +165,8 @@ select pg_temp.patch_fn('app.unanswered_view(uuid,jsonb)'::regprocedure, $q$retu
   $q$return jsonb_build_object('sla_minutes', v_sla,
     'others', coalesce((select jsonb_agg(jsonb_build_object('convo', w.convo, 'waiting_since', w.waiting_since, 'kind', w.kind, 'name', w.name, 'booking_number', w.ref, 'preview', w.preview,
                  'minutes', floor(extract(epoch from now() - w.waiting_since) / 60)::int, 'late', w.waiting_since < now() - make_interval(mins => v_sla)) order by w.waiting_since)
-               from app.waiting_elsewhere(now()) w), '[]'::jsonb), 'rows',$q$);
+               from app.waiting_elsewhere(now()) w
+              where w.kind <> 'email' or app.user_is_admin(p_by)), '[]'::jsonb), 'rows',$q$);
 
 -- 5
 select pg_temp.patch_fn('app.agent_op_pre7293(text,text,jsonb,text)'::regprocedure, $q$    if a ->> 'level' not in ('warn', 'pause') then$q$, $q$    if a ->> 'level' = 'day' then
@@ -162,15 +181,20 @@ select pg_temp.patch_fn('app.agent_op_pre7293(text,text,jsonb,text)'::regprocedu
 -- 6. what an agent reads of a booking: a waived deposit keeps its amount, so the amount alone does not say that it is asked for
 select pg_temp.patch_fn('app.api_booking_row(uuid)'::regprocedure, $q$'deposit_recorded', ($q$, $q$'deposit_waived', (select b.deposit_waived_at is not null from bookings b where b.id = p_id), 'deposit_recorded', ($q$);
 -- 7
-select pg_temp.patch_fn('app.refund_ask_check(uuid,bigint,uuid)'::regprocedure, $q$  -- a deposit and the rental are two purses$q$, $q$  -- 7861: an agent that asks again for what was just paid (an Admin may still do it on the screen)
-  if exists (select 1 from refunds r where r.booking_id = p_booking and p_new is distinct from coalesce(r.gift_split_of, r.id) and r.status = 'paid' and r.created_at > now() - interval '60 days'
-             group by coalesce(r.gift_split_of, r.id) having sum(r.amount_cents) = v_new)
-     and (p_new is null or exists (select 1 from refunds r join agent_roles g on g.user_id = r.requested_by where r.id = p_new)) then
-    raise exception 'A refund of % on this booking was already paid (asked on %): it is not asked twice. Look at the refunds on its Money tab', app.fmt_money(v_new),
-      (select to_char(max(r.created_at) at time zone 'America/Toronto', 'Mon FMDD') from refunds r where r.booking_id = p_booking and r.status = 'paid') using errcode = '23514';
+select pg_temp.patch_fn('app.refund_ask_check(uuid,bigint,uuid)'::regprocedure, $q$  -- what was given back: the site's refunds$q$, $q$  -- 7861: an agent that asks again for what was just paid from the same purse (a person may)
+  if exists (select 1 from agent_roles g where g.user_id = coalesce((select r.requested_by from refunds r where r.id = p_new), app.uid())) or (p_new is null and app.uid() is null) then
+    select max(q.asked) into v_asked from (select max(r.created_at) as asked from refunds r left join payments o on o.id = r.payment_id
+       where r.booking_id = p_booking and p_new is distinct from coalesce(r.gift_split_of, r.id) and r.status = 'paid' and r.created_at > now() - interval '60 days'
+         and coalesce(o.purpose = 'deposit', false) = v_deposit
+       group by coalesce(r.gift_split_of, r.id) having sum(r.amount_cents) = v_new) q;
+    if v_asked is not null then
+      raise exception 'A refund of % on this booking was already paid (asked on %): it is not asked twice. Look at the refunds on its Money tab', app.fmt_money(v_new),
+        to_char(v_asked at time zone 'America/Toronto', 'Mon FMDD') using errcode = '23514';
+    end if;
   end if;
-  -- a deposit and the rental are two purses$q$);
-
+  -- what was given back: the site's refunds$q$);
+select pg_temp.patch_fn('app.refund_ask_check(uuid,bigint,uuid)'::regprocedure, $q$  v_paid bigint;$q$, $q$  v_paid bigint;
+  v_asked timestamptz;$q$);
 -- 8. "We are on it" leaves people waiting as much as "a person will reply": the chat asks how to reach them
 select pg_temp.patch_fn('app.server_chat_handoff(text,text,text,boolean)'::regprocedure, $q$'We are on it. Leave your name and email or phone so we can reach you if you close the chat.'$q$, $q$'Leave your phone number or email so we can reach you if you close the chat.'$q$);
 select pg_temp.patch_fn('app.server_chat_handoff(text,text,text,boolean)'::regprocedure, $q$'We are on it.'$q$, $q$'Leave your phone number or email so we can reach you if you close the chat.'$q$);

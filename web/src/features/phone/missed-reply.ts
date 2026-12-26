@@ -101,7 +101,7 @@ function plan(c: MissedCall, vm: string): MissedPlan {
   const day = b?.pickup_today ? 'Their pickup is today' : b?.return_today ? 'Their return is due' : null;
   const facts = b ? `${aboutBooking(b)} ` : '';
   // a call is promised only to who asked for one: a person has it as a To do
-  const soon = callBack ? (today ? 'We will call you back right away.' : 'We will call you back.') : 'Reply here with what you need.';
+  const soon = callBack ? (today ? 'We will call you back right away.' : 'We will call you back.') : c.voicemail ? 'Reply here if you want to add anything.' : 'Reply here with what you need.';
   switch (topic) {
     case 'spam': return say(null, { why: 'a sales or machine call' });
     // nothing automatic is sent to an insurance company
