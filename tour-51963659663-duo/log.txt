@@ -63,3 +63,7 @@ owner: signed in
 17:41:34 owner 7/12 /owner/statements
 field: signed in
 17:43:26 field 1/12 /more
+17:44:56 field 2/12 /s?path=%2Fstaff%2Ffield
+17:46:22 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
+17:47:14 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
+17:48:32 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
