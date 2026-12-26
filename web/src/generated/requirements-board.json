@@ -13358,5 +13358,15 @@
   "done_when": "live, after an in-person signing the check-in shows the ID matched with no further press.",
   "reason": "app.in_person_face_match in migrations/7810_req1434_one_person_listed_once.sql. Live in 5z38 Dec 26 2026 (7810).",
   "test": "supabase/tests/99_req487_foreign_licence.sql"
+ },
+ {
+  "id": "REQ-1444",
+  "title": "The Protection Plan is offered on all of our own cars (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:21 UTC (the owner)",
+  "done_when": "every car of ours (not a partner's) that RentalCover will insure offers the plan in the request form, and any it will not insure is named to the owner.",
+  "reason": "migrations/7816_req1444_own_cars_always_offered_the_plan.sql",
+  "test": "supabase/tests/99_r35h_rentalcover.sql (REQ-1444)"
  }
 ]
