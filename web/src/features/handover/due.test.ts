@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gapCounts, gapsOf, type GapRow } from '../car-gaps/model.ts';
 import { isOdometerDoubt } from './skip.ts';
-import { dayGlance, dueCounts, groupDue, needWords, showOf, type DueRow } from './due.ts';
+import { dueGroup, dayGlance, dueCounts, groupDue, needWords, showOf, type DueRow, KEEPING } from './due.ts';
 
 const row = (n: string, kind: 'pickup' | 'return', at: string, late = false): DueRow => ({ booking_number: n, kind, at, vehicle: 'Car', plate: 'ABC', renter: 'R', late, minutes_late: late ? 90 : 0 });
 const dayOf = (iso: string) => iso.slice(0, 10);
@@ -45,4 +45,8 @@ test('REQ-1300: the refusal a tick answers, and the cars with something missing'
   assert.deepEqual(gapCounts(g), [['all', 'All', 2], ['value', 'Value', 2], ['seats', 'Seats', 1]]);
   assert.deepEqual(gapsOf(g, 'seats').list.map((r) => r.name), ['A']);
   assert.equal(gapsOf(g, 'nonsense').kind, 'all');
+});
+
+test('REQ-1466: a car kept past its return time is waiting for payment, not late and not today', () => {
+  assert.equal(dueGroup({ late: false, keeping_until: '2026-12-29T05:00:00Z' }, '2026-12-26', '2026-12-26', '2026-12-27'), KEEPING);
 });

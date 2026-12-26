@@ -77,7 +77,7 @@ export function bucketTotals(list: OwnerBooking[]): { bookings: number; days: nu
 }
 export const nights = (b: Pick<OwnerBooking, 'pickup_at' | 'return_at'>) => Math.max(1, Math.round((Date.parse(b.return_at) - Date.parse(b.pickup_at)) / DAY));
 
-const STATUS: Record<string, string> = { on_rent: 'On rent now', confirmed: 'Confirmed', pending_payment: 'Booked, payment due', requested: 'Requested', offered: 'Offer sent', tentative: 'Tentative',
+const STATUS: Record<string, string> = { on_rent: 'On rent now', confirmed: 'Confirmed', pending_payment: 'Accepted, payment due', requested: 'Requested', offered: 'Offer sent', tentative: 'Tentative',
   returned: 'Returned', closed: 'Completed', cancelled: 'Cancelled', no_show: 'No show', declined: 'Declined', expired: 'Expired' };
 export type Tone = 'live' | 'ready' | 'muted' | 'accent';
 /** The status in the owner's words and its pill. */

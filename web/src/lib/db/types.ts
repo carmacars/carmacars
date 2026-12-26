@@ -1537,6 +1537,19 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['booking_insurer_fees']['Row']>;
         Relationships: [];
       };
+      booking_keeping: {
+        Row: {
+          booking_id: string;
+          return_at: string;
+          pay_by: string;
+          note: string | null;
+          set_by: string | null;
+          set_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['booking_keeping']['Row'], 'note' | 'set_by' | 'set_at'>;
+        Update: Partial<Database['public']['Tables']['booking_keeping']['Row']>;
+        Relationships: [];
+      };
       booking_line_items: {
         Row: {
           id: string;
@@ -7889,6 +7902,17 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['meta_publishing']['Row']>;
         Relationships: [];
       };
+      milestone_hits: {
+        Row: {
+          metric: string;
+          day: string;
+          step: number;
+          at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['milestone_hits']['Row'], 'at'>;
+        Update: Partial<Database['public']['Tables']['milestone_hits']['Row']>;
+        Relationships: [];
+      };
       missed_call_replies: {
         Row: {
           activity_id: string;
@@ -10207,8 +10231,9 @@ export type Database = {
           saved_hold_key: string | null;
           saved_hold_at: string | null;
           on_statement: boolean | null;
+          capturing_at: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['payment_requests']['Row'], 'id' | 'renter_id' | 'amount_cents' | 'reason' | 'status' | 'processor_intent_id' | 'payment_id' | 'created_by' | 'created_at' | 'completed_at' | 'last_error' | 'reader_id' | 'auto' | 'texted_at' | 'text_id' | 'opened_at' | 'emailed_at' | 'extension_id' | 'saved_hold_key' | 'saved_hold_at' | 'on_statement'>;
+        Insert: Insert<Database['public']['Tables']['payment_requests']['Row'], 'id' | 'renter_id' | 'amount_cents' | 'reason' | 'status' | 'processor_intent_id' | 'payment_id' | 'created_by' | 'created_at' | 'completed_at' | 'last_error' | 'reader_id' | 'auto' | 'texted_at' | 'text_id' | 'opened_at' | 'emailed_at' | 'extension_id' | 'saved_hold_key' | 'saved_hold_at' | 'on_statement' | 'capturing_at'>;
         Update: Partial<Database['public']['Tables']['payment_requests']['Row']>;
         Relationships: [];
       };
@@ -15126,8 +15151,10 @@ export type Database = {
           created_at: string;
           voided_by: string | null;
           voided_at: string | null;
+          checked_from: string | null;
+          plates: string[];
         };
-        Insert: Insert<Database['public']['Tables']['toll_account_checks']['Row'], 'id' | 'authority' | 'newest_trip_on' | 'trips' | 'checked_by' | 'created_at' | 'voided_by' | 'voided_at'>;
+        Insert: Insert<Database['public']['Tables']['toll_account_checks']['Row'], 'id' | 'authority' | 'newest_trip_on' | 'trips' | 'checked_by' | 'created_at' | 'voided_by' | 'voided_at' | 'checked_from' | 'plates'>;
         Update: Partial<Database['public']['Tables']['toll_account_checks']['Row']>;
         Relationships: [];
       };
@@ -18766,6 +18793,7 @@ export type Database = {
       booking_file_targets: { Args: { p_by: string; p_booking: string }; Returns: Json };
       booking_files_list: { Args: { p_by: string; p_booking: string }; Returns: Json };
       booking_takes_debit: { Args: { p_booking: string }; Returns: boolean };
+      business_counts: { Args: never; Returns: Json };
       business_rating: { Args: never; Returns: Json };
       calc_billable_days: { Args: { p_pickup: string; p_return: string; p_tz?: string }; Returns: number };
       calc_booking_split: { Args: { p_rental_charge_cents: number; p_mileage_overage_cents: number; p_kickback_eligible: boolean; p_company_share_bps: number; p_kickback_bps?: number }; Returns: { kickback_cents: number; owner_revenue_cents: number; company_share_cents: number; owner_payout_cents: number }[] };
@@ -19647,6 +19675,7 @@ export type Database = {
       server_payreq_settle_pre0482: { Args: { p_id: string; p_intent: Json }; Returns: Json };
       server_payreq_settle_pre3053: { Args: { p_id: string; p_intent: Json }; Returns: Json };
       server_payreq_still_owed: { Args: { p_id: string }; Returns: Json };
+      server_payreq_still_owed_pre7856: { Args: { p_id: string }; Returns: Json };
       server_payreq_void_overpaying: { Args: { p_id: string }; Returns: undefined };
       server_pdf_facts: { Args: { p_kind: string; p_key: string; p_user?: string }; Returns: Json };
       server_pdf_job_done: { Args: { p_job: string }; Returns: undefined };

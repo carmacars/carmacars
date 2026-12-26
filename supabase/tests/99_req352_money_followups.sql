@@ -380,9 +380,11 @@ select test.ok('deposit: way_back stops it', test.stops($b$update payments set m
 select test.ok('card refund: once_asked stops it', test.stops($b$insert into refunds select (jsonb_populate_record(null::refunds, to_jsonb(r) || jsonb_build_object('id', gen_random_uuid(), 'awx_request_id', gen_random_uuid()::text))).* from refunds r where r.id = test.id('refund:r1')$b$, $e$select app.money_auto_refund_checks(test.id('refund:r1'))$e$, 'once_asked'), null);
 create temp table mc_places as select id, deposit_review_ticket_places p from program_settings;
 update program_settings set deposit_review_ticket_places = '[]';
-select test.ok('an empty list of places holds it, never passes it', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))) like '%Toronto and every city%', null);
+select test.ok('an empty list of places holds it, never passes it', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))) like '%Every city that can be searched%', null);
 update program_settings s set deposit_review_ticket_places = m.p from mc_places m where m.id = s.id;
 delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key not in ('toronto', 'burlington', 'richmond_hill');
+select test.ok('a city nobody has looked up yet is not clear by waiting (7871)', not app.tickets_clear(test.id('booking:MC-3')), null);
+update program_settings s set deposit_review_ticket_places = (select jsonb_agg(case when x ->> 'key' in ('toronto', 'burlington', 'richmond_hill') then x else x || '{"lookup": "number"}' end) from jsonb_array_elements(s.deposit_review_ticket_places) x);
 select test.ok('a city with no search is clear when no notice has come', app.tickets_clear(test.id('booking:MC-3')), null);
 select test.ok('Richmond Hill is searched by plate, so it needs its own check (REQ-1231, 7854)', test.stops($b$delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key = 'richmond_hill'$b$, $e$select jsonb_build_object('checks', jsonb_build_array(jsonb_build_object('k', 'tickets', 'ok', app.tickets_clear(test.id('booking:MC-3')))))$e$, 'tickets'), null);
 delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key = 'toronto';

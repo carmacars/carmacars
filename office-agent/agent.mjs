@@ -33,15 +33,16 @@ export function dayCaps(v) {
   const m = /^(\d{4}-\d{2}-\d{2}):(\d+(?:\.\d+)?)$/.exec(v ?? '');
   return m ? { [m[1]]: Number(m[2]) } : {};
 }
-const DAILY_USD = Number(process.env.CARMA_DAILY_USD ?? 6);   // a higher cap for one day is all for customers
+const DAILY_USD = Number(process.env.CARMA_DAILY_USD ?? 6);
 const LEDGER = new Ledger(join(process.env.CARMA_STATE_DIR || HERE, 'spend.json'), { creditUsd: Number(process.env.CARMA_CREDIT_USD ?? 200), pausePercent: Number(process.env.CARMA_PAUSE_PERCENT ?? 90), resetDay: Number(process.env.CARMA_CREDIT_RESET_DAY ?? 1),
   dailyUsd: DAILY_USD, dayUsd: dayCaps(process.env.CARMA_DAY_USD) }); // REQ-1276: about $6 a day, so $200 lasts the month
 /** REQ-1276: the roles that answer customers; near the daily cap only they run, and only customer items (priority 1 to 3: chats and
  *  leads are 2, renters, owners and unknown numbers 3, urgent To dos 2, high To dos 3). */
 export const CUSTOMER_ROLES = ['cs', 'sales'];
 export const URGENT_PRIORITY = 3;
-/** REQ-1399, REQ-1443: $4.50 of the day's $6 (about 45 answers) is for customers waiting now and the "keeping the car?" questions (priority 1 and 2). */
-export const KEPT_USD = 4.5;
+/** REQ-1399, REQ-1443: the last $1.50 of the day (about 150 answers at a cent each) is for customers waiting now and the "keeping the car?" questions
+ *  (priority 1 and 2). It was $4.50 and all of a day's raise, from when an answer cost ten cents: on Dec 26 no request or To do ran after $1.50 (REQ-1464). */
+export const KEPT_USD = 1.5;
 export const KEPT_PRIORITY = 2;
 // REQ-1276: the academy lessons (45,000 to 71,000 characters a role) were sent with every run and were most of its cost. The agents
 // passed the academy; the briefs carry the rules. CARMA_HANDBOOK=1 sends the lessons again.
@@ -68,7 +69,7 @@ const ROLES = JSON.parse(readFileSync(join(HERE, 'roles.json'), 'utf8'));
 const KEYS = Object.fromEntries(Object.keys(ROLES).map((r) => [r, process.env[`CARMA_KEY_${r.toUpperCase()}`]]).filter(([, k]) => k));
 const ONCE = process.argv.includes('--once');
 const ACADEMY = process.argv.includes('--academy');
-const SWEEP_MS = Number(process.env.CARMA_SWEEP_MINUTES ?? 5) * 60_000;
+const SWEEP_MS = Number(process.env.CARMA_SWEEP_MINUTES ?? 3) * 60_000;
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 /** REQ-1217: a call to the site that dropped on the way ("fetch failed", 20 a day on Dec 18) is tried again twice, after 3 and 10 seconds. */
@@ -129,13 +130,17 @@ async function claude({ role = '', ...opts }) {
   return r;
 }
 
+/** REQ-1464: 80% of the day's money is used. The site opens one Admin To do a day, while there is still money for the customers who wait. */
+export const dayAlmostUsed = (st) => st.dailyCap > 0 && st.today >= st.dailyCap * 0.8;
+
 /** Tell the site (REQ-856): it opens one Admin To do for each level and credit period. A failed call is logged and tried again next time. */
 const told = new Set();
 async function alertSpend(role, level) {
   const st = LEDGER.status();
-  const key = `${level}:${st.period}`;
+  const day = level === 'day';
+  const key = `${level}:${day ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date()) : st.period}`;
   if (told.has(key)) return;
-  try { await site(role, 'spend', { level, spent: st.spent, credit: st.credit, period: st.period }); told.add(key); log(role, `told the Admin: ${level}, $${st.spent.toFixed(2)} of $${st.credit}`); }
+  try { await site(role, 'spend', { level, spent: day ? Number(st.today.toFixed(2)) : st.spent, credit: day ? st.dailyCap : st.credit, period: st.period }); told.add(key); log(role, `told the Admin: ${level}`); }
   catch (e) { log(role, 'spend alert failed:', e.message); }
 }
 
@@ -224,16 +229,16 @@ async function pausedFor(role, why, step = {}) {
   for (let i = 0; i < 50; i++) {
     const n = await site(role, 'next', step);
     if (!n.item) return;
-    await holding(role, n.item);
-    await site(role, 'finish', { id: n.item.id, result: 'hand_back', summary: why });
+    const sent = await holding(role, n.item);
+    await site(role, 'finish', { id: n.item.id, result: 'hand_back', summary: `${why}${sent ? ' The customer got a short message with the link to their account.' : ' Nothing was sent to the customer.'}` });
     log(role, 'handed back', n.item.number, 'to a person');
   }
 }
 
 /** The holding message, when nobody answered. A refusal of the site (texts stopped, only a person writes) is only logged. */
 async function holding(role, item) {
-  try { if (await answerAnyway(item, (name, args) => siteTool(role, name, args))) log(role, 'holding message sent for', item.number); }
-  catch (e) { log(role, 'no holding message for', item.number, String(e.message).slice(0, 60)); }
+  try { const sent = await answerAnyway(item, (name, args) => siteTool(role, name, args)); if (sent) log(role, 'holding message sent for', item.number); return sent; }
+  catch (e) { log(role, 'no holding message for', item.number, String(e.message).slice(0, 60)); return false; }
 }
 
 async function work(role) {
@@ -244,9 +249,10 @@ async function work(role) {
     await pausedFor(role, `Agents are paused: $${st.spent.toFixed(2)} of the $${st.credit} monthly API credit is used. A person must handle this. They restart on ${st.resumes.toISOString().slice(0, 10)}, or when the Admin raises CARMA_CREDIT_USD.`);
     return false;
   }
+  if (dayAlmostUsed(st)) await alertSpend(role, 'day');
   // REQ-1276: the daily cap. Over it nothing starts until midnight Toronto (items stay queued). Near it only urgent customer work.
   // REQ-1443: at the daily cap a customer still gets the holding message, by code, and the site gives the item back to the agent after midnight.
-  if (st.dayOver && CUSTOMER_ROLES.includes(role)) await pausedFor(role, 'Agents are paused: the daily limit is used. The customer got a short message that we have theirs. An agent answers after midnight, or a person does now.', { max_priority: KEPT_PRIORITY });
+  if (st.dayOver && CUSTOMER_ROLES.includes(role)) await pausedFor(role, 'Agents are paused: the daily limit is used. An agent answers after midnight, or a person does now.', { max_priority: KEPT_PRIORITY });
   const step = dayStep(role, st);
   if (!step) return false;
   const n = await site(role, 'next', step);
@@ -267,7 +273,7 @@ async function work(role) {
 /** REQ-1276: what the next step asks for under the daily cap: null (no work now), { max_priority } (urgent only) or {} (anything). */
 export function dayStep(role, st) {
   if (st.dayOver) return null;
-  if (st.dailyCap > 0 && st.dailyCap - st.today <= KEPT_USD + Math.max(0, st.dailyCap - DAILY_USD)) {
+  if (st.dailyCap > 0 && st.dailyCap - st.today <= KEPT_USD) {
     if (CUSTOMER_ROLES.includes(role)) return { max_priority: KEPT_PRIORITY };
     // tickets, tolls and deposits keep their own dollar of the day (owner, Dec 26: "That's extremely important")
     return role === 'finance' && (st.roles?.finance?.usd ?? 0) < FINANCE_RESERVE_USD ? { max_priority: URGENT_PRIORITY } : null;

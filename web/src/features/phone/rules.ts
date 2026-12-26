@@ -52,10 +52,10 @@ export function draftReply(c: DraftInput): string | null {
   let t: string;
   if (/^\s*(thanks|thank you|thx|ok|okay|great|perfect|got it)\b/i.test(body)) t = `${hi}you are welcome. Message us any time.`;
   else if (/\b(accident|crash|damage|claim|police|tow)/i.test(body)) t = `${hi}we are sorry to hear that. Are you safe? We will call you right away.`;
-  else if (/\b(refund|deposit|charged|payment)\b/i.test(body)) t = `${hi}thanks for your message${num}. We are on it.`;
-  else if (/\b(cancel|extend|extension|change)\b/i.test(body)) t = `${hi}thanks for letting us know${num}. We are on it.`;
-  else if (/\b(pick ?up|drop ?off|return|keys?|where|what time|address)\b/i.test(body)) t = `${hi}thanks${num}. We are on it.`;
+  else if (/\b(refund|deposit|charged|payment)\b/i.test(body)) t = `${hi}thanks for your message${num}. Your payments and deposit are here: carmacars.ca/account`;
+  else if (/\b(cancel|extend|extension|change)\b/i.test(body)) t = `${hi}thanks for letting us know${num}. Which new day and time do you need, or do you want to cancel?`;
+  else if (/\b(pick ?up|drop ?off|return|keys?|where|what time|address)\b/i.test(body)) t = `${hi}thanks${num}. Your pickup and return details are here: carmacars.ca/account`;
   else if (/\b(price|quote|how much|available|availability|book)/i.test(body)) t = `${hi}thanks for your interest. Which car and dates do you want?`;
-  else t = `${hi}thanks for your message${num}. We are on it.`;
+  else t = `${hi}thanks for your message${num}. What do you need: a car, a change, or help with a payment?`;
   return `${t} CarmaCars`.slice(0, 300);
 }

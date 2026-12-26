@@ -563,3 +563,24 @@ update bookings set status = 'expired' where id = test.id('booking:NR-3');
 select app.job_next_rental(test.nr_now() + interval '9 hours');
 select test.eq('an offer that expired brings the next rental To do back', test.nr_types('NR-2'), 'extend_ask/done,next_rental/done,next_rental/open'::text);
 select test.eq('the Sales agent gets the next rental To do', app.agent_todo_role('next_rental', 'sales'), 'sales'::text);
+
+-- ---------------------------------------------------------------- REQ-1466: a renter keeping the car is not late
+select test.mk_vehicle('ORKP', 'or_o');
+select test.mk_booking('OR-KEEP', 'ORKP', 'or_r', test.or_t(- interval '3 days'), test.or_t(- interval '3 hours'), 'on_rent');
+select test.ok('keeping: an unmarked car past its time is late',
+  (select (x ->> 'late')::boolean from jsonb_array_elements(app.handovers_today(test.id('or_fleet'))) x where x ->> 'booking_number' = 'OR-KEEP'));
+select public.door(test.id('or_fleet'), null, 'ops_do', 'keeping_set', jsonb_build_object('booking', test.id('booking:OR-KEEP'), 'pay_by', now() + interval '2 days'));
+select test.ok('keeping: listed as waiting for payment, not late',
+  (select bool_and(not (x ->> 'late')::boolean and x ->> 'keeping_until' is not null)
+     from jsonb_array_elements(app.handovers_today(test.id('or_fleet'))) x where x ->> 'booking_number' = 'OR-KEEP'));
+select test.ok('keeping: the Admin overview moves it out of Late',
+  (select not (d -> 'late') @> '[{"booking_number":"OR-KEEP"}]' and (d -> 'keeping') @> '[{"booking_number":"OR-KEEP"}]'
+     from app.admin_dashboard_0030(test.id('or_admin')) d));
+select public.door(test.id('or_fleet'), null, 'ops_do', 'keeping_set', jsonb_build_object('booking', test.id('booking:OR-KEEP')));
+select test.ok('keeping: cleared, the car is late again', app.keeping_until(test.id('booking:OR-KEEP')) is null);
+delete from booking_keeping where booking_id = test.id('booking:OR-KEEP');
+insert into tasks (task_type, queue, title, status, booking_id, dedupe_key, completion_note, completed_at)
+select 'extend_ask', 'cs', 'keeping?', 'done', b.id, 'extend_ask:' || b.id || ':' || floor(extract(epoch from b.return_at))::bigint || ':1', 'EXTENDING: will pay tonight', now()
+  from bookings b where b.id = test.id('booking:OR-KEEP');
+select test.ok('keeping: an EXTENDING answer counts to the end of the day, then the car is late',
+  app.keeping_until(test.id('booking:OR-KEEP')) is not null and app.keeping_until(test.id('booking:OR-KEEP'), now() + interval '2 days') is null);

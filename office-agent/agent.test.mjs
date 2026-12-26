@@ -108,11 +108,12 @@ test('REQ-1276: over the daily cap nothing starts; near it only customer roles, 
   assert.deepEqual([runLimits('finance'), runLimits('cs')], [{ budget: 1, turns: 40 }, { budget: 0.25, turns: 20 }]);
   assert.equal(dayStep('cs', { dayOver: true, dayNear: true }), null);
   assert.deepEqual(dayStep('cs', { dayOver: false, dayNear: true }), { max_priority: 3 }, 'renters waiting (priority 3) still get an answer');
-  // REQ-1399, REQ-1443: the last $4.50 is kept for customers waiting now and the "keeping the car?" questions
-  const last = { dayOver: false, dayNear: true, dailyCap: 6, today: 1.6, roles: {} };
+  // REQ-1399, REQ-1443: the last $1.50 is kept for customers waiting now and the "keeping the car?" questions
+  const last = { dayOver: false, dayNear: true, dailyCap: 6, today: 4.6, roles: {} };
   assert.deepEqual([dayStep('cs', last), dayStep('sales', last), dayStep('finance', last), dayStep('finance', { ...last, roles: { finance: { usd: 1 } } }), dayStep('fleet', last)], [{ max_priority: 2 }, { max_priority: 2 }, { max_priority: 3 }, null, null]);
-  assert.deepEqual(dayStep('cs', { ...last, today: 1.4 }), { max_priority: 3 });
-  assert.deepEqual([dayStep('fleet', { ...last, dailyCap: 10, today: 5 }), dayStep('cs', { ...last, dailyCap: 10, today: 5 })], [null, { max_priority: 2 }], 'the extra of one day is for customers');
+  assert.deepEqual(dayStep('cs', { ...last, today: 4.4 }), { max_priority: 3 });
+  // Dec 26: with $15 for the day and $9.78 used, requests and To dos (priority 3 and 4) had not run since the first $1.50
+  assert.deepEqual([dayStep('sales', { ...last, dayNear: false, dailyCap: 15, today: 9.78 }), dayStep('fleet', { ...last, dayNear: false, dailyCap: 15, today: 9.78 }), dayStep('sales', { ...last, dailyCap: 15, today: 13.6 })], [{}, {}, { max_priority: 2 }]);
   assert.deepEqual([dayCaps('2026-12-25:6.5'), dayCaps('6.5'), dayCaps(undefined)], [{ '2026-12-25': 6.5 }, {}, {}]);
   assert.equal(dayStep('fleet', { dayOver: false, dayNear: true }), null);
   assert.deepEqual(dayStep('fleet', { dayOver: false, dayNear: false }), {});
@@ -446,7 +447,7 @@ test('REQ-1459: the text of Dec 26, 1:04 pm (old deposit, a fee, an old return d
   for (const [body, reason] of [['It is free, pick it up Monday.', /Monday/], ['The Outlander is $400 for 3 days.', /\$400/]]) assert.match(why(body) ?? 'sent', reason, body);
   assert.equal(strangeWhen('Free Monday at 9 am?', []), null, 'no booking yet: any day may be asked');
   for (const s of ['Our team confirms the exact deposit for the way you pay and will reply here.', 'We have alerted our team about your call.', 'They will reply here.', 'We cannot confirm a handover time from this message.']) assert.ok(plainWords(s), s);
-  for (const s of ['Your check-in is at 3 pm.', 'Want to check it out? The A35 is $360.69.', 'Reply here with your dates.', 'We are on it.']) assert.equal(plainWords(s), null, s);
+  for (const s of ['Your check-in is at 3 pm.', 'Want to check it out? The A35 is $360.69.', 'Reply here with your dates.']) assert.equal(plainWords(s), null, s);
   // whose turn it is: they wrote after us, so the answer goes at once; the hour is for somebody who has not replied
   const at = (m, dir, body, o = {}) => ({ at: new Date(now - m * 60_000).toISOString(), dir, body, channel: 'sms', by: null, ...o });
   const turn = (...items) => notYourTurn(items, now);
@@ -501,4 +502,19 @@ test('REQ-1276: an agent is sent only the tools it may use, and every tool its r
   assert.deepEqual(await names(roles.cs.write), ['get_booking', 'reply_message']);
   assert.deepEqual(await names(['-']), ['get_booking']);
   assert.equal((await names(null)).length, 3, 'no list: as before');
+});
+
+test('REQ-1464: a message never says that no money is needed while the booking asks for it, and the day gives an early warning', async () => {
+  const { deniesMoney } = await import('./plain-words.mjs');
+  const { dayAlmostUsed } = await import('./agent.mjs');
+  const dep = [{ number: 'CC-1', owed_cents: 0, deposit_cents: 50000 }], bal = [{ number: 'CC-2', owed_cents: 36, deposit_cents: 0 }];
+  for (const s of ["Please don't send the $1,000 deposit.", 'No deposit is needed.', 'The deposit is not required.', "You don't need to pay the deposit.", 'Your deposit was waived.', 'We do not require a deposit.', 'No deposit is needed, and a second driver is $10.']) assert.match(deniesMoney(s, dep) ?? 'sent', /asks for a deposit of \$500 by credit card or \$1,000 by debit/, s);
+  for (const s of ['You have no balance.', 'Nothing is owed.', 'You are all paid.', 'You owe nothing.', 'No need to pay anything.', 'No need to send anything by Friday.', "Don't pay anything via the link."]) assert.match(deniesMoney(s, bal) ?? 'sent', /still has \$0\.36 to pay/, s);
+  for (const s of ['The deposit is $500 on credit or $1,000 by debit.', 'Pay the deposit here: carmacars.ca/account', 'The rental is paid. The deposit is next.', "Don't worry, the car is yours.", 'If you do not pay the deposit by Friday, the car goes to the next person.', 'No need to send it again.', 'No extra deposit is needed for a second driver.', 'We do not need a deposit from the second driver.', 'Do not pay by e-transfer, the card link works.']) assert.equal(deniesMoney(s, dep), null, s);
+  for (const s of ['Your car is ready once the balance is paid.', 'Please get the balance paid by Friday.']) assert.equal(deniesMoney(s, bal), null, s);
+  for (const s of ['No deposit is needed.', 'Nothing is owed.']) assert.equal(deniesMoney(s, []), null, s);
+  const { offerNote } = await import('./plain-words.mjs');
+  for (const s of ['The deposit is $777 and there is a 9% fee.', 'Pick it up Sunday.', 'Be here at 3 pm.', 'No deposit is needed.']) assert.ok(offerNote(s), s);
+  for (const s of ['The Outlander is yours. First to pay gets it.', 'The 2023 Cadillac is yours.']) assert.equal(offerNote(s), null, s);
+  assert.deepEqual([4.7, 4.81, 6].map((today) => dayAlmostUsed({ dailyCap: 6, today })), [false, true, true]);
 });
