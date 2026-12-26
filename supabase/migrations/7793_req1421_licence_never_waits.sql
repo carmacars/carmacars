@@ -1,7 +1,7 @@
--- 7791 (REQ-1421, Dec 25 2026): a clear, valid licence passes by itself and nothing about the ID holds a pickup.
+-- 7793 (REQ-1421, Dec 25 2026): a clear, valid licence passes by itself and nothing about the ID holds a pickup.
 -- CC-11009: the licence passed in under a minute, but the selfie still showed "under review", so the renter and our
 -- own replies treated the ID as unfinished. Also: a back whose barcode could not be read no longer waits for a person.
--- SCHEMA_MARKER 7791.
+-- SCHEMA_MARKER 7793.
 
 CREATE OR REPLACE FUNCTION app.licence_auto_fits(p_booking uuid, p_driver uuid) RETURNS boolean
     LANGUAGE plpgsql STABLE SECURITY DEFINER
@@ -16,10 +16,13 @@ begin
   select * into fr from licence_reads r where r.upload_id = s.front order by r.created_at desc limit 1;
   select * into bk from licence_reads r where r.upload_id = s.back order by r.created_at desc limit 1;
   if fr.quality is distinct from 'ok' or bk.quality is distinct from 'ok' then return false; end if;
-  -- 7791 (REQ-1421): a back whose barcode was not read is a sharp photo of a back and names nobody: the front then carries
+  -- 7793 (REQ-1421): a back whose barcode was not read is a sharp photo of a back and names nobody: the front then carries
   -- the licence, and licence_issue and licence_checks below test it against the driver (name, birth, Ontario number)
   -- such a back says nothing of a person: one that reads a name or a birth date may be the front sent twice
-  if bk.source is distinct from 'barcode' and (bk.last_name is not null or bk.date_of_birth is not null) then return false; end if;
+  if bk.source is distinct from 'barcode' and (bk.last_name is not null or bk.date_of_birth is not null or bk.licence_number is not null
+     -- a province, class or expiry it does read must be the front's
+     or (bk.issuer is not null and not app.licence_is_ontario(bk.issuer))
+     or upper(btrim(bk.licence_class)) <> upper(btrim(fr.licence_class)) or bk.expires_on <> fr.expires_on) then return false; end if;
   if not coalesce(app.licence_is_ontario(coalesce(fr.issuer, case when bk.source = 'barcode' then bk.issuer end)), false)
      or (bk.source = 'barcode' and not coalesce(app.licence_is_ontario(bk.issuer), false)) then return false; end if;
   if fr.issued_on is null or fr.expires_on is null then return false; end if;
@@ -59,14 +62,7 @@ begin
   if n > 0 then
     perform app.log_booking_event(b.id, 'licence_auto_approved', b.status::text, b.status::text, null,
       'Licence approved by the website: every check passed. The face is compared at the handover', null, 'system', jsonb_build_object('driver_id', p_driver));
-    -- 7791 (REQ-1421): the renter is told at once, when no driver's licence is still waiting
-    if b.status::text <> 'requested' and not exists (select 1 from booking_drivers d left join lateral app.id_review_set(b.id, d.driver_id) x on true
-                    where d.booking_id = b.id and d.identity_verified_on is null
-                      and (select count(*) from verification_uploads u where u.id in (x.front, x.back) and u.status = 'approved') < 2) then
-      perform app.emit_event('renter_identity_approved', 'booking', b.id,
-        jsonb_build_object('booking_id', b.id, 'booking_number', b.booking_number, 'pickup_at', b.pickup_at),
-        'renter_identity_approved:' || b.id || ':verified');
-    end if;
+    perform app.licence_tell(b.id);   -- 7793 (REQ-1421): the renter is told at once
   end if;
   return n > 0;
 end $$;
@@ -115,7 +111,7 @@ begin
     elsif i ->> 'key' like 'selfie:%' and i ->> 'status' = 'review'
           and app.sn_upload(p_booking, split_part(i ->> 'key', ':', 2)::uuid, 'licence_front') ->> 'status' = 'approved'
           and app.sn_upload(p_booking, split_part(i ->> 'key', ':', 2)::uuid, 'licence_back') ->> 'status' = 'approved' then
-      -- 7791 (REQ-1421): the licence passed, so the selfie holds nothing: field staff match the face at the handover
+      -- 7793 (REQ-1421): the licence passed, so the selfie holds nothing: field staff match the face at the handover
       i := i || jsonb_build_object('status', 'done', 'reason', null, 'action', null);
     elsif i ->> 'key' like 'licence:%' and i ->> 'status' in ('missing', 'rejected') then
       v_driver := split_part(i ->> 'key', ':', 2);
@@ -133,8 +129,80 @@ begin
     'complete', not exists (select 1 from jsonb_array_elements(v_items) y where y ->> 'status' <> 'done'));
 end $$;
 
-update notification_catalogue
-   set subject = 'Your licence is approved for {{pickup_date}}', preheader = 'Bring your original licence.'
- where code = 'renter_identity_approved';
-update sms_templates set body = 'CarmaCars: your licence is approved for booking {{booking_number}}. Bring the original on {{pickup_date}}. {{link}}'
- where code = 'renter_identity_approved';
+CREATE OR REPLACE FUNCTION app.booking_readiness(p_booking uuid) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'app', 'pg_temp'
+    AS $$
+declare
+  r jsonb := app.booking_readiness_pre4730(p_booking);
+  d booking_drivers;
+  s jsonb;
+begin
+  if r is null then return r; end if;
+  select * into d from booking_drivers where booking_id = p_booking and role = 'renter' limit 1;
+  if d.id is null then return r || jsonb_build_object('identity_state', 'missing'); end if;
+  if d.identity_verified_on is not null then return r || jsonb_build_object('identity_state', 'verified'); end if;
+  s := app.licence_status(p_booking, d.driver_id);
+  return r || jsonb_build_object('identity_state',
+    case when coalesce((s ->> 'verified')::boolean, false) then 'verified'
+         when not exists (select 1 from jsonb_array_elements_text(s -> 'missing') m where m in ('licence front', 'licence back', 'selfie with the licence'))
+              and ('submitted' in (s ->> 'licence_front', s ->> 'licence_back')
+                   -- 7793 (REQ-1421): a selfie waiting beside a passed licence is nothing to check before the car
+                   or (s ->> 'selfie' = 'submitted' and not (s ->> 'licence_front' = 'approved' and s ->> 'licence_back' = 'approved'))) then 'in_review'
+         when not exists (select 1 from jsonb_array_elements_text(s -> 'missing') m where m in ('licence front', 'licence back', 'selfie with the licence')) then 'verified'
+         else 'missing' end,
+    'identity_missing', coalesce((select jsonb_agg(m) from jsonb_array_elements_text(s -> 'missing') m), '[]'::jsonb));
+end $$;
+
+-- 7793 (REQ-1421): "your licence is approved", once a booking, when no driver's licence is still waiting. A request
+-- is not told (nothing is offered yet); it is told the moment the offer goes out.
+CREATE OR REPLACE FUNCTION app.licence_tell(p_booking uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'app', 'pg_temp'
+    AS $$
+declare b bookings;
+begin
+  select * into b from bookings where id = p_booking;
+  if b.id is null or b.handed_over_at is not null or b.status::text not in ('offered', 'tentative', 'pending_payment', 'confirmed') then return; end if;
+  if not exists (select 1 from verification_uploads u where u.booking_id = b.id and u.status = 'approved' and u.auto_approved_at is not null)
+     or exists (select 1 from booking_drivers d left join lateral app.id_review_set(b.id, d.driver_id) x on true
+                 where d.booking_id = b.id and d.identity_verified_on is null
+                   and (select count(*) from verification_uploads u where u.id in (x.front, x.back) and u.status = 'approved') < 2) then return; end if;
+  perform app.emit_event('renter_licence_approved', 'booking', b.id,
+    jsonb_build_object('booking_id', b.id, 'booking_number', b.booking_number, 'pickup_at', b.pickup_at), 'renter_licence_approved:' || b.id);
+end $$;
+
+CREATE OR REPLACE FUNCTION app.licence_tell_on_offer() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'app', 'pg_temp'
+    AS $$ begin perform app.licence_tell(new.id); return null; end $$;
+CREATE TRIGGER bookings_licence_tell AFTER UPDATE OF status ON bookings
+  FOR EACH ROW WHEN (old.status::text = 'requested' and new.status::text <> 'requested') EXECUTE FUNCTION app.licence_tell_on_offer();
+
+-- the notice: a copy of the identity notice's settings, with its own words
+insert into notification_catalogue
+select (jsonb_populate_record(c, jsonb_build_object('code', 'renter_licence_approved', 'subject', 'Your licence is approved',
+         'preheader', 'We check it is you when we hand over the car.',
+         'trigger_text', 'The website approves every driver''s licence on an offer or a booking (once per booking).',
+         'html_file', 'templates/renter_licence_approved.html', 'text_file', 'templates/renter_licence_approved.txt'))).*
+  from notification_catalogue c where c.code = 'renter_identity_approved';
+insert into message_templates
+select (jsonb_populate_record(t, jsonb_build_object('code', 'renter_licence_approved', 'purpose', 'Your licence is approved'))).*
+  from message_templates t where t.code = 'renter_identity_approved';
+insert into sms_templates
+select (jsonb_populate_record(t, jsonb_build_object('code', 'renter_licence_approved', 'label', 'Licence: approved', 'sort_order', t.sort_order + 1,
+         'body', 'CarmaCars: your licence is approved for booking {{booking_number}}. We check it is you when we hand over the car. {{link}}'))).*
+  from sms_templates t where t.code = 'renter_identity_approved';
+
+-- its link opens the same page as the identity notice
+do $patch$
+declare r record; n integer := 0;
+begin
+  for r in select p.oid, pg_get_functiondef(p.oid) as def from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+            where s.nspname = 'app' and p.prokind = 'f' and p.prosrc like '%when ''renter_identity_needed'', ''renter_identity_approved'', ''renter_booking_reminder'' then%' loop
+    execute replace(r.def, 'when ''renter_identity_needed'', ''renter_identity_approved'', ''renter_booking_reminder'' then',
+                    'when ''renter_identity_needed'', ''renter_identity_approved'', ''renter_licence_approved'', ''renter_booking_reminder'' then');
+    n := n + 1;
+  end loop;
+  if n <> 1 then raise exception '7793: the notice link was found % times, not once', n; end if;
+end $patch$;

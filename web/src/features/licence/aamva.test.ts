@@ -94,5 +94,6 @@ test('a photo that cannot be used: one plain message to take it again', () => {
 test('REQ-1421: a front sent as the back is not read as a back', () => {
   assert.equal(backQuality('licence_back', 'front', 'ok'), 'not_licence');
   assert.equal(backQuality('licence_back', 'back', 'ok'), 'ok');
+  assert.equal(backQuality('licence_back', null, 'ok'), 'not_licence');
   assert.equal(backQuality('licence_front', 'front', 'ok'), 'ok');
 });

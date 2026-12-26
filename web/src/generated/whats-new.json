@@ -412,7 +412,9 @@
      "3-row SUVs listed with 5 seats now show their real seat count, so the 7+ filter finds them (REQ-426)."
     ],
     "admins": [
+     "Write Only a person writes to this renter in a booking's notes, and no automatic message and no agent writes to that renter",
      "An agent can no longer promise a renter free days, a credit, a refund or a paused charge: the message is stopped and the question comes back to you",
+     "AI this month on Settings > Usage: what the site's AI cost this month, by job. Background AI now stops for the day inside what the plan includes, and a text that keeps failing is no longer asked again all day",
      "On a car's Listing tab, each photo has Hide from the site (kept, shown again with one press) and Move to another car for a photo filed on the wrong car. The Claude connector can do both, with a preview first",
      "Registrations, under Cars and Vehicles: drop many car registrations at once; each is matched to its car, and the rest wait for you to pick the car",
      "The Claude connector can cancel a field job or take it off a person; it shows who holds it and who is told, and waits for your yes",
@@ -1759,6 +1761,8 @@
      "Confirm works again for publishing a car, setting rates, sending a payment link and confirming a toll.",
      "Fewer false alarms: coverage proof To do's for renters with the Protection Plan close by themselves.",
      "Holiday greetings: Marketing, Promo calendar, Holiday greetings lists every holiday we email people on, with the gift, the words and a test to yourself.",
+     "Settings > Usage has a card \"AI this month\": what the site's AI cost, by job.",
+     "Car texts and guide chapters that keep failing are no longer asked again all day.",
      "An urgent alert, A payment page changed without a release, tells you if a script or a security setting on a payment page is not the one we released.",
      "An agent can no longer promise a renter free days, a credit, a refund or a paused charge. It hands the question back to you.",
      "The backups can now have a second, encrypted copy on the company's Google Drive. Open Self-healing, press Connect Google Drive and allow it once, signed in to Google as rent@."
@@ -1835,7 +1839,12 @@
    "summary": "What went live on December 26, 2026.",
    "sections": {
     "staff": [
-     "In the phone app, photos, documents and voice notes are sent again. Update the app first. Job photos still waiting on your phone go when you open it."
+     "In the phone app, photos, documents and voice notes are sent again. Update the app first. Job photos still waiting on your phone go when you open it.",
+     "Ask the assistant how to extend a rental and it shows the steps for a new return date."
+    ],
+    "admins": [
+     "Ask the assistant how to extend a rental and it shows the steps for a new return date.",
+     "Write Only a person writes to this renter in a booking's notes to stop every automatic message and every agent for that renter."
     ]
    }
   }

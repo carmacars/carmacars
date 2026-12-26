@@ -21334,14 +21334,16 @@
     "id": "REQ-1403",
     "title": "The staff assistant answers real staff questions and gets staff work done (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 25 2026 21:49 UTC (the owner)",
     "owner_quote": "\"The staff assistant tool is nowhere near good enough. Improve it.\"",
     "rule": "a staff member asks in their own words, on the website or in the app, and gets the answer from live data: pickups and returns, one booking, one car, what is out, overdue or free, money owed, leads, who works, and how something is done (the guide). Common questions are understood in plain code; the model (Cloudflare Workers AI only) reads what was looked up and may say no number that is not in it. Nobody sees more than their own portal shows. A change is a card with Confirm; money out is only prepared. Every question is kept 90 days with whether it had an answer (Admins only).",
     "done_when": "the 20 questions tried live on Dec 25 (2 answered then) are asked again live and at least 18 are answered right, each role gets its own answers and no more, and staff can extend a rental, answer a renter and close a task from the assistant with a card to confirm.",
-    "proof": "supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), supabase/migrations/7764_req1403_assistant_live_check.sql (the other 3, waits for the release and a second live check); web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts",
+    "proof": "supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), supabase/migrations/7764_req1403_assistant_live_check.sql (the other 3, live Dec 26). Second live check, Dec 26: 19 of 20 right, counts of cars out and overdue the same as the bookings list; an extend card opened right and was cancelled (Confirm is covered by the tests and a local run, not pressed live). The 20th (\"how do I extend a rental\") read the wrong guide part: fixed in answers.ts, ships with the next release; web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts",
     "test": "web/src/features/assistant/assistant.test.ts, supabase/tests/60_usage_guard_assistant.sql",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7764')"
+    ]
   },
   {
     "id": "REQ-1408",
@@ -21457,6 +21459,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1414",
+    "title": "A renter who is with a person gets nothing automatic (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 00:15 UTC (the owner, about CC-10023)",
+    "owner_quote": "\"And no, don't respond to [the renter] anymore. Let me handle that.\"",
+    "rule": "the words \"Only a person writes to this renter\" (or \"Do not reply to this renter\") in the notes of any booking of the renter hold every automatic message to them and keep the role agents away. Sign-in and signing codes still go. A message a person types still goes; offers, agreements and receipts are emails the site writes, so they do not. The connector refuses an agent's message, offer or decline to that renter, WhatsApp gets no automatic reply and the website chat waits for a person. The phone company's own auto-reply is one setting for every customer and stays on.",
+    "done_when": "it is live, and the renter of CC-10023 gets no automatic message.",
+    "proof": "supabase/migrations/7787_req1414_only_a_person_writes.sql, office-agent/mcp-relay.mjs (ONLY_A_PERSON)",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (7787 lines), office-agent/agent.test.mjs",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1409",
     "title": "No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -21483,6 +21498,19 @@
     "live_checks": [
       "doc CLAUDE.md has \"Check every build before it is done\""
     ]
+  },
+  {
+    "id": "REQ-1407",
+    "title": "The site's paid AI spends only on new work (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 22:55 UTC (the owner)",
+    "owner_quote": "\"I signed into Cloudflare, but it takes me to the place where I have to pay, and also make sure that the worker's AI is on the plan so that the AI is being used efficiently and it's not being used with reckless spending.\"",
+    "rule": "a car text, page or article that fails 3 runs on the same facts keeps its text for 30 days; new facts or an Admin's \"Write again\" start it at once. An AI that does not answer is not asked again in the same run. Background work waits for the next day once a day cost US$0.10 (Cloudflare's plan includes US$0.11 a day). Chats, staff questions and ID checks are never stopped. Settings > Usage shows the month by job.",
+    "done_when": "it is live, a full day passes with no car text asked more than 3 runs on the same facts, and Settings > Usage shows the month's cost by job.",
+    "proof": "supabase/migrations/7775_req1407_ai_spends_on_new_work.sql, web/src/integrations/ai/links.ts (shareUsed), web/src/features/seo/worker.ts, web/src/app/api/jobs/guide-rewrite/route.ts, web/src/app/admin/settings/usage/page.tsx",
+    "test": "supabase/tests/60_usage_guard_assistant.sql (7775 lines), web/src/integrations/ai/chain.test.ts",
+    "live_checks": []
   },
   {
     "id": "REQ-1410",
