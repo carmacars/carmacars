@@ -83,11 +83,11 @@ async function show(s, size) {
   for (let i = 0; i < Math.min(8, s.pages ?? 0); i++) { event({ kind: 'scroll' }); await hand.swipe(size.w * 0.5, size.h * 0.76, size.w * 0.5, size.h * 0.22); await sleep(700); }
 }
 let starts = 0; let going = false; let done = 0; const crashes = [];
-await filmOn(); const size = await hand.size();
+await filmOn(); let size; // the finger answers only once the app runs
 for (let i = 0; i < plan.screens.length && Date.now() < until && starts < 40;) {
   const s = plan.screens[i]; const before = new Set(reports());
   try {
-    if (!going) { starts++; await begin(); going = true; }
+    if (!going) { starts++; await begin(); size ??= await hand.size(); going = true; }
     say(`${new Date().toISOString().slice(11, 19)} ${who} ${i + 1}/${plan.screens.length} ${s.path}`); await show(s, size); done++;
     if (!app.alive()) throw new Error('closed');
   } catch (e) { await sleep(2000); const c = { path: s.path, what: String(e.message), ...(app?.alive() ? {} : crashSince(before)) }; crashes.push(c); say(`PROBLEM ${JSON.stringify(c)}`); going = false; }
