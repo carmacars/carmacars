@@ -68,7 +68,7 @@ const ROLES = JSON.parse(readFileSync(join(HERE, 'roles.json'), 'utf8'));
 const KEYS = Object.fromEntries(Object.keys(ROLES).map((r) => [r, process.env[`CARMA_KEY_${r.toUpperCase()}`]]).filter(([, k]) => k));
 const ONCE = process.argv.includes('--once');
 const ACADEMY = process.argv.includes('--academy');
-const SWEEP_MS = Number(process.env.CARMA_SWEEP_MINUTES ?? 5) * 60_000;
+const SWEEP_MS = Number(process.env.CARMA_SWEEP_MINUTES ?? 3) * 60_000;
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 /** REQ-1217: a call to the site that dropped on the way ("fetch failed", 20 a day on Dec 18) is tried again twice, after 3 and 10 seconds. */
@@ -129,13 +129,17 @@ async function claude({ role = '', ...opts }) {
   return r;
 }
 
+/** REQ-1464: 80% of the day's money is used. The site opens one Admin To do a day, while there is still money for the customers who wait. */
+export const dayAlmostUsed = (st) => st.dailyCap > 0 && st.today >= st.dailyCap * 0.8;
+
 /** Tell the site (REQ-856): it opens one Admin To do for each level and credit period. A failed call is logged and tried again next time. */
 const told = new Set();
 async function alertSpend(role, level) {
   const st = LEDGER.status();
-  const key = `${level}:${st.period}`;
+  const day = level === 'day';
+  const key = `${level}:${day ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date()) : st.period}`;
   if (told.has(key)) return;
-  try { await site(role, 'spend', { level, spent: st.spent, credit: st.credit, period: st.period }); told.add(key); log(role, `told the Admin: ${level}, $${st.spent.toFixed(2)} of $${st.credit}`); }
+  try { await site(role, 'spend', { level, spent: day ? Number(st.today.toFixed(2)) : st.spent, credit: day ? st.dailyCap : st.credit, period: st.period }); told.add(key); log(role, `told the Admin: ${level}`); }
   catch (e) { log(role, 'spend alert failed:', e.message); }
 }
 
@@ -244,6 +248,7 @@ async function work(role) {
     await pausedFor(role, `Agents are paused: $${st.spent.toFixed(2)} of the $${st.credit} monthly API credit is used. A person must handle this. They restart on ${st.resumes.toISOString().slice(0, 10)}, or when the Admin raises CARMA_CREDIT_USD.`);
     return false;
   }
+  if (dayAlmostUsed(st)) await alertSpend(role, 'day');
   // REQ-1276: the daily cap. Over it nothing starts until midnight Toronto (items stay queued). Near it only urgent customer work.
   // REQ-1443: at the daily cap a customer still gets the holding message, by code, and the site gives the item back to the agent after midnight.
   if (st.dayOver && CUSTOMER_ROLES.includes(role)) await pausedFor(role, 'Agents are paused: the daily limit is used. The customer got a short message that we have theirs. An agent answers after midnight, or a person does now.', { max_priority: KEPT_PRIORITY });

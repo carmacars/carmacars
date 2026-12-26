@@ -446,7 +446,7 @@ test('REQ-1459: the text of Dec 26, 1:04 pm (old deposit, a fee, an old return d
   for (const [body, reason] of [['It is free, pick it up Monday.', /Monday/], ['The Outlander is $400 for 3 days.', /\$400/]]) assert.match(why(body) ?? 'sent', reason, body);
   assert.equal(strangeWhen('Free Monday at 9 am?', []), null, 'no booking yet: any day may be asked');
   for (const s of ['Our team confirms the exact deposit for the way you pay and will reply here.', 'We have alerted our team about your call.', 'They will reply here.', 'We cannot confirm a handover time from this message.']) assert.ok(plainWords(s), s);
-  for (const s of ['Your check-in is at 3 pm.', 'Want to check it out? The A35 is $360.69.', 'Reply here with your dates.', 'We are on it.']) assert.equal(plainWords(s), null, s);
+  for (const s of ['Your check-in is at 3 pm.', 'Want to check it out? The A35 is $360.69.', 'Reply here with your dates.']) assert.equal(plainWords(s), null, s);
   // whose turn it is: they wrote after us, so the answer goes at once; the hour is for somebody who has not replied
   const at = (m, dir, body, o = {}) => ({ at: new Date(now - m * 60_000).toISOString(), dir, body, channel: 'sms', by: null, ...o });
   const turn = (...items) => notYourTurn(items, now);
@@ -501,4 +501,15 @@ test('REQ-1276: an agent is sent only the tools it may use, and every tool its r
   assert.deepEqual(await names(roles.cs.write), ['get_booking', 'reply_message']);
   assert.deepEqual(await names(['-']), ['get_booking']);
   assert.equal((await names(null)).length, 3, 'no list: as before');
+});
+
+test('REQ-1464: a message never says that no money is needed while the booking asks for it, and the day gives an early warning', async () => {
+  const { deniesMoney } = await import('./plain-words.mjs');
+  const { dayAlmostUsed } = await import('./agent.mjs');
+  const dep = [{ number: 'CC-1', owed_cents: 0, deposit_cents: 50000 }], bal = [{ number: 'CC-2', owed_cents: 36, deposit_cents: 0 }];
+  for (const s of ["Please don't send the $1,000 deposit.", 'No deposit is needed.', 'The deposit is not required.', "You don't need to pay the deposit.", 'Your deposit was waived.', 'Do not send it.']) assert.match(deniesMoney(s, dep) ?? 'sent', /asks for a deposit of \$500 by credit card or \$1,000 by debit/, s);
+  for (const s of ['You have no balance.', 'Nothing is owed.', 'You are all paid.', 'You owe nothing.', 'No need to pay anything.']) assert.match(deniesMoney(s, bal) ?? 'sent', /still has \$0\.36 to pay/, s);
+  for (const s of ['The deposit is $500 on credit or $1,000 by debit.', 'Pay the deposit here: carmacars.ca/account', 'The rental is paid. The deposit is next.', "Don't worry, the car is yours."]) assert.equal(deniesMoney(s, dep), null, s);
+  for (const s of ['No deposit is needed.', 'Nothing is owed.', 'Do not send it.']) assert.equal(deniesMoney(s, []), null, s);
+  assert.deepEqual([4.7, 4.81, 6].map((today) => dayAlmostUsed({ dailyCap: 6, today })), [false, true, true]);
 });

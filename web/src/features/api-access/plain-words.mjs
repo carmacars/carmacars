@@ -102,7 +102,7 @@ export function plainWords(body, { places = null, text = true, owner = false, se
 }
 
 /** What our phone line or the site answers by itself the moment somebody writes: the person still waits for an answer. */
-const ACK = /save us as a contact|thanks for messaging carmacars|sorry we missed your call|a real person is on it|we got your (?:voicemail|message)|^thanks for your message\. we are checking|^got your message, thanks/i;
+const ACK = /save us as a contact|thanks for messaging carmacars|sorry we missed your call|a real person is on it|we got your (?:voicemail|message)|^thanks for your message\. we are checking|^got your message, thanks|are here: (?:https:\/\/)?carmacars\.ca\/account/i;
 const DAY = 86_400_000;
 const live = (i) => i?.channel !== 'email' && i?.channel !== 'call';
 /** Our texts and chat messages of the last day, newest last, without the automatic hello. */
@@ -192,6 +192,21 @@ export const amountsIn = (body) => [...tidy(body).matchAll(/\$\s?(\d[\d,]*(?:\.\
 /** What every renter may be told: the deductible and the claim fee of the agreement, and the young driver fees a day. */
 const FIXED = [250000, 7500, 3000, 1500];
 const show = (c) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
+/** "Do not send the deposit", "nothing is owed": what a message may say only when the booking asks for no money (REQ-1464: a renter was told
+ *  not to send a deposit that the confirmed booking asks for). */
+const NO_DEPOSIT = /\b(?:no|without (?:a|any)) (?:\w+ )?deposit\b|\bdeposits?\b[^.!?]{0,30}\b(?:is|are|was)(?: not|n't)\b[^.!?]{0,15}\b(?:needed|required|necessary|due)\b|\bdeposits?\b[^.!?]{0,30}\b(?:is|are|was) (?:waived|optional|zero|\$0)|\b(?:don't|do not|no need to|needn't|not have to) (?:\w+ ){0,3}(?:send|pay|transfer|leave|make)\b[^.!?]{0,40}\bdeposit\b/i;
+const NO_BALANCE = /\b(?:no|zero|\$0) (?:\w+ )?balance\b|\bbalance\b[^.!?]{0,20}\b(?:zero|cleared|settled|paid)\b|\bnothing (?:is |more |else |left )*(?:owed|due|to pay|owing|outstanding)\b|\bowe (?:us )?nothing\b|\b(?:fully|all) paid\b|\bpaid in full\b/i;
+const NO_SENDING = /\b(?:don't|do not|no need to) (?:\w+ ){0,3}(?:send|pay|transfer)\b/i;
+/** Why a message that says no money is needed is wrong for these bookings, or null. due: [{ number, owed_cents, deposit_cents }], what each still asks for. */
+export function deniesMoney(body, due = []) {
+  const dep = due.find((d) => d.deposit_cents > 0), bal = due.find((d) => d.owed_cents > 0);
+  for (const s of tidy(body).split(/(?<=[.!?])\s+/)) {
+    if (dep && (NO_DEPOSIT.test(s) || NO_SENDING.test(s))) return `Booking ${dep.number} asks for a deposit of ${show(dep.deposit_cents)} by credit card or ${show(dep.deposit_cents * 2)} by debit, and it is not in yet. Never say that it is not needed.`;
+    if (bal && (NO_BALANCE.test(s) || NO_SENDING.test(s))) return `Booking ${bal.number} still has ${show(bal.owed_cents)} to pay. Never say that nothing is owed.`;
+  }
+  return null;
+}
 
 /** Why a message differs from this person's open bookings as they are now, or null (Dec 26: "$500", "a 3% fee" and "return Monday" went out
  *  after the booking had other values). cents: the amounts of the bookings. deposits: their deposits, by credit and by debit. seen and
