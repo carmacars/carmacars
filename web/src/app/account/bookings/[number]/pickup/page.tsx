@@ -1,3 +1,4 @@
+import { renterDone } from '@/features/handover/reading';
 import { pageMeta } from '@/features/seo/meta';
 import { myBooking } from '@/server/portal/data';
 import { licenceState } from '@/features/portal/LicenceNotice';
@@ -22,6 +23,15 @@ export default async function SelfPickup({ params }: { params: Promise<{ number:
       <p><Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back></p>
       <h1 className="d2">Check in your car</h1>
       <p className="alert alert--info" role="note"><span>{['requested', 'offered'].includes(b.status) ? 'Check-in opens once you approve your offer.' : 'Check-in is closed for this booking.'} <Link prefetch={false} className="link" href={bookingPath(b.booking_number)}>Back to your booking</Link></span></p>
+    </div>
+  );
+  // REQ-1433: one check-in from the renter; while the team holds it, or once it is applied, the form is not asked again
+  const held = (await rpc('server_renter_carry_source' as never, { p_by: user.id, p_booking: b.id } as never, { role: 'service_role', skipViewAs: true }).catch(() => null) as { held?: string } | null)?.held;
+  if (held) return (
+    <div className="stack" data-testid="self-pickup-held">
+      <p><Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back></p>
+      <h1 className="d2">Check in your car</h1>
+      <p className="alert alert--ok" role="status" data-testid="os-pickup-done"><span>{renterDone(held)}</span></p>
     </div>
   );
   // 7591 (REQ-955): the Admin's guided steps, or the standard list

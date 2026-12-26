@@ -16099,7 +16099,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 26 2026 05:58 UTC (the owner)
 - Owner: "The app apparently has like better flow and design than the website actually in a lot of places. So make sure to edit that website where relevant to"
 - Rule: where the app's screen is clearly better than the phone website, the website takes the app's layout and flow. Buttons, colours and motion stay the design kit's. Booking and check-in screens belong to their own threads.
-- Proof: web/src/styles/pages.css and portal-mobile.css (REQ-1432 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/src/features/owner-path/OwnerPath.tsx. Not live yet. Live in 5z36 Dec 26 2026 08:43Z: public pages checked at 375 and 1440. Not yet seen live: the renter bottom bar, renter messages and owner Money (checked on the release build with test accounts).
+- Proof: web/src/styles/pages.css and portal-mobile.css (REQ-1432 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/src/features/owner-path/OwnerPath.tsx. Not live yet. Live in 5z36 Dec 26 2026 08:43Z: public pages checked at 375 and 1440. Not yet seen live: the renter bottom bar, renter messages and owner Money (checked on the release build with test accounts). Live in 5z43 Dec 26 2026 11:42Z: the home page checked on the live site at 375, 393, 430, 600 and 767 px, the whole car shows between the headline and the search card; at 320 px there is no car by design.
 - Test: GAP (layout only; docs/testing.md gives layout no test)
 - Fix, Dec 26 2026 11:19 UTC: the owner, "The car isn't visible on the homepage on mobile on the website anymore." The search card covered it after this layout. The hero car now stands between the headline and the card (web/src/styles/pages.css).
 - Done when: live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline with the whole hero car showing above it.
@@ -16164,7 +16164,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 26 2026 06:21 UTC (the owner)
 - Owner: "we'll always just use the previous bookings checkout as the check-in by default, or ask the renter to do so by default through prompts on their screens." and "maybe it should show like the previous checkout or check-in, whatever photos or that are stored to the renter, and the renter has a button to click, yes, this is accurate, or no, upload my own check-in. And when they upload their own check-in, then that counts as a check-in instead." and "And the field staff can obviously also upload a check-in."
 - Rule: the renter's check-in page shows the car's last photos, km and fuel with their date; "Yes, this is accurate" records them as the check-in, "No, upload my own check-in" opens the form. Staff can upload or use the same. An unconfirmed earlier reading is written on the report and never charged against. A licence and selfie already given are not asked for again there.
-- Proof: supabase/migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx. Live in 5z38 Dec 26 2026 (7806, 7814, the web check-in page); the app part waits for its next build. Dec 26 2026: the one tap was refused when the last check-out had no photo tagged as the dashboard; corrected in web/src/features/handover/reading.ts (5z42).
+- Proof: supabase/migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx. Live in 5z38 Dec 26 2026 (7806, 7814, the web check-in page); the app part waits for its next build. Dec 26 2026: the one tap was refused when the last check-out had no photo tagged as the dashboard; corrected in web/src/features/handover/reading.ts (5z42). A held check-in is not asked for again: supabase/migrations/7816_req1433_one_checkin_from_the_renter.sql.
 - Test: supabase/tests/99_r48ops_checkin_id.sql
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'condition_report_carried_note' and not tgisinternal) and exists (select 1 from pg_proc where proname = 'server_renter_carry_source')
 - Done when: live, a renter with no check-in of their own sees the last check-out with its date and can accept it in one tap.
@@ -16206,3 +16206,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req487_foreign_licence.sql
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'in_person_face_match')
 - Done when: live, after an in-person signing the check-in shows the ID matched with no further press.
+
+### REQ-1441 One design kit across the website and the app: audit (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:19 UTC (the owner)
+- Owner: "And also, like, I feel like the design kit is like not consistent across the entire website and app. Like, for example, like the buttons, a lot of them are 2D, like the red ones, and a lot of them are 3D in like random places. Like it's not fully consistent across the entire website and app for design kit. Like with the animations for buttons and the UI, UX, and like special stuff like charts, drop downs, multi-choice stuff, buttons hasn't been consistent across everything. Do a thorough audit and tell me what things should change. I like how everything looks, but I'm just a bit concerned about the inconsistencies."
+- Rule: audit and report first; no design change until the owner picks it. Decided Dec 26 11:27 UTC (decision card "Which solid red buttons should be raised (3D)?"): "Only the big ones", so the raised edge stays as it is.
+- Proof: audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.
+- Test: GAP
+- Done when: the owner has the audit and each fix he picks is live on the website and in the app.
+### REQ-1440 Picture descriptions follow the car's record (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)
+- Owner: "every single new cutout or photo is automatically getting metadata... make sure you go back and you do all the previous ones too."
+- Rule: a corrected car colour reaches stored alt texts, the page copy's alt texts, waiting studio jobs and the descriptions inside the public files. A placeholder year is not left inside an already published file.
+- Proof: supabase/migrations/7815_req1440_photo_words_follow_the_record.sql
+- Test: supabase/tests/99_r48_plates_present.sql (7815)
+- Done when: on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.
+

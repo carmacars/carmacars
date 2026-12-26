@@ -13130,17 +13130,17 @@
   "test": "supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs"
  },
  {
-  "id": "REQ-1442",
+  "id": "REQ-1443",
   "title": "The agents always reply; needing help never leaves a customer waiting (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 26 2026 11:23 UTC and 11:30 UTC (the owner)",
   "done_when": "it is live, and a day of agent runs shows no customer left without an answer.",
-  "reason": "web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/agent.mjs (answerAnyway), office-agent/briefs/common.md, migrations/7816_req1442_agents_always_answer.sql",
+  "reason": "web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/agent.mjs (answerAnyway), office-agent/briefs/common.md, migrations/7817_req1443_agents_always_answer.sql",
   "test": "web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql"
  },
  {
-  "id": "REQ-1443",
+  "id": "REQ-1444",
   "title": "The agents always lead a customer to sign and pay, and never tell anyone not to (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
@@ -13378,5 +13378,25 @@
   "done_when": "live, after an in-person signing the check-in shows the ID matched with no further press.",
   "reason": "app.in_person_face_match in migrations/7810_req1434_one_person_listed_once.sql. Live in 5z38 Dec 26 2026 (7810).",
   "test": "supabase/tests/99_req487_foreign_licence.sql"
+ },
+ {
+  "id": "REQ-1441",
+  "title": "One design kit across the website and the app: audit (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:19 UTC (the owner)",
+  "done_when": "the owner has the audit and each fix he picks is live on the website and in the app.",
+  "reason": "audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.",
+  "test": ""
+ },
+ {
+  "id": "REQ-1440",
+  "title": "Picture descriptions follow the car's record (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)",
+  "done_when": "on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.",
+  "reason": "migrations/7815_req1440_photo_words_follow_the_record.sql",
+  "test": "supabase/tests/99_r48_plates_present.sql (7815)"
  }
 ]
