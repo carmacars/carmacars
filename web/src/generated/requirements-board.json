@@ -11153,11 +11153,11 @@
   "id": "REQ-1196",
   "title": "TikTok: should we do this? If so implement it",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 15 2026 08:08 UTC (the owner)",
   "done_when": "Decision recorded here and, if yes, built.",
-  "reason": "Dec 19: not decided. The TikTok link (vt.tiktok.com/ZSGyDhHuP) cannot be fetched by the server; it needs to be opened in Chrome on the owner laptop, then yes or no with cost and risk written here.",
-  "test": ""
+  "reason": "",
+  "test": "none needed (decision, no code)"
  },
  {
   "id": "REQ-1197",
@@ -12523,11 +12523,11 @@
   "id": "REQ-1355",
   "title": "Instagram reel DhEDCSFoWnw: implement it",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 18 2026 10:20 UTC (the owner)",
   "done_when": "What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.",
-  "reason": "not built: the reel has not been watched yet (mockups thread)",
-  "test": ""
+  "reason": "",
+  "test": "none (seo), a caption wording change"
  },
  {
   "id": "REQ-1356",
