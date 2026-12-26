@@ -6,6 +6,9 @@ Found by walking a test booking as the renter and as staff.
 - Staff booking page: an offer already sent stays folded. "Edit the offer" opens it.
 - Request sent page: it no longer says the licence is already with the request when none was sent.
 
+- Staff booking page: the list under "What stops the pickup now" opens on a tap, since the steps above already name it.
+- Phone app: the same repeated pay buttons are gone, and a to-do's button sits under its words.
+
 No migration.
 
 ## Guides

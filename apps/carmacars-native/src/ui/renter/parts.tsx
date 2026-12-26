@@ -194,8 +194,9 @@ export function Todos({ list }: { list: TodoView[] }) {
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[type.body, { color: color.ink, fontFamily: t.tone === 'ok' ? font.text : font.semi, lineHeight: 21 }]}>{t.label}</Text>
         <Small style={t.tone === 'bad' ? { color: color.red } : undefined}>{t.state}{t.reason ? `: ${t.reason}` : ''}</Small>
+        {/* REQ-1430: under the words, as on the site: beside them a long label was squeezed into a narrow column */}
+        {t.href && t.cta ? <Button label={t.cta} say={`${t.cta}: ${t.label}`} variant="outline" size="sm" flat onPress={() => go(t.href!)} style={{ marginBottom: 0, marginTop: space.sm, alignSelf: 'flex-start' }} testID="todo-action" /> : null}
       </View>
-      {t.href && t.cta ? <Button label={t.cta} say={`${t.cta}: ${t.label}`} variant="outline" size="sm" flat onPress={() => go(t.href!)} style={{ marginBottom: 0 }} testID="todo-action" /> : null}
     </View>
   );
   return (
