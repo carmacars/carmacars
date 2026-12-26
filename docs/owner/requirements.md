@@ -15959,3 +15959,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7782_req1412_only_customers_become_leads.sql, 7783_req1412_set_aside_what_is_there.sql, web/src/app/api/inbound/ask/route.ts, web/src/features/auto-reply/faq.ts (notACustomer), web/src/features/phone/automated.ts
 - Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/auto-reply/faq.test.ts, web/src/features/phone/automated.test.ts
 - Done when: on the live site the Stripe and Quo mail leads are set aside, and new mail from them and new code texts make no lead.
+### REQ-1415 Staff can add photos to a live car whose listing review is Approved (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 25 2026 (the owner, to make listing photos for all cars); Dec 26 2026 (the coordinator, after the Palisade and Tucson refused new photos)
+- Owner: "Basically, every single car should have photos."
+- Rule: an Admin or a customer service or fleet assistant adds photos to a published or paused car whose review is Approved, without sending the review back or taking the car off the site. A new photo is plate checked before it shows and never takes the cover from a photo the site shows. Owners keep their rules. A one-photo angle the site shows is not swapped: reject it in the review first.
+- Proof: supabase/migrations/7788_req1415_approved_listing_takes_photos.sql
+- Test: supabase/tests/49_listing_no_roadblocks.sql (REQ-1415 section)
+- Done when: it is live and the inside photos of the Palisade and the Tucson are on their listings.
