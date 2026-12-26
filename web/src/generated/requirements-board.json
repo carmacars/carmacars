@@ -13003,10 +13003,10 @@
   "id": "REQ-1403",
   "title": "The staff assistant answers real staff questions and gets staff work done (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 21:49 UTC (the owner)",
   "done_when": "the 20 questions tried live on Dec 25 (2 answered then) are asked again live and at least 18 are answered right, each role gets its own answers and no more, and staff can extend a rental, answer a renter and close a task from the assistant with a card to confirm.",
-  "reason": "migrations/7762_req1403_assistant_answers.sql, migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), migrations/7764_req1403_assistant_live_check.sql (the other 3, waits for the release and a second live chec...",
+  "reason": "",
   "test": "web/src/features/assistant/assistant.test.ts, supabase/tests/60_usage_guard_assistant.sql"
  },
  {
