@@ -214,6 +214,12 @@ select test.throws('H no handover without the Deposit',
   format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', true,
            'tracker_reporting', true, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup')), null, test.at('2031-05-01 10:00'))$$,
          test.b('opA'), test.id('op_field')), 'Deposit is taken at pickup');
+-- REQ-1438: no card on file, no card to see; the next rule (the Tracker) is the one that answers
+select test.eq('H opA has no card on file', (select card_on_file_id is null from bookings where id = test.b('opA')), true);
+select test.throws('H a booking without a card does not ask to see one',
+  format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', false,
+           'tracker_reporting', false, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup'),
+           'deposit_payment_id', test.op_deposit_payment('opA')), null, test.at('2031-05-01 10:00'))$$, test.b('opA'), test.id('op_field')), 'Tracker is not in place');
 select test.throws('H no handover when the licence was not seen',
   format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', false, 'card_seen', true,
            'tracker_reporting', true, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup'),
