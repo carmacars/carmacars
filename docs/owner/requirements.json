@@ -21469,7 +21469,13 @@
     "done_when": "it is live, and the renter of CC-10023 gets no automatic message.",
     "proof": "supabase/migrations/7787_req1414_only_a_person_writes.sql, office-agent/mcp-relay.mjs (ONLY_A_PERSON)",
     "test": "supabase/tests/99_req556_manager_invite_door.sql (7787 lines), office-agent/agent.test.mjs",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7787')",
+      "sql select bool_and(app.person_only(r.email, null) and app.person_only(null, r.mobile)) from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'CC-10023'",
+      "sql select bool_and(public.server_auto_reply_gate(jsonb_build_object('channel', 'sms', 'sender', app.phone_e164(r.mobile))) ->> 'allowed' = 'false' and app.contact_confirm_internal(r.email, null)) from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'CC-10023'",
+      "sql select bool_and(public.server_agent_person_only((select k.key_hash from api_keys k join agent_roles ar on ar.user_id = k.user_id where ar.role = 'cs' and k.revoked_at is null limit 1), jsonb_build_object('to', r.mobile)) is not null) from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'CC-10023'",
+      "sql select not app.person_only('nobody@people.example', '+14165550199')"
+    ]
   },
   {
     "id": "REQ-1409",
@@ -21510,7 +21516,10 @@
     "done_when": "it is live, a full day passes with no car text asked more than 3 runs on the same facts, and Settings > Usage shows the month's cost by job.",
     "proof": "supabase/migrations/7775_req1407_ai_spends_on_new_work.sql, web/src/integrations/ai/links.ts (shareUsed), web/src/features/seo/worker.ts, web/src/app/api/jobs/guide-rewrite/route.ts, web/src/app/admin/settings/usage/page.tsx",
     "test": "supabase/tests/60_usage_guard_assistant.sql (7775 lines), web/src/integrations/ai/chain.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7775')",
+      "sql select coalesce((app.ai_spend(now()) ->> 'day_usd_used') is not null, false)"
+    ]
   },
   {
     "id": "REQ-1410",
