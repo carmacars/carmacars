@@ -63,7 +63,7 @@ export function stepFor(f: MoneyFacts): MoneyStep {
 }
 
 /** What public.server_money_action_finish is told. */
-export interface MoneyOutcome { ok: boolean; error?: string | null; intent_status?: string | null; intent_id?: string | null; charge_id?: string | null; refund_id?: string | null; refund_status?: string | null }
+export interface MoneyOutcome { ok: boolean; error?: string | null; intent_status?: string | null; intent_id?: string | null; charge_id?: string | null; refund_id?: string | null; refund_status?: string | null; /** REQ-1446: the processor surely did not make it */ refused?: boolean }
 
 /** Stripe's answer, in the words the database records. A capture or a charge is done only when the intent succeeded;
  *  a release only when it is canceled; a refund when Stripe accepted it (the bank may confirm it later). */
