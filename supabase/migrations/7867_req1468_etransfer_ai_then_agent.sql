@@ -57,6 +57,10 @@ begin
   if not v_sure and k.weak < 2 then
     raise exception 'One sign alone (%) is not enough', k.why using errcode = '23514';
   end if;
+  -- a shared first name proves nothing by itself: the amount must be tied to the renter too
+  if not v_sure and not (v_said or (k.fits and k.over = 0 and (k.quoted or k.timing))) then
+    raise exception 'A shared name is not enough: no text of this renter goes with this amount' using errcode = '23514';
+  end if;
   if k.over > 2000 and p_who <> 'the Finance agent' then raise exception 'It is % more than the booking owes', app.fmt_money(k.over) using errcode = '23514'; end if;
   -- above what is owed: the full name or the number; or, for the agent who reads the messages, a shared name and the renter's own text of the amount
   if k.over > 2000 and not v_said or k.over > 0 and not v_sure and not (v_said and k.name_part and p_who = 'the Finance agent') then
@@ -188,7 +192,9 @@ declare
   v_n integer;
   v_how text;
 begin
-  select * into r from etransfer_receipts where id = p_receipt;
+  select * into r from etransfer_receipts where id = p_receipt for update;
+  -- the AI or the agent recorded it while the job waited for it
+  if r.status <> 'unmatched' then return jsonb_build_object('ok', true, 'id', r.id, 'receipt_number', r.receipt_number, 'status', r.status); end if;
   -- the booking number in the e-Transfer message (what the request asks the renter to write)
   v_num := substring(upper(coalesce(r.memo, '')) from 'CC[^0-9A-Z]{0,2}([0-9]{4,7})');
   if v_num is not null then

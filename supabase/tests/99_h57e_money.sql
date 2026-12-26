@@ -515,6 +515,12 @@ select test.h57_in('d19old', 'Xena Farouk', 12345, jsonb_build_object('sent_at',
 select test.eq('REQ-1468: our own text proves nothing for a near amount; a near rental amount pays the rental; one older than the job reads goes to a person now',
   (test.h57v('d19c') #>> '{}') || ' > ' || test.h57_paid(repeat('d', 19)) || ' > ' || (select (cardinality(todo_task_ids) > 0)::text from etransfer_receipts where id = (test.h57v('d19old') ->> 'id')::uuid),
   format('unmatched/-/none/true > fees:50,rental:%s > true', test.h57v('rent_' || repeat('d', 19)) #>> '{}'));
+-- a stranger with the renter's first name; and the job that waited while another recorded it
+select test.h57_in('d19part', 'Tessa Outsider', app.deposit_for_method(test.h57b(repeat('d', 19)), 'e_transfer'));
+insert into test.h57 select 'd19d', to_jsonb(test.h57_pick('d19part', 19, 'the website AI') || '|' || test.h57_pick('d19part', 19, 'the Finance agent'));
+select test.eq('REQ-1468: a shared first name and the amount are not enough without a text; one recorded meanwhile is never asked about',
+  (test.h57v('d19d') #>> '{}') || '|' || (app.etransfer_receipt_unmatched_ask((test.h57v('d19rent') ->> 'id')::uuid) ->> 'status') || '|' || test.h57_step('d19rent'),
+  'A shared name is not enough: no text of this renter goes with this amount|A shared name is not enough: no text of this renter goes with this amount|recorded|ai waits/no agent/f');
 update agent_roles set user_id = null, enabled = false where role = 'finance';
 
 -- voided: back on the list, and never placed there again by itself

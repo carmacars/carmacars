@@ -81,6 +81,6 @@ select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', 'if c.n = 1 then', 
 -- a report joined by the bank's email of up to $1 more takes that amount; its extra goes with the deposit
 select pg_temp.patch_fn('app.etransfer_receipt_attach(uuid, uuid, uuid, text, text)', $a$update etransfer_reports set receipt_id = coalesce(receipt_id, r.id),$a$,
   $b$update etransfer_reports set receipt_id = coalesce(receipt_id, r.id),
-           amount_cents = case when r.source = 'bank_email' and r.verified and r.amount_cents - amount_cents between 1 and 100 then r.amount_cents else amount_cents end,$b$);
+           amount_cents = case when r.source = 'bank_email' and r.verified and coalesce(receipt_id, r.id) = r.id and r.amount_cents - amount_cents between 1 and 100 then r.amount_cents else amount_cents end,$b$);
 select pg_temp.patch_fn('app.etransfer_plan(uuid, bigint)', 'v_dep := coalesce(p_deposit, least(v_owed, v_amount));',
   'v_dep := coalesce(p_deposit, case when v_owed > 0 and v_open > 0 and v_amount - v_owed - v_open between 1 and 100 then v_amount - v_open else least(v_owed, v_amount) end);');
