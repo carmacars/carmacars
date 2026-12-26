@@ -4,6 +4,7 @@
 // can start a booking request (a lead and a task for Sales) and hand over to a person. Dependencies are passed in,
 // so the unit tests run it with a stub model and stub tools (agent.test.ts).
 import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, isOwnBooking, isOwnCase, money, needsPerson, tidy, type Escalation, type ReplyContext } from './guardrails.ts';
+import { promiseIn } from '../api-access/promises.ts';
 import { spanWords, type Times } from './when.ts';
 import { carsAsked } from './words.ts';
 import { licenceWords, POLICY_TOPICS, policyExtra, policyReply } from './policy.ts';
@@ -240,7 +241,8 @@ export async function aiAnswer(deps: AgentDeps, input: AgentInput): Promise<stri
   try { o = JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim()); } catch { return null; }
   if (!o || o.confident !== true || typeof o.answer !== 'string' || !o.answer.trim()) return null;
   const c = checkReply(o.answer, replyContext(f, [], input.history));
-  return c.ok ? c.text : null;
+  // REQ-1409: the model's own words never promise free days, a credit, a refund or a paused charge: a person answers instead
+  return c.ok && !promiseIn(c.text) ? c.text : null;
 }
 
 /** The answer the site already has in words (the policies and the common questions), or null. REQ-1145: also used while a chat waits for a

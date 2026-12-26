@@ -4,7 +4,7 @@ import { prefLabel } from '@/features/portal/pref-label';
 
 // Admin > Marketing > Email campaigns (migration 2490), and Sales > Marketing > Email campaigns read only: who is in the
 // marketing audience (everyone who gave us their email on the site), what is waiting, queued and sent, and who unsubscribed.
-export type Campaign = { id: string; kind: 'weekly' | 'new_vehicle' | 'new_vehicles' | 'promo'; title: string; created_at: string; status: string;
+export type Campaign = { id: string; kind: 'weekly' | 'new_vehicle' | 'new_vehicles' | 'promo' | 'greeting'; title: string; created_at: string; status: string;
   audience: number; waiting: number; queued: number; sent: number; skipped: number };
 export type MarketingEmailsData = {
   can_edit: boolean; settings: Record<string, unknown>; daily_max: number; day_cap: number; hours: string;

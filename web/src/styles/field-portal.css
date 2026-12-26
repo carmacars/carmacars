@@ -136,7 +136,7 @@
 .fp-qr { background: var(--white); padding: var(--s-3); border-radius: var(--r-2); justify-self: center; width: min(16rem, 100%); }
 .fp-qr svg { width: 100%; height: auto; display: block; }
 .fp-results { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
-.fp-results a { display: grid; gap: 2px; padding: var(--s-3); border: 2px solid var(--fd-rule); border-radius: var(--r-2); color: var(--fd-ink); text-decoration: none; }
+.fp-results a, .fp-result { display: grid; gap: 2px; padding: var(--s-3); border: 2px solid var(--fd-rule); border-radius: var(--r-2); color: var(--fd-ink); text-decoration: none; }
 
 @media (prefers-color-scheme: dark) {
   .fp-fab { background: var(--red-500); }

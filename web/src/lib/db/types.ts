@@ -4156,6 +4156,18 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['documents']['Row']>;
         Relationships: [];
       };
+      drive_backup_link: {
+        Row: {
+          id: boolean;
+          account_email: string | null;
+          connected_at: string | null;
+          connected_by: string | null;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['drive_backup_link']['Row'], 'id' | 'account_email' | 'connected_at' | 'connected_by' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['drive_backup_link']['Row']>;
+        Relationships: [];
+      };
       drive_import_files: {
         Row: {
           id: string;
@@ -5966,6 +5978,45 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['hiring_roles']['Row']>;
         Relationships: [];
       };
+      holiday_greeting_dates: {
+        Row: {
+          code: string;
+          on_date: string;
+        };
+        Insert: Insert<Database['public']['Tables']['holiday_greeting_dates']['Row'], never>;
+        Update: Partial<Database['public']['Tables']['holiday_greeting_dates']['Row']>;
+        Relationships: [];
+      };
+      holiday_greeting_settings: {
+        Row: {
+          singleton: boolean;
+          enabled: boolean;
+          discount_bps: number;
+          max_discount_cents: number;
+          valid_days: number;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['holiday_greeting_settings']['Row'], 'singleton' | 'enabled' | 'discount_bps' | 'max_discount_cents' | 'valid_days' | 'updated_by' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['holiday_greeting_settings']['Row']>;
+        Relationships: [];
+      };
+      holiday_greetings: {
+        Row: {
+          code: string;
+          name: string;
+          greeting: string;
+          message: string;
+          is_solemn: boolean;
+          enabled: boolean;
+          sort: number;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['holiday_greetings']['Row'], 'is_solemn' | 'enabled' | 'updated_by' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['holiday_greetings']['Row']>;
+        Relationships: [];
+      };
       holidays: {
         Row: {
           holiday_on: string;
@@ -7554,8 +7605,10 @@ export type Database = {
           batch_day: string | null;
           promo_id: string | null;
           promo_on: string | null;
+          greeting_code: string | null;
+          greeting_on: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['marketing_campaigns']['Row'], 'id' | 'vehicle_id' | 'week_of' | 'payload' | 'audience' | 'status' | 'stop_reason' | 'created_at' | 'finished_at' | 'batch_day' | 'promo_id' | 'promo_on'>;
+        Insert: Insert<Database['public']['Tables']['marketing_campaigns']['Row'], 'id' | 'vehicle_id' | 'week_of' | 'payload' | 'audience' | 'status' | 'stop_reason' | 'created_at' | 'finished_at' | 'batch_day' | 'promo_id' | 'promo_on' | 'greeting_code' | 'greeting_on'>;
         Update: Partial<Database['public']['Tables']['marketing_campaigns']['Row']>;
         Relationships: [];
       };
@@ -9945,6 +9998,22 @@ export type Database = {
         };
         Insert: Insert<Database['public']['Tables']['payment_methods']['Row'], 'id' | 'card_brand' | 'card_last4' | 'cardholder_name' | 'exp_month' | 'exp_year' | 'is_credit' | 'status' | 'created_at' | 'funding' | 'card_country'>;
         Update: Partial<Database['public']['Tables']['payment_methods']['Row']>;
+        Relationships: [];
+      };
+      payment_page_checks: {
+        Row: {
+          id: string;
+          ok: boolean;
+          changed: Json;
+          unread: Json;
+          scripts: number;
+          files: Json;
+          release: string | null;
+          provider_sha: string | null;
+          created_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['payment_page_checks']['Row'], 'id' | 'changed' | 'unread' | 'scripts' | 'files' | 'release' | 'provider_sha' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['payment_page_checks']['Row']>;
         Relationships: [];
       };
       payment_part_allocations: {
@@ -19365,6 +19434,7 @@ export type Database = {
       server_passkey_used: { Args: { p_challenge: string; p_credential: string; p_sign_count: number }; Returns: string };
       server_passkeys: { Args: { p_user: string }; Returns: Json };
       server_payment_intent_opened: { Args: { p: Json }; Returns: undefined };
+      server_payment_page_record: { Args: { p: Json }; Returns: boolean };
       server_payout_beneficiary: { Args: { p_id: string; p_beneficiary: string }; Returns: undefined };
       server_payout_claim: { Args: { p_id: string }; Returns: Json };
       server_payout_partner_notice: { Args: { p_id: string; p_portal_url: string }; Returns: Json };

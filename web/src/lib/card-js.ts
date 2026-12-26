@@ -2,7 +2,7 @@
 // person presses Pay; the card number never touches our pages. It keeps the shape the forms were written for (elements,
 // create, mount, confirmPayment, confirmSetup), so a form changes only the line that loads it. REQ-689: the old
 // processors' scripts are removed.
-import { dropInLapsed, dropInShown, readDropInToken, type DropInToken } from '@/integrations/payments/airwallex-token';
+import { AIRWALLEX_JS, dropInLapsed, dropInShown, readDropInToken, type DropInToken } from '@/integrations/payments/airwallex-token';
 import { reportClientError } from '@/lib/client-error/report';
 
 // Dec 22 2026: a card form that failed to open or closed with an error left no trace (renters said card and debit
@@ -26,7 +26,6 @@ declare global {
 // REQ-741: Airwallex's Drop-in element (Airwallex.js, static.airwallex.com): card, Apple Pay and Google Pay in Airwallex's
 // own frames, in a dialog that opens when the person presses Pay, so every card form keeps its own
 // button and finish step. The form gets the Drop-in's answer; the server reads the payment again from Airwallex.
-const AIRWALLEX_JS = 'https://static.airwallex.com/components/sdk/v1/index.js';
 let awxLoading: Promise<void> | null = null;
 let awxEnv: string | null = null;
 function loadAirwallex(env: DropInToken['env']): Promise<void> {

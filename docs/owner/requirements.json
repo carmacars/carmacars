@@ -21339,8 +21339,21 @@
     "owner_quote": "\"The staff assistant tool is nowhere near good enough. Improve it.\"",
     "rule": "a staff member asks in their own words, on the website or in the app, and gets the answer from live data: pickups and returns, one booking, one car, what is out, overdue or free, money owed, leads, who works, and how something is done (the guide). Common questions are understood in plain code; the model (Cloudflare Workers AI only) reads what was looked up and may say no number that is not in it. Nobody sees more than their own portal shows. A change is a card with Confirm; money out is only prepared. Every question is kept 90 days with whether it had an answer (Admins only).",
     "done_when": "the 20 questions tried live on Dec 25 (2 answered then) are asked again live and at least 18 are answered right, each role gets its own answers and no more, and staff can extend a rental, answer a renter and close a task from the assistant with a card to confirm.",
-    "proof": "supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (built, not live yet: done after the 20 questions are asked again live); web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts",
+    "proof": "supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), supabase/migrations/7764_req1403_assistant_live_check.sql (the other 3, waits for the release and a second live check); web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts",
     "test": "web/src/features/assistant/assistant.test.ts, supabase/tests/60_usage_guard_assistant.sql",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1408",
+    "title": "The card security form (PCI) is right, and what it says is true (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 23:22 and 23:37 UTC (the owner)",
+    "owner_quote": "\"Just get it done early.\" \"Get the AirWallex form all finished up.\"",
+    "rule": "the form Airwallex filled in is signed only when every answer is true. The payment pages are checked once a day from outside: a script that is not on the list, a script file that changed without a release or a changed security header alerts the Admins at once. The list of scripts with their reasons, the list of providers and the plan for a theft of card data are written. No one but an Admin ticks, signs or sends the form.",
+    "done_when": "live, a daily check is recorded as good, Airwallex has corrected the form, and an Admin has signed it before Feb 15 2027.",
+    "proof": "built, waits for the release and the first check on the live site: supabase/migrations/7777_req1408_payment_page_watch.sql, web/src/lib/security/payment-page.ts, web/src/server/payment-page.ts, docs/security/payment-pages.md, docs/security/card-data-incident-plan.md",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql, web/src/lib/security/csp.test.ts",
     "live_checks": []
   },
   {
@@ -21352,8 +21365,21 @@
     "owner_quote": "\"There are a ton of errors and bug reports all over the website. Make sure you resolve everything. Look through the alerts as well so you can get a good idea.\"",
     "rule": "every alert is fixed at its cause or, when it is a false alarm, the check that raises it is corrected. An offer reopened with new dates is priced for those dates. A coverage proof is asked only from a renter who has one to send. A page closed while it loads is not a crash. A rollback's incident closes once a newer build runs. A To do with nothing left to do closes by itself with its reason (the car went out again, the renter has the car, the wanted dates are over, the request was sent, a second To do says the same); one about money, a claim or a car that is not back stays for a person. Live checks of REQ-464, 886, 888, 985, 1082 and 1112 follow the live texts and settings.",
     "done_when": "live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates. The hourly sweep closes finished and duplicate To dos of these kinds.",
-    "proof": "built, waits for the release and the check on the live site: supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, web/src/lib/client-error/noise.ts",
-    "test": "supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, web/src/lib/client-error/noise.test.ts",
+    "proof": "built, waits for the release and the check on the live site: supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, supabase/migrations/7779_req1405_return_without_pickup.sql (BR-506), supabase/migrations/7781_req1405_rollback_incident_closes.sql, supabase/migrations/7785_req1405_licence_photos_read_again.sql, web/src/features/booking/retry.ts, web/src/lib/client-error/noise.ts",
+    "test": "supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, supabase/tests/99_r48ops_checkin_id.sql, web/src/lib/client-error/noise.test.ts, web/src/features/booking/book-choice.test.ts",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1406",
+    "title": "A greeting on every holiday, with a small discount and points (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 (the owner), widened the same day at 22:19 UTC",
+    "owner_quote": "\"Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile.\" and \"Implement that across all businesses and for all holidays.\"",
+    "rule": "on the day of every holiday (Canada's public ones, Eid, Ramadan, Diwali, Lunar New Year, Rosh Hashanah, Passover, Hanukkah, Vaisakhi, Nowruz, Mother's and Father's Day) everyone who may get marketing email gets one greeting, once per person per holiday, with one code (the holiday's running promo, else 5% up to $50 for 14 days) and 100 points for a renter with a profile. Remembrance Day and the National Day for Truth and Reconciliation have words only. Never to anyone unsubscribed, marked do not email, renting through an insurer, or with a car out or money owed. The words, gift, points and moon-set days are an Admin's to change.",
+    "done_when": "live, the first greeting reached the marketing audience on its holiday, and Admin shows how many it reached.",
+    "proof": "supabase/migrations/7769_req1406_holiday_greetings.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx",
+    "test": "supabase/tests/99_req352_money_followups.sql (REQ-1406)",
     "live_checks": []
   },
   {
@@ -21424,6 +21450,47 @@
     "done_when": "everyone who owes rent or damage (current and past) has had a breakdown and a way to pay, is followed up until paid or decided, and it is known where the Cadillac CTS is.",
     "proof": "GAP",
     "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1409",
+    "title": "No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 23:31 UTC and 23:32 UTC (the owner, about CC-10023)",
+    "owner_quote": "\"She has to pay for those dates. ... The 2-day credit is the most that we can do for her.\" and \"But you can't be promising like [that]. That can never, ever, ever, ever happen again.\"",
+    "rule": "no agent and no thread promises or repeats free days, a paused, stopped or waived charge, a credit or a refund unless the owner or the co-owner approved that exact thing. When a car has a fault, the message says that a person will confirm any adjustment. The connector refuses any other message: an agent hands it back to a person, and an Admin's key sends one only with promise_approved (who approved it, when and in what words), which stays in the connector's log. After one stopped message an agent sends that customer nothing more in the run. The live chat's model answers pass the same check, and a person answers instead.",
+    "done_when": "it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.",
+    "proof": "web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md",
+    "test": "web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1411",
+    "title": "Everything that is built is checked, tried and reviewed before it is called done (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 00:26 UTC (the owner)",
+    "owner_quote": "\"No, I think it's a good idea for everything that you're building, not just videos and images and stuff.\"",
+    "rule": "every build (screen, feature, money logic, email, job, bug fix, visual piece) is compared with the request or a real example, tried as its user would, given one fresh review and fixed before it is called done. The effort fits the size of the job.",
+    "done_when": "CLAUDE.md of this repo and of every Almash repo on main carries the rule.",
+    "proof": "CLAUDE.md \"Check every build before it is done\"",
+    "test": "none (docs): the live checks read CLAUDE.md",
+    "live_checks": [
+      "doc CLAUDE.md has \"Check every build before it is done\""
+    ]
+  },
+  {
+    "id": "REQ-1410",
+    "title": "A second copy of the backups on the company's Google Drive (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 00:15 UTC (the owner)",
+    "owner_quote": "\"And yeah, put in the Google Drive, why not?\"",
+    "rule": "the backups have a second copy off the server, on the company rent@ Google Drive, beside Cloudflare R2. Everything is encrypted on the server before it leaves; no key is ever uploaded; the folder is never shared; free space is checked first; what is fetched back must open and restore; it runs every night by itself, without a laptop. The only human step is one Google \"Allow\" by an Admin signed in to Google as rent@.",
+    "done_when": "the Drive is connected, a nightly copy was made without a laptop, and a database copy fetched back from Drive was restored with equal table counts.",
+    "proof": "supabase/migrations/7780_req1410_backup_copy_on_drive.sql, infra/vps/bin/drive-backup, web/src/features/self-heal/DriveCard.tsx, .github/workflows/vps-ops.yml (drive-backup-run, drive-backup-restore-test), docs/backups.md. Not live yet",
+    "test": "supabase/tests/41_calendar_recovery_uptime.sql (REQ-1410), web/src/features/self-heal/model.test.ts",
     "live_checks": []
   }
 ]

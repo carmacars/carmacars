@@ -498,6 +498,23 @@ select test.eq('a failed test of a channel that is on raises the alert; a pass d
   (select count(*)::text from app_events e where e.payload ->> 'rule' = 'reply_channel_dead'), '1');
 select test.eq('the matrix shows the last test', (select x #>> '{probe,ok}' from jsonb_array_elements(public.server_reply_channel_matrix()) x where x ->> 'channel' = 'sms'), 'false');
 select test.eq('the live check is not due again within the day', app.reply_probe_due(), false);
+-- REQ-1408 (7777): the daily check of the payment pages
+select test.eq('payment pages: a check is due before the first one', (public.server_jobs_due() ->> 'payment_page')::boolean, true);
+select test.eq('payment pages: a clean check is good', public.server_payment_page_record('{"changed": [], "unread": [], "scripts": 25}'), true);
+select test.eq('payment pages: not due again within the day, due the next day', app.payment_page_due() || '/' || app.payment_page_due(now() + interval '21 hours'), 'false/true');
+select test.eq('payment pages: an unread page is no alert yet', public.server_payment_page_record('{"changed": [], "unread": ["/pay/check did not answer"]}')::text
+  || '/' || (select count(*) from app_events e where e.payload ->> 'rule' = 'payment_page_changed'), 'false/0');
+select public.server_payment_page_record('{"changed": ["/pay/check: a script from https://evil.example.test/x.js"], "unread": []}');
+select test.eq('payment pages: a changed script alerts the Admins at once', (select count(*)::text from app_events e where e.payload ->> 'rule' = 'payment_page_changed'), '1');
+select public.server_payment_page_record('{"changed": ["/pay/check: a script from https://evil.example.test/x.js"], "unread": []}');
+select test.eq('payment pages: the same day''s next check does not alert again', (select count(*)::text from app_events e where e.payload ->> 'rule' = 'payment_page_changed'), '1');
+select test.eq('payment pages: a script file keeps its content under its name', public.server_payment_page_record('{"files": {"/_next/static/chunks/a.js": "aa"}}')::text
+  || '/' || public.server_payment_page_record('{"files": {"/_next/static/chunks/a.js": "aa", "/_next/static/chunks/b.js": "bb"}}') || '/' || public.server_payment_page_record('{"files": {"/_next/static/chunks/a.js": "cc"}}'), 'true/true/false');
+select test.eq('payment pages: a new script file needs a new release', public.server_payment_page_record('{"release": "r1", "files": {"/_next/static/chunks/a.js": "aa"}}')::text
+  || '/' || public.server_payment_page_record('{"release": "r1", "files": {"/_next/static/chunks/a.js": "aa", "/_next/static/chunks/n.js": "nn"}}') || '/' || public.server_payment_page_record('{"release": "r2", "files": {"/_next/static/chunks/n.js": "nn"}}'), 'true/false/true');
+update payment_page_checks set created_at = created_at - interval '3 days';
+select public.server_payment_page_record('{"changed": [], "unread": ["/pay/check did not answer"]}');
+select test.eq('payment pages: two days without a good check is an alert', (select count(*)::text from app_events e where e.payload ->> 'rule' = 'payment_page_changed'), '2');
 -- REQ-1174 (7221): an Admin's own WhatsApp number tells an agent; any other number is not handled
 update users set phone = '+16475550188' where id = test.id('rq6150_admin');
 select test.eq('WhatsApp from an Admin number becomes a request', app.agent_tell_whatsapp('16475550188', 'Refund the deposit for CC-10599') ->> 'handled', 'true');

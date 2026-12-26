@@ -1,0 +1,10 @@
+[Unit]
+Description=CarmaCars: second copy of the backups on the company's Google Drive (rclone, encrypted)
+After=docker.service carmacars-storage-backup.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/carmacars/bin/drive-backup
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=12h
