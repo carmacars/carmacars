@@ -4,7 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { money } from '@/logic/format';
 import { color, font, radius, space, type } from '@/theme';
-import { Appear, Busy, Button, Card, Chip, Failed, Field, H1, H2, Notice, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { Appear, Busy, Button, Card, Chip, Failed, Field, H1, H2, Notice, Row, Screen, Small, useScrollTo, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
 import { YearMakeModel } from '@/ui/year-make-model';
@@ -63,6 +63,14 @@ function Swatches({ value, onChange, err }: { value: string; onChange: (c: strin
       </Wrap>
     </View>
   );
+}
+
+/** A new step starts at its top, as on the website: the button that opened it is at the bottom of the one before. */
+function StepTop({ at }: { at: string }) {
+  const scrollTo = useScrollTo();
+  const was = useRef(at);
+  useEffect(() => { if (was.current !== at) { was.current = at; scrollTo(0); } }, [at, scrollTo]);
+  return null;
 }
 
 export default function Apply() {
@@ -263,8 +271,9 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
       <Small style={{ marginBottom: space.sm }}>{APPLY_PAGE.lead}</Small>
       {start.resumed !== null ? <Notice testID="resumed">{APPLY_PAGE.resumed(start.resumed)}</Notice> : null}
       {expired ? <Notice tone="bad">{APPLY_PAGE.expired}</Notice> : null}
-      {/* 0354: what the car could earn, before the questions (the site's EarningsCalculator compact) */}
-      <EarningsCalculator />
+      {/* 0354: what the car could earn, before the questions only (the site's EarningsCalculator compact) */}
+      {s.started ? null : <EarningsCalculator />}
+      <StepTop at={`${s.started}:${s.step}`} />
 
       <Row style={{ marginVertical: space.md, gap: 4, alignItems: 'flex-start' }}>
         {stepNames.map((t, i) => (fleet && i === 3 ? null : (
