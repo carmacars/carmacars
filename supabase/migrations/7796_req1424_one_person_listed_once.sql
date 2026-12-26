@@ -21,11 +21,6 @@ begin
   return null;
 end $$;
 revoke all on function app.moved_renter_accept(uuid), app.moved_renter_accept_trg() from public;
-drop trigger if exists moved_renter_accept on public.rental_agreement_signers;
-create trigger moved_renter_accept after update of signed_at on public.rental_agreement_signers for each row
-  when (old.signed_at is null and new.signed_at is not null and new.signer_role = 'renter') execute function app.moved_renter_accept_trg();
-drop trigger if exists moved_renter_accept on public.booking_primary_swaps;
-create trigger moved_renter_accept after insert on public.booking_primary_swaps for each row execute function app.moved_renter_accept_trg();
 
 create or replace function app.agreement_signer_primary_swap() returns trigger
     language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
@@ -71,9 +66,6 @@ begin
   return null;
 end $$;
 revoke all on function app.agreement_drop_second_line() from public;
-drop trigger if exists agreement_drop_second_line on public.booking_drivers;
-create trigger agreement_drop_second_line after update of role on public.booking_drivers for each row
-  when (old.role = 'additional' and new.role = 'renter') execute function app.agreement_drop_second_line();
 
 -- the same clean-up for the lines already made
 do $$
@@ -222,3 +214,14 @@ begin
     jsonb_build_object('signer_id', g.id, 'signer_role', g.signer_role, 'signature_record_id', v_rec));
   return jsonb_build_object('signature_record_id', v_rec, 'signer_role', g.signer_role, 'agreement_status', (select status from rental_agreements where id = a.id));
 end $$;
+
+-- the triggers last: each one locks its table until the file ends
+drop trigger if exists moved_renter_accept on public.rental_agreement_signers;
+create trigger moved_renter_accept after update of signed_at on public.rental_agreement_signers for each row
+  when (old.signed_at is null and new.signed_at is not null and new.signer_role = 'renter') execute function app.moved_renter_accept_trg();
+drop trigger if exists moved_renter_accept on public.booking_primary_swaps;
+create trigger moved_renter_accept after insert on public.booking_primary_swaps for each row execute function app.moved_renter_accept_trg();
+drop trigger if exists agreement_drop_second_line on public.booking_drivers;
+create trigger agreement_drop_second_line after update of role on public.booking_drivers for each row
+  when (old.role = 'additional' and new.role = 'renter') execute function app.agreement_drop_second_line();
+grant execute on function app.moved_renter_accept(uuid), app.moved_renter_accept_trg(), app.agreement_drop_second_line(), app.in_person_face_match(uuid, uuid, uuid), app.renter_own_driver(uuid) to service_role;

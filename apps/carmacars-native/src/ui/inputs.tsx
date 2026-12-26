@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Image, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { holdPage } from '@/ui/hold-page';
 import { Modal } from '@/ui/modal';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import Svg, { Path } from 'react-native-svg';
@@ -48,12 +49,6 @@ export function WhenField({ label, mode, value, onChange, min, error, testID, hi
 type Point = [number, number];
 const pathOf = (pts: Point[]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
 /** Sign with a finger. `onSigned` gets the signature as a PNG data URL (what the site's signing stores), or null when cleared. */
-// REQ-1425: while a finger is drawing, the page holds still: iOS let the page scroll take the touch, so strokes were cut off
-let drawing = false;
-const watchers = new Set<() => void>();
-const setDrawing = (on: boolean) => { if (drawing !== on) { drawing = on; watchers.forEach((f) => f()); } };
-export const useDrawing = () => useSyncExternalStore((f) => { watchers.add(f); return () => { watchers.delete(f); }; }, () => drawing);
-
 export function SignaturePad({ label, onSigned, height = 170, as = 'data-url' }: { label: string; onSigned: (png: string | null) => void; height?: number;
   /** data-url: "data:image/png;base64,..." (the signing session's own format). file: the address of a PNG file on the phone, to upload. */ as?: 'data-url' | 'file' }) {
   const [strokes, setStrokes] = useState<Point[][]>([]);
@@ -61,14 +56,15 @@ export function SignaturePad({ label, onSigned, height = 170, as = 'data-url' }:
   const [, tick] = useState(0);
   const shot = useRef<{ capture?: () => Promise<string> } | null>(null);
   const capture = () => { setTimeout(() => { void shot.current?.capture?.().then((out: string) => onSigned(as === 'file' ? out : `data:image/png;base64,${out}`)).catch(() => onSigned(null)); }, 60); };
-  useEffect(() => () => setDrawing(false), []);
-  const end = () => { setDrawing(false); const done = live.current; live.current = []; if (done.length > 1) { setStrokes((p) => [...p, done]); capture(); } else tick((n) => n + 1); };
+  const box = useRef<React.ComponentRef<typeof View>>(null);
+  const letGo = useRef<() => void>(() => undefined);
+  useEffect(() => () => letGo.current(), []);
+  // a stroke is kept however it ends: the phone can take a touch back (a call, a second finger)
+  const end = () => { letGo.current(); const done = live.current; live.current = []; if (done.length > 1) { setStrokes((p) => [...p, done]); capture(); } else tick((n) => n + 1); };
   const pan = useRef(PanResponder.create({
-    onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
-    onPanResponderTerminationRequest: () => false, onShouldBlockNativeResponder: () => true,
-    onPanResponderGrant: (e) => { setDrawing(true); live.current = [[e.nativeEvent.locationX, e.nativeEvent.locationY]]; tick((n) => n + 1); },
+    onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true, onPanResponderTerminationRequest: () => false, onShouldBlockNativeResponder: () => true,
+    onPanResponderGrant: (e) => { letGo.current = holdPage(box.current); live.current = [[e.nativeEvent.locationX, e.nativeEvent.locationY]]; tick((n) => n + 1); },
     onPanResponderMove: (e) => { live.current.push([e.nativeEvent.locationX, e.nativeEvent.locationY]); tick((n) => n + 1); },
-    // a stroke the system takes away is kept, not thrown out
     onPanResponderRelease: end, onPanResponderTerminate: end
   })).current;
   const empty = strokes.length === 0 && live.current.length === 0;
@@ -76,7 +72,7 @@ export function SignaturePad({ label, onSigned, height = 170, as = 'data-url' }:
     <View style={{ marginBottom: space.md }}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <ViewShot ref={shot as never} options={{ format: 'png', result: as === 'file' ? 'tmpfile' : 'base64', quality: 1 }} style={{ backgroundColor: color.white }}>
-        <View accessible accessibilityLabel={`${label}. Draw your signature with a finger.`} style={[s.pad, { height, backgroundColor: color.white }]} {...pan.panHandlers}>
+        <View ref={box} accessible accessibilityLabel={`${label}. Draw your signature with a finger.`} style={[s.pad, { height, backgroundColor: color.white }]} {...pan.panHandlers}>
           {/* the touch is measured from the pad itself, never from a line already drawn */}
           <Svg width="100%" height="100%" pointerEvents="none">
             {[...strokes, live.current].filter((p) => p.length > 1).map((p, i) => <Path key={i} d={pathOf(p)} stroke={color.black} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
@@ -90,6 +86,7 @@ export function SignaturePad({ label, onSigned, height = 170, as = 'data-url' }:
 }
 
 const s = StyleSheet.create({
+  reuse: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.ink, borderRadius: 8, padding: space.sm, alignItems: 'center', marginBottom: space.xs },
   clear: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 40, alignItems: 'center', justifyContent: 'center' },
   when: { ...FIELD_BOX, justifyContent: 'center' },
   back: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
@@ -133,4 +130,20 @@ export function Range({ label, value, min, max, step = 1, onChange, valueText, h
       {hint ? <Small>{hint}</Small> : null}
     </View>
   );
+}
+
+/** A term's initials, drawn (the server takes no typed ones): once in the box, then one tap puts the same drawing on each term. */
+export function InitialBox({ title, mine, busy, onSave, testID }: { title: string; mine: string | null; busy: boolean; onSave: (png: string) => void; testID?: string }) {
+  const [own, setOwn] = useState(false);
+  const [png, setPng] = useState<string | null>(null);
+  if (mine && !own) return (<>
+    <Pressable accessibilityRole="button" accessibilityLabel="Tap to initial" disabled={busy} onPress={() => onSave(mine)} style={s.reuse} testID={testID}>
+      <Image source={{ uri: mine }} style={{ height: 72, width: '100%' }} resizeMode="contain" /><Text style={type.small}>{busy ? 'Saving' : 'Tap to initial'}</Text>
+    </Pressable>
+    <Button label="Draw different initials" variant="ghost" onPress={() => setOwn(true)} />
+  </>);
+  return (<>
+    <SignaturePad label={`Your initials for ${title}`} height={110} onSigned={setPng} />
+    <Button label="Save initials" onPress={() => { if (png) onSave(png); }} busy={busy} disabled={!png} testID={testID} />
+  </>);
 }

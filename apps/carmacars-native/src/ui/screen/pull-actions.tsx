@@ -10,7 +10,6 @@ import { BigTitle } from '@/ui/bar';
 import { BigTitleCtx, HeadOff, headOf, InPage, scrollHead, setHead, UnderBig, useBarSearch } from '@/ui/head';
 import { useBarTop } from '@/ui/bar-top';
 import { PageScroll, SYSTEM_BAR } from '@/ui/system-bar';
-import { useDrawing } from '@/ui/inputs';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
 import * as Haptics from 'expo-haptics';
@@ -50,8 +49,7 @@ const haptic = (k: 'tick' | 'go' | 'tray') => {
 /** The scroll view of a `glide` list. A FlatList puts its rows and its ref on the one element renderScrollComponent returns:
  *  that must be the scroll view itself, or its rows land in what stands around it and the list does not scroll. */
 function GlideScroll({ shift, children, ...q }: ScrollViewProps & { shift: Animated.Value }) {
-  const drawing = useDrawing();
-  return <PageScroll><ScrollView {...q} scrollEnabled={!drawing}><Animated.View style={{ transform: [{ translateY: shift }] }}>{children}</Animated.View></ScrollView></PageScroll>;
+  return <PageScroll><ScrollView {...q}><Animated.View style={{ transform: [{ translateY: shift }] }}>{children}</Animated.View></ScrollView></PageScroll>;
 }
 
 export function PullActions({ children, onRefresh, refreshing: loading = false, search, actions = [], footer, header, padded = true, testID, jump, grouped = false, contentStyle, rawFooter = false, flush = false, still = false, scrollApi, onScrollTick, glide = false, dark = 0, photo = 0, tint, list }: {
@@ -68,7 +66,6 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   /** a `list` that runs on under the iPhone's bar and takes its large title along (a FlatList with one head) */ glide?: boolean;
   contentStyle?: StyleProp<ViewStyle>; rawFooter?: boolean; /** the bar under the list pads the home bar itself (a conversation), so the bar's white runs to the edge */ flush?: boolean; scrollApi?: MutableRefObject<((y: number) => void) | null>; onScrollTick?: () => void;
 }) {
-  const drawing = useDrawing();
   const reduce = useReducedMotion();
   // only a refresh the person pulled for shows the car or the mark (Dec 12: a page reloading after an action or a live
   // update drove the car across the page "on its own")
@@ -260,7 +257,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
         }}>
         {/* moved as a whole, a list under the iPhone's bar would lose its place there: its content moves inside it instead */}
         {list ? <Animated.View collapsable={false} style={{ flex: 1, transform: under ? undefined : [{ translateY: shift }] }}>{list({ onScroll: (e) => { onY(e.nativeEvent.contentOffset.y); }, scrollEventThrottle: 16, bounces: false, overScrollMode: 'never',
-          ...(under ? { contentInsetAdjustmentBehavior: 'automatic' as const, renderScrollComponent: (q: ScrollViewProps) => <GlideScroll {...q} shift={shift} /> } : lists ? { contentInset: { bottom: low } } : {}) })}</Animated.View> : <PageScroll on={!inner}><ScrollView ref={scroller} scrollEnabled={!drawing} contentContainerStyle={[contentStyle ?? (padded && s.pad), { flexGrow: 1 }, runs && low > 0 && !under && { paddingBottom: low + Number(box?.paddingBottom ?? box?.padding ?? (contentStyle || !padded ? 0 : space.xxl)) }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never" contentInsetAdjustmentBehavior={under ? 'automatic' : 'never'}
+          ...(under ? { contentInsetAdjustmentBehavior: 'automatic' as const, renderScrollComponent: (q: ScrollViewProps) => <GlideScroll {...q} shift={shift} /> } : lists ? { contentInset: { bottom: low } } : {}) })}</Animated.View> : <PageScroll on={!inner}><ScrollView ref={scroller} contentContainerStyle={[contentStyle ?? (padded && s.pad), { flexGrow: 1 }, runs && low > 0 && !under && { paddingBottom: low + Number(box?.paddingBottom ?? box?.padding ?? (contentStyle || !padded ? 0 : space.xxl)) }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never" contentInsetAdjustmentBehavior={under ? 'automatic' : 'never'}
           scrollEventThrottle={16} onScroll={(e) => { onY(e.nativeEvent.contentOffset.y); }} testID={testID ? `${testID}-list` : undefined}>
           {big ? <Animated.View style={{ transform: [{ translateY: shift }] }}><BigTitle gutter={padded || !tablet ? undefined : gutterAt(cssWidthFor(winW))} style={{ marginHorizontal: -pad, width: 'auto', alignSelf: 'stretch', marginTop: 2 - padTop, marginBottom: padTop ? 12 : 0 }} /></Animated.View> : null}
           {search && searchOpen ? (
