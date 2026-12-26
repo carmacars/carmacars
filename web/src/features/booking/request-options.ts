@@ -48,6 +48,8 @@ export interface AddonChoice { code: string; quantity: number; hours?: number | 
 /** add-ons carried from the car page: ?addons=baby_seat:2,chauffeur:1:4 */
 export const addonsFromQuery = (q: string | null | undefined): AddonChoice[] => (q ?? '').split(',').map((x) => x.split(':')).filter(([c]) => /^[a-z0-9_]{2,40}$/.test(c ?? ''))
   .map(([c, n, h]) => ({ code: c!, quantity: Math.min(Math.max(Number(n) || 1, 1), 20), hours: h ? Number(h) || null : null })).slice(0, 30);
+/** A car's line in the list without its price: "2021 Volkswagen Jetta, black, from $60 a day" (REQ-1442). */
+export const unpricedLabel = (label: string) => label.replace(/, from \$[\d,.]+ a day$/, '');
 /** The add-ons as the quote and the request take them. */
 export const addonsPayload = (list: AddonChoice[]) =>
   list.filter((c) => c.quantity > 0).map((c) => ({ code: c.code, quantity: c.quantity, ...(c.hours ? { hours: c.hours } : {}) }));

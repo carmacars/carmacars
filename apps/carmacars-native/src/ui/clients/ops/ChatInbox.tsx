@@ -54,7 +54,7 @@ export const ChatInbox: ClientComp<{ initial: Inbox; portal: 'admin' | 'va'; ope
       <Card>
         <Text style={type.label}>Notify me</Text>
         <Check label="Email me when a chat waits (while I am on shift)" on={inbox.prefs.email_when_waiting} onChange={(v) => void savePref({ email_when_waiting: v })} />
-        <Check label="Desktop alerts in this browser" on={inbox.prefs.desktop_alerts} onChange={(v) => void savePref({ desktop_alerts: v })} />
+        <Check sw label="Desktop alerts in this browser" on={inbox.prefs.desktop_alerts} onChange={(v) => void savePref({ desktop_alerts: v })} />
       </Card>
       {paused ? <View testID="chat-ai-paused"><Notice tone="warn">{paused}</Notice></View>
         : <Text testID="chat-ai-on" style={type.small}>AI replies on: the assistant answers first and hands over when asked or unsure.</Text>}
