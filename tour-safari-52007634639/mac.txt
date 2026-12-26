@@ -154,3 +154,55 @@ PID    COMMAND          %CPU MEM
 14024  postgres         0.0  148M
 17002  postgres         0.0  143M
 93459  com.apple.WebKit 0.0  126M
+Sat Dec 26 21:55:13 UTC 2026
+21:55  up 56 mins, 1 user, load averages: 145.10 100.29 93.55
+Load Avg: 153.95, 104.47, 95.16 
+CPU usage: 86.9% user, 13.90% sys, 0.0% idle 
+SharedLibs: 150M resident, 32M data, 39M linkedit.
+MemRegions: 113865 total, 1600M resident, 108M private, 1721M shared.
+PhysMem: 7075M used (2700M wired, 904M compressor), 78M unused.
+VM: 318T vsize, 6144M framework vsize, 38573(0) swapins, 221532(0) swapouts.
+Networks: packets: 9962774/13G in, 847657/337M out.
+Disks: 2240232/60G read, 598386/43G written.
+
+PID    COMMAND          %CPU MEM 
+4365   SimRenderServer  0.0  899M
+3180   node             0.0  442M
+4392   SimMetalHost     0.0  196M
+9764   postgres         0.0  168M
+4415   SpringBoard      0.0  162M
+68863  postgres         0.0  162M
+9763   postgres         0.0  160M
+28608  com.apple.WebKit 0.0  152M
+13153  postgres         0.0  150M
+13154  postgres         0.0  150M
+17002  postgres         0.0  132M
+13166  com.apple.WebKit 0.0  128M
+93459  com.apple.WebKit 0.0  126M
+49149  xcodebuild       0.0  121M
+Sat Dec 26 21:58:02 UTC 2026
+21:58  up 58 mins, 1 user, load averages: 105.69 109.90 99.42
+Load Avg: 105.69, 109.90, 99.42 
+CPU usage: 54.42% user, 45.57% sys, 0.0% idle 
+SharedLibs: 155M resident, 33M data, 41M linkedit.
+MemRegions: 112283 total, 1367M resident, 131M private, 1771M shared.
+PhysMem: 6925M used (2702M wired, 877M compressor), 223M unused.
+VM: 318T vsize, 6144M framework vsize, 43111(0) swapins, 221532(0) swapouts.
+Networks: packets: 11252875/14G in, 893868/348M out.
+Disks: 2264892/61G read, 601970/45G written.
+
+PID    COMMAND          %CPU MEM 
+4365   SimRenderServer  0.0  915M
+3180   node             0.0  439M
+4392   SimMetalHost     0.0  196M
+9764   postgres         0.0  168M
+9763   postgres         0.0  163M
+4415   SpringBoard      0.0  162M
+68863  postgres         0.0  162M
+28608  com.apple.WebKit 0.0  153M
+13154  postgres         0.0  152M
+13153  postgres         0.0  152M
+17002  postgres         0.0  133M
+13166  com.apple.WebKit 0.0  128M
+93459  com.apple.WebKit 0.0  126M
+14024  postgres         0.0  114M

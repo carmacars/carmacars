@@ -42,5 +42,12 @@
   "ourList": false,
   "noList": true,
   "note": "no page of this portal showed a long list"
+ },
+ {
+  "who": "renter",
+  "where": "/account/bookings/S-00003",
+  "tapped": true,
+  "ourList": true,
+  "saw": "touchend:BUTTON mousedown:BUTTON click:BUTTON touchstart:SELECT(cannot stop) focusin:BUTTON(cannot stop) focusin:DIALOG(cannot stop) touchend:SELECT(stopped)"
  }
 ]
