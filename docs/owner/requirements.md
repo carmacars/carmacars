@@ -16007,6 +16007,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the sender of an email is who it is from. Services, bank notices, sales pitches and job mail make no lead and get no automatic answer; the email is still stored for a person. Code texts and code voicemails make no lead. A customer is never dropped: when it is unclear, it stays a lead. Leads already there that are clearly not customers are set aside (status spam, "Open again" undoes it), never deleted.
 - Proof: supabase/migrations/7782_req1412_only_customers_become_leads.sql, 7783_req1412_set_aside_what_is_there.sql, web/src/app/api/inbound/ask/route.ts, web/src/features/auto-reply/faq.ts (notACustomer), web/src/features/phone/automated.ts
 - Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/auto-reply/faq.test.ts, web/src/features/phone/automated.test.ts
+- Live proof (Dec 25 9:55 pm Toronto, release 5z25): the Stripe, Stripe help desk, Quo, company mailbox and sales pitch leads show as spam on the live Admin, and the three new email leads left are all customers. Not yet seen live: a service email or a code text arriving after the release and making no lead.
 - Done when: on the live site the Stripe and Quo mail leads are set aside, and new mail from them and new code texts make no lead.
 ### REQ-1415 Staff can add photos to a live car whose listing review is Approved (Dec 26 2026)
 - Status: in progress
