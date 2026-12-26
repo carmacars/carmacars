@@ -966,7 +966,7 @@ jobs:
   sign:
     needs: [devices-app]
     if: inputs.platform == 'sim-sign' && !cancelled() && (needs.devices-app.result == 'success' || inputs.apps_run != '')
-    runs-on: xcode-27
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 60
     permissions:
       contents: read
