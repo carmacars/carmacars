@@ -62,7 +62,7 @@ export function Appear({ children, delay = 0, style }: { children: ReactNode; de
     a.start();
     return () => a.stop();
   }, [reduce, delay, v, seen]);
-  return <Animated.View ref={box} style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 0 : motion.rise, 0] }) }] }]}>{children}</Animated.View>;
+  return <Animated.View ref={box} style={[/* a form opened inside a row of buttons stays inside the screen */ { maxWidth: '100%' }, style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 0 : motion.rise, 0] }) }] }]}>{children}</Animated.View>;
 }
 
 /** REQ-1039: a screen arrives like a page of the site (motion.css page-enter: 300 ms, a 10 px rise, tokens PAGE_ENTER). */
