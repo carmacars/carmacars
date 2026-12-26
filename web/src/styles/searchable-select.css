@@ -3,6 +3,8 @@ dialog.ssel { position: fixed; inset: auto; margin: 0; padding: var(--s-2); bord
   background: var(--white); color: var(--black); box-shadow: var(--ui-shadow), 0 12px 32px rgb(0 0 0 / 0.18); overflow: hidden; outline: none; }
 dialog.ssel[open] { display: flex; flex-direction: column; gap: var(--s-2); }
 dialog.ssel::backdrop { background: transparent; }
+/* the page behind a drop-down stays sharp (feedback.css blurs it for a window) */
+dialog.ssel:modal::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
 dialog.ssel.ssel--sheet { left: 8px; width: calc(100% - 16px); max-width: none; }
 dialog.ssel.ssel--sheet::backdrop { background: rgb(0 0 0 / 0.45); }
 .ssel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }

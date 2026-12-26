@@ -92,7 +92,7 @@ export default async function PayLink({ params, searchParams }: { params: Promis
         <p data-testid="paylink-what">{f.kind === 'hold'
           ? `A hold of ${money(f.amount_cents, { cents: true })} for ${WHAT.deposit}. Nothing is charged now: the hold is released after the rental, unless a charge in your agreement applies. A hold lasts about ${f.hold_days} days${longHold ? ', or up to about 30 days on most credit cards' : ''}.`
           : f.kind === 'setup' ? 'Your card is saved for the deposit and the later charges you agreed to in your rental agreement. Nothing is charged now.'
-          : `${money(f.amount_cents, { cents: true })} for ${f.reason ? f.reason.toLowerCase() : WHAT[f.covers] ?? 'your booking'}.`}</p>
+          : `${money(f.amount_cents, { cents: true })} for ${f.reason ? f.reason.charAt(0).toLowerCase() + f.reason.slice(1) : WHAT[f.covers] ?? 'your booking'}.`}</p>
         <PayLinkForm token={token} kind={f.kind} amountCents={f.amount_cents} legalName={f.renter_name} backTo={backTo} savedCard={saved?.last4 ? `${(saved.brand ?? 'card').replace(/^./, (c) => c.toUpperCase())} ending ${saved.last4}` : null}
           debitOk={(await rpc('booking_takes_debit', { p_booking: f.booking_id }, { role: 'service_role' }).catch(() => false)) === true}
           debitDepositCents={f.kind === 'hold' ? ((await rpc('server_payreq_debit_deposit', { p_id: f.id }, { role: 'service_role' }).catch(() => null)) as number | null) : null} />

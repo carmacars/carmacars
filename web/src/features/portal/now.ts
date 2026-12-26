@@ -63,7 +63,7 @@ export function renterNow(b: BookingSummary, step: NextStep, opts: { pickupPlace
     kicker = `On your trip · ${b.booking_number}`;
   } else if (!step.urgent && b.status === 'confirmed') {
     headline = `Pick up the ${car(b)} ${whenWords(b.pickup_at, now)}`;
-    detail = opts.pickupPlace ? `${opts.pickupPlace}. Bring your original licence and the card you paid with.` : 'Bring your original licence and the card you paid with.';
+    detail = opts.pickupPlace ? `${opts.pickupPlace}. Bring your original licence, and your card if you paid by card.` : 'Bring your original licence, and your card if you paid by card.';
     kicker = `Booked · ${b.booking_number}`;
   } else if (step.urgent && ['confirmed', 'on_rent'].includes(b.status)) {
     // sign, pay or upload first; the time still shows

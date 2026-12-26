@@ -296,7 +296,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
         <ChecklistTick label="I checked the original licence: the name and photo match, and it is not expired" on={r.licence_seen === true} set={(v) => set({ licence_seen: v })} testId="tick-licence" />
         {(j.booking?.drivers ?? []).map((d) => <p key={d.name} className="small"><b>{d.name}</b> · licence {oneLine(d.licence_number)} · class {d.licence_class ?? ''} · expires {dayWords(d.licence_expiry)}</p>)}
         {j.job.booking_id && <PickupIdentityStep booking={j.job.booking_id} who="staff" call="field_read" onChecked={(c) => { if (c.outcome === 'match' && c.results.face !== 'not_checked' && c.results.name === 'match') set({ licence_seen: true }); }} />}
-        {j.booking?.booking_type !== 'owner' && j.booking?.card && <ChecklistTick label={`I have seen the physical card ending in ${j.booking?.card?.last4 ?? '----'} in the renter's name`} on={r.card_seen === true} set={(v) => set({ card_seen: v })} testId="tick-card" />}
+        {j.booking?.booking_type !== 'owner' && j.booking?.card && <ChecklistTick label={`I have seen the physical card ${j.booking.card.last4 ? `ending in ${j.booking.card.last4} ` : ''}in the renter's name`} on={r.card_seen === true} set={(v) => set({ card_seen: v })} testId="tick-card" />}
         <details className="fd-more"><summary data-testid="person-wrong">Something is wrong</summary><div className="stack">
           <p className="small">Each of these stops the handover and tells the office at once.</p>
           <button className="btn btn--ghost fd-wide" type="button" onClick={() => block('The person is not the renter on the booking')}>This is not the renter</button>
@@ -544,7 +544,7 @@ function AddPhotos({ j, count, sending, refused, add }: { j: FieldJob; count: nu
       </label>
       <p className={`fd-upload__line${count && !sending ? ' is-ok' : ''}`} aria-live="polite" data-testid="upload-count">{count} photo{count === 1 ? '' : 's'} added{count ? sending ? ` · ${sending} still uploading: carry on` : ' · all uploaded' : ''}</p>
       {refused && <p className="alert alert--error small" role="alert"><span>{refused}</span></p>}
-      <p className="small">Confirm the plate is <b>{j.vehicle.plate}</b>; a different car stops the job.</p>
+      {j.vehicle.plate && <p className="small">Confirm the plate is <b>{j.vehicle.plate}</b>; a different car stops the job.</p>}
     </div>
   );
 }

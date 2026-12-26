@@ -193,7 +193,7 @@ export const ACCOUNT_HANDLERS: { [I in Id]: Handler<I> } = {
     const what = f.kind === 'hold'
       ? `A hold of ${m} for ${WHAT.deposit}. Nothing is charged now: the hold is released after the rental, unless a charge in your agreement applies. A hold lasts about ${f.hold_days} days${await extendedHolds() ? ', or up to about 30 days on most credit cards' : ''}.`
       : f.kind === 'setup' ? 'Your card is saved for the deposit and the later charges you agreed to in your rental agreement. Nothing is charged now.'
-      : `${m} for ${f.reason ? f.reason.toLowerCase() : WHAT[f.covers] ?? 'your booking'}.`;
+      : `${m} for ${f.reason ? f.reason.charAt(0).toLowerCase() + f.reason.slice(1) : WHAT[f.covers] ?? 'your booking'}.`;
     return ok({ state: 'open' as const, ...base, what });
   },
   // ---------------------------------------------------------------- /review/[token]
