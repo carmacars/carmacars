@@ -161,7 +161,9 @@ export async function look(d: Deps, tool: ToolName, a: R): Promise<Read | null> 
         ...(open.length ? [{ type: 'results' as const, title: `${many(open.length, 'shift')} you can take`, rows: open.slice(0, 8).map(row) }] : [])] };
     }
     case 'how_to': {
-      const rows = arr((await d.look('guide', { q: a.question })).rows);
+      // the guide files a longer rental under "Edit a booking": "extend a rental" alone found the weekly rentals part (live check, Dec 26)
+      const q = String(a.question);
+      const rows = arr((await d.look('guide', { q: /\bextend/i.test(q) ? `${q} edit booking` : q })).rows);
       const guide = p === 'admin' ? '/admin/guide' : p === 'va' ? '/staff/guide' : '/staff/field/guide';
       const rule = d.policy ? await d.policy(String(a.question)).catch(() => null) : null;
       if (!rows.length && !rule) return { out: [{ type: 'results', title: 'Nothing in the guide on that', rows: [], empty: 'Try other words, or report it with the bug button so we can add it.' }] };

@@ -18885,6 +18885,7 @@ export type Database = {
       server_agent_guard: { Args: { p_hash: string; p_tool: string; p_confirm: boolean }; Returns: string };
       server_agent_op: { Args: { p_hash: string; p_op: string; p_args: Json; p_client?: string }; Returns: Json };
       server_agent_overview: { Args: { p_user: string }; Returns: Json };
+      server_agent_person_only: { Args: { p_hash: string; p_args: Json }; Returns: string };
       server_agent_set_role: { Args: { p_admin: string; p_role: string; p_user: string; p_enabled: boolean; p_note?: string; p_max?: number }; Returns: Json };
       server_agent_setup_make: { Args: { p_admin: string; p_hashes: Json }; Returns: Json };
       server_agent_tell: { Args: { p_user: string; p_text: string; p_role?: string }; Returns: Json };

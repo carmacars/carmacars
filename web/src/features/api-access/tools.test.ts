@@ -566,7 +566,10 @@ const PROMISE = [
   'You get your money back on Monday.', 'We cannot give a refund, but the next two days are free.', 'We approved your request for a refund.', 'If you sign today, we will credit you $50.', 'No charge for the days it was in the shop.', 'We will compensate you for the wait.',
   'We\'ll extend you 2 days free.', 'We will cover the extra days.', 'There is no need to pay for Tuesday.', 'We\'ll make it up to you.', 'You only pay for the days you drove.', 'Your balance is reduced by $150.00.', 'We lowered your balance to $400.00.', 'Those days don\'t count.',
   'We are not counting the days it sat parked.', 'Two days off your bill.', 'You owe nothing for Sunday to Tuesday.', 'We removed the late fee.', 'The late fee was cancelled.', 'We will return the $113 delivery fee.', 'We\'ll send the $113 back to you.', 'No late fee this time.', 'Billing resumes when the tires are on.',
-  'You start paying again once the tires are changed.', 'We have adjusted your balance.', '2-day credit applied.', 'This week is complimentary.', 'Less the two days the SUV sat unused: -$150.00'
+  'You start paying again once the tires are changed.', 'We have adjusted your balance.', '2-day credit applied.', 'This week is complimentary.', 'Less the two days the SUV sat unused: -$150.00',
+  // typed by hand in the same conversation later that evening: an agent reads it and must not repeat it
+  'Moving forward here, do not worry about further payments or outstanding balances. Please just send the location of the vehicle.', 'As I have stated you do not have to worry about any more payments or balances, please just give the location of the vehicle.',
+  'Two free days were given to you so you\u2019re up-to-date to the 22nd now.', 'You won\'t need to worry about paying this week.', 'No need to stress about the balance.'
 ];
 const FINE = [
   'A person will confirm any adjustment.', 'Our team will review whether a credit applies and reply here.', 'We cannot promise a refund here. A person will reply to you.', 'Our team will check your question about a refund.',
@@ -604,7 +607,10 @@ test('REQ-1409: only an Admin\'s key with the approval written down may send one
 });
 test('REQ-1409: the connector asks before the call runs, and an agent\'s key is refused set_setting', () => {
   const route = readFileSync(new URL('../../app/api/mcp/route.ts', import.meta.url), 'utf8');
+  // answered as a normal reply: with a 403 the caller's program hides the words and says "blocked by a firewall" (seen live Dec 26)
+  assert.match(route, /if \(held\) return json\(fail\(msg\.id, -32001, held\)\);/);
   assert.ok(route.indexOf('await promiseHeld(') > 0 && route.indexOf('await promiseHeld(') < route.indexOf('await callTool(hash, name'));
+  assert.ok(route.indexOf("rpc('server_agent_person_only'") > 0 && route.indexOf("rpc('server_agent_person_only'") < route.indexOf('await callTool(hash, name'));   // REQ-1414
   const brief = readFileSync(new URL('../../../../office-agent/briefs/common.md', import.meta.url), 'utf8');
   assert.match(brief, /Never promise free days/);
 });

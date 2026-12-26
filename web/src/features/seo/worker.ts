@@ -107,7 +107,7 @@ async function attempt<T>(t: TextGenerator, tries: number, ask: (problems: strin
     neurons += r.usage?.neurons ?? 0;
     if (!r.ok) {
       error = `${r.reason}: ${r.message}`;
-      if (r.reason === 'quota' || r.reason === 'unavailable') break;
+      if (r.reason !== 'invalid_output') break; // no answer: asking again now costs more and changes nothing (REQ-1407)
       problems = ['the answer was not valid JSON for the schema'];
       continue;
     }
