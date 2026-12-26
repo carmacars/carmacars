@@ -21296,13 +21296,15 @@
     "owner_quote": "\"Are the photos being done as cutouts in the exact angles that the sample photos are in with the license plates being removed?\"",
     "rule": "a phone photo is stored upright, or keeps its turn, on every way in.",
     "done_when": "on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.",
-    "proof": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql; supabase/migrations/7756_req1393_plate_checks_get_a_turn.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)",
+    "proof": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql; supabase/migrations/7756_req1393_plate_checks_get_a_turn.sql; supabase/migrations/7836_req1393_plate_check_again_after_a_change.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)",
     "test": "web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block; a full queue of studio steps); web/src/features/listing/r48.test.ts (REQ-1393: a pasted render is covered on the car before the reflection)",
     "live_checks": [
       "sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder')",
       "sql select not exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting' and replaced_at is null and processed_path is not null and status in ('processed', 'approved') and created_at < now() - interval '6 hours')",
       "sql select not exists (select 1 from listing_jobs where kind = 'plate_auto' and status in ('queued', 'running') and next_attempt_at < now() - interval '1 hour')",
-      "sql select exists (select 1 from vehicle_photos where created_at > '2026-12-25 16:30+00' and original_path like 'partners/%')"
+      "sql select exists (select 1 from vehicle_photos where created_at > '2026-12-25 16:30+00' and original_path like 'partners/%' and not ai_generated)",
+      "sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder' and plate_status = 'covered')",
+      "sql select not exists (select 1 from vehicle_photos ph where app.plate_auto_due(ph) and ph.created_at between '2026-12-25 16:30+00' and now() - interval '6 hours' and not exists (select 1 from listing_jobs j where j.vehicle_photo_id = ph.id and j.kind = 'plate_auto' and j.status in ('queued', 'running')))"
     ]
   },
   {
