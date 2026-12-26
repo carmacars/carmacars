@@ -86,6 +86,7 @@ export const FirstLastPaid: ClientComp<{ p: Prompt }> = ({ p: { p }, ctx }) => {
         <WhenField label="Date received" mode="date" value={on} onChange={setOn} />
         <Field label={method === 'cheque' ? 'Cheque number' : 'Reference'} value={ref} onChangeText={setRef} />
         <Field label="Note (optional)" value={note} onChangeText={setNote} />
+        {/* list: one keep or void choice per draft, not a drop-down */}
         {drafts.map((x) => (
           <View key={x.invoice_id} testID={`${tid}-draft`}>
             <Kicker>Draft {x.invoice_number} (${dollars(x.total_cents)})</Kicker>

@@ -795,6 +795,16 @@ update agent_escalations set status = 'cancelled' where role = 'cs' and status =
 select test.eq('message_thread reads a chat by its number',
   (select jsonb_array_length(j #> '{result,items}') from (select app.api_call(test.ag1217_h('ag1217-cs'), 'message_thread', '{"convo": "LC-917201"}', 'test') j) x), 1);
 select test.eq('message_thread: a chat is answered in the chat', app.api_call(test.ag1217_h('ag1217-cs'), 'message_thread', '{"convo": "LC-917201"}', 'test') #>> '{result,reply_by}', 'chat');
+-- 7835 (REQ-1449): an agent prepares no deposit release before the car's ticket and toll check is recorded
+select test.ok('prepare_money_action: no deposit release by an agent before the ticket and toll check',
+  app.api_call(test.ag1217_h('ag1217-cs'), 'prepare_money_action', '{"kind": "deposit_release", "booking": "EC-7032", "amount_cents": 10000, "reason": "Rental is over"}', 'test') ->> 'error' like 'The ticket and toll check%');
+insert into deposit_reviews (booking_id, vehicle_id, plate, returned_at, finance_done_at) select id, vehicle_id, 'EC7032', now(), now() from bookings where booking_number = 'EC-7032' on conflict (booking_id) do update set finance_done_at = now();
+select test.ok('prepare_money_action: after it, that rule no longer stops the agent',
+  coalesce(app.api_call(test.ag1217_h('ag1217-cs'), 'prepare_money_action', '{"kind": "deposit_release", "booking": "EC-7032", "amount_cents": 10000, "reason": "Rental is over"}', 'test') ->> 'error', '') not like 'The ticket and toll check%');
+select test.mk_renter('rq1449_r');   -- 7835 (REQ-1449): stopped our texts in the account
+update renters set sms_opt_out_at = now() where id = test.id('renter:rq1449_r');
+select test.eq('reply_message: no text to a renter who stopped them (REQ-1449)',
+  app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 'r:' || test.id('renter:rq1449_r'), 'body', 'Hello', 'by', 'sms'), 'test') ->> 'error', 'This renter stopped our texts: reply in the portal');
 select test.eq('reply_message refuses a phone number in the answer (REQ-613)',
   app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', '{"convo": "LC-917201", "body": "Call us at 416-555-0000"}', 'test') ->> 'ok', 'false');
 create table test.ag1217_p as select app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', '{"convo": "LC-917201", "body": "Yes: at 18 you can rent the cars marked for young drivers, with the protection plan."}', 'test') j;
@@ -1175,9 +1185,14 @@ select app.agent_wa_digest((date '2026-03-10' + time '19:00') at time zone 'Amer
 select app.agent_wa_digest((date '2026-03-10' + time '20:30') at time zone 'America/Toronto');
 select app.agent_wa_digest((date '2026-03-10' + time '21:30') at time zone 'America/Toronto');
 select test.eq('wa: one summary a day per owner, after 8 pm', (select count(*)::integer from agent_wa_outbox where ref like 'day:2026-03-10:%'), 1);
-select test.ok('wa: the summary lists what needs a person by its number',
-  (select o.body like '%Needs a person:%' and exists (select 1 from agent_escalations e where e.status = 'handed_back' and o.body like '%' || e.number || ' %')
-     from agent_wa_outbox o where o.ref like 'day:2026-03-10:%'));
+-- 7835 (REQ-1449): each new kind of block once, not a list of items
+select test.eq('wa: the summary names each new kind of block and what happens now',
+  (select (o.body like '%New blocks:%') || '/' || (o.body like '%- Sales%') || '/' || (o.body !~ 'AG-[0-9]') from agent_wa_outbox o where o.ref like 'day:2026-03-10:%'), 'true/true/true');
+select app.agent_wa_digest((date '2026-03-11' + time '20:30') at time zone 'America/Toronto');
+select test.ok('wa: the next day the same kinds are not told again',
+  (select o.body like '%No new kind of block today.%' from agent_wa_outbox o where o.ref like 'day:2026-03-11:%'));
+select test.eq('wa: the agent''s own code counts, an unknown one is read from the words',
+  app.agent_block_code('money_off', 'the refund waits for an Admin') || '/' || app.agent_block_code('nonsense', 'I prepared the deposit release for an Admin') || '/' || app.agent_block_code(null, 'hm'), 'money_off/money_out/other');
 select public.server_agent_wa_contact_save(test.id('ag1217_admin'), jsonb_build_object('id', (select id from agent_wa_contacts where phone = '+14165551218'), 'active', false));
 select test.eq('wa: a switched-off owner is no contact', public.server_agent_wa_inbound('14165551218', 'hello', false) ->> 'contact', 'false');
 select test.ok('wa: the server only may call it', not has_function_privilege('authenticated', 'public.server_agent_wa_pending()', 'execute')

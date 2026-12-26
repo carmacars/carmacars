@@ -11431,13 +11431,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-911 Car pickers need filter and search (Dec 8 2026)
 - Status: done
-- Proof: components/FilterSelect.tsx in features/admin/Act.tsx; car-picker/CarPicker.tsx (REQ-1078). Dec 13 (w08): the invoice, expense and outside review car fields use CarPicker. Dec 19: the partner portal Block days and Policy forms use CarPicker (docs/changes/2026-12-19-req911-partner-car-pickers.md); the owner portal keeps a plain select on purpose (owner pages may not use the staff car index) Dec 22, proven live: live audit run 51198327682; the car change form has its own search box (CarChange.tsx)
+- Proof: components/searchable-select.ts (REQ-1450, took over from FilterSelect); car-picker/CarPicker.tsx (REQ-1078). Dec 13 (w08): the invoice, expense and outside review car fields use CarPicker. Dec 19: the partner portal Block days and Policy forms use CarPicker (docs/changes/2026-12-19-req911-partner-car-pickers.md); the owner portal keeps a plain select on purpose (owner pages may not use the staff car index) Dec 22, proven live: live audit run 51198327682; the car change form has its own search box (CarChange.tsx)
 - Test: web/src/features/partner/supply.test.ts
 - Asked: Dec 8 2026 09:18 UTC
 - Owner: "The filters for cars that are ours or letting staff search isn’t working. When swapping cars or putting somebody into a car, or any interaction where they have to select through a car as a staff or as any admin, then they should be able to filter through the cars or search for a car."
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: every car picker has filter and search.
-- Live check: code web/src/components/FilterSelect.tsx has "search"
+- Live check: code web/src/components/searchable-select.ts has "Type to search"
 - Live check: code web/src/features/expenses/ExpenseCapture.tsx has "CarPicker"
 - Live check: code web/src/features/partner-portal/PartnerForms.tsx has "<CarPicker "
 
@@ -13492,9 +13492,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the cause (live, vps-ops texts-check Dec 20): Quo refused every text with "Quo 402: not enough prepaid credits" from Dec 19 about 06:00 UTC; the pause (3113, 5090) held 215 texts and a website restart could not help. Texts of kind staff (staff alerts, contact confirmations, offer and pickup notices, texts a person or an agent wrote) now follow "never a late text": an automatic one that waited over text_stale_minutes is skipped; one a person or an agent wrote falls back to email after text_retry_paused_minutes while Quo is paused (text_stale_minutes otherwise). A site check "Texts: Quo account" fails on the first internal round of a pause (5 minutes) with the reason and the step (add Quo credits, switch on auto-recharge) and alerts the Admins at once; the self-heal engine no longer restarts the website for a Quo pause. Owner step: top up Quo and switch on auto-recharge.
 - Proof: supabase/migrations/7336_req1228_texts_wait_for_quo_credits.sql; supabase/migrations/7337_req1228_quo_pause_start_time.sql (the check names when the outage started); .github/workflows/vps-ops.yml (action texts-check, read only)
 - Test: supabase/tests/99_r50h2_texts_recover.sql (REQ-1228 block)
-- Done when: no queued text of kind staff is older than text_stale_minutes on the live site; while Quo is paused the site check quo_credits is failing and heal_signals has no phone_outbox_backlog signal; once Quo has credits the queue drains.
+- Done when: no queued staff text is more than text_stale_minutes past its send time on the live site; while Quo is paused the site check quo_credits is failing and heal_signals has no phone_outbox_backlog signal; once Quo has credits the queue drains.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7336')
-- Live check: sql select not exists (select 1 from phone_outbox where status = 'queued' and kind = 'staff' and sent_by is null and created_at < now() - interval '3 hours')
+- Live check: sql select not exists (select 1 from phone_outbox where status = 'queued' and kind = 'staff' and sent_by is null and created_at < now() - interval '3 hours' and send_after < now() - interval '3 hours')
 
 ## Dec 15 2026 asks (build notes only; build after the usage reset)
 
@@ -15304,7 +15304,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the connector can cancel and unassign a field job with a preview first.
 
 ### REQ-1355 Instagram reel DhEDCSFoWnw: implement it
-- Status: in progress
+- Status: done
 - Asked: Dec 18 2026 10:20 UTC (the owner)
 - Owner: "Implement this https://www.instagram.com/reel/DhEDCSFoWnw/?jplx=MWtvMjMyZzBlbWFzZw=="
 - Rule: Watched Dec 26 (edward.builds, posted Dec 17). It says: Facebook posts, groups and reels rank in Google and show in AI answers; cross-post from Instagram with Meta's own tool, not a third-party one; open every Facebook caption with the words people search for; for a reel, add its transcript after that first sentence.
@@ -15801,15 +15801,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Are the photos being done as cutouts in the exact angles that the sample photos are in with the license plates being removed?"
 - Found: since Dec 7 no AI answers for photos (REQ-836), so the automatic plate check asked nobody and covered nothing; a partner car's photo was never checked (6220); the cover left a close-up plate partly readable; a phone photo lost the mark that says which way is up, so it showed on its side.
 - Rule: the plates on every new photo are found by our own server, with no paid or outside service, and blurred so that nothing can be read at any size. The photo as it was is kept privately, nothing is deleted, Undo works, and a finder that is down never blocks an upload. A partner car's photo stays public at once (Dec 5) and is covered right after it is copied. Photos already on the site are not changed by this.
+- Rule (Dec 26 2026, found on the live queue): a photo whose file was made again while its plate check waited is checked again with its new file, never left private with no decision.
 - Rule: a phone photo is stored upright, or keeps its turn, on every way in.
 - Rule (Dec 26 2026, found by checking the live photos): a studio photo's plate is covered on the car before the showroom floor reflection is drawn, so the reflection never shows it. 21 public pictures had a readable reflection and were covered by hand that day.
-- Proof: infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql; supabase/migrations/7756_req1393_plate_checks_get_a_turn.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)
+- Proof: infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql; supabase/migrations/7756_req1393_plate_checks_get_a_turn.sql; supabase/migrations/7836_req1393_plate_check_again_after_a_change.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)
 - Test: web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block; a full queue of studio steps); web/src/features/listing/r48.test.ts (REQ-1393: a pasted render is covered on the car before the reflection)
 - Done when: on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.
 - Live check: sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder')
 - Live check: sql select not exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting' and replaced_at is null and processed_path is not null and status in ('processed', 'approved') and created_at < now() - interval '6 hours')
 - Live check: sql select not exists (select 1 from listing_jobs where kind = 'plate_auto' and status in ('queued', 'running') and next_attempt_at < now() - interval '1 hour')
-- Live check: sql select exists (select 1 from vehicle_photos where created_at > '2026-12-25 16:30+00' and original_path like 'partners/%')
+- Live check: sql select exists (select 1 from vehicle_photos where created_at > '2026-12-25 16:30+00' and original_path like 'partners/%' and not ai_generated)
+- Live check: sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder' and plate_status = 'covered')
+- Live check: sql select not exists (select 1 from vehicle_photos ph where app.plate_auto_due(ph) and ph.created_at between '2026-12-25 16:30+00' and now() - interval '6 hours' and not exists (select 1 from listing_jobs j where j.vehicle_photo_id = ph.id and j.kind = 'plate_auto' and j.status in ('queued', 'running')))
 
 ### REQ-1370 Every photo upload takes many at once and sends in the background (Dec 25 2026)
 - Status: in progress
@@ -15990,6 +15993,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: office-agent/guardrails.mjs (STOPS_A_SALE), office-agent/briefs/common.md, office-agent/roles.json
 - Test: office-agent/agent.test.mjs
 - Done when: the agents on the server run with it.
+
+### REQ-1449 The agents' blocks are found out about and fixed (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:45 UTC (the owner)
+- Owner: "If the agents are running into blocks, then I should be finding out about this so that we can fix it, right? You definitely have to implement fixes for all of this ... And all tasks for each type of agent should be completed."
+- Found: in 7 days over 400 calls of the agents were refused for how they were written: an answer "by email" to a renter, a To do closed with other words than previewed, a wrong conversation key, a renter with no booking or no phone. Finance could not see the deposit that is held and could not file a vendor invoice. The 8 pm summary listed items by number, not what stopped them.
+- Rule: a slip in how a call is written is put right on the agent's side, never what it says or who it goes to. An agent that hands back names what stopped it. Each new kind of block is told once in the 8 pm WhatsApp summary: what it is, what happens now, and whether it is the owner's. Money out, and money recorded without a receipt, stay with a person. No agent prepares a deposit release before the car's ticket and toll check is recorded (Dec 26). Tolls and tickets are REQ-1219 and its later items.
+- Proof: office-agent/mcp-relay.mjs (fit, otherWay), office-agent/roles.json, office-agent/briefs/finance.md, supabase/migrations/7835_req1449_agent_blocks_told_once.sql
+- Test: office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql
+- Done when: it is live, one 8 pm summary was sent with the new kinds, and a day of runs shows the refusals named above gone.
 
 ### REQ-1409 No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)
 - Status: done
@@ -16222,13 +16235,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, after an in-person signing the check-in shows the ID matched with no further press.
 
 ### REQ-1442 No discount and no pricing on an insurance replacement (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 11:21 UTC (the owner)
 - Owner: "Also, the non-refundable discount thing should not be available for when you're selecting that you've been in an accident. Like pricing in general doesn't need to be visible at all anymore when you're selecting that option, right? Because the insurance company is paying for it, not you."
 - Rule: Once the renter picks the insurance replacement (accident) option, on the website and in the app, no price and no discount shows anywhere on the form or on the request's own screens, and the request is never sent as non-refundable or with a promo code. Staff and Admin still see amounts. Builds on REQ-1171.
 - Done when: With the option picked, the form, the review and the sent page show no amount and no non-refundable choice at 375 and 1440 px; other renters see the same prices as before.
-- Proof: web/src/features/booking/RequestWizard.tsx (noPrice), apps/carmacars-native/src/ui/book/Wizard.tsx (noPrice), web/src/server/actions/booking.ts (standard booking, no promo code)
+- Proof: web/src/features/booking/RequestWizard.tsx (noPrice), apps/carmacars-native/src/ui/book/Wizard.tsx (noPrice), web/src/server/actions/booking.ts (standard booking, no promo code) Live 5z45, checked Dec 26 7:35 AM Toronto on the AMG GT C request form with the accident option (375 and 1440 px): step 1 shows no dollar amount and no non-refundable wording and says the insurer sets the rate; without the option the prices show as before. Steps 2 to 5 and the sent page: walked locally on the same code, not live (a live walk would save a draft request).
 - Test: web/src/features/booking/nonref.test.ts
+- Live check: code web/src/features/booking/RequestWizard.tsx has "noPrice"
 
 ### REQ-1441 One design kit across the website and the app: audit (Dec 26 2026)
 - Status: in progress
@@ -16264,10 +16278,30 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7830')
 
 ### REQ-1445 Calls and texts are filed under the renter who has the number (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)
 - Owner: "There are a ton of errors and bug reports all over the website. Make sure you resolve everything."
 - Rule: when a number that was only on a renter's driver record, never their own phone, is corrected, its calls and texts made during another renter's rental go to that renter and booking. A phone the renter really had keeps its history, and anything tied or moved by hand stays as set.
-- Proof: built, waits for the release: supabase/migrations/7818_req1445_calls_follow_the_number.sql
+- Proof: supabase/migrations/7818_req1445_calls_follow_the_number.sql; live in 5z45 Dec 26 2026 12:30 UTC, checked through the Admin connector: the calls and texts show under the CC-10293 renter; one automatic notice the migration leaves alone was moved by hand
 - Test: supabase/tests/99_req814_automated_senders.sql
 - Done when: live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.
+- Live check: sql select exists (select 1 from phone_activity a where a.renter_id = (select renter_id from bookings where booking_number = 'CC-10293')) and not exists (select 1 from phone_activity a join phone_threads t on t.id = a.thread_id join renters r on r.id = (select renter_id from bookings where booking_number = 'CC-10293') where t.number = app.phone_e164(r.mobile) and a.renter_id = (select renter_id from bookings where booking_number = 'CC-10849'))
+
+### REQ-1448 The Protection Plan's terms are linked wherever it is offered (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:40 UTC (the owner)
+- Owner: "Just use Google for figuring out the policy information, or straight up tell them that we outsource it through rental cover."
+- Owner (Dec 26 12:06 UTC): "it's not technically peer-to-peer because we are managing the cars for them. So it's actually still B2C."
+- Rule: renters may be told that the plan is provided through RentalCover (newer than REQ-097's rule against naming the provider), and can read the provider's public terms before they buy: https://rentalcover.com/policy-wording/intact-cdi. The link is one constant, PLAN_TERMS. The plan is still called "Protection Plan", never insurance. We never tell a renter something is covered that those terms do not say.
+- Proof: built, waits for the release: web/src/features/protection/plan-terms.ts, web/src/features/protection/PlanTerms.tsx, apps/carmacars-native/src/ui/renter/plan-terms.tsx
+- Test: web/src/features/protection/model.test.ts
+- Done when: live, the request form, the offer, the payment choice, Change my protection, the coverage page and the requirements page link the plan's terms, and the link opens them. The app has it from its next build.
+### REQ-1450 Every drop-down list is searchable (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:29 UTC (the owner; he says he asked several times before)
+- Owner: "There's other stuff I've noticed as well, such as like the drop-down lists, which I've told you several times now to make very searchable, which they're still not"
+- Rule: one searchable drop-down for the website and every portal (it takes over every <select>) and one for the app (SearchList in every sheet of choices). A list with five or fewer choices opens as before: everything is already in view. `npm run lint` (ui-kit-rules) refuses a way around it. Why the earlier asks did not stick: only car lists were written down (REQ-882, 911, 1078), and REQ-1078 left renter, owner, partner and public pages out.
+- Proof: web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx
+- Test: web/src/lib/forms/guard.test.ts
+- Done when: live, any list with more than five choices has a search box on every page of the website and portals, and in the app build that carries it.
+- Live check: code web/src/app/layout.tsx has "<SearchableSelects />"

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { changeText, coverageChoiceProblem, planText, resultText, totalText, whatHappens, type ProtectionOption } from './model.ts';
 
 const opt = (o: Partial<ProtectionOption>): ProtectionOption => ({ option: 3, label: 'the CarmaCars Protection Plan', current: false, available: true, problem: null,
@@ -34,6 +35,15 @@ test('the coverage order: card, then OPCF 27, then the plan (2541)', () => {
   assert.match(coverageChoiceProblem(1, null, false, false) ?? '', /upload your auto policy/);
   assert.equal(coverageChoiceProblem(1, null, false, true), null);
   assert.equal(coverageChoiceProblem(3, null, false, false), null);
+});
+
+test('REQ-1448: every place that offers the plan links its terms, on the website and in the app', () => {
+  const root = new URL('../../../../', import.meta.url);
+  for (const f of ['web/src/features/booking/RequestWizard.tsx', 'web/src/app/account/bookings/[number]/offer/page.tsx', 'web/src/features/money/PayChoice.tsx', 'web/src/features/protection/MyProtection.tsx',
+    'web/src/features/portal/CoverageSection.tsx', 'web/src/features/coverage/CardPicker.tsx', 'web/src/app/requirements/page.tsx',
+    'apps/carmacars-native/src/ui/book/Wizard.tsx', 'apps/carmacars-native/src/ui/renter/booking.tsx', 'apps/carmacars-native/src/ui/renter/verify.tsx'])
+    assert.match(readFileSync(new URL(f, root), 'utf8'), /<PlanTerms/, f);
+  assert.match(readFileSync(new URL('web/src/server/mobile/content.ts', root), 'utf8'), /PLAN_TERMS\.url/);
 });
 
 test('the result line', () => {
