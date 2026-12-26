@@ -35,13 +35,15 @@ export interface NextStepInput {
   renterLeft?: string | null;
   /** r33 (0750): the renter's step from the one rule: sign, drivers, pay */
   renterStep?: string | null;
+  /** where the deposit check stands (REQ-616: Fleet first, then Finance); null when the booking has none */
+  depositReview?: 'fleet' | 'finance' | 'done' | null;
   /** what this person may do: false hides a button they could not use (staff without that function) */
-  can?: Partial<Record<'offer' | 'money' | 'sign' | 'handover' | 'settle', boolean>>;
+  can?: Partial<Record<'offer' | 'money' | 'sign' | 'handover' | 'settle' | 'fleetCheck' | 'financeCheck', boolean>>;
 }
 
 export interface NextStep {
   /** a short code for tests and the page (data-step) */
-  step: 'send_offer' | 'wait_offer' | 'wait_payment' | 'licence' | 'sign' | 'deposit' | 'checkout' | 'checkin' | 'settle' | 'done' | 'closed' | 'other';
+  step: 'send_offer' | 'wait_offer' | 'wait_payment' | 'licence' | 'sign' | 'deposit' | 'checkout' | 'checkin' | 'deposit_check' | 'settle' | 'done' | 'closed' | 'other';
   /** the plain sentence */
   text: string;
   /** who does it */
@@ -132,10 +134,14 @@ function nextStepOnly(x: NextStepInput): NextStep {
         ...btn('handover', 'Check out the car', '#c-check-in-check-out-and-signing', 'next-step-checkin') };
     }
     case 'returned':
+      if (x.depositReview === 'fleet') return { step: 'deposit_check', who: 'Fleet, then Finance', text: 'The car is back. Fleet compares it with the pickup (fuel, km, damage and the rest), then Finance checks it again and settles the deposit.',
+        ...btn('fleetCheck', 'Check the car for the deposit', `${x.base}/deposit-review`, 'next-step-fleet-check') };
+      if (x.depositReview === 'finance') return { step: 'deposit_check', who: 'Finance', text: 'Fleet has checked the car. Finance checks it again, then settles the deposit.',
+        ...btn('financeCheck', 'Double-check the deposit', `${x.base}/deposit-review`, 'next-step-finance-check') };
       return { step: 'settle', who: 'Finance', text: Number(x.depositCents ?? 0) > 0 || x.depositStatus
         ? 'The car is back. Issue the final statement and settle the deposit (release it, or keep what is owed).'
         : 'The car is back. Issue the final statement.',
-        ...btn('settle', 'Settle the deposit', `${x.base}?tab=money#c-deposit`, 'next-step-settle') };
+        ...btn('settle', 'Settle the deposit', `${x.base}?tab=money#bm-deposit-h`, 'next-step-settle') };
     case 'closed':
       return { step: 'closed', who: 'Nobody', text: 'Closed. Nothing more to do.' };
     case 'cancelled':

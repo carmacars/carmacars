@@ -81,7 +81,12 @@ test('returned: settle the deposit (Finance); closed and the ends: nothing to do
   const s = nextStep(x({ status: 'returned', depositCents: 50000, depositStatus: 'held' }));
   assert.equal(s.step, 'settle');
   assert.equal(s.who, 'Finance');
-  assert.equal(s.action?.href, `${base}?tab=money#c-deposit`);
+  assert.equal(s.action?.href, `${base}?tab=money#bm-deposit-h`);
+  // the deposit check comes first: Fleet, then Finance
+  const f = nextStep(x({ status: 'returned', depositCents: 50000, depositReview: 'fleet', can: { fleetCheck: true } }));
+  assert.deepEqual([f.who, f.action?.href], ['Fleet, then Finance', `${base}/deposit-review`]);
+  assert.equal(nextStep(x({ status: 'returned', depositCents: 50000, depositReview: 'finance', can: { financeCheck: false } })).action, undefined);
+  assert.equal(nextStep(x({ status: 'returned', depositCents: 50000, depositReview: 'done' })).step, 'settle');
   assert.equal(nextStep(x({ status: 'returned', can: { settle: false } })).action, undefined);
   assert.equal(nextStep(x({ status: 'closed' })).step, 'closed');
   for (const st of ['cancelled', 'declined', 'expired']) { const e = nextStep(x({ status: st })); assert.equal(e.step, 'done'); assert.equal(e.action, undefined); }
