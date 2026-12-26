@@ -32,7 +32,11 @@ begin
     union all
     select 'l:' || l.id, 'lead', null, l.created_at from leads l
      where l.status in ('new', 'contacted', 'qualified') and l.merged_into is null and l.created_at > p_now - interval '7 days'
-       and l.kind in ('contact', 'chat', 'phone', 'other', 'chauffeur') and l.source not in ('email', 'expiring_booking')
+       and l.kind in ('contact', 'chat', 'phone', 'other', 'chauffeur')
+       -- somebody who typed in a form and never sent it, or only looked at the site, asked us nothing: no message (CASL). The game: with consent
+       -- only. A lead and those merged into it are one: one of them has to be more than that.
+       and exists (select 1 from leads m where (m.id = l.id or m.merged_into = l.id)
+                     and m.source not in ('email', 'expiring_booking', 'unfinished_form', 'visitor_signal') and (m.source <> 'discount_game' or m.consent_marketing))
   ), who as materialized (
     select c.*, coalesce(l.keys, app.convo_person(c.convo)) as keys, position(left(c.grp, 1) in 'orql') as rank from cand c left join list l on l.convo = c.convo
   ), whok as materialized (select distinct w.convo, w.keys, w.rank, w.since, k.key from who w cross join lateral unnest(w.keys) k(key)
@@ -108,6 +112,14 @@ begin
               when coalesce(n.last_out, n.since) > p_now - case when n.grp = 'offer' or n.last_out is null then interval '3 hours' else interval '20 hours' end then 'resting'
               else 'due' end
     from seen n;
+end $$;
+
+-- nor does an agent take the To do of a form that was never sent: it stays for a person, who can see what they agreed to
+do $$
+declare d text := pg_get_functiondef('app.agent_sweep(timestamptz)'::regprocedure); v_old text := $q$and t.task_type <> 'verify_renter'$q$;
+begin
+  if (length(d) - length(replace(d, v_old, ''))) / length(v_old) <> 1 then raise exception '7876: app.agent_sweep has changed'; end if;
+  execute replace(d, v_old, $q$and t.task_type not in ('verify_renter', 'capture_follow_up' /* 7876 */)$q$);
 end $$;
 
 -- a hand-back about one customer is not folded into the next one as a daily round is

@@ -1003,8 +1003,9 @@ select test.eq('REQ-1330: the booking request is with Sales, the field job with 
 insert into tasks (id, queue, task_type, title, priority, created_at) values
   (test.id('ag1470_t1'), 'cs', 'booking_request', 'ag1470 request', 'high', now() - interval '4 minutes'),
   (test.id('ag1470_t2'), 'cs', 'booking_request', 'ag1470 too new', 'high', now() - interval '1 minute'),
-  (test.id('ag1470_t3'), 'sales', 'capture_follow_up', 'ag1470 lead', 'normal', now() - interval '1 hour'),
-  (test.id('ag1470_t5'), 'sales', 'capture_follow_up', 'ag1470 old lead', 'normal', now() - interval '5 days'),
+  (test.id('ag1470_t3'), 'sales', 'expired_offer_lead', 'ag1470 lead', 'normal', now() - interval '1 hour'),
+  (test.id('ag1470_t5'), 'sales', 'expired_offer_lead', 'ag1470 old lead', 'normal', now() - interval '5 days'),
+  (test.id('ag1470_t6'), 'sales', 'capture_follow_up', 'ag1470 form never sent', 'normal', now() - interval '1 hour'),
   (test.id('ag1470_t4'), 'cs', 'email_reply', 'ag1470 other', 'high', now() - interval '4 minutes');
 select app.agent_sweep();
 select test.eq('REQ-1470: the request first, then the lead',

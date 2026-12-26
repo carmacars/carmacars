@@ -1,7 +1,7 @@
 # REQ-1470: every request and lead is answered at once
 
 - A new booking request gets its offer from the site in about two minutes when the car is free for the dates, the price has not changed and nothing needs a person. The renter still approves, uploads the licence, signs and pays. A request with a question in its note, a car booked by request (01 Motors), or a request that somebody already took goes to an agent or stays with that person. A request that staff typed is always left to them.
-- What the site does not offer goes to the Sales agent after 3 minutes (it was 20) and before its other work. Leads of the last 3 days (unfinished requests, discount game, expired offers, chats left with contact details) get one short follow-up.
+- What the site does not offer goes to the Sales agent after 3 minutes (it was 20) and before its other work. Leads of the last 3 days (discount game, expired offers, chats left with contact details) get one short follow-up. Somebody who typed in a form and never sent it is not written to first.
 - The agents can read the booking of the person they write to. Without that right the check before each message stopped every answer to a renter with a booking, and every offer.
 - The website's own answer in a chat no longer holds back an agent for an hour.
 - The agents keep $1.50 of the day for waiting customers. Before, all but the first $1.50 was kept, so requests and leads waited.
