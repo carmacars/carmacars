@@ -15138,8 +15138,10 @@ export type Database = {
           created_at: string;
           voided_by: string | null;
           voided_at: string | null;
+          checked_from: string | null;
+          plates: string[];
         };
-        Insert: Insert<Database['public']['Tables']['toll_account_checks']['Row'], 'id' | 'authority' | 'newest_trip_on' | 'trips' | 'checked_by' | 'created_at' | 'voided_by' | 'voided_at'>;
+        Insert: Insert<Database['public']['Tables']['toll_account_checks']['Row'], 'id' | 'authority' | 'newest_trip_on' | 'trips' | 'checked_by' | 'created_at' | 'voided_by' | 'voided_at' | 'checked_from' | 'plates'>;
         Update: Partial<Database['public']['Tables']['toll_account_checks']['Row']>;
         Relationships: [];
       };
