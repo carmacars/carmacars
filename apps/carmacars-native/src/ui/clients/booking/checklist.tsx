@@ -2,14 +2,16 @@ import { Icon } from '@/ui/icons';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { locate } from '@/native';
+import { locate, photoProblem, takePhoto } from '@/native';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Chip, Field, Notice, Pair, Wrap } from '@/ui/kit';
 import { SignaturePad } from '@/ui/inputs';
 import { useKept } from '@/ui/use-kept';
 import { money } from '@/logic/format';
 import type { ClientComp } from '../types';
-import { pickPhotos, wire, type Picked } from '../common/pick';
+import { NOT_KEPT, queuePhotos, useJobPhotos } from '@/photo-queue';
+import { pickMedia } from '@/ui/account/media';
+import { PhotosWaiting } from '../sfield/parts';
 import { B, Fold, Hint, Label, Radios, Select, Small, pickPhoto, useCall, useRun } from './parts';
 import { LateReturnChoice, ReusePreview, SkipPhotos, type PreviewItem } from './handover';
 import { CLEAN_CHOICES, CLEAN_FEE, CLEAN_SEQ0, CLEAN_SHOTS, NO_CHOICE, afterReturnText, choicePayload, choiceProblem, cleanMissing, decisionText, depositAutoText, mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded,
@@ -174,20 +176,15 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
     const x = await fieldAct('block_handover', { job: jobId, reason });
     setStop(x.ok ? `${reason}. CarmaCars has an urgent task.` : x.code === 'network' ? `${reason}. No connection: the office was not told yet.` : `${reason}. ${x.message}`);
   });
-  const lane = useRef(0); const lanes = useRef<Array<{ last?: Promise<void> }>>([{}, {}]).current;
   // one file to the field upload (the web's /api/field/upload); the key it answers names it on the report
-  const uploadOne = async (o: { seq: number; shot: string; mode: 'photo' | 'raw' | 'add'; cid?: string; file: { name: string; type: string; b64: string }; damage_label?: string | null }) => {
+  const uploadOne = async (o: { seq: number; shot: string; mode: 'photo' | 'raw'; file: { name: string; type: string; b64: string }; damage_label?: string | null }) => {
     setSending((n) => n + 1);
-    // photos of the car go two at a time: 24 at once each ran out of its 20 seconds on a slow connection
-    const mine = o.mode === 'add' ? lanes[lane.current++ % 2]! : null; const before = mine?.last; let free = () => {};
-    if (mine) mine.last = new Promise<void>((done) => { free = done; });
     try {
-      await before;
-      const x = (await fn('booking.fieldUpload', { file: o.file, job: jobId, seq: o.seq, shot: o.shot, mode: o.mode, cid: o.cid, taken_at: new Date().toISOString(), damage_label: o.damage_label ?? undefined, ...(where.current ?? {}) })) as Raw;
+      const x = (await fn('booking.fieldUpload', { file: o.file, job: jobId, seq: o.seq, shot: o.shot, mode: o.mode, taken_at: new Date().toISOString(), damage_label: o.damage_label ?? undefined, ...(where.current ?? {}) })) as Raw;
       if (!x.ok) throw new Error(x.message ?? 'The upload was refused.');
       if (o.mode === 'photo') setArrived((s) => new Set(s).add(o.seq));
       return x.key ?? '';
-    } finally { free(); setSending((n) => n - 1); }
+    } finally { setSending((n) => n - 1); }
   };
   const photo = async (seq: number, shot: string, damage_label?: string) => {
     const x = await pickPhoto({ camera: true, name: `${seq}-${shot}.jpg` });
@@ -195,27 +192,22 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
     setTip(null);
     try { await uploadOne({ seq, shot, mode: 'photo', file: { name: x.file.name, type: x.file.type, b64: x.file.b64 }, damage_label }); } catch (e) { setMsg(e instanceof Error ? e.message : OFFLINE); }
   };
-  // photos of the car in any order (REQ-1370): each sends while the rest of the screen is filled in
-  const [sent, setSent] = useState<string[]>([]);
-  const [unsent, setUnsent] = useState<Picked[]>([]);
-  const [addError, setAddError] = useState<string | null>(null);
-  // one id a photo: sent twice after a lost answer, it is kept once
-  const cids = useRef(new WeakMap<Picked, string>()).current;
-  const cidOf = (f: Picked) => { const id = cids.get(f) ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`; cids.set(f, id); return id; };
-  const addPhotos = (files: Picked[]) => {
-    setUnsent((u) => u.filter((x) => !files.includes(x)));
-    for (const f of files) void uploadOne({ seq: 0, shot: 'other', mode: 'add', cid: cidOf(f), file: wire(f) })
-      .then((k) => setSent((x) => [...x, k]), (e: unknown) => { setAddError(e instanceof Error ? e.message : OFFLINE); setUnsent((u) => [...u, f]); });
-  };
-  const pickMany = async () => { const x = await pickPhotos({ many: true, limit: 24, name: 'car' }); if (x.ok) addPhotos(x.files); else if (x.text) setTip(x.text); };
-  const shoot = async () => {
-    for (;;) {
-      const x = await pickPhotos({ camera: true, name: 'car' });
-      if (!x.ok) { if (x.text) setTip(x.text); return; }
-      addPhotos(x.files);
-      if (Platform.OS === 'web') return; // the preview has no camera to close
-      await new Promise((done) => setTimeout(done, 700)); // the iPhone drops a camera asked for while the last one still slides away
-    }
+  // photos of the car in any order (REQ-1370): kept on the phone and sent in the background, also after the app was closed
+  const q = useJobPhotos(jobId);
+  const [adding, setAdding] = useState(false);
+  const place = () => ({ taken_at: new Date().toISOString(), ...(where.current ? { latitude: String(where.current.latitude), longitude: String(where.current.longitude) } : {}) });
+  const addPhotos = async (camera: boolean) => {
+    setTip(null); setAdding(true);
+    try {
+      if (!camera) { const x = await pickMedia(24, false); if (!x.ok) setTip(x.message); else if (!(await queuePhotos(jobId, place(), x.files))) setTip(NOT_KEPT); return; }
+      for (;;) {
+        const p = await takePhoto();
+        if (!p.ok) { setTip(photoProblem(p)); return; }
+        if (!(await queuePhotos(jobId, place(), [p.shot]))) { setTip(NOT_KEPT); return; }
+        if (Platform.OS === 'web') return; // the preview has no camera to close
+        await new Promise((done) => setTimeout(done, 700)); // the iPhone drops a camera asked for while the last one still slides away
+      }
+    } finally { setAdding(false); }
   };
   const sign = async (who: 'renter' | 'staff', png: string) => {
     const seq = who === 'renter' ? 900 : 901;
@@ -243,7 +235,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
     ctx.reload();
   });
 
-  const count = new Set([...(j.report?.photos ?? []).filter((x) => x.shot !== 'damage_closeup' && !x.shot?.startsWith('clean_')).map((x) => x.storage_path ?? String(x.seq)), ...sent]).size + sending;
+  const count = new Set([...(j.report?.photos ?? []).filter((x) => x.shot !== 'damage_closeup' && !x.shot?.startsWith('clean_')).map((x) => x.storage_path ?? String(x.seq)), ...q.added]).size + q.waiting.filter((x) => x.mode === 'add').length;
   const closeupsMissing = damages.filter((d) => d.is_new && !damageSeqs(damages).some(([l, s]) => l === d.label && has(s)));
   const cleanPhotos = CLEAN_SHOTS.filter((_, i) => has(CLEAN_SEQ0 + i)).length;
   const cleanNeed = pickup ? null : cleanMissing(r.cleanliness, cleanPhotos, r.clean_description);
@@ -346,13 +338,13 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
     // REQ-1370: as on the website, any number of photos in any order: 19 named shots one by one took a driver ten minutes
     { id: 'photos', title: 'Photos', ok: count > 0, need: 'Photos', body: (
       <View>
-        <Small testID="upload-count" style={{ marginBottom: space.sm }}>{count ? `${count} photo${count === 1 ? '' : 's'} added${sending ? ` · ${sending} still uploading: carry on` : ' · all uploaded'}` : 'All sides, inside, the dashboard and any damage.'}</Small>
-        <Pressable testID="shoot-photos" accessibilityRole="button" accessibilityLabel="Take photos" onPress={() => void shoot()} style={{ padding: space.lg, borderRadius: radius.lg, backgroundColor: color.black, marginBottom: space.sm }}>
+        <Small testID="upload-count" style={{ marginBottom: space.sm }}>{count ? `${count} photo${count === 1 ? '' : 's'} added${q.waiting.length ? ` · ${q.waiting.length} still uploading: carry on` : q.refused.length ? '' : ' · all uploaded'}` : 'All sides, inside, the dashboard and any damage.'}</Small>
+        <Pressable testID="shoot-photos" accessibilityRole="button" accessibilityLabel="Take photos" disabled={adding} onPress={() => void addPhotos(true)} style={{ padding: space.lg, borderRadius: radius.lg, backgroundColor: color.black, marginBottom: space.sm }}>
           <Text style={[type.h2, { color: color.white }]}>Take photos</Text>
           <Text style={[type.small, { color: color.quiet }]}>The camera opens again after each one. Close it when you are done.</Text>
         </Pressable>
-        <Button label="Pick many from the camera roll" variant="outline" onPress={() => void pickMany()} testID="add-photos" />
-        {unsent.length ? <><Notice tone="bad">{unsent.length === 1 ? 'One photo was not sent.' : `${unsent.length} photos were not sent.`} {addError ?? ''}</Notice><Button label="Send again" variant="outline" onPress={() => addPhotos(unsent)} testID="photos-again" /></> : null}
+        <Button label="Pick many from the camera roll" variant="outline" onPress={() => void addPhotos(false)} disabled={adding} testID="add-photos" />
+        <PhotosWaiting job={jobId} />
         {j.vehicle.plate ? <Small style={{ marginBottom: space.sm }}>Confirm the plate is <B>{j.vehicle.plate}</B>: a different car stops the job.</Small> : null}
         {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && count === 0 ? <View>
           <Button label={reusing ? 'Working' : j.report_kind === 'return' ? 'Car came back as it left: use the check-in photos' : 'Car was not driven since: use the last check-out photos'} variant="outline" disabled={reusing || !!prev} onPress={showPreview} testID="ck-reuse" />
@@ -423,7 +415,8 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
 
   const shown = parts.filter((x) => !x.skip);
   const needed = stillNeeded(shown);
-  const can = needed.length === 0 && sending === 0;
+  const loading = sending > 0 || adding || q.waiting.length > 0;
+  const can = needed.length === 0 && !loading && !q.refused.length;
   const primary = pickup ? (later ? 'Save the details' : 'Hand over the keys') : later ? 'Save the details' : 'Complete the return';
   if (done) return <Appear><View testID="field-done" style={{ alignItems: 'center', padding: space.xl, gap: space.md }}><Mark ok /><Text style={[type.h2, { textAlign: 'center' }]}>{done}</Text><Button label={backLabel} onPress={() => ctx.open(back)} testID="checklist-back" style={{ alignSelf: 'stretch' }} /></View></Appear>;
   if (stop) return <Appear><View testID="field-stop" accessibilityRole="alert" style={{ alignItems: 'center', padding: space.xl, gap: space.md }}><Mark ok={false} /><Text style={[type.h2, { textAlign: 'center' }]}>Do not release the car. Call CarmaCars.</Text><Text style={type.body}>{stop}</Text><Button label={backLabel} variant="outline" onPress={() => ctx.open(back)} style={{ alignSelf: 'stretch' }} /></View></Appear>;
@@ -450,7 +443,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
       {tip && !(msg ?? saveMsg) ? <Notice tone="warn">{tip}</Notice> : null}
       {!can ? <Text testID="still-needed" accessibilityLiveRegion="polite" style={[type.body, { color: color.ink, fontFamily: font.semi, marginBottom: space.sm }]}>{needed.length ? `Next: ${needed[0]!.label}${needed.length > 1 ? ` and ${needed.length - 1} more` : ''}` : 'Photos still uploading'}</Text> : null}
       <Button label={pending ? 'Working' : primary} busy={pending} disabled={!can} onPress={complete} testID="complete"
-        hint={!can ? (sending ? 'Wait for the photos to finish uploading' : `Still to do: ${needed.map((n) => n.label).join(', ')}`) : undefined} />
+        hint={!can ? (q.refused.length ? 'A photo was refused: take it again or remove it' : loading ? 'Wait for the photos to finish uploading' : `Still to do: ${needed.map((n) => n.label).join(', ')}`) : undefined} />
     </View>
   );
 };

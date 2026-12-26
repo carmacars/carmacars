@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clockProblem, elapsed, emptyDraft, firstProblem, reportPayload, sections, type Draft, type JobFacts } from './field.ts';
+import { closeupSeq, nextDamage, clockProblem, elapsed, emptyDraft, firstProblem, reportPayload, sections, type Draft, type JobFacts } from './field.ts';
 import { createPhotoQueue, type QueuedPhoto, type Sent } from './photo-queue.ts';
 import { createSaved, mayKeep, type Cipher, type SavedFiles } from './saved.ts';
 import { mapsTo, parkedOf } from './trip.ts';
@@ -43,6 +43,10 @@ test('handover: a return checks the odometer against the pickup, and takes "woul
 test('handover: damage needs where and what; what is sent has numbers, no blanks', () => {
   const dmg = { label: '', location: 'rear bumper', description: '', kind: 'scratch', size_cm: 4, position: null, is_new: true };
   assert.equal(firstProblem(ret, done({ damages: [dmg] })), 'Damage 1: say where it is and describe it.');
+  // the server takes no new damage without its close-up; the damage's own name never changes with its words
+  const d1 = { ...dmg, label: nextDamage([]), description: 'scratch' };
+  assert.equal(firstProblem(ret, done({ damages: [d1] })), 'Damage 1: photograph it.'); assert.equal(firstProblem(ret, done({ damages: [d1], closeups: ['D1'] })), null);
+  assert.equal(firstProblem(ret, done({ damages: [{ ...d1, is_new: false }] })), null); assert.deepEqual([nextDamage([{ label: 'D1' }, { label: 'D3' }]), closeupSeq('D1')], ['D4', 20]);
   const p = reportPayload(pickup, done({ damages: [{ ...dmg, description: '4 cm scratch, left of the plate' }], notes: '  ' }));
   assert.equal(p.odometer_km, 42180);
   assert.equal(p.fuel_or_charge_ok, true);
@@ -53,7 +57,7 @@ test('handover: damage needs where and what; what is sent has numbers, no blanks
 });
 
 test('handover: an interrupted job opens where it was left (the server\'s report fills the draft)', () => {
-  const d = emptyDraft({ odometer_km: 42180, fuel_pct: 75, keys_count: 2, cleanliness: 'clean', photos: [{ shot: 'other' }, { shot: 'other' }, { shot: 'damage' }], damages: [{ location: 'hood', description: 'chip' }] }, { odometer_km: 1, fuel_pct: 1 });
+  const d = emptyDraft({ odometer_km: 42180, fuel_pct: 75, keys_count: 2, cleanliness: 'clean', photos: [{ shot: 'other' }, { shot: 'other' }, { shot: 'damage_closeup' }], damages: [{ location: 'hood', description: 'chip' }] }, { odometer_km: 1, fuel_pct: 1 });
   assert.equal(d.odometer_km, '42180');
   assert.equal(d.photos, 2, 'a close-up of damage is not one of them');
   assert.equal(d.damages[0]!.kind, 'other');

@@ -1,7 +1,9 @@
 # The app takes the photos of a car in any order, many at once (REQ-1371, REQ-1370, REQ-1438)
 
 - A driver's job in the app asked for 19 named photos, one by one. Now "Take photos" opens the camera again after each photo until it is closed, and "Pick many from the camera roll" takes up to 24 at once. They wait on the phone without signal and send themselves.
-- The same on the staff check-in and check-out of a booking; two photos are sent at a time, so a slow connection does not stop them all.
+- The same on the staff check-in and check-out of a booking, through the same queue: a closed app or a lost signal loses none, and nothing is completed while one is missing.
+- A driver's job with new damage could not be completed in the app: the server refused the close-up photo under the name the app gave it. Each damage now has its own name and close-up, and the page asks for it.
+- A renter's photo that could not be sent stays on the page with "Send again" or "Leave out", also after the app was closed.
 - When a check-in is refused, the reason stands at the button. It stood at the top of the page, out of sight.
 - A photo never waits for an unanswered question about the location.
 - Fixes from one rental done by hand: ticks and signatures of a check-in are kept when the app closes, the camera roll asks no permission, a renter picks many photos at once, agreements show no ** marks, and the pay page names the deposit once.
@@ -9,6 +11,7 @@
 
 ## For field staff
 - In the new app version, take the photos of a car in any order or pick many at once. No more 19 numbered boxes.
+- In the new app version, a job with new damage can be completed: mark the damage, photograph it, done.
 
 ## For renters
 - In the new app version you can pick many photos at once, and they stay when you leave the page.

@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Alert, Platform, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { forgetLoaded, useAct, useApp, useLoad } from '@/app-state';
-import { carPhotos, CLEANLINESS, DAMAGE_KINDS, emptyDraft, firstProblem, LOCATIONS, reportPayload, sections, type Damage, type Draft, type JobFacts } from '@/logic/field';
+import { carPhotos, CLEANLINESS, closeupSeq, DAMAGE_KINDS, emptyDraft, firstProblem, LOCATIONS, nextDamage, reportPayload, sections, type Damage, type Draft, type JobFacts } from '@/logic/field';
 import { FUEL_EIGHTHS } from '@/shared';
 import { clock, when } from '@/logic/format';
 import { locate, openSite, photoProblem, takePhoto } from '@/native';
@@ -34,7 +34,7 @@ interface Job {
 }
 
 /** Never brought back after a restart: a signature and what was looked at belong to this handover, now. */
-const FRESH = ['renter_signature_ref', 'staff_signature_ref', 'licence_seen', 'card_seen', 'photos'];
+const FRESH = ['renter_signature_ref', 'staff_signature_ref', 'licence_seen', 'card_seen', 'photos', 'closeups'];
 
 export default function JobScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -45,13 +45,15 @@ export default function JobScreen() {
   const [block, setBlock] = useState<string | null>(null);
   const signing = useRef<{ renter?: number; staff?: number }>({});
   const [sending, setSending] = useState<{ renter?: boolean; staff?: boolean }>({});
+  const [adding, setAdding] = useState(false);
   const [finished, setFinished] = useState<string | null>(null);
   const j = job.data;
   // REQ-1321: what was typed stays on this phone until the job is complete (an app closed in a garage loses nothing); a
   // value the server changed since then wins. The photos done are the server's plus those on this phone.
   const [kept, setKept, dropKept] = useKept<Draft | null>(j ? `field-job.${id}` : 'field-job', j ? emptyDraft(j.report, j.defaults) : null, FRESH, true);
   const q = useJobPhotos(id);
-  const d: Draft | null = kept && j ? { ...kept, photos: new Set([...carPhotos(j.report?.photos).map((x) => x.storage_path ?? String(x.seq)), ...q.added]).size + q.waiting.filter((x) => x.mode === 'add').length } : null;
+  const d: Draft | null = kept && j ? { ...kept, photos: new Set([...carPhotos(j.report?.photos).map((x) => x.storage_path ?? String(x.seq)), ...q.added]).size + q.waiting.filter((x) => x.mode === 'add').length,
+    closeups: kept.damages.map((x) => x.label).filter((l) => q.has('damage_closeup', closeupSeq(l)) || j.report?.photos.some((y) => y.shot === 'damage_closeup' && y.seq === closeupSeq(l))) } : null;
   const facts: JobFacts | null = useMemo(() => (j ? { kind: j.report_kind, unattended: !!j.booking?.unattended, detailsLater: !!j.details_later, odometerOutKm: j.booking?.odometer_out_km ?? null } : null), [j]);
 
   if (job.loading) return <Busy label="Loading the job" />;
@@ -67,16 +69,18 @@ export default function JobScreen() {
     const s = await run('start', {});
     if (s.ok) job.reload();
   };
-  const shoot = async (shot: { seq: number; shot: string }, label?: string) => {
+  const closeUp = async (x: Damage, i: number) => {
     setError(null);
+    if (x.description.trim().length < 3) { setError(`Damage ${i + 1}: describe it first, then photograph it.`); return; }
     const [p, fix] = await Promise.all([takePhoto(), locate(4000)]);
     if (!p.ok) { setError(photoProblem(p)); return; }
-    const ok = await queuePhoto({ job: id, seq: shot.seq, shot: shot.shot, fields: { taken_at: p.shot.takenAt, width: String(p.shot.width), height: String(p.shot.height),
-      ...(fix ? { latitude: String(fix.lat), longitude: String(fix.lng) } : {}), ...(label ? { damage_label: label } : {}) } }, p.shot);
+    const ok = await queuePhoto({ job: id, seq: closeupSeq(x.label), shot: 'damage_closeup', fields: { taken_at: p.shot.takenAt, width: String(p.shot.width), height: String(p.shot.height),
+      ...(fix ? { latitude: String(fix.lat), longitude: String(fix.lng) } : {}), damage_label: x.label, damages: JSON.stringify([x]) } }, p.shot);
     if (!ok) setError(NOT_KEPT);
   };
-  const addPhotos = async (camera: boolean) => {
-    setError(null);
+  // `adding`: the job is not completed while picked photos are still being put in the queue
+  const addPhotos = async (camera: boolean) => { setError(null); setAdding(true); try { await takeIn(camera); } finally { setAdding(false); } };
+  const takeIn = async (camera: boolean) => {
     // looked up while the camera opens; a photo never waits for an unanswered question about the location
     const place = Promise.race([locate(4000), new Promise<null>((none) => setTimeout(() => none(null), 6000))]);
     const at = async () => { const fix = await place; return { taken_at: new Date().toISOString(), ...(fix ? { latitude: String(fix.lat), longitude: String(fix.lng) } : {}) }; };
@@ -110,6 +114,7 @@ export default function JobScreen() {
     if (!d) return;
     const problem = firstProblem(facts, d);
     if (problem) { setError(problem); return; }
+    if (adding) { setError('Wait for the photos you just added.'); return; }
     if (q.refused.length) { setError('A photo was refused. Take it again or remove it first.'); return; }
     if (q.waiting.length) { sendWaitingPhotos(); setError(`Wait for the photos to finish sending (${q.waiting.length} left).`); return; }
     const r = await run(j.report_kind === 'pickup' ? 'complete_handover' : 'complete_return', { report: reportPayload(facts, d) });
@@ -168,8 +173,8 @@ export default function JobScreen() {
       ) : !d ? <Busy /> : (<>
         {head('photos', d.photos ? `Photos (${d.photos})` : 'Photos')}
         <Small style={{ marginBottom: space.sm }}>All sides, inside, the dashboard and any damage, in any order. The camera opens again after each photo: close it when you are done.</Small>
-        <Button label="Take photos" onPress={() => void addPhotos(true)} testID="shoot-photos" />
-        <Button label="Pick many from the camera roll" variant="outline" onPress={() => void addPhotos(false)} testID="add-photos" />
+        <Button label="Take photos" onPress={() => void addPhotos(true)} disabled={adding} testID="shoot-photos" />
+        <Button label="Pick many from the camera roll" variant="outline" onPress={() => void addPhotos(false)} disabled={adding} testID="add-photos" />
         <PhotosWaiting job={id} />
 
         {head('readings', 'Odometer, fuel and keys')}
@@ -186,12 +191,12 @@ export default function JobScreen() {
           <Card key={i}>
             <Wrap>{LOCATIONS.map((l) => <Chip key={l} label={l} on={x.location === l} onPress={() => set({ damages: d.damages.map((y, k) => (k === i ? { ...y, location: l } : y)) })} />)}</Wrap>
             <Wrap style={{ marginVertical: space.sm }}>{DAMAGE_KINDS.map((k) => <Chip key={k} label={k} on={x.kind === k} onPress={() => set({ damages: d.damages.map((y, n) => (n === i ? { ...y, kind: k } : y)) })} />)}</Wrap>
-            <Field label="What it is" value={x.description} onChangeText={(v) => set({ damages: d.damages.map((y, n) => (n === i ? { ...y, description: v, label: v.slice(0, 60) } : y)) })} placeholder="4 cm scratch, left of the plate" />
+            <Field label="What it is" value={x.description} onChangeText={(v) => set({ damages: d.damages.map((y, n) => (n === i ? { ...y, description: v } : y)) })} placeholder="4 cm scratch, left of the plate" />
             <Check label="New since the last report" on={x.is_new} onChange={(v) => set({ damages: d.damages.map((y, n) => (n === i ? { ...y, is_new: v } : y)) })} />
-            <Row><Button label="Photograph it" variant="outline" onPress={() => void shoot({ seq: 500 + i, shot: 'damage' }, x.description.slice(0, 60) || x.location)} style={{ flex: 1 }} /><Button label="Remove" variant="outline" onPress={() => set({ damages: d.damages.filter((_, n) => n !== i) })} style={{ flex: 1 }} /></Row>
+            <Row><Button label={d.closeups.includes(x.label) ? 'Photographed: take again' : 'Photograph it'} variant="outline" onPress={() => void closeUp(x, i)} style={{ flex: 1 }} testID={`closeup-${x.label}`} />{/* what is on the report stays on it */ d.closeups.includes(x.label) || j.report?.damages.some((y) => y.label === x.label) ? null : <Button label="Remove" variant="outline" onPress={() => set({ damages: d.damages.filter((_, n) => n !== i) })} style={{ flex: 1 }} />}</Row>
           </Card>
         ))}
-        <Button label="Add damage" variant="outline" onPress={() => set({ damages: [...d.damages, { label: '', location: 'other', description: '', kind: 'scratch', size_cm: null, position: null, is_new: true }] })} testID="add-damage" />
+        <Button label="Add damage" variant="outline" onPress={() => set({ damages: [...d.damages, { label: nextDamage(d.damages), location: 'other', description: '', kind: 'scratch', size_cm: null, position: null, is_new: true }] })} testID="add-damage" />
 
         {parts.some((s) => s.key === 'checks') ? (<>
           {head('checks', 'Licence and card')}

@@ -10,6 +10,8 @@ export interface Draft {
   damages: Damage[];
   /** the photos of the car so far (on the server's report, or on this phone): any number, in any order (REQ-1371) */
   photos: number;
+  /** the labels of the damage that has its close-up (on the report, or on this phone) */
+  closeups: string[];
 }
 export interface JobFacts { kind: 'pickup' | 'return' | 'ready' | null; unattended: boolean; detailsLater: boolean; odometerOutKm: number | null }
 
@@ -22,6 +24,11 @@ export const shotName = (s: string) => { const t = s.replace(/_/g, ' '); return 
 /** A close-up belongs to its damage: it is no photo of the car. */
 export const carPhotos = <T extends { shot: string }>(ps?: T[] | null): T[] => (ps ?? []).filter((p) => !p.shot.startsWith('damage'));
 
+/** The next damage's own name, D1, D2 (as the website's): it never changes, so its close-up stays its own. */
+export const nextDamage = (ds: Array<{ label: string }>): string => `D${Math.max(0, ...ds.map((x) => Number(/^D(\d+)$/.exec(x.label)?.[1] ?? 0))) + 1}`;
+/** Where its close-up stands on the report: 20 for D1, as the website's. */
+export const closeupSeq = (label: string): number => 19 + Number(/^D(\d+)$/.exec(label)?.[1] ?? 20);
+
 export function emptyDraft(report?: { odometer_km: number | null; fuel_pct: number | null; keys_count: number | null; cleanliness: string | null; photos: Array<{ shot: string }>; damages: Array<Partial<Damage>> } | null,
   defaults?: { odometer_km?: number | null; fuel_pct?: number | null } | null): Draft {
   return {
@@ -29,7 +36,7 @@ export function emptyDraft(report?: { odometer_km: number | null; fuel_pct: numb
     fuel_pct: report?.fuel_pct ?? defaults?.fuel_pct ?? null, keys_count: report?.keys_count ?? null, cleanliness: report?.cleanliness ?? null, notes: '',
     licence_seen: false, card_seen: false, renter_present: true, renter_signature_ref: null, staff_signature_ref: null, renter_declined_to_sign: false, renter_decline_reason: '',
     damages: (report?.damages ?? []).map((d) => ({ label: d.label ?? '', location: d.location ?? 'other', description: d.description ?? '', kind: d.kind ?? 'other', size_cm: d.size_cm ?? null, position: null, is_new: d.is_new ?? true })),
-    photos: carPhotos(report?.photos).length
+    photos: carPhotos(report?.photos).length, closeups: []
   };
 }
 
@@ -46,7 +53,7 @@ export function sections(j: JobFacts, d: Draft): Section[] {
   if (d.fuel_pct === null) readings.push('Pick the fuel level.');
   if (d.keys_count === null) readings.push('Count the keys.');
   if (!j.detailsLater && !d.cleanliness) readings.push('Say how clean the car is.');
-  const damage = d.damages.flatMap((x, i) => (!x.description.trim() || !x.location ? [`Damage ${i + 1}: say where it is and describe it.`] : []));
+  const damage = d.damages.flatMap((x, i) => (!x.description.trim() || !x.location ? [`Damage ${i + 1}: say where it is and describe it.`] : x.is_new && !d.closeups.includes(x.label) ? [`Damage ${i + 1}: photograph it.`] : []));
   const checks: string[] = [];
   if (pickup && !unattended && !d.licence_seen) checks.push('Check the driver\'s licence.');
   if (pickup && !unattended && !d.card_seen) checks.push('Check the card.');

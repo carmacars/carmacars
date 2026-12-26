@@ -1,8 +1,7 @@
 import { sentence } from '@/logic/words';
 import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
-import { AtField, DashReading, PhotoPicker, addPhotos, nowParts, type PhotoForm, type Picked } from '@/ui/renter/pickup';
-import { useKept } from '@/ui/use-kept';
+import { AtField, DashReading, PhotoPicker, nowParts, usePhotoForm } from '@/ui/renter/pickup';
 import { torontoInstant } from '@/logic/renter/shared';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
@@ -58,12 +57,8 @@ export default function Returned() {
 
 function ReturnedForm({ token }: { token: string }) {
   const { api } = useApp();
-  // kept on the phone: a call, the back button or a closed app loses no photo
-  const [form, setForm, dropForm] = useKept<PhotoForm>(`returned.${token.slice(-24)}`, { photos: [], reading: emptyReading(), note: '' });
-  const { photos, reading, note } = form;
-  const setPhotos = (f: Picked[] | ((x: Picked[]) => Picked[])) => setForm((w) => ({ ...w, photos: typeof f === 'function' ? f(w.photos) : f }));
-  const setReading = (f: ReadingState | ((x: ReadingState) => ReadingState)) => setForm((w) => ({ ...w, reading: typeof f === 'function' ? f(w.reading) : f }));
-  const setNote = (v: string) => setForm((w) => ({ ...w, note: v }));
+  const kept = usePhotoForm(`returned.${token.slice(-24)}`, async (f) => { const x = await api.upload('link.returnedPhoto', { token }, f); return x.ok ? { bucket: x.data.bucket ?? 'condition-photos', path: x.data.path } : x.message || 'The photo could not be uploaded.'; });
+  const { form: { photos, reading, note }, setReading, setNote } = kept;
   const [at] = useState(nowParts);
   const [day, setDay] = useState(at.day);
   const [time, setTime] = useState(at.time);
@@ -84,16 +79,6 @@ function ReturnedForm({ token }: { token: string }) {
     if (!x.ok) { setErr(x.message || 'The photo could not be uploaded.'); return null; }
     return { bucket: x.data.bucket ?? 'condition-photos', path: x.data.path, uri: shot.shot.uri, takenAt: shot.shot.takenAt };
   };
-  const add = async (library: boolean) => {
-    setErr(null); setBusy('photo');
-    const why = await addPhotos(library, async (f) => {
-      const x = await api.upload('link.returnedPhoto', { token }, f);
-      if (!x.ok) return x.message || 'The photo could not be uploaded.';
-      setPhotos((xs) => [...xs, { bucket: x.data.bucket ?? 'condition-photos', path: x.data.path, angle: null, name: `Photo ${xs.length + 1}`, uri: f.uri }]);
-      return null;
-    });
-    setBusy(null); setErr(why);
-  };
   const dash = async (library: boolean) => { const p = await upload('dashboard', { library }); if (p) setReading((s) => ({ ...s, dash: { bucket: p.bucket, path: p.path } })); };
   const selfie = async () => {
     const [p, fix] = await Promise.all([upload('selfie', { front: true }), locate()]);
@@ -113,7 +98,7 @@ function ReturnedForm({ token }: { token: string }) {
     if (!x.ok) { setErr(x.message || 'The report could not be sent. Try again, or call us.'); return; }
     const status = (x.data as { status?: string } | null)?.status;
     setCompleted(status === 'completed' || status === 'done');
-    setDone(true); dropForm();
+    setDone(true); kept.drop();
   };
 
   if (done) return (
@@ -122,16 +107,16 @@ function ReturnedForm({ token }: { token: string }) {
       <Text style={type.body}>{completed ? 'Your trip is completed. If anything is unclear we contact you.' : 'Any late notices have stopped. We check the car and confirm the return, and contact you if anything is unclear.'}</Text>
     </Section>
   );
-  const uploading = busy !== null && busy !== 'send';
+  const uploading = kept.photos.busy || (busy !== null && busy !== 'send');
   return (
     <View testID="returned-form">
-      <PhotoPicker label="Photos of the car where you left it (all sides, keys)" photos={photos} onChange={setPhotos} onAdd={(library) => void add(library)} busy={busy === 'photo'} testID="returned-photos" />
+      <PhotoPicker label="Photos of the car where you left it (all sides, keys)" {...kept.photos} testID="returned-photos" />
       <View testID="returned-note"><Small style={{ marginBottom: space.md }}>{reportNote(readingProblem(reading))}</Small></View>
       <AtField label="When you returned it" day={day} time={time} onDay={setDay} onTime={setTime} />
       <DashReading reading={reading} onChange={setReading} onDash={(library) => void dash(library)} onSelfie={() => void selfie()} busy={busy} testID="returned-reading" />
       <Field label="Where are the car and keys? (optional)" value={note} onChangeText={setNote} multiline maxLength={1000} style={{ minHeight: 96, textAlignVertical: 'top' }} />
       {err ? <Say tone="bad">{err}</Say> : null}
-      <Button label={busy === 'send' ? 'Sending' : uploading ? 'Uploading photos' : "I've returned the car"} busy={busy === 'send'} disabled={busy !== null} onPress={() => void send()} testID="returned-submit" />
+      <Button label={busy === 'send' ? 'Sending' : uploading ? 'Uploading photos' : "I've returned the car"} busy={busy === 'send'} disabled={busy !== null || kept.waits} onPress={() => void send()} testID="returned-submit" />
     </View>
   );
 }

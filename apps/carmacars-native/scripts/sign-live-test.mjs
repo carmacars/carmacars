@@ -228,11 +228,13 @@ const CASES = {
       await (await pick).setFiles(['a', 'b', 'c'].map((n) => ({ name: `${n}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(JPG, 'base64') })));
       await page.getByText('Photos (3)').waitFor({ timeout: 20000 }); await seen(page, 'photos-waiting').waitFor({ state: 'detached', timeout: 30000 }).catch(() => {});
       await seen(page, 'odometer').fill('41250'); for (const t of ['Full', '2', 'Standard']) await page.getByText(t, { exact: true }).filter({ visible: true }).first().click();
+      await seen(page, 'add-damage').click(); await page.getByPlaceholder('4 cm scratch, left of the plate').filter({ visible: true }).fill('4 cm scratch'); const close = page.waitForEvent('filechooser'); await seen(page, 'closeup-D1').click();
+      await (await close).setFiles({ name: 'd.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(JPG, 'base64') }); await page.getByText('Photographed: take again').waitFor({ timeout: 20000 });
       await seen(page, 'licence-seen').click(); await seen(page, 'card-seen').click(); await draw(page, `${x.name} signs`); await page.getByText("Renter's signature saved.").waitFor({ timeout: 20000 });
       await draw(page, 'You sign, for CarmaCars'); await page.getByText('Your signature saved.').waitFor({ timeout: 20000 }); await page.screenshot({ path: `${out}/job-ready.png` });
       await seen(page, 'complete').click(); await page.getByText('The car is handed over.').waitFor({ timeout: 30000 });
-      const [r] = await sql`select b.status, c.completed_at is not null done, c.staff_signature_ref is not null and c.renter_signature_ref is not null signed, (select count(*)::int from condition_report_photos p where p.condition_report_id = c.id) n from bookings b join condition_reports c on c.booking_id = b.id and c.kind = 'pickup' where b.id = ${x.b}`;
-      need(r?.done && r.signed && r.n === 3 && r.status === 'on_rent', `the check-in: ${JSON.stringify(r)}`); return `checked in with ${r.n} photos and both signatures`; }];
+      const [r] = await sql`select b.status, c.completed_at is not null done, c.staff_signature_ref is not null and c.renter_signature_ref is not null signed, (select count(*)::int from condition_report_photos p where p.condition_report_id = c.id and p.shot <> 'damage_closeup') n, (select count(*)::int from condition_report_photos p join condition_report_damages m on m.id = p.damage_id where p.condition_report_id = c.id and m.label = 'D1') close from bookings b join condition_reports c on c.booking_id = b.id and c.kind = 'pickup' where b.id = ${x.b}`;
+      need(r?.done && r.signed && r.n === 3 && r.close === 1 && r.status === 'on_rent', `the check-in: ${JSON.stringify(r)}`); return `checked in with ${r.n} photos, one damage with its close-up and both signatures`; }];
   },
   async version() {
     // a new version is signed again only with the switch off (rental terms 15.4); the link and its page are the same

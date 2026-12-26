@@ -58,7 +58,10 @@ await hand.shot(`${out}/7-returned.jpg`); const roll = await reach('Camera roll'
 if (roll.ok) {
   await hand.tap(roll.x, roll.y); await sleep(3000); await hand.shot(`${out}/8-picker.jpg`);
   const p = await hand.photos(3, `${out}/9-picked.jpg`); check(p.ok, `three of ${p.there} photos are picked at once`); if (p.tree) writeFileSync(`${out}/picker.txt`, p.tree);
+  for (let i = 0; i < 20 && photos.length < 2; i++) await sleep(1000);
+  await sleep(2500); await hand.shot(`${out}/10-one-failed.jpg`); check(photos.length === 2, 'the second photo is refused once, the others arrive');
+  const again = await reach('Send again'); check(again.ok, 'the one that failed is still there to send again'); if (again.ok) await hand.tap(again.x, again.y);
   for (let i = 0; i < 20 && photos.length < 3; i++) await sleep(1000);
-  check(photos.length === 3 && photos.every((n) => n > 5000), `three photos arrive (${photos.join(', ')} bytes)`); await sleep(1500); await hand.shot(`${out}/10-added.jpg`);
+  check(photos.length === 3 && photos.every((n) => n > 5000), `three photos arrive (${photos.join(', ')} bytes)`); await sleep(1500); await hand.shot(`${out}/11-added.jpg`);
 }
 await hand.stop(); say(`${bad.length} fault(s)`); process.exit(0);
