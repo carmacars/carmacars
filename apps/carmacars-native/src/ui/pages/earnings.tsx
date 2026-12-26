@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { SearchList } from '@/ui/search-list';
 import { PanResponder, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useApp } from '@/app-state';
 import { money } from '@/logic/format';
@@ -69,7 +70,7 @@ function Select({ label, value, placeholder, options, onChange, disabled, testID
         <Text style={[type.body, { color: shown ? color.ink : color.muted, flex: 1 }]}>{shown ?? placeholder}</Text><Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-        {options.map(([v, l]) => <Choice key={v} label={l} on={v === value} onPress={() => { onChange(v); setOpen(false); }} />)}
+        <SearchList items={options} find={([, l]) => l}>{([v, l]) => <Choice label={l} on={v === value} onPress={() => { onChange(v); setOpen(false); }} />}</SearchList>
       </Sheet>
     </View>
   );

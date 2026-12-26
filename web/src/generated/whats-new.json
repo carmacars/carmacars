@@ -1872,7 +1872,8 @@
      "The same on your phone: \"Open the signing page\" until the next app version.",
      "Live visitors on a phone: the notes under the figures stay in their own column.",
      "When you correct a car's colour, its picture descriptions and waiting Gemini studio boxes use the new colour.",
-     "The agents always reply. When you close an \"An agent needs a person\" To do, write the outcome in the note: the agent tells the customer."
+     "The agents always reply. When you close an \"An agent needs a person\" To do, write the outcome in the note: the agent tells the customer.",
+     "Every long drop-down list has a search box. Type part of a name, a plate or a number."
     ],
     "staff": [
      "In the phone app, photos, documents and voice notes are sent again. Update the app first. Job photos still waiting on your phone go when you open it.",
@@ -1898,6 +1899,7 @@
      "When you close an \"An agent needs a person\" To do, write the outcome in the note: the agent tells the customer.",
      "When you close an \"An agent needs a person\" To do, write the outcome in the note: the agent tells the customer.",
      "When you correct a renter's phone number, their calls and texts move to the right renter by themselves.",
+     "Every long drop-down list has a search box. Type part of a name, a plate or a number.",
      "Notification settings: the sound switches look right again when they are on."
     ],
     "renters": [
@@ -1916,11 +1918,13 @@
      "If your phone app cannot take your signature, it now opens our website's signing page. Sign in there once, then sign with your finger.",
      "Checkout now fills in your card and licence details when we already have them, so you only check and save.",
      "Renting because of an accident? The booking form no longer shows prices or discounts: your insurer pays for the rental.",
-     "Read the plan's terms: wherever you can choose the Protection Plan, you can now open its full terms before you buy."
+     "Read the plan's terms: wherever you can choose the Protection Plan, you can now open its full terms before you buy.",
+     "Long lists, such as the car and the time, have a search box."
     ],
     "owners": [
      "Money shows your next payment first",
-     "Your setup steps show the current one"
+     "Your setup steps show the current one",
+     "Long lists have a search box."
     ]
    }
   }

@@ -11431,13 +11431,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-911 Car pickers need filter and search (Dec 8 2026)
 - Status: done
-- Proof: components/FilterSelect.tsx in features/admin/Act.tsx; car-picker/CarPicker.tsx (REQ-1078). Dec 13 (w08): the invoice, expense and outside review car fields use CarPicker. Dec 19: the partner portal Block days and Policy forms use CarPicker (docs/changes/2026-12-19-req911-partner-car-pickers.md); the owner portal keeps a plain select on purpose (owner pages may not use the staff car index) Dec 22, proven live: live audit run 51198327682; the car change form has its own search box (CarChange.tsx)
+- Proof: components/searchable-select.ts (REQ-1450, took over from FilterSelect); car-picker/CarPicker.tsx (REQ-1078). Dec 13 (w08): the invoice, expense and outside review car fields use CarPicker. Dec 19: the partner portal Block days and Policy forms use CarPicker (docs/changes/2026-12-19-req911-partner-car-pickers.md); the owner portal keeps a plain select on purpose (owner pages may not use the staff car index) Dec 22, proven live: live audit run 51198327682; the car change form has its own search box (CarChange.tsx)
 - Test: web/src/features/partner/supply.test.ts
 - Asked: Dec 8 2026 09:18 UTC
 - Owner: "The filters for cars that are ours or letting staff search isn’t working. When swapping cars or putting somebody into a car, or any interaction where they have to select through a car as a staff or as any admin, then they should be able to filter through the cars or search for a car."
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: every car picker has filter and search.
-- Live check: code web/src/components/FilterSelect.tsx has "search"
+- Live check: code web/src/components/searchable-select.ts has "Type to search"
 - Live check: code web/src/features/expenses/ExpenseCapture.tsx has "CarPicker"
 - Live check: code web/src/features/partner-portal/PartnerForms.tsx has "<CarPicker "
 
@@ -16217,13 +16217,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, after an in-person signing the check-in shows the ID matched with no further press.
 
 ### REQ-1442 No discount and no pricing on an insurance replacement (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 11:21 UTC (the owner)
 - Owner: "Also, the non-refundable discount thing should not be available for when you're selecting that you've been in an accident. Like pricing in general doesn't need to be visible at all anymore when you're selecting that option, right? Because the insurance company is paying for it, not you."
 - Rule: Once the renter picks the insurance replacement (accident) option, on the website and in the app, no price and no discount shows anywhere on the form or on the request's own screens, and the request is never sent as non-refundable or with a promo code. Staff and Admin still see amounts. Builds on REQ-1171.
 - Done when: With the option picked, the form, the review and the sent page show no amount and no non-refundable choice at 375 and 1440 px; other renters see the same prices as before.
-- Proof: web/src/features/booking/RequestWizard.tsx (noPrice), apps/carmacars-native/src/ui/book/Wizard.tsx (noPrice), web/src/server/actions/booking.ts (standard booking, no promo code)
-- Test: web/src/features/booking/nonref.test.ts
+- Proof: web/src/features/booking/RequestWizard.tsx (noPrice), apps/carmacars-native/src/ui/book/Wizard.tsx (noPrice), web/src/server/actions/booking.ts (standard booking, no promo code) Live 5z45, checked Dec 26 7:35 AM Toronto on the AMG GT C request form with the accident option (375 and 1440 px): step 1 shows no dollar amount and no non-refundable wording and says the insurer sets the rate; without the option the prices show as before. Steps 2 to 5 and the sent page: browser test and a local walk on the same build, not live (a live walk would save a draft request).
+- Test: web/src/features/booking/nonref.test.ts, web/tests/e2e/request.spec.ts
+- Live check: code web/src/features/booking/RequestWizard.tsx has "noPrice"
 
 ### REQ-1441 One design kit across the website and the app: audit (Dec 26 2026)
 - Status: in progress
@@ -16263,3 +16264,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, waits for the release: web/src/features/protection/plan-terms.ts, web/src/features/protection/PlanTerms.tsx, apps/carmacars-native/src/ui/renter/plan-terms.tsx
 - Test: web/src/features/protection/model.test.ts
 - Done when: live, the request form, the offer, the payment choice, Change my protection, the coverage page and the requirements page link the plan's terms, and the link opens them. The app has it from its next build.
+### REQ-1450 Every drop-down list is searchable (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:29 UTC (the owner; he says he asked several times before)
+- Owner: "There's other stuff I've noticed as well, such as like the drop-down lists, which I've told you several times now to make very searchable, which they're still not"
+- Rule: one searchable drop-down for the website and every portal (it takes over every <select>) and one for the app (SearchList in every sheet of choices). A list with five or fewer choices opens as before: everything is already in view. `npm run lint` (ui-kit-rules) refuses a way around it. Why the earlier asks did not stick: only car lists were written down (REQ-882, 911, 1078), and REQ-1078 left renter, owner, partner and public pages out.
+- Proof: web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx
+- Test: web/src/lib/forms/guard.test.ts
+- Done when: live, any list with more than five choices has a search box on every page of the website and portals, and in the app build that carries it.
+- Live check: code web/src/app/layout.tsx has "<SearchableSelects />"
