@@ -607,6 +607,10 @@ jobs:
           # REQ-1172: did calls placed on the site since the Dec 15 fix connect, and for whom (counts only)
           S="from outbound_calls o where o.started_at >= timestamptz '2026-12-15 21:00+00'"
           R="case when app.user_sales_only(o.staff_user_id) then 'sales' when app.user_is_admin(o.staff_user_id) then 'admin' else 'other staff' end"
+          echo "== REQ-1200 schedule rows of the car on VS-1012 (number, signed, withdrawn, superseded, made on)"
+          P "select s.schedule_number, s.signed_at is not null, s.withdrawn_at::date, case when s.superseded_by is null then 'current' when s.superseded_by = s.id then 'closed' else 'replaced' end, s.created_at::date from vehicle_schedules s where s.vehicle_id in (select vehicle_id from vehicle_schedules where schedule_number = 'VS-1012') order by s.created_at"
+          echo "== REQ-1200 invoices of that car (kind, month covered, status, made on)"
+          P "select i.kind, i.period_month, i.status, i.created_at::date from owner_invoices i where i.vehicle_id in (select vehicle_id from vehicle_schedules where schedule_number = 'VS-1012') order by i.created_at"
           echo "== REQ-1172 site calls since the fix (caller, status, from a booking, calls, talked, people, first day, last day)"
           P "select $R, o.status, o.booking_id is not null, count(*), count(*) filter (where coalesce(o.duration_seconds, 0) > 0), count(distinct o.staff_user_id), min(o.started_at)::date, max(o.started_at)::date $S group by 1, 2, 3 order by 1, 2, 3"
           echo "== REQ-1172 incoming calls since the fix (who has the line, missed, calls, talked, people)"
