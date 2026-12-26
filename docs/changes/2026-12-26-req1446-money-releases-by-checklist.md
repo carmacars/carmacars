@@ -1,0 +1,12 @@
+# REQ-1446: refunds, deposits and payouts release by checklist
+
+- Migrations 7819 and 7820. A new Admin page lists every open refund, deposit and payout with its checklist. It starts in Report only: everything is checked, nothing is sent. When an Admin turns it On, an item that passes every check is sent by itself, within limits, once only, and every check is logged.
+- A deposit goes back only after every city on the ticket list and the 407 trips have been checked, damage is marked fine, and five business days have passed. It goes back the way it was paid.
+- A statement whose balance moved to a later statement now says which one.
+- Test: supabase/tests/99_req352_money_followups.sql, web/src/server/money-auto-steps.test.ts.
+
+## Guides
+admin/automatic-releases
+
+## For admin
+- New page Payments, then Automatic releases: see which refunds, deposits and payouts would go by themselves and why any is held. Nothing is sent until you turn it on.

@@ -385,6 +385,8 @@ const worker = {
     if (due.owner_debit) run('/api/jobs/owner-debit');
     // REQ-351 (5845): the Wallet passes of a changed booking (Apple devices told, the Google object updated)
     if (due.wallet) run('/api/jobs/wallet');
+    // REQ-1446: deposit releases, refunds and payouts that pass every item on their checklist
+    if (due.money) run('/api/jobs/money-auto');
     // the retention purge of private files (0071), once an hour on the second tick
     if (plan.minute >= 5 && plan.minute < 10) run('/api/jobs/purge');
     // the usage guard (0080): Cloudflare's figures when the Worker has an analytics token, the alerts, once an hour on the third tick
