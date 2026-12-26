@@ -10883,10 +10883,10 @@
   "id": "REQ-1228",
   "title": "Texts that wait for the phone service credits are never sent late, and the cause is named in minutes",
   "area": "Messaging and navigation (the co-owner doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 20 2026 15:31 UTC (heal incident 698 \"Texts not going out\", escalated to the owner; coordinator brief): \"Find the real cause, fix it, deploy as a hotfix, and confirm the queue drains. Before the backlog sends, drop texts that are now stale or harmful to send late; send the rest. Add a self-heal or alert so a stuck outbox is caught within minutes.\"",
-  "done_when": "no queued text of kind staff is older than text_stale_minutes on the live site; while phone service is paused the site check quo_credits is failing and heal_signals has no phone_outbox_backlog signal; once phone service has credits the queue drains.",
-  "reason": "migrations/7336_req1228_texts_wait_for_quo_credits.sql; migrations/7337_req1228_quo_pause_start_time.sql (the check names when the outage started); .github/workflows/vps-ops.yml (action texts-check, read only)",
+  "done_when": "no queued staff text is more than text_stale_minutes past its send time on the live site; while phone service is paused the site check quo_credits is failing and heal_signals has no phone_outbox_backlog signal; once phone service has credits the queue drains.",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1228 block)"
  },
  {
@@ -11303,10 +11303,10 @@
   "id": "REQ-1231",
   "title": "The ticket checks run on their own (Dec 21 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 21 2026 20:29 UTC (the owner)",
-  "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person.",
-  "reason": "",
+  "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person. From Dec 26: and a place that could not be checked is on an Admin To do.",
+  "reason": "migrations/7410_req1231_ticket_sweep_tool.sql; web/src/features/api-access/tools.ts (TICKET_TOOLS); office-agent/agent.mjs (signin407); office-agent/briefs/finance.md",
   "test": "office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines)"
  },
  {
@@ -12523,10 +12523,10 @@
   "id": "REQ-1355",
   "title": "Instagram reel DhEDCSFoWnw: implement it",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 18 2026 10:20 UTC (the owner)",
   "done_when": "What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.",
-  "reason": "built: every Facebook Page caption that carries a link now opens with \"Car rental in Toronto and the GTA.\" (\"Rent out your car in Toronto and the GTA.\" for the owner program), in captionFor, web/src/features/ads/social.ts, used by the drafts, the queue and the Admin copy boxes...",
+  "reason": "",
   "test": "none (seo), a caption wording change"
  },
  {
@@ -13150,6 +13150,16 @@
   "test": "office-agent/agent.test.mjs"
  },
  {
+  "id": "REQ-1449",
+  "title": "The agents' blocks are found out about and fixed (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:45 UTC (the owner)",
+  "done_when": "it is live, one 8 pm summary was sent with the new kinds, and a day of runs shows the refusals named above gone.",
+  "reason": "office-agent/mcp-relay.mjs (fit, otherWay), office-agent/roles.json, office-agent/briefs/finance.md, migrations/7835_req1449_agent_blocks_told_once.sql, migrations/7843_req1449_owner_invoice_todos_close.sql",
+  "test": "office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql"
+ },
+ {
   "id": "REQ-1409",
   "title": "No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -13410,6 +13420,16 @@
   "test": "supabase/tests/99_r48_plates_present.sql (7815)"
  },
  {
+  "id": "REQ-1447",
+  "title": "No deposit goes back before the tolls and tickets of that car are checked (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 12:06 UTC (the owner)",
+  "done_when": "live, a deposit of a car that came back after the last checked day cannot be released without an Admin's reason, and it can be once the 407 trips of that day are on file.",
+  "reason": "migrations/7830_req1447_deposits_wait_for_the_407_check.sql; web/src/features/api-access/tools.ts (record_ticket_check, place 407)",
+  "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1447 block)"
+ },
+ {
   "id": "REQ-1445",
   "title": "Calls and texts are filed under the renter who has the number (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -13423,10 +13443,10 @@
   "id": "REQ-1448",
   "title": "The Protection Plan's terms are linked wherever it is offered (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 11:40 UTC (the owner)",
   "done_when": "live, the request form, the offer, the payment choice, Change my protection, the coverage page and the requirements page link the plan's terms, and the link opens them. The app has it from its next build.",
-  "reason": "built, waits for the release: web/src/features/protection/plan-terms.ts, web/src/features/protection/PlanTerms.tsx, apps/carmacars-native/src/ui/renter/plan-terms.tsx",
+  "reason": "",
   "test": "web/src/features/protection/model.test.ts"
  },
  {
@@ -13436,8 +13456,28 @@
   "status": "in progress",
   "asked": "Dec 26 2026 11:29 UTC (the owner; he says he asked several times before)",
   "done_when": "live, any list with more than five choices has a search box on every page of the website and portals, and in the app build that carries it.",
-  "reason": "web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx",
+  "reason": "web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx; Live Dec 26 2026 (5z47): on carmacars.ca Admin every list with more than 5 choices that was tried (Send an offer, Add a rental, Expen...",
   "test": "web/src/lib/forms/guard.test.ts"
+ },
+ {
+  "id": "REQ-1451",
+  "title": "The Protection Plan's RentalCover policy is bought automatically (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:31 UTC (the owner)",
+  "done_when": "live with their key, a paid plan booking shows a policy number without anyone buying it.",
+  "reason": "migrations/7838_req1451_protection_plan_policy_buying.sql, web/src/server/cover-buy.ts, web/src/integrations/rentalcover/client.ts, web/src/features/cover-policy. Open: RentalCover partner access (API key, production address, their yes to invoicing us); nothing is bou...",
+  "test": "supabase/tests/99_r35h_rentalcover.sql; web/src/integrations/rentalcover/client.test.ts"
+ },
+ {
+  "id": "REQ-1452",
+  "title": "The Protection Plan is offered on all of our own cars (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:21 UTC (the owner)",
+  "done_when": "every car of ours (not a partner's) that RentalCover will insure offers the plan in the request form, and any it will not insure is named to the owner.",
+  "reason": "migrations/7839_req1452_own_cars_always_offered_the_plan.sql",
+  "test": "supabase/tests/99_r35h_rentalcover.sql (REQ-1452)"
  },
  {
   "id": "REQ-1446",

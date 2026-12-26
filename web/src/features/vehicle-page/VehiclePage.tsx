@@ -190,7 +190,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
               const rc = (v.rentalcover ?? {}) as { allowed?: boolean; value_cents?: number | null; source?: string; cap_cents?: number; car_mode?: 'on' | 'off' | null; partner_enabled?: boolean | null; switch_on?: boolean };
               const src: Record<string, string> = { replacement_value: 'your value (override)', black_book: 'Canadian Black Book', estimate: 'AI estimate from listing prices', unknown: 'unknown' };
               return <>
-                <p className="small muted">The Protection Plan is offered only for a car worth up to {$(rc.cap_cents ?? 9000000)}. The value used: your override when set, else the Canadian Black Book value, else an AI estimate from typical listing prices (made by itself within the free allowance). Unknown counts as over the limit.</p>
+                <p className="small muted">Our own cars are always offered the Protection Plan. A partner car is offered it only when worth up to {$(rc.cap_cents ?? 9000000)}. The value used: your override when set, else the Canadian Black Book value, else an AI estimate from typical listing prices (made by itself within the free allowance). A partner exotic car with no value is not offered it.</p>
                 <Kv rows={[['Canadian Black Book', v.black_book_value_cents ? `${$(v.black_book_value_cents)}${v.black_book_value_on ? `, ${d(String(v.black_book_value_on))}` : ''}` : 'None'],
                   ['AI estimate', v.estimated_value_cents ? `${$(v.estimated_value_cents)}${v.estimated_value_at ? `, ${d(String(v.estimated_value_at))}` : ''}` : 'None yet'],
                   ['Override', v.replacement_value_cents ? $(v.replacement_value_cents) : 'None'],

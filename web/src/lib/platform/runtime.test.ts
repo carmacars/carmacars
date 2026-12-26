@@ -73,10 +73,10 @@ const DUE: JobsDue = { listing: true, seo: false, pdf: true, phone: true, turo: 
 test('jobsForTick: nothing between the five-minute ticks; the due jobs, the hourly ones on their tick', () => {
   assert.deepEqual(jobsForTick({ full: false, minute: 3 }, DUE, true), []);
   assert.deepEqual(jobsForTick({ full: true, minute: 0 }, DUE, true).map((j) => j.path), [
-    '/api/jobs/listing', '/api/jobs/phone', '/api/jobs/push', '/api/jobs/public-rebuild', '/api/jobs/statements', '/api/jobs/wallet', '/api/jobs/pdf', '/api/jobs/agreements', '/api/jobs/deposits'
+    '/api/jobs/listing', '/api/jobs/phone', '/api/jobs/push', '/api/jobs/public-rebuild', '/api/jobs/statements', '/api/jobs/wallet', '/api/jobs/pdf', '/api/jobs/agreements', '/api/jobs/deposits', '/api/jobs/cover'
   ]);
   assert.deepEqual(jobsForTick({ full: true, minute: 5 }, DUE, false).map((j) => j.path), [
-    '/api/jobs/listing', '/api/jobs/phone', '/api/jobs/public-rebuild', '/api/jobs/pdf', '/api/jobs/agreements', '/api/jobs/deposits', '/api/jobs/purge'
+    '/api/jobs/listing', '/api/jobs/phone', '/api/jobs/public-rebuild', '/api/jobs/pdf', '/api/jobs/agreements', '/api/jobs/deposits', '/api/jobs/cover', '/api/jobs/purge'
   ]);
   assert.ok(jobsForTick({ full: true, minute: 10 }, DUE, false).some((j) => j.path === '/api/jobs/usage'));
   assert.ok(!jobsForTick({ full: true, minute: 20 }, DUE, false).some((j) => /statements|purge|usage/.test(j.path)));
@@ -86,7 +86,7 @@ test('jobsForTick: nothing between the five-minute ticks; the due jobs, the hour
 test('jobsForTick: every job the Worker\'s cron runs when all are due', () => {
   const all: JobsDue = { ...DUE, seo: true, turo: true, reviews: true, crm: true, ads: true, meet: true, gsc: true, interviews: true, car_values: true, wallet: true };
   const paths = jobsForTick({ full: true, minute: 0 }, all, true).map((j) => j.path.replace('/api/jobs/', ''));
-  assert.deepEqual(paths, ['listing', 'seo', 'phone', 'interviews', 'push', 'reviews', 'meet', 'gsc', 'ads', 'car-values', 'public-rebuild', 'statements', 'wallet', 'pdf', 'turo-rematch', 'agreements', 'partner-crm', 'deposits']);
+  assert.deepEqual(paths, ['listing', 'seo', 'phone', 'interviews', 'push', 'reviews', 'meet', 'gsc', 'ads', 'car-values', 'public-rebuild', 'statements', 'wallet', 'pdf', 'turo-rematch', 'agreements', 'partner-crm', 'deposits', 'cover']);
 });
 
 test('cronEnabled: only when asked for, so the jobs never run twice while the Worker\'s cron still does', () => {

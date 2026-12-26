@@ -121,6 +121,8 @@ test('a large free-form part is refused by size', () => {
 
 test('answers: the envelope as it is, a refusal with its status, a plain value wrapped', () => {
   assert.deepEqual(answerOf({ ok: true, data: { a: 1 } }), { status: 200, body: { ok: true, data: { a: 1 } } });
+  // a signature's key or a photo's path beside `ok` reaches the phone (REQ-1438: no signature of a handover was kept)
+  assert.deepEqual(answerOf({ ok: true, key: 'k/1.png' }).body, { ok: true, data: null, key: 'k/1.png' });
   assert.deepEqual(answerOf([1, 2]), { status: 200, body: { ok: true, data: [1, 2] } });
   assert.deepEqual(answerOf(undefined), { status: 200, body: { ok: true, data: null } });
   assert.deepEqual(answerOf({ ok: false, code: 'auth', message: 'Sign in first.' }), { status: 401, body: { ok: false, code: 'auth', message: 'Sign in first.' } });
