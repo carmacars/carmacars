@@ -5,7 +5,7 @@ import { coverageGo, type Placement } from '@/features/referral/model';
  * and it never replaces the coverage option the renter picks. The link goes through /go/coverage (click counted, UTM added).
  */
 export function AffiliateNote({ name, placement, booking }: { name: string; placement: Placement; booking?: string | null }) {
-  const who = name || 'RentalCoverage';
+  const who = name;
   return (
     <p /* density-allow: affiliate commission disclosure */ className="small muted measure" data-testid="coverage-affiliate">
       Looking for coverage from another company? <a className="link" href={coverageGo(placement, booking)} rel="sponsored nofollow noopener" target="_blank" data-testid="coverage-affiliate-link">See {who}</a>.

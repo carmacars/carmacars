@@ -14,7 +14,7 @@ import { OfferActions } from '@/features/portal/OfferActions';
 import { AskReopen } from '@/features/portal/AskReopen';
 import { OFFER_PICKUP_PASSED, closedOffer, offerLapsed, pickupPassed } from '@/features/offers/pickup-passed';
 import { PLAN_LINE_TYPES } from '@/features/offers/model';
-import { PlanTerms } from '@/features/protection/PlanTerms';
+import { PlanCovers } from '@/features/protection/PlanCovers';
 import { LicenceNotice, licenceState, renterMissing } from '@/features/portal/LicenceNotice';
 import { myBooking } from '@/server/portal/data';
 import { cardPaymentsOn } from '@/server/card-provider';
@@ -105,7 +105,7 @@ export default async function OfferPage({ params }: { params: Promise<{ number: 
         <aside className="pt-split__aside stack-lg">
           <section className="pt-card" aria-labelledby="pt-price"><h2 className="d4" id="pt-price">Price</h2>
             <PriceBreakdown lines={lines} hst={o.hst_cents} total={o.renter_due_cents} totalLabel="Total due at booking" insurer={o.insurer_share_cents || undefined} deposit={o.deposit_cents} />
-            {lines.some((l) => PLAN_LINE_TYPES.includes(l.charge_type)) && <p className="small">Protection Plan: <PlanTerms /></p>}
+            {lines.some((l) => PLAN_LINE_TYPES.includes(l.charge_type)) && <p className="small"><PlanCovers /></p>}
             <OfferActions number={b.booking_number} version={o.version} licenceMissing={!!missing?.length} pickupPast={past} />
           </section>
         </aside>

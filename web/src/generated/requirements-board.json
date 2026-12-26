@@ -13451,12 +13451,12 @@
  },
  {
   "id": "REQ-1448",
-  "title": "The Protection Plan's terms are linked wherever it is offered (Dec 26 2026)",
+  "title": "What the Protection Plan covers is said in our own words, and its provider is not named in public (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "done",
-  "asked": "Dec 26 2026 11:40 UTC (the owner)",
-  "done_when": "live, the request form, the offer, the payment choice, Change my protection, the coverage page and the requirements page link the plan's terms, and the link opens them. The app has it from its next build.",
-  "reason": "",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:40 UTC and 17:06 UTC (the owner)",
+  "done_when": "live, the public pages, the request form, the app's content and the renter guide do not have the name, and \"What the plan covers\" opens our own words.",
+  "reason": "built, waits for the release: web/src/features/protection/plan-covers.ts, web/src/features/protection/PlanCovers.tsx, apps/carmacars-native/src/ui/renter/plan-covers.tsx",
   "test": "web/src/features/protection/model.test.ts"
  },
  {

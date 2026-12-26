@@ -71,7 +71,7 @@ export interface KioskForm { vid: string; query: string; onSent: (r: { number: s
 
 const KEY = 'cc.request.v2';
 import { STEPS, WIZ } from './wizard-copy';
-import { PlanTerms } from '@/features/protection/PlanTerms';
+import { PlanCovers } from '@/features/protection/PlanCovers';
 import { INSURANCE_COMPANIES } from '@/features/insurers/companies';
 const LAST = STEPS.length;
 type Store = { data: RequestData; step: number; token: string | null; draftId: string | null; key: string; at: number; how?: BookHow; /** REQ-1306: pressed Send with no connection: goes again by itself */ wait?: boolean };
@@ -611,7 +611,7 @@ export function RequestWizard(p: WizardProps) {
                 {(car?.planOffered === false ? (['1', '2', '5'] as const) : (['1', '2', '3', '5'] as const)).map((v) => (
                   <label className="option" key={v}><input type="radio" name="coverage" value={v} checked={d.coverage === v} onChange={() => set('coverage', v)} />
                     <span className="option__title">{v === '5' ? WIZ.insTitle : covText[v]!.replace(', priced in your offer', '')}</span>
-                    <span className="option__body">{v === '2' ? <>{WIZ.covBody['2']} <a className="link" href="/credit-card-rental-coverage" target="_blank" rel="noopener" data-testid="coverage-cards-link">{WIZ.whichCards}<span className="vh"> (opens in a new tab)</span></a></> : v === '3' ? <>{WIZ.covBody['3']} <PlanTerms /></> : v === '5' ? WIZ.insBody : WIZ.covBody[v]}</span></label>
+                    <span className="option__body">{v === '2' ? <>{WIZ.covBody['2']} <a className="link" href="/credit-card-rental-coverage" target="_blank" rel="noopener" data-testid="coverage-cards-link">{WIZ.whichCards}<span className="vh"> (opens in a new tab)</span></a></> : v === '3' ? <>{WIZ.covBody['3']} <PlanCovers /></> : v === '5' ? WIZ.insBody : WIZ.covBody[v]}</span></label>
                 ))}
               </div>{car?.planOffered === false && <p className="hint" data-testid="coverage-plan-not-offered">{WIZ.planNot}</p>}<p className="error" role="alert">{err('coverage') ?? ''}</p>
               {d.coverage === '2' && (
