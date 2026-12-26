@@ -305,8 +305,16 @@ select pg_temp.patch_fn('app.job_marketing(timestamptz)'::regprocedure, $o$coale
   $n$coalesce(nullif(x.first_name, ''), 'there'))
                             || case when x.kind = 'greeting' then app.greeting_gift(x.campaign_id, x.email) else '{}'::jsonb end,$n$);
 
-select pg_temp.patch_fn('app.notification_recipients_pre6397(app_events, notification_catalogue)'::regprocedure,
-  $o$('marketing_new_vehicles', 'marketing_promo')$o$, $n$('marketing_new_vehicles', 'marketing_promo', 'marketing_greeting')$n$);
+-- the layer of notification_recipients that holds this rule has another name on the live database, so it is found by its text
+do $$
+declare
+  v_text constant text := $o$if p_c.code in ('marketing_new_vehicles', 'marketing_promo')$o$;
+  f regprocedure[] := array(select p.oid::regprocedure from pg_proc p
+    where p.pronamespace = 'app'::regnamespace and p.proname like 'notification\_recipients%' and position(v_text in p.prosrc) > 0);
+begin
+  if cardinality(f) <> 1 then raise exception '7769: % layers of notification_recipients hold the promo rule, not one', cardinality(f); end if;
+  perform pg_temp.patch_fn(f[1], v_text, $n$if p_c.code in ('marketing_new_vehicles', 'marketing_promo', 'marketing_greeting')$n$);
+end $$;
 -- between holidays nothing goes: that is no fault
 select pg_temp.patch_fn('app.marketing_email_report(timestamptz)'::regprocedure, $o$when c.made_7d = 0 and c.sent_before > 0 then$o$,
   $n$when c.made_7d = 0 and c.sent_before > 0 and c.code <> 'marketing_greeting' then$n$);
