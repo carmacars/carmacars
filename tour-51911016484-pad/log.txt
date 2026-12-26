@@ -45,3 +45,16 @@ admin: signed in
 08:14:18 admin 10/12 /s?path=%2Fadmin%2Fsales-leads
 08:14:33 admin 11/12 /s?path=%2Fadmin%2Fhandovers
 08:14:47 admin 12/12 /s?path=%2Fadmin%2Frequests
+cs: signed in
+08:15:31 cs 1/12 /more
+08:16:11 cs 2/12 /s?path=%2Fstaff
+08:16:27 cs 3/12 /s?path=%2Fstaff%2Fmessages
+08:16:59 cs 4/12 /s?path=%2Fstaff%2Fbookings
+08:17:15 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
+08:17:31 cs 6/12 /s?path=%2Fstaff%2Frequests
+08:17:47 cs 7/12 /s?path=%2Fstaff%2Fcalendar
+08:20:07 cs 8/12 /s?path=%2Fstaff%2Frenters
+08:20:21 cs 9/12 /s?path=%2Fstaff%2Fhandovers
+08:20:36 cs 10/12 /s?path=%2Fstaff%2Foffers%2Fnew
+08:20:56 cs 11/12 /s?path=%2Fstaff%2Fcars
+08:21:24 cs 12/12 /s?path=%2Fstaff%2Fscorecard
