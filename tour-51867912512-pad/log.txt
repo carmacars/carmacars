@@ -9,3 +9,17 @@ renter: signed in
 00:52:29 renter 1/12 /more
 00:53:27 renter 2/12 /trips
 00:53:43 renter 3/12 /trip/S-00001/chat
+00:54:06 renter 4/12 /chat
+00:54:29 renter 5/12 /trip/S-00001
+00:55:11 renter 6/12 /cars
+00:56:29 renter 7/12 /account/profile
+00:57:12 renter 8/12 /account/rewards
+00:57:27 renter 9/12 /trip/S-00001/pay
+00:57:42 renter 10/12 /trip/S-00001/sign
+00:57:55 renter 11/12 /trip/S-00001/check-in
+00:58:10 renter 12/12 /account/documents
+admin: signed in
+typing-admin-1-upright: the box was at {"y":1262.25,"x":726.25,"ok":true}, is at {"ok":true,"y":957,"x":726.25} of 1376
+  the app heard: 
+admin: signed in
+00:59:17 admin 1/12 /more
