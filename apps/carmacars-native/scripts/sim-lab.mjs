@@ -1,12 +1,13 @@
 // REQ-1450, thrown away after use: which way of stopping Apple's picker works in iPhone Safari. One small page per way,
 // a real tap on each, and what the page saw.
 import { createServer } from 'node:http';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { touch } from './fingers.mjs';
 import { sim, sleep } from './sim-app.mjs';
 
 const udid = process.argv[2]; const out = 'build/tour'; mkdirSync(out, { recursive: true });
-const WAYS = ['now', 'touchstart', 'nopointer', 'nopointer-bare', 'touchend-focusless'];
+const WAYS = ['now', 'nopointer', 'touchstart', 'nopointer-bare'];
 const page = (way) => `<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><style>select{font-size:16px;width:100%;height:48px}label{display:block;margin-top:120px;cursor:pointer}
 dialog{width:90%}${way.startsWith('nopointer') ? 'select{pointer-events:none}' : ''}</style>
 ${way === 'nopointer-bare' ? '<p>Make</p><div style="cursor:pointer">' : '<label><span>Make</span>'}<select aria-label=TAPME><option>Choose</option>${'Acura Audi BMW Buick Dodge Ford Honda Kia'.split(' ').map((m) => `<option>${m}</option>`).join('')}</select>${way === 'nopointer-bare' ? '</div>' : '</label>'}
@@ -41,6 +42,8 @@ for (const way of WAYS) {
     await f.shot(`${out}/${way}.jpg`);
     const r = { way, ours: (logs[way] ?? '').includes('OPENED'), saw: logs[way] };
     results.push(r); console.log(JSON.stringify(r)); writeFileSync(`${out}/result.json`, JSON.stringify(results, null, 1));
+    // sent at once: a Mac that drops out loses its log and its pictures
+    try { execFileSync('bash', ['scripts/tour-shots.sh', `safari-${process.env.GITHUB_RUN_ID}`], { stdio: 'inherit', timeout: 180000 }); } catch (e) { console.log('not sent', String(e.message).slice(0, 200)); }
   } catch (e) { console.log(way, String(e.message).slice(0, 200)); }
 }
 await f.stop(); process.exit(0);
