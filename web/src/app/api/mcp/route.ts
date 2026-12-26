@@ -122,7 +122,7 @@ async function handle(req: Request, hash: string): Promise<Response> {
       if (refused) return json(fail(msg.id, -32001, refused), 403);
       // REQ-1409: no message promises free days, a paused charge, a credit or a refund. set_setting is refused to every agent's key and to no Admin's, so it tells which this is.
       const held = await promiseHeld(name, msg.params?.arguments, async () => Boolean(await rpc('server_agent_guard', { p_hash: hash, p_tool: 'set_setting', p_confirm: true }, SR)));
-      if (held) return json(fail(msg.id, -32001, held), 403);
+      if (held) return json(fail(msg.id, -32001, held)); // not a 403: the caller must see the reason
       if (name === 'add_car') await decodeForConnector((msg.params?.arguments as { vin?: unknown } | undefined)?.vin);
       let r = name === 'whoami' ? who : await callTool(hash, name, msg.params?.arguments ?? {}, client);
       if (r.status === 401) return unauthorized(r.error ?? 'Not valid');

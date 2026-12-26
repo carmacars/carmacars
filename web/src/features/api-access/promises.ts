@@ -40,7 +40,7 @@ const PROMISES: Array<[Kind, RegExp[]]> = [
 ];
 // REQ-1409 review: the plain ways people say it ("don't worry about those days", "we'll cover it", "$0", "on the house", common typos)
 PROMISES.push(
-  ['free', [/\b(?:do not|don'?t|no need to) worry about\b[^,]{0,30}\b(?:days?|weeks?|fees?|charges?|balance|bill|payments?|cost|rent)\b|\bforget (?:about )?(?:the|that|those|your)\b[^,]{0,20}\b(?:days?|fees?|charges?|balance|bill)\b/,
+  ['free', [/\b(?:do not|don'?t|won'?t|will not|never|no|not|needn'?t)\s+(?:(?:have|need) )?(?:to )?(?:worry|stress)(?:ing)? about\b[^,]{0,40}\b(?:days?|weeks?|fees?|charges?|balances?|bills?|payments?|paying|costs?|rent|money)\b|\b(?:no|without) worr(?:y|ies) about\b[^,]{0,40}\b(?:days?|fees?|charges?|balances?|payments?)\b|\bforget (?:about )?(?:the|that|those|your)\b[^,]{0,20}\b(?:days?|fees?|charges?|balance|bill)\b/,
     /\b(?:we|i)(?:'ll|'ve| will| have| can| would)?\s+(?:just |gladly |happily |also )?(?:take care of|taken care of|cover|covered|absorb|absorbed|eat|ate|comp|comped)\b|\bcomped\b|\b(?:fees?|days?|charges?|balance|bill)\b[^,]{0,25}\b(?:taken care of|covered by us)\b/,
     /\byours (?:for )?free\b|\bon the house\b|\bour treat\b|\bwe(?:'ve)? got you\b|\bfor the trouble\b|\btowards? your next\b|\bdeliver\w*\b[^,]{0,20}\bfree\b|\bfree deliver\w*|\bmeter (?:is )?off\b|\bpaid up (?:through|until|till)\b|\badded\b[^,]{0,20}\bdays?\b[^,]{0,10}\bfor you\b/]],
   ['uncharged', [/\bno (?:extra |additional |more |further )?(?:costs?|charges?|fees?|payments? (?:needed|required|due)|\$)(?!\w)|\bno need to (?:send|make)\b[^,]{0,15}\bpayments?\b/, new RegExp(String.raw`\b${NOT_CHARGED}\b[^,]{0,15}\bcosts?\b`), /\bnothing (?:extra|more|else) to pay\b/,
