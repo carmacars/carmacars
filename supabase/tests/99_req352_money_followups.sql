@@ -305,10 +305,15 @@ insert into deposit_review_items (booking_id, item, fleet_result) values (test.i
 select test.ok('no 407 statement up to the return holds it', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))) like '%407 trips are known%', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))));
 create or replace function app.tolls_checked_until() returns date language sql as $$ select date '2026-12-15' $$;
 select test.eq('deposit passes', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))), 'none');
-create temp table mc_places as select deposit_review_ticket_places p from program_settings;
+create temp table mc_places as select id, deposit_review_ticket_places p from program_settings;
 update program_settings set deposit_review_ticket_places = '[]';
-select test.ok('an empty list of places holds it, never passes it', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))) like '%place on the list%', null);
-update program_settings set deposit_review_ticket_places = (select p from mc_places);
+select test.ok('an empty list of places holds it, never passes it', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))) like '%Toronto and every city%', null);
+update program_settings s set deposit_review_ticket_places = m.p from mc_places m where m.id = s.id;
+delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key not in ('toronto', 'burlington');
+select test.ok('a city with no search is clear when no notice has come', app.tickets_clear(test.id('booking:MC-3')), null);
+delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key = 'toronto';
+select test.ok('Toronto needs its own check', not app.tickets_clear(test.id('booking:MC-3')), null);
+insert into deposit_review_ticket_checks (booking_id, place_key, place_name, result, checked_by) values (test.id('booking:MC-3'), 'toronto', 'Toronto', 'none_found', test.id('mc_fin'));
 update money_auto set renter_item_cap_cents = 50000;
 select test.ok('over the limit is held', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))) like '%within the limit%', null);
 update money_auto set renter_item_cap_cents = 200000;
@@ -393,3 +398,8 @@ insert into payouts (id, owner_id, payee_type, kind, amount_cents, status, metho
 values (test.id('po:off'), test.id('owner:mc_bf'), 'owner', 'owner_statement', 100, 'draft', 'bank_transfer', '2026-11-10');
 insert into money_auto_log (mode, kind, item_id, amount_cents, rail, passed, outcome, checks) values ('on', 'payout', test.id('po:off'), 100, 'payout', true, 'approved', '[]');
 select test.ok('switched off, a checklist approval does not send', (public.server_payout_claim(test.id('po:off')) ->> 'reason') like '%switched off%', null);
+-- an e-Transfer that comes back after it was recorded is heard once; an allowance is for that amount only
+insert into money_auto_sends (id, kind, item_id, booking_id, amount_cents, rail, status)
+values (test.id('mas:back'), 'refund', test.id('refund:bf-back'), test.id('booking:MC-1'), 100, 'interac', 'done');
+select test.eq('a transfer that came back is taken', public.server_money_auto_result(test.id('mas:back'), '{"status":"failed"}') ->> 'ok', 'true');
+select test.eq('and only once', public.server_money_auto_result(test.id('mas:back'), '{"status":"failed"}') ->> 'ok', 'false');

@@ -1,6 +1,6 @@
 // REQ-1446: what Airwallex is sent for a checklist e-Transfer, and how its transfer statuses read. Pure (unit tested).
 
-export interface AutoItem { kind: 'deposit' | 'refund' | 'payout'; id: string; rail: 'card_hold' | 'card_refund' | 'interac' | 'payout'; amount_cents: number; intent_id: string | null }
+export interface AutoItem { kind: 'deposit' | 'refund' | 'payout'; id: string; rail: 'card_hold' | 'card_refund' | 'interac' | 'payout'; amount_cents: number; intent_id: string | null; refunded_cents?: number }
 export interface AutoClaim {
   ok: true; send_id: string; kind: AutoItem['kind']; rail: AutoItem['rail']; booking_id: string; booking_number: string; amount_cents: number;
   request_id: string; destination: string; name: string; answer: string;

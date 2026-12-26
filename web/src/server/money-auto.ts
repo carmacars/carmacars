@@ -31,7 +31,10 @@ async function outside(item: AutoItem, io: Required<Pick<MoneyAutoIo, 'card' | '
   if (!item.intent_id) return { ok: false, detail: 'No Airwallex payment is on record' };
   const i = await (await io.card()).retrieveIntent(item.intent_id);
   const want = item.rail === 'card_hold' ? 'requires_capture' : 'succeeded';
-  return { ok: i.status === want, detail: i.status === want ? 'Confirmed with Airwallex' : `Airwallex says the payment is ${i.status.replace(/_/g, ' ')}` };
+  if (i.status !== want) return { ok: false, detail: `Airwallex says the payment is ${i.status.replace(/_/g, ' ')}` };
+  // a refund made at Airwallex by hand and never recorded must not be made a second time
+  if (item.rail === 'card_refund' && (i.refundedCents ?? 0) > (item.refunded_cents ?? 0)) return { ok: false, detail: 'Airwallex shows a refund on this payment that the site does not have' };
+  return { ok: true, detail: 'Confirmed with Airwallex' };
 }
 
 async function sendInterac(bank: AirwallexPayoutsApi, c: AutoClaim): Promise<void> {

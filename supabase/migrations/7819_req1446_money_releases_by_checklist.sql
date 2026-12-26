@@ -1,4 +1,4 @@
--- REQ-1446 (Abbas Dec 26): a deposit release, a refund or a payout goes by itself when every item on its checklist
+-- REQ-1446 (the owner, Dec 26): a deposit release, a refund or a payout goes by itself when every item on its checklist
 -- passes. Anything that fails an item goes to a person with the item named. Plain code: nothing here reads an agent's
 -- judgment, and a refund is sent only when the site itself worked the amount out. Ships in "report": it writes down what
 -- it would have sent and sends nothing. An Admin with two-step sign-in turns it on; "off" stops it.
@@ -58,6 +58,8 @@ create index money_auto_sends_payment_id_idx on public.money_auto_sends (payment
 create table public.money_auto_allow (
   kind text not null check (kind in ('deposit', 'refund', 'payout')),
   item_id uuid not null,
+  -- the amount that was allowed: a changed amount needs a new allowance
+  amount_cents bigint not null,
   allowed_by uuid not null references public.users(id),
   reason text not null check (length(btrim(reason)) >= 10),
   at timestamptz not null default now(),
@@ -139,7 +141,7 @@ language plpgsql stable security definer set search_path = public, app, pg_temp 
 declare
   m money_auto;
   v_item bigint; v_day bigint; v_used bigint;
-  v_allowed boolean := exists (select 1 from money_auto_allow a where a.kind = p_kind and a.item_id = p_item);
+  v_allowed boolean := exists (select 1 from money_auto_allow a where a.kind = p_kind and a.item_id = p_item and a.amount_cents >= p_amount);
 begin
   select * into m from money_auto;
   if p_kind = 'payout' then
@@ -165,13 +167,31 @@ begin
   execute 'select app.tolls_checked_until()' into v_until;
   return coalesce((p_returned at time zone 'America/Toronto')::date <= v_until, false);
 end $$;
-revoke all on function app.money_auto_tolls_known(timestamptz) from public;
+
+-- A city that can be searched (Toronto by RIN, and any place with a plate search) needs a recorded check after the
+-- return. The others only mail a notice: they are clear when five business days have passed and none is on file for the
+-- car and the rental dates. The deposit review and the checklist both use this.
+create function app.tickets_clear(p_booking uuid) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select coalesce((
+    select b.checked_in_at is not null
+       and jsonb_array_length(coalesce((app.settings()).deposit_review_ticket_places, '[]'::jsonb)) > 0
+       and not exists (
+         select 1 from jsonb_array_elements((app.settings()).deposit_review_ticket_places) pl
+          where not exists (select 1 from deposit_review_ticket_checks c where c.booking_id = b.id and c.place_key = pl ->> 'key' and c.checked_at >= b.checked_in_at)
+            and (pl ->> 'key' = 'toronto' or pl ->> 'lookup' = 'plate'
+                 or app.today() < app.add_business_days((b.checked_in_at at time zone 'America/Toronto')::date, 5)))
+       and not exists (
+         select 1 from toll_tickets t where t.kind <> 'toll_invoice' and t.status in ('logged', 'matched', 'disputed')
+            and (t.booking_id = b.id or (t.vehicle_id = b.vehicle_id
+                 and t.occurred_at between coalesce(b.handed_over_at, b.pickup_at) and b.checked_in_at)))
+      from bookings b where b.id = p_booking), false) $$;
 
 -- ------------------------------------------------------------------ deposit releases
 create function app.money_auto_deposit_checks(p_booking uuid) returns jsonb
 language plpgsql volatile security definer set search_path = public, app, pg_temp as $$
 declare
-  b bookings; d deposits; r renters; rv deposit_reviews;
+  b bookings; d deposits; r renters; 
   v jsonb := '[]'::jsonb;
   v_left bigint := 0;
   v_rail text := 'person';
@@ -184,7 +204,6 @@ begin
   select * into d from deposits where booking_id = p_booking;
   if b.id is null or d.id is null then return null; end if;
   select * into r from renters where id = b.renter_id;
-  select * into rv from deposit_reviews where booking_id = b.id;
   v_left := d.amount_cents - d.applied_cents - d.released_cents;
   v_returned := app.local_date(b.checked_in_at);
 
@@ -215,13 +234,10 @@ begin
   -- e-Transfer not confirmed: the site's own list. The review's two signatures are replaced by the items below.
   v_blockers := coalesce((select jsonb_agg(x) from jsonb_array_elements(app.deposit_blockers(b.id)) x where x ->> 'kind' <> 'review'), '[]'::jsonb);
   v := v || app.mc('clear', coalesce('Nothing is open: ' || (select string_agg(x ->> 'label', '; ') from jsonb_array_elements(v_blockers) x), 'No claim, damage, unbilled charge or dispute is open'), jsonb_array_length(v_blockers) = 0)
-    -- the owner, Dec 26: every city can be checked by plate or by RIN, so every place on the list is checked. An empty
-    -- list would pass with nothing checked: it fails instead.
-    || app.mc('tickets', 'Every place on the list was checked for tickets after the car came back', rv.booking_id is not null
-         and jsonb_array_length(coalesce((app.settings()).deposit_review_ticket_places, '[]'::jsonb)) > 0
-         and not exists (
-           select 1 from jsonb_array_elements((app.settings()).deposit_review_ticket_places) pl where not exists (
-             select 1 from deposit_review_ticket_checks c where c.booking_id = b.id and c.place_key = pl ->> 'key' and c.checked_at >= b.checked_in_at)), true)
+    -- the owner, Dec 26: tickets are checked before any deposit goes back (app.tickets_clear)
+    || app.mc('tickets', 'Toronto and every city with a plate search were checked after the return; for the others, no notice received by five business days', app.tickets_clear(b.id), true)
+    || app.mc('not_moved', 'The deposit was not moved here from another rental', not exists (
+         select 1 from audit_log al where al.action = 'deposit_move' and al.after ->> 'to' = b.id::text))
     || app.mc('damage', 'Damage was checked and marked fine on the deposit review', exists (
          select 1 from deposit_review_items i where i.booking_id = b.id and i.item = 'damage' and i.fleet_result = 'ok'), true)
     -- the owner, Dec 26: no deposit goes back until tickets and tolls have been checked
@@ -431,6 +447,12 @@ declare
   v_pass jsonb := '[]'::jsonb;
   v_why text;
 begin
+  -- a send with no answer after three days goes to a person, whatever the switch says
+  for c in select s.kind, s.item_id, s.booking_id, s.amount_cents, s.rail from money_auto_sends s
+            where s.status in ('claimed', 'sent') and s.created_at < now() - interval '3 days' loop
+    perform app.money_auto_todo(jsonb_build_object('kind', c.kind, 'id', c.item_id, 'booking_id', c.booking_id, 'amount_cents', c.amount_cents),
+      'Failed: sent three days ago with no answer. Check Airwallex before sending it another way.');
+  end loop;
   select * into m from money_auto;
   if m.mode = 'off' then return jsonb_build_object('mode', 'off', 'items', v_pass); end if;
   for c in select * from app.money_auto_candidates() loop
@@ -442,7 +464,10 @@ begin
         v_pass := v_pass || jsonb_build_array(e - 'checks' || jsonb_build_object('destination', case when e ->> 'rail' <> 'interac' then null else
             (select r.email from renters r join bookings b on b.renter_id = r.id where b.id = (e ->> 'booking_id')::uuid) end,
           'intent_id', (select pd.processor_payment_id from payment_processor_details pd where pd.payment_id = coalesce((e ->> 'payment_id')::uuid,
-            (select d.hold_payment_id from deposits d where d.booking_id = (e ->> 'booking_id')::uuid and e ->> 'kind' = 'deposit'))), 'on_record', true));
+            (select d.hold_payment_id from deposits d where d.booking_id = (e ->> 'booking_id')::uuid and e ->> 'kind' = 'deposit'))),
+          -- what the site knows was already refunded on that card payment: Airwallex must not show more
+          'refunded_cents', (select coalesce(sum(x.amount_cents), 0) from payments x where x.kind = 'refund' and x.status in ('succeeded', 'pending')
+             and x.parent_payment_id = (e ->> 'payment_id')::uuid), 'on_record', true));
       else
         perform app.money_auto_record(e, 'held');
         -- a To do only when something will not fix itself by waiting
@@ -591,7 +616,16 @@ declare
 begin
   select * into m from money_auto;
   select * into s from money_auto_sends where id = p_send for update;
-  if s.id is null or s.status in ('done', 'failed') then return jsonb_build_object('ok', false); end if;
+  -- an e-Transfer can come back after it arrived: that one change is still heard
+  if s.id is null or s.status = 'failed' or (s.status = 'done' and v_status <> 'failed') then return jsonb_build_object('ok', false); end if;
+  if s.status = 'done' then
+    update money_auto_sends set status = 'failed', error = left(p ->> 'error', 500), updated_at = now() where id = s.id;
+    e := jsonb_build_object('kind', s.kind, 'id', s.item_id, 'booking_id', s.booking_id, 'amount_cents', s.amount_cents, 'rail', s.rail, 'passed', false,
+      'checks', jsonb_build_array(app.mc('send', 'The e-Transfer came back after it was recorded', false)));
+    perform app.money_auto_record(e, 'failed');
+    perform app.money_auto_todo(e, 'Failed: the e-Transfer came back after it was recorded as sent. The renter does not have the money: check Airwallex and send it again by hand.');
+    return jsonb_build_object('ok', true);
+  end if;
   if v_status not in ('claimed', 'sent', 'done', 'failed') then raise exception 'Unknown result' using errcode = '22023'; end if;
   update money_auto_sends set status = v_status, transfer_id = coalesce(transfer_id, p ->> 'transfer_id'), error = left(p ->> 'error', 500), updated_at = now() where id = s.id;
   e := jsonb_build_object('kind', s.kind, 'id', s.item_id, 'booking_id', s.booking_id, 'amount_cents', s.amount_cents, 'rail', s.rail, 'passed', v_status <> 'failed',
@@ -599,6 +633,12 @@ begin
 
   if v_status = 'done' and s.rail = 'interac' then
     if s.kind = 'deposit' then
+      select * into pay from payments where id = s.payment_id for update;
+      if pay.status = 'succeeded' then
+        perform app.money_auto_record(e, 'done');
+        perform app.money_auto_todo(e || '{"passed": false}'::jsonb, 'Failed: this deposit was recorded as sent by hand while the checklist was sending it. It may have been paid twice: check Airwallex and the bank.');
+        return jsonb_build_object('ok', true);
+      end if;
       perform app.deposit_return_offline(m.set_by, jsonb_build_object('payment', s.payment_id, 'reference', coalesce(s.transfer_id, p ->> 'transfer_id'), 'note', 'Sent by the checklist through Airwallex'));
     else
       select * into rf from refunds where id = s.item_id for update;
@@ -635,7 +675,7 @@ create function public.server_money_auto_open() returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('send_id', id, 'rail', rail, 'request_id', request_id, 'transfer_id', transfer_id, 'status', status,
            'stale', created_at < now() - interval '30 minutes') order by created_at), '[]'::jsonb)
-    from money_auto_sends where (rail = 'interac' and status in ('claimed', 'sent'))
+    from money_auto_sends where (rail = 'interac' and (status in ('claimed', 'sent') or (status = 'done' and updated_at > now() - interval '10 days')))
       or (rail in ('card_hold', 'card_refund') and status = 'claimed' and created_at < now() - interval '30 minutes') $$;
 
 -- ------------------------------------------------------------------ the Admin's screen
@@ -683,8 +723,9 @@ begin
   perform app.door_begin(p_by, p_aal);
   if app.api_key_is_agent(p_by) then raise exception 'An agent never lifts a limit' using errcode = '42501'; end if;
   if p_aal is distinct from 'aal2' then raise exception 'Sign in with two-step sign-in first' using errcode = '42501'; end if;
-  insert into money_auto_allow (kind, item_id, allowed_by, reason) values (p_kind, p_item, p_by, btrim(p_reason))
-  on conflict (kind, item_id) do nothing;
+  insert into money_auto_allow (kind, item_id, amount_cents, allowed_by, reason)
+  values (p_kind, p_item, (app.money_auto_eval(p_kind, p_item) ->> 'amount_cents')::bigint, p_by, btrim(p_reason))
+  on conflict (kind, item_id) do update set amount_cents = excluded.amount_cents, allowed_by = excluded.allowed_by, reason = excluded.reason, at = now();
   insert into audit_log (actor_user_id, action, entity_table, entity_id, after)
   values (p_by, 'money_auto_allow', 'money_auto_allow', p_item::text, jsonb_build_object('kind', p_kind, 'reason', btrim(p_reason)));
   return jsonb_build_object('ok', true);
@@ -730,6 +771,19 @@ begin
   return app.server_payout_claim_pre7819(p_id);
 end $$;
 
+-- what the payouts job would be refused is not offered to it: it would only hold up the wallet for the others
+alter function app.server_payouts_due() rename to server_payouts_due_pre7819;
+create function app.server_payouts_due() returns jsonb
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select d || jsonb_build_object('send', coalesce((
+      select jsonb_agg(x.id order by x.n) from jsonb_array_elements_text(d -> 'send') with ordinality x(id, n)
+        join payouts p on p.id = x.id::uuid, money_auto m
+       where p.awx_request_id is not null
+          or not ((m.mode <> 'on' and exists (select 1 from money_auto_log l where l.kind = 'payout' and l.item_id = p.id and l.outcome = 'approved'))
+               or (m.mode = 'on' and p.amount_cents > m.payout_item_cap_cents
+                   and not exists (select 1 from money_auto_allow a where a.kind = 'payout' and a.item_id = p.id and a.amount_cents >= p.amount_cents)))), '[]'::jsonb))
+    from app.server_payouts_due_pre7819() d $$;
+
 -- ------------------------------------------------------------------ when the job runs: every 15 minutes while not off
 alter function app.server_jobs_due() rename to server_jobs_due_pre7819;
 create function app.server_jobs_due() returns jsonb
@@ -738,7 +792,8 @@ begin
   -- a send already on its way is followed up whatever the switch says
   return app.server_jobs_due_pre7819() || case when extract(minute from now())::int % 15 < 5
       and (((select mode from money_auto) <> 'off' and exists (select 1 from app.money_auto_candidates()))
-        or exists (select 1 from money_auto_sends where status in ('claimed', 'sent')))
+        or exists (select 1 from money_auto_sends where status in ('claimed', 'sent')
+          or (status = 'done' and rail = 'interac' and updated_at > now() - interval '10 days')))
     then '{"money": true}'::jsonb else '{}'::jsonb end;
 end $$;
 
@@ -747,9 +802,15 @@ revoke all on function app.money_auto_log_kept(), app.mc(text, text, boolean, bo
   app.money_auto_limits(text, uuid, bigint), app.money_auto_deposit_checks(uuid), app.money_auto_refund_checks(uuid), app.money_auto_payout_checks(uuid),
   app.money_auto_record(jsonb, text), app.money_auto_todo(jsonb, text), app.money_auto_eval(text, uuid), app.money_auto_candidates(),
   app.deposit_blockers(uuid), app.deposit_blockers_pre7819(uuid), app.server_payout_claim(uuid), app.server_payout_claim_pre7819(uuid),
-  app.server_jobs_due(), app.server_jobs_due_pre7819() from public, anon, authenticated;
-grant execute on function app.deposit_blockers(uuid), app.deposit_blockers_pre7819(uuid), app.server_payout_claim(uuid), app.server_payout_claim_pre7819(uuid),
-  app.server_jobs_due(), app.server_jobs_due_pre7819() to service_role;
+  app.server_jobs_due(), app.server_jobs_due_pre7819(),
+  app.tickets_clear(uuid), app.money_auto_tolls_known(timestamptz) from public, anon, authenticated;
+grant execute on function app.money_auto_log_kept(), app.mc(text, text, boolean, boolean), app.money_auto_failed(jsonb, boolean), app.money_auto_same_name(text, text),
+  app.money_auto_bank_seen(uuid, text), app.money_auto_interac_checks(uuid, uuid, timestamptz, timestamptz), app.money_auto_no_agent(uuid), app.money_auto_nothing_owed(uuid),
+  app.money_auto_limits(text, uuid, bigint), app.money_auto_deposit_checks(uuid), app.money_auto_refund_checks(uuid), app.money_auto_payout_checks(uuid),
+  app.money_auto_record(jsonb, text), app.money_auto_todo(jsonb, text), app.money_auto_eval(text, uuid), app.money_auto_candidates(),
+  app.deposit_blockers(uuid), app.deposit_blockers_pre7819(uuid), app.server_payout_claim(uuid), app.server_payout_claim_pre7819(uuid),
+  app.server_jobs_due(), app.server_jobs_due_pre7819(),
+  app.tickets_clear(uuid), app.money_auto_tolls_known(timestamptz) to service_role;
 revoke all on function public.server_money_auto_plan(), public.server_money_auto_report(text, uuid, boolean, text), public.server_money_auto_claim(text, uuid),
   public.server_money_auto_refund_step(uuid, text, jsonb), public.server_money_auto_result(uuid, jsonb), public.server_money_auto_open(),
   public.server_money_auto_view(uuid), public.server_money_auto_set(uuid, text, text), public.server_money_auto_allow(uuid, text, text, uuid, text) from public, anon, authenticated;

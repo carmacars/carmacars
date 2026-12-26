@@ -16,3 +16,8 @@ select pg_temp.patch_fn('app.api_row_pre6560(text,uuid)',
 
 -- the new Admin page may be opened by an alert
 select pg_temp.patch_fn('app.alert_routes()', $a$'^/admin/townhall$', $a$, $b$'^/admin/money-auto$', '^/admin/townhall$', $b$);
+
+-- a deposit held on purpose is not called overdue work: the To do says it is held
+select pg_temp.patch_fn('app.job_deposits_due(timestamptz)', $a$case when r.due_on < v_day then 'OVERDUE. $a$,
+  $b$case when r.due_on < v_day and jsonb_array_length(app.deposit_blockers(r.booking_id)) > 0 then 'Past its date and held by an open item on the booking''s Money tab. '
+                           when r.due_on < v_day then 'OVERDUE. $b$);
