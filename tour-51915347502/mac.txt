@@ -1,0 +1,52 @@
+Sat Dec 26 08:09:30 UTC 2026
+ 8:09  up 41 mins, 1 user, load averages: 152.83 165.23 166.83
+Load Avg: 152.83, 165.23, 166.83 
+CPU usage: 65.20% user, 34.79% sys, 0.0% idle 
+SharedLibs: 113M resident, 28M data, 43M linkedit.
+MemRegions: 97196 total, 901M resident, 114M private, 584M shared.
+PhysMem: 7040M used (2061M wired, 2270M compressor), 117M unused.
+VM: 438T vsize, 57G framework vsize, 4(0) swapins, 160(0) swapouts.
+Networks: packets: 2938979/3817M in, 391425/100M out.
+Disks: 2195619/47G read, 855440/35G written.
+
+PID    COMMAND         %CPU MEM 
+50096  node            0.0  292M
+79510  CarmaCars       0.0  236M
+50548  SimRenderServer 0.0  126M
+50552  SimMetalHost    0.0  117M
+2545   postgres        0.0  111M
+62333  postgres        0.0  99M 
+62335  postgres        0.0  95M 
+62319  postgres        0.0  93M 
+62334  postgres        0.0  92M 
+62342  postgres        0.0  92M 
+1085   Runner.Worker   0.0  91M 
+62348  postgres        0.0  87M 
+1071   Runner.Listener 0.0  84M 
+62349  postgres        0.0  83M 
+Sat Dec 26 08:10:06 UTC 2026
+ 8:10  up 42 mins, 1 user, load averages: 101.69 151.26 161.68
+Load Avg: 101.69, 151.26, 161.68 
+CPU usage: 42.28% user, 53.69% sys, 4.2% idle 
+SharedLibs: 111M resident, 28M data, 42M linkedit.
+MemRegions: 98901 total, 1169M resident, 121M private, 596M shared.
+PhysMem: 7047M used (1943M wired, 2213M compressor), 110M unused.
+VM: 440T vsize, 57G framework vsize, 4(0) swapins, 160(0) swapouts.
+Networks: packets: 2948144/3824M in, 398769/103M out.
+Disks: 2209812/47G read, 857107/35G written.
+
+PID    COMMAND         %CPU MEM 
+79510  CarmaCars       0.0  470M
+50096  node            0.0  253M
+50548  SimRenderServer 0.0  127M
+62342  postgres        0.0  127M
+50552  SimMetalHost    0.0  116M
+2545   postgres        0.0  111M
+62348  postgres        0.0  111M
+62333  postgres        0.0  109M
+62335  postgres        0.0  97M 
+62319  postgres        0.0  94M 
+62334  postgres        0.0  94M 
+1085   Runner.Worker   0.0  94M 
+62349  postgres        0.0  86M 
+62332  postgres        0.0  85M 
