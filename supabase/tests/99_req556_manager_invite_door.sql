@@ -1559,3 +1559,15 @@ select test.eq('7787: an agent''s message to that renter is refused by booking, 
     (6, test.ag1217_h('ag1217-cs'), jsonb_build_object('convo', 'c:' || test.id('po1411_d'))), (7, test.ag1217_h('ag1217-cs'), '{"to": "416-555-0412"}'), (8, test.ag1217_h('ag1217-cs'), '{}'),
     (9, 'not an agent', '{"to": "416-555-0411"}')) v(n, h, a)), 'false/true/true/true/true/false/false/false/false');
 update bookings set notes = null where id = (select booking from po1411);
+
+-- 7840 (REQ-1449): an owner invoice deducted in full leaves no To do to collect it; one deducted in part does
+insert into owner_invoices (id, owner_id, vehicle_id, kind, billing_date, status, fees_cents)
+  select test.id('rq1449_i' || n), v.owner_id, v.id, 'custom', app.today(), 'issued', 10000 from (select id, owner_id from vehicles where owner_id is not null order by id limit 1) v, generate_series(1, 2) n;
+select app.raise_task(p_type => 'arrears', p_title => 'rq1449 ' || n, p_related_table => 'owner_invoices', p_related_id => test.id('rq1449_i' || n)) from generate_series(1, 2) n;
+update owner_invoices set deducted_cents = case when id = test.id('rq1449_i1') then 10000 else 4000 end, status = case when id = test.id('rq1449_i1') then 'deducted' else 'partially_deducted' end
+ where id in (test.id('rq1449_i1'), test.id('rq1449_i2'));
+select test.eq('7840: deducted in full closes the To do, in part does not',
+  (select string_agg(status, '/' order by related_id = test.id('rq1449_i1') desc) from tasks where task_type = 'arrears' and related_id in (test.id('rq1449_i1'), test.id('rq1449_i2'))), 'done/open');
+update tasks set status = 'open', completed_at = null, completion_note = null where related_id = test.id('rq1449_i1');
+select app.job_task_hygiene_pre0325(now());
+select test.eq('7840: the nightly tidy closes one left from before', (select status from tasks where related_id = test.id('rq1449_i1')), 'done');
