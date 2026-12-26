@@ -8,7 +8,7 @@ import { Appear, Button, Check, Field, Notice, P, Pair, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { Say } from '@/ui/account/parts';
 import { InsurerSelect } from './booking';
-import { PlanTerms } from './plan-terms';
+import { PlanCovers } from './plan-covers';
 import { ChecklistProgress, Section, Tick, Vh } from './parts';
 import { forgetTrip } from './load';
 
@@ -129,7 +129,7 @@ export function Coverage({ number, v, onDone, onChange }: { number: string; v: V
 
       {c.option === 4 ? <View testID="coverage-included"><Small>Insurance is included with this car: no personal auto policy is needed and there is nothing to send.</Small></View> : null}
       {c.option === 3 ? <Small>{c.confirmed ? 'The CarmaCars Protection Plan is active for this rental.' : 'You chose the CarmaCars Protection Plan.'}</Small> : null}
-      {c.option === 3 ? <PlanTerms /> : null}
+      {c.option === 3 ? <PlanCovers /> : null}
       {up.err ? <Notice tone="bad">{up.err}</Notice> : null}
       {c.can_change && !c.confirmed ? <Button label="Change my protection" variant="outline" onPress={onChange} testID="coverage-change-link" /> : null}
     </View>
@@ -183,7 +183,7 @@ function CardPicker({ number, cards, c, onDone }: { number: string; cards: CardR
         </Say>) : null}
       {refused || check?.result === 'review' ? (<View testID="card-picker-other-options">
         <Small>{`${refused ? 'Your card does not qualify. ' : ''}You can get the CarmaCars Protection Plan instead, or switch to OPCF 27 on your own auto policy with the buttons below.`}</Small>
-        <PlanTerms />
+        <PlanCovers />
         <Button label="Ask for the Protection Plan" variant="outline" disabled={pending} testID="card-picker-protection-plan"
           onPress={() => void call({ op: 'plan', note: check ? `Card check: ${check.result}. ${check.message}` : '' }).then((r) => { setMsg(r.ok ? 'Thanks. We added the Protection Plan request. Our team confirms it.' : (r.message || 'Something went wrong.')); if (r.ok) onDone(); })} />
       </View>) : null}

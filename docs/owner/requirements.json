@@ -21990,17 +21990,19 @@
   },
   {
     "id": "REQ-1448",
-    "title": "The Protection Plan's terms are linked wherever it is offered (Dec 26 2026)",
+    "title": "What the Protection Plan covers is said in our own words, and its provider is not named in public (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "done",
-    "asked": "Dec 26 2026 11:40 UTC (the owner)",
-    "owner_quote": "\"Just use Google for figuring out the policy information, or straight up tell them that we outsource it through rental cover.\"",
-    "rule": "renters may be told that the plan is provided through RentalCover (newer than REQ-097's rule against naming the provider), and can read the provider's public terms before they buy: https://rentalcover.com/policy-wording/intact-cdi. The link is one constant, PLAN_TERMS. The plan is still called \"Protection Plan\", never insurance. We never tell a renter something is covered that those terms do not say.",
-    "done_when": "live, the request form, the offer, the payment choice, Change my protection, the coverage page and the requirements page link the plan's terms, and the link opens them. The app has it from its next build.",
-    "proof": "live in 5z47 Dec 26 2026 13:04 UTC; checked 13:30 UTC on carmacars.ca: the requirements page shows the link, the request form and the app content carry it, and it opens the policy wording; the offer, Change my protection and the coverage page were seen at 375 and 1440 px on a local build of the same code, the payment choice only by its unit test: web/src/features/protection/plan-terms.ts, web/src/features/protection/PlanTerms.tsx, apps/carmacars-native/src/ui/renter/plan-terms.tsx",
+    "status": "in progress",
+    "asked": "Dec 26 2026 11:40 UTC and 17:06 UTC (the owner)",
+    "owner_quote": null,
+    "rule": "no public page, app screen, email, guide or listing names RentalCover or links its site. Every place that offers the plan links \"What the plan covers\" (/requirements#plan), written by us and true to the provider's policy; it says that a third-party provider supplies the plan, never that CarmaCars insures. A renter who asks who provides the plan, or for its terms, may be told directly. A renter who bought the plan still sees the provider and its claim page on their own accident card, because they need it to claim. Admin screens may name it.",
+    "done_when": "live, the public pages, the request form, the app's content and the renter guide do not have the name, and \"What the plan covers\" opens our own words.",
+    "proof": "built, waits for the release: web/src/features/protection/plan-covers.ts, web/src/features/protection/PlanCovers.tsx, apps/carmacars-native/src/ui/renter/plan-covers.tsx",
     "test": "web/src/features/protection/model.test.ts",
     "live_checks": [
-      "page /requirements has \"Provided through RentalCover\""
+      "page /requirements lacks \"RentalCover\"",
+      "page /requirements has \"What the Protection Plan covers\"",
+      "page /book lacks \"RentalCover\""
     ]
   },
   {
