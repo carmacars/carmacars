@@ -4,3 +4,6 @@ The listing worker made new public pictures without telling the site, so a car p
 
 ## For admin
 - A photo you upload or change now shows on the car's page within a few minutes.
+
+## Guides
+No guide change: no button, path or step changes.
