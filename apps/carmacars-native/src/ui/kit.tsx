@@ -156,7 +156,7 @@ export function Button({ label, say, onPress, variant = 'primary', busy = false,
   /** sm: the site's .btn--sm (44 pt under a finger), lg: .btn--lg */ size?: 'sm' | 'md' | 'lg'; /** no 3D ledge (buttons inside lists and cards) */ flat?: boolean }) {
   const off = disabled || busy;
   const press = usePress();
-  const done = useDone(busy, label);
+  const { done, pressed } = useDone(busy, label);
   const ripple = useRipple(press.reduce);
   const grey = disabled && !busy && variant !== 'text' && variant !== 'ghost';
   const fill = grey ? btn.disabled.bg : variant === 'primary' ? color.red : variant === 'dark' ? color.black : variant === 'light' ? color.white : 'transparent';
@@ -167,7 +167,7 @@ export function Button({ label, say, onPress, variant = 'primary', busy = false,
   return (
     <AnimatedPressable testID={testID} accessibilityRole="button" accessibilityLabel={say ?? label} accessibilityHint={hint} accessibilityState={{ disabled: off, busy }} disabled={off}
       onPressIn={(e) => { press.onPressIn(); if (variant !== 'text') ripple.start(e.nativeEvent.locationX, e.nativeEvent.locationY); }} onPressOut={press.onPressOut} hitSlop={4}
-      onPress={() => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); onPress(); }}
+      onPress={() => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); pressed(); onPress(); }}
       style={[s.button, { minHeight: btn.height[size], paddingHorizontal: btn.padX[size] }, { backgroundColor: press.pressed && !off ? pressedFill : fill },
         line ? { borderWidth: btn.border, borderColor: line } : null,
         // the website's 3D ledge under a primary button (motion-kit.css, the button reel): the press squashes it
@@ -190,19 +190,21 @@ export function Button({ label, say, onPress, variant = 'primary', busy = false,
 
 /** The word a button shows for a moment once what it did has worked ("Save" says "Saved"), as the website's. */
 function useDone(busy: boolean, label: string) {
+  // only the button that was pressed: Approve and Refuse work under one busy flag
+  const at = useRef(0); const mine = useRef(false);
   const [done, setDone] = useState<string | null>(null);
   const was = useRef({ busy, label });
   useEffect(() => {
     const before = was.current; was.current = { busy, label };
-    if (busy) { was.current.label = before.label; setDone(null); return; } // the word it had before it said "Saving"
-    if (!before.busy || !justWorked()) return;
+    if (busy) { if (!before.busy) mine.current = Date.now() - at.current < 500; was.current.label = before.label; setDone(null); return; } // the word it had before it said "Saving"
+    if (!before.busy || !mine.current || !justWorked()) return;
     const word = doneWord(before.label) ?? doneWord(label);
     if (!word) return;
     setDone(word);
     if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
   }, [busy, label]);
   useEffect(() => { if (!done) return; const t = setTimeout(() => setDone(null), 1100); return () => clearTimeout(t); }, [done]);
-  return done;
+  return { done, pressed: () => { at.current = Date.now(); } };
 }
 
 /** r50: the error nudge (as the website's, src/portable/motion): a short shake when an error appears, 4 oscillations in

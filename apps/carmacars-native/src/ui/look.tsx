@@ -50,7 +50,7 @@ export const picOf = (p: CarPic | null | undefined) => ({ cutout: p?.cut ? img(p
 export const carHeight = (width: number, most = 280) => Math.min(most, Math.round(width / 1.5));
 /** A car's picture. REQ-1425 (the owner, Dec 26: "a mashup of different styles"): the photo of its card on the website, everywhere
  *  the car is shown; only a car with no photo stands as its side cutout on the lit stage (the widgets' look), and one with
- *  neither is a line car, never another car. */
+ *  neither is a line car, never another customer's car (REQ-1425: a car with only sample drawings shows the drawing its website card shows). */
 export function CarStage({ cutout, photo, alt, style, dark = false, icon = 30, children }: { cutout?: string | null; photo?: string | null; alt?: string; style?: StyleProp<ViewStyle>; dark?: boolean; icon?: number; children?: ReactNode }) {
   const id = dark ? 'stage-d' : 'stage-l';
   const [bad, setBad] = useState<string | null>(null); // a picture that does not load leaves the line car, never an empty stage

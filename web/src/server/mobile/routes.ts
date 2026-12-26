@@ -456,10 +456,12 @@ export const HANDLERS: Handlers = {
   'trip.cancel': async ({ params, body }) => (await import('@/server/actions/portal')).cancelBooking(params.number!, body.typed),
 
   // ---------------------------------------------------------------- field staff (src/server/actions/field.ts)
-  'field.today': async (c) => { const s = await staff(c, 'field'); const day = c.query.get('day'); const t = await door<{ cards?: Array<{ vehicle?: { id?: string } }>; mates?: Array<{ booking?: string | null }> }>(s.u.id, 'field_read', 'today', day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? { day } : {}, s.u.aal);
+  'field.today': async (c) => { const s = await staff(c, 'field'); const day = c.query.get('day'); const t = await door<{ cards?: Array<{ must?: boolean; done?: boolean; vehicle?: { id?: string } }>; mates?: Array<{ booking?: string | null }> }>(s.u.id, 'field_read', 'today', day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? { day } : {}, s.u.aal);
     // REQ-1323: each job's car, for its row
     const [{ bookingPics, carPics }, { bigPic }] = await Promise.all([import('@/server/car-pics'), import('@/lib/car-pic')]);
-    const [own, mates] = await Promise.all([carPics((t?.cards ?? []).map((x) => ({ vehicle_id: x.vehicle?.id }))), bookingPics((t?.mates ?? []).map((x) => x.booking))]); return ok({ ...t, pics: { ...Object.fromEntries(Object.entries(own).map(([k, p]) => [k, bigPic(p)])), ...mates } }); },
+    // the large card, the first one not done, may keep the cutout; the rows under it are photos (REQ-1425)
+    const first = t?.cards?.find((x) => x.must && !x.done)?.vehicle?.id;
+    const [own, mates] = await Promise.all([carPics((t?.cards ?? []).map((x) => ({ vehicle_id: x.vehicle?.id }))), bookingPics((t?.mates ?? []).map((x) => x.booking))]); return ok({ ...t, pics: { ...own, ...(first && own[first] ? { [first]: bigPic(own[first]) } : {}), ...mates } }); },
   'field.jobs': async (c) => { const s = await staff(c, 'field'); return ok(await door(s.u.id, 'field_read', 'jobs', {}, s.u.aal)); },
   'field.job': async (c) => {
     const s = await staff(c, 'field');

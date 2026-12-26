@@ -1,4 +1,4 @@
-import { failed, worked } from '@/logic/acted';
+import { failed, wentThrough, worked } from '@/logic/acted';
 import { useCallback } from 'react';
 import { useApp } from '@/app-state';
 import { isSensitive } from '@/logic/lock';
@@ -21,7 +21,7 @@ export function usePortalAct() {
   // stopped the whole app (Dec 25)
   return useCallback(async <T = unknown>(kind: ActKind, action: string, p: Record<string, unknown> = {}, o: { key?: string; extra?: Record<string, unknown> } = {}): Promise<ActResult<T>> => {
     if (isSensitive(action, p) && !(await sureItIsYou('Confirm this money step'))) return { ok: false, code: 'cancelled', message: 'Not confirmed, so nothing was done.' };
-    const say = (r: ActResult<T>) => { if (!READS.test(action)) (r.ok ? worked : failed)(); return r; };
+    const say = (r: ActResult<T>) => { if (kind !== 'preview' && kind !== 'opsread' && !READS.test(action)) (wentThrough(r) ? worked : failed)(); return r; };
     const json = JSON.stringify(p);
     if (kind === 'fn' && json.length > MAX_JSON) {
       return say((await api.form('portal.upload', () => { const f = new FormData(); f.append('action', action); f.append('p', json); return f; })) as unknown as ActResult<T>);
