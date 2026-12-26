@@ -19,10 +19,11 @@ create table payment_page_checks (
   unread jsonb not null default '[]' check (jsonb_typeof(unread) = 'array'),
   scripts integer not null default 0 check (scripts >= 0),
   files jsonb not null default '{}' check (jsonb_typeof(files) = 'object'),
+  release text,
   provider_sha text check (provider_sha ~ '^[0-9a-f]{64}$'),
   created_at timestamptz not null default now()
 );
-comment on table payment_page_checks is '7777 (REQ-1408): one row a check of the payment pages. changed: a script or security header that is not as released; unread: what could not be read; files: the fingerprint of each script file of ours; provider_sha: the fingerprint of the card processor''s script that day.';
+comment on table payment_page_checks is '7777 (REQ-1408): one row a check of the payment pages. changed: a script or security header that is not as released; unread: what could not be read; files: the fingerprint of each script file of ours; release: the version of the website that answered; provider_sha: the fingerprint of the card processor''s script that day.';
 create index payment_page_checks_created_at_idx on payment_page_checks (created_at desc);
 alter table payment_page_checks enable row level security;
 create policy admin_all on payment_page_checks to authenticated using (app.is_admin()) with check (app.is_admin());
@@ -53,9 +54,15 @@ begin
     from jsonb_each_text(v_files) f
     cross join lateral (select c.files ->> f.key as sha from payment_page_checks c where c.ok and c.files ? f.key order by c.created_at desc limit 1) last
    where last.sha <> f.value;
+  -- and one version of the website keeps its set of files: a new name without a release was put there by someone
+  if exists (select 1 from payment_page_checks c where c.ok and c.release = p ->> 'release') then
+    select v_changed || coalesce(jsonb_agg(k || ' was not in this release before'), '[]') into v_changed
+      from jsonb_object_keys(v_files) k
+     where not exists (select 1 from payment_page_checks c where c.ok and c.release = p ->> 'release' and c.files ? k);
+  end if;
   v_ok := v_changed = '[]' and v_unread = '[]';
-  insert into payment_page_checks (ok, changed, unread, scripts, files, provider_sha)
-  values (v_ok, v_changed, v_unread, coalesce((p ->> 'scripts')::integer, 0), v_files, p ->> 'provider_sha');
+  insert into payment_page_checks (ok, changed, unread, scripts, files, release, provider_sha)
+  values (v_ok, v_changed, v_unread, coalesce((p ->> 'scripts')::integer, 0), v_files, p ->> 'release', p ->> 'provider_sha');
   -- one alert a day while it lasts: the check runs again each hour until it is good
   if v_changed <> '[]' then
     perform app.staff_alert('payment_page_changed', 'payment_page_check', null, 'changed:' || app.today()::text,

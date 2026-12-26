@@ -9954,10 +9954,12 @@ export type Database = {
           changed: Json;
           unread: Json;
           scripts: number;
+          files: Json;
+          release: string | null;
           provider_sha: string | null;
           created_at: string;
         };
-        Insert: Insert<Database['public']['Tables']['payment_page_checks']['Row'], 'id' | 'changed' | 'unread' | 'scripts' | 'provider_sha' | 'created_at'>;
+        Insert: Insert<Database['public']['Tables']['payment_page_checks']['Row'], 'id' | 'changed' | 'unread' | 'scripts' | 'files' | 'release' | 'provider_sha' | 'created_at'>;
         Update: Partial<Database['public']['Tables']['payment_page_checks']['Row']>;
         Relationships: [];
       };

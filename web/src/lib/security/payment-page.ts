@@ -66,7 +66,7 @@ async function inlineKnown(text: string): Promise<boolean> {
 
 /** The attributes of a script tag as the framework writes them (name="value", each once); null for anything else. */
 function attributes(s: string): Map<string, string> | null {
-  if (!/^(\s+[\w-]+(="[^"]*")?)*\s*$/.test(s)) return null;
+  if (!/^([ \t\r\n\f]+[\w-]+(="[^"]*")?)*[ \t\r\n\f]*$/.test(s)) return null;
   const out = new Map<string, string>();
   for (const m of s.matchAll(/\s+([\w-]+)(?:="([^"]*)")?/g)) {
     const k = m[1]!.toLowerCase();
@@ -74,6 +74,15 @@ function attributes(s: string): Map<string, string> | null {
     out.set(k, m[2] ?? '');
   }
   return out;
+}
+
+/** True when a script after this much of the page stands inside an svg or a formula, where a browser reads scripts by other rules. */
+function insideDrawing(before: string): boolean {
+  let open = 0;
+  for (const m of before.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(\/?)([a-z][\w-]*)(?:[^>"']|"[^"]*"|'[^']*')*>/gi)) {
+    if (/^(svg|math)$/i.test(m[2]!) && !m[0].endsWith('/>')) open += m[1] ? -1 : 1;
+  }
+  return open > 0;
 }
 
 export interface PaymentPage { path: string; headers: Headers; html: string }
@@ -92,18 +101,24 @@ export async function checkPaymentPage(page: PaymentPage, connectOrigins: string
     if (got !== value) changed.push(`${page.path}: the ${name} header is ${got === null ? 'missing' : 'not the one we send'}`);
   }
 
-  const found: Array<{ attrs: string; body: string }> = [];
+  const found: Array<{ attrs: string; body: string; before: string }> = [];
+  let from = 0, before = '';
   // a browser ends a script at </script followed by a space, a slash or >, whatever stands behind it
-  const rest = page.html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script(?=[\s/>])[^>]*>/gi, (_all, attrs: string, body: string) => { found.push({ attrs, body: body.trim() }); return ''; });
+  const rest = page.html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script(?=[\s/>])[^>]*>/gi, (all: string, attrs: string, body: string, at: number) => {
+    before += page.html.slice(from, at); from = at + all.length;
+    found.push({ attrs, body: body.trim(), before });
+    return '';
+  });
   if (/<script\b/i.test(rest)) changed.push(`${page.path}: a script tag that does not close`);
   for (const s of found) {
     const attrs = attributes(s.attrs);
     if (!attrs) { changed.push(`${page.path}: a script tag we cannot read`); continue; }
+    if (insideDrawing(s.before)) { changed.push(`${page.path}: a script inside a drawing`); continue; }
     // our own code and React's data never hold these; with them a browser may end the script elsewhere than we do
     if (/<!--|<script\b/i.test(s.body)) { changed.push(`${page.path}: a script with another tag inside it`); continue; }
     const src = attrs.get('src');
     if (src !== undefined) {
-      if (/^\/_next\/static\/chunks\/[\w.~-]+\.js$/.test(src)) files.add(src);
+      if (/^\/_next\/static\/chunks\/[\w.~-]+\.js$/.test(src) && !s.body) files.add(src);
       else changed.push(`${page.path}: a script from ${src.slice(0, 80) || 'an empty address'}`);
     }
     // data for search engines: a browser does not run it

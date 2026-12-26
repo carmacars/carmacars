@@ -31,14 +31,15 @@ open without a person's own link, and they name the same script files, the card 
 
 1. every security header, the content security policy included, with the one this release sends;
 2. every script in the page with the list;
-3. every script file with the copy on our server, and with the same file at the last good check.
+3. every script file with the copy on our server, and with the same file at the last good check. A new
+   file name without a new release is a difference too.
 
 Each run is a row in `payment_page_checks`: that table is the evidence. A difference alerts the Admins at once
 (`payment_page_changed`, urgent). A difference counts when it is still there a minute later, so a release going
 live is not an alarm. While a check is not good it runs again each hour and alerts at most once a day; pages that cannot
 be read alert after two days without a good check. PCI DSS asks for a check at least every seven days.
 
-After an alert: if a release, a Cloudflare setting or an update of Cloudflare's own script explains the change, correct the list in the next release. If nothing
+After an alert: if a release, a setting of ours or of Cloudflare, or an update of Cloudflare's own script explains the change, correct the list in the next release. If nothing
 explains it, follow [card-data-incident-plan.md](card-data-incident-plan.md) at once.
 
 The check reads the pages as our server and Cloudflare send them. It does not see what a browser extension or a virus on

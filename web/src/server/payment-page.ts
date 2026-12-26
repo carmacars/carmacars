@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { siteUrl } from '@/lib/site';
-import { internalUrl } from '@/lib/platform/runtime';
+import { deploymentId, internalUrl } from '@/lib/platform/runtime';
 import { checkPaymentPage, PAYMENT_PAGES } from '@/lib/security/payment-page';
 import { AIRWALLEX_JS } from '@/integrations/payments/airwallex-token';
 
@@ -14,7 +14,7 @@ import { AIRWALLEX_JS } from '@/integrations/payments/airwallex-token';
 const SR = { role: 'service_role' as const };
 const AGENT = { 'user-agent': 'CarmaCarsSelfCheck/1.0', 'cache-control': 'no-cache' };
 
-export interface PaymentPageResult { changed: string[]; unread: string[]; scripts: number; provider_sha: string | null; files: Record<string, string> }
+export interface PaymentPageResult { changed: string[]; unread: string[]; scripts: number; provider_sha: string | null; files: Record<string, string>; release: string | null }
 
 async function read(url: string): Promise<{ headers: Headers; body: Buffer } | string> {
   try {
@@ -55,13 +55,14 @@ async function readAll(): Promise<PaymentPageResult> {
   if (!loader && !unread.length) unread.push('the script that opens the card form is not among the files read');
   const provider = await fingerprint(AIRWALLEX_JS);
   if ('why' in provider) unread.push(`Airwallex's script ${provider.why}`);
-  return { changed, unread, scripts, provider_sha: 'sha' in provider ? provider.sha : null, files: shas };
+  return { changed, unread, scripts, provider_sha: 'sha' in provider ? provider.sha : null, files: shas, release: await deploymentId() };
 }
 
 export async function runPaymentPageCheck(): Promise<PaymentPageResult> {
   let result = await readAll();
   // a release going live swaps the pages under the check: a difference counts only when it is still there a minute later
-  if (result.changed.length) { await new Promise((done) => setTimeout(done, 60_000)); result = await readAll(); }
+  // (a second read that fails leaves the first one standing)
+  if (result.changed.length) { await new Promise((done) => setTimeout(done, 60_000)); const again = await readAll(); if (again.changed.length || !again.unread.length) result = again; }
   await rpc('server_payment_page_record', { p: result as unknown as Json }, SR);
   return result;
 }
