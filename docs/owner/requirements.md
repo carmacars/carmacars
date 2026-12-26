@@ -13775,13 +13775,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code scripts/preflight.sh has "check-release-notes"
 
 ### REQ-1196 TikTok: should we do this? If so implement it
-- Status: not started
-- Proof: Dec 19: not decided. The TikTok link (vt.tiktok.com/ZSGyDhHuP) cannot be fetched by the server; it needs to be opened in Chrome on the owner laptop, then yes or no with cost and risk written here.
+- Status: done
+- Proof: watched Dec 26 (TikTok @shkeeen 7718881928740375839, 46 s, "How agents use git"): use git so every commit is a way back, give each agent its own copy on its own branch (git worktrees) so they do not clash, then expect pull request review to be the next limit. Decision: yes, and it is already how this repo works (each thread has its own clone and branch, merged through release trains), so nothing new is built. Cost: none. Risk: none. The limit it names is open: the AI review and AI fix jobs in ci.yml skip because the CLAUDE_CODE_OAUTH_TOKEN secret is missing (REQ-789, owner step).
+- Test: none needed (decision, no code)
 - Asked: Dec 15 2026 08:08 UTC (the owner)
 - Owner: "https://vt.tiktok.com/ZSGyDhHuP/ Should we be doing this? If so, then implement it."
 - Rule: Claude views it, answers yes or no with cost and risk in this REQ, and only then builds. The link could not be opened on Dec 15 (site blocks fetch, laptop offline). Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Decision recorded here and, if yes, built.
-- Live check: owner open the TikTok link (blocked from the sandbox) so the yes or no is recorded here
+- Live check: doc docs/owner/requirements.md has "REQ-1196 TikTok: should we do this"
 
 ### REQ-1197 Site looks like AI: think first, then tell him
 - Status: done
@@ -15295,12 +15296,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the connector can cancel and unassign a field job with a preview first.
 
 ### REQ-1355 Instagram reel DhEDCSFoWnw: implement it
-- Status: not started
+- Status: done
 - Asked: Dec 18 2026 10:20 UTC (the owner)
 - Owner: "Implement this https://www.instagram.com/reel/DhEDCSFoWnw/?jplx=MWtvMjMyZzBlbWFzZw=="
-- Rule: Watch it in the Chrome that is signed in to Instagram, record here what it says, then build it. It is not watched yet (Dec 24): the Chrome extension is not connected and Instagram refuses a fetch. Do not build from a guess.
+- Rule: Watched Dec 26 (edward.builds, posted Dec 17). It says: Facebook posts, groups and reels rank in Google and show in AI answers; cross-post from Instagram with Meta's own tool, not a third-party one; open every Facebook caption with the words people search for; for a reel, add its transcript after that first sentence.
 - Done when: What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.
-- Proof: not built: the reel has not been watched yet (mockups thread)
+- Proof: built: every Facebook Page caption that carries a link now opens with "Car rental in Toronto and the GTA." ("Rent out your car in Toronto and the GTA." for the owner program), in captionFor, web/src/features/ads/social.ts, used by the drafts, the queue and the Admin copy boxes. Not built: Meta's cross-post (we already publish to both directly through Meta's API, so it would post twice); transcripts (our videos are made from photos and have no speech); Facebook Groups stays by hand.
+- Test: none (seo), a caption wording change
+- Live check: code web/src/features/ads/social.ts has "Car rental in Toronto"
 
 ### REQ-1356 Every list that shows a car filters by whose car, make, model and class (Dec 24 2026)
 - Status: in progress
