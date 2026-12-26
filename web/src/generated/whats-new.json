@@ -1908,6 +1908,8 @@
      "Bookings shows the cars sooner on a phone",
      "A renter can now accept the car's last check-out as their check-in.",
      "A licence that shows \"Received\" needs nothing more from the renter.",
+     "Tick each add-on on the check-in itself.",
+     "No card tick when the booking was not paid by card and has no saved card.",
      "Sign now on this device in the phone app shows \"Open the signing page\". Press it, sign in once, then hand over the phone. The next app version signs by itself.",
      "After a return the booking says whether Fleet or Finance is next, and \"Settle the deposit\" issues the statement too.",
      "In the app a check-in or check-out takes any number of photos at once, and keeps your ticks and signatures when you leave.",
