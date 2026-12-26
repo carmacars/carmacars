@@ -13247,7 +13247,7 @@
   "asked": "Dec 26 2026 06:21 UTC (the owner)",
   "done_when": "live, a renter with no check-in of their own sees the last check-out with its date and can accept it in one tap.",
   "reason": "built, waits for the release: migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx",
-  "test": "supabase/tests/99_req1433_carried_checkin.sql"
+  "test": "supabase/tests/99_r48ops_checkin_id.sql"
  },
  {
   "id": "REQ-1434",

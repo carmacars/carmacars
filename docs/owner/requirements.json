@@ -21696,7 +21696,7 @@
     "rule": "the renter's check-in page shows the car's last photos, km and fuel with their date; \"Yes, this is accurate\" records them as the check-in, \"No, upload my own check-in\" opens the form. Staff can upload or use the same. An unconfirmed earlier reading is written on the report and never charged against. A licence and selfie already given are not asked for again there.",
     "done_when": "live, a renter with no check-in of their own sees the last check-out with its date and can accept it in one tap.",
     "proof": "built, waits for the release: supabase/migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx",
-    "test": "supabase/tests/99_req1433_carried_checkin.sql",
+    "test": "supabase/tests/99_r48ops_checkin_id.sql",
     "live_checks": []
   },
   {
