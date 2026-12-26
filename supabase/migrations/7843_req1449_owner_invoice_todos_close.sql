@@ -1,4 +1,4 @@
--- 7840 (REQ-1449): an owner invoice taken from a payout in full closes its To dos, like one that is paid. Only "paid" and "void" did, so Finance held
+-- 7843 (REQ-1449): an owner invoice taken from a payout in full closes its To dos, like one that is paid. Only "paid" and "void" did, so Finance held
 --    17 invoices as unpaid that had nothing left to collect. The nightly tidy closes the ones left from before.
 set local check_function_bodies = off;
 
@@ -7,7 +7,7 @@ language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
   if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then
-    raise exception '7840: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
+    raise exception '7843: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
   end if;
   execute replace(d, p_old, p_new);
 end $$;

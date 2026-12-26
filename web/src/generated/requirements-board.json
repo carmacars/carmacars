@@ -13156,7 +13156,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 11:45 UTC (the owner)",
   "done_when": "it is live, one 8 pm summary was sent with the new kinds, and a day of runs shows the refusals named above gone.",
-  "reason": "office-agent/mcp-relay.mjs (fit, otherWay), office-agent/roles.json, office-agent/briefs/finance.md, migrations/7835_req1449_agent_blocks_told_once.sql, migrations/7840_req1449_owner_invoice_todos_close.sql",
+  "reason": "office-agent/mcp-relay.mjs (fit, otherWay), office-agent/roles.json, office-agent/briefs/finance.md, migrations/7835_req1449_agent_blocks_told_once.sql, migrations/7843_req1449_owner_invoice_todos_close.sql",
   "test": "office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql"
  },
  {
@@ -13456,7 +13456,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 11:29 UTC (the owner; he says he asked several times before)",
   "done_when": "live, any list with more than five choices has a search box on every page of the website and portals, and in the app build that carries it.",
-  "reason": "web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx",
+  "reason": "web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx; Live Dec 26 2026 (5z47): on carmacars.ca Admin every list with more than 5 choices that was tried (Send an offer, Add a rental, Expen...",
   "test": "web/src/lib/forms/guard.test.ts"
  },
  {
