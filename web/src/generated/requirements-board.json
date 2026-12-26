@@ -13260,6 +13260,16 @@
   "test": "web/src/features/portal/next-action.test.ts"
  },
  {
+  "id": "REQ-1433",
+  "title": "A check-in starts from the car's last check-out (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 06:21 UTC (the owner)",
+  "done_when": "live, a renter with no check-in of their own sees the last check-out with its date and can accept it in one tap.",
+  "reason": "built, waits for the release: migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx",
+  "test": "supabase/tests/99_r48ops_checkin_id.sql"
+ },
+ {
   "id": "REQ-1434",
   "title": "One person is one signer (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

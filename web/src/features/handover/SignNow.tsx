@@ -20,7 +20,8 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 // device back", and the staff view again. The record says it was signed in person, collected by this staff member.
 const KINDS: Array<[string, string]> = [['licence_front', 'Licence, front'], ['licence_back', 'Licence, back'], ['selfie', 'Selfie with the licence']];
 
-export function SignNow({ s, base, agreement, consents, staffName, terms, pickupPrinted }: { s: SigningState; base: string; agreement: ReactNode; consents: Consent[]; staffName: string; terms: Clause[]; pickupPrinted?: boolean }) {
+export function SignNow({ s, base, agreement, consents, staffName, terms, pickupPrinted, notice }: { s: SigningState; base: string; agreement: ReactNode; consents: Consent[]; staffName: string; terms: Clause[]; pickupPrinted?: boolean;
+  /** what only the staff member should see: gone once the device is handed over */ notice?: ReactNode }) {
   const router = useRouter();
   const [who, setWho] = useState<Signer | null>(null);
   const [mode, setMode] = useState<'staff' | 'signer' | 'done'>('staff');
@@ -45,6 +46,7 @@ export function SignNow({ s, base, agreement, consents, staffName, terms, pickup
   );
   return (
     <div className="stack-lg" data-testid="sign-now-staff">
+      {notice}
       {waiting.length > 0 && <p className="small" data-testid="sign-now-pickup">{pickupPrinted ? 'The agreement shows the check-in readings (time, kilometres and fuel out): signing now makes them part of the signed copy.' : 'Signing at pickup? Record the odometer and fuel on the check-in first: the agreement then shows them and the signed copy holds them.'}</p>}
       {waiting.length === 0 && <p className="alert alert--ok" role="status" data-testid="sign-now-all-signed"><span className="alert__title">Everyone has signed</span><span><Link prefetch={false} className="link" href={base}>Back to the booking</Link></span></p>}
       {/* order: the renter first, then the other drivers */ s.signers.map((g) => (

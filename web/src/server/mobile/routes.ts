@@ -360,7 +360,14 @@ export const HANDLERS: Handlers = {
     return passOn(await POST(await formOf(c.req, { scope: 'self-pickup', id: b.id })));
   },
   'trip.checkin': async ({ params, body }) => (await import('@/server/actions/self-handover')).selfPickup({ number: params.number!, at: body.at, odometer_km: body.odometer_km, fuel_pct: body.fuel_pct, note: body.note,
-    photos: body.photos.map((p) => ({ bucket: p.bucket, path: p.path, angle: p.angle ?? null })), reading: body.reading }),
+    photos: body.photos.map((p) => ({ bucket: p.bucket, path: p.path, angle: p.angle ?? null })), reading: body.reading, reused: body.reused === true }),
+  'trip.checkinPrevious': async (c) => {
+    const u = me(c);
+    const b = await (await import('@/server/portal/data')).findBooking({ id: u.id, email: u.email }, c.params.number!);
+    if (!b) return fail('not_found', 'Booking not found.', 404);
+    const { POST } = await import('@/app/api/handover-photo/reuse/route');
+    return passOn(await POST(new Request(c.req.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ booking: b.id, kind: 'pickup', preview: c.body.preview === true }) })));
+  },
   // the renter's own check-out, "I've returned the car" (0532, 0545): the booking's own return link, found for its renter only
   'trip.returnPhoto': async (c) => {
     const token = await returnToken(c);

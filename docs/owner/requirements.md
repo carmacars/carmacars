@@ -16100,6 +16100,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/portal/next-action.test.ts
 - Done when: it is live, and a test booking walked from request to return, as the renter and as staff, shows no step twice and asks for nothing already given.
 
+### REQ-1433 A check-in starts from the car's last check-out (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 06:21 UTC (the owner)
+- Owner: "we'll always just use the previous bookings checkout as the check-in by default, or ask the renter to do so by default through prompts on their screens." and "maybe it should show like the previous checkout or check-in, whatever photos or that are stored to the renter, and the renter has a button to click, yes, this is accurate, or no, upload my own check-in. And when they upload their own check-in, then that counts as a check-in instead." and "And the field staff can obviously also upload a check-in."
+- Rule: the renter's check-in page shows the car's last photos, km and fuel with their date; "Yes, this is accurate" records them as the check-in, "No, upload my own check-in" opens the form. Staff can upload or use the same. An unconfirmed earlier reading is written on the report and never charged against. A licence and selfie already given are not asked for again there.
+- Proof: built, waits for the release: supabase/migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx
+- Test: supabase/tests/99_r48ops_checkin_id.sql
+- Done when: live, a renter with no check-in of their own sees the last check-out with its date and can accept it in one tap.
+
 ### REQ-1434 One person is one signer (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:17 UTC (the owner)

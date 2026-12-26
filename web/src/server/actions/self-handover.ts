@@ -54,20 +54,28 @@ export async function fieldCompleteOnce(action: 'complete_handover' | 'complete_
 }
 
 export async function selfPickup(p: { number: string; at?: string; odometer_km?: string; fuel_pct?: string; note?: string; photos: Array<{ bucket: string; path: string; angle: string | null }>;
-  reading?: Record<string, unknown>; save_key?: string }): Promise<R<{ status: string; reason?: string }>> {
+  reading?: Record<string, unknown>; save_key?: string;
+  /** REQ-1433: the renter said the car's last check-out is accurate: its photos and readings, no new selfie */
+  reused?: boolean }): Promise<R<{ status: string; reason?: string }>> {
   try {
     // 0910: the dashboard photo, the odometer, the fuel in eighths and the live selfie are required
-    const problem = serverReadingProblem(p);
+    const problem = serverReadingProblem({ ...p, reused: !!p.reused });
     if (problem) return { ok: false, message: problem };
     const user = await requireUser(bookingPath(p.number));
     const b = await findBooking(user, p.number);
     if (!b) return { ok: false, message: 'Booking not found.' };
+    let confirmed = '';
+    if (p.reused) {
+      const src = await rpc('server_renter_carry_source' as never, { p_by: user.id, p_booking: b.id } as never, SR) as unknown as ReuseSource;
+      if (!src.found) return { ok: false, message: src.why ?? 'Upload your own check-in.' };
+      confirmed = `The renter confirmed the photos and readings of the last check-out of ${shortDate(torontoParts(src.completed_at!).date)} are accurate.`;
+    }
     const before = await seen(user.id, p.save_key);
     if (before) return { ok: true, data: before.result as { status: string; reason?: string } };
     const km = (p.odometer_km ?? '').replace(/[\s,]/g, '');
     if (km && !/^\d{1,7}$/.test(km)) return { ok: false, message: 'Enter the odometer in whole kilometres.' };
     const out = (await rpc('server_self_handover_submit' as never, { p_user: user.id, p: { booking: b.id, kind: 'pickup', at: p.at || null, odometer_km: km || null,
-      fuel_pct: p.fuel_pct || null, note: p.note ?? '', photos: p.photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), reading: p.reading ?? null } } as never, SR)) as unknown as { status: string; reason?: string };
+      fuel_pct: p.fuel_pct || null, note: [p.note, confirmed].filter(Boolean).join(' '), photos: p.photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), reading: p.reading ?? null } } as never, SR)) as unknown as { status: string; reason?: string };
     await record(user.id, p.save_key, out);
     revalidatePath(bookingPath(p.number));
     after(() => sortHandover(b.id));
