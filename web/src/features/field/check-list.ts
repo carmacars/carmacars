@@ -1,7 +1,8 @@
 // REQ-1390: the rows of the Check-in page. A search keeps those that match the renter,
 // the plate or the booking number, however it is spaced or cased.
 export interface CheckRow { id: string; kind: 'pickup' | 'return'; at: string; due: boolean; late: boolean; place: string | null; car: string; plate: string | null; booking_number: string; renter: string | null;
-  /** BR-506 (7779): a check-out whose check-in was never recorded: that is recorded first, at the booked time */ unrecorded?: boolean }
+  /** BR-506 (7779): a check-out whose check-in was never recorded: that is recorded first, at the booked time */ unrecorded?: boolean;
+  /** 7873: the job page opens from 36 hours before to 24 hours after it is done; a row that does not open is no link */ opens: boolean }
 
 const flat = (s: string | null) => (s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
