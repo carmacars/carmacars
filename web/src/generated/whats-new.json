@@ -1859,7 +1859,8 @@
      "You can add photos to a car that is already on the site. They show after the plate check.",
      "Every page is in search and in the sitemaps again. Settings > Vehicle pages shows the counts, and one switch per kind takes it out.",
      "Agents no longer tell a customer that a time is not confirmed or that nobody is at the shop. They ask you who hands over the car.",
-     "A photo you upload or change now shows on the car's page within a few minutes."
+     "A photo you upload or change now shows on the car's page within a few minutes.",
+     "A second request for a refund that is already asked for or sent is refused, with the amount still left to refund."
     ]
    }
   }
