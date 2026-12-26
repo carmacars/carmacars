@@ -293,9 +293,8 @@ export const HANDLERS: Handlers = {
   // ---------------------------------------------------------------- renter (src/server/actions/portal.ts)
   trips: async (c) => {
     const u = me(c);
-    const [list, photos] = await Promise.all([rpc('my_bookings', {}, asUser(u.id)), rpc('my_trip_photos', {}, asUser(u.id)).catch(() => null) as Promise<unknown>]);
-    const covers = (photos ?? {}) as Record<string, { path?: string; alt?: string }>;
-    return ok(((list ?? []) as unknown as Array<{ vehicle_id: string }>).map((b) => ({ ...b, cover: covers[b.vehicle_id]?.path ? { url: photoUrl(covers[b.vehicle_id]!.path!), alt: covers[b.vehicle_id]!.alt ?? null } : null })));
+    const [list, covers] = await Promise.all([rpc('my_bookings', {}, asUser(u.id)), (await import('@/server/portal/data')).myTripPhotos({ id: u.id, email: u.email })]);
+    return ok(((list ?? []) as unknown as Array<{ vehicle_id: string }>).map((b) => ({ ...b, cover: covers[b.vehicle_id]?.path ? { url: photoUrl(covers[b.vehicle_id]!.path), alt: covers[b.vehicle_id]!.alt ?? null } : null })));
   },
   trip: async (c) => {
     const u = me(c);
@@ -459,8 +458,8 @@ export const HANDLERS: Handlers = {
   // ---------------------------------------------------------------- field staff (src/server/actions/field.ts)
   'field.today': async (c) => { const s = await staff(c, 'field'); const day = c.query.get('day'); const t = await door<{ cards?: Array<{ vehicle?: { id?: string } }>; mates?: Array<{ booking?: string | null }> }>(s.u.id, 'field_read', 'today', day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? { day } : {}, s.u.aal);
     // REQ-1323: each job's car, for its row
-    const { bookingPics, carPics } = await import('@/server/car-pics');
-    const [own, mates] = await Promise.all([carPics((t?.cards ?? []).map((x) => ({ vehicle_id: x.vehicle?.id }))), bookingPics((t?.mates ?? []).map((x) => x.booking))]); return ok({ ...t, pics: { ...own, ...mates } }); },
+    const [{ bookingPics, carPics }, { bigPic }] = await Promise.all([import('@/server/car-pics'), import('@/lib/car-pic')]);
+    const [own, mates] = await Promise.all([carPics((t?.cards ?? []).map((x) => ({ vehicle_id: x.vehicle?.id }))), bookingPics((t?.mates ?? []).map((x) => x.booking))]); return ok({ ...t, pics: { ...Object.fromEntries(Object.entries(own).map(([k, p]) => [k, bigPic(p)])), ...mates } }); },
   'field.jobs': async (c) => { const s = await staff(c, 'field'); return ok(await door(s.u.id, 'field_read', 'jobs', {}, s.u.aal)); },
   'field.job': async (c) => {
     const s = await staff(c, 'field');

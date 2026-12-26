@@ -21,3 +21,8 @@ create function test.bcal_ics() returns text language sql as $$
 select test.ok('it has pickup and return with the same ids as the link''s file, and the renter as attendee',
   test.bcal_ics() like '%UID:BCAL-1-pickup@carmacars.ca%' and test.bcal_ics() like '%UID:BCAL-1-return@carmacars.ca%' and test.bcal_ics() like '%mailto:rita@example.test%');
 select test.eq('none for a booking that is over', jsonb_array_length(app.booking_invite_files(test.id('booking:BCAL-2'), 'rita@example.test', 'Rita')), 0);
+
+-- REQ-1425 (7797): the car of each booking asked for, for the app's rows; an unknown number gives nothing; the server only
+select test.eq('7797: each booking its own car', public.server_booking_cars(array['BCAL-1', 'BCAL-NONE']), jsonb_build_object('BCAL-1', test.id('vehicle:bcal_car')));
+select test.ok('7797: the server only', not has_function_privilege('authenticated', 'public.server_booking_cars(text[])', 'execute')
+  and not has_function_privilege('anon', 'public.server_booking_cars(text[])', 'execute'));
