@@ -16,11 +16,13 @@
 - "co registrant" on the owner application is "Co-Registrant".
 - A verified renter with an expired licence read "Verified" on their profile. It says the licence expired.
 - An owner, investor, partner or staff agreement opened again within two hours keeps the typed name and the drawn signature.
+- A deposit review offered Tickets and Highway tolls among "These are fine" before anybody had checked them (seen on the live
+  site). They join the one tap only when the cities are clear and the 407 account was read up to the return day.
 
 "Next oil change due" on the owner application stays required: the owner asked for that.
 
 Migration 7850. Test: `supabase/tests/16_owner_portal.sql`, `supabase/tests/20_gap_close.sql`, `supabase/tests/99_licence_reader.sql`,
-`supabase/tests/99_req186_drawn_signatures.sql`, `web/src/features/va/lanes.test.ts`, `web/src/features/portal/identity.test.ts`.
+`supabase/tests/99_req186_drawn_signatures.sql`, `supabase/tests/99_r35r_deposit_review.sql`, `web/src/features/va/lanes.test.ts`, `web/src/features/portal/identity.test.ts`.
 
 ## Guides
 `field/start-here`, `owner/notices-profile-and-leaving`, `admin/requests-offers-and-bookings`: where the home address goes, the boxes for missing details, the line on Extend.
@@ -30,6 +32,7 @@ Migration 7850. Test: `supabase/tests/16_owner_portal.sql`, `supabase/tests/20_g
 - Next up goes in order of time when the work is equally urgent.
 - A booking says on every tab when the renter reported the car back.
 - Extend says when an extension already waits for payment.
+- Deposit reviews: the one tap signs tickets and tolls only after they were checked.
 
 ## For Owners
 - Your profile has a box for each detail your agreements still need.

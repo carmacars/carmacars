@@ -149,3 +149,12 @@ select pg_temp.patch_fn('app.licence_checks(uuid, uuid)',
 -- only the signed-in signer's own session (context documents: the server checks the account); a co-signer's emailed link stays out
 select pg_temp.patch_fn('public.server_esign_kept(uuid)', $o$s.context in ('rental_agreement', 'amendment', 'agreement_version')$o$,
   $n$s.context in ('rental_agreement', 'amendment', 'agreement_version', 'documents')$n$);
+
+-- ---------------------------------------------------------------- 6. tickets and tolls are "fine" only once somebody looked
+-- "no notice yet" is not a check (the owner, Dec 26: no deposit goes back before tickets and tolls are checked). Before that Fleet
+-- still signs them one at a time; Finance opens the accounts itself, as before
+select pg_temp.patch_fn('app.drr_fine_items(uuid, uuid, text)', $o$           when 'tickets' then p_side = 'fleet'
+           when 'tolls' then p_side = 'fleet'$o$,
+  $n$           when 'tickets' then p_side = 'fleet' and app.tickets_clear(p_booking)
+           when 'tolls' then p_side = 'fleet'
+             and (select (b.checked_in_at at time zone 'America/Toronto')::date <= app.tolls_checked_until() from bookings b where b.id = p_booking)$n$);
