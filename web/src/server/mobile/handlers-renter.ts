@@ -60,6 +60,7 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
   'renter.changePay': async ({ params }) => (await portal()).retryChangePayment(params.number!, params.id!),
   'renter.changeDecline': async ({ params, body }) => (await portal()).declineChangeProposal(params.number!, params.id!, body.reason ?? ''),
   'renter.extendOption': async ({ params, body }) => (await portal()).extendWithOption(params.number!, body.option),
+  'renter.extendWithdraw': async ({ params }) => (await portal()).withdrawExtension(params.number!, params.id!),
   'renter.extendLink': async ({ params }) => (await portal()).extensionPayLink(params.number!, params.id!),
   // the balance's pay link (0132): the site's form action, which answers with the link's address (next)
   'renter.balancePay': async ({ params }) => {
