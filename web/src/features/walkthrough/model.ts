@@ -35,7 +35,7 @@ function copy(k: StepKey, f: Facts, s: DbStep): Omit<View, 'key' | 'stage' | 'st
   const pending = ['requested', 'offered'].includes(f.status);
   switch (k) {
     case 'licence': if (!s.done && f.licenceCleared) return { icon: 'id', title: 'Your licence is approved', body: 'Nothing more to send. We check it is you when we hand over the car.', points: [] };
-      if (!s.done && f.licenceInReview) return { icon: 'id', title: 'Your licence is being checked', body: 'You sent everything we need. We check it before pickup; nothing more to do for now.', points: [] };
+      if (!s.done && f.licenceInReview) return { icon: 'id', title: 'We have your licence', body: 'Nothing more to send. We check it is you when we hand over the car.', points: [] };
       return { icon: 'id', title: 'Upload your licence', body: 'A photo of the front and back of each driver\'s licence, and a selfie. We check it before pickup: the car is released only to a verified driver.',
       points: [], cta: s.done ? undefined : { href: path(f.number, 'verify'), label: 'Add your licence' } };
     case 'sign': return { icon: 'doc', title: 'Sign the rental agreement', body: 'Read it on your phone and sign with your finger. Every driver signs their own part.',

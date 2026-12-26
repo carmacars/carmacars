@@ -196,7 +196,7 @@ function decl(p, raw, v, t) {
     case 'stroke-width': { const n = len(val); if (typeof n === 'number') v.$strokeWidth = n; break; }
     case 'stroke-dasharray': if (/^[\d.\s,]+$/.test(val)) v.$dash = val; break;
     case 'opacity': if (/^[\d.]+$/.test(val)) v.opacity = +val; break;
-    case 'overflow': if (val === 'hidden' || val === 'clip') v.overflow = 'hidden'; break;
+    case 'overflow': case 'overflow-y': if (val === 'auto' || val === 'scroll') v.$scrolls = true; else if (p === 'overflow' && (val === 'hidden' || val === 'clip')) v.overflow = 'hidden'; break;
     case 'position': if (val === 'relative') v.position = 'relative'; break;
     case 'text-align': if (/^(left|right|center|start|end|justify)$/.test(val)) t.textAlign = val === 'start' ? 'left' : val === 'end' ? 'right' : val; break;
     case 'text-transform': if (/^(uppercase|lowercase|capitalize|none)$/.test(val)) t.textTransform = val; break;
@@ -265,6 +265,9 @@ for (const { f, ast } of sheets) walkRules(ast, (r) => {
     if (RAW_OK.has(d.property) && readsScoped(raw)) { (v.$raw ??= {})[d.property] = partial(raw.trim()); return; }
     decl(d.property, raw + (d.important ? ' !important' : ''), v, t);
   });
+  // REQ-1425: the app scrolls the page, not a box inside it. A box the site caps and scrolls (the agreement, 70vh) kept the cap
+  // and not the scroll, so its words ran under what came after. It takes its full height here.
+  if (v.$scrolls) { delete v.maxHeight; delete v.$scrolls; }
   if (!Object.keys(v).length && !Object.keys(t).length) return;
   for (const sel of csstree.generate(r.prelude).split(/,(?![^(]*\))/)) {
     let c; try { c = chain(sel.trim()); } catch { c = null; }

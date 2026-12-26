@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Modal } from '@/ui/modal';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
@@ -48,6 +48,12 @@ export function WhenField({ label, mode, value, onChange, min, error, testID, hi
 type Point = [number, number];
 const pathOf = (pts: Point[]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
 /** Sign with a finger. `onSigned` gets the signature as a PNG data URL (what the site's signing stores), or null when cleared. */
+// REQ-1425: while a finger is drawing, the page holds still: iOS let the page scroll take the touch, so strokes were cut off
+let drawing = false;
+const watchers = new Set<() => void>();
+const setDrawing = (on: boolean) => { if (drawing !== on) { drawing = on; watchers.forEach((f) => f()); } };
+export const useDrawing = () => useSyncExternalStore((f) => { watchers.add(f); return () => { watchers.delete(f); }; }, () => drawing);
+
 export function SignaturePad({ label, onSigned, height = 170, as = 'data-url' }: { label: string; onSigned: (png: string | null) => void; height?: number;
   /** data-url: "data:image/png;base64,..." (the signing session's own format). file: the address of a PNG file on the phone, to upload. */ as?: 'data-url' | 'file' }) {
   const [strokes, setStrokes] = useState<Point[][]>([]);
@@ -55,19 +61,24 @@ export function SignaturePad({ label, onSigned, height = 170, as = 'data-url' }:
   const [, tick] = useState(0);
   const shot = useRef<{ capture?: () => Promise<string> } | null>(null);
   const capture = () => { setTimeout(() => { void shot.current?.capture?.().then((out: string) => onSigned(as === 'file' ? out : `data:image/png;base64,${out}`)).catch(() => onSigned(null)); }, 60); };
+  useEffect(() => () => setDrawing(false), []);
+  const end = () => { setDrawing(false); const done = live.current; live.current = []; if (done.length > 1) { setStrokes((p) => [...p, done]); capture(); } else tick((n) => n + 1); };
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
-    onPanResponderGrant: (e) => { live.current = [[e.nativeEvent.locationX, e.nativeEvent.locationY]]; tick((n) => n + 1); },
+    onPanResponderTerminationRequest: () => false, onShouldBlockNativeResponder: () => true,
+    onPanResponderGrant: (e) => { setDrawing(true); live.current = [[e.nativeEvent.locationX, e.nativeEvent.locationY]]; tick((n) => n + 1); },
     onPanResponderMove: (e) => { live.current.push([e.nativeEvent.locationX, e.nativeEvent.locationY]); tick((n) => n + 1); },
-    onPanResponderRelease: () => { const done = live.current; live.current = []; if (done.length > 1) { setStrokes((p) => [...p, done]); capture(); } else tick((n) => n + 1); }
+    // a stroke the system takes away is kept, not thrown out
+    onPanResponderRelease: end, onPanResponderTerminate: end
   })).current;
   const empty = strokes.length === 0 && live.current.length === 0;
   return (
     <View style={{ marginBottom: space.md }}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <ViewShot ref={shot as never} options={{ format: 'png', result: as === 'file' ? 'tmpfile' : 'base64', quality: 1 }} style={{ backgroundColor: color.white }}>
-        <View accessible accessibilityLabel={`${label}. Draw your signature with a finger.`} style={[s.pad, { height }]} {...pan.panHandlers}>
-          <Svg width="100%" height="100%">
+        <View accessible accessibilityLabel={`${label}. Draw your signature with a finger.`} style={[s.pad, { height, backgroundColor: color.white }]} {...pan.panHandlers}>
+          {/* the touch is measured from the pad itself, never from a line already drawn */}
+          <Svg width="100%" height="100%" pointerEvents="none">
             {[...strokes, live.current].filter((p) => p.length > 1).map((p, i) => <Path key={i} d={pathOf(p)} stroke={color.black} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
           </Svg>
           {empty ? <Text pointerEvents="none" style={s.hint}>Sign here</Text> : null}
