@@ -15704,6 +15704,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: GAP. Dec 26 2026: 98 website processes done by hand at phone size on a local copy with made-up people; signing in app 1.0.39 on the Simulator (apps run 51926206524, 370 of 370 on iPhone, 360 of 360 on iPad); the phone overlaps fixed, live in 5z40 10:22Z. Open: the app's other whole jobs (owner signing, handover, booking request, licence upload), the 5z40 fixes at computer size, films of the fixed app, the one list for the owner.
 - Test: GAP
 - Done when: every process of every role on the CarmaCars website and app has been done start to finish by hand on the fixed version, the faults found are fixed and live, and the list says what could not be tested.
+- Live check: sql select not exists (select 1 from storage.objects o where o.bucket_id = 'condition-photos' and o.name ~ '^bookings/.*/signature_(renter|staff)-' and o.created_at >= '2026-12-10' and not exists (select 1 from condition_reports c where o.name in (c.renter_signature_ref, c.staff_signature_ref)))
 
 ### REQ-1395 Every portal walked, pressed and filmed (Dec 25 2026)
 - Status: in progress
