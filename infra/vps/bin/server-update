@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# REQ-1457: a routine software update of one part of the server, after its rehearsal (walg-restore-test update).
+#   server-update db         the database: only its container is replaced, by the image the rehearsal tried and passed in
+#                            the last 24 hours. Anything wrong within three minutes: back to the image of before, by itself.
+#   server-update db-back    the database back to the image of before, by hand (the data directory is the same one)
+#   server-update caddy      the web server: the newest image of the same major version reads our settings first
+#   server-update caddy-back
+#   server-update check      reads only: would the checks work now
+# The workflow log is public: yes, no and counts only. Versions and error texts stay in state/server-update.log.
+set -euo pipefail
+D=/opt/carmacars; S=$D/supabase; ST=$D/state; LOG=$ST/server-update.log
+umask 077; touch "$LOG"
+exec 9> "$ST/server-update.lock"; flock -n 9 || { echo "an update is already running"; exit 1; }
+note() { echo "$(date -u +%FT%TZ) $*" >> "$LOG"; }
+die() { note "$*"; echo "NOT DONE: $*"; exit 1; }
+q() { docker exec supabase-db psql -U supabase_admin -d postgres -XAtc "$1" 2>> "$LOG"; }
+code() { curl -s -o /dev/null -m 10 -w '%{http_code}' "$1" || true; }
+host=$(grep -m1 '^API_HOSTNAME=' "$S/defaults.env" | cut -d= -f2)
+site=https://carmacars.ca
+quiet_hour() { # 3 to 5 am Toronto, or the way back at any hour
+  local h; h=$(TZ=America/Toronto date +%-H); { [ "$h" -ge 3 ] && [ "$h" -lt 5 ]; } || die "only between 3 and 5 am Toronto"
+}
+nothing_running() {
+  local s
+  for s in carmacars-walg-base carmacars-drive-backup carmacars-storage-backup; do
+    case "$(systemctl show -p ActiveState --value $s.service)" in activating|active|deactivating) die "$s is running" ;; esac
+  done
+  docker ps --format '{{.Names}}' | grep -qE '^(carmacars-pitr-test|carmacars-web-next)$' && die "a restore test or a website switch is running"
+  [ "$(q "select count(*) from pg_stat_activity where application_name like 'pg_dump%' or application_name like 'wal-g%'")" = 0 ] || die "a backup reads the database"
+}
+set_image() { # <image>: the one PG_IMAGE line of .env (none: the default image), written beside it and moved over it
+  { grep -v '^PG_IMAGE=' "$S/.env"; echo "PG_IMAGE=$1"; } > "$S/.env.new"
+  [ "$(grep -vc '^PG_IMAGE=' "$S/.env.new")" = "$(grep -vc '^PG_IMAGE=' "$S/.env")" ] || { rm -f "$S/.env.new"; note ".env could not be rewritten"; return 1; }
+  chmod 600 "$S/.env.new"; mv "$S/.env.new" "$S/.env"
+}
+replace_db() { # <image>: prints the seconds from the stop to the first answer, or fails
+  local t; set_image "$1" || return 1; q "checkpoint" > /dev/null || true
+  t=$(date +%s)
+  # the change log's push (every minute) works inside the database's network: it waits while the container is replaced
+  ( flock -w 120 8 || true; "$D/bin/dc" up -d --no-deps db >> "$LOG" 2>&1 ) 8> "$ST/wal-push.lock" || return 1
+  for _ in $(seq 1 180); do
+    [ "$(q "select not pg_is_in_recovery()" || true)" = t ] && { echo $(( $(date +%s) - t )); return 0; }
+    sleep 1
+  done
+  return 1
+}
+archives_again() { # a new change log file reaches the archive within two minutes
+  local w; w=$(q "select archived_count from pg_stat_archiver") || return 1
+  q "select pg_switch_wal()" > /dev/null || return 1
+  for _ in $(seq 1 24); do sleep 5; [ "$(q "select archived_count from pg_stat_archiver" || echo 0)" -gt "$w" ] && return 0; done
+  note "the change log is not archived"; return 1
+}
+facts() { q "select (select count(*) from pg_class where relkind = 'r' and relpersistence <> 't') || ' ' || (select count(*) from pg_class where relkind = 'i' and relpersistence <> 't') || ' ' || (select count(*) from pg_proc where pronamespace::regnamespace::text not like 'pg_temp%') || ' ' || (select count(*) from cron.job where active) || ' ' || (select count(*) from vault.decrypted_secrets where decrypted_secret is not null)"; }
+site_works() { # every service reaches the database again and the public answers are good
+  local p a
+  a=$("$D/bin/secret" ANON_KEY)
+  for _ in $(seq 1 24); do
+    p=ok
+    for u in "$site/api/health" "$site/" "$site/cars" "$site/requirements"; do [ "$(code "$u")" = 200 ] || p="$u"; done
+    [ "$(code "https://$host/auth/v1/health?apikey=$a")" = 200 ] || p=sign-in
+    [ "$(curl -s -o /dev/null -m 10 -w '%{http_code}' -H "apikey: $a" "https://$host/rest/v1/public_vehicle_listings?select=*&limit=1" || true)" = 200 ] || p=reads
+    [ "$(code "https://$host/storage/v1/status")" = 200 ] || p=files
+    docker ps --filter label=com.docker.compose.project=supabase --format '{{.Status}}' | grep -q unhealthy && p=containers
+    [ "$p" = ok ] && return 0
+    sleep 5
+  done
+  note "not working after two minutes: $p"; return 1
+}
+db_back() {
+  local old s; old=$(cat "$ST/server-update.db-before"); [ -n "$old" ] || die "no image of before on file"
+  s=$(replace_db "$old") || die "THE WAY BACK DID NOT START: act by hand"
+  echo "back on the database software of before, ${s}s"; site_works && echo "site works: yes" || die "back, but the site does not answer well"
+}
+caddy_set() { # <image>
+  sed -i -E "s#^(    image: )caddy:[0-9][0-9A-Za-z.-]*\$#\1$1#" "$S/docker-compose.yml"
+  grep -q "^    image: $1\$" "$S/docker-compose.yml" || die "the web server's line was not found"
+  "$D/bin/dc" up -d --no-deps caddy >> "$LOG" 2>&1
+}
+case "${1:-}" in
+  db)
+    quiet_hour; nothing_running
+    now=$(docker inspect -f '{{.Config.Image}}' supabase-db)
+    [ -n "$(find "$ST/update-rehearsal.ok" -mmin -1440 2>/dev/null)" ] || die "no passed rehearsal in the last 24 hours"
+    read -r from next < "$ST/update-rehearsal.ok"
+    [ "$from" = "$now" ] || die "the rehearsal was for another version"
+    [ "$from" != "$next" ] || die "already the newest"
+    docker pull -q "$next" >> "$LOG" 2>&1 || die "the new version could not be fetched"
+    note "database $now to $next"
+    echo "fresh backup first"; "$D/bin/walg-base" >> "$LOG" 2>&1 || die "the fresh backup failed"
+    site_works || die "the site does not answer well before the update"
+    f0=$(facts) && [ -n "$f0" ] || die "the database could not be read before the update"
+    echo "$now" > "$ST/server-update.db-before"
+    if s=$(replace_db "$next") && f1=$(facts) && [ "$f0" = "$f1" ] && site_works && archives_again; then
+      echo "database updated, pause ${s}s, same tables, indexes, functions, jobs and secrets: yes, site works: yes, change log archived: yes"
+    else
+      note "going back: before [$f0] after [${f1:-none}]"; docker logs --tail 80 supabase-db >> "$LOG" 2>&1 || true
+      echo "something was not right: going back"; db_back; exit 1
+    fi
+    # the backup right after: a full one, so that it does not lean on the version of before
+    "$D/bin/walg" backup-push --full /var/lib/postgresql/data >> "$LOG" 2>&1 && { date -u +%FT%TZ > "$ST/walg-base.last"; echo "full backup after the update: yes"; } || echo "full backup after the update: NO" ;;
+  check)   # changes nothing: do the checks of tonight's update work on this server
+    site_works && echo "site works: yes" || echo "site works: NO"
+    [ -n "$(facts)" ] && echo "database facts read: yes" || echo "database facts read: NO"
+    grep -qE '^    image: caddy:[0-9.]+$' "$S/docker-compose.yml" && echo "web server line found: yes" || echo "web server line found: NO"
+    "$D/bin/dc" config --services > /dev/null 2>> "$LOG" && echo "settings valid: yes" || echo "settings valid: NO"
+    n=$("$D/bin/dc" up -d --no-deps --dry-run db 2>&1 | grep -ciE 'recreate' || true); echo "the database container would be replaced without a new version: $([ "$n" = 0 ] && echo no || echo yes)"
+    nothing_running; echo "nothing in the way: yes" ;;
+  db-back) db_back ;;
+  caddy)
+    quiet_hour
+    now=$(docker inspect -f '{{.Config.Image}}' supabase-caddy); m=$(sed -E 's/^caddy:([0-9]+)\..*/\1/' <<<"$now")
+    next=$(curl -fsS "https://hub.docker.com/v2/repositories/library/caddy/tags?page_size=100&name=$m." | jq -r '.results[].name' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | grep "^$m\." | sort -V | tail -n 1)
+    [ -n "$next" ] || die "no newer web server found"; next="caddy:$next"; [ "$next" != "$now" ] || die "already the newest"
+    note "web server $now to $next"; docker pull -q "$next" >> "$LOG" 2>&1 || die "the new version could not be fetched"
+    docker run --rm --volumes-from supabase-caddy:ro -e API_HOSTNAME="$host" -e ACME_EMAIL="$(docker exec supabase-caddy printenv ACME_EMAIL)" "$next" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >> "$LOG" 2>&1 || die "the new version does not accept our settings"
+    site_works || die "the site does not answer well before the update"
+    echo "$now" > "$ST/server-update.caddy-before"
+    if caddy_set "$next" && site_works; then echo "web server updated, site works: yes"
+    else echo "something was not right: going back"; caddy_set "$now"; site_works && echo "back, site works: yes" || echo "back, site works: NO"; exit 1; fi ;;
+  caddy-back) [ -s "$ST/server-update.caddy-before" ] || die "no web server of before on file"
+    caddy_set "$(cat "$ST/server-update.caddy-before")"; site_works && echo "back, site works: yes" ;;
+  *) echo "use: server-update check|db|db-back|caddy|caddy-back"; exit 2 ;;
+esac

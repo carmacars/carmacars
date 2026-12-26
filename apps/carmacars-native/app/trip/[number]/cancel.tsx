@@ -38,7 +38,10 @@ export default function Cancel() {
       {done ? <Button label="Back to the booking" onPress={toTrip} /> : <Button label="Your trips" onPress={() => router.replace('/trips' as never)} />}
     </Screen>
   );
-  if (c.mode === 'none') return <Screen grouped><Stack.Screen options={{ title: `Booking ${number}` }} /><Button label="Back to the booking" onPress={toTrip} /></Screen>;
+  if (c.mode === 'none') return <Screen grouped testID="cancel-none"><Stack.Screen options={{ title: `Booking ${number}` }} />
+    <Text accessibilityRole="header" style={TITLE}>Nothing to cancel</Text>
+    <Section><P>A booking can be cancelled here until the rental starts. To bring the car back early, call or message us.</P><Button label="Back to the booking" onPress={toTrip} /></Section>
+  </Screen>;
   return (
     <Screen grouped testID="cancel" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />

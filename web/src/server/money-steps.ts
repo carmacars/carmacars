@@ -63,14 +63,14 @@ export function stepFor(f: MoneyFacts): MoneyStep {
 }
 
 /** What public.server_money_action_finish is told. */
-export interface MoneyOutcome { ok: boolean; error?: string | null; intent_status?: string | null; intent_id?: string | null; charge_id?: string | null; refund_id?: string | null; refund_status?: string | null }
+export interface MoneyOutcome { ok: boolean; error?: string | null; intent_status?: string | null; intent_id?: string | null; charge_id?: string | null; refund_id?: string | null; refund_status?: string | null; /** REQ-1446: the processor surely did not make it */ refused?: boolean }
 
 /** Stripe's answer, in the words the database records. A capture or a charge is done only when the intent succeeded;
  *  a release only when it is canceled; a refund when Stripe accepted it (the bank may confirm it later). */
 export function outcomeOf(step: MoneyStep, r: { status?: string; id?: string; chargeId?: string | null; lastError?: string | null; failureReason?: string | null }): MoneyOutcome {
   switch (step.call) {
     case 'skip': return { ok: true };
-    case 'none': return { ok: false, error: step.reason };
+    case 'none': return { ok: false, refused: true, error: step.reason };
     case 'capture':
     case 'charge':
       return r.status === 'succeeded' ? { ok: true, intent_id: r.id ?? null, charge_id: r.chargeId ?? null, intent_status: r.status }
@@ -80,7 +80,8 @@ export function outcomeOf(step: MoneyStep, r: { status?: string; id?: string; ch
     case 'refund':
       return r.status === 'succeeded' || r.status === 'pending' || r.status === 'requires_action'
         ? { ok: true, refund_id: r.id ?? null, refund_status: r.status === 'succeeded' ? 'succeeded' : 'pending', intent_id: step.intentId }
-        : { ok: false, error: r.failureReason ?? `Stripe answered ${r.status ?? 'nothing'}` };
+        // REQ-1446: a refund the processor answered as not made; an exception says nothing of the kind unless it is a refusal
+        : { ok: false, refused: true, error: r.failureReason ?? `Stripe answered ${r.status ?? 'nothing'}` };
   }
 }
 

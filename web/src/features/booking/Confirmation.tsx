@@ -21,6 +21,10 @@ export function ConfCoverage({ number }: { number: string }) {
   if (!r) return null;
   return <>{SENT.coverageOption[r.coverage] ?? null}</>;
 }
+/** REQ-1442: the sent page says other things to an insurance replacement, which has no price. */
+export function ConfByInsurer({ number, insurer, other }: { number: string; insurer: React.ReactNode; other: React.ReactNode }) {
+  return <>{useLast(number)?.coverage === '5' ? insurer : other}</>;
+}
 export function ConfRows({ number, depWhen }: { number: string; depWhen: string }) {
   const r = useLast(number);
   if (r === undefined) return null;

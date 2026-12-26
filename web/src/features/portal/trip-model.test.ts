@@ -64,6 +64,8 @@ test('money: what is open, each with where to pay it', () => {
     changes: [{ status: 'approved', total_difference_cents: 4000 }] });
   assert.deepEqual(m.parts.filter((p) => p.state === 'owing').map((p) => `${p.label}:${p.cents}:${p.sub}`), ['Rental:79100:checkout', 'Extension:12000:extend', 'Add-ons:565:addons/pay', 'Date change:4000:change']);
   assert.equal(m.owingCents, 79100 + 12000 + 565 + 4000);
+  // the car is back: the extension it never used is not owed (REQ-1438)
+  assert.equal(moneyParts({ ...base, status: 'returned', extensions: [{ id: 'e1', status: 'approved', total_cents: 12000, paid_at: null, new_return_at: '2026-10-30T20:00:00Z' }] }).owingCents, 0);
   const unsigned = moneyParts({ ...base, status: 'pending_payment', signed: false });
   assert.equal(unsigned.parts[0]?.sub, 'checkout');
   assert.equal(unsigned.parts[0]?.cta, 'Sign and pay');

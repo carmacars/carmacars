@@ -7,6 +7,7 @@ import { chargeSavedCard } from '@/server/actions/offers';
 import { depositMethod, depositStatus } from '@/features/money/deposit-words';
 import { DateInput } from '@/components/DateInput';
 
+import { useDoor } from './door';
 import { WhyDisabled } from '@/components/WhyDisabled';
 // The guided Deposit settlement (migration 0020's app.settle_deposit, guarded by 0155): what is owed is taken from the
 // deposit first; tolls and tickets can take days to come in, so a settlement inside that window holds the deposit back
@@ -37,6 +38,7 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
   const id = useId().replace(/:/g, '');
   const dlg = useRef<HTMLDialogElement>(null);
   const router = useRouter();
+  const { act } = useDoor();
   const [pv, setPv] = useState<Preview | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [hold, setHold] = useState('0.00');
@@ -60,7 +62,7 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
     const held = r.data.deposit?.held_back_cents ?? 0;
     const pre = g.blocked || g.within_window ? Math.max(g.suggested_hold_back_cents, held) : held;
     setHold((Math.min(pre, r.data.hold_back_max_cents) / 100).toFixed(2));
-    setWhy(g.blocked ? (g.blockers.some((b) => b.kind === 'toll') ? 'pending_toll' : 'pending_claim') : 'pending_toll');
+    setWhy(g.blocked ? (g.blockers.some((b) => b.kind === 'toll' || b.kind === 'toll_data') ? 'pending_toll' : 'pending_claim') : 'pending_toll');
     setDetail(r.data.deposit?.held_back_reason ?? (g.blocked ? g.blockers.map((b) => b.label).join('; ') : g.within_window ? `Tolls and tickets until ${day(g.toll_window_ends_on)}` : ''));
     setUntil(r.data.deposit?.held_back_until ?? (g.blocked ? g.suggested_hold_back_until : g.toll_window_ends_on) ?? r.data.hold_back_until_max ?? '');
     setReleaseNow(false); setOverride('');
@@ -119,6 +121,15 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
     router.refresh();
   });
 
+  // the statement comes before the settlement, so it is issued here instead of on another part of the booking
+  const issueStatement = () => start(async () => {
+    setErr(null);
+    const r = await act('issue_booking_statement', { booking: bookingId }, refresh);
+    if (!r.ok) { setErr(r.message ?? 'The statement was not issued.'); return; }
+    await load();
+    router.refresh();
+  });
+
   const chargeDeposit = () => start(async () => {
     setErr(null);
     if (!g) return;
@@ -142,7 +153,9 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
             <div><dt>Taken from the deposit for them</dt><dd>{$(pv.apply_cents)}</dd></div>
             {pv.shortfall_cents > 0 && <div><dt>{g.card_on_file ? 'Charged to the card on file' : 'Still owed (a pay link goes to the renter)'}</dt><dd>{$(pv.shortfall_cents)}</dd></div>}
           </dl>
-          {!pv.has_statement && <p className="alert alert--error" role="alert"><span>Issue the Check-out statement first (Overview, Issue final statement).</span></p>}
+          {!pv.has_statement && <div className="alert alert--info" data-testid="deposit-statement-first"><span>First issue the Check-out statement: it adds up the late, fuel, km and other charges of this rental. Damage waits for an Admin.</span>
+            <button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={issueStatement} data-testid="deposit-statement-go">Issue the statement</button>
+            {err && <p className="small adm-late" role="alert" data-testid="deposit-statement-error">{err}</p>}</div>}
           {g.deposit_to_charge && g.card_on_file && pv.has_statement && <div className="alert alert--info" data-testid="deposit-charge-first"><span>No deposit was taken (a long rental saves the card instead). Charge the deposit of {$(g.deposit_cents)} to the saved card first, so it covers what comes in later.</span>
             <button className="btn btn--ghost btn--sm" type="button" disabled={pending} onClick={chargeDeposit} data-testid="deposit-charge-go">Charge the deposit to the saved card</button></div>}
           {g.blocked && <div className="alert alert--warn" data-testid="deposit-blockers"><span><b>Keep the whole deposit: something can still be owed.</b></span>
@@ -164,8 +177,8 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
           {needsNow && <label className="check" data-testid="deposit-release-now"><input type="checkbox" role="switch" className="switch" checked={releaseNow} onChange={(e) => setReleaseNow(e.target.checked)} /> <span>Release now anyway (a toll or ticket that comes in later is charged to the card on file)</span></label>}
           {needsOverride && g.is_admin && <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`${id}-o`}>Release part of it anyway: the reason (Admin, recorded)</label>
             <input className="input" id={`${id}-o`} value={override} onChange={(e) => setOverride(e.target.value)} data-testid="deposit-override" /></div>}
-          <p className="adm-tie" data-testid="deposit-release"><b>Back to the renter: {$(release)}</b>{!pv.may_release_without_approval && release > 0 ? ' (an amount above your limit goes to an Admin to approve)' : ''}</p>
-          {err && <p className="alert alert--error" role="alert" data-testid="deposit-error"><span>{err}</span></p>}
+          <p className="adm-tie" data-testid="deposit-release"><b>Back to the renter: {$(release)}</b>{!pv.may_release_without_approval && release > 0 ? ' (above your limit, an Admin approves it first)' : ''}</p>
+          {err && pv.has_statement && <p className="alert alert--error" role="alert" data-testid="deposit-error"><span>{err}</span></p>}
           {done && <p className="alert alert--ok" role="status" data-testid="deposit-done"><span>{done}</span></p>}
           <div className="row">
             <><button className="btn btn--primary btn--sm" type="submit" disabled={pending || !pv.has_statement || !!done} data-testid="deposit-submit" aria-describedby="why-depositsettle-163">{pending ? 'Working' : 'Settle'}</button><WhyDisabled id="why-depositsettle-163" why={((!pv.has_statement) || (!!done)) ? (done ? 'Already settled' : 'The statement comes first: issue it, then settle') : null} /></>

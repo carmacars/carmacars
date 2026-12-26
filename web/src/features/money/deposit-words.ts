@@ -16,7 +16,8 @@ export function depositChip(bookingStatus: string, depositCents: number, d: { st
     return { tone: pending.overdue ? 'failed' : 'pending_approval', text: `Deposit pending${dollars(Number(pending.amount_cents ?? depositCents) || 0)}` };
   }
   if (!d) return depositCents > 0 ? { tone: 'pending_approval', text: 'No deposit hold yet' } : null;
-  const money = dollars(Number(d.amount_cents ?? depositCents) || 0);
+  // a role that is not shown the amount gets no figure: the booking's own deposit can differ from the one taken
+  const money = dollars(Number(d.amount_cents) || 0);
   const how = d.method === 'card_hold' ? ' on the card' : d.method === 'charged' ? ' charged to the card' : d.method === 'offline' ? ' by cash or e-Transfer' : '';
   switch (d.status) {
     case 'held': return { tone: 'succeeded', text: `Deposit held${money}${how}` };

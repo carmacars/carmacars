@@ -6,7 +6,7 @@ import { type PrefState } from '@/shared';
 import type { GBlock, GuideFig, Inline } from '@/logic/owner-account';
 import { NotificationPrefs } from '@/ui/clients/settings/NotificationPrefs';
 import { color, font, radius, space, textSize, type } from '@/theme';
-import { Appear, Busy, Button, Card, Check, Chip, Empty, Field, H2, Notice, Row, Small, Wrap } from '@/ui/kit';
+import { Appear, Busy, Button, Card, Check, Chip, Empty, Field, H2, Notice, Row, Small, Wrap, SegTabs } from '@/ui/kit';
 import { IconTile, RAISED } from '@/ui/look';
 import { noTags } from '../../../../web/src/features/portal/pref-label.ts';
 import { OWNER_ACCOUNT_TABS } from '../../../../web/src/features/owner/menu.ts';
@@ -27,9 +27,7 @@ export const CardTitle = ({ children }: { children: ReactNode }) => <Text access
 /** Account's three tabs, on Account and on Banking (REQ-1323). */
 export function AccountTabs({ current, counts, onPick }: { current: string; counts: Record<string, number>; onPick: (key: string) => void }) {
   return (
-    <Wrap style={{ marginBottom: space.lg }}>
-      {OWNER_ACCOUNT_TABS.map((t) => <Chip key={t.key} label={counts[t.key] ? `${t.label} (${counts[t.key]})` : t.label} on={current === t.key} onPress={() => onPick(t.key)} testID={`account-tab-${t.key}`} />)}
-    </Wrap>
+    <SegTabs style={{ marginBottom: space.lg }} current={current} onPick={onPick} items={OWNER_ACCOUNT_TABS.map((t) => ({ key: t.key as string, label: t.label, count: counts[t.key], testID: `account-tab-${t.key}` }))} />
   );
 }
 

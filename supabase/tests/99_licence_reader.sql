@@ -43,6 +43,8 @@ update program_settings set licence_auto_approve = false;
 -- ================================================================ each flag
 select test.lic_read('LIC-1', 'lic_rita', '{"side": "licence_front", "source": "vision", "quality": "blurry", "model": "fake"}'::jsonb);
 select test.eq('a blurry front: flagged, a new photo is needed', test.lic_check('LIC-1', 'lic_rita', 'photo'), 'false: The front is blurry: ask the renter for a new photo');
+select test.lic_read('LIC-1', 'lic_rita', '{"side": "licence_front", "source": "vision", "quality": "not_licence", "model": "fake"}'::jsonb);
+select test.eq('a photo of something else, in words', test.lic_check('LIC-1', 'lic_rita', 'photo'), 'false: The front is not a licence: ask the renter for a new photo');
 select test.lic_read('LIC-1', 'lic_rita', '{"side": "licence_front", "source": "vision", "quality": "ok", "last_name": "Rita", "date_of_birth": "1990-05-05",
   "licence_number": "R1234-56789-00599", "expires_on": "2031-03-03", "issuer": "ON", "model": "fake"}'::jsonb);
 select test.eq('front and back not the same licence', test.lic_check('LIC-1', 'lic_rita', 'front_back'), 'false');
@@ -691,13 +693,13 @@ insert into insurers (name) values ('LIC insurer') on conflict do nothing;
 alter table bookings disable trigger user;
 update bookings set status = 'on_rent', bill_to = 'insurer', insurer_id = (select id from insurers where name = 'LIC insurer'), blocks_calendar = true, insurer_authorized_until = null, insurer_authorized_days = 5 where id = test.id('booking:LIC-W');
 select test.eq('REQ-1377: the last authorized day: nothing yet', test.insurer_days(5), 'none');
-select test.eq('REQ-1377: the day after: customer service is told', test.insurer_days(6), 'cs/open');
-select test.eq('REQ-1377: once per authorization', test.insurer_days(7), 'cs/open');
+select test.eq('REQ-1377: the day after: an Admin is told (REQ-1458)', test.insurer_days(6), 'admin/open');
+select test.eq('REQ-1377: once per authorization', test.insurer_days(7), 'admin/open');
 update bookings set insurer_authorized_days = 10 where id = test.id('booking:LIC-W');
-select test.eq('REQ-1377: more days authorized: it closes', test.insurer_days(7), 'cs/done');
+select test.eq('REQ-1377: more days authorized: it closes', test.insurer_days(7), 'admin/done');
 select test.insurer_days(11);
 update bookings set status = 'returned' where id = test.id('booking:LIC-W');
-select test.eq('REQ-1377: the car is back: the second one closes too', test.insurer_days(11), 'cs/done,cs/done');
+select test.eq('REQ-1377: the car is back: the second one closes too', test.insurer_days(11), 'admin/done,admin/done');
 update bookings set status = 'on_rent' where id = test.id('booking:LIC-W');
-select test.ok('REQ-1377: the return is undone: customer service is told again', test.insurer_days(11) like '%cs/open%');
+select test.ok('REQ-1377: the return is undone: the Admins are told again', test.insurer_days(11) like '%admin/open%');
 alter table bookings enable trigger user;

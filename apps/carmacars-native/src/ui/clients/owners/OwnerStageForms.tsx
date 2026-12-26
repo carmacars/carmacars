@@ -48,7 +48,7 @@ export const VisitedForm: ClientComp<{ vehicleId: string; payer: string }> = ({ 
   };
   return (
     <View testID="os-visited" style={{ gap: space.sm }}>
-      <Check label={`The fees are paid. ${p.payer}.`} on={paid} onChange={setPaid} testID="os-fees" />
+      <Check sw label={`The fees are paid. ${p.payer}.`} on={paid} onChange={setPaid} testID="os-fees" />
       <Button label={a.pending ? 'Saving' : 'Transfer done'} busy={a.pending} onPress={save} testID="os-visited-save" />
       <Err text={error} />
     </View>

@@ -55,7 +55,7 @@ export function usePhoto() {
 export function Lnk({ label, onPress, testID, muted }: { label: string; onPress: () => void; testID?: string; muted?: boolean }) {
   return (
     <Pressable testID={testID} accessibilityRole="link" accessibilityLabel={label} onPress={onPress} hitSlop={8} style={{ minHeight: 32, justifyContent: 'center' }}>
-      <Text style={[type.body, { color: muted ? color.muted : color.red, fontFamily: font.semi }]}>{label}</Text>
+      <Text style={[type.body, { color: muted ? color.muted : color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: muted ? color.muted : color.red }]}>{label}</Text>
     </Pressable>
   );
 }

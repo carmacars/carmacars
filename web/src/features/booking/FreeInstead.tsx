@@ -14,11 +14,11 @@ import { freeCarFilters } from './request-options';
 // daily rate first. On the car page and in the request form's first step.
 interface Free { slug: string; vehicle_year: number | null; make: string; model: string; vehicle_class: string; daily_rate_cents: number; billable_days: number; total_cents: number }
 
-export function FreeInstead({ slug, cls, daily, from, to, tf, tt, blocks, noticeMinutes, examples, options, onDates, onCar }: {
+export function FreeInstead({ slug, cls, daily, from, to, tf, tt, blocks, noticeMinutes, examples, options, onDates, onCar, noPrice = false }: {
   slug: string; cls?: string; daily: number; from: string; to: string; tf: string; tt: string; blocks: Block[]; noticeMinutes: number; examples: string[];
   /** the drivers and options the price beside is quoted for */
   options: Parameters<typeof freeCarFilters>[0];
-  onDates: (v: { from: string; to: string }) => void; onCar?: (slug: string) => void;
+  onDates: (v: { from: string; to: string }) => void; onCar?: (slug: string) => void; noPrice?: boolean;
 }) {
   const filters = JSON.stringify(freeCarFilters(options));
   const key = `${from}|${tf}|${to}|${tt}|${filters}`;
@@ -43,7 +43,7 @@ export function FreeInstead({ slug, cls, daily, from, to, tf, tt, blocks, notice
       {cars.length > 0 && <div role="group" aria-label={W.nearCars}><p className="label">{W.nearCars}</p>
         <ul className="free-instead__cars">{cars.map((c) => {
           const name = [c.vehicle_year, c.make, c.model].filter(Boolean).join(' ');
-          const price = <span className="small muted num">{W.nearPrice(money(c.total_cents, { cents: true }), c.billable_days)}</span>;
+          const price = noPrice ? null : <span className="small muted num">{W.nearPrice(money(c.total_cents, { cents: true }), c.billable_days)}</span>;
           return <li key={c.slug}>{onCar ? <button type="button" onClick={() => onCar(c.slug)}><b>{name}</b>{price}</button> : <Link prefetch={false} href={`/cars/${c.slug}?${query}`}><b>{name}</b>{price}</Link>}</li>;
         })}</ul>
         <Link prefetch={false} className="link small" href={`/cars?${query}`}>{W.nearAll}</Link></div>}

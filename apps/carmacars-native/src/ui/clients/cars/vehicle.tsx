@@ -274,7 +274,7 @@ export const MakeAgain: ClientComp<{ vehicleId: string; name: string; refresh: s
             ctx.reload();
           } else setMsg({ ok: false, text: r.message });
         })} />
-      <Check label="Discard the values changed by hand" on={discard} onChange={setDiscard} testID="government-forms-discard" />
+      <Check sw label="Discard the values changed by hand" on={discard} onChange={setDiscard} testID="government-forms-discard" />
       <Msg r={msg} />
     </View>
   );
@@ -528,7 +528,7 @@ export const RecordService: ClientComp<{ vehicleId: string; car?: CarMaintenance
               <Row><View style={{ flex: 1 }}><Check label={i.label} on={picked.includes(i.code)} onChange={(v) => toggle(i.code, v)} /></View><Badge tone={STATUS_TONE[i.status]} label={STATUS_LABEL[i.status]} /></Row>
               {picked.includes(i.code) && i.kind === 'expiry' ? <View style={s.sub}><DateOpt label="New expiry date" value={ex(i.code).expires_on ?? ''} onChange={(v) => setEx(i.code, { expires_on: v })} hint={`Empty: ${i.interval_months ?? 12} months from the service date.`} /></View> : null}
               {picked.includes(i.code) && i.kind === 'tires' ? <View style={s.sub}>
-                <Check label="New tires put on (the old set is retired)" on={Boolean(ex(i.code).new_tires)} onChange={(v) => setEx(i.code, { new_tires: v })} />
+                <Check sw label="New tires put on (the old set is retired)" on={Boolean(ex(i.code).new_tires)} onChange={(v) => setEx(i.code, { new_tires: v })} />
                 {ex(i.code).new_tires ? <>
                   <Select label="Kind" value={ex(i.code).season ?? 'all_season'} options={SEASONS} onChange={(v) => setEx(i.code, { season: v as Season })} />
                   <Field label="Size" value={ex(i.code).size ?? ''} placeholder="225/45R17" onChangeText={(v) => setEx(i.code, { size: v })} />
@@ -552,7 +552,7 @@ export const RecordService: ClientComp<{ vehicleId: string; car?: CarMaintenance
           <Select label="Who pays" value={payer} options={car.payers} onChange={(v) => setF({ ...f, payer: v as Payer })} testID={`${testId}-payer`} />
           {payer === 'claim' ? <Select label="Claim" value={f.claim_id} none={car.claims.length ? 'Choose the claim' : 'No open claim on this car'} options={car.claims.map((c) => [c.id, `${c.claim_number} (${c.status.replace(/_/g, ' ')})`] as const)} onChange={(v) => setF({ ...f, claim_id: v })} /> : null}
           {payer === 'renter' ? <Select label="Rental" value={f.booking_id} none={car.bookings.length ? 'Choose the rental' : 'No rental of this car yet'} options={car.bookings.map((b) => [b.id, `${b.booking_number}, ${b.pickup_at.slice(0, 10)} to ${b.return_at.slice(0, 10)}`] as const)} onChange={(v) => setF({ ...f, booking_id: v })} /> : null}
-          <Check label="The bill is in: bill it now" on={f.billed} onChange={(v) => setF({ ...f, billed: v })} testID={`${testId}-billed`} />
+          <Check sw label="The bill is in: bill it now" on={f.billed} onChange={(v) => setF({ ...f, billed: v })} testID={`${testId}-billed`} />
           <PhotoPick label="Receipt (PDF or photo)" file={receipt} onPick={setReceipt} />
           <Field label="Notes" multiline value={f.notes} onChangeText={(v) => setF({ ...f, notes: v })} />
           <Text style={[type.small, { marginBottom: space.md }]} testID={`${testId}-summary`}>{billingWords(payer, f.billed, total, car.limit_cents, car.supply_type)}

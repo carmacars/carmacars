@@ -1,7 +1,7 @@
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
-import { REQUEST_NEXT, SENT } from '@/logic/book/web';
+import { REQUEST_NEXT, REQUEST_NEXT_INSURER, SENT } from '@/logic/book/web';
 import { clock, longDate } from '@/logic/book/dates';
 import { color, font, radius, space, type, TITLE } from '@/theme';
 import { Appear, Busy, Button, Failed, Notice, Screen } from '@/ui/kit';
@@ -105,13 +105,14 @@ export default function Sent() {
               </View>
             )}
           </Appear>
-          <RequestNotice />
+          <RequestNotice insurer={r?.coverage === '5'} />
           <Text accessibilityRole="header" style={[type.h1, { marginTop: space.lg }]}>{SENT.next}</Text>
-          {REQUEST_NEXT.map(([h, t], i) => (
+          {r?.coverage === '5' ? REQUEST_NEXT_INSURER.map(([h, t], i) => (
+            <Appear key={h} delay={i * 60}><Step h={h} who={T.brand}>{t}{i === 0 ? SENT.replyLine(T) : <>{SENT.byEmail}{email}.</>}</Step></Appear>)) : REQUEST_NEXT.map(([h, t], i) => (
             <Appear key={i} delay={i * 60}>
               <Step h={h} who={i === 2 ? SENT.you : T.brand}>{t}{i === 0 ? SENT.replyLine(T) : null}{i === 1 ? <>{SENT.byEmail}{email}. {SENT.offerLine(T)}</> : null}{i === 2 ? SENT.takenLine : null}</Step>
             </Appear>))}
-          <Step h={SENT.coverage} who={SENT.you}>{SENT.coverageBody(T)}{r ? SENT.coverageOption[r.coverage] ?? '' : ''}</Step>
+          {r?.coverage === '5' ? null : <Step h={SENT.coverage} who={SENT.you}>{SENT.coverageBody(T)}{r ? SENT.coverageOption[r.coverage] ?? '' : ''}</Step>}
           <Step h={SENT.pickupDay} who={SENT.both}>{SENT.pickupDayBody(T)}</Step>
 
           {r ? (

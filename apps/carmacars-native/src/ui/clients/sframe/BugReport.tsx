@@ -125,6 +125,7 @@ export const BugReportButton: ClientComp<{ portal: 'admin' | 'staff' | 'field'; 
         <View>
           <Text style={s.label} accessibilityRole="header">How bad is it? <Text style={{ color: color.red }}>*</Text></Text>
           <View accessibilityRole="radiogroup" style={s.group}>
+            {/* list: the four severities as radio buttons, as on the site */}
             {SEVERITIES.map(([k, l], i) => (
               <Pressable key={k} accessibilityRole="radio" accessibilityLabel={l} accessibilityState={{ checked: severity === k }} onPress={() => setSeverity(k)} style={({ pressed }) => [s.radio, i > 0 && s.line, pressed && { opacity: 0.6 }]} testID={`bug-report-sev-${k}`}>
                 <Text style={[type.body, { flex: 1, minWidth: 0, color: color.ink }, severity === k && { fontFamily: font.semi }]}>{l}</Text>

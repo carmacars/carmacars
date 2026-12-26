@@ -260,7 +260,7 @@ export const PAY_OFFLINE = {
   institution: 'Institution',
   transit: 'Transit',
   account: 'Account',
-  foot: 'We mark it paid when it arrives, usually the same business day. Cash is welcome at pickup.'
+  foot: 'We mark it paid when it arrives, usually the same business day.'
 };
 
 // ---------------------------------------------------------------- Banking

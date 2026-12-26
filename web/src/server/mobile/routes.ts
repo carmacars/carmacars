@@ -367,6 +367,9 @@ export const HANDLERS: Handlers = {
     const u = me(c);
     const b = await (await import('@/server/portal/data')).findBooking({ id: u.id, email: u.email }, c.params.number!);
     if (!b) return fail('not_found', 'Booking not found.', 404);
+    // REQ-1433: a check-in already sent is not asked for again (the app showed the whole form a second time)
+    const held = (await rpc('server_renter_carry_source' as never, { p_by: u.id, p_booking: b.id } as never, { role: 'service_role', skipViewAs: true }).catch(() => null) as { held?: string } | null)?.held;
+    if (held) return ok({ held });
     const { POST } = await import('@/app/api/handover-photo/reuse/route');
     return passOn(await POST(new Request(c.req.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ booking: b.id, kind: 'pickup', preview: c.body.preview === true }) })));
   },

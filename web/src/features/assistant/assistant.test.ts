@@ -194,7 +194,7 @@ describe('paused states (the usage guard)', () => {
     assert.match(PAUSE.assistantClaude, /Settings > Usage/);
   });
   it('the words of every paused feature', () => {
-    assert.equal(PAUSE.chat, 'Our assistant is resting until tomorrow. A person will answer you here.');
+    assert.equal(PAUSE.chat, 'Leave your phone number or email so we can reach you if you close the chat.');
     assert.equal(PAUSE.assistant, 'Today\'s free AI allowance is used up. The assistant is back at midnight, Toronto time. Everything still works from the screens and pop-ups.');
     for (const v of Object.values(PAUSE)) { assert.doesNotMatch(v, /error|failed|—|–/i); assert.doesNotMatch(v, /Carmacars|Carma Cars/); }
     assert.equal(pauseMessage('chat', { ok: true }), null);

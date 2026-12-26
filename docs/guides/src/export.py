@@ -174,7 +174,8 @@ class MdGuide(lib.Guide):
         self._add('\n'.join(f'{i + 1}. {md_text(s)}' for i, s in enumerate(first_steps)) + '\n\n' + image(shot))
         if note:
             self._add(f'> Good to know: {md_text(note)}')
-        self.cur = cur
+        # what a guide writes before its first chapter belongs to Start here
+        self.cur = cur or sec
 
     def reference(self, nav_rows, top_tasks, extra_problems=()):
         sec = {'kind': 'reference', 'title': 'Quick reference', 'blurb': 'One page with the essentials.', 'lines': []}

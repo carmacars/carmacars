@@ -25,8 +25,12 @@ test('the investment agreement: no blank left, Schedule A filled, the chosen exe
 
 test('the investment agreement: the fields the Admin confirms are required, and the summary repeats them', () => {
   const f = investorFields(investor, { category: 'offering_memorandum_eligible', paragraph: '' });
-  assert.deepEqual(f.filter((x) => x.required).map((x) => x.key), ['invested', 'yearly', 'investment_date', 'lockup_end']);
+  assert.deepEqual(f.filter((x) => x.required).map((x) => x.key), ['invested', 'yearly', 'investment_date', 'lockup_end', 'address']);
   assert.deepEqual(investmentSummary(investor, values).map((r) => r.value).slice(2), ['$25,000.00', '30%', 'November 1, 2026', 'May 1, 2027']);
+  // typed plainly, the agreement still prints an amount, a percentage and dates, and the address typed for a record without one
+  const plain = investmentSummary({ ...investor, investor: { ...investor.investor, address: null } }, { invested: '50000', yearly: '12', investment_date: '2026-12-28', lockup_end: '2027-06-28', address: '4 Queen Street, Toronto' }).map((r) => r.value);
+  assert.match(plain[1]!, /^4 Queen Street, Toronto; /);
+  assert.deepEqual(plain.slice(2), ['$50,000.00', '12%', 'December 28, 2026', 'June 28, 2027']);
   const md = investmentMarkdown(investor, values, { category: 'offering_memorandum_eligible', paragraph: '' });
   assert.match(md, /\*\*Accredited investor\*\*[^\n]*\| not chosen \|/);
   assert.match(md, /Exemption relied on: offering memorandum, eligible investor\./);

@@ -474,11 +474,11 @@ function Block({ b, slots, home = false, plain = false }: { b: PageBlock; slots:
       <View style={[pad, { marginTop: space.sm, marginBottom: space.sm }]}>
         {b.title ? <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm, marginTop: space.md }]}>{b.title}</Text> : null}
         {b.chips ? <Chips items={b.items} go={go} />
-          : b.go ? b.items.map((l, i) => <Pressable key={i} accessibilityRole="link" onPress={() => go(l.to)} hitSlop={8} style={s.goLink}><Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{l.label} →</Text></Pressable>)
+          : b.go ? b.items.map((l, i) => <Pressable key={i} accessibilityRole="link" onPress={() => go(l.to)} hitSlop={8} style={s.goLink}><Text style={[type.body, { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red }]}>{l.label} →</Text></Pressable>)
           // REQ-1039: a list of links is a list of 44 pt rows (a red name, its note under it), not lines of small text links
           : b.items.map((l: PageLink, i) => <Pressable key={i} accessibilityRole="link" accessibilityLabel={l.note ? `${l.label}: ${l.note}` : l.label} onPress={() => go(l.to)}
               style={({ pressed }) => [s.listLink, i > 0 && s.listLinkLine, pressed && { opacity: 0.7 }]}>
-              <Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{l.label}</Text>
+              <Text style={[type.body, { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red }]}>{l.label}</Text>
               {l.note ? <Text style={[type.small, { color: color.muted }]}>{l.note}</Text> : null}
             </Pressable>)}
       </View>);

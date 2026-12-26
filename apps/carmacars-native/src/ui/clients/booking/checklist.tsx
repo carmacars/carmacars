@@ -253,7 +253,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
   const never = !pickup && doubt?.kind === 'below';
   const odoOk = (r.odometer_km ?? 0) > 0 && !(doubt && (!r.odometer_confirmed || never));
   const readingsOk = odoOk && r.fuel_pct !== undefined && (r.keys_count ?? 0) >= 1 && (pickup || Boolean(r.cleanliness));
-  const atCarOk = r.renter_present === true && r.licence_seen === true && (r.card_seen === true || j.booking?.booking_type === 'owner');
+  const atCarOk = r.renter_present === true && r.licence_seen === true && (r.card_seen === true || j.booking?.booking_type === 'owner' || !j.booking?.card);
   const signOk = pickup ? Boolean((unattended || r.renter_signature_ref) && r.staff_signature_ref)
     : Boolean(r.staff_signature_ref) && (later || Boolean(r.renter_signature_ref || (r.renter_declined_to_sign && (r.renter_decline_reason ?? '').trim()) || r.renter_present === false));
   const trackerOk = Boolean(j.tracker.reporting || j.tracker.override);
@@ -306,7 +306,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
         <Tick label="This is the renter named on the booking" on={r.renter_present === true} set={(v) => set({ renter_present: v })} testID="tick-renter" />
         <Tick label="I checked the original licence: the name and photo match, and it is not expired" on={r.licence_seen === true} set={(v) => set({ licence_seen: v })} testID="tick-licence" />
         {(j.booking?.drivers ?? []).map((d) => <Small key={d.name}><B>{d.name}</B> · licence {d.licence_number ?? ''} · class {d.licence_class ?? ''} · expires {d.licence_expiry ?? ''}</Small>)}
-        {j.booking?.booking_type !== 'owner' ? <Tick label={j.booking?.card?.last4 ? `I have seen the physical card ending in ${j.booking.card.last4} in the renter's name` : 'No card on this booking: paid by e-Transfer or cash'} on={r.card_seen === true} set={(v) => set({ card_seen: v })} testID="tick-card" /> : null}
+        {j.booking?.booking_type !== 'owner' && j.booking?.card ? <Tick label={`I have seen the physical card ending in ${j.booking.card.last4} in the renter's name`} on={r.card_seen === true} set={(v) => set({ card_seen: v })} testID="tick-card" /> : null}
         <Fold summary="Something is wrong" testID="person-wrong">
           <Small style={{ marginBottom: space.sm }}>Each of these stops the handover and tells the office at once.</Small>
           <Button label="This is not the renter" variant="outline" onPress={() => block('The person is not the renter on the booking')} />
@@ -345,7 +345,6 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
         </Pressable>
         <Button label="Pick many from the camera roll" variant="outline" onPress={() => void addPhotos(false)} disabled={adding} testID="add-photos" />
         <PhotosWaiting job={jobId} />
-        {j.vehicle.plate ? <Small style={{ marginBottom: space.sm }}>Confirm the plate is <B>{j.vehicle.plate}</B>: a different car stops the job.</Small> : null}
         {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && count === 0 ? <View>
           <Button label={reusing ? 'Working' : j.report_kind === 'return' ? 'Car came back as it left: use the check-in photos' : 'Car was not driven since: use the last check-out photos'} variant="outline" disabled={reusing || !!prev} onPress={showPreview} testID="ck-reuse" />
           {prev ? <ReusePreview items={prev.items} from={prev.from} readings={prev.readings} busy={reusing} testId="ck-reuse-preview" onUse={reuse} onCancel={() => setPrev(null)} /> : null}
@@ -426,6 +425,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
     <View testID="checklist">
       <View style={{ marginBottom: space.md }}>
         <Text testID="step-count" style={[type.h3]}>{doneCount} of {must.length} done <Text style={type.small}>{pickup ? 'Check in' : 'Check out'}{j.vehicle.plate ? `, ${j.vehicle.plate}` : ''}</Text></Text>
+        {j.vehicle.plate ? <Small testID="plate-first">First, check the plate is <B>{j.vehicle.plate}</B>. A different car stops the job.</Small> : null}
         <View accessibilityRole="progressbar" accessibilityLabel="Checklist progress" accessibilityValue={{ min: 0, max: must.length, now: doneCount, text: `${doneCount} of ${must.length} done` }} style={{ flexDirection: 'row', gap: 4, marginVertical: space.sm }}>
           {must.map((x) => <View key={x.id} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: x.ok ? color.ok : needed[0]?.id === x.id ? color.red : color.track }} />)}
         </View>

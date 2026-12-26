@@ -17,6 +17,8 @@ export interface FieldJob {
     card: { brand: string | null; last4: string | null } | null; extras: string[];
     /** 0066: the add-ons to put in the car, and whether fuel is prepaid (no fuel charge at the return) */
     addons?: Array<{ name: string; quantity: number; hours: number | null; status: string; handover_note: string | null; prepaid_fuel: boolean }>; prepaid_fuel?: boolean;
+    /** 7840: each add-on to put in the car, with its tick */
+    addon_ticks?: Array<{ id: string; name: string; quantity: number; note: string | null; ticked: boolean; ticked_at: string | null; ticked_by: string | null }>;
   };
   ready: null | { identity: boolean; coverage: boolean; drivers_accepted: boolean; calendar: boolean; agreement: boolean; deposit: 'taken' | 'waived' | 'declined' | 'not_taken' | 'none' | 'pending';
     /** False while a rental staff added by hand waits for the renter's signature (0051): the car is not released. */

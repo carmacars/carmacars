@@ -53,7 +53,7 @@ test('payloads: calls (ringing, answered and completed, missed, recording, summa
   const frac = parseQuoEvent(JSON.parse(JSON.stringify(SAMPLES.callCompleted).replace('"duration":55', '"duration":54.678912')), null, OUR)!;
   assert.equal(frac.duration, 55);
   const miss = parseQuoEvent(SAMPLES.callMissed, null, OUR)!;
-  assert.deepEqual([miss.quo_id, miss.direction, miss.missed, miss.status], ['AC-call-missed', 'in', true, 'missed']);
+  assert.deepEqual([miss.quo_id, miss.direction, miss.missed, miss.status], ['AC-call-missed', null, true, 'missed']);
   const rec = parseQuoEvent(SAMPLES.callRecording, null, OUR)!;
   assert.equal(rec.recordings[0]!.url, 'https://recordings.example.com/REabc123.mp3');
   const sum = parseQuoEvent(SAMPLES.callSummary, null, OUR)!;
@@ -61,6 +61,8 @@ test('payloads: calls (ringing, answered and completed, missed, recording, summa
   const tr = parseQuoEvent(SAMPLES.callTranscript, null, OUR)!;
   assert.equal(tr.quo_id, 'AC-call');
   assert.deepEqual(tr.transcript.map((x) => x.who), ['us', 'them']);
+  // REQ-1462: neither says who called, so neither may turn a call we made into one they made
+  assert.deepEqual([tr.direction, sum.direction, tr.their_number, tr.missed], [null, null, THEM, false]);
   assert.equal(transcriptText(tr.transcript), 'CarmaCars: Thanks for calling, how can I help?\nCaller: Hi, I wanted to ask about pricing.');
   const vm = parseQuoEvent(SAMPLES.callVoicemail, null, OUR)!;
   assert.deepEqual([vm.quo_id, vm.voicemail_text?.slice(0, 10), vm.voicemail_url, vm.their_number], ['AC-call-missed', 'Hi, leavin', 'https://recordings.example.com/VM123.mp3', THEM]);

@@ -6,6 +6,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
 import { page } from '@/server/admin/api';
 import { door } from '@/server/door';
+import { METHOD_LABEL } from '@/features/owner/types';
 import { SignGate } from '@/features/owner-path/SignGate';
 import type { SignStatus } from '@/features/owner-path/path';
 import { Badge, Card, Kv, PageHead, Tabs, d, t } from '@/features/admin/ui';
@@ -43,7 +44,7 @@ export default async function Application({ params, searchParams }: { params: Pr
   const v = await door<View>(user.id, 'ops_read', 'application', { id }).catch(() => null);
   if (!v) notFound();
   const a = v.application; const o = v.owner;
-  const label = (s: string | null | undefined) => (s ? s.replace(/_/g, ' ') : '');
+  const label = (s: string | null | undefined) => (s ? (s[0]!.toUpperCase() + s.slice(1)).replace(/_/g, ' ') : '');
   // 0067: an Invoices tab (every invoice of the application's cars, drafts included); Approve opens the terms and first
   // invoice step
   const tab = sp.tab === 'invoices' ? 'invoices' : 'overview';
@@ -61,9 +62,16 @@ export default async function Application({ params, searchParams }: { params: Pr
     return <>{head}<InvoiceList data={list} owner={false} newHref={`/admin/invoices/new?application=${id}`} testId="app-invoice-list" /></>;
   }
   // r50 (3800): sign first: what keeps the owner's cars from being approved, with Send reminder
-  const sign = a.status === 'approved' || a.status === 'declined' ? null : await door<SignStatus>(user.id, 'ops_read', 'owner_sign_status', { owner_id: o.id }).catch(() => null);
-  const [plan, facts] = a.status === 'approved' || a.status === 'declined' ? [null, null]
-    : await Promise.all([door<Plan>(user.id, 'ops_read', 'application_approve_plan', { id }), door<{ hst_bps: number; insurance_fee_hst?: boolean }>(user.id, 'ops_read', 'owner_add_car_facts', {})]);
+  const decided = a.status === 'approved' || a.status === 'declined';
+  const sign = decided ? null : await door<SignStatus>(user.id, 'ops_read', 'owner_sign_status', { owner_id: o.id }).catch(() => null);
+  const plans = door<Plan>(user.id, 'ops_read', 'application_approve_plan', { id });
+  const [plan, facts] = await Promise.all([decided ? plans.catch(() => null) : plans,
+    decided ? null : door<{ hst_bps: number; insurance_fee_hst?: boolean }>(user.id, 'ops_read', 'owner_add_car_facts', {})]);
+  // an owner who already has cars with us: the ones this application asks about stand here, the rest are on their record
+  // (once decided, a car still at intake came later and belongs to the next application)
+  const asked = new Set(plan?.cars.filter((c) => !decided || c.onboarding_status !== 'intake').map((c) => c.vehicle_id));
+  const cars = asked.size ? v.vehicles.filter((x) => asked.has(x.id)) : v.vehicles;
+  const others = v.vehicles.length - cars.length;
   return (
     <>
       {head}
@@ -77,13 +85,13 @@ export default async function Application({ params, searchParams }: { params: Pr
             <Kv rows={[['Name', o.legal_name], ['Type', o.owner_type === 'corporation' ? `Corporation${o.corporation_name ? `: ${o.corporation_name}` : ''}` : 'Individual'], ['Email', o.email], ['Phone', o.phone],
               ['Address', o.address], ['Licence', o.licence_number ? `${o.licence_number} (${o.licence_province ?? 'ON'})` : 'Not given'], ['Date of birth', o.date_of_birth ? d(o.date_of_birth) : 'Not given'],
               ['Sign-in', o.has_account ? 'Has an account' : 'No account yet'], ['Other applications', o.other_applications.join(', ')], ['Applied', t(a.created_at)]]} />
-            <p className="small"><Link prefetch={false} className="link" href={`/admin/owners/${o.id}`}>Open the owner record</Link></p>
+            <p className="small"><Link prefetch={false} className="link" href={`/admin/owners/${o.id}`}>{others > 0 ? `Open the owner record and their ${others} other car${others === 1 ? '' : 's'}` : 'Open the owner record'}</Link></p>
           </Card>
-          {/* cars: one owner's cars */ v.vehicles.map((x) => (
+          {/* cars: one owner's cars */ cars.map((x) => (
             <Card key={x.id} title={x.name} testId="app-vehicle" guide="app-vehicle" aside={<Badge s={x.onboarding_status} />}>
               <Kv rows={[['VIN', <span key="v" className="pt-mono">{x.vin}</span>], ['VIN decode', x.decode ? (x.decode.ok ? [x.decode.year, x.decode.make, x.decode.model, x.decode.trim, x.decode.body_class, x.decode.fuel, x.decode.drivetrain].filter(Boolean).join(' · ') : `Could not decode (${x.decode.error_code ?? 'no answer'})`) : 'Not decoded yet'],
                 ['Plate', x.plate], ['Colour', x.colour], ['Odometer', x.odometer_km ? `${x.odometer_km.toLocaleString('en-CA')} km` : ''], ['Held as', label(x.title_status)], ['Lender', x.finance_party_name],
-                ['Insurer now', x.current_insurer], ['How it will work', label(x.management_mode)], ['Onboarding method', label(x.proposed_onboarding_method)], ['Registry estimate', x.estimate_cents ? money(x.estimate_cents, { cents: true }) : '']]} />
+                ['Insurer now', x.current_insurer], ['How it will work', label(x.management_mode)], ['Onboarding method', METHOD_LABEL[x.proposed_onboarding_method ?? ''] ?? label(x.proposed_onboarding_method)], ['Registry estimate', x.estimate_cents ? money(x.estimate_cents, { cents: true }) : '']]} />
               <p className="small"><Link prefetch={false} className="link" href={`/admin/vehicles/${x.id}`}>Open the car</Link></p>
             </Card>))}
           <Card title={`Documents uploaded (${v.documents.length})`} testId="app-documents" guide="app-documents">

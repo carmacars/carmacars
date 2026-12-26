@@ -107,7 +107,7 @@ export async function cancelView(user: SessionUser, b: MyBooking): Promise<Cance
   if (b.status !== 'confirmed') return { ...base, mode: 'none' };
   const p = await cancellationPreview(user, b.id);
   const tier = `${TIER[p.tier] ?? p.tier} (${p.refund_bps / 100}%)`;
-  return { ...base, mode: 'preview', tier, non_refundable: p.non_refundable, no_refund: !p.non_refundable && p.refund_cents === 0, can_cancel: p.can_cancel, message: p.message ?? null,
+  return { ...base, mode: 'preview', tier, non_refundable: p.non_refundable, no_refund: !p.non_refundable && p.refund_cents === 0 && p.total_paid_cents > 0, can_cancel: p.can_cancel, message: p.message ?? null,
     rows: ([['Booked', when(p.booking_made_at)], ['Now', when(p.received_at)], ['Pickup', when(p.start_at)], ['Rule that applies', tier], ['Paid', c$(p.total_paid_cents)], ['Refund', c$(p.refund_cents)],
       ['Kept by CarmaCars', c$(p.retained_cents)], ['Refund sent by', p.refund_cents && p.refund_due_by ? when(`${p.refund_due_by}T12:00:00Z`, false) : '']] as Array<[string, string]>).filter(([, v]) => v) };
 }
@@ -136,7 +136,7 @@ export async function extendView(user: SessionUser, b: MyBooking): Promise<Exten
   const r = torontoParts(b.return_at);
   const open = b.extensions.find((e) => ['requested', 'approved'].includes(e.status));
   return { number: b.booking_number, status: open?.status ?? b.status, return_at: b.return_at, return_date: r.date, return_time: hm(Math.round(r.minutes / 30) * 30 % 1440),
-    approved: open ? { id: open.id, total_cents: open.total_cents ?? 0, new_return_at: open.new_return_at } : null, has_card: offers ? !!offers.card : true,
+    approved: open ? { id: open.id, total_cents: open.total_cents ?? 0, new_return_at: open.new_return_at, rolling: open.rolling } : null, has_card: offers ? !!offers.card : true,
     offline: open?.status === 'approved' && cardOff ? { email: card?.e_transfer_email ?? null, amount: c$(open.total_cents ?? 0) } : null,
     offers: offers?.offers && !cardOff ? offers : null, card_off: cardOff,
     message: offers?.message ?? null, discount: offers?.offers && offers.discount_bps ? `Extensions are ${offers.discount_bps / 100}% off the regular price. ` : '' };

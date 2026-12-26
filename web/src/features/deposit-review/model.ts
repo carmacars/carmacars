@@ -14,12 +14,14 @@ export function addonFacts(f: Record<string, unknown>): string[] {
 }
 export interface Sign { result: 'ok' | 'issue'; amount_cents: number | null; note: string | null; by: string | null; at: string; photos?: number[] }
 export interface ReviewItem { item: Item; label: string; facts: Record<string, unknown> & { suggest?: 'ok' | 'issue' }; fleet: Sign | null; finance: Sign | null; fleet_by_me: boolean | null }
-export interface Place { key: string; name: string; url: string; check: { result: 'none_found' | 'ticket'; note: string | null; toll_ticket_id: string | null; by: string | null; at: string } | null }
+export interface Place { key: string; name: string; url: string; check: { result: 'none_found' | 'ticket' | 'number_only'; note: string | null; toll_ticket_id: string | null; by: string | null; at: string } | null }
 export interface ReviewState {
   items: number; fleet_signed: number; finance_signed: number; issues: number; places: number; places_checked: number; tickets_found: number;
   fleet_done_at: string | null; finance_done_at: string | null; stage: 'fleet' | 'finance' | 'done';
 }
 export interface ReviewView {
+  /** 7842 (REQ-1454): the items this person may sign in one tap (read by the site, nothing found), a side each */ fine?: { fleet: Item[]; finance: Item[] };
+  /** 7842: the ticket places searched only with a ticket number */ number_places?: string[];
   booking_id: string; booking_number: string; status: string; vehicle: string; plate: string | null; renter: string | null;
   pickup_at: string; return_at: string; checked_in_at: string | null; exists: boolean; state: ReviewState | null;
   items: ReviewItem[]; places: Place[]; toll_url: string; toll_window_ends_on: string | null;

@@ -13,7 +13,7 @@ export interface Draft {
   /** the labels of the damage that has its close-up (on the report, or on this phone) */
   closeups: string[];
 }
-export interface JobFacts { kind: 'pickup' | 'return' | 'ready' | null; unattended: boolean; detailsLater: boolean; odometerOutKm: number | null }
+export interface JobFacts { kind: 'pickup' | 'return' | 'ready' | null; unattended: boolean; detailsLater: boolean; odometerOutKm: number | null; /** paid by e-Transfer or cash: there is no card to look at */ noCard?: boolean }
 
 export const LOCATIONS = ['front bumper', 'hood', 'windshield', 'roof', 'left front door', 'left rear door', 'left side', 'right front door', 'right rear door', 'right side', 'rear bumper', 'trunk', 'wheel or tire', 'mirror', 'interior', 'other'] as const;
 export const DAMAGE_KINDS = ['scratch', 'dent', 'chip', 'crack', 'scuff', 'stain', 'tear', 'other'] as const;
@@ -56,7 +56,7 @@ export function sections(j: JobFacts, d: Draft): Section[] {
   const damage = d.damages.flatMap((x, i) => (!x.description.trim() || !x.location ? [`Damage ${i + 1}: say where it is and describe it.`] : x.is_new && !d.closeups.includes(x.label) ? [`Damage ${i + 1}: photograph it.`] : []));
   const checks: string[] = [];
   if (pickup && !unattended && !d.licence_seen) checks.push('Check the driver\'s licence.');
-  if (pickup && !unattended && !d.card_seen) checks.push('Check the card.');
+  if (pickup && !unattended && !j.noCard && !d.card_seen) checks.push('Check the card.');
   const sign: string[] = [];
   if (!d.staff_signature_ref) sign.push('Sign as CarmaCars staff.');
   const renterSigned = !!d.renter_signature_ref;

@@ -10,7 +10,11 @@ const STATUS: Record<string, number> = { auth: 401, expired: 401, credentials: 4
 export function answerOf(out: unknown): Answer {
   if (out && typeof out === 'object' && 'ok' in out && typeof (out as { ok: unknown }).ok === 'boolean') {
     const o = out as { ok: boolean; data?: unknown; code?: string; message?: string; fieldErrors?: Record<string, string>; status?: number };
-    if (o.ok) return { status: 200, body: { ok: true, data: o.data ?? null } };
+    if (o.ok) {
+      // a website route the app runs answers beside `ok`, not in `data` (a signature's key, a photo's path, the photos to
+      // reuse): dropped here, no signature or photo of a handover on the phone was ever kept
+      return { status: 200, body: { ...(o.data === undefined ? out : {}), ok: true, data: o.data ?? null } };
+    }
     const code = o.code || 'refused';
     return { status: o.status ?? STATUS[code] ?? 400, body: { ok: false, code, message: o.message || 'Not done. Try again.', ...(o.fieldErrors ? { fieldErrors: o.fieldErrors } : {}) } };
   }
