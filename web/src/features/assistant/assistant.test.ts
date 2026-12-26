@@ -538,7 +538,10 @@ describe('everyday questions (REQ-1403)', () => {
     const r = await ask(live(m).d, { text: 'renter wants two more days' });
     assert.equal((r.out[0] as { text: string }).text, 'Open the booking, press Extend and pick the day.');
     const off: AssistantModel = { name: 'fake', service: 'local', step: async () => ({ ok: false, reason: 'unavailable', message: 'down' }) };
-    const g = await ask(live(off).d, { text: 'how do I extend a rental' });
+    let looked = '';
+    const base = live(off).d;
+    const g = await ask({ ...base, look: async (kind, a) => { if (kind === 'guide') looked = String(a?.q); return base.look!(kind, a); } }, { text: 'how do I extend a rental' });
+    assert.match(looked, /edit booking/, 'the guide part on editing a booking, not the weekly rentals');
     assert.equal((g.out[0] as { text: string }).text, '1. Press Extend.\n2. Pick the day.');
   });
   it('it looks up more than once, stops after four calls, and the same look-up twice ends it', async () => {
