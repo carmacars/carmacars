@@ -34,3 +34,9 @@ admin: signed in
 23:56:57 admin 6/12 /bookings
 23:57:39 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
 23:58:28 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+23:59:17 admin 9/12 /fleet
+23:59:55 admin 10/12 /s?path=%2Fadmin%2Fsales-leads
+00:00:35 admin 11/12 /s?path=%2Fadmin%2Fhandovers
+00:01:07 admin 12/12 /s?path=%2Fadmin%2Frequests
+owner: signed in
+00:01:57 owner 1/12 /more
