@@ -7889,6 +7889,17 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['meta_publishing']['Row']>;
         Relationships: [];
       };
+      milestone_hits: {
+        Row: {
+          metric: string;
+          day: string;
+          step: number;
+          at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['milestone_hits']['Row'], 'at'>;
+        Update: Partial<Database['public']['Tables']['milestone_hits']['Row']>;
+        Relationships: [];
+      };
       missed_call_replies: {
         Row: {
           activity_id: string;
@@ -18766,6 +18777,7 @@ export type Database = {
       booking_file_targets: { Args: { p_by: string; p_booking: string }; Returns: Json };
       booking_files_list: { Args: { p_by: string; p_booking: string }; Returns: Json };
       booking_takes_debit: { Args: { p_booking: string }; Returns: boolean };
+      business_counts: { Args: never; Returns: Json };
       business_rating: { Args: never; Returns: Json };
       calc_billable_days: { Args: { p_pickup: string; p_return: string; p_tz?: string }; Returns: number };
       calc_booking_split: { Args: { p_rental_charge_cents: number; p_mileage_overage_cents: number; p_kickback_eligible: boolean; p_company_share_bps: number; p_kickback_bps?: number }; Returns: { kickback_cents: number; owner_revenue_cents: number; company_share_cents: number; owner_payout_cents: number }[] };

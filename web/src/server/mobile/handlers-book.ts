@@ -204,7 +204,7 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
     const cal = c ? await daysOf(c.vehicleId) : { days: {} };
     const today = torontoToday();
     return ok({
-      options: p.options.map((o) => ({ slug: o.slug, label: o.label, from: o.from, yearConfirmed: o.yearConfirmed, isSample: o.isSample })),
+      options: p.options.map((o) => ({ slug: o.slug, label: o.label, from: o.from, yearConfirmed: o.yearConfirmed, isSample: o.isSample, instantOk: o.instantOk })),
       car: c ? { slug: c.slug, vehicleId: c.vehicleId, name: c.name, year: c.year, trim: c.trim, cover: c.cover ? photoUrl(c.cover.path) : null, insuranceIncluded: !!c.insuranceIncluded,
         noCreditCard: !!c.noCreditCard, delivery: money(c.delivery), ownerLocation: c.ownerLocation, allowsYoung: c.allowsYoung, isSample: c.isSample, planOffered: c.planOffered !== false, from: c.from } : null,
       rules: p.rules, airports: p.airports.map((a) => ({ code: a.code, name: a.name })), tokens: p.tokens as unknown as Record<string, string>, agreeLine: p.agreeLine, ourAddress: p.ourAddress,
