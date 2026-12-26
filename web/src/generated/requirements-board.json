@@ -13150,6 +13150,16 @@
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1420); web/tests/e2e/handover-signing-licence.spec.ts; web/src/features/booking/book-choice.test.ts"
  },
  {
+  "id": "REQ-1413",
+  "title": "A signed agreement for every day a car is out (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 00:57 UTC (from the project's coordinator, after the refund work found cars on rent with no signed terms)",
+  "done_when": "it is live, CC-10293's renter-signed agreement counts again, every car on rent with nothing signed for today has a To do or a person's decision, and CC-10864 and CC-10293 have the right agreement to sign.",
+  "reason": "migrations/7786_req1413_an_agreement_for_every_day_out.sql, web/src/features/agreement/model.ts",
+  "test": "supabase/tests/86_long_rentals_2.sql, web/src/features/agreement/accuracy.test.ts"
+ },
+ {
   "id": "REQ-1412",
   "title": "Only real customers become leads (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -13166,7 +13176,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 (the owner, to make listing photos for all cars); Dec 26 2026 (the coordinator, after the Palisade and Tucson refused new photos)",
   "done_when": "it is live and the inside photos of the Palisade and the Tucson are on their listings.",
-  "reason": "migrations/7788_req1415_approved_listing_takes_photos.sql",
+  "reason": "migrations/7788_req1415_approved_listing_takes_photos.sql. Live check Dec 25 11 pm Toronto: staff uploaded inside photos to two live cars whose review is Approved (Palisade, Tucson); each was accepted, processed and public, and both cars stayed on the site. The photos...",
   "test": "supabase/tests/49_listing_no_roadblocks.sql (REQ-1415 section)"
  },
  {
