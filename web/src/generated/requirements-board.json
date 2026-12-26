@@ -13448,5 +13448,15 @@
   "done_when": "live, any list with more than five choices has a search box on every page of the website and portals, and in the app build that carries it.",
   "reason": "web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx",
   "test": "web/src/lib/forms/guard.test.ts"
+ },
+ {
+  "id": "REQ-1452",
+  "title": "The Protection Plan is offered on all of our own cars (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:21 UTC (the owner)",
+  "done_when": "every car of ours (not a partner's) that RentalCover will insure offers the plan in the request form, and any it will not insure is named to the owner.",
+  "reason": "migrations/7839_req1452_own_cars_always_offered_the_plan.sql",
+  "test": "supabase/tests/99_r35h_rentalcover.sql (REQ-1452)"
  }
 ]

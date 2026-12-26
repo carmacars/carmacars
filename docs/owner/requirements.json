@@ -21983,5 +21983,18 @@
     "live_checks": [
       "code web/src/app/layout.tsx has \"<SearchableSelects />\""
     ]
+  },
+  {
+    "id": "REQ-1452",
+    "title": "The Protection Plan is offered on all of our own cars (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 11:21 UTC (the owner)",
+    "owner_quote": "\"The AMG GTC that we have should offer protection plan, and I think there's still quite a lot of other cars that should also be offered for protection plan. At the minimum, all of our own cars should be available with protection plan.\"",
+    "rule": null,
+    "done_when": "every car of ours (not a partner's) that RentalCover will insure offers the plan in the request form, and any it will not insure is named to the owner.",
+    "proof": "supabase/migrations/7839_req1452_own_cars_always_offered_the_plan.sql",
+    "test": "supabase/tests/99_r35h_rentalcover.sql (REQ-1452)",
+    "live_checks": []
   }
 ]

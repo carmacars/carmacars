@@ -30,6 +30,8 @@ begin
       'rates', jsonb_build_object('daily', 10000, 'weekend', 10000, 'weekly', 60000, 'monthly', 200000, 'deposit', 30000)));
   end loop;
 end $$;
+-- REQ-1452 (7839): the cap and the unknown-value rule are for partner cars; our own cars are always offered the plan
+update vehicles set supply_type = 'partner', partner_id = (select id from partners where lower(btrim(business_name)) = '01 motors') where id in (test.s1202v('dear'), test.s1202v('bbcar'), test.s1202v('none'), test.s1202v('est'));
 update vehicles set replacement_value_cents = 3500000 where id = test.s1202v('cheap');
 update vehicles set replacement_value_cents = 5000001 where id = test.s1202v('dear');
 insert into vehicle_buyouts (vehicle_id, offered_on, black_book_value_cents) values (test.s1202v('book'), current_date - 30, 4500000);   -- date-safe: only its order among one car's buyouts is read
@@ -51,6 +53,15 @@ update vehicles set replacement_value_cents = 4000000 where id = test.s1202v('bb
 select test.eq('an Admin''s override wins over the Black Book value', app.vehicle_cover_value(test.s1202v('bbcar')) ->> 'source', 'replacement_value');
 update vehicles set replacement_value_cents = null where id = test.s1202v('bbcar');
 select test.ok('the reason names the other choices', app.rentalcover_check(test.s1202v('dear')) ->> 'reason' like '%OPCF 27%credit card%');
+
+-- REQ-1452: our own car is offered it over the cap and with no value, unless its own switch is off
+update vehicles set supply_type = 'company', partner_id = null where id in (test.s1202v('dear'), test.s1202v('none'));
+select test.eq('REQ-1452: our own car over the cap, and one with no value, are offered the plan',
+  app.rentalcover_allowed(test.s1202v('dear')) || '/' || app.rentalcover_allowed(test.s1202v('none')), 'true/true');
+update vehicles set rentalcover_mode = 'off' where id = test.s1202v('dear');
+select test.eq('REQ-1452: our own car switched off is still refused', app.rentalcover_allowed(test.s1202v('dear')), false);
+update vehicles set rentalcover_mode = null where id = test.s1202v('dear');
+update vehicles set supply_type = 'partner', partner_id = (select id from partners where lower(btrim(business_name)) = '01 motors') where id in (test.s1202v('dear'), test.s1202v('none'));
 
 -- the database refuses option 3 on such a car, whatever the path
 select test.mk_owner('hw_o');
@@ -163,8 +174,11 @@ update program_settings set rentalcover_unknown_value_allowed = true;
 
 -- ================================================================ 7414 (REQ-1286): no AI estimate for an exotic car
 update program_settings set rentalcover_unknown_value_allowed = true;
-select test.ok('REQ-1286 (7569): the line says an exotic car with no value is not offered the plan',
-  (select c ->> 'line' from jsonb_array_elements(app.data_health() -> 'checks') c where c ->> 'key' = 'car_value_missing') like '%an exotic car is not offered the Protection Plan%');
+select test.ok('REQ-1452 (7839): the line says which cars with no value are offered the plan',
+  (select c ->> 'line' from jsonb_array_elements(app.data_health() -> 'checks') c where c ->> 'key' = 'car_value_missing') like '%our own cars are offered the Protection Plan%');
+select test.ok('REQ-1452: no item on that list says an own exotic car is refused',
+  not exists (select 1 from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i
+               where c ->> 'key' = 'car_value_missing' and i ->> 'text' like '%(an exotic car%'));
 update vehicles set class = 'exotic' where id = test.s1202v('est');
 select test.eq('REQ-1286: an exotic car''s AI estimate is not its value, on the plan or the card check',
   (app.vehicle_cover_value(test.s1202v('est')) ->> 'source') || '/' || coalesce(app.vehicle_value(test.s1202v('est')) ->> 'cents', 'none'), 'unknown/none');

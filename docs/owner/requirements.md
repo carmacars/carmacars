@@ -16294,3 +16294,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35h_rentalcover.sql; web/src/integrations/rentalcover/client.test.ts
 - Live check: sql select exists (select 1 from pg_proc where proname = 'server_cover_sweep')
 - Done when: live with their key, a paid plan booking shows a policy number without anyone buying it.
+### REQ-1452 The Protection Plan is offered on all of our own cars (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:21 UTC (the owner)
+- Owner: "The AMG GTC that we have should offer protection plan, and I think there's still quite a lot of other cars that should also be offered for protection plan. At the minimum, all of our own cars should be available with protection plan."
+- Found: only two of our own cars lack it (2019 AMG GT C, 2026 Lincoln Navigator), both over the $90,000 cap. RentalCover's restricted vehicle types page excludes luxury, exotic and high-performance cars and several makes, and its terms cover drivers 19 to 75. The owner answered on Dec 26 11:34 UTC: "We know they cover these". Built: migration 7839 offers every own car unless its switch is off, and gives eight 01 Motors cars market values.
+- Done when: every car of ours (not a partner's) that RentalCover will insure offers the plan in the request form, and any it will not insure is named to the owner.
+- Proof: supabase/migrations/7839_req1452_own_cars_always_offered_the_plan.sql
+- Test: supabase/tests/99_r35h_rentalcover.sql (REQ-1452)
