@@ -76,3 +76,55 @@ PID    COMMAND         %CPU MEM
 433    Spotlight       0.0  73M 
 2056   PosterBoard     0.0  70M 
 2838   Spotlight       0.0  64M 
+Sat Dec 26 01:06:01 UTC 2026
+ 1:06  up 32 mins, 1 user, load averages: 113.85 102.98 106.75
+Load Avg: 113.85, 102.98, 106.75 
+CPU usage: 50.79% user, 49.20% sys, 0.0% idle 
+SharedLibs: 133M resident, 32M data, 39M linkedit.
+MemRegions: 91333 total, 699M resident, 103M private, 736M shared.
+PhysMem: 6876M used (2111M wired, 2230M compressor), 279M unused.
+VM: 316T vsize, 6144M framework vsize, 37429(0) swapins, 77068(0) swapouts.
+Networks: packets: 4321526/5690M in, 264485/70M out.
+Disks: 1526383/43G read, 344836/21G written.
+
+PID    COMMAND          %CPU MEM 
+1930   SimMetalHost     0.0  273M
+1926   SimRenderServer  0.0  270M
+74554  CarmaCars        0.0  225M
+1941   SpringBoard      0.0  186M
+1931   SimMetalHost     0.0  114M
+1038   Runner.Worker    0.0  91M 
+8847   MobileCal        0.0  85M 
+1023   Runner.Listener  0.0  78M 
+433    Spotlight        0.0  73M 
+1962   backboardd       0.0  73M 
+2056   PosterBoard      0.0  70M 
+2838   Spotlight        0.0  70M 
+2806   Family           0.0  60M 
+2805   WidgetRenderer_D 0.0  56M 
+Sat Dec 26 01:07:25 UTC 2026
+ 1:07  up 33 mins, 1 user, load averages: 51.78 85.77 99.81
+Load Avg: 51.78, 85.77, 99.81 
+CPU usage: 18.39% user, 54.2% sys, 27.58% idle 
+SharedLibs: 190M resident, 41M data, 43M linkedit.
+MemRegions: 91396 total, 727M resident, 104M private, 873M shared.
+PhysMem: 6976M used (2032M wired, 2384M compressor), 173M unused.
+VM: 319T vsize, 6144M framework vsize, 38066(0) swapins, 77068(0) swapouts.
+Networks: packets: 5478237/7227M in, 285339/73M out.
+Disks: 1566368/44G read, 346892/22G written.
+
+PID    COMMAND          %CPU MEM 
+1930   SimMetalHost     0.0  273M
+1926   SimRenderServer  0.0  269M
+74554  CarmaCars        0.0  231M
+1941   SpringBoard      0.0  186M
+1931   SimMetalHost     0.0  94M 
+1038   Runner.Worker    0.0  91M 
+8847   MobileCal        0.0  88M 
+1023   Runner.Listener  0.0  76M 
+433    Spotlight        0.0  73M 
+1962   backboardd       0.0  72M 
+2056   PosterBoard      0.0  70M 
+2838   Spotlight        0.0  70M 
+2806   Family           0.0  60M 
+2805   WidgetRenderer_D 0.0  56M 
