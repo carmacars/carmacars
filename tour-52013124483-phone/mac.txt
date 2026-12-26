@@ -133,3 +133,57 @@ PID    COMMAND          %CPU MEM
 2272   PosterBoard      0.0  70M 
 3174   MercuryPosterExt 0.0  70M 
 3175   Spotlight        0.0  67M 
+Sat Dec 26 23:40:25 UTC 2026
+23:40  up 44 mins, 1 user, load averages: 41.24 49.82 61.76
+/dev/disk2s5   320Gi   206Gi    92Gi    70%    1.9M  969M    0%   /System/Volumes/Data
+Load Avg: 41.24, 49.82, 61.76 
+CPU usage: 28.91% user, 46.98% sys, 24.9% idle 
+SharedLibs: 136M resident, 31M data, 40M linkedit.
+MemRegions: 90552 total, 752M resident, 109M private, 579M shared.
+PhysMem: 7019M used (1989M wired, 2794M compressor), 133M unused.
+VM: 292T vsize, 6144M framework vsize, 6934(0) swapins, 38700(0) swapouts.
+Networks: packets: 7852528/10G in, 332954/90M out.
+Disks: 1555119/40G read, 344111/18G written.
+
+PID    COMMAND         %CPU MEM 
+28611  CarmaCars       0.0  312M
+27282  Gestures-Runner 0.0  256M
+2099   SimRenderServer 0.0  207M
+2103   SimMetalHost    0.0  196M
+2111   SpringBoard     0.0  170M
+26563  xcodebuild      0.0  122M
+1053   Runner.Worker   0.0  90M 
+2104   SimMetalHost    0.0  85M 
+1042   Runner.Listener 0.0  83M 
+7016   MobileCal       0.0  82M 
+2132   backboardd      0.0  78M 
+419    Spotlight       0.0  74M 
+3175   Spotlight       0.0  73M 
+2272   PosterBoard     0.0  70M 
+Sat Dec 26 23:41:36 UTC 2026
+23:41  up 45 mins, 1 user, load averages: 39.90 48.88 60.53
+/dev/disk2s5   320Gi   206Gi    92Gi    70%    1.9M  967M    0%   /System/Volumes/Data
+Load Avg: 39.90, 48.88, 60.53 
+CPU usage: 39.69% user, 57.25% sys, 3.5% idle 
+SharedLibs: 136M resident, 31M data, 41M linkedit.
+MemRegions: 87625 total, 863M resident, 127M private, 510M shared.
+PhysMem: 6822M used (1958M wired, 2356M compressor), 328M unused.
+VM: 292T vsize, 6144M framework vsize, 6990(0) swapins, 38700(0) swapouts.
+Networks: packets: 7859971/10G in, 340020/93M out.
+Disks: 1579676/41G read, 348031/19G written.
+
+PID    COMMAND          %CPU MEM 
+35341  CarmaCars        0.0  238M
+2103   SimMetalHost     0.0  196M
+2111   SpringBoard      0.0  171M
+2099   SimRenderServer  0.0  163M
+1053   Runner.Worker    0.0  90M 
+7016   MobileCal        0.0  83M 
+1042   Runner.Listener  0.0  83M 
+2104   SimMetalHost     0.0  79M 
+3174   MercuryPosterExt 0.0  75M 
+419    Spotlight        0.0  74M 
+3175   Spotlight        0.0  73M 
+2272   PosterBoard      0.0  70M 
+3171   Family           0.0  60M 
+2132   backboardd       0.0  56M 
