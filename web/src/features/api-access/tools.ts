@@ -132,7 +132,7 @@ export const ADMIN_TOOLS: Tool[] = [
     { ...booking, odometer_out_km: { type: 'integer', minimum: 0, description: 'Odometer at the pickup' }, odometer_in_km: { type: 'integer', minimum: 0, description: 'Odometer at the return' },
       fuel_out_pct: { type: 'integer', minimum: 0, maximum: 100, description: 'Fuel or charge at the pickup, percent' }, fuel_in_pct: { type: 'integer', minimum: 0, maximum: 100, description: 'Fuel or charge at the return, percent' },
       reason: str('Where the readings come from') }),
-  // REQ-1466 (7863)
+  // REQ-1466 (7881)
   write('mark_keeping_car', 'Mark a renter as keeping the car', 'For a car that is out past its return time while the renter is extending and has not paid yet (Admin > the booking > Keeping the car: waiting for payment): it shows as Extending, waiting for payment, not late, until pay_by. pay_by is within the next 7 days; an empty pay_by takes the mark off. Dates, money, late notices and To dos do not change. Only when the record shows the renter is keeping the car.', ['booking', 'pay_by'],
     { ...booking, pay_by: str('When payment is due, ISO 8601 with the time zone; empty to take the mark off'), note: str('Why: what shows they are keeping the car') }),
   write('create_claim', 'Open a claim on a booking', 'An Admin opens the incident and the damage claim on a booking, also a returned one: kind (damage_found_later by default, or damage_at_return, accident, theft, vandalism, breakdown, other), description, damage_cost_cents, and each damage payment already received in payments (amount_cents, received_on, method, reference, ledger_kind renter_at_cost by default). Refused when the booking already has an open claim.', ['booking', 'description', 'damage_cost_cents'],

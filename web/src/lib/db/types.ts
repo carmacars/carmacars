@@ -1537,6 +1537,19 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['booking_insurer_fees']['Row']>;
         Relationships: [];
       };
+      booking_keeping: {
+        Row: {
+          booking_id: string;
+          return_at: string;
+          pay_by: string;
+          note: string | null;
+          set_by: string | null;
+          set_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['booking_keeping']['Row'], 'note' | 'set_by' | 'set_at'>;
+        Update: Partial<Database['public']['Tables']['booking_keeping']['Row']>;
+        Relationships: [];
+      };
       booking_line_items: {
         Row: {
           id: string;
