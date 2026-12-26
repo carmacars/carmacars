@@ -36,7 +36,8 @@ import XCTest
     app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'ActivityListView', 'OpenInSafariButton', 'photos_layout', 'FullDocumentManagerViewControllerNavigationBar'} OR label == 'Open in Safari'")).firstMatch.exists
   }
   private func putAway(all: Bool) -> Bool {
-    if let a = asked() { (no.map { a.buttons[$0] }.first { $0.exists } ?? a.buttons.firstMatch).tap(); return true }
+    // iOS lists a button of its own question twice, one inside the other: the first is taken, and touched by its place
+    if let a = asked() { let b = no.map { a.buttons[$0].firstMatch }.first { $0.exists } ?? a.buttons.firstMatch; if b.exists { let f = b.frame; at(f.midX, f.midY).tap() }; return true }
     let over = foreign(); guard all || over else { return false }
     let shut = app.buttons.matching(NSPredicate(format: over ? "label IN {'Close', 'Cancel', 'Done'}" : "label IN {'Close', 'Cancel'}")).allElementsBoundByIndex.last { $0.exists && !$0.frame.isEmpty && $0.frame.midY > 50 && $0.frame.midY < app.frame.height * 0.75 }
     if let f = shut?.frame { at(f.midX, f.midY).tap(); return true }
