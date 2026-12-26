@@ -1408,6 +1408,9 @@ select pg_temp.rq('owner commission declined', $$select app.owner_recruit_decide
 select pg_temp.rq('a lead''s phone', $$select app.lead_phone_ask(test.id('rq1338_sales'), jsonb_build_object('lead', test.id('lead:rq1338')))$$, 'rq1338_admin', '/admin/sales-leads/');
 select pg_temp.rq('deposit waiver', $$select app.deposit_waive_request(test.id('rq1338_cs'), '{"booking": "RQ1338-1", "reason": "Repeat renter"}')$$, 'rq1338_admin', '/admin/bookings/RQ1338-1');
 select pg_temp.rq('refund', $$select app.door(test.id('rq1338_fin'), 'aal2', 'va_do', 'request_refund', '{"booking": "RQ1338-1", "amount_cents": 5000, "reason": "goodwill", "note": "late car"}')$$, 'rq1338_admin', '/admin/bookings/RQ1338-1');
+insert into payments (booking_id, kind, purpose, method, amount_cents, status) values (test.id('booking:RQ1338-1'), 'charge', 'booking_total', 'e_transfer', 8000, 'succeeded');
+-- 7796 (REQ-1424): Finance (a person or the agent) asks once: the same again is refused while $50 of the $80 paid waits
+select test.throws('7796: the same refund asked again is refused', format($$select app.door(%L, 'aal2', 'va_do', 'request_refund', '{"booking": "RQ1338-1", "amount_cents": 5000, "reason": "goodwill"}')$$, test.id('rq1338_fin')), '$30.00 is left to refund');
 select pg_temp.rq('refund declined', $$select app.refund_decide(test.id('rq1338_admin'), jsonb_build_object('id', (select id from refunds where booking_id = test.id('booking:RQ1338-1')), 'approve', false, 'reason', 'No'))$$, 'rq1338_fin', '/staff/bookings/RQ1338-1');
 select pg_temp.rq('a To do for the Admins', $$select app.task_create(test.id('rq1338_cs'), '{"title": "Rq1338 order key tags", "queue": "admin"}')$$, 'rq1338_admin', '/admin/tasks');
 select app.task_create(test.id('rq1338_cs'), '{"title": "Rq1338 urgent keys", "queue": "admin", "priority": "urgent"}');

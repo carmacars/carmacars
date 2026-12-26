@@ -15934,6 +15934,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs
 - Done when: the agents on the server run with these instructions.
 
+### REQ-1424 A refund is asked for once, and agents do not text at night what can wait (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:44 UTC (found while checking the agents' first night; the owner on Dec 25: agents make no mistakes with renters)
+- Owner: "I need you to do everything ... with no fuck-ups whatsoever"
+- Found: the Finance agent asked for a full refund that an Admin had sent the day before. The Sales agent texted a person about an unfinished request after midnight, and a renter was thanked twice.
+- Rule: a refund request is refused when the refunds on the booking and the new one are more than what was paid. From 10 pm to 8 am an agent texts only a person who just wrote or has a pickup or return at that time.
+- Proof: supabase/migrations/7796_req1424_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md
+- Test: supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs
+- Done when: the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.
+
 ### REQ-1409 No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)
 - Status: done
 - Asked: Dec 25 2026 23:31 UTC and 23:32 UTC (the owner, about CC-10023)

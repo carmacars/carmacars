@@ -273,10 +273,15 @@ select test.eq('refund: a repeated begin or finish changes nothing',
   (public.door(test.id('pd_admin'), null, 'ops_do', 'refund_issue_begin', jsonb_build_object('id', test.pd_rf())) ->> 'already')
   || '/' || (public.door(test.id('pd_admin'), null, 'ops_do', 'refund_issue_finish', jsonb_build_object('id', test.pd_rf(), 'ok', true, 'processor_refund_id', 're_pd1')) ->> 'already')
   || '/' || (select count(*) from payments where parent_payment_id = test.id('payment:PD1') and kind = 'refund'), 'true/true/1');
-create temp table pd_rf2 as select public.door(test.id('pd_admin'), null, 'admin_do', 'request_refund', jsonb_build_object('booking', test.id('booking:PD1'), 'amount_cents', 10000000, 'reason', 'goodwill')) r;
+-- 7796 (REQ-1424): with a refund on the booking, a request for more than what is left is refused, for an Admin too
+select test.throws('refund: a second request for more than what is left is refused',
+  format($$select public.door(%L, null, 'admin_do', 'request_refund', %L)$$, test.id('pd_admin'), jsonb_build_object('booking', test.id('booking:PD1'), 'amount_cents', 10000000, 'reason', 'goodwill')), 'already has refunds of');
+create temp table pd_rf2 as with x as (insert into refunds (booking_id, payment_id, reason, amount_cents, status, requested_by)
+  values (test.id('booking:PD1'), test.id('payment:PD1'), 'goodwill', 10000000, 'pending_approval', test.id('pd_admin')) returning id) select jsonb_build_object('id', id) r from x;
 select public.door(test.id('pd_admin'), null, 'admin_do', 'refund_approve', jsonb_build_object('id', (select (r ->> 'id')::uuid from pd_rf2)));
 select test.throws('refund: never more than what is left of the payment',
   format($$select public.door(%L, null, 'ops_do', 'refund_issue_begin', jsonb_build_object('id', %L))$$, test.id('pd_admin'), (select (r ->> 'id')::uuid from pd_rf2)), 'more than what is left');
+delete from refunds where id = (select (r ->> 'id')::uuid from pd_rf2);
 create temp table pd_rf3 as select public.door(test.id('pd_admin'), null, 'admin_do', 'request_refund', jsonb_build_object('booking', test.id('booking:PD1'), 'amount_cents', 100, 'reason', 'goodwill')) r;
 select public.door(test.id('pd_admin'), null, 'admin_do', 'refund_approve', jsonb_build_object('id', (select (r ->> 'id')::uuid from pd_rf3)));
 select public.door(test.id('pd_admin'), null, 'ops_do', 'refund_issue_begin', jsonb_build_object('id', (select (r ->> 'id')::uuid from pd_rf3)));
