@@ -97,7 +97,7 @@ export function route(text: string, today: string, tools: ToolName[]): Routed | 
   if (HOW.test(t) && !num) return go('how_to', { question: text.trim() }, false);
   // one plain fact of a booking is said in words before its card; more than one, or anything else, is worded by the model
   const about = Object.entries(FACT).filter(([, re]) => re.test(t)).map(([k]) => k);
-  if (num && about.length === 1 && FACT_ONLY.test(t.replace(/\b(cc|b)?[\s-]?\d{4,}\b/, ' '))) return go('booking', { booking: num, about: about[0] }, true);
+  if (num && about.length === 1 && FACT_ONLY.test(t.replace(/\b([a-z]{1,2}-|cc ?)?\d{4,}\b/, ' '))) return go('booking', { booking: num, about: about[0] }, true);
   if (num) return go('booking', { booking: num }, words <= 3);
   // a condition the card may not answer on its own ("... that are not paid", "with no deposit") is worded by the model
   const more = /\b(without|with no|not paid|unpaid|which of|but|except|and (also|how|who|what|is|are)|why|average|most|least|compare)\b/.test(t);

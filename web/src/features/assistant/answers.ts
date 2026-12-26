@@ -66,7 +66,8 @@ export async function look(d: Deps, tool: ToolName, a: R): Promise<Read | null> 
       const v = await d.ops('bookings_now', {});
       const s = obj(v.summary), show = String(a.show);
       if (show === 'free' || show === 'shop') {
-        const rows = arr(v.cars).filter((c) => (show === 'free' ? c.state === 'free' : c.state !== 'free'));
+        const not = ((await d.look('colours', {}).catch(() => ({}))) as { not_ours?: string[] }).not_ours ?? [];
+        const rows = arr(v.cars).filter((c) => !not.includes(String(c.id)) && (show === 'free' ? c.state === 'free' : c.state !== 'free'));
         return { out: [{ type: 'results', title: show === 'free' ? `${many(rows.length, 'car')} free now` : `${many(rows.length, 'car')} in the shop or being cleaned`, empty: show === 'free' ? 'No car is free now.' : 'None.',
           rows: rows.slice(0, 40).map((c) => ({ title: String(c.name), sub: join(c.plate, c.colour, show === 'shop' && plain(c.why), c.until && `until ${at(c.until)}`, obj(c.next).pickup_at && `next pickup ${at(obj(c.next).pickup_at)}`, show === 'free' && Number(c.idle_days) > 0 && `parked ${many(Number(c.idle_days), 'day')}`), href: carHref(p, c.id) })) }] };
       }
@@ -94,7 +95,8 @@ export async function look(d: Deps, tool: ToolName, a: R): Promise<Read | null> 
       const no = String(v.booking_number);
       const said = a.about === 'signed' && v.signed !== undefined ? (v.signed ? `Yes, the agreement of ${no} is signed.` : `No, the agreement of ${no} is not signed.`)
         : a.about === 'id' && v.id_verified !== undefined ? (v.id_verified ? `Yes, every driver on ${no} has a verified ID.` : `No, a driver on ${no} has no verified ID yet.`)
-          : a.about === 'paid' && m.total_cents !== undefined ? (open > 0 ? `No, ${money(open)} is still to pay on ${no}.` : `Yes, nothing is left to pay on ${no}.`) : '';
+          : a.about === 'paid' && m.total_cents !== undefined && ['pending_payment', 'confirmed', 'on_rent', 'returned', 'closed'].includes(String(v.status))
+            ? `${open > 0 ? `No, ${money(open)} is still to pay on ${no}` : v.bill_to === 'insurer' ? `The renter of ${no} has nothing to pay. The insurer is billed: see its invoice` : `Yes, the rental of ${no} is paid`}.${v.deposit_ok === false ? ' The deposit is not in yet.' : ''}` : '';
       return { out: [...(said ? [{ type: 'text' as const, text: said }] : []), { type: 'results', title: `${no}: ${plain(v.status)}`, rows }],
         facts: join(v.handed_over_at && `handed over ${at(v.handed_over_at)}`, v.checked_in_at && `returned ${at(v.checked_in_at)}`, m.daily_cents && `${money(m.daily_cents)} a day before tax`, obj(pay.next).due_at && `next payment ${money(obj(pay.next).cents)} due ${at(obj(pay.next).due_at)}`, v.bill_to === 'insurer' && 'billed to the insurer') };
     }

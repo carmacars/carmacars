@@ -140,7 +140,8 @@ async function read(d: Deps, tool: ToolName, a: Record<string, unknown>): Promis
     case 'availability': {
       const staffCars = await staffAvailability(d, a);
       if (staffCars) return staffCars;
-      const rows = await d.available(String(a.pickup_date), String(a.return_date));
+      const { not } = await ours(d);
+      const rows = (await d.available(String(a.pickup_date), String(a.return_date))).filter((r) => !not.has(String(r.vehicle_id ?? r.id)));
       const label = (r: FindRow) => [r.vehicle_year, r.make, r.model].filter(Boolean).join(' ');
       const days = `${shortDate(String(a.pickup_date))} to ${shortDate(String(a.return_date))}`;
       if (a.car) {
@@ -285,6 +286,12 @@ async function ours(d: Deps): Promise<{ colours: Record<string, string>; not: Se
   const v = (d.look ? await d.look('colours', {}).catch(() => ({})) : {}) as { rows?: Record<string, string>; not_ours?: string[] };
   return { colours: v.rows ?? {}, not: new Set(v.not_ours ?? []) };
 }
+
+/** Did the person ask to tell the renter? Their last words count, or the words before when they only answer a question. */
+const tells = (text: string, history: string[]): boolean => {
+  const say = [...history.slice(-1), text].reverse().find((x) => /\b(tell|email|notify|inform|let .{1,40} know|message|send)/i.test(x));
+  return !!say && !/\b(don't|don’t|dont|do not|without|not|no)\b.{0,20}\b(tell|email|notify|inform|message|send)/i.test(say);
+};
 
 /** Every car with whether it is free (the offer screen's list, 0129: unpublished cars too, with their rates). Null when
  *  the person may not use the offer screen (field staff): the public search answers then. */
@@ -638,7 +645,7 @@ export async function ask(d: Deps, input: { text: string; history?: Turn[] }): P
     const num = tool === 'find' || tool === 'car' || tool === 'who_has_car' ? bookingIn(String(raw.q ?? raw.car ?? '')) : null;
     if (num && d.look && tools.includes('booking')) { tool = 'booking'; raw = { booking: num }; }
     // the renter is emailed about a new return only when the person asked for it
-    if (tool === 'change_return' && !/\b(tell|email|notify|inform|let .{1,40} know|message|send)\b/i.test(text)) raw = { ...raw, tell_renter: false };
+    if (tool === 'change_return' && !tells(text, (input.history ?? []).filter((t) => t.role === 'user').map((t) => t.text))) raw = { ...raw, tell_renter: false };
     const c = checkArgs(tool, raw);
     // a part the action does not have is the model's own slip: it corrects it once, or says what cannot be done
     if (!c.ok && !corrected && /(?:^|; )remove /.test(c.problem)) {

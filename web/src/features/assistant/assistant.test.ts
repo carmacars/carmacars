@@ -505,6 +505,10 @@ describe('everyday questions (REQ-1403)', () => {
     assert.equal(await said('is cc-10991 signed?'), 'No, the agreement of CC-10991 is not signed.');
     assert.equal(await said('is CC-10991 paid'), 'No, $452 is still to pay on CC-10991.');
     assert.equal(off.calls, 0);
+    const paid = async (o: Record<string, unknown>) => ((await ask(live(off, { look: async () => ({ ...BOOKING, ...o, money: { ...BOOKING.money, pay: { open_cents: 0, paid_cents: 0 } } }) }).d, { text: 'is CC-10991 paid' })).out[0] as { text?: string }).text;
+    assert.equal(await paid({ status: 'expired' }), undefined, 'an expired booking was never paid');
+    assert.match(String(await paid({ bill_to: 'insurer' })), /insurer is billed/);
+    assert.equal(await paid({ deposit_ok: false }), 'Yes, the rental of CC-10991 is paid. The deposit is not in yet.');
     for (const q of ['is the deposit paid on CC-10991', 'when was CC-10991 signed']) assert.equal(route(q, T, all)!.sure, false, q);
     const cars = [{ id: 'a', name: '2023 Toyota Corolla LE', plate: 'SMPL006', free: true }, { id: 'b', name: '2021 Kia Forte', free: true }];
     const d = live(off, { staff: async () => ({ cars }), find: async () => [{ vehicle_id: 'a', car: '2023 Toyota Corolla LE', car_status: 'available' }], look: async () => ({ rows: {}, not_ours: ['a'] }) }).d;
@@ -585,6 +589,8 @@ describe('everyday work, each a card first (REQ-1403, 7763)', () => {
   it('the renter is emailed about it only when the person asked for that', async () => {
     const { made } = await say('change_return', { booking: 'CC-10991', return_at: '2026-12-31', tell_renter: true });
     assert.equal(made[0]!.args.tell_renter, false);
+    const with_ = async (text: string) => { const m: Array<Record<string, unknown>> = []; await ask(deps(stub({ action: 'tool', tool: 'change_return', args: { booking: 'CC-10991', return_at: '2026-12-31', tell_renter: true } }), { today: '2026-12-25', ops: async () => ({}), look: async (k) => (k === 'booking' ? B : { rows: [] }), staff: edit(75200) as Deps['staff'], propose: async (p) => { m.push(p.args); return { id: 'a1', summary: p.summary }; } }).d, { text }); return m[0]?.tell_renter; };
+    assert.deepEqual([await with_('extend CC-10991 to dec 31 and email the renter'), await with_("extend CC-10991 to dec 31, don't email the renter")], [true, false]);
   });
   it('a booking that came back already is changed from its page', async () => {
     assert.equal((await say('change_return', { booking: 'CC-10991', return_at: '2026-12-31' }, { look: async () => ({ ...B, status: 'returned' }) })).made.length, 0);
