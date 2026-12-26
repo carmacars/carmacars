@@ -45,13 +45,13 @@ export const InvoiceActions: ClientComp<{ id: string; number: string; status?: s
         <Field label={pay.method === 'cheque' ? 'Cheque number' : 'Reference'} value={pay.reference} onChangeText={(v) => setPay({ ...pay, reference: v })} error={a.err('reference')} testID="invoice-paid-ref" />
         <Field label="Amount ($)" value={pay.amount} onChangeText={(v) => setPay({ ...pay, amount: v })} error={a.err('amount')} keyboardType="decimal-pad" placeholder="Empty: the full balance" />
         <Field label="Note (optional)" value={pay.note} onChangeText={(v) => setPay({ ...pay, note: v })} />
-        <Check label="Email the owner a receipt" on={pay.receipt} onChange={(v) => setPay({ ...pay, receipt: v })} testID="invoice-paid-receipt" />
+        <Check sw label="Email the owner a receipt" on={pay.receipt} onChange={(v) => setPay({ ...pay, receipt: v })} testID="invoice-paid-receipt" />
         <Button label={a.pending ? 'Recording' : status === 'draft' ? 'Issue quietly and record as paid' : 'Record as paid'} busy={a.pending} testID="invoice-paid-go"
           onPress={() => void a.fn('payInvoiceOutside', { id, input: pay, status, paths: all }, (r) => { if (r.ok) { setMode(''); setNote(status === 'draft' ? 'Issued without an email and recorded as paid.' : 'Recorded as paid.'); ctx.reload(); } })} />
       </Sheet></Appear> : null}
       {mode === 'void' ? <Appear><Sheet>
         <Field label="Reason (the owner reads it)" value={reason} onChangeText={setReason} error={a.err('reason')} multiline testID="invoice-void-reason" />
-        <Check label="Make a corrected invoice from it (a draft to edit, then issue)" on={reissue} onChange={setReissue} testID="invoice-void-reissue" />
+        <Check sw label="Make a corrected invoice from it (a draft to edit, then issue)" on={reissue} onChange={setReissue} testID="invoice-void-reissue" />
         <Small>An issued invoice is never changed: it is voided, its scheduled debit is cancelled, and the owner is told. Nothing paid can be on it.</Small>
         <Button label={a.pending ? 'Voiding' : 'Void the invoice'} busy={a.pending} testID="invoice-void-send" onPress={() => void a.fn('voidInvoice', { id, reason, reissue, paths: all }, (r) => {
           if (!r.ok) return; setMode('');

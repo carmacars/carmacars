@@ -8,6 +8,6 @@ AI: before a licence photo, a live chat message or a voice note is read by the A
 
 The layout is made for iPhone, iPad and iPhone Duo, folded and open.
 
-Demo account: a renter. Car search, car pages, the request form, Trips, Rewards and Account all work with it.
+Demo account: a renter. Car search, car pages, the request form, Trips, Rewards and Account all work with it. The car owner and staff portals show our customers' personal details, so we do not share an account for them. If you want to see them, tell us and we send a screen recording made with sample data the same day.
 
 Account deletion: Account, Delete my account (it opens a request our team completes within 30 days, as the screen says).

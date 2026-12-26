@@ -22,8 +22,8 @@ export function useSampleMatch(vehicleId: string | null, from: string, to: strin
   return got && got.key === key ? { m: got.m, done: true } : { m: null, done: !key };
 }
 
-export function SampleMatch({ vehicleId, name, from, to, tf, tt, onSwitch, href }: {
-  vehicleId: string; name: string; from: string; to: string; tf: string; tt: string; onSwitch?: (slug: string) => void; href?: (slug: string) => string;
+export function SampleMatch({ vehicleId, name, from, to, tf, tt, onSwitch, href, noPrice = false }: {
+  vehicleId: string; name: string; from: string; to: string; tf: string; tt: string; onSwitch?: (slug: string) => void; href?: (slug: string) => string; noPrice?: boolean;
 }) {
   const { m, done } = useSampleMatch(vehicleId, from, to, tf, tt);
   if (!from || !to || !done) return null;
@@ -33,7 +33,7 @@ export function SampleMatch({ vehicleId, name, from, to, tf, tt, onSwitch, href 
   return (
     <div className="alert alert--ok" role="status" data-testid="sample-match">
       <span className="alert__title">Good news: we have a {m.name} free for your dates</span>
-      <span>The {name} is an example car. The {m.label.replace(/, from \$[\d,.]+ a day$/, '')} is a real car, {price}. Switch to it and the price beside the form is the real one.</span>
+      <span>The {name} is an example car. The {m.label.replace(/, from \$[\d,.]+ a day$/, '')} is a real car{noPrice ? '. Switch to it.' : `, ${price}. Switch to it and the price beside the form is the real one.`}</span>
       <span className="row">
         {onSwitch ? <button type="button" className="btn btn--primary" data-testid="sample-match-switch" onClick={() => onSwitch(m.slug)}>Switch to the {m.name}</button>
           : <Link className="btn btn--primary" data-testid="sample-match-switch" href={href ? href(m.slug) : `/cars/${m.slug}`}>Book the {m.name} instead</Link>}
