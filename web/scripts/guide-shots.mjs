@@ -215,6 +215,30 @@ async function strongSign(page) {
   await flow.waitFor({ state: 'visible' }); await page.waitForFunction(() => document.querySelector('[data-testid="esign-flow"]')?.getAttribute('data-complete') === 'true', null, { timeout: 15_000 }).catch(() => {});
 }
 
+/** The details an agreement still lacks, saved as the renter saves them: the panel above the signature, or Your details. */
+async function agreementDetails(page) {
+  const panel = page.getByTestId('complete-details');
+  const form = page.locator('#pt-d-address_line1');
+  const values = { card_issuer: 'Example Bank', card_last4: '4242', policy_number: 'POL-123456', policy_expiry: '2031-06-30', date_of_birth: '1990-04-09',
+    mobile: '6475550142', licence_number: 'L1234-56789-01234', licence_expiry: '2031-06-30' };
+  const address = { address_line1: '100 Queen Street West', city: 'Toronto', postal_code: 'M5H 2N2' };
+  for (let i = 0; i < 3; i++) {
+    await panel.or(form).or(page.locator('.agreement')).first().waitFor({ state: 'attached', timeout: 30_000 });
+    if (await panel.count()) {
+      const insurer = panel.getByTestId('complete-insurer');
+      if (await insurer.count()) await insurer.selectOption({ index: 1 });
+      for (const [k, v] of Object.entries(values)) { const f = panel.getByTestId(`complete-${k}`); if (await f.count()) await f.fill(v); }
+      if (await panel.locator('#pt-cd-address_line1').isVisible()) for (const [k, v] of Object.entries(address)) await panel.locator(`#pt-cd-${k}`).fill(v);
+      await panel.getByTestId('complete-details-save').click();
+      await panel.waitFor({ state: 'detached', timeout: 20_000 });
+    } else if (await form.isVisible()) {
+      for (const [k, v] of Object.entries({ ...address, licence_number: values.licence_number, licence_expiry: values.licence_expiry })) await page.locator(`#pt-d-${k}`).fill(v);
+      await page.getByRole('button', { name: 'Save details' }).click();
+      await form.waitFor({ state: 'hidden', timeout: 30_000 });
+    } else return;
+  }
+}
+
 /** Offered, approved, signed, paid, verified, covered, confirmed (as procedures 1 and 2 leave a booking). */
 async function confirm(booking, admin, holder) {
   await sql`select app.send_offer(${booking}::uuid, ${admin}::uuid)`;
@@ -360,7 +384,9 @@ async function publicPages(browser) {
       await page.getByRole('button', { name: 'Continue to licence' }).click();
       await page.locator('label', { hasText: 'Ontario G2' }).waitFor();
       await page.locator('label', { hasText: 'Ontario G2' }).click();
-      if (await page.locator('label.option', { hasText: 'Option 2' }).count()) await page.locator('label.option', { hasText: 'Option 2' }).click();
+      // OPCF 27 and its tick: card coverage also needs a card that covers this car (a car with its insurance asks neither)
+      const opcf = page.locator('label.option', { hasText: 'Option 1' });
+      if (await opcf.count()) { await opcf.click(); await page.getByTestId('coverage-opcf-ack').check(); }
       await shoot(page, 'public', 'book-3-licence', 'Step 3: the licence and how the car is covered.');
       await page.getByRole('button', { name: 'Continue to add-ons' }).click();
       await page.getByRole('heading', { name: 'Add-ons', exact: true }).waitFor();
@@ -397,23 +423,22 @@ async function renterStory(browser, ids) {
   await both(P, 'renter', 'trips-offer', '/account', 'Trips: the next step is shown first (here: Review offer).');
   await both(P, 'renter', 'offer', `/account/bookings/${number}/offer`, 'The offer: price, what changed, the time left. Approve and continue, Ask for a change, or Decline.');
   await giveLicence(b.id);
-  await d.goto(`/account/bookings/${number}/offer`); await d.getByRole('button', { name: 'Approve and continue' }).click(); await d.waitForURL(/\/sign$/, { timeout: 30_000 });
+  await d.goto(`/account/bookings/${number}/offer`); await d.getByRole('button', { name: 'Approve and continue' }).click(); await d.waitForURL(/\/checkout$/, { timeout: 30_000 });
   // the screens that follow show the licence still to upload
   await sql`delete from verification_uploads where booking_id = ${b.id}`;
   await sql`update booking_drivers set licence_expiry = null where booking_id = ${b.id} and role = 'renter'`;
-  // 3. sign
-  await both(P, 'renter', 'sign-details', `/account/bookings/${number}/sign`, 'Sign, part 1: address and licence details for the agreement (Save details).');
-  await d.locator('#pt-d-address_line1').fill('100 Queen Street West'); await d.locator('#pt-d-city').fill('Toronto'); await d.locator('#pt-d-postal_code').fill('M5H 2N2');
-  await d.locator('#pt-d-licence_number').fill('L1234-56789-01234'); await d.locator('#pt-d-licence_expiry').fill('2031-06-30');
-  await d.getByRole('button', { name: 'Save details' }).click();
-  await d.locator('.agreement').getByText('100 Queen Street West').first().waitFor({ state: 'attached', timeout: 20_000 });
-  await both(P, 'renter', 'sign-agreement', `/account/bookings/${number}/sign`, 'Sign, part 2: the key values at the top, the full agreement one tap away (also as a PDF), one tap ticks the four statements, your name is your signature (or draw it).');
-  try { await d.getByLabel(/All four/).check({ timeout: 10_000 }); } catch (e) { problems.push(`renter/sign: All four: ${String(e.message).split('\n')[0]}`); }
+  // 3. sign: signing and paying are one page (r33)
+  const checkout = `/account/bookings/${number}/checkout`;
+  await both(P, 'renter', 'sign-details', checkout, 'Sign, part 1: address and licence details for the agreement (Save details).');
+  await d.goto(checkout, { waitUntil: 'domcontentloaded' });
+  await agreementDetails(d);
+  await both(P, 'renter', 'sign-agreement', checkout, 'Sign, part 2: the key values at the top, the full agreement one tap away (also as a PDF), one tap ticks the four statements, your name is your signature (or draw it).');
+  try { await d.getByTestId('consents-all').check({ timeout: 10_000 }); } catch (e) { problems.push(`renter/sign: All four: ${String(e.message).split('\n')[0]}`); }
   try { await strongSign(d); } catch (e) { problems.push(`renter/sign: ${String(e.message).split('\n')[0]}`); }
   await d.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await shoot(d, 'renter', 'sign-ready', 'Sign, ready: consents ticked and the signature in place; Sign and continue to payment.');
-  await d.getByRole('button', { name: 'Sign and continue to payment' }).click();
-  await d.waitForURL(/\/pay$/, { timeout: 30_000 }).catch(async (e) => {
+  await shoot(d, 'renter', 'sign-ready', 'Sign, ready: consents ticked and the signature in place; Sign, then pay.');
+  await d.getByTestId('rental-sign').click();
+  await d.waitForURL(/\/checkout\?signed=1/, { timeout: 30_000 }).catch(async (e) => {
     // keep what the page said, as a screen of its own, to see why the signature did not go through
     await shoot(d, 'renter', 'sign-failed', `Debug: ${String(await d.locator('[role="alert"], .error').allInnerTexts().catch(() => '')).slice(0, 300)}`, { step: 98 });
     throw e;
@@ -422,18 +447,18 @@ async function renterStory(browser, ids) {
   // 4. pay (the local card form)
   for (const page of P) {
     try {
-      await page.goto(`/account/bookings/${number}/pay`, { waitUntil: 'domcontentloaded' });
+      await page.goto(checkout, { waitUntil: 'domcontentloaded' });
       await page.locator('#pt-card-name').fill('Jordan Lee').catch(() => {});
       await shoot(page, 'renter', 'pay', 'Pay: the card is authorized now and charged once the booking is confirmed; it becomes the Card on File for the deposit.');
     } catch (e) { problems.push(`renter/pay (${page.viewportSize().width}): ${String(e.message).split('\n')[0]}`); }
   }
-  await d.goto(`/account/bookings/${number}/pay`, { waitUntil: 'domcontentloaded' });
+  await d.goto(checkout, { waitUntil: 'domcontentloaded' });
   try { await d.locator('#pt-card-name').waitFor({ timeout: 40_000 }); } catch (e) { await shoot(d, 'renter', 'pay-failed', `Debug: ${d.url()}`, { step: 97 }); throw e; }
   await d.locator('#pt-card-name').fill('Jordan Lee');
   if (await d.getByTestId('fake-card').waitFor({ timeout: 20_000 }).then(() => true, () => false)) {
     await d.locator('#pt-card-number').fill('4242 4242 4242 4242'); await d.locator('#pt-card-exp').fill('12 / 31'); await d.locator('#pt-card-cvc').fill('123');
     await d.getByRole('button', { name: /^Pay \$/ }).click();
-    await d.waitForURL((u) => !u.pathname.endsWith('/pay'), { timeout: 45_000 }).catch(() => problems.push('pay: the fake payment did not finish'));
+    await d.waitForURL(/[?&]paid=1/, { timeout: 45_000 }).catch(() => problems.push('pay: the fake payment did not finish'));
     await d.waitForTimeout(1500);
     await shoot(d, 'renter', 'pay-done', `Debug: ${d.url()} ${String(await d.locator('[role="alert"], .error, .hint').allInnerTexts().catch(() => '')).slice(0, 300)}`, { step: 96 });
   }
@@ -633,7 +658,6 @@ async function vaPortal(browser, ids, role) {
   await d.context().close(); await m.context().close();
 }
 
-const next = async (page, title) => { await page.getByTestId('next').click(); await page.getByTestId('step-title').filter({ hasText: title }).waitFor({ timeout: 15_000 }); };
 async function fieldPortal(browser, ids) {
   const email = (await one(sql`select email from users where id = ${ids.field}`)).email;
   // a confirmed booking with its handover job for today, as procedures 1 and 2 leave it
@@ -660,29 +684,28 @@ async function fieldPortal(browser, ids) {
   const d = await session(browser, 'desktop', email); const m = await session(browser, 'phone', email); const P = [d, m];
   await both(P, 'field', 'today', '/staff/field', 'My jobs: today\'s handovers, returns, moves and photo shoots, in order.');
   await both(P, 'field', 'job', `/staff/field/jobs/${job.id}`, 'A job: the car, the place, the renter, what to bring; Acknowledge, then Start.');
-  // the handover checklist, step by step, on the phone
-  let s = 0; const step = async (name, desc) => { s++; await shoot(m, 'field', `handover-${String(s).padStart(2, '0')}-${name}`, desc, { kind: 'phone', step: 20 + s }); };
+  // the handover, one screen on the phone: the whole screen, then each part once it is filled in
+  const part = async (step, name, id, desc) => shoot(m, 'field', `handover-${name}`, desc, { kind: 'phone', step, element: m.getByTestId(`part-${id}`) });
   try {
     await m.goto(`/staff/field/jobs/${job.id}`);
     await m.getByTestId('acknowledge').click(); await m.getByTestId('start').click();
-    await m.getByTestId('ready-check').waitFor({ timeout: 15_000 });
-    await step('ready', 'Handover, before you start: what must be ready (signed agreement, paid, ID checked, deposit).');
-    await next(m, 'Car ready'); await step('car-ready', 'Step: the car is clean, fuelled and ready.'); await m.getByRole('button', { name: 'Yes' }).click();
-    await next(m, 'Is this the renter?'); await step('renter', 'Step: compare the renter with the photo on file.'); await m.getByRole('button', { name: 'Yes' }).click();
-    await next(m, 'Original licence'); await step('licence', 'Step: see the original licence.'); await m.getByRole('button', { name: 'Yes' }).click();
-    await next(m, 'Card on File'); await step('card', 'Step: the Card on File is the renter\'s.'); await m.getByRole('button', { name: 'Yes' }).click();
-    await next(m, 'Odometer'); await m.getByTestId('odometer').fill(String(odo.o + 12)); await step('odometer', 'Step: the odometer reading.');
-    await next(m, 'Fuel or charge'); await m.getByTestId('fuel').fill('7'); await step('fuel', 'Step: fuel or charge level.');
-    await next(m, 'Keys'); await m.getByTestId('keys-more').click(); await m.getByTestId('keys-more').click(); await step('keys', 'Step: how many keys are handed over.');
-    await next(m, 'Photo set');
-    const n = await m.locator('[data-testid^="shot-"]').count();
-    for (let i = 1; i <= n; i++) await m.getByTestId(`shot-${i}`).setInputFiles(photo(i));
+    await m.getByTestId('checklist').waitFor({ timeout: 15_000 });
+    await shoot(m, 'field', 'handover-ready', 'Handover, one screen: the ready check first, then each part with a tick once it is done.', { kind: 'phone', step: 21 });
+    for (const t of ['tick-renter', 'tick-licence', 'tick-card']) {
+      const tick = m.getByTestId(t);
+      if (await tick.count() && await tick.getAttribute('aria-pressed') !== 'true') await tick.click();
+    }
+    await part(23, 'renter', 'person', 'The renter, the licence and the card: one tap each.');
+    await m.getByTestId('odometer').fill(String(odo.o + 12)); await m.getByTestId('fuel').fill('7');
+    await m.getByTestId('keys-more').click(); await m.getByTestId('keys-more').click();
+    await part(26, 'readings', 'readings', 'Odometer, fuel or charge and keys.');
+    await m.getByTestId('add-photos').setInputFiles([0, 1, 2, 3, 4, 5].map((i) => photo(i)));
     await m.getByTestId('upload-count').filter({ hasText: 'all uploaded' }).waitFor({ timeout: 90_000 });
-    await step('photos', 'Step: the photo set in a fixed order, taken with the phone camera.');
-    await next(m, 'Damage'); await step('damage', 'Step: mark existing damage on the car diagram.');
-    await next(m, 'Tracker'); await step('tracker', 'Step: the tracker check.');
-    await next(m, 'Renter reviews'); await step('summary', 'Step: the renter reads the summary.');
-    await next(m, 'Signatures'); await step('signatures', 'Step: the renter and you sign on the screen.');
+    await part(29, 'photos', 'photos', 'Photos, taken with the phone camera: how many are added and uploaded.');
+    await m.getByTestId('damage-open').click(); await m.getByTestId('car-diagram').waitFor();
+    await part(30, 'damage', 'damage', 'Damage: mark it on the car diagram.');
+    await part(31, 'tracker', 'tracker', 'The tracker check.');
+    await part(33, 'signatures', 'sign', 'Review and sign: the summary, then the renter and you sign on the screen.');
   } catch (e) { problems.push(`field/handover: ${String(e.message).split('\n')[0]}`); }
   await both(P, 'field', 'report', '/staff/field/report', 'Report: an incident, damage, a breakdown or a ticket, with photos.');
   await both(P, 'field', 'profile', '/staff/field/profile', 'Profile: contact details and availability.');

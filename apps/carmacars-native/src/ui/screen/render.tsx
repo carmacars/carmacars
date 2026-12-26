@@ -379,7 +379,7 @@ function BlockInner({ n, m, inRow, mid, even, cell }: { mid?: boolean; n: SNode;
   if (tick) return <Tick input={tick} label={textOf(n.kids).trim()} />;
   if (isButton(n)) return <HostButton n={n} m={m} inRow={inRow} mid={mid} even={even} />;
   if (c.includes('adm-b')) return <Badge label={textOf(n.kids)} tone={c.includes('adm-b--red') ? 'red' : c.includes('adm-b--light') || c.includes('adm-b--grey') || c.includes('adm-b--wait') ? 'muted' : 'dark'} mid={mid} />;
-  if (tag !== 'form' && (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('bk-tabs') || c.includes('lf__chips') || c.includes('pt-tabs') || c.includes('ui-tabs') || c.includes('vs-tabs--top'))) return <Chips n={n} />;
+  if (tag !== 'form' && (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('bk-tabs') || c.includes('lf__chips') || c.includes('pt-tabs') || c.includes('ui-tabs') || c.includes('ph-tabs') || c.includes('vs-tabs--top'))) return <Chips n={n} />;
   if (tag === 'table') return <TableCards n={n} />;
   if (c.includes('pu-ring')) return <Ring n={n} />;
   // a list or term list the site lays out itself (a grid, a row, no bullets) is drawn as those boxes, as on the site
@@ -679,17 +679,36 @@ function boxStyle(c: string[]): ViewStyle[] {
 const useTail = () => (useScope().inSpaced ? 0 : space.md);
 const isSearch = (k: SNode) => k.t === 'el' && k.tag === 'form' && String(k.a?.method ?? 'get').toLowerCase() === 'get';
 
+/** The site's tab rows (ui-kit.css: the segmented control): a grey track, the open tab black with a red line, its count in a red pill.
+ *  Filters stay chips. */
+const TABS = ['ui-tabs', 'adm-tabs', 'bk-tabs', 'ph-tabs', 'vs-tabs--top'];
+const COUNTS = ['pt__count', 'bk-tabs__n', 'ui-count'];
 function Chips({ n }: { n: SNode }) {
   const ctx = useScreen();
   const tail = useTail();
-  const items: Array<{ label: string; href: string; on: boolean }> = [];
+  const items: Array<{ label: string; href: string; on: boolean; count: string }> = [];
+  const tabs = TABS.some((t) => classes(n).includes(t));
+  // a tab's count is its own pill, not a part of its name
+  const counted = (kids: SNode[]) => kids.filter((k) => classes(k).some((c) => COUNTS.includes(c)));
+  const words = (kids: SNode[]) => textOf(tabs ? kids.filter((k) => !classes(k).some((c) => COUNTS.includes(c))) : kids);
+  const countOf = (kids: SNode[]) => (tabs ? textOf(counted(kids)) : '');
   const visit = (k: SNode) => {
-    if (k.t === 'c' && typeof k.p.href === 'string') items.push({ label: textOf(k.kids), href: k.p.href, on: k.p['aria-current'] === 'page' || k.p['aria-current'] === true });
-    else if (k.t === 'el' && k.tag === 'a' && typeof k.a?.href === 'string') items.push({ label: textOf(k.kids), href: k.a.href, on: k.a['aria-current'] === 'page' });
+    if (k.t === 'c' && typeof k.p.href === 'string') items.push({ label: words(k.kids ?? []), count: countOf(k.kids ?? []), href: k.p.href, on: k.p['aria-current'] === 'page' || k.p['aria-current'] === true });
+    else if (k.t === 'el' && k.tag === 'a' && typeof k.a?.href === 'string') items.push({ label: words(k.kids), count: countOf(k.kids), href: k.a.href, on: k.a['aria-current'] === 'page' });
     else if (k.t !== 'text') k.kids?.forEach(visit);
   };
   n.t === 'el' && n.kids.forEach(visit);
   if (!items.length) return null;
+  if (tabs) return (
+    <View style={[s.segTabs, { marginBottom: tail }]} accessibilityRole="tablist">
+      {items.map((i) => (
+        <Pressable key={i.href + i.label} accessibilityRole="tab" accessibilityState={{ selected: i.on }} accessibilityLabel={i.count ? `${i.label}, ${i.count} waiting` : i.label}
+          onPress={() => ctx.open(i.href)} style={[s.segTab, i.on && s.segTabOn]}>
+          <Text style={[type.label, { color: i.on ? color.white : color.muted }]}>{i.label}</Text>
+          {i.count ? <View style={s.segCount}><Text style={[type.small, { color: color.white, fontSize: textSize.cap }]}>{i.count}</Text></View> : null}
+        </Pressable>))}
+    </View>
+  );
   return (
     <FadeRow contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }} style={{ marginBottom: tail, flexGrow: 0 }}
       accessibilityLabel={typeof n.t === 'string' && n.t === 'el' ? String(n.a?.['aria-label'] ?? '') : undefined}>
@@ -869,7 +888,7 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
         );
       })}
       {more > 0 || all || clamps ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: all }} onPress={() => setAll(!all)} hitSlop={6} style={s.rowMore}>
-        <Text style={[type.small, { color: color.red, fontFamily: font.semi }]}>{all ? 'Fewer details' : more > 0 ? `All details (${more} more)` : 'All details'}</Text>
+        <Text style={[type.small, { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red }]}>{all ? 'Fewer details' : more > 0 ? `All details (${more} more)` : 'All details'}</Text>
       </Pressable> : null}
     </ScopeCtx.Provider>
   );
@@ -1068,6 +1087,8 @@ function ActRow({ children }: { children: ReactNode }) {
 }
 
 /** A box or a round choice inside its <label>: one control with its words, pressed anywhere on it, as on the site. */
+/** The site draws this box as its on/off switch (motion-kit.css input.switch). */
+const isSwitch = (n: SNode) => (n.t === 'el' && n.a?.role === 'switch') || classes(n).includes('switch');
 function Tick({ input, label }: { input: SNode; label: string }) {
   const a = input.t === 'el' ? input.a ?? {} : {};
   const value = String(a.value ?? 'on');
@@ -1076,7 +1097,7 @@ function Tick({ input, label }: { input: SNode; label: string }) {
   // a lead card's tick belongs to the bulk bar above the list (clients/leads/BulkAssign.tsx), outside this form
   if (bulk) return <LeadPick id={value} label={label} />;
   if (a.type === 'radio') return <Chip label={label} on={f?.value === value} onPress={() => f?.set(value)} />;
-  return <Check label={label} on={!!f?.value} onChange={(on) => f?.set(on ? value : '')} />;
+  return <Check sw={isSwitch(input)} label={label} on={!!f?.value} onChange={(on) => f?.set(on ? value : '')} />;
 }
 
 function Input({ n }: { n: SNode }) {
@@ -1095,7 +1116,7 @@ function Input({ n }: { n: SNode }) {
     if (opts.length > 5 || opts.some(([, l]) => l.length > 24)) return <View style={{ marginBottom: space.md }}><Picker label={label || 'Choose'} value={cur} options={opts} onChange={(v) => f?.set(v)} compact /></View>;
     return <Wrap style={{ marginBottom: space.md }}>{opts.map(([v, l]) => <Chip key={v} label={l} on={cur === v} onPress={() => { f?.set(v); }} />)}</Wrap>;
   }
-  if (kind === 'checkbox') return <Check label={label} on={!!f?.value} onChange={(on) => f?.set(on ? String(a.value ?? 'on') : '')} />;
+  if (kind === 'checkbox') return <Check sw={isSwitch(n)} label={label} on={!!f?.value} onChange={(on) => f?.set(on ? String(a.value ?? 'on') : '')} />;
   return (
     <TextInput accessibilityLabel={label} placeholder={String(a.placeholder ?? label)} placeholderTextColor={color.muted} value={f?.value ?? String(a.value ?? '')} editable={!!f}
       onChangeText={(v) => f?.set(v)} onSubmitEditing={() => f?.submit()} returnKeyType={kind === 'search' ? 'search' : 'done'}
@@ -1193,6 +1214,10 @@ export function ScreenNodes({ nodes, ctx, page = false }: { nodes: SNode[]; ctx:
 export { Notice };
 
 const s = StyleSheet.create({
+  segTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 2, padding: 4, borderRadius: radius.lg, backgroundColor: color.track, alignSelf: 'flex-start', maxWidth: '100%' },
+  segTab: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 9, borderRadius: radius.pill, borderBottomWidth: 3, borderBottomColor: 'transparent' },
+  segTabOn: { backgroundColor: color.black, borderBottomColor: color.red },
+  segCount: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: radius.pill, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' },
   anchorMark: { position: 'absolute', top: 0, left: 0, width: 0, height: 0 },
   tightLink: { maxWidth: '100%', justifyContent: 'center' },
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4 },
@@ -1209,7 +1234,7 @@ const s = StyleSheet.create({
   even: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
   gridCell: { flexGrow: 1 },
   // links read as the app's tint colour, as iOS draws them (no web underline)
-  link: { color: color.red },
+  link: { color: color.ink, textDecorationLine: 'underline', textDecorationColor: color.red },
   head: { marginBottom: space.sm },
   p: { marginBottom: space.sm },
   actRow: { flexGrow: 0 },

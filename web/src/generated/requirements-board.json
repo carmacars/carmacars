@@ -13360,13 +13360,23 @@
   "test": "supabase/tests/99_req487_foreign_licence.sql"
  },
  {
+  "id": "REQ-1442",
+  "title": "No discount and no pricing on an insurance replacement (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:21 UTC (the owner)",
+  "done_when": "With the option picked, the form, the review and the sent page show no amount and no non-refundable choice at 375 and 1440 px; other renters see the same prices as before.",
+  "reason": "web/src/features/booking/RequestWizard.tsx (noPrice), apps/carmacars-native/src/ui/book/Wizard.tsx (noPrice), web/src/server/actions/booking.ts (standard booking, no promo code)",
+  "test": "web/src/features/booking/nonref.test.ts"
+ },
+ {
   "id": "REQ-1441",
   "title": "One design kit across the website and the app: audit (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 26 2026 11:19 UTC (the owner)",
   "done_when": "the owner has the audit and each fix he picks is live on the website and in the app.",
-  "reason": "audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.",
+  "reason": "audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Fixed: sound switch knob (web/src/styles/push.css, REQ-788). App matched to the website: tab rows, Visitors map panel, on/off switches and links (apps/carmacars-native/src/ui/screen/render.tsx, clients/ops/LiveMap.tsx, ...",
   "test": ""
  },
  {
@@ -13378,6 +13388,16 @@
   "done_when": "on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.",
   "reason": "migrations/7815_req1440_photo_words_follow_the_record.sql",
   "test": "supabase/tests/99_r48_plates_present.sql (7815)"
+ },
+ {
+  "id": "REQ-1445",
+  "title": "Calls and texts are filed under the renter who has the number (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)",
+  "done_when": "live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.",
+  "reason": "built, waits for the release: migrations/7818_req1445_calls_follow_the_number.sql",
+  "test": "supabase/tests/99_req814_automated_senders.sql"
  },
  {
   "id": "REQ-1446",

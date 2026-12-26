@@ -73,7 +73,7 @@ export function PagesB({ b }: { b: B }) {
         <View style={pad}>
           <Text style={[type.eyebrow, { color: color.red }]}>Services</Text>
           <Text accessibilityRole="header" style={type.h2}>{b.title}</Text>
-          <Text style={[type.body, { marginTop: space.xs }]}>{b.lead} <Text style={{ color: color.red, fontFamily: font.semi }} onPress={() => go(b.link.to)}>{b.link.label}</Text></Text>
+          <Text style={[type.body, { marginTop: space.xs }]}>{b.lead} <Text style={{ color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red }} onPress={() => go(b.link.to)}>{b.link.label}</Text></Text>
         </View>
         {/* the site's snap carousel on a phone */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={272} decelerationRate="fast" contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.md, paddingVertical: space.md }}>

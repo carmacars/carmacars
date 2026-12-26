@@ -121,7 +121,7 @@ export const PartnerFields: ClientComp<{ document: string; version: string; save
         </View>) : null}
       {uri ? <PageBoxes uri={uri} pages={pages.length} aspects={pages.map((s) => s.w / s.h)} sel={sel} onSelect={setSel} onChange={(id, x) => patch(id, x)}
         boxes={fields.map((f) => ({ id: f.id, page: f.page, x: f.x, y: f.y, w: f.w, h: f.h, tint: TINT[f.kind], label: f.label || FIELD_KINDS.find((k) => k.kind === f.kind)?.label || f.kind }))} /> : null}
-      <Check label={`Use for bookings: the renter signs it with our rental agreement${saved ? ` (${saved.counts.open} waiting, ${saved.counts.signed} signed so far)` : ''}`} on={active} onChange={setActive} testID="pa-active" />
+      <Check sw label={`Use for bookings: the renter signs it with our rental agreement${saved ? ` (${saved.counts.open} waiting, ${saved.counts.signed} signed so far)` : ''}`} on={active} onChange={setActive} testID="pa-active" />
       <Button label={busy ? 'Saving' : 'Save the fields'} onPress={save} busy={busy} disabled={!!why} hint={why ?? undefined} testID="pa-save" />
       {msg ? <Text testID="pa-msg" accessibilityRole={msg.ok ? undefined : 'alert'} style={[type.small, { color: msg.ok ? color.ink : color.red }]}>{msg.text}</Text> : null}
     </View>
