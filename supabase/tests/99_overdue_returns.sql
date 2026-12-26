@@ -597,3 +597,21 @@ select app.api_call(encode(sha256(convert_to('cc_live_or_keep', 'UTF8')), 'hex')
   a || jsonb_build_object('confirm', true, 'preview_id', (select r #>> '{result,preview_id}' from keep_prev)), 'test') from keep_args;
 select test.ok('keeping: the confirmed connector call marks it', app.keeping_until(test.id('booking:OR-KEEP')) is not null);
 update program_settings set api_access_enabled = (select e from keep_ps) where id is not null;
+-- a weekly rental paid to date is waiting for its next week, not late, and the owner is not told it is not back (7885)
+delete from booking_keeping where booking_id = test.id('booking:OR-KEEP');
+delete from tasks where booking_id = test.id('booking:OR-KEEP') and task_type = 'extend_ask';
+select test.ok('weekly: without the weekly plan the car is late', app.keeping_until(test.id('booking:OR-KEEP')) is null);
+insert into rolling_rentals (booking_id) values (test.id('booking:OR-KEEP'));
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
+select b.id, b.renter_id, 'rental', 'charge', 'cash', app.booking_part_open(b.id, 'balance'), 'succeeded', now()
+  from bookings b where b.id = test.id('booking:OR-KEEP') and app.booking_part_open(b.id, 'balance') > 0;
+select test.ok('weekly: paid to date, it is waiting for payment to the end of the day, then late',
+  app.keeping_until(test.id('booking:OR-KEEP')) is not null and app.keeping_until(test.id('booking:OR-KEEP'), now() + interval '2 days') is null);
+select app.job_r49_notices(now());
+select test.ok('weekly: the owner is not told the car is not back',
+  not exists (select 1 from app_events where code = 'owner_late_return' and entity_id = test.id('booking:OR-KEEP')));
+update rolling_rentals set end_at = (select return_at from bookings where id = booking_id) where booking_id = test.id('booking:OR-KEEP');
+select test.ok('weekly: after notice the car is late', app.keeping_until(test.id('booking:OR-KEEP')) is null);
+select app.job_r49_notices(now());
+select test.ok('weekly: and then the owner is told',
+  exists (select 1 from app_events where code = 'owner_late_return' and entity_id = test.id('booking:OR-KEEP')));
