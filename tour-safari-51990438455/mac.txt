@@ -24,3 +24,29 @@ PID    COMMAND          %CPU MEM
 1087   Runner.Listener  0.0  74M 
 508    Spotlight        0.0  74M 
 5853   MercuryPosterExt 0.0  69M 
+Sat Dec 26 19:03:38 UTC 2026
+19:03  up 28 mins, 1 user, load averages: 26.20 43.94 61.29
+Load Avg: 27.47, 43.90, 61.18 
+CPU usage: 39.13% user, 48.69% sys, 12.17% idle 
+SharedLibs: 137M resident, 59M data, 25M linkedit.
+MemRegions: 109419 total, 673M resident, 78M private, 1065M shared.
+PhysMem: 6998M used (2342M wired, 2813M compressor), 151M unused.
+VM: 347T vsize, 6144M framework vsize, 6008(0) swapins, 63732(0) swapouts.
+Networks: packets: 2774791/3412M in, 426450/115M out.
+Disks: 1439765/38G read, 450023/16G written.
+
+PID    COMMAND          %CPU MEM 
+4005   SimRenderServer  0.0  468M
+3702   node             0.0  214M
+4009   SimMetalHost     0.0  192M
+4021   SpringBoard      0.0  162M
+2617   postgres         0.0  110M
+41829  xcodebuild       0.0  104M
+37886  com.apple.WebKit 0.0  92M 
+37841  MobileSafari     0.0  91M 
+1098   Runner.Worker    0.0  88M 
+62219  com.apple.WebKit 0.0  86M 
+46141  com.apple.WebKit 0.0  78M 
+1087   Runner.Listener  0.0  75M 
+508    Spotlight        0.0  74M 
+5853   MercuryPosterExt 0.0  69M 
