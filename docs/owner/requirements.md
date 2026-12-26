@@ -15899,6 +15899,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP
 - Done when: everyone who owes rent or damage (current and past) has had a breakdown and a way to pay, is followed up until paid or decided, and it is known where the Cadillac CTS is.
 
+### REQ-1414 A renter who is with a person gets nothing automatic (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:15 UTC (the owner, about CC-10023)
+- Owner: "And no, don't respond to [the renter] anymore. Let me handle that."
+- Found: "Do not email" on a booking holds that booking's emails, texts and notices. It did not hold the "we got your message" replies, the automatic answers, the rewards and marketing emails, or a role agent's answer.
+- Rule: the words "Only a person writes to this renter" (or "Do not reply to this renter") in the notes of any booking of the renter hold every automatic message to them and keep the role agents away. Sign-in and signing codes still go. A message a person types still goes; offers, agreements and receipts are emails the site writes, so they do not. The connector refuses an agent's message, offer or decline to that renter, WhatsApp gets no automatic reply and the website chat waits for a person. The phone company's own auto-reply is one setting for every customer and stays on.
+- Proof: supabase/migrations/7787_req1414_only_a_person_writes.sql, office-agent/mcp-relay.mjs (ONLY_A_PERSON)
+- Test: supabase/tests/99_req556_manager_invite_door.sql (7787 lines), office-agent/agent.test.mjs
+- Done when: it is live, and the renter of CC-10023 gets no automatic message.
+
 ### REQ-1409 No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 23:31 UTC and 23:32 UTC (the owner, about CC-10023)
@@ -15907,6 +15917,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: no agent and no thread promises or repeats free days, a paused, stopped or waived charge, a credit or a refund unless the owner or the co-owner approved that exact thing. When a car has a fault, the message says that a person will confirm any adjustment. The connector refuses any other message: an agent hands it back to a person, and an Admin's key sends one only with promise_approved (who approved it, when and in what words), which stays in the connector's log. After one stopped message an agent sends that customer nothing more in the run. The live chat's model answers pass the same check, and a person answers instead.
 - Proof: web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md
 - Test: web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts
+- Found Dec 26: the live check refused the three messages of CC-10023, but let "do not worry about further payments or outstanding balances" through (typed by hand that evening), and a refusal came back as "blocked by a firewall" without its reason. Both fixed. A booking note "Only a person writes to this renter" now stops every agent message to that renter.
 - Done when: it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.
 
 ### REQ-1411 Everything that is built is checked, tried and reviewed before it is called done (Dec 25 2026)
@@ -15918,6 +15929,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: none (docs): the live checks read CLAUDE.md
 - Done when: CLAUDE.md of this repo and of every Almash repo on main carries the rule.
 - Live check: doc CLAUDE.md has "Check every build before it is done"
+
+### REQ-1407 The site's paid AI spends only on new work (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 22:55 UTC (the owner)
+- Owner: "I signed into Cloudflare, but it takes me to the place where I have to pay, and also make sure that the worker's AI is on the plan so that the AI is being used efficiently and it's not being used with reckless spending."
+- Found: December so far cost US$2.63 at list price. The same few car texts failed their checks and were asked again every 6 hours, up to 3 calls each, without end (48 calls a day). A guide chapter was asked 3 times although the AI did not answer. The daily stops count neurons, which the paid API does not report, so only the month's US$6 stop worked.
+- Rule: a car text, page or article that fails 3 runs on the same facts keeps its text for 30 days; new facts or an Admin's "Write again" start it at once. An AI that does not answer is not asked again in the same run. Background work waits for the next day once a day cost US$0.10 (Cloudflare's plan includes US$0.11 a day). Chats, staff questions and ID checks are never stopped. Settings > Usage shows the month by job.
+- Proof: supabase/migrations/7775_req1407_ai_spends_on_new_work.sql, web/src/integrations/ai/links.ts (shareUsed), web/src/features/seo/worker.ts, web/src/app/api/jobs/guide-rewrite/route.ts, web/src/app/admin/settings/usage/page.tsx
+- Test: supabase/tests/60_usage_guard_assistant.sql (7775 lines), web/src/integrations/ai/chain.test.ts
+- Done when: it is live, a full day passes with no car text asked more than 3 runs on the same facts, and Settings > Usage shows the month's cost by job.
+
 ### REQ-1410 A second copy of the backups on the company's Google Drive (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 00:15 UTC (the owner)

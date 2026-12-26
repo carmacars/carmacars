@@ -26,16 +26,22 @@ let warned = false;
 
 /** REQ-836: this month's paid API spend against its stop line (server_ai_spend, which also opens the Admin To do at the
  *  alert line). Read at most once a minute; unreadable is not stopped (chat never depends on it anyway). */
-let spend: { at: number; stopped: boolean; shareUsed: boolean } | null = null;
+let spend: { at: number; stopped: boolean; shareUsed: boolean; dayUsed: boolean } | null = null;
 async function readSpend() {
   if (spend && Date.now() - spend.at < 60_000) return spend;
-  const r = (await rpc('server_ai_spend' as never, {} as never, SR).catch(() => null)) as unknown as { stopped?: boolean; day_share_used?: boolean } | null;
-  spend = { at: Date.now(), stopped: r?.stopped === true, shareUsed: r?.day_share_used === true };
+  const r = (await rpc('server_ai_spend' as never, {} as never, SR).catch(() => null)) as unknown as { stopped?: boolean; day_share_used?: boolean; day_usd_used?: boolean } | null;
+  spend = { at: Date.now(), stopped: r?.stopped === true, shareUsed: r?.day_share_used === true, dayUsed: r?.day_usd_used === true };
   return spend;
 }
 export const apiStopped = async (): Promise<boolean> => (await readSpend()).stopped;
-/** REQ-1377: on the free plan only (the paid plan has no daily end; its month has the stop line above). */
-const shareUsed = async (): Promise<boolean> => apiConf()?.provider === 'workers_ai' && !onPaidPlan() && (await readSpend()).shareUsed;
+/** Background work's part of a day (UTC, as Cloudflare counts). Free plan (REQ-1377): 40% of the free day, for photo and speech reads;
+ *  background text costs nothing there (api.ts refuses it) and its first answer tells that the paid plan is back. Paid plan (REQ-1407,
+ *  7775): every kind stops at the day's use the plan includes. */
+const shareUsed = async (text: boolean): Promise<boolean> => {
+  if (apiConf()?.provider !== 'workers_ai') return false;
+  if (onPaidPlan()) return (await readSpend()).dayUsed;
+  return !text && (await readSpend()).shareUsed;
+};
 
 export function chainDeps(): ChainDeps {
   return {
