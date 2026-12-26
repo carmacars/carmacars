@@ -16195,3 +16195,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.
 - Test: GAP
 - Done when: the owner has the audit and each fix he picks is live on the website and in the app.
+### REQ-1440 Picture descriptions follow the car's record (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)
+- Owner: "every single new cutout or photo is automatically getting metadata... make sure you go back and you do all the previous ones too."
+- Rule: a corrected car colour reaches stored alt texts, the page copy's alt texts, waiting studio jobs and the descriptions inside the public files. A placeholder year is not left inside an already published file.
+- Proof: supabase/migrations/7815_req1440_photo_words_follow_the_record.sql
+- Test: supabase/tests/99_r48_plates_present.sql (7815)
+- Done when: on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.
+
