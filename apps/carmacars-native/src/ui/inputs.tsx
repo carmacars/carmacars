@@ -38,7 +38,8 @@ export function WhenField({ label, mode, value, onChange, min, error, testID, hi
           <Pressable style={s.back} onPress={() => setOpen(false)} accessibilityLabel="Close" />
           <View style={s.sheet}>
             <DateTimePicker value={current} mode={mode} display={mode === 'date' ? 'inline' : 'spinner'} minuteInterval={15} minimumDate={mode === 'date' && min ? fromDay(min) : undefined} accentColor={color.red} themeVariant="light" onChange={(_, d) => pick(d)} />
-            <Button label="Done" onPress={() => setOpen(false)} />
+            {/* Done takes what the wheel or the calendar shows, also when nothing was turned */}
+            <Button label="Done" onPress={() => { if (!value) pick(current); setOpen(false); }} />
           </View>
         </Modal>
       ) : null}
@@ -49,7 +50,7 @@ export function WhenField({ label, mode, value, onChange, min, error, testID, hi
 type Point = [number, number];
 const pathOf = (pts: Point[]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
 /** Sign with a finger. `onSigned` gets the signature as a PNG data URL (what the site's signing stores), or null when cleared. */
-export function SignaturePad({ label, onSigned, height = 170, as = 'data-url' }: { label: string; onSigned: (png: string | null) => void; height?: number;
+export function SignaturePad({ label, hint = 'Sign here', onSigned, height = 170, as = 'data-url' }: { label: string; hint?: string; onSigned: (png: string | null) => void; height?: number;
   /** data-url: "data:image/png;base64,..." (the signing session's own format). file: the address of a PNG file on the phone, to upload. */ as?: 'data-url' | 'file' }) {
   const [strokes, setStrokes] = useState<Point[][]>([]);
   const live = useRef<Point[]>([]);
@@ -77,7 +78,7 @@ export function SignaturePad({ label, onSigned, height = 170, as = 'data-url' }:
           <Svg width="100%" height="100%" pointerEvents="none">
             {[...strokes, live.current].filter((p) => p.length > 1).map((p, i) => <Path key={i} d={pathOf(p)} stroke={color.black} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
           </Svg>
-          {empty ? <Text pointerEvents="none" style={s.hint}>Sign here</Text> : null}
+          {empty ? <Text pointerEvents="none" style={s.hint}>{hint}</Text> : null}
         </View>
       </ViewShot>
       {!empty ? <Button label="Clear" variant="ghost" onPress={() => { setStrokes([]); onSigned(null); }} /> : null}
@@ -143,7 +144,7 @@ export function InitialBox({ title, mine, busy, onSave, testID }: { title: strin
     <Button label="Draw different initials" variant="ghost" onPress={() => setOwn(true)} />
   </>);
   return (<>
-    <SignaturePad label={`Your initials for ${title}`} height={110} onSigned={setPng} />
+    <SignaturePad label={`Your initials for ${title}`} hint="Your initials here" height={110} onSigned={setPng} />
     <Button label="Save initials" onPress={() => { if (png) onSave(png); }} busy={busy} disabled={!png} testID={testID} />
   </>);
 }

@@ -1,3 +1,4 @@
+import { sentence } from '@/logic/words';
 import { useEffect, useState } from 'react';
 import { AppState, Switch, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -68,7 +69,7 @@ export const LocationCard: ClientComp<{ initial: MyLocation | null; className?: 
           <Button label={busy === 'policy' ? 'Saving…' : 'I have read it and accept'} busy={busy === 'policy'} disabled={!!busy} testID="location-accept"
             onPress={() => void run('policy', policyBody(s.policy!.version), 'Accepted. Your copy of the policy is on its way by email.')} />
         </View>) : null}
-      {staff && accepted ? <Text style={type.small} testID="location-policy-done">Electronic monitoring policy accepted on {when(s.policy!.accepted_at!)}. Your copy was emailed to you and is always sent (it cannot be turned off).</Text> : null}
+      {staff && accepted ? <Text style={type.small} testID="location-policy-done">Electronic monitoring policy accepted on {sentence(when(s.policy!.accepted_at!))} Your copy was emailed to you and is always sent (it cannot be turned off).</Text> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginVertical: space.md }}>
         <View style={{ flex: 1 }}>
           <Text style={[type.body, { color: color.ink }]}>Share my location</Text>

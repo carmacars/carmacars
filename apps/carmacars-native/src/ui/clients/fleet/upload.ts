@@ -14,8 +14,7 @@ export type Sent<T = Record<string, unknown>> = { ok: true; data: T } | { ok: fa
 /** Photos from the camera roll (many at once) or one from the camera. exif is on so the time each was taken is kept. */
 export async function pickPhotos(o: { many?: boolean; camera?: boolean } = {}): Promise<{ ok: true; files: Picked[] } | { ok: false; message: string | null }> {
   try {
-    const perm = o.camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return { ok: false, message: 'CarmaCars cannot use the photos. Allow it in the phone\'s Settings, then try again.' };
+    if (o.camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return { ok: false, message: 'CarmaCars cannot use the camera. Allow it in the phone\'s Settings, then try again.' };
     const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.85, exif: true, allowsMultipleSelection: !!o.many && !o.camera };
     const r = o.camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
     if (r.canceled) return { ok: false, message: null };

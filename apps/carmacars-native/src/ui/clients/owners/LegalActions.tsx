@@ -1,4 +1,5 @@
 // Mirrors web/src/features/admin/LegalActions.tsx (Cosigners, InvestmentCountersign).
+import { sentence } from '@/logic/words';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Appear, Button, Field, P, Row, Small } from '@/ui/kit';
@@ -57,7 +58,7 @@ export const InvestmentCountersign: ClientComp<{ investorId: string; rows: Count
             {r.may_countersign ? <Button label="Countersign" disabled={a.pending} testID="countersign" onPress={async () => {
               if (await ask(`Countersign agreement ${r.agreement_number} for the company${r.signing_officer ? `, as ${r.signing_officer}` : ''}?`, '', 'Countersign')) void a.fn('countersignInvestment', { investorId: p.investorId, agreementId: r.agreement_id }, () => ctx.reload());
             }} /> : null}
-          </> : <P><Text testID={r.company_signed_at ? 'countersigned' : undefined}>Agreement {r.agreement_number}: {r.company_signed_at ? `Countersigned on ${fmtWhen(r.company_signed_at)}. Fully signed.` : r.status === 'sent' ? 'Sent to the investor to sign.' : r.status}</Text></P>}
+          </> : <P><Text testID={r.company_signed_at ? 'countersigned' : undefined}>Agreement {r.agreement_number}: {r.company_signed_at ? `Countersigned on ${sentence(fmtWhen(r.company_signed_at))} Fully signed.` : r.status === 'sent' ? 'Sent to the investor to sign.' : r.status}</Text></P>}
         </View>))}
       <Problem res={a.res} />
     </View>

@@ -67,8 +67,6 @@ export const ShortVideo: ClientComp<{ vehicle: string }> = ({ p }) => {
   };
   /** Real footage filmed by staff: the only video a reel may use (REQ-615). Its length is read from the file itself. */
   const upload = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) { setState({ busy: false, progress: 0, msg: { ok: false, text: 'CarmaCars cannot use your videos. Allow it in the phone\'s Settings, then try again.' } }); return; }
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], quality: 1 });
     const a = r.canceled ? null : r.assets[0];
     if (!a) return;

@@ -22,8 +22,7 @@ const TYPES: BarcodeType[] = ['code39', 'code128', 'datamatrix', 'qr', 'pdf417']
 const SIDE = 1600;
 
 async function pick(camera: boolean): Promise<ImagePicker.ImagePickerAsset | null | 'denied'> {
-  const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!perm.granted) return 'denied';
+  if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return 'denied';
   const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.9 };
   const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
   return r.canceled ? null : r.assets[0] ?? null;
