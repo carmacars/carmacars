@@ -12,7 +12,7 @@ declare
   v_paid bigint;
 begin
   if p_booking is null then return; end if;
-  perform 1 from bookings where id = p_booking for update; -- two asked at the same moment: one after the other
+  perform 1 from bookings where id = p_booking for no key update; -- two asked at the same moment: one after the other
   if p_new is not null then
     select sum(amount_cents) into v_new from refunds where p_new in (id, gift_split_of);
   end if;
