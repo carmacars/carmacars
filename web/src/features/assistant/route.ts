@@ -83,6 +83,10 @@ const RETURN = /\b(return(s|ing|ed)?|com(e|es|ing) back|due (back|in)|check(ing)
 const LATE = /\b(overdue|late|not (been )?returned|past due)\b/;
 const OWE = /\b(owe|owes|owing|unpaid|outstanding|balances?|behind on)\b/;
 
+const FACT = { signed: /\b(signed|sign|signature)\b/, id: /\b(id|licen[cs]e)\b/, paid: /\b(paid|pay|owe|owes|owing)\b/ };
+/** The question is that fact and nothing else ("is the deposit paid" and "when was it signed" are not). */
+const FACT_ONLY = /^(is|has|was|did)(\s+(the|this|it|booking|rental|renter|customer|agreement|contract|for|of|on|been|yet|already|fully|all|in full|signed|sign|id|licen[cs]e|verified|checked|paid|pay))*\s*$/;
+
 /** The tool that answers the question, or null when the model must read it. */
 export function route(text: string, today: string, tools: ToolName[]): Routed | null {
   const t = text.trim().toLowerCase().replace(/[’`]/g, "'").replace(/[?!.]+$/, '').replace(/\s+/g, ' ');
@@ -91,6 +95,9 @@ export function route(text: string, today: string, tools: ToolName[]): Routed | 
   const go = (tool: ToolName, args: Record<string, unknown>, sure: boolean): Routed | null => (TOOLS[tool].change ? null : tools.includes(tool) ? { tool, args, sure } : WHOSE[tool] ? { tool, args, sure: true, denied: WHOSE[tool]! } : null);
   const num = bookingIn(text);
   if (HOW.test(t) && !num) return go('how_to', { question: text.trim() }, false);
+  // one plain fact of a booking is said in words before its card; more than one, or anything else, is worded by the model
+  const about = Object.entries(FACT).filter(([, re]) => re.test(t)).map(([k]) => k);
+  if (num && about.length === 1 && FACT_ONLY.test(t.replace(/\b([a-z]{1,2}-|cc ?)?\d{4,}\b/, ' '))) return go('booking', { booking: num, about: about[0] }, true);
   if (num) return go('booking', { booking: num }, words <= 3);
   // a condition the card may not answer on its own ("... that are not paid", "with no deposit") is worded by the model
   const more = /\b(without|with no|not paid|unpaid|which of|but|except|and (also|how|who|what|is|are)|why|average|most|least|compare)\b/.test(t);

@@ -5966,6 +5966,45 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['hiring_roles']['Row']>;
         Relationships: [];
       };
+      holiday_greeting_dates: {
+        Row: {
+          code: string;
+          on_date: string;
+        };
+        Insert: Insert<Database['public']['Tables']['holiday_greeting_dates']['Row'], never>;
+        Update: Partial<Database['public']['Tables']['holiday_greeting_dates']['Row']>;
+        Relationships: [];
+      };
+      holiday_greeting_settings: {
+        Row: {
+          singleton: boolean;
+          enabled: boolean;
+          discount_bps: number;
+          max_discount_cents: number;
+          valid_days: number;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['holiday_greeting_settings']['Row'], 'singleton' | 'enabled' | 'discount_bps' | 'max_discount_cents' | 'valid_days' | 'updated_by' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['holiday_greeting_settings']['Row']>;
+        Relationships: [];
+      };
+      holiday_greetings: {
+        Row: {
+          code: string;
+          name: string;
+          greeting: string;
+          message: string;
+          is_solemn: boolean;
+          enabled: boolean;
+          sort: number;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['holiday_greetings']['Row'], 'is_solemn' | 'enabled' | 'updated_by' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['holiday_greetings']['Row']>;
+        Relationships: [];
+      };
       holidays: {
         Row: {
           holiday_on: string;
@@ -7554,8 +7593,10 @@ export type Database = {
           batch_day: string | null;
           promo_id: string | null;
           promo_on: string | null;
+          greeting_code: string | null;
+          greeting_on: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['marketing_campaigns']['Row'], 'id' | 'vehicle_id' | 'week_of' | 'payload' | 'audience' | 'status' | 'stop_reason' | 'created_at' | 'finished_at' | 'batch_day' | 'promo_id' | 'promo_on'>;
+        Insert: Insert<Database['public']['Tables']['marketing_campaigns']['Row'], 'id' | 'vehicle_id' | 'week_of' | 'payload' | 'audience' | 'status' | 'stop_reason' | 'created_at' | 'finished_at' | 'batch_day' | 'promo_id' | 'promo_on' | 'greeting_code' | 'greeting_on'>;
         Update: Partial<Database['public']['Tables']['marketing_campaigns']['Row']>;
         Relationships: [];
       };

@@ -19,6 +19,9 @@ check() { # bundle, label, keys...
   grep -q "<string>$team$suffix</string>" <<<"$ent" || { echo "::error::$label has no keychain group $team$suffix"; fail=1; }
 }
 check "$app" "app" keychain-access-groups aps-environment
+# REQ-1364: a build for the store takes alerts from Apple's live service, and lets the site start and change Dynamic Island cards
+codesign -d --entitlements - --xml "$app" 2>/dev/null | plutil -extract aps-environment raw -o - - 2>/dev/null | grep -qx production || { echo "::error::app is not signed for Apple's live alerts (aps-environment production)"; fail=1; }
+[ "$(plutil -extract ExpoWidgets_EnablePushNotifications raw -o - "$app/Info.plist" 2>/dev/null)" = true ] || { echo "::error::Dynamic Island cards cannot be pushed (ExpoWidgets_EnablePushNotifications)"; fail=1; }
 n=0
 for ext in "$app"/PlugIns/ExpoWidgets*.appex; do
   [ -d "$ext" ] || continue
