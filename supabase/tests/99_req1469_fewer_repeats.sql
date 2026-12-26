@@ -50,3 +50,11 @@ values (test.id('vehicle:RP1'), test.id('booking:RP1'), 'pickup', 1000, 100);
 select test.eq('the handover is recorded: the To do about it is done',
   (select status from tasks where booking_id = test.id('booking:RP1') and task_type = 'job_unacknowledged'), 'done');
 select test.ok('and the watch does not raise it again', app.job_recorded('handover', test.id('booking:RP1')));
+
+select test.eq('the three echoes of an alert are digest lines, not phone alerts',
+  (select count(*)::text from staff_alert_rules where rule in ('sent:renter_return_due', 'sent:owner_debit_returned', 'sent:renter_recovery_pay') and tier = 'digest'), '3');
+select test.ok('the return and the failed debit still alert by themselves',
+  (select count(*) = 3 from staff_alert_rules where rule in ('booking_return_due', 'booking_return_soon', 'owner_debit_failed') and enabled and tier <> 'digest'));
+select test.ok('a visitor nobody was told about yet', not app.visitor_alerted(test.id('rp:v')));
+select app.staff_alert('visitor_signal', 'visitor', test.id('rp:v'), 'a', 'Came back for the same car: Rp', 'why', '{}');
+select test.ok('once told, no second alert about them that day', app.visitor_alerted(test.id('rp:v')));

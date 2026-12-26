@@ -73,3 +73,21 @@ create trigger close_unacknowledged after insert on condition_reports for each r
 
 -- the ones open now
 select app.close_unacknowledged(b) from (select distinct booking_id as b from tasks where task_type = 'job_unacknowledged' and status in ('open', 'in_progress', 'waiting') and booking_id is not null) x;
+
+-- One event, one phone alert. These three "Sent: ..." echoes repeated an alert the Admin already gets for the same event
+-- (booking_return_soon and booking_return_due; owner_debit_failed) or only said a payment link went: they are now a line of the daily digest.
+update staff_alert_rules set tier = 'digest', updated_at = now()
+ where rule in ('sent:renter_return_due', 'sent:owner_debit_returned', 'sent:renter_recovery_pay');
+
+-- a visitor is one alert a day: "Visitor turned Hot" and each "alert on its own" signal were separate urgent pushes about the same person
+create function app.visitor_alerted(p_visitor uuid) returns boolean
+language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select exists (select 1 from app_events e where e.entity = 'visitor' and e.entity_id = p_visitor and e.created_at > now() - interval '12 hours'
+                    and (e.code = 'staff_hot_visitor' or e.payload ->> 'rule' = 'visitor_signal')) $$;
+revoke all on function app.visitor_alerted(uuid) from public, anon, authenticated;
+select pg_temp.patch_fn('app.visitor_signal_own_alert()'::regprocedure,
+  'perform app.staff_alert(''visitor_signal''', 'if app.visitor_alerted(s.visitor_id) then return null; end if;
+    perform app.staff_alert(''visitor_signal''');
+select pg_temp.patch_fn('app.hot_visitor_alert()'::regprocedure,
+  'perform app.lead_alert_emit(''staff_hot_visitor''', 'if app.visitor_alerted(new.visitor_id) then return null; end if;
+    perform app.lead_alert_emit(''staff_hot_visitor''');

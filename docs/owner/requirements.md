@@ -16453,7 +16453,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 26 2026 20:29 UTC (the owner)
 - Owner: "A lot of notifications and alerts are kind of repetitive and redundant. Do a review of that across all businesses."
-- Rule: one event, one message and one To do. The confirmation of something typed on the site waits 15 minutes and is dropped when another message reaches the person first. An agent or a thread chases the same amount at most once a day. A signature flagged for the name and the drawing is one check, and "job not acknowledged" ends when the handover or return is recorded. Payment, agreement, safety, legal and late-return notices stay.
+- Rule: one event, one message and one To do. The confirmation of something typed on the site waits 15 minutes and is dropped when another message reaches the person first. An agent or a thread chases the same amount at most once a day. A signature flagged for the name and the drawing is one check, and "job not acknowledged" ends when the handover or return is recorded. A visitor is one alert a day, and a phone alert that only repeats another one becomes a digest line. Payment, agreement, safety, legal and late-return notices stay.
 - Proof: supabase/migrations/7869_req1469_one_confirmation.sql, supabase/migrations/7870_req1469_fewer_todos.sql, web/src/features/api-access/plain-words.mjs
 - Test: supabase/tests/99_req1469_fewer_repeats.sql, web/src/features/api-access/tools.test.ts
 - Done when: live, a form on the site followed by our own message sends no "We have your details", and no booking has two open signature checks.
