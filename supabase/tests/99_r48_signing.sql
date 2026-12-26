@@ -86,7 +86,7 @@ update drivers set licence_number = 'R4800-00000-00404', licence_expiry = '2031-
  where id = (select driver_id from booking_drivers where booking_id = test.r48b('a') and role = 'renter');
 update booking_drivers set licence_number = 'R4800-00000-00404', licence_expiry = '2031-04-04', licence_issuer = 'ON' where booking_id = test.r48b('a') and role = 'renter';
 insert into coverage_proofs (booking_id, coverage_option, status, insurer_name, policy_number, policy_expiry)
-values (test.r48b('a'), 1, 'submitted', 'Example Mutual', 'TEST-POLICY-48', current_date + 300);
+values (test.r48b('a'), 1, 'submitted', 'Example Mutual', 'TEST-POLICY-48', current_date + 300);  -- date-safe: a policy expiry that only has to be ahead of the booking
 select test.r48_open('a');
 
 -- ---------------------------------------------------------------- 2. the drawing sent is an earlier stroke: signed with the latest
