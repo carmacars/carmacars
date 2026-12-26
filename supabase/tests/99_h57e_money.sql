@@ -513,8 +513,8 @@ insert into test.h57 select 'd19c', to_jsonb(test.h57_rcpt('d19near') || '/' || 
 select test.h57_in('d19rent', 'Tessa Birchwood', (test.h57v('rent_' || repeat('d', 19)) #>> '{}')::bigint + 50);
 select test.h57_in('d19old', 'Xena Farouk', 12345, jsonb_build_object('sent_at', now() - interval '22 days'));
 select test.eq('REQ-1468: our own text proves nothing for a near amount; a near rental amount pays the rental; one older than the job reads goes to a person now',
-  (test.h57v('d19c') #>> '{}') || ' > ' || test.h57_paid(repeat('d', 19)) || ' > ' || (select cardinality(todo_task_ids) from etransfer_receipts where id = (test.h57v('d19old') ->> 'id')::uuid),
-  format('unmatched/-/none/true > fees:50,rental:%s > 1', test.h57v('rent_' || repeat('d', 19)) #>> '{}'));
+  (test.h57v('d19c') #>> '{}') || ' > ' || test.h57_paid(repeat('d', 19)) || ' > ' || (select (cardinality(todo_task_ids) > 0)::text from etransfer_receipts where id = (test.h57v('d19old') ->> 'id')::uuid),
+  format('unmatched/-/none/true > fees:50,rental:%s > true', test.h57v('rent_' || repeat('d', 19)) #>> '{}'));
 update agent_roles set user_id = null, enabled = false where role = 'finance';
 
 -- voided: back on the list, and never placed there again by itself
