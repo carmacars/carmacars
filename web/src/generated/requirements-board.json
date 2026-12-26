@@ -13240,13 +13240,13 @@
   "test": "web/src/lib/edge/scraper-guard.test.ts, web/src/lib/edge/page-cache.test.ts, supabase/tests/00_owner_settings.sql, supabase/tests/55_vehicle_pages.sql, supabase/tests/99_req785_crawler_errors.sql (REQ-1422)"
  },
  {
-  "id": "REQ-1429",
+  "id": "REQ-1432",
   "title": "The website takes the app's better layout and flow (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 26 2026 05:58 UTC (the owner)",
   "done_when": "live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline.",
-  "reason": "web/src/styles/pages.css and portal-mobile.css (REQ-1429 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/sr...",
+  "reason": "web/src/styles/pages.css and portal-mobile.css (REQ-1432 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/sr...",
   "test": ""
  },
  {

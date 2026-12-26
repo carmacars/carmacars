@@ -127,7 +127,7 @@ function Browser({ cars, labels, classes, maxDays, gate, inside, p, sync }: Prop
   // folded by itself on a phone once the visitor scrolls into the cars, open again back at the top; the arrow folds or
   // opens it at any width (on a desktop folding also hides the filters column, so the cars take the whole width)
   const [folded, setFolded] = useState(false);
-  // REQ-1429: on a phone the bar is one "Trip dates" row and a Filters button, as in the app, until it is opened
+  // REQ-1432: on a phone the bar is one "Trip dates" row and a Filters button, as in the app, until it is opened
   const [trip, setTrip] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLElement>(null);

@@ -43,7 +43,7 @@ function CarFilterControls({ refs, local }: { refs: ReadonlyArray<string | null>
   const router = useRouter();
   const sp = useSearchParams();
   const chosen = carChosen(value);
-  // REQ-1429: on a phone the four fields are one "Cars: All cars" row, as in the app; a choice keeps them in sight
+  // REQ-1432: on a phone the four fields are one "Cars: All cars" row, as in the app; a choice keeps them in sight
   const [open, setOpen] = useState(false);
   const cars = new Set((facts ?? []).flatMap((f) => carsOf(f).map((x) => x.id))).size;
   // REQ-1307: while the cars are read the fields stand there, closed: they pushed the list down under a finger

@@ -105,7 +105,7 @@ function initial(s: string) { return (s.trim().charAt(0) || '?').toUpperCase(); 
 
 function RowItem({ r, on, now, onOpen }: { r: Row; on: boolean; now: number; onOpen: () => void }) {
   const wait = waitWords(r.waiting_since, now);
-  // REQ-1429: a renter knows a conversation by its car, not by the booking number (the app's Messages says the car)
+  // REQ-1432: a renter knows a conversation by its car, not by the booking number (the app's Messages says the car)
   const [car, ...rest] = r.kind === 'r' && r.title.startsWith('Booking ') && r.sub ? r.sub.split(' · ') : [];
   const name = car ?? r.title, sub = car ? [r.title, ...rest].join(' · ') : r.sub;
   return (

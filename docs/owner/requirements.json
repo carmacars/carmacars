@@ -21689,7 +21689,7 @@
     ]
   },
   {
-    "id": "REQ-1429",
+    "id": "REQ-1432",
     "title": "The website takes the app's better layout and flow (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -21697,7 +21697,7 @@
     "owner_quote": "\"The app apparently has like better flow and design than the website actually in a lot of places. So make sure to edit that website where relevant to\"",
     "rule": "where the app's screen is clearly better than the phone website, the website takes the app's layout and flow. Buttons, colours and motion stay the design kit's. Booking and check-in screens belong to their own threads.",
     "done_when": "live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline.",
-    "proof": "web/src/styles/pages.css and portal-mobile.css (REQ-1429 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/src/features/owner-path/OwnerPath.tsx. Not live yet",
+    "proof": "web/src/styles/pages.css and portal-mobile.css (REQ-1432 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/src/features/owner-path/OwnerPath.tsx. Not live yet",
     "test": "GAP (layout only; docs/testing.md gives layout no test)",
     "live_checks": []
   },

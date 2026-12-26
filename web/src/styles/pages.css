@@ -828,7 +828,7 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
   .p-req .table-scroll:not(#\#) :is(td, th) { min-width: 0; padding-inline: 0.4rem; }
 }
 
-/* REQ-1429 (Dec 26, the owner: the app "has like better flow and design than the website actually in a lot of places").
+/* REQ-1432 (Dec 26, the owner: the app "has like better flow and design than the website actually in a lot of places").
    Phone widths take the app's layout; the buttons, colours and motion stay the design kit's. */
 .fleet-bar__trip { display: none; }
 @media (max-width: 39.99rem) {
