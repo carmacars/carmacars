@@ -1,4 +1,4 @@
--- 7786 (REQ-1414, owner Dec 26 2026: "don't respond to [the renter] anymore. Let me handle that."): a renter who is with a person
+-- 7787 (REQ-1414, owner Dec 26 2026: "don't respond to [the renter] anymore. Let me handle that."): a renter who is with a person
 -- gets nothing automatic. "Do not email" on a booking holds that booking's messages; it did not hold the "we got your message"
 -- replies, the automatic answers, or the messages tied to the person (rewards, holidays, marketing). The words "Only a person
 -- writes to this renter" (or "Do not reply to this renter") in the notes of any of their bookings now hold all of them.
@@ -10,7 +10,7 @@ language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
   if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then
-    raise exception '7786: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
+    raise exception '7787: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
   end if;
   execute replace(d, p_old, p_new);
 end $$;
@@ -64,22 +64,22 @@ select pg_temp.patch_fn('app.outbox_claim(integer,timestamptz)'::regprocedure,
 -- the role agents: the conversation and the To do's of such a renter's booking are never given to one
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure,
   $q$    continue when x.kind = 'p' and app.quo_paused(p_now);$q$,
-  $q$    continue when exists (select 1 from unnest(app.convo_person(x.convo)) k(v) where app.person_only(substr(k.v, 3), substr(k.v, 3)));   -- 7786
+  $q$    continue when exists (select 1 from unnest(app.convo_person(x.convo)) k(v) where app.person_only(substr(k.v, 3), substr(k.v, 3)));   -- 7787
     continue when x.kind = 'p' and app.quo_paused(p_now);$q$);
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure,
   $q$       and t.queue <> 'admin'$q$,
-  $q$       and not exists (select 1 from bookings pb join renters pr on pr.id = pb.renter_id where pb.id = t.booking_id and app.person_only(pr.email, pr.mobile))   -- 7786
+  $q$       and not exists (select 1 from bookings pb join renters pr on pr.id = pb.renter_id where pb.id = t.booking_id and app.person_only(pr.email, pr.mobile))   -- 7787
        and t.queue <> 'admin'$q$);
 -- a live chat that turns to a person is not an agent's item either
 select pg_temp.patch_fn('app.agent_chat_escalated()'::regprocedure,
   $q$  perform app.agent_enqueue($q$,
-  $q$  if app.chat_person_only(new.id) then return null; end if;   -- 7786
+  $q$  if app.chat_person_only(new.id) then return null; end if;   -- 7787
   perform app.agent_enqueue($q$);
 
 -- WhatsApp: no "we got it" and no automatic answer
 select pg_temp.patch_fn('app.inbound_ack(jsonb)'::regprocedure,
   $q$  if v_channel = 'sms' then$q$,
-  $q$  if v_channel = 'whatsapp' and app.person_only(null, v_sender) then return jsonb_build_object('sent', false, 'answer', false, 'why', 'only a person writes to this renter'); end if;   -- 7786
+  $q$  if v_channel = 'whatsapp' and app.person_only(null, v_sender) then return jsonb_build_object('sent', false, 'answer', false, 'why', 'only a person writes to this renter'); end if;   -- 7787
   if v_channel = 'sms' then$q$);
 
 -- the website chat: a person answers, never the assistant
