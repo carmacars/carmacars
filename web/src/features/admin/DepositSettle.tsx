@@ -60,7 +60,7 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
     const held = r.data.deposit?.held_back_cents ?? 0;
     const pre = g.blocked || g.within_window ? Math.max(g.suggested_hold_back_cents, held) : held;
     setHold((Math.min(pre, r.data.hold_back_max_cents) / 100).toFixed(2));
-    setWhy(g.blocked ? (g.blockers.some((b) => b.kind === 'toll') ? 'pending_toll' : 'pending_claim') : 'pending_toll');
+    setWhy(g.blocked ? (g.blockers.some((b) => b.kind === 'toll' || b.kind === 'toll_data') ? 'pending_toll' : 'pending_claim') : 'pending_toll');
     setDetail(r.data.deposit?.held_back_reason ?? (g.blocked ? g.blockers.map((b) => b.label).join('; ') : g.within_window ? `Tolls and tickets until ${day(g.toll_window_ends_on)}` : ''));
     setUntil(r.data.deposit?.held_back_until ?? (g.blocked ? g.suggested_hold_back_until : g.toll_window_ends_on) ?? r.data.hold_back_until_max ?? '');
     setReleaseNow(false); setOverride('');

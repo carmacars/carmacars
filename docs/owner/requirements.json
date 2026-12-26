@@ -18783,15 +18783,16 @@
     "id": "REQ-1231",
     "title": "The ticket checks run on their own (Dec 21 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "done",
+    "status": "in progress",
     "asked": "Dec 21 2026 20:29 UTC (the owner)",
     "owner_quote": "\"Make sure the ticket checkers are working. I don't want to be checking tickets on my own every single time.\"",
     "rule": "the deposit check sweep (Mon, Wed, Fri) reaches the Finance agent and is done by it: every ticket place on the sweep is looked up for every plate in its browser, found tickets are downloaded and read with read_toll_notice, and the To do is completed with what each place showed. The browser starts on the server (it asked for Google Chrome, which is not installed, so every run since Dec 18 failed). Open sweep, pay, dispute and failed-charge To dos are re-sent to the agent once.",
-    "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person.",
+    "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person. From Dec 26: and a place that could not be checked is on an Admin To do.",
     "proof": "supabase/migrations/7410_req1231_ticket_sweep_tool.sql; web/src/features/api-access/tools.ts (TICKET_TOOLS); office-agent/agent.mjs (signin407); office-agent/briefs/finance.md",
     "test": "office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines)",
     "live_checks": [
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7410')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7410')",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7829')"
     ]
   },
   {
@@ -21942,6 +21943,21 @@
     "proof": "supabase/migrations/7815_req1440_photo_words_follow_the_record.sql",
     "test": "supabase/tests/99_r48_plates_present.sql (7815)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1447",
+    "title": "No deposit goes back before the tolls and tickets of that car are checked (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 12:06 UTC (the owner)",
+    "owner_quote": "\"We can't be returning a single deposit until you have checked tickets and tools across all cars.\" (tools = tolls)",
+    "rule": "a ticket on file that is not charged yet already holds the deposit. The 5 business days, tickets and damage are REQ-1446's checklist. Read in a browser Dec 26: only Toronto searches without the ticket number (by RIN or owner's name, day 16 to 30), Richmond Hill hides its form behind a robot check, every other place asks for the ticket number. There \"no notice received\" is recorded, never \"checked with the city\".",
+    "done_when": "live, a deposit of a car that came back after the last checked day cannot be released without an Admin's reason, and it can be once the 407 trips of that day are on file.",
+    "proof": "supabase/migrations/7830_req1447_deposits_wait_for_the_407_check.sql; web/src/features/api-access/tools.ts (record_ticket_check, place 407)",
+    "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1447 block)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7830')"
+    ]
   },
   {
     "id": "REQ-1445",
