@@ -27,7 +27,7 @@ begin
     union all
     -- they wrote, we answered, nothing since ("ok thanks" asks nothing)
     select x.convo, 'quiet', x.ref, x.last_at from list x
-     where x.kind <> 'o' and (x.last_dir = 'out' or x.last_dir = 'in' and x.waiting_since is null) and x.last_at > p_now - interval '14 days'
+     where x.kind <> 'o' and (x.last_dir <> 'in' or x.waiting_since is null) and x.last_at > p_now - interval '14 days'
        and exists (select 1 from app.msg_items_raw(x.convo, 60) i where i.dir = 'in' and i.at > p_now - interval '14 days')
     union all
     select 'l:' || l.id, 'lead', null, l.created_at from leads l
@@ -52,39 +52,47 @@ begin
                          and (o.rank < w.rank or o.rank = w.rank and (o.since > w.since or o.since = w.since and o.other > w.convo)))
        and not exists (select 1 from who o where o.convo = w.convo and o.rank < w.rank)
        and not app.convo_person_only(w.convo)
-  ), cust as materialized (   -- they have a car from us, or had one until lately: their messages are customer service, not a sale
-    select distinct array_remove(array['e:' || app.person_email(r.email), 't:' || app.person_phone(r.mobile)], null) as keys
-      from bookings b join renters r on r.id = b.renter_id
-     where b.status in ('confirmed', 'on_rent') or b.status in ('returned', 'closed') and b.return_at > p_now - interval '21 days'
-  ), no as materialized (   -- told us no, or a supplier, a bank, an insurer, somebody with a car for us: an email makes a customer only from a private address
+  ), never as materialized (   -- blocked, spam or do not contact: nothing is ever sent
     select distinct k.key from leads l cross join lateral (values ('e:' || lower(btrim(l.email))), ('t:' || app.phone_e164(l.phone))) k(key)
+     where k.key is not null and (l.do_not_contact_at is not null or l.status = 'spam')
+    union select k.key from renters r cross join lateral (values ('e:' || lower(btrim(r.email))), ('t:' || app.phone_e164(r.mobile))) k(key) where r.is_blocked and k.key is not null
+  ), other as materialized (   -- no sale to look for, unless they have an open request or offer with us
+    -- a car from us now or until lately (their messages are customer service), or a request we declined
+    select k.key from bookings b join renters r on r.id = b.renter_id cross join lateral (values ('e:' || app.person_email(r.email)), ('t:' || app.person_phone(r.mobile))) k(key)
+     where k.key is not null and (b.status in ('confirmed', 'on_rent') or b.status in ('returned', 'closed') and b.return_at > p_now - interval '21 days'
+                                  or b.status = 'declined' and b.created_at > p_now - interval '30 days')
+    -- a car owner, a supplier
+    union select k.key from owners o cross join lateral (values ('e:' || lower(btrim(o.email))), ('t:' || app.phone_e164(o.phone))) k(key) where k.key is not null
+    union select k.key from suppliers x cross join lateral (values ('e:' || lower(btrim(x.contact_email))), ('t:' || app.phone_e164(x.contact_phone))) k(key) where k.key is not null
+    -- told us no; a bank, an insurer, a business, somebody with a car for us: an email makes a customer only from a private address
+    union select k.key from leads l cross join lateral (values ('e:' || lower(btrim(l.email))), ('t:' || app.phone_e164(l.phone))) k(key)
      where k.key is not null
-       and (l.do_not_contact_at is not null or l.status = 'spam' or l.sales_outcome = 'lost' and l.sales_outcome_at > p_now - interval '60 days'
-            or l.kind in ('owner_program', 'owner_recruit', 'insurer', 'finance', 'bodyshop', 'auto_service', 'detailing') or app.email_is_test(l.email)
+       and (l.sales_outcome = 'lost' and l.sales_outcome_at > p_now - interval '60 days' or app.email_is_test(l.email)
+            or l.kind in ('owner_program', 'owner_recruit', 'insurer', 'finance', 'bodyshop', 'auto_service', 'detailing')
             or l.source = 'email' and l.email !~* '@(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|proton|protonmail|rogers|bell|sympatico)\.')
   ), kept as materialized (
     select o.*, array(select distinct p.other from peer p where p.convo = o.convo) as convos
       from one o
-     where (o.rank <= 2 or not exists (select 1 from cust c where app.same_person(c.keys, o.keys)))
-       -- a car owner is not a customer
-       and not exists (select 1 from peer p where p.convo = o.convo and p.kind = 'o')
+     where not exists (select 1 from never n where n.key = any (o.keys))
+       and (o.rank <= 2 or not exists (select 1 from other n where n.key = any (o.keys)))
        -- said STOP, or is an insurer or a machine
        and not exists (select 1 from phone_threads t where 't:' || t.number = any (o.keys) and (t.opted_out_at is not null or t.insurer_id is not null or t.adjuster_id is not null or t.automated))
-       and not exists (select 1 from no n where n.key = any (o.keys))
   ), seen as materialized (
     select o.*, s.*, g.runs, g.ran_today,
            -- another item of the agents, or a To do they take next, is about the same person
            exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status in ('queued', 'running') and split_part(e.source_ref, '@', 1) = any (o.convos))
              or exists (select 1 from tasks t left join bookings b on b.id = t.booking_id
-                         where t.status in ('open', 'in_progress', 'waiting') and app.agent_lead_todo(t.task_type) and t.created_at > p_now - interval '3 days'
+                         where t.status in ('open', 'in_progress', 'waiting') and app.agent_lead_todo(t.task_type) and t.task_type <> 'capture_follow_up' and t.created_at > p_now - interval '3 days'
                            and ('r:' || b.renter_id = any (o.convos) or t.related_table = 'leads' and 'l:' || t.related_id = any (o.convos))
                            and not exists (select 1 from agent_escalations e where e.source = 'todo' and e.source_ref = t.id::text and e.status not in ('queued', 'running'))) as busy
       from kept o
       cross join lateral (
-        select count(*)::integer as runs, coalesce(bool_or(e.created_at >= v_day), false) as ran_today
+        -- one try a day, whatever came of it; only a run that did its work counts to the three
+        select count(*) filter (where e.status <> 'failed' and coalesce(e.outcome, '') not like 'Agents are paused%')::integer as runs,
+               coalesce(bool_or(e.created_at >= v_day), false) as ran_today
           from agent_escalations e
          where e.source = 'routine' and e.source_ref like 'chase:%' and split_part(substr(e.source_ref, 7), '@', 1) = any (o.convos)
-           and e.status not in ('failed', 'cancelled') and coalesce(e.outcome, '') not like 'Agents are paused%' and e.created_at > p_now - interval '14 days') g
+           and e.status <> 'cancelled' and e.created_at > p_now - interval '14 days') g
       cross join lateral (
         select max(i.at) filter (where i.talks) as last_out,
                count(*) filter (where i.talks and i.at > p_now - interval '24 hours' and i.at > coalesce(i.last_in, '-infinity')) as outs,
