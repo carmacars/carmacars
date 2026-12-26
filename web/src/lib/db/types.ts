@@ -450,6 +450,18 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['ads_job_state']['Row']>;
         Relationships: [];
       };
+      agent_blocks: {
+        Row: {
+          role: string;
+          code: string;
+          first_at: string;
+          last_at: string;
+          told_at: string | null;
+        };
+        Insert: Insert<Database['public']['Tables']['agent_blocks']['Row'], 'told_at'>;
+        Update: Partial<Database['public']['Tables']['agent_blocks']['Row']>;
+        Relationships: [];
+      };
       agent_escalations: {
         Row: {
           id: string;
@@ -471,8 +483,9 @@ export type Database = {
           task_id: string | null;
           created_at: string;
           reply_phone: string | null;
+          block: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['agent_escalations']['Row'], 'id' | 'number' | 'source_ref' | 'detail' | 'priority' | 'status' | 'attempts' | 'asked_by' | 'claimed_by' | 'claimed_at' | 'finished_at' | 'outcome' | 'actions' | 'task_id' | 'created_at' | 'reply_phone'>;
+        Insert: Insert<Database['public']['Tables']['agent_escalations']['Row'], 'id' | 'number' | 'source_ref' | 'detail' | 'priority' | 'status' | 'attempts' | 'asked_by' | 'claimed_by' | 'claimed_at' | 'finished_at' | 'outcome' | 'actions' | 'task_id' | 'created_at' | 'reply_phone' | 'block'>;
         Update: Partial<Database['public']['Tables']['agent_escalations']['Row']>;
         Relationships: [];
       };

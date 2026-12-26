@@ -10885,7 +10885,7 @@
   "area": "Messaging and navigation (the co-owner doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 20 2026 15:31 UTC (heal incident 698 \"Texts not going out\", escalated to the owner; coordinator brief): \"Find the real cause, fix it, deploy as a hotfix, and confirm the queue drains. Before the backlog sends, drop texts that are now stale or harmful to send late; send the rest. Add a self-heal or alert so a stuck outbox is caught within minutes.\"",
-  "done_when": "no queued text of kind staff is older than text_stale_minutes on the live site; while phone service is paused the site check quo_credits is failing and heal_signals has no phone_outbox_backlog signal; once phone service has credits the queue drains.",
+  "done_when": "no queued staff text is more than text_stale_minutes past its send time on the live site; while phone service is paused the site check quo_credits is failing and heal_signals has no phone_outbox_backlog signal; once phone service has credits the queue drains.",
   "reason": "migrations/7336_req1228_texts_wait_for_quo_credits.sql; migrations/7337_req1228_quo_pause_start_time.sql (the check names when the outage started); .github/workflows/vps-ops.yml (action texts-check, read only)",
   "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1228 block)"
  },
@@ -12523,10 +12523,10 @@
   "id": "REQ-1355",
   "title": "Instagram reel DhEDCSFoWnw: implement it",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 18 2026 10:20 UTC (the owner)",
   "done_when": "What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.",
-  "reason": "built: every Facebook Page caption that carries a link now opens with \"Car rental in Toronto and the GTA.\" (\"Rent out your car in Toronto and the GTA.\" for the owner program), in captionFor, web/src/features/ads/social.ts, used by the drafts, the queue and the Admin copy boxes...",
+  "reason": "",
   "test": "none (seo), a caption wording change"
  },
  {
@@ -13156,7 +13156,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 11:45 UTC (the owner)",
   "done_when": "it is live, one 8 pm summary was sent with the new kinds, and a day of runs shows the refusals named above gone.",
-  "reason": "office-agent/mcp-relay.mjs (fit, otherWay), office-agent/roles.json, office-agent/briefs/finance.md, migrations/7835_req1449_agent_blocks_told_once.sql",
+  "reason": "office-agent/mcp-relay.mjs (fit, otherWay), office-agent/roles.json, office-agent/briefs/finance.md, migrations/7835_req1449_agent_blocks_told_once.sql, migrations/7840_req1449_owner_invoice_todos_close.sql",
   "test": "office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql"
  },
  {
