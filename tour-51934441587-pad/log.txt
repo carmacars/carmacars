@@ -9,3 +9,22 @@ public: signed out
 11:16:16 public 8/10 /list-your-car/apply
 11:16:29 public 9/10 /info/how-it-works
 11:16:44 public 10/10 /info/faq
+renter: signed in
+typing-renter-1-upright: the box was at {"ok":true,"y":1326.25,"x":494}, is at {"y":943.25,"ok":true,"x":494} of 1376
+  the app heard: will show at 973, a field false; did show at 973, a field true; keyboard away; keyboard away; will show at 973, a field true; did show at 973, a field true
+typing-renter-2-upright: the box was at {"ok":true,"x":494,"y":1326.25}, is at {"x":494,"y":943.25,"ok":true} of 1376
+  the app heard: keyboard away; keyboard away; keyboard away; keyboard away; will show at 973, a field false; will show at 973, a field false; did show at 973, a field true; did show at 973, a field true
+typing-renter-3-upright: the box was at {"x":0,"y":0,"ok":false}, is at {"y":0,"x":0,"ok":false} of 1376
+  the app heard: keyboard away; keyboard away; keyboard away; keyboard away
+renter: signed in
+11:18:25 renter 1/12 /more
+11:19:08 renter 2/12 /trips
+11:19:20 renter 3/12 /trip/S-00001/chat
+11:19:40 renter 4/12 /chat
+11:19:59 renter 5/12 /trip/S-00001
+11:20:14 renter 6/12 /cars
+11:21:19 renter 7/12 /account/profile
+11:21:31 renter 8/12 /account/rewards
+11:21:45 renter 9/12 /trip/S-00001/pay
+11:21:58 renter 10/12 /trip/S-00001/sign
+11:22:11 renter 11/12 /trip/S-00001/check-in
