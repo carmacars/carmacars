@@ -5,7 +5,10 @@ export declare function strangeAddress(body: unknown, places: string[] | null | 
 export declare function linksIn(x: unknown): string[];
 export declare function sentences(body: unknown): number;
 export declare function plainWords(body: unknown, opts?: { places?: string[] | null; text?: boolean; owner?: boolean; sent?: string[]; length?: boolean }): string | null;
-export type ThreadItem = { dir?: string | null; channel?: string | null; at: string; body?: string | null };
+export type ThreadItem = { dir?: string | null; channel?: string | null; at: string; body?: string | null; by?: string | null };
 export declare function sentToday(items: ThreadItem[] | null | undefined, now?: number): string[];
-export declare function notYourTurn(items: ThreadItem[] | null | undefined, now?: number): string | null;
+export declare function notYourTurn(items: ThreadItem[] | null | undefined, now?: number, agent?: boolean): string | null;
+export declare function strangeWhen(body: unknown, bookings: { pickup_at: string; return_at: string }[] | null | undefined, now?: number): string | null;
+export declare function amountsIn(body: unknown): number[];
+export declare function differs(body: unknown, opts?: { bookings?: { pickup_at: string; return_at: string }[]; cents?: Set<number>; deposits?: Set<number>; seen?: Set<number>; percents?: Set<number>; now?: number }): string | null;
 export declare function brief(text: unknown, max?: number): string;

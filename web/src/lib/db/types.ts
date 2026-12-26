@@ -19472,6 +19472,7 @@ export type Database = {
       server_meeting_link_book: { Args: { p_token: string; p: Json }; Returns: Json };
       server_meeting_link_cancel: { Args: { p_token: string; p_reason: string }; Returns: Json };
       server_meeting_link_peek: { Args: { p_token: string }; Returns: Json };
+      server_message_facts: { Args: { p_args: Json }; Returns: Json };
       server_meta_messaging: { Args: never; Returns: Json };
       server_missed_call_done: { Args: { p: Json }; Returns: Json };
       server_missed_call_due: { Args: { p_limit?: number }; Returns: Json };

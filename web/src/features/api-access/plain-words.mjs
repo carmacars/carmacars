@@ -46,8 +46,8 @@ export function strangeAddress(body, places) {
 
 const PARTNER = /\b(?:our|a|the|another|one of our|this|their) (?:\w+ )?partners?(?:'s?)?\b(?! (?:agreement|portal|page|desk|programme?))|\b(?:through|from|with|via|by) partners?\b|\bpartner(?:'s|s'| rental)? (?:cars?|vehicles?|fleet|lot|compan\w+|garage|inventory)\b|\b01 ?motors\b|\bthird[- ]party (?:car|fleet|vehicle|lot)s?\b/i;
 const WHO = '(?:(?:a|an|the|our|one of our|another) (?:real |human |live )?(?:person|human|team members?|team|staff(?: members?)?|agents?|colleagues?|managers?|salesperson|representative|people)(?: (?:on|from|at|in) (?:our|the) (?:team|office|shop|side))?|someone(?: (?:on|from) (?:our|the) team)?|somebody|real person)';
-const PERSON = new RegExp(`\\b${WHO}(?:'ll| will| is going to| has to| needs to| can| to)(?: \\w+){0,3}? (?:reply|respond|answer|write|get back|follow up|follow-up|be in touch|reach out|contact|confirm|check|review|look|call|help|take over|decide|update)\\b|\\bthey(?:'ll| will) (?:\\w+ )?(?:reply|respond|answer|get back|contact|call|text|be in touch)\\b|\\b(?:real )?person is on it\\b|\\bfor (?:our|the) team to (?:confirm|decide|check|answer)\\b|\\bwith our team now\\b|\\bour team is (?:checking|reviewing|looking)\\b`, 'i');
-const NOBODY = /\b(?:cannot|can't|can not|could not|couldn't|unable to|not able to) (?:\w+ )?(?:confirm|promise|guarantee|say|be sure)\b[^.!?]{0,60}\b(?:anyone|anybody|someone|somebody|a person|staff|be there|be here|set time|at the (?:shop|office|counter))\b|\b(?:nobody|no one|no staff|not anyone)\b[^.!?]{0,25}\b(?:here|there|available|at the (?:shop|office|counter)|in the (?:shop|office))\b|\b(?:we|we're|we are) not (?:here|there|at the (?:shop|office))\b/i;
+const PERSON = new RegExp(`\\b${WHO}(?:'ll| will| is going to| has to| needs to| can| to)(?: \\w+){0,3}? (?:reply|respond|answer|write|get back|follow up|follow-up|be in touch|reach out|contact|confirm|check|review|look|call|help|take over|decide|update)\\b|\\bthey(?:'ll| will) (?:\\w+ )?(?:reply|respond|answer|get back|contact|call|text|be in touch)\\b|\\b(?:real )?person is on it\\b|\\bfor (?:our|the) team to (?:confirm|decide|check|answer)\\b|\\bwith our team now\\b|\\bour team (?:is|has|\\w+s|\\w+ed)\\b|(?<!\\bwe)(?: will|'ll) (?:reply|answer|respond) (?:to you )?here\\b|\\b(?:alerted|told|asked|notified|informed|flagged|passed|forwarded|sent)\\b[^.!?]{0,25}\\b(?:our|the) (?:team|staff|manager)\\b`, 'i');
+const NOBODY = /\b(?:cannot|can't|can not|could not|couldn't|unable to|not able to) (?:\w+ )?(?:confirm|promise|guarantee|say|be sure)\b[^.!?]{0,60}\b(?:anyone|anybody|someone|somebody|a person|staff|be there|be here|(?:set|exact|hand-?over|pick-?up|return|delivery) time|a time|at the (?:shop|office|counter))\b|\b(?:nobody|no one|no staff|not anyone)\b[^.!?]{0,25}\b(?:here|there|available|at the (?:shop|office|counter)|in the (?:shop|office))\b|\b(?:we|we're|we are) not (?:here|there|at the (?:shop|office))\b/i;
 /** The ways to pay, one after the other: three or more is a list. */
 const PAY_WAYS = /\b(?:apple pay|google pay|e-?transfer|interac|credit(?: cards?)?|debit(?: cards?)?|cash|by card)\b/gi;
 /** The agreement (section 9.2) has the renter pay for damage up to the deductible: no message says they would owe nothing. */
@@ -103,12 +103,20 @@ const ours = (items, now) => (items ?? []).filter((i) => i.dir === 'out' && live
 /** Our own texts of the last day: a link in one of them is not sent again. */
 export const sentToday = (items, now = Date.now()) => ours(items, now).map((i) => String(i.body ?? ''));
 
+/** Somebody of ours has this customer: a message typed by hand, by a thread or sent by the site, or a call that was answered. */
+const byHand = (i) => !/^agent\b/i.test(i.by ?? '') && (i.channel === 'call' ? /^call\b/i.test(tidy(i.body)) : i.dir === 'out' && (i.channel !== 'email' || !!i.by) && !ACK.test(tidy(i.body)));
+
 /** One text at a time (the owner, Dec 26: "too long and spammy"): why nothing may be written now, or null. After an answer of ours the next
- *  message waits for theirs. One short follow-up may go an hour later. Whoever wrote counts: a person, an agent, a thread or the site. */
-export function notYourTurn(items, now = Date.now()) {
+ *  message waits for theirs. One short follow-up may go an hour later. Whoever wrote counts: a person, an agent, a thread or the site.
+ *  agent (Dec 26, 1 pm: an agent wrote over the deposit that the owner had just given): a role agent sends no follow-up, and stays away for
+ *  an hour from a customer that somebody else here writes to or spoke with. */
+export function notYourTurn(items, now = Date.now(), agent = false) {
+  const hand = agent ? (items ?? []).filter((i) => byHand(i) && now - Date.parse(i.at) < 3_600_000).pop() : null;
+  if (hand) return `Somebody here ${hand.channel === 'call' ? 'spoke with' : 'wrote to'} them ${Math.max(0, Math.floor((now - Date.parse(hand.at)) / 60_000))} minutes ago and has the conversation. Send nothing now: finish as done if they are answered. If their last message is not, hand back and say what they asked.`;
   const theirs = Math.max(0, ...(items ?? []).filter((i) => i.dir === 'in').map((i) => Date.parse(i.at) || 0));
   const after = ours(items, now).filter((i) => Date.parse(i.at) > theirs);
   if (!after.length) return null;
+  if (agent) return 'They have not written since our last message. Send nothing until they do: finish as done.';
   if (after.length > 1) return 'We already wrote to them twice today with no answer. Send nothing more until they reply: finish as done.';
   const min = Math.floor((now - Date.parse(after[0].at)) / 60_000);
   return min < 60 ? `Somebody here wrote to them ${min} minutes ago, after their last message. Send nothing now: finish as done, and say who answered.` : null;
@@ -121,4 +129,77 @@ export function brief(text, max = TEXT_MAX) {
   let out = '';
   for (const s of x.split(/(?<=[.!?])\s+/)) { if ((out + s).length > max) break; out += `${s} `; }
   return out.trim() || `${x.slice(0, max - 3).replace(/\s+\S*$/, '')}...`;
+}
+
+const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+/** A moment as a customer reads it in Toronto: the weekday, "12-26" and the minutes of the day. */
+function moment(at) {
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return null;
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]));
+  return { day: DAYS.indexOf(p.weekday.toLowerCase()), date: `${Number(p.month)}-${Number(p.day)}`, min: Number(p.hour) * 60 + Number(p.minute) };
+}
+const MONTH = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
+/** What a message says about when: words for the return, words for the pickup, "to", a weekday, today or tomorrow, a date, a clock time, noon, the end of a sentence. */
+const WHEN = new RegExp(`\\b(?:(return|bring (?:it|the car) back|drop(?:ped)? ?-?off|due back|back by|back on)|(pick ?-?up|pick (?:it|the car) up|collect|delivery|deliver|yours from|starts?)|(until|till?|to)\\b|(sundays?|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|(?:sun|mon|tues?|wed|thur?s?|fri|sat)(?![a-z']))|(today|tonight|tomorrow)|${MONTH} (\\d{1,2})(?:st|nd|rd|th)?(?!\\d|:|%)|(\\d{1,2})(?:st|nd|rd|th)? (?:of )?${MONTH}(?![a-z])|(\\d{1,2})(?::(\\d{2}))? ?([ap])\\.?m\\b\\.?|(noon|midnight))|([.!?])(?=\\s|$)`, 'gi');
+
+/** The first day, date or time in a message that is not the pickup or the return of one of these bookings, or null. */
+export function strangeWhen(body, bookings, now = Date.now()) {
+  const own = (bookings ?? []).map((b) => ({ pickup: moment(b.pickup_at), back: moment(b.return_at) }));
+  if (!own.length) return null;
+  const all = (side) => own.flatMap((b) => (side ? [b[side]] : [b.pickup, b.back])).filter(Boolean);
+  let side = null, last = null;
+  for (const m of tidy(body).matchAll(WHEN)) {
+    const [, back, out, to, week, rel, mon, d1, d2, mon2, h, mm, ap, word, stop] = m;
+    if (stop || back || out) { side = back ? 'back' : out ? 'pickup' : null; last = null; continue; }
+    if (to) { if (side === 'pickup' || last) { side = 'back'; last = null; } continue; }
+    // "Sun" the weekday, never "sun" in a sentence: a short name counts only with a capital
+    if (week && week.length < 6 && !/^[A-Z]/.test(week)) continue;
+    let fits;
+    if (week) { const d = DAYS.findIndex((x) => x.startsWith(week.toLowerCase().slice(0, 3))); fits = (x) => x.day === d; }
+    else if (rel) {
+      const next = /^tomorrow$/i.test(rel);
+      // "are you coming today?" names no moment of the booking; "pickup today" does
+      if (!next && !side) continue;
+      const { date } = moment(now + (next ? 86_400_000 : 0));
+      fits = (x) => x.date === date;
+    } else if (mon || mon2) { const d = `${MONTHS.indexOf((mon ?? mon2).toLowerCase().slice(0, 3)) + 1}-${Number(d1 ?? d2)}`; fits = (x) => x.date === d; }
+    else {
+      const min = word ? (/noon/i.test(word) ? 720 : 0) : (Number(h) % 12 + (ap.toLowerCase() === 'p' ? 12 : 0)) * 60 + Number(mm ?? 0);
+      fits = (x) => x.min === min;
+    }
+    // a day and a time next to each other are one moment: "Monday at 9 am" is wrong when only Sunday has a 9
+    const can = (last ?? all(side)).filter(fits);
+    if (!can.length) return m[0].trim();
+    last = can;
+  }
+  return null;
+}
+
+/** Every amount in a message, in cents: "$500", "$1,000.50", "600 dollars". */
+export const amountsIn = (body) => [...tidy(body).matchAll(/\$\s?(\d[\d,]*(?:\.\d{1,2})?)(\s?k\b)?|\b(\d[\d,]*(?:\.\d{1,2})?)(\s?k)? (?:dollars|bucks|cad)\b/gi)].map((m) => Math.round(Number((m[1] ?? m[3]).replace(/,/g, '')) * (m[2] || m[4] ? 1000 : 1) * 100));
+/** What every renter may be told: the deductible and the claim fee of the agreement, and the young driver fees a day. */
+const FIXED = [250000, 7500, 3000, 1500];
+const show = (c) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
+/** Why a message differs from this person's open bookings as they are now, or null (Dec 26: "$500", "a 3% fee" and "return Monday" went out
+ *  after the booking had other values). cents: the amounts of the bookings. deposits: their deposits, by credit and by debit. seen and
+ *  percents: what the records gave in this run (a listed rate, a promo code). */
+export function differs(body, { bookings = [], cents = new Set(), deposits = new Set(), seen = new Set(), percents = new Set(), now = Date.now() } = {}) {
+  const x = tidy(body), are = [...deposits].map(show).join(' or ');
+  for (const part of x.split(/(?<=[.!?])\s+(?=[A-Z])/)) {
+    const about = /\bdeposits?\b/i.test(part);
+    // beside the word deposit only the booking's own amounts count: a car's listed deposit is not the one that was agreed
+    const odd = amountsIn(part).find((c) => !(cents.has(c) || (about ? !bookings.length && seen.has(c) : FIXED.includes(c) || seen.has(c))));
+    if (odd !== undefined) return `${show(odd)} is not on ${bookings.length ? 'their booking now' : 'any record you read in this run'}${about && are ? `: the deposit is ${are}` : ''}.`;
+    for (const m of part.matchAll(/\bdeposit(?: is| of| would be| will be|:)?(?: now| only| just)? \$ ?([\d,.]*\d)|\$ ?([\d,.]*\d) (?:security )?deposit\b/gi)) {
+      const c = Math.round(Number((m[1] ?? m[2]).replace(/,/g, '')) * 100);
+      if (deposits.size && !deposits.has(c)) return `The deposit is ${are} now, not ${show(c)}.`;
+    }
+  }
+  const pc = [...x.matchAll(/(\d+(?:\.\d+)?) ?(?:%|percent\b|per cent\b)/gi)].find((m) => Number(m[1]) !== 13 && !percents.has(Number(m[1])));
+  if (pc) return `"${pc[0]}" is on no record you read in this run. Leave the percentage out.`;
+  const odd = strangeWhen(x, bookings, now);
+  return odd ? `"${odd}" is not when their booking starts or ends now.` : null;
 }

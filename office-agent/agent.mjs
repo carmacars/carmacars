@@ -15,7 +15,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ask, Ledger, DEFAULT_MODEL } from './sdk-runner.mjs';
 import { runGuard } from './guardrails.mjs';
-import { forward, HOLDING } from './mcp-relay.mjs';
+import { forward, HOLDING, PAUSED } from './mcp-relay.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = (process.env.CARMA_SITE ?? 'https://carmacars.ca').replace(/\/$/, '');
@@ -196,9 +196,10 @@ export function convoOf(item) {
 const KEEP_AWAY = /only a person writes|(?:do not|don'?t|never) (?:reply|write|message|contact|text|email|respond)/i;
 /** REQ-1443 (owner, Dec 26 2026: "the agents should always reply"): a run that ends while the customer's words are still the last ones in
  * the conversation sends the holding message, by code. Never to a renter whose booking notes keep them with a person. True when sent. */
-export async function answerAnyway(item, tool) {
+export async function answerAnyway(item, tool, paused = PAUSED) {
   const convo = convoOf(item);
-  if (!convo) return false;
+  // while the agents' messages to customers wait, this one waits too
+  if (!convo || paused) return false;
   const th = await tool('message_thread', { convo });
   const said = (th.items ?? []).filter((i) => (i.dir === 'in' || i.dir === 'out') && i.channel !== 'call');
   const last = said[said.length - 1];

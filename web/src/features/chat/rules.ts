@@ -345,7 +345,7 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
   const picks = /\$/.test(lastBody) && !!slots.car && !namedNow.cars.length && t.split(/\s+/).length <= 7 && (ORDINAL.test(t) || !carsAskedBefore(f, input));
   const aboutCar = namedNow.cars.length > 0 || codesIn(text).length > 0 || picks || /\bthis (car|one)\b/.test(t);
   // the assistant offered a request, or is collecting its details
-  const offered = /start a booking request \(it is not/i.test(lastBody) && /full name, email and phone/i.test(lastBody);
+  const offered = /start (?:a booking request \(it is not|your booking request)/i.test(lastBody) && /full name, email and phone/i.test(lastBody);
   const collecting = /I still need/i.test(lastBody);
   const gaveName = !!nameIn(text, offered || (collecting && /full name/i.test(lastBody)));
   const wantsBook = (BOOK.test(text) && !NOT_BOOK.test(text)) || (offered && YES.test(text)) || ((offered || collecting) && (!!contact.email || !!contact.phone || gaveName))
