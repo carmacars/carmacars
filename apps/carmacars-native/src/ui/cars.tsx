@@ -36,7 +36,7 @@ export function CarRow({ hit, index, onPress }: { hit: Hit; index: number; onPre
     </Appear>
   );
 }
-const s = StyleSheet.create({ cover: { width: '100%', aspectRatio: 16 / 10, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg } });
+const s = StyleSheet.create({ cover: { width: '100%', aspectRatio: 3 / 2, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg } });
 
 /** The fleet as a swipeable rail (the website's home "Pick your car." rail), then a card that opens every car. */
 export function CarRail({ title, lead, limit = 7 }: { title?: string; lead?: string; limit?: number }) {
@@ -56,7 +56,7 @@ export function CarRail({ title, lead, limit = 7 }: { title?: string; lead?: str
           return (
             <Pressable key={c.vehicle_id} testID={`car-${c.slug}`} accessibilityRole="button" accessibilityLabel={`${name}, ${money(rate)} a day`} onPress={() => router.push({ pathname: '/car/[slug]', params: { slug: c.slug } } as never)}
               style={({ pressed }) => [RAISED, { width: RAIL }, pressed && { opacity: 0.85 }]}>
-              <CarPhoto uri={c.cover ? img(c.cover.url) : null} alt={c.cover?.alt ?? name} icon={56} style={{ width: '100%', aspectRatio: 16 / 10, borderTopLeftRadius: 16, borderTopRightRadius: 16 }} />
+              <CarPhoto uri={c.cover ? img(c.cover.url) : null} alt={c.cover?.alt ?? name} icon={56} style={{ width: '100%', aspectRatio: 3 / 2, borderTopLeftRadius: 16, borderTopRightRadius: 16 }} />
               <View style={{ padding: 14, gap: 2, flexGrow: 1 }}>
                 <Text style={[type.h3, { fontSize: textSize.lead, lineHeight: 22 }]} numberOfLines={2}>{name}</Text>
                 <Small>{[c.seats ? `${c.seats} seats` : null, c.transmission].filter(Boolean).join(' · ')}</Small>

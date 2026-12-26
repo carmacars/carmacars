@@ -17,6 +17,7 @@ import { setQuiet } from '@/push/quiet';
 import { saved } from '@/saved';
 import { photosAs, sendWaitingPhotos } from '@/photo-queue';
 import { unreached } from '@/logic/saved';
+import { failed, worked } from '@/logic/acted';
 import { setLocationClient, stopAll as stopLocation, sync as syncLocation } from '@/location';
 
 // What every screen shares: the API client, who is signed in and what they hold, whether the server can be reached,
@@ -354,6 +355,7 @@ export function useAct() {
   async function act<I extends RouteId>(name: string, call: () => Promise<Result<I>>): Promise<Result<I>> {
     setBusy(name); setError(null); setFieldErrors({});
     const r = await call();
+    if (r.ok) worked(); else failed();
     setBusy(null);
     if (!r.ok) { setError(r.message); setFieldErrors(r.fieldErrors ?? {}); }
     return r;
