@@ -95,5 +95,23 @@ for (const f of [...files(SRC, '.ts'), ...files(SRC, '.tsx')]) {
   for (const line of readFileSync(f, 'utf8').split('\n')) if (/:has\(/.test(line) && !/^\s*(\/\/|\*)|\/\/.*:has\(/.test(line)) bad('`:has()` in a script (older browsers throw)', `${relative(SRC, f)}: ${line.trim().slice(0, 80)}`);
 }
 
+// REQ-1450 (the owner, Dec 26: make the drop-down lists "very searchable"): one searchable drop-down each for the website and the app.
+//   - website: the root layout mounts SearchableSelects, which takes over every <select>; a multiple or sized select is not
+//     taken over, so there is none, and no page draws its own role="listbox" list from fixed choices with <datalist>.
+//   - app: rows of choices in a sheet, or in a Select or Pick, are drawn by SearchList (ui/search-list.tsx). A list that
+//     is not a drop-down says so on the line above: // list: why
+if (!tsx.find((f) => f.rel === 'app/layout.tsx')?.src.includes('<SearchableSelects />')) bad('drop-downs not searchable', 'app/layout.tsx does not mount SearchableSelects');
+for (const { rel, src } of tsx) for (const m of src.matchAll(/<select\b(?:[^>]|=>)*?\s(multiple|size=)/g)) bad('a select the searchable drop-down cannot take over', `${rel}: ${m[1]}`);
+const APP = join(SRC, '..', '..', 'apps', 'carmacars-native', 'src');
+for (const file of files(APP, '.tsx')) {
+  const src = readFileSync(file, 'utf8');
+  const blocks = [...src.matchAll(/<(Sheet|Modal)(?![\w])[^\n]*[^/\n]>[\s\S]*?<\/\1>/g), ...src.matchAll(/\nexport function \w*(Select|Pick|Picker)\b[\s\S]*?\n\}/g)];
+  // a chip Pick that hands a long list to LongPick (which has the search) keeps chips only for a short one
+  for (const b of blocks.filter((x) => !x[0].includes('.length > MANY'))) for (const m of b[0].matchAll(/[\w\])?!]\.map\(\([^\n]*?=>[\s\S]{0,200}?(<Choice\b|<Radio\b|<Chip\b|accessibilityRole="radio")/g)) {
+    const at = src.slice(0, b.index + m.index).split('\n').length;
+    if (!/\/\/ list:|\{\/\* list:/.test(src.split('\n').slice(at - 2, at).join('\n'))) bad('an app drop-down without SearchList', `${relative(APP, file)}:${at}`);
+  }
+}
+
 if (problems.length) { console.error(problems.join('\n')); console.error(`ui-kit rules: ${problems.length} breaches (docs/style-guide.md, REQ-151)`); process.exit(1); }
 console.log(`ui-kit rules: ${css.length} sheets and ${tsx.length} pages follow the kit`);

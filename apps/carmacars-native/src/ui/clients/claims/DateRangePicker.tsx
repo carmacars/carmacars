@@ -46,6 +46,7 @@ export const DateRangePicker: ClientComp<P> = ({ p, ctx }) => {
         <Pressable style={{ flex: 1, backgroundColor: color.scrim }} onPress={() => setOpen(false)} accessibilityLabel="Close" />
         <View accessibilityViewIsModal style={{ backgroundColor: color.white, padding: space.lg, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }}>
           <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.md }]}>{`Choose ${label.toLowerCase()}`}</Text>
+          {/* list: quick range buttons, not a drop-down */}
           {quick ? <Wrap style={{ marginBottom: space.md }}>{QUICK_RANGES.map((r) => <Chip key={r.key} label={r.label} on={on === r.key} testID={`dpr-${r.key}`} onPress={() => set(rangeFor(r.days, today), true)} />)}</Wrap> : null}
           <Row>
             <WhenField label="From" mode="date" value={v.from} min={min} onChange={(d) => setV((x) => ({ from: d, to: x.to && x.to < d ? d : x.to }))} testID="dpr-from" />

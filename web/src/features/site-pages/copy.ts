@@ -105,7 +105,7 @@ export const REQ_RULES: Rows = [
 export const REQ_COVERAGE: ReadonlyArray<readonly [string, string, string, string]> = [
   ['1. OPCF 27', 'Rental vehicle coverage on your own active auto policy', 'The policy page or an insurer letter showing OPCF 27', 'It is active to your return date and covers this car and every driver'],
   ['2. Credit card', 'Rental car coverage that comes with your credit card.', 'The card’s benefits certificate', 'The same card pays for the rental, and the benefit covers this class of car and the length of the trip'],
-  ['3. Protection Plan', 'The {{brand}} Protection Plan, added to your booking. A third-party provider supplies it on its own terms', 'Payment for it. We send the provider’s terms before you buy.', 'We activate it and confirm. Priced in your offer, by car and driver age.']
+  ['3. Protection Plan', 'The {{brand}} Protection Plan, added to your booking. A third-party provider supplies it on its own terms', 'Payment for it.', 'We activate it and confirm. Priced in your offer, by car and driver age.']
 ];
 
 // ---------------------------------------------------------------- delivery
