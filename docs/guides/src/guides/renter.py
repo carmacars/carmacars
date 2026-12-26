@@ -90,9 +90,9 @@ def build():
         'The price you saw is an estimate and may go up or down. A salesperson checks the calendar, your dates and your place, usually within 2 hours, day or night, then contacts you and sends your offer. It arrives by email and in Trips.',
     ], shot=S('public/08-book-5-sent-phone', 0, 595, 390, 1290, pins=[(17, 128, 628)]))
 
-    g.task('Upload your licence', 'Right after you send your request: the front and back of your licence and a selfie holding it.')
+    g.task('Final step: book right away', 'Right after you send your request: finish your profile, and the request turns into an offer by itself when the car is still free at the same price. The page lists what is left: your home address, your mobile number, the front and back of your licence and a selfie holding it. You can skip it: a person then replies with an offer. Open your trips later and the same step shows, with Not now to close it.')
     g.steps([
-        f'On the Request sent page, press {B("Upload your licence")} (or open your booking and press {B("Your licence")}).',
+        f'On the Request sent page, press {B("Finish and book right away")} (or open your booking and press it there). A request that a person must answer shows {B("Upload your licence")} instead.',
         'Take each photo with your phone, or choose it. Add the licence number and expiry date if we ask: it must be valid after your return.',
         'Rented with us before? A licence on file that is still valid is used again; nothing to upload.',
         f'The photo shows at once with a bar while it uploads (a few seconds on mobile data), and you can carry on. We read it in the background. Blurry or cut off? A message asks you to take it again: do it straight away. The licence details we read are filled in for you: check them and press {B("These are right")}, or {B("Change them")}.',

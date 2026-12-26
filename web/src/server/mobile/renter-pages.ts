@@ -35,7 +35,8 @@ import type { GiftState, VerifyView } from '@/features/mobile-api/renter-views';
 import type { CardList } from '@/features/coverage/cards';
 import { acceptMissing, idConsentWords, verifySteps } from '@/features/portal/verify-steps';
 import { licenceReadState } from '@/features/portal/LicenceNotice';
-import { myCoverage, myTripPhotos } from '@/server/portal/data';
+import { myCoverage, myProfile, myTripPhotos } from '@/server/portal/data';
+import { instantPath } from '@/server/portal/book-now';
 import { renterDetails, renterSignStop } from '@/server/portal/renter-details';
 import { photoUrl } from '@/lib/photo';
 import type { AccidentView, AddonPayView, CancelView, ChangeView, CheckinVisitView, CheckoutView, ExtendView, ExtOffers, OfferView, ReportView, ReviewView, RideshareView, WalkView } from '@/features/mobile-api/renter-views';
@@ -230,6 +231,9 @@ async function stepHead(user: SessionUser, b: MyBooking): Promise<VerifyView['he
 export async function verifyView(user: SessionUser, b: MyBooking): Promise<VerifyView> {
   const early = ['requested', 'offered'].includes(b.status);
   const [lic, rd, head] = await Promise.all([licenceState(b.id, user.id), licenceReadState(b.id, user.id), stepHead(user, b)]);
+  const book_now = b.status === 'requested' ? await instantPath(b.booking_number, user.id) : null;
+  const pr = book_now?.items.some((i) => ['address', 'mobile'].includes(i.key) && i.state !== 'done') ? await myProfile(user).catch(() => null) : null;
+  const r = pr?.renter;
   const me = lic?.drivers.find((d) => d.role === 'renter');
   const mine = rd?.drivers.find((x) => x.driver_id === me?.driver_id);
   const cov = early ? null : await myCoverage(user, b.id).catch(() => null);
@@ -239,7 +243,8 @@ export async function verifyView(user: SessionUser, b: MyBooking): Promise<Verif
   const sw = cov?.last_switch;
   return {
     number: b.booking_number, consent: idConsentWords(b.agreement?.status), early, swap: rd?.swap?.state === 'needed' && !rd.swap.to_driver_id,
-    head,
+    head, book_now,
+    contact: r ? { mobile: r.mobile ?? pr?.user?.phone ?? '', address_line1: r.address_line1 ?? '', address_line2: r.address_line2 ?? '', city: r.city ?? '', province: r.province ?? '', postal_code: r.postal_code ?? '', country: r.country ?? 'Canada' } : null,
     asks: (rd?.drivers ?? []).filter((d) => d.ask).map((d) => ({ title: d.driver_id === me?.driver_id ? 'Please send this' : `Please send this for ${d.name}`, text: d.ask! })),
     confirm: (rd?.drivers ?? []).filter((d) => d.read && !d.confirmed_at).map((d) => ({ driver_id: d.driver_id, mine: d.driver_id === me?.driver_id,
       title: d.role === 'renter' ? 'Your licence details' : `${d.name}'s licence details`,

@@ -9,6 +9,7 @@ import { Appear, Busy, Button, Card, Failed, Notice, P, Row, Screen, Small } fro
 import { CheckinLine, HeroCard, NextPanel, OwedList, StatusBadge, Tracker, useGo } from '@/ui/renter/parts';
 import { IconTile, ItemRow, Nothing, SectionHead } from '@/ui/look';
 import { LoyaltyCard } from '@/ui/renter/loyalty';
+import { BookNowPopup } from '@/ui/renter/book-now';
 import { RenterTop } from '@/ui/account/top';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { PULL_LISTS } from '../../../../web/src/features/pull-refresh/lists.ts';
@@ -68,6 +69,7 @@ export default function Trips() {
           {h.phone ? <Button label="Call us" variant="outline" onPress={() => go(`tel:${h.phone!.tel}`)} testID="now-call" /> : null}
           {h.incident ? <Button label="Incident card" variant="outline" onPress={() => go(h.incident!)} testID="now-incident-card" /> : null}
         </>} /> : null}
+        {h.hero && h.book_now ? <BookNowPopup number={h.hero.number} path={h.book_now} car={h.hero.car} /> : null}
         <OwedList rows={h.owed ?? []} go={go} />
         {h.track ? <Tracker t={h.track} /> : null}
         {h.checkin && h.hero ? <CheckinLine line={h.checkin} number={h.hero.number} /> : null}

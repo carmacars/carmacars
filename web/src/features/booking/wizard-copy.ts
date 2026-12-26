@@ -67,9 +67,9 @@ export const WIZ = {
   terms: 'Terms of use', and: ' and ', privacy: 'Privacy policy',
   sending: 'Sending', bookInstantly: 'Book instantly', send: 'Send request',
   // REQ-1242 (the owner Dec 16): at the last step, an optional way to book on the spot
-  instantTipTitle: 'Want to book instantly?',
-  instantTipBody: 'Complete your profile with all your details and your ID, and once we verify it you can book on the spot, with no wait for an offer. This is optional: you can send this request as it is.',
-  instantTipLink: 'Complete my profile (opens in a new tab, your request stays here)',
+  // REQ-1242, REQ-1420: the final step comes right after sending, and it is optional
+  instantTipTitle: 'Want to book right away?',
+  instantTipBody: 'Send your request, then do the final step on the next page: finish your profile with your ID. When the car can be booked instantly, your request then turns into an offer to approve, sign and pay. You can skip it.',
   afterInstant: (cardsOff: boolean) => `Next you sign and pay${cardsOff ? ' by Interac e-Transfer' : ''}; the car is confirmed at the website price. If it cannot be booked at once, it goes to us as a request with no charge.`,
   summary: 'Your request', estimate: '(estimate)', fromADay: (m: string) => `From ${m} a day`, chooseToSee: 'Choose a car to see the estimate.',
   // "Who referred you?" (ReferrerPicker.tsx)

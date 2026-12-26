@@ -5,6 +5,7 @@ import { photoUrl } from '@/lib/photo';
 import { getFleet, getSettings } from '@/lib/site';
 import { when } from '@/features/agreement/model';
 import { renterStep } from '@/server/portal/next-step';
+import { instantPath } from '@/server/portal/book-now';
 import { AWAITING_SIGNATURE, STATUS, awaitingSignature, bookingPath, group, nextStep, progress } from '@/features/portal/status';
 import { ourPlace } from '@/features/portal/our-place';
 import { nextAction, splitActions, stageSummary, stages, todos } from '@/features/portal/next-action';
@@ -98,6 +99,9 @@ export function priceOf(lines: Parameters<typeof priceLabel>[0][], hst: number, 
   return { lines: chargesFirst(lines).map((l) => ({ label: priceLabel(l), amount_cents: l.amount_cents })), hst_cents: hst, total_cents: total, total_label: totalLabel, insurer_cents: insurer || 0, deposit_cents: deposit };
 }
 
+/** REQ-1420: what is left before an open request becomes an offer by itself (a question from our team comes first). */
+const openPath = async (b: MyBooking, userId: string) => (b.status === 'requested' && !b.info_requests.some((q) => q.status === 'open') ? instantPath(b.booking_number, userId) : null);
+
 // ---------------------------------------------------------------- Trips (src/app/account/page.tsx)
 export async function homeView(user: SessionUser): Promise<HomeView> {
   const { findBooking } = await import('@/server/portal/data');
@@ -153,7 +157,7 @@ export async function homeView(user: SessionUser): Promise<HomeView> {
     driver_trips: (links?.driver_trips ?? []).map((d) => ({ number: d.booking_number, car: d.vehicle_name, dates: `${when(d.pickup_at)} to ${when(d.return_at)} · booking ${d.booking_number}`,
       note: d.accepted ? 'You accepted the agreement.' : 'Use the link in your email from CarmaCars to accept the agreement before pickup.' })),
     linked: links && links.new.length ? { bookings: links.new.filter((l) => l.kind === 'booking').map((l) => l.booking_number ?? ''), drivers: links.new.filter((l) => l.kind === 'driver').length } : null,
-    loyalty, discounts: codes
+    loyalty, discounts: codes, book_now: full ? await openPath(full, user.id) : null
   };
 }
 
@@ -262,7 +266,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     pickup_countdown: countdownOn ? { on: b.status === 'confirmed', until: b.pickup_at, place: placeText(b.pickup_place ?? addr, b.pickup_method, true),
       calendar: { car: `${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`, pickup: b.pickup_at, ret: b.return_at, place: placeText(b.pickup_place ?? addr, b.pickup_method, true) } } : null,
     track: !closedish ? trackOf(asked, (licMissing?.length ?? 0) > 0, rd.missing.length ? { missing: rd.missing, known: rd.known } : null) : null, still_needed: stillNeeded,
-    request_notice: b.status === 'requested', checkin: checkin?.on ? nextLine(checkin) : null,
+    request_notice: b.status === 'requested', book_now: await openPath(b, user.id), checkin: checkin?.on ? nextLine(checkin) : null,
     etransfer: showEtDep ? etDep : null,
     deposit_owed: depOwed?.pending && !showEtDep ? money(Number(depOwed.amount_cents ?? b.deposit_cents ?? 0), { cents: true }) : null,
     balance: balanceDue > 0 ? { cents: balanceDue, card_off: cardOff, e_transfer_email: cardState?.e_transfer_email ?? null } : null,

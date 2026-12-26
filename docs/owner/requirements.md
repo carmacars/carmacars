@@ -14215,7 +14215,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: done
 - Asked: Dec 16 2026 02:06 UTC (the owner, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "When a customer is at the final step of doing a request, make them aware that if they give all their info to complete a 100% completed profile, then they can Book instantly, on the spot, without having to wait back for an offer. Give this as an option, not a mandatory thing to do."
-- Rule: the last request step shows an optional note and button: complete your profile to Book instantly; skipping it sends the request as today.
+- Rule: the last request step shows an optional note: after you send, the final step is to finish your profile (REQ-1420); skipping it sends the request as today.
 - Proof: web/src/features/booking/RequestWizard.tsx (rq-instant-tip above the choice), wizard-copy.ts instantTip*
 - Test: none (copy) an optional note; the choice and the send are unchanged and covered by web/src/features/booking/book-choice.test.ts
 - Done when: the note shows on the live request flow and skipping still sends the request.
@@ -14942,7 +14942,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site a renter with an open request completes the last detail and gets the offer, and the Profile page lists exactly what is missing.
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'renters_request_to_instant' and tgenabled <> 'D')
 - Live check: sql select bool_and((x.j ->> 'complete')::boolean = not exists (select 1 from jsonb_array_elements(x.j -> 'items') i where not (i ->> 'done')::boolean)) from (select app.profile_missing(r.id) as j from renters r order by r.created_at desc limit 100) x
-- Live check: sql select not exists (select 1 from sms_templates where code = 'renter_request_received' and body not like '%instant booking%')
+- Live check: sql select not exists (select 1 from sms_templates where code = 'renter_request_received' and body not like '%{{next_step}}%')
 
 ### REQ-1309 A chauffeur client can always pay the card link (Dec 24 2026)
 - Status: done
@@ -15878,3 +15878,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md
 - Test: web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts
 - Done when: it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.
+
+### REQ-1420 "Book right away" is the clear final step of a request, and a pop-up on an open request (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:46 UTC (the owner)
+- Owner: "It's also not clear enough for people that are submitting a request that they can turn their request into an offer right away, aka like book right away, if they just complete the profile. It has to become a very clear like final step on the request process, and it has to also become a thing that pops up when you're signed in and looking at your request."
+- Found: a first-time renter could not do it at all: the conversion (REQ-1106) waited for a person to approve the selfie. The page after a request said it in a line of text, under "Optional".
+- Rule: on the website and in the app the page after a request opens with "Final step: Book right away": what is left (home address, mobile number, licence front and back, selfie) and one button to one page that takes all of it. The last photo or an approved licence turns the request into an offer by itself; a licence a person must look at says so. The renter approves the offer (REQ-128). A signed-in renter with an open request sees it as a pop-up, at most once a day for a request, closed with one tap, and as the next step. It is optional: a request needs no payment and no ID. It is said only where it is true: a car booked by request, a changed price, taken dates, an insurer rental or a blocked renter reads "A person sends you an offer". The email, the text and the notice say the same and open that page.
+- Proof: built, waits until it is live. supabase/migrations/7790_req1420_book_right_away_final_step.sql; web/src/features/booking/book-now.ts, BookNow.tsx; web/src/server/portal/next-step.ts; web/src/app/account/bookings/[number]/verify/page.tsx; apps/carmacars-native/src/ui/renter/book-now.tsx; emails/src/emails/renter_request_received.mjs
+- Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1420); web/tests/e2e/handover-signing-licence.spec.ts; web/src/features/booking/book-choice.test.ts
+- Done when: it is live, a renter with an open request sees the pop-up once and the final step after a request on a phone, and one real request has turned into an offer after the renter finished the profile.
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'verification_uploads_zz_instant' and tgenabled <> 'D')
+- Live check: code web/src/features/booking/BookNow.tsx has "book-now-popup"

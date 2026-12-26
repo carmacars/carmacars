@@ -1,6 +1,8 @@
 // REQ-844 slice 1: what the renter's booking pages show, as the mobile API answers it (routes-renter.ts). The server builds
 // each view from the same reads and the same word rules as the site's page (src/server/mobile/renter-views.ts), so the app
-// draws the site's words without a second copy of a rule. No imports: the app reads this file as it is.
+// draws the site's words without a second copy of a rule. Type imports only: the app reads this file as it is.
+
+import type { InstantPath } from '../booking/book-now.ts';
 
 export interface Line { label: string; amount_cents: number }
 export interface Price { lines: Line[]; hst_cents: number; total_cents: number; total_label: string; insurer_cents: number; deposit_cents: number | null }
@@ -61,6 +63,7 @@ export interface HomeView {
   linked: { bookings: string[]; drivers: number } | null;
   loyalty: LoyaltyView | null;
   discounts: unknown[];
+  /** REQ-1420: the nearest trip's open request can become an offer by itself: what is left (undefined from an older server) */ book_now?: InstantPath | null;
 }
 /** The direct-booking loyalty card (features/loyalty/LoyaltyCard.tsx), worded on the server. */
 export interface LoyaltyView {
@@ -71,7 +74,7 @@ export interface LoyaltyView {
 export interface BookingView {
   number: string; status: string; hero: Hero; next: NextActionView; wallet: { apple: boolean; google: boolean }; phone: { display: string; tel: string } | null;
   pickup_countdown: { on: boolean; until: string; place: string; calendar: { car: string; pickup: string; ret: string; place: string } } | null;
-  track: TrackView | null; still_needed: TodoView[] | null; request_notice: boolean; checkin: string | null;
+  track: TrackView | null; still_needed: TodoView[] | null; request_notice: boolean; checkin: string | null; /** REQ-1420 */ book_now?: InstantPath | null;
   etransfer: Etransfer | null; deposit_owed: string | null; balance: { cents: number; card_off: boolean; e_transfer_email: string | null } | null;
   owed?: { rows: OweRow[]; card_off: boolean; e_transfer_email: string | null }; credit?: string | null;
   change_waiting: { title: string; note: string } | null; questions: Array<{ id: string; question: string; reply_by: string | null }>;
@@ -182,6 +185,8 @@ export interface VerifyView {
   licence: { number: string; class: string; issuer: string; expiry: string; ask: boolean; hint: string; complete: boolean } | null;
   ready: { done: number; total: number; steps: Array<{ key: string; text: string; done: boolean }> } | null;
   coverage: unknown | null; cards: unknown[]; return_text: string; switched: string | null;
+  /** REQ-1420: this page is the final step of an open request, with the contact details still missing */ book_now?: InstantPath | null;
+  contact?: { mobile: string; address_line1: string; address_line2: string; city: string; province: string; postal_code: string; country: string } | null;
 }
 
 export interface TipView { number: string; tips: TipOptionsView | null }

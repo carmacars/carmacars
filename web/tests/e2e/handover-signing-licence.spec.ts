@@ -345,11 +345,22 @@ test('the licence is uploaded from the request before the offer can be accepted'
   const admin = await mkUser(sql, 'lic', 'admin');
   const renter = await mkUser(sql, 'rlic', 'renter');
   const car = await freeCar(sql, 30, 3);
+  await sql`update vehicles set is_sample = false where id = ${car.id}`; // an example car never books instantly; put back below
   const req = await seedRequest(sql, renter, car.id, car.from, car.to);
   const page = await ctx(browser, phone);
   await signIn(page, renter.email, '/account');
   await page.goto(`/book/sent/${req.booking_number}`, { waitUntil: 'networkidle' });
-  await expect(page.getByTestId('sent-licence')).toBeVisible();
+  // REQ-1420: the final step after a request, and its pop-up over the open request: once, not on every page view
+  await expect(page.getByTestId('sent-book-now')).toContainText('Book right away');
+  await check(page, 'request sent, final step');
+  await page.goto(`/account/bookings/${req.booking_number}`, { waitUntil: 'networkidle' });
+  await expect(page.getByTestId('book-now-popup')).toBeVisible({ timeout: 10_000 });
+  await check(page, 'book right away pop-up');
+  await page.getByTestId('book-now-later').click();
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(1200);
+  await expect(page.getByTestId('book-now-popup')).toBeHidden();
+  await sql`update vehicles set is_sample = true where id = ${car.id}`;
   await sql`select app.send_offer(${req.booking_id}::uuid, ${admin.id}::uuid)`;
   await page.goto(`/account/bookings/${req.booking_number}/offer`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('licence-needed')).toContainText('licence front');
@@ -370,7 +381,7 @@ test('the licence is uploaded from the request before the offer can be accepted'
     await expect(card.getByText('In review')).toBeVisible({ timeout: 15_000 });
   }
   await page.reload();
-  await expect(page.getByTestId('licence-complete')).toBeVisible();
+  await expect(page.getByTestId('verify-offer-ready')).toBeVisible(); // REQ-1420: the way on to the offer, on the same page
   await check(page, 'licence step');
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-licence.png`, fullPage: true });
   await page.goto(`/account/bookings/${req.booking_number}/offer`, { waitUntil: 'networkidle' });

@@ -588,6 +588,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
               <Text style={[type.small, s.link]} accessibilityRole="link" onPress={() => open('/terms')}>{WIZ.terms}</Text>
               <Text style={[type.small, s.link]} accessibilityRole="link" onPress={() => open('/privacy')}>{WIZ.privacy}</Text>
             </Wrap>
+            {/* REQ-1420: the final step after sending, said before it (the website's rq-instant-tip) */}
+            {!kiosk && !pre?.canBookNow && d.coverage !== '5' && !car?.isSample ? <View testID="rq-instant-tip"><Notice title={WIZ.instantTipTitle}>{WIZ.instantTipBody}</Notice></View> : null}
             {kiosk ? null : <BookChoice value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!pre?.canBookNow && d.coverage !== '5'} cardsOn={pre?.cardsOn !== false} carOk={!car?.isSample} onRewards={() => open('/account/rewards')} />}
             {nav(4, sending ? WIZ.sending : instant ? WIZ.bookInstantly : WIZ.send, () => void send(), instant ? 'rq-book-now' : 'rq-send')}
             {instant ? <Text style={[type.small, { marginTop: space.sm }]}>{WIZ.afterInstant(pre?.cardsOn === false)}</Text> : null}
