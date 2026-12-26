@@ -1822,6 +1822,19 @@
      "The guide now opens as the Partner guide"
     ]
    }
+  },
+  "u20261226": {
+   "date": "2026-12-26",
+   "seq": 0,
+   "summary": "What went live on December 26, 2026.",
+   "sections": {
+    "admins": [
+     "You can add photos to a car that is already on the site. They show after the plate check."
+    ],
+    "staff": [
+     "Customer service and fleet can add photos to a car that is already on the site. They show after the plate check."
+    ]
+   }
   }
  }
 }
