@@ -176,6 +176,15 @@ const CASES = {
     return [page, async () => { await steps(page, 'Cora Coowner'); await seen(page, 'package-sign').click(); await seen(page, 'package-signed').waitFor({ timeout: 40000 });
       const [c] = await sql`select status from owner_cosigners where id = ${co.id}`; need(c.status === 'signed', `the other Owner: ${c.status}`); return `signed, ${await session(await lastSession(co.id))}`; }];
   },
+  async payway() {
+    // REQ-1424: card coverage, then e-Transfer: the app shows the new total, and the yes moves the booking to the Protection Plan at that total
+    const x = await booked('Pia Payway'); const page = await phone(x.mail); await page.open(`/trip/${x.n}/sign`);
+    return [page, async () => { await details(page); await steps(page, x.name); await seen(page, 'consents-all').click(); await seen(page, 'rental-sign').click(); await page.waitForTimeout(6000); await page.open(`/trip/${x.n}/pay`);
+      await seen(page, 'pay-choice-e_transfer').click(); const plan = seen(page, 'pay-choice-plan'); await plan.waitFor({ timeout: 15000 }); await page.screenshot({ path: `${out}/payway-asked.png`, fullPage: true });
+      await seen(page, 'pay-choice-plan-yes').click(); await page.waitForTimeout(6000); await page.screenshot({ path: `${out}/payway-done.png`, fullPage: true });
+      const [b] = await sql`select coverage_option c, renter_pay_choice p, total_due_at_booking_cents t from bookings where id = ${x.b}`;
+      need(b.c === 3 && b.p === 'e_transfer', `coverage ${b.c}, pays by ${b.p}`); return `card coverage to the Protection Plan, pays by e-Transfer, total ${b.t}`; }];
+  },
   async checkin() {
     // REQ-1433: the renter accepts the car's last check-out in one tap: its km, fuel and photo become their check-in
     const x = await confirmed('Cleo Checkin'); const old = randomUUID(); const rep = randomUUID(); const pic = `reports/${rep}/front.jpg`; store('condition-photos', pic, Buffer.from(JPG, 'base64'));
