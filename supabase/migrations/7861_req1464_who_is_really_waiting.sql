@@ -128,7 +128,7 @@ select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure,
 create function app.phone_wait_over(p_convo text, p_last timestamptz) returns boolean
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
   select exists (select 1 from phone_threads t
-                  where p_convo in ('r:' || t.renter_id, 'o:' || t.owner_id, 'l:' || t.lead_id, 'p:' || t.id) 
+                  where p_convo in ('r:' || t.renter_id, 'o:' || t.owner_id, 'l:' || t.lead_id, 'p:' || t.id)
                     and exists (select 1 from phone_activity a where a.thread_id = t.id and a.direction = 'in' and a.started_at = p_last
                                   and (t.answered_mark_at >= p_last or (t.opted_out_at is not null and a.kind = 'text'))))
 $$;
