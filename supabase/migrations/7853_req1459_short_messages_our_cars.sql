@@ -1,8 +1,8 @@
--- 7852 (REQ-1459, the owner on Dec 26 2026): "your messages are just too long and spammy. They don't really incentivize anyone to go ahead and
+-- 7853 (REQ-1459, the owner on Dec 26 2026): "your messages are just too long and spammy. They don't really incentivize anyone to go ahead and
 -- book and pay.", "you also keep saying my partner, when in reality you should just be saying it's our cars", and a street that a call summary
 -- misheard went to a customer. Here: what the connector needs to check a message (server_message_facts), the site's sales texts in one or two
 -- short lines, no text that leaves the customer waiting for "a person", and no automatic sales reminder on top of another text.
--- SCHEMA_MARKER 7852.
+-- SCHEMA_MARKER 7853.
 set local check_function_bodies = off;
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -10,7 +10,7 @@ language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
   if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then
-    raise exception '7852: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
+    raise exception '7853: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
   end if;
   execute replace(d, p_old, p_new);
 end $$;
@@ -101,7 +101,7 @@ revoke all on function app.texted_enough(text) from public, anon, authenticated;
 grant execute on function app.texted_enough(text) to service_role;
 select pg_temp.patch_fn('app.notify_route_text()'::regprocedure,
   $q$  v_body := v_text ->> 'body';$q$,
-  $q$  /* 7852 (REQ-1459): one text at a time */
+  $q$  /* 7853 (REQ-1459): one text at a time */
   if new.code in ('renter_offer_reminder', 'renter_recovery_request', 'renter_recovery_offer', 'renter_recovery_pay', 'renter_offer_expired', 'renter_comeback_1w', 'renter_comeback_1m')
      and app.texted_enough(r ->> 'phone') then
     if new.status = 'skipped' and new.status_reason like 'Sent by text%' and nullif(btrim(coalesce(new.to_address, '')), '') is not null then

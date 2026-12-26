@@ -1602,7 +1602,7 @@ update bookings set insurer_adjuster_phone = (select phone from po1411) where id
 select test.ok('REQ-1453: a renter''s own number typed as the adjuster''s keeps its messages', not app.insurer_number((select phone from po1411)));
 update bookings set insurer_adjuster_phone = null where id = (select booking from po1411);
 
--- 7852 (REQ-1459): what the connector checks a message with, and one automatic text at a time
+-- 7853 (REQ-1459): what the connector checks a message with, and one automatic text at a time
 update bookings set pickup_place = '25 Main Street North, Brampton', return_place = null, return_at = greatest(return_at, now()) where id = (select booking from po1411);   -- date-safe: the last 60 days
 insert into phone_threads (id, number, last_at) select test.id('sm1459_t'), app.phone_e164(phone), now() from po1411 where not exists (select 1 from phone_threads where number = app.phone_e164(phone));
 select test.eq('REQ-1459: a message may name our office and the places of this person''s own booking, asked by booking or by number',

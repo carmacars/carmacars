@@ -15996,12 +15996,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs
 - Done when: the agents on the server run with it.
 
+### REQ-1459 A message to a customer is short, right at that second and makes them want to book (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 17:47, 17:50, 17:53, 18:05 and 18:06 UTC (the owner)
+- Owner: "You just sent the wrong address to the customer. And you also keep saying my partner, when in reality you should just be saying it's our cars." and "You're overcomplicating this person's response." and "your messages are just too long and spammy. They don't really incentivize anyone to go ahead and book and pay." and, about a long text with an old deposit, "wtf is this" and "Well the agents r doing good work but they need improvements"
+- Found: the Customer service agent took a street name from an automatic call summary. Its long text came one minute after the owner's own short one, with the deposit of an earlier offer, a debit fee that is 0 now and an old return day: a website deploy had put the agents' older rules back a minute after the new limits were installed. The site's own texts were long, repeated each other and told people that a person would reply.
+- Rule: every text and chat message to a customer, by an agent, a thread or the site: the answer first, 300 characters and three short sentences at most, one car, its price, one true reason to act, one link or one question. Every car is one of our cars. The only addresses are our office and the places saved on the booking. No "our team will reply", no unconfirmed handover, no "nothing is booked until", no list of ways to pay, no link sent twice, and no word that damage costs the renter nothing (the agreement: up to the $2,500 deductible). One text at a time. A role agent also sends nothing when the record cannot be read, when somebody else here wrote to or spoke with the customer in the last hour, or before the customer writes back; and every amount, percentage, deposit, day and time in it is the booking's own, read again in the second before it goes.
+- Proof: web/src/features/api-access/plain-words.mjs, web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/briefs/common.md, supabase/migrations/7853_req1459_short_messages_our_cars.sql
+- Test: office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql
+- Done when: it is live, and a day of texts to customers shows none over 300 characters, none with an address, a price, a deposit or a day that differs from the booking, and none with the word partner.
+
 ### REQ-1455 The agents state the car, price and offer of this moment, never an old one (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 14:06 UTC (the coordinator, from a fault another thread reported), under the owner's Dec 22 rule: "Check the dates urself don't just trust what renters say ever. Make sure that rule is followed."
 - Found: the Customer service agent told a renter the first car and price of a booking that had moved to another car 15 minutes before. The Agent SDK shows a model only the first 2,000 characters of an answer over 50,000. Conversations are listed oldest first, so of a long one the agent saw only the oldest lines, and it answered without opening the booking.
 - Rule: every answer an agent reads fits, with the newest lines kept. When a message to a customer is previewed, and again when it is sent, code reads the booking of that moment: the agent gets the record beside its message, an amount that no open booking shows is stopped once, and a message is not sent when the booking or the conversation changed after its preview.
-- Proof: office-agent/mcp-relay.mjs (shorten, record, strangeAmounts), office-agent/briefs/common.md
+- Proof: office-agent/mcp-relay.mjs (shorten, record), web/src/features/api-access/plain-words.mjs (differs), office-agent/briefs/common.md
 - Test: office-agent/agent.test.mjs
 - Done when: the agents on the server run with it, and a day of messages names no car or price that differs from the booking of that moment.
 
