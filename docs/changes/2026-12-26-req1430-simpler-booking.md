@@ -9,6 +9,8 @@ Found by walking a test booking as the renter and as staff.
 - Staff booking page: the list under "What stops the pickup now" opens on a tap, since the steps above already name it.
 - Phone app: the same repeated pay buttons are gone, and a to-do's button sits under its words.
 
+- After a renter reports the car back, the page says whether the trip is completed or we check the car first (website and app).
+
 No migration.
 
 ## Guides
@@ -16,6 +18,7 @@ No guide change: no screen or button was added or renamed.
 
 ## For Renter
 - Your booking page now lists only what is left for you to do.
+- After you report the car back, we say whether the trip is completed or we check the car first.
 
 ## For Admin
 - After you send an offer, the booking page keeps the offer form folded. Press "Edit the offer" to change it.
