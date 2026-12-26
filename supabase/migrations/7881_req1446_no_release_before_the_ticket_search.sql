@@ -50,7 +50,7 @@ create function app.deposit_blockers(p_booking uuid) returns jsonb
 select pg_temp.patch_fn('app.deposit_refund_waits()', $o$in ('toll', 'toll_data')$o$, $n$in ('toll', 'toll_data', 'ticket_check')$n$);
 
 revoke all on function app.deposit_held_cents(uuid), app.drr_after_deposit(), app.deposit_blockers_pre7881(uuid), app.deposit_blockers(uuid) from public, anon, authenticated;
-grant execute on function app.deposit_held_cents(uuid), app.deposit_blockers_pre7881(uuid), app.deposit_blockers(uuid) to service_role;
+grant execute on function app.deposit_held_cents(uuid), app.drr_after_deposit(), app.deposit_blockers_pre7881(uuid), app.deposit_blockers(uuid) to service_role;
 
 -- the returned rentals that hold money and have no review: each gets one, with its To do
 select app.drr_ensure(b.id) from bookings b
