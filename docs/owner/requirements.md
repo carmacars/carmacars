@@ -16011,6 +16011,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql
 - Done when: it is live, and a day of texts to customers shows none over 300 characters, none with an address, a price, a deposit or a day that differs from the booking, and none with the word partner.
 
+### REQ-1464 Nobody is missed: who waits is worked out from their newest message (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 19:21 and 19:24 UTC (the owner)
+- Owner: "There are still customers not getting responses." and "Make sure all of these misses and problems are being fixed permanently across all agents and across all businesses."
+- Found: a run of an agent that ended after a customer's new message covered that message too, so a reply sent one minute after ours was never answered. An automatic text or "we will get back to you" counted as our answer. Mark answered covered everything up to the moment it was pressed. Only texts and calls raised the alert. A renter was told not to send a deposit that the confirmed booking asks for. The agents' daily money ran out without a warning, and a refund could be asked again once the first one was paid.
+- Rule: a customer waits until a real answer (words that say something, or a call of 30 seconds or more) comes after their newest message, on every channel. A run covers only what was there when it began, a done mark only what was on the screen. No message says that a deposit or balance is not needed while the booking asks for it. The Admins hear when 80% of the day's money is used.
+- Proof: supabase/migrations/7861_req1464_who_is_really_waiting.sql, web/src/features/unanswered/Unanswered.tsx, web/src/features/api-access/plain-words.mjs (deniesMoney), office-agent/mcp-relay.mjs, office-agent/agent.mjs (dayAlmostUsed)
+- Test: supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs
+- Done when: it is live, a day passes in which no customer waits longer than the alert time without an alert, WhatsApp is in the same list, and the other Almash brands follow the same rules.
+
 ### REQ-1463 Every automatic reply: code, then the website's AI, then the agents, then a person (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 19:02 UTC (the owner)

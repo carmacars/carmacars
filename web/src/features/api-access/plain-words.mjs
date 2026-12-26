@@ -102,11 +102,14 @@ export function plainWords(body, { places = null, text = true, owner = false, se
 }
 
 /** What our phone line or the site answers by itself the moment somebody writes: the person still waits for an answer. */
-const ACK = /save us as a contact|thanks for messaging carmacars|sorry we missed your call|a real person is on it|we got your (?:voicemail|message)|^thanks for your message\. we are checking|^got your message, thanks/i;
+const ACK = /save us as a contact|thanks for messaging carmacars|sorry we missed your call|a real person is on it|we got your (?:voicemail|message)|^thanks for your message\. we are checking|^got your message, thanks|are here: (?:https:\/\/)?carmacars\.ca\/account/i;
 const DAY = 86_400_000;
 const live = (i) => i?.channel !== 'email' && i?.channel !== 'call';
+/** Words of ours that only say that somebody will answer, with no price or time: no answer either (REQ-1464, as app.msg_stall reads them). */
+const WAITS = /\bback to you\b|\b(?:person|someone|somebody|team|we)\b[^.!?]{0,40}(?:\bwill|'ll) (?:reply|respond|follow up|be in touch|be with you)\b|\bwe(?:'re| are) on it\b/i;
+const noAnswer = (body) => ACK.test(tidy(body)) || (WAITS.test(tidy(body)) && !/\$\s?\d|\d ?[ap]\.?m\b/i.test(tidy(body)));
 /** Our texts and chat messages of the last day, newest last, without the automatic hello. */
-const ours = (items, now) => (items ?? []).filter((i) => i.dir === 'out' && live(i) && !ACK.test(tidy(i.body)) && now - Date.parse(i.at) < DAY);
+const ours = (items, now) => (items ?? []).filter((i) => i.dir === 'out' && live(i) && !noAnswer(i.body) && now - Date.parse(i.at) < DAY);
 /** Our own texts of the last day: a link in one of them is not sent again. */
 export const sentToday = (items, now = Date.now()) => ours(items, now).map((i) => String(i.body ?? ''));
 
@@ -193,10 +196,36 @@ export const amountsIn = (body) => [...tidy(body).matchAll(/\$\s?(\d[\d,]*(?:\.\
 const FIXED = [250000, 7500, 3000, 1500];
 const show = (c) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
+/** "Do not send the deposit", "nothing is owed": what a message may say only when the booking asks for no money (REQ-1464: a renter was told
+ *  not to send a deposit that the confirmed booking asks for). */
+const NO_DEPOSIT = /\b(?:no|without (?:a|any)) (?:security |damage )?deposit\b|\bdeposits?\b[^.!?]{0,30}\b(?:is|are|was)(?: not|n't)\b[^.!?]{0,15}\b(?:needed|required|necessary|due)\b|\bdeposits?\b[^.!?]{0,30}\b(?:is|are|was) (?:waived|optional|zero|\$0)|\b(?:don't|do not|doesn't|does not|no need to|needn't|not have to) (?:\w+ ){0,3}(?:send|pay|transfer|leave|make|need|require)\b[^.!?]{0,40}\bdeposit\b/i;
+const NO_BALANCE = /\b(?:no|zero|\$0) (?:\w+ )?balance\b|\bbalance (?:is|was|has been) (?:now )?(?:zero|\$0|cleared|settled|paid)\b|\bnothing (?:is |more |else |left )*(?:owed|due|to pay|owing|outstanding)\b|\bowe (?:us )?nothing\b|\b(?:you are|you're|it is|it's) (?:now )?(?:fully|all) paid\b|\bpaid in full\b/i;
+const NO_SENDING = /\b(?:don't|do not|no need to) (?:\w+ ){0,3}(?:send|pay|transfer)\b[^.!?]{0,30}(?:\$\s?\d|\b(?:money|payment|e-?transfer|balance|anything|now|yet)\b)/i;
+/** "Once the balance is paid", "if you do not pay the deposit": it still asks for the money. */
+const STILL_ASKS = /\b(?:once|when|until|after|if|before|as soon as|unless)\b/i;
+/** Why a message that says no money is needed is wrong for these bookings, or null. due: [{ number, owed_cents, deposit_cents }], what each still asks for. */
+export function deniesMoney(body, due = []) {
+  const dep = due.find((d) => d.deposit_cents > 0), bal = due.find((d) => d.owed_cents > 0);
+  for (const s of tidy(body).split(/(?<=[.!?])\s+/)) {
+    if (STILL_ASKS.test(s)) continue;
+    if (dep && (NO_DEPOSIT.test(s) || NO_SENDING.test(s))) return `Booking ${dep.number} asks for a deposit of ${show(dep.deposit_cents)} by credit card or ${show(dep.deposit_cents * 2)} by debit, and it is not in yet. Never say that it is not needed.`;
+    if (bal && (NO_BALANCE.test(s) || NO_SENDING.test(s))) return `Booking ${bal.number} still has ${show(bal.owed_cents)} to pay. Never say that nothing is owed.`;
+  }
+  return null;
+}
+
+/** The note on an offer or a decline (REQ-1464): the offer itself shows its price, deposit and dates, so the note names none and cannot differ. */
+export function offerNote(words) {
+  const x = tidy(words);
+  const odd = /\$\s?\d[\d,.]*|\b\d[\d,.]* ?(?:dollars|bucks|cad|%|percent)|\b\d{1,2}(?::\d{2})? ?[ap]\.?m\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b/i.exec(x)?.[0] ?? NO_DEPOSIT.exec(x)?.[0];
+  return odd ? `"${odd}": the offer shows the price, the deposit and the dates by itself. Leave amounts, percentages, days, times and the deposit out of its note.` : null;
+}
+
 /** Why a message differs from this person's open bookings as they are now, or null (Dec 26: "$500", "a 3% fee" and "return Monday" went out
  *  after the booking had other values). cents: the amounts of the bookings. deposits: their deposits, by credit and by debit. seen and
  *  percents: what the records gave in this run (a listed rate, a promo code). */
 export function differs(body, { bookings = [], cents = new Set(), deposits = new Set(), seen = new Set(), percents = new Set(), now = Date.now() } = {}) {
+  if (String(body ?? '').length > 4000) return 'It is too long to check: at most 4,000 characters.';
   const x = tidy(body), are = [...deposits].map(show).join(' or ');
   for (const part of x.split(/(?<=[.!?])\s+(?=[A-Z])/)) {
     const about = /\bdeposits?\b/i.test(part);

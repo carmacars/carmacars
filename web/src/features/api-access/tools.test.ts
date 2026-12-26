@@ -653,4 +653,8 @@ test('REQ-1459: the connector holds every message of an agent or a thread to our
   assert.match((await go('send_text', { body: 'The A35 is yours today.' }, answered))!, /Send nothing now/);
   assert.equal(await go('send_text', { body: 'Sorry, we are at 1571 The Queensway, Unit D.' }, answered), null, 'a mistake is put right at once');
   assert.ok(await go('send_text', { body: 'Sorry, we are at 1571 The Queensway, Unit D.' }, answered, true), 'not by an agent');
+  const own = { body: 'The A35 is yours today.', words_approved: 'cmsg_01AbCdEfGhIjKlMn' };
+  assert.equal(await go('send_text', own, answered), null, 'words the owner wrote go as they are');
+  assert.ok(await go('send_text', own, answered, true), 'an agent cannot say so');
+  assert.ok(await go('send_text', { ...own, words_approved: 'the owner said so' }, answered), 'only with the id of the message');
 });
