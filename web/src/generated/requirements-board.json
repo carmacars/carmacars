@@ -11306,7 +11306,7 @@
   "status": "in progress",
   "asked": "Dec 21 2026 20:29 UTC (the owner)",
   "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person. From Dec 26: and a place that could not be checked is on an Admin To do.",
-  "reason": "migrations/7410_req1231_ticket_sweep_tool.sql; web/src/features/api-access/tools.ts (TICKET_TOOLS); office-agent/agent.mjs (signin407); office-agent/briefs/finance.md",
+  "reason": "migrations/7852_req1231_richmond_hill_is_searched_by_plate.sql",
   "test": "office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines)"
  },
  {
