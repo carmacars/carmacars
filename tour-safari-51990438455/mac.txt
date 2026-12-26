@@ -50,3 +50,55 @@ PID    COMMAND          %CPU MEM
 1087   Runner.Listener  0.0  75M 
 508    Spotlight        0.0  74M 
 5853   MercuryPosterExt 0.0  69M 
+Sat Dec 26 19:07:09 UTC 2026
+19:07  up 32 mins, 1 user, load averages: 20.15 29.76 51.17
+Load Avg: 20.15, 29.76, 51.17 
+CPU usage: 46.15% user, 53.84% sys, 0.0% idle 
+SharedLibs: 99M resident, 24M data, 11M linkedit.
+MemRegions: 112360 total, 874M resident, 62M private, 1179M shared.
+PhysMem: 7047M used (2448M wired, 2682M compressor), 100M unused.
+VM: 348T vsize, 6144M framework vsize, 8144(0) swapins, 85712(0) swapouts.
+Networks: packets: 4239222/5299M in, 533381/152M out.
+Disks: 1597371/43G read, 471887/21G written.
+
+PID    COMMAND          %CPU MEM 
+4005   SimRenderServer  0.0  612M
+74407  com.apple.WebKit 0.0  306M
+3702   node             0.0  297M
+4009   SimMetalHost     0.0  216M
+4021   SpringBoard      0.0  162M
+4399   postgres         0.0  124M
+4381   postgres         0.0  123M
+4387   postgres         0.0  119M
+4383   postgres         0.0  118M
+4390   postgres         0.0  115M
+4397   postgres         0.0  112M
+4392   postgres         0.0  112M
+2617   postgres         0.0  110M
+4395   postgres         0.0  105M
+Sat Dec 26 19:10:51 UTC 2026
+19:10  up 36 mins, 1 user, load averages: 46.46 28.13 44.87
+Load Avg: 46.46, 28.13, 44.87 
+CPU usage: 44.78% user, 55.21% sys, 0.0% idle 
+SharedLibs: 58M resident, 15M data, 10M linkedit.
+MemRegions: 114809 total, 689M resident, 45M private, 1461M shared.
+PhysMem: 7004M used (2497M wired, 2670M compressor), 147M unused.
+VM: 350T vsize, 6144M framework vsize, 10010(0) swapins, 96696(0) swapouts.
+Networks: packets: 5681347/7164M in, 619453/177M out.
+Disks: 1751010/47G read, 489143/26G written.
+
+PID    COMMAND          %CPU MEM 
+4005   SimRenderServer  0.0  680M
+3702   node             0.0  240M
+74407  com.apple.WebKit 0.0  234M
+4009   SimMetalHost     0.0  215M
+4021   SpringBoard      0.0  162M
+89677  com.apple.WebKit 0.0  146M
+4383   postgres         0.0  125M
+4399   postgres         0.0  122M
+4390   postgres         0.0  122M
+4381   postgres         0.0  121M
+4395   postgres         0.0  120M
+4387   postgres         0.0  117M
+4397   postgres         0.0  116M
+76335  git              0.0  116M

@@ -12,5 +12,19 @@
   "tapped": true,
   "ourList": true,
   "saw": "touchstart:SELECT focusin:BUTTON focusin:DIALOG touchend:SELECT(stopped)"
+ },
+ {
+  "who": "sales",
+  "where": "/staff/visitors",
+  "tapped": true,
+  "ourList": false,
+  "saw": ""
+ },
+ {
+  "who": "field",
+  "where": "/staff/field/camera",
+  "tapped": true,
+  "ourList": true,
+  "saw": "touchstart:SELECT focusin:BUTTON focusin:DIALOG touchend:SELECT(stopped)"
  }
 ]

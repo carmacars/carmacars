@@ -1,0 +1,345 @@
+Attributes: Application, 0x115e3fd40, pid: 37841, label: 'Safari'
+Element subtree:
+ →Application, 0x115e3fd40, pid: 37841, label: 'Safari'
+    Window (Main), 0x115e3fe80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11611ae40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x116118640, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11611b700, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x116118000, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1161197c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x116118500, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x11611b980, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x116118dc0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x11611be80, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=C1DC3BBA-1A0B-4D4A-8E8C-26887BBA723F&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false'
+                        Other, 0x116118c80, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x1161188c0, {{0.0, 0.0}, {402.0, 874.0}}
+                            Other, 0x1161183c0, {{0.0, 0.0}, {402.0, 49.0}}
+                              Other, 0x11611a300, {{0.0, 0.0}, {402.0, 49.0}}
+                              Other, 0x116119a40, {{0.0, 0.0}, {402.0, 49.0}}
+                            Other, 0x116119040, {{0.0, 0.0}, {402.0, 62.0}}
+                            ScrollView, 0x116119400, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x116118f00, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=9713D825-11A0-4BAB-B65C-63A6D923D436&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=74407'
+                                WebView, 0x11611a580, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'WebView'
+                                  WebView, 0x11611b840, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Other, 0x11611bac0, {{0.0, 0.0}, {402.0, 874.0}}
+                                    WebView, 0x116119680, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x11611b480, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x116164c80, {{0.0, 0.0}, {402.0, 874.0}}
+                                          Other, 0x1161648c0, {{0.0, -1782.0}, {402.0, 874.0}}
+                                            Other, 0x116166bc0, {{0.0, -1782.0}, {402.0, 3023.0}}, label: 'Visitors', Focused
+                                              Link, 0x116167c00, {{32.0, -1832.0}, {117.0, 20.0}}, label: 'Skip to content', Focused
+                                                StaticText, 0x116165e00, {{32.0, -1832.0}, {117.0, 20.0}}, label: 'Skip to content', value: Skip to content, Focused
+                                              Other, 0x116167700, {{0.0, -1782.0}, {402.0, 2729.0}}, label: 'main', Focused
+                                                Other, 0x116166f80, {{0.0, -1782.0}, {402.0, 61.0}}, label: 'complementary', Focused
+                                                  Other, 0x116165b80, {{4.0, 723.0}, {332.0, 49.0}}, Focused
+                                                    Link, 0x116164140, {{4.0, 723.0}, {65.0, 49.0}}, label: 'To do', Focused
+                                                    Link, 0x116166580, {{70.0, 723.0}, {66.0, 49.0}}, label: 'Requests', Focused
+                                                    Link, 0x116165680, {{137.0, 723.0}, {65.0, 49.0}}, label: 'Messages', Focused
+                                                    Link, 0x116165a40, {{203.0, 723.0}, {66.0, 49.0}}, label: 'Alerts', Focused
+                                                    Other, 0x1161670c0, {{270.0, 723.0}, {66.0, 49.0}}, label: 'Menu', Focused
+                                                  Other, 0x116166080, {{337.0, -1774.0}, {45.0, 44.0}}, label: 'search', Focused
+                                                    Other, 0x116166e40, {{337.0, -1774.0}, {2.0, 1.0}}, label: 'Search bookings, renters, cars and leads by booking number, name or plate', Focused
+                                                      StaticText, 0x116164000, {{337.0, -1772.0}, {577.0, 20.0}}, label: 'Search bookings, renters, cars and leads by booking number, name or plate', value: Search bookings, r..., Focused
+                                                    SearchField, 0x116166440, {{337.0, -1774.0}, {45.0, 44.0}}, label: 'Search bookings, renters, cars and leads by booking number, name or plate', placeholderValue: 'Booking, name or plate', value: Booking, name or p..., Focused
+                                                      Other, 0x1161675c0, {{338.0, -1762.0}, {42.0, 20.0}}, Focused
+                                                        StaticText, 0x116166a80, {{338.0, -1762.0}, {177.0, 20.0}}, label: 'Booking, name or plate', value: Booking, name or p..., Focused
+                                                      StaticText, 0x116167200, {{338.0, -1762.0}, {177.0, 20.0}}, label: 'Booking, name or plate', value: Booking, name or p..., Focused
+                                                    Button, 0x116164640, {{339.0, -1772.0}, {41.0, 44.0}}, label: 'Search', Focused
+                                                  Other, 0x116166940, {{20.0, -1774.0}, {310.0, 44.0}}, label: 'Staff, navigation', Focused
+                                                    Button, 0x116165f40, {{20.0, -1774.0}, {310.0, 44.0}}, label: 'Menu. You are on Sales · Requests and offers', Focused
+                                                Other, 0x116164780, {{394.0, 709.0}, {1.0, 1.0}}, label: 'application status', Focused
+                                                Button, 0x116166300, {{335.0, 718.0}, {67.0, 58.0}}, label: 'Phone: call a number', Focused
+                                                Other, 0x116165900, {{20.0, -1709.0}, {362.0, 44.0}}, label: 'Sales, navigation', Focused
+                                                  Link, 0x116164f00, {{32.0, -1697.0}, {137.0, 19.0}}, label: 'Requests and offers', Focused
+                                                    StaticText, 0x116164b40, {{32.0, -1697.0}, {137.0, 19.0}}, label: 'Requests and offers', value: Requests and offers, Focused
+                                                  Link, 0x116164280, {{197.0, -1697.0}, {42.0, 19.0}}, label: 'Leads', Focused
+                                                    StaticText, 0x1161666c0, {{197.0, -1697.0}, {42.0, 19.0}}, label: 'Leads', value: Leads, Focused
+                                                  Link, 0x116166d00, {{266.0, -1697.0}, {53.0, 19.0}}, label: 'Owners', Focused
+                                                    StaticText, 0x1161657c0, {{266.0, -1697.0}, {53.0, 19.0}}, label: 'Owners', value: Owners, Focused
+                                                  Link, 0x116165cc0, {{346.0, -1697.0}, {71.0, 19.0}}, label: 'Marketing', Focused
+                                                    StaticText, 0x116165400, {{346.0, -1697.0}, {71.0, 19.0}}, label: 'Marketing', value: Marketing, Focused
+                                                Other, 0x1161643c0, {{20.0, -1657.0}, {362.0, 44.0}}, label: 'Requests and offers, navigation', Focused
+                                                  Link, 0x116165540, {{0.0, -1644.0}, {128.0, 17.0}}, label: 'Requests and offers', Focused
+                                                    StaticText, 0x116164a00, {{0.0, -1644.0}, {128.0, 17.0}}, label: 'Requests and offers', value: Requests and offers, Focused
+                                                  Link, 0x116165180, {{137.0, -1644.0}, {60.0, 17.0}}, label: 'In person', Focused
+                                                    StaticText, 0x1161652c0, {{137.0, -1644.0}, {60.0, 17.0}}, label: 'In person', value: In person, Focused
+                                                  Link, 0x116164dc0, {{226.0, -1644.0}, {64.0, 17.0}}, label: 'Chauffeur', Focused
+                                                    StaticText, 0x116165040, {{226.0, -1644.0}, {64.0, 17.0}}, label: 'Chauffeur', value: Chauffeur, Focused
+                                                  Link, 0x116166800, {{319.0, -1644.0}, {49.0, 17.0}}, label: 'Visitors', Focused
+                                                    StaticText, 0x116164500, {{319.0, -1644.0}, {49.0, 17.0}}, label: 'Visitors', value: Visitors, Focused
+                                                Other, 0x116167340, {{20.0, -1589.0}, {362.0, 2466.0}}, Focused
+                                                  Other, 0x116167e80, {{20.0, -1589.0}, {362.0, 106.0}}, label: 'section header', Focused
+                                                    Other, 0x1161661c0, {{20.0, -1589.0}, {362.0, 18.0}}, Focused
+                                                      StaticText, 0x116167480, {{20.0, -1588.0}, {43.0, 15.0}}, label: 'SALES', value: SALES, Focused
+                                                    Other, 0x116167d40, {{20.0, -1572.0}, {362.0, 35.0}}, label: 'Visitors', value: 1, Focused
+                                                      StaticText, 0x116167840, {{20.0, -1572.0}, {95.0, 35.0}}, label: 'Visitors', value: Visitors, Focused
+                                                    Other, 0x116167980, {{20.0, -1538.0}, {362.0, 42.0}}, Focused
+                                                      StaticText, 0x116176300, {{20.0, -1537.0}, {285.0, 39.0}}, label: 'Who is on the site now, the chats and texts with them, and who came before.', value: Who is on the site..., Focused
+                                                  Other, 0x116177d40, {{20.0, -1459.0}, {362.0, 333.0}}, label: 'Active in the last 30 days, region', Focused
+                                                    Other, 0x116174dc0, {{37.0, -1447.0}, {141.0, 30.0}}, Focused
+                                                      StaticText, 0x116176e40, {{37.0, -1447.0}, {99.0, 30.0}}, label: 'Not kept', value: Not kept, Focused
+                                                    Other, 0x116175180, {{37.0, -1418.0}, {141.0, 45.0}}, Focused
+                                                      StaticText, 0x116175f40, {{37.0, -1417.0}, {125.0, 40.0}}, label: 'Unique visitors, 30 days', value: Unique visitors, 3..., Focused
+                                                      Button, 0x116176580, {{78.0, -1397.0}, {25.0, 24.0}}, label: 'About Unique visitors, 30 days', Focused
+                                                    Other, 0x1161766c0, {{224.0, -1447.0}, {140.0, 30.0}}, Focused
+                                                      StaticText, 0x116174000, {{224.0, -1447.0}, {16.0, 30.0}}, label: '0', value: 0, Focused
+                                                    Other, 0x116175a40, {{224.0, -1418.0}, {140.0, 45.0}}, Focused
+                                                      StaticText, 0x1161775c0, {{224.0, -1417.0}, {126.0, 18.0}}, label: 'Signed-in, 30 days', value: Signed-in, 30 days, Focused
+                                                      Button, 0x116177840, {{228.0, -1397.0}, {25.0, 24.0}}, label: 'About Signed-in, 30 days', Focused
+                                                    Other, 0x116176a80, {{37.0, -1336.0}, {141.0, 30.0}}, Focused
+                                                      StaticText, 0x116175040, {{37.0, -1336.0}, {17.0, 30.0}}, label: '0', value: 0, Focused
+                                                    Other, 0x1161761c0, {{37.0, -1307.0}, {141.0, 24.0}}, Focused
+                                                      StaticText, 0x1161770c0, {{37.0, -1306.0}, {52.0, 19.0}}, label: 'Renters', value: Renters, Focused
+                                                      Button, 0x116176d00, {{97.0, -1307.0}, {25.0, 24.0}}, label: 'About Renters', Focused
+                                                    Other, 0x116175400, {{224.0, -1336.0}, {140.0, 30.0}}, Focused
+                                                      StaticText, 0x116174780, {{224.0, -1336.0}, {16.0, 30.0}}, label: '0', value: 0, Focused
+                                                    Other, 0x116174b40, {{224.0, -1307.0}, {140.0, 24.0}}, Focused
+                                                      StaticText, 0x1161757c0, {{224.0, -1306.0}, {52.0, 19.0}}, label: 'Owners', value: Owners, Focused
+                                                      Button, 0x116176bc0, {{283.0, -1307.0}, {25.0, 24.0}}, label: 'About Owners', Focused
+                                                    Other, 0x116175cc0, {{37.0, -1246.0}, {328.0, 30.0}}, Focused
+                                                      StaticText, 0x116176800, {{37.0, -1246.0}, {17.0, 30.0}}, label: '0', value: 0, Focused
+                                                    Other, 0x116176f80, {{37.0, -1217.0}, {328.0, 24.0}}, Focused
+                                                      StaticText, 0x116175e00, {{37.0, -1216.0}, {33.0, 19.0}}, label: 'Staff', value: Staff, Focused
+                                                      Button, 0x116174500, {{78.0, -1217.0}, {25.0, 24.0}}, label: 'About Staff', Focused
+                                                    Other, 0x116175680, {{20.0, -1168.0}, {362.0, 42.0}}, Focused
+                                                      StaticText, 0x116174280, {{20.0, -1167.0}, {134.0, 18.0}}, label: 'Visits are kept from', value: Visits are kept fr..., Focused
+                                                      StaticText, 0x116176940, {{153.0, -1167.0}, {89.0, 18.0}}, label: 'a recent date', value: a recent date, Focused
+                                                      StaticText, 0x116175900, {{20.0, -1167.0}, {283.0, 39.0}}, label: ', so a full 30 days is not there yet.', value: , so a full 30 day..., Focused
+                                                  Other, 0x116177700, {{20.0, -1086.0}, {362.0, 48.0}}, label: 'Visitors, navigation', Focused
+                                                    Link, 0x116175b80, {{32.0, -1072.0}, {61.0, 19.0}}, label: 'Live now', Focused
+                                                      StaticText, 0x116175540, {{32.0, -1072.0}, {61.0, 19.0}}, label: 'Live now', value: Live now, Focused
+                                                    Link, 0x116177ac0, {{121.0, -1072.0}, {33.0, 19.0}}, label: 'Chat', Focused
+                                                      StaticText, 0x116174c80, {{121.0, -1072.0}, {33.0, 19.0}}, label: 'Chat', value: Chat, Focused
+                                                    Link, 0x116177480, {{181.0, -1072.0}, {51.0, 19.0}}, label: 'History', Focused
+                                                      StaticText, 0x1161748c0, {{181.0, -1072.0}, {51.0, 19.0}}, label: 'History', value: History, Focused
+                                                    Link, 0x116177c00, {{252.0, -1072.0}, {47.0, 19.0}}, label: 'Funnel', Focused
+                                                      StaticText, 0x1161743c0, {{252.0, -1072.0}, {47.0, 19.0}}, label: 'Funnel', value: Funnel, Focused
+                                                    Link, 0x116174140, {{328.0, -1072.0}, {33.0, 19.0}}, label: 'Lens', Focused
+                                                      StaticText, 0x116174640, {{328.0, -1072.0}, {33.0, 19.0}}, label: 'Lens', value: Lens, Focused
+                                                  Other, 0x1161752c0, {{34.0, -982.0}, {334.0, 139.0}}, label: 'Today at a glance', Focused
+                                                    Other, 0x116177200, {{34.0, -982.0}, {160.0, 75.0}}, Focused
+                                                      StaticText, 0x116174a00, {{34.0, -982.0}, {19.0, 35.0}}, label: '0', value: 0, Focused
+                                                      StaticText, 0x116177e80, {{47.0, -936.0}, {93.0, 18.0}}, label: 'ON SITE NOW', value: ON SITE NOW, Focused
+                                                    Other, 0x116174f00, {{208.0, -982.0}, {159.0, 75.0}}, Focused
+                                                      StaticText, 0x116176440, {{220.0, -982.0}, {37.0, 35.0}}, label: '42', value: 42, Focused
+                                                      StaticText, 0x116176080, {{220.0, -947.0}, {123.0, 18.0}}, label: 'REQUESTS TODAY', value: REQUESTS TODAY, Focused
+                                                      StaticText, 0x11616f480, {{220.0, -926.0}, {26.0, 18.0}}, label: '+42', value: +42, Focused
+                                                      StaticText, 0x11616c8c0, {{245.0, -926.0}, {82.0, 18.0}}, label: 'vs yesterday', value:  vs yesterday, Focused
+                                                    Other, 0x11616fe80, {{34.0, -898.0}, {160.0, 55.0}}, Focused
+                                                      StaticText, 0x11616f980, {{34.0, -898.0}, {19.0, 36.0}}, label: '0', value: 0, Focused
+                                                      StaticText, 0x11616df40, {{34.0, -862.0}, {99.0, 18.0}}, label: 'ON RENT NOW', value: ON RENT NOW, Focused
+                                                  Switch, 0x11616e940, {{34.0, -828.0}, {159.0, 45.0}}, label: 'Show contact', value: 0, Focused
+                                                  Other, 0x11616cf00, {{20.0, -764.0}, {362.0, 423.0}}, label: 'Map of the Greater Toronto Area with a dot per lead, region', Focused
+                                                    Other, 0x11616ed00, {{20.0, -764.0}, {362.0, 10.0}}, Focused
+                                                      Other, 0x11616c280, {{20.0, -764.0}, {361.0, 423.0}}, label: 'Map, region', Focused
+                                                      Image, 0x11616f340, {{154.0, -492.0}, {31.0, 31.0}}, label: 'CarmaCars home base', Focused
+                                                    Button, 0x11616f5c0, {{326.0, -753.0}, {45.0, 45.0}}, label: 'Zoom in', Focused
+                                                    Button, 0x11616fac0, {{326.0, -709.0}, {45.0, 45.0}}, label: 'Zoom out', Focused
+                                                    Other, 0x11616f840, {{30.0, -376.0}, {25.0, 25.0}}, Focused
+                                                      Button, 0x11616d2c0, {{30.0, -376.0}, {25.0, 25.0}}, label: 'Toggle attribution', Focused
+                                                    Other, 0x11616f200, {{36.0, -584.0}, {330.0, 63.0}}, label: 'application status', Focused
+                                                      StaticText, 0x11616d680, {{87.0, -572.0}, {228.0, 39.0}}, label: 'Nobody on the site right now. New visitors appear here by themselves.', value: Nobody on the site..., Focused
+                                                  Button, 0x11616ee40, {{269.0, -396.0}, {103.0, 45.0}}, label: 'Full screen', Focused
+                                                  Other, 0x11616fd40, {{20.0, -342.0}, {362.0, 147.0}}, label: 'Layers', Focused
+                                                    Other, 0x11616ca00, {{34.0, -332.0}, {117.0, 41.0}}, Focused
+                                                      Switch, 0x11616e1c0, {{34.0, -332.0}, {117.0, 41.0}}, label: 'Leads', value: 1, Focused
+                                                      StaticText, 0x11616c500, {{97.0, -322.0}, {41.0, 19.0}}, label: 'Leads', value: Leads, Focused
+                                                    Other, 0x11616cc80, {{34.0, -284.0}, {241.0, 41.0}}, label: 'Each car shows once its tracker reports', Focused
+                                                      Switch, 0x11616cb40, {{34.0, -284.0}, {241.0, 41.0}}, label: 'Each car shows once its tracker reports', value: 0, Focused, Disabled
+                                                      StaticText, 0x11616e6c0, {{97.0, -274.0}, {33.0, 19.0}}, label: 'Fleet', value: Fleet, Focused
+                                                      StaticText, 0x11616fc00, {{129.0, -274.0}, {133.0, 19.0}}, label: ': waiting for trackers', value: : waiting for trac..., Focused
+                                                    Other, 0x11616d540, {{34.0, -236.0}, {145.0, 41.0}}, Focused
+                                                      Switch, 0x11616e300, {{34.0, -236.0}, {145.0, 41.0}}, label: 'People ( 0 )', value: 1, Focused
+                                                      StaticText, 0x11616e800, {{97.0, -226.0}, {55.0, 19.0}}, label: 'People (', value: People (, Focused
+                                                      StaticText, 0x11616f0c0, {{151.0, -226.0}, {9.0, 19.0}}, label: '0', value: 0, Focused
+                                                      StaticText, 0x11616d180, {{159.0, -226.0}, {7.0, 19.0}}, label: ')', value: ), Focused
+                                                  Other, 0x11616f700, {{20.0, -196.0}, {362.0, 193.0}}, label: 'Stages (press to hide or show)', Focused
+                                                    Switch, 0x11616ef80, {{34.0, -188.0}, {132.0, 45.0}}, label: 'In a booking 1', value: 1, Focused
+                                                    Switch, 0x11616d400, {{194.0, -188.0}, {85.0, 45.0}}, label: 'Leads 0', value: 1, Focused
+                                                    Switch, 0x11616db80, {{34.0, -138.0}, {188.0, 45.0}}, label: 'On the website now 0', value: 1, Focused
+                                                    Switch, 0x11616e080, {{34.0, -87.0}, {166.0, 45.0}}, label: 'Played the game 0', value: 1, Focused
+                                                    Switch, 0x11616d900, {{228.0, -87.0}, {131.0, 45.0}}, label: 'Past renters 0', value: 1, Focused
+                                                    StaticText, 0x11616da40, {{34.0, -35.0}, {12.0, 21.0}}, label: '1', value: 1, Focused
+                                                    StaticText, 0x11616dcc0, {{45.0, -35.0}, {125.0, 21.0}}, label: 'with no location', value:  with no location, Focused
+                                                  Other, 0x11616ea80, {{20.0, -4.0}, {362.0, 63.0}}, Focused
+                                                    StaticText, 0x11616d040, {{34.0, 1.0}, {252.0, 37.0}}, label: 'Score: the points of the signals added up, at most 100 (60 or more is hot).', value: Score: the points ..., Focused
+                                                  Other, 0x11616c140, {{20.0, 82.0}, {362.0, 795.0}}, label: 'Live now, region', Focused
+                                                    StaticText, 0x11616ebc0, {{35.0, 99.0}, {13.0, 24.0}}, label: '0', value: 0, Focused
+                                                    StaticText, 0x11616e440, {{51.0, 103.0}, {60.0, 19.0}}, label: 'live now', value:  live now, Focused
+                                                    StaticText, 0x11616c3c0, {{132.0, 99.0}, {13.0, 24.0}}, label: '0', value: 0, Focused
+                                                    StaticText, 0x11616c640, {{148.0, 103.0}, {103.0, 19.0}}, label: 'visitors today (', value:  visitors today (, Focused
+                                                    StaticText, 0x11616c780, {{250.0, 103.0}, {10.0, 19.0}}, label: '0', value: 0, Focused
+                                                    StaticText, 0x11616cdc0, {{259.0, 103.0}, {32.0, 19.0}}, label: 'visit', value:  visit, Focused
+                                                    StaticText, 0x11616c000, {{290.0, 103.0}, {8.0, 19.0}}, label: 's', value: s, Focused
+                                                    StaticText, 0x115b117c0, {{297.0, 103.0}, {6.0, 19.0}}, label: ')', value: ), Focused
+                                                    StaticText, 0x115b13480, {{35.0, 135.0}, {13.0, 24.0}}, label: '0', value: 0, Focused
+                                                    StaticText, 0x115b11e00, {{51.0, 139.0}, {58.0, 19.0}}, label: 'hot now', value:  hot now, Focused
+                                                    StaticText, 0x115b13340, {{130.0, 135.0}, {14.0, 24.0}}, label: '0', value: 0, Focused
+                                                    StaticText, 0x115b13200, {{147.0, 139.0}, {115.0, 19.0}}, label: 'known customer', value:  known customer, Focused
+                                                    StaticText, 0x115b12800, {{261.0, 139.0}, {8.0, 19.0}}, label: 's', value: s, Focused
+                                                    StaticText, 0x115b121c0, {{268.0, 139.0}, {33.0, 19.0}}, label: 'now', value:  now, Focused
+                                                    StaticText, 0x115b12580, {{35.0, 171.0}, {13.0, 24.0}}, label: '0', value: 0, Focused
+                                                    StaticText, 0x115b126c0, {{51.0, 175.0}, {35.0, 19.0}}, label: 'chat', value:  chat, Focused
+                                                    StaticText, 0x115b12bc0, {{85.0, 175.0}, {8.0, 19.0}}, label: 's', value: s, Focused
+                                                    StaticText, 0x115b130c0, {{92.0, 175.0}, {43.0, 19.0}}, label: 'today', value:  today, Focused
+                                                    Other, 0x115b11f40, {{35.0, 97.0}, {332.0, 10.0}}, label: 'application status', Focused
+                                                    Other, 0x115b13980, {{35.0, 229.0}, {332.0, 315.0}}, label: 'On the site now, region', Focused
+                                                      Other, 0x115b11b80, {{35.0, 229.0}, {140.0, 26.0}}, label: 'On the site now', value: 2, Focused
+                                                        StaticText, 0x115b11680, {{35.0, 229.0}, {140.0, 26.0}}, label: 'On the site now', value: On the site now, Focused
+                                                      Other, 0x115b11400, {{35.0, 262.0}, {227.0, 37.0}}, Focused
+                                                        StaticText, 0x115b11a40, {{35.0, 271.0}, {29.0, 19.0}}, label: 'Sort', value: Sort, Focused
+                                                        Other, 0x115b11cc0, {{69.0, 262.0}, {193.0, 37.0}}, label: 'Sort', value: Booking likelihood, Focused
+                                                      Other, 0x115e69040, {{35.0, 306.0}, {183.0, 46.0}}, Focused
+                                                        Switch, 0x115e0ed00, {{35.0, 306.0}, {183.0, 46.0}}, label: 'Hot and warm only', value: 0, Focused
+                                                        StaticText, 0x104e37700, {{91.0, 319.0}, {127.0, 19.0}}, label: 'Hot and warm only', value: Hot and warm only, Focused
+                                                      Other, 0x104e37980, {{35.0, 359.0}, {223.0, 37.0}}, Focused
+                                                        StaticText, 0x104e37d40, {{35.0, 368.0}, {34.0, 19.0}}, label: 'Type', value: Type, Focused
+                                                        Other, 0x104e375c0, {{74.0, 359.0}, {184.0, 37.0}}, label: 'TAPME', value: Everyone, Focused
+                                                      Other, 0x104e37e80, {{35.0, 403.0}, {118.0, 37.0}}, Focused
+                                                        StaticText, 0x104e37c00, {{35.0, 412.0}, {28.0, 19.0}}, label: 'City', value: City, Focused
+                                                        Other, 0x104e37480, {{68.0, 403.0}, {85.0, 37.0}}, label: 'City', value: Any, Focused
+                                                      Other, 0x104e37ac0, {{164.0, 403.0}, {139.0, 37.0}}, Focused
+                                                        StaticText, 0x104e37840, {{164.0, 412.0}, {48.0, 19.0}}, label: 'Source', value: Source, Focused
+                                                        Other, 0x11611c280, {{217.0, 403.0}, {86.0, 37.0}}, label: 'Source', value: Any, Focused
+                                                      Other, 0x11611ca00, {{35.0, 447.0}, {145.0, 22.0}}, Focused
+                                                        StaticText, 0x11611cc80, {{56.0, 448.0}, {62.0, 19.0}}, label: 'Updated', value: Updated , Focused
+                                                        StaticText, 0x11611c8c0, {{117.0, 448.0}, {63.0, 19.0}}, label: '2:07 p.m.', value: 2:07 p.m., Focused
+                                                      Other, 0x11611c500, {{35.0, 480.0}, {332.0, 64.0}}, Focused
+                                                        StaticText, 0x11611d040, {{35.0, 481.0}, {298.0, 61.0}}, label: 'Nobody right now. Visitors who accepted analytics, known customers on their booking pages and anyone in a chat appear here.', value: Nobody right now. ..., Focused
+                                                    Other, 0x11611d180, {{35.0, 559.0}, {332.0, 91.0}}, label: 'Hot visitors today, region', Focused
+                                                      Other, 0x11611c140, {{51.0, 575.0}, {160.0, 26.0}}, label: 'Hot visitors today', value: 2, Focused
+                                                        StaticText, 0x11611c780, {{51.0, 575.0}, {160.0, 26.0}}, label: 'Hot visitors today', value: Hot visitors today, Focused
+                                                      Other, 0x11611cf00, {{51.0, 612.0}, {300.0, 22.0}}, Focused
+                                                        StaticText, 0x11611c3c0, {{51.0, 613.0}, {159.0, 19.0}}, label: 'No hot visitor yet today.', value: No hot visitor yet..., Focused
+                                                    Other, 0x11611c000, {{35.0, 665.0}, {332.0, 91.0}}, label: 'Signals in the last 24 hours, region', Focused
+                                                      Other, 0x11611cb40, {{51.0, 681.0}, {243.0, 26.0}}, label: 'Signals in the last 24 hours', value: 2, Focused
+                                                        StaticText, 0x11611c640, {{51.0, 681.0}, {243.0, 26.0}}, label: 'Signals in the last 24 hours', value: Signals in the las..., Focused
+                                                      Other, 0x11611cdc0, {{51.0, 718.0}, {300.0, 22.0}}, Focused
+                                                        StaticText, 0x11611f840, {{51.0, 719.0}, {100.0, 19.0}}, label: 'No signals yet.', value: No signals yet., Focused
+                                                    Other, 0x11611f980, {{35.0, 785.0}, {332.0, 91.0}}, label: 'Most viewed cars (7 days), region', Focused
+                                                      Other, 0x11611de00, {{51.0, 801.0}, {235.0, 26.0}}, label: 'Most viewed cars (7 days)', value: 2, Focused
+                                                        StaticText, 0x11611e300, {{51.0, 801.0}, {235.0, 26.0}}, label: 'Most viewed cars (7 days)', value: Most viewed cars (..., Focused
+                                                      Other, 0x11611db80, {{51.0, 838.0}, {300.0, 22.0}}, Focused
+                                                        StaticText, 0x11611d7c0, {{51.0, 839.0}, {116.0, 19.0}}, label: 'No car views yet.', value: No car views yet., Focused
+                                              Other, 0x11611d680, {{0.0, 946.0}, {402.0, 237.0}}, label: 'content information', Focused
+                                                StaticText, 0x11611ea80, {{20.0, 983.0}, {72.0, 18.0}}, label: 'CarmaCars', value: CarmaCars, Focused
+                                                Link, 0x11611da40, {{107.0, 983.0}, {87.0, 18.0}}, label: '289-312-5991', Focused
+                                                  StaticText, 0x11611e440, {{107.0, 983.0}, {87.0, 18.0}}, label: '289-312-5991', value: 289-312-5991, Focused
+                                                Link, 0x11611d900, {{209.0, 983.0}, {146.0, 18.0}}, label: 'contact@carmacars.ca', Focused
+                                                  StaticText, 0x11611e6c0, {{209.0, 983.0}, {146.0, 18.0}}, label: 'contact@carmacars.ca', value: contact@carmacars.ca, Focused
+                                                Link, 0x11611d400, {{20.0, 1035.0}, {51.0, 18.0}}, label: 'Website', Focused
+                                                  StaticText, 0x11611ef80, {{20.0, 1035.0}, {51.0, 18.0}}, label: 'Website', value: Website, Focused
+                                                Link, 0x11611e580, {{86.0, 1035.0}, {49.0, 18.0}}, label: 'Contact', Focused
+                                                  StaticText, 0x11611e940, {{86.0, 1035.0}, {49.0, 18.0}}, label: 'Contact', value: Contact, Focused
+                                                Link, 0x11611f700, {{151.0, 1035.0}, {81.0, 18.0}}, label: 'Terms of use', Focused
+                                                  StaticText, 0x11611df40, {{151.0, 1035.0}, {81.0, 18.0}}, label: 'Terms of use', value: Terms of use, Focused
+                                                Link, 0x11611dcc0, {{247.0, 1035.0}, {87.0, 18.0}}, label: 'Privacy policy', Focused
+                                                  StaticText, 0x11611fe80, {{247.0, 1035.0}, {87.0, 18.0}}, label: 'Privacy policy', value: Privacy policy, Focused
+                                                Button, 0x11611fc00, {{20.0, 1074.0}, {96.0, 45.0}}, label: 'Cookie choices', Focused
+                                                Switch, 0x11611fd40, {{131.0, 1074.0}, {111.0, 45.0}}, label: 'Pause animations', value: 0, Focused
+                                              Other, 0x11611f340, {{0.0, 1181.0}, {1.0, 2.0}}, label: 'alert', Focused
+                                              Other, 0x11611ee40, {{0.0, 1182.0}, {1.0, 2.0}}, label: 'application status', Focused
+                                    Other, 0x11611e1c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x11611f480, {{0.0, 0.0}, {402.0, 113.8}}
+                                        Other, 0x11611ed00, {{0.0, 0.0}, {402.0, 113.8}}
+                                          Other, 0x11611f200, {{0.0, 0.0}, {402.0, 113.8}}
+                                        Other, 0x11611f0c0, {{0.0, 0.0}, {402.0, 113.8}}
+                                          Other, 0x11611fac0, {{0.0, 0.0}, {402.0, 113.8}}
+                                          Other, 0x11611ebc0, {{0.0, 0.0}, {402.0, 113.8}}
+                                    Other, 0x11611f5c0, {{0.0, 776.0}, {402.0, 98.0}}
+                                    Other, 0x11611e800, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Vertical scroll bar, 5 pages', value: 80%
+                                      Other, 0x11611e080, {{396.0, 496.0}, {3.0, 204.3}}
+                                    Other, 0x11611d540, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                                      Other, 0x115e1b700, {{65.0, 868.0}, {272.0, 3.0}}
+                                    Other, 0x115e18640, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Vertical scroll bar, 5 pages', value: 80%
+                                      Other, 0x115e18000, {{396.0, 496.0}, {3.0, 204.3}}
+                                    Other, 0x115e1af80, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                                      Other, 0x115e18dc0, {{65.0, 868.0}, {272.0, 3.0}}
+                              Other, 0x115e1a440, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                                Other, 0x115e1a580, {{59.0, 868.0}, {284.0, 3.0}}
+                              Other, 0x115e18500, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                                Other, 0x115e183c0, {{59.0, 868.0}, {284.0, 3.0}}
+                        Other, 0x115e1aa80, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'CapsuleViewController'
+                          Other, 0x115e18c80, {{0.0, 776.0}, {402.0, 98.0}}
+                            Other, 0x115e1b480, {{0.0, 776.0}, {402.0, 98.0}}
+                              Other, 0x115e18280, {{0.0, 776.0}, {402.0, 98.0}}
+                                Other, 0x115e1b840, {{0.0, 776.0}, {402.0, 98.0}}
+                                  Other, 0x115e1abc0, {{0.0, 776.0}, {402.0, 98.0}}
+                                    Other, 0x115e19e00, {{0.0, 776.0}, {402.0, 98.0}}
+                                      Other, 0x115e1ae40, {{0.0, 776.0}, {402.0, 98.0}}
+                                  Other, 0x115e1b980, {{0.0, 776.0}, {402.0, 98.0}}
+                                    Other, 0x115e1ad00, {{0.0, 776.0}, {402.0, 98.0}}
+                            Other, 0x115e19180, {{34.0, 792.0}, {48.0, 48.0}}
+                              Other, 0x115e1bc00, {{34.0, 792.0}, {48.0, 48.0}}
+                                Button, 0x115e1b5c0, {{34.0, 792.0}, {48.0, 48.0}}, identifier: 'BackButton', label: 'Back'
+                            Other, 0x115e1b0c0, {{90.0, 792.0}, {222.0, 48.0}}
+                              Other, 0x115e1b340, {{90.0, 792.0}, {222.0, 48.0}}
+                                Other, 0x115e18780, {{90.0, 792.0}, {222.0, 48.0}}
+                                  Other, 0x115e18a00, {{90.0, 792.0}, {222.0, 48.0}}, identifier: 'CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false', Selected
+                                    Button, 0x115e1a6c0, {{94.0, 796.0}, {40.0, 40.0}}, identifier: 'PageFormatMenuButton', label: 'Page Menu'
+                                      StaticText, 0x115e19b80, {{94.0, 796.0}, {0.0, 0.0}}
+                                    TextField, 0x115e1a800, {{165.7, 806.0}, {71.0, 20.3}}, identifier: 'TabBarItemTitle', label: 'Address', value: ‎localhost
+                                    Button, 0x115e197c0, {{281.3, 805.7}, {17.7, 21.0}}, identifier: 'ReloadButton', label: 'refresh'
+                            Other, 0x115e188c0, {{320.0, 792.0}, {48.0, 48.0}}
+                              Other, 0x115e18f00, {{320.0, 792.0}, {48.0, 48.0}}
+                                Button, 0x115e1a940, {{320.0, 792.0}, {48.0, 48.0}}, identifier: 'MoreMenuButton', label: 'More'
+                  Other, 0x115e192c0, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x115e19400, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x115e18b40, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x115e19680, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115e19cc0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x115e1a1c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x115e19540, {{0.0, 0.0}, {402.0, 874.0}}
+        Alert, 0x115e19f40, {{41.0, 259.0}, {320.0, 384.0}}, label: 'Save Password?'
+          Other, 0x115e1bac0, {{41.0, 259.0}, {320.0, 384.0}}
+            Other, 0x115e1a300, {{41.0, 259.0}, {320.0, 384.0}}
+              Other, 0x115e19900, {{41.0, 259.0}, {320.0, 384.0}}
+              Other, 0x115e19040, {{41.0, 259.0}, {320.0, 384.0}}
+                ScrollView, 0x115e1b200, {{41.0, 259.0}, {320.0, 192.0}}
+                  Other, 0x115e1a080, {{41.0, 259.0}, {320.0, 192.0}}
+                    Other, 0x115e19a40, {{41.0, 259.0}, {320.0, 80.0}}
+                      Other, 0x115e1be80, {{41.0, 259.0}, {320.0, 80.0}}
+                        Image, 0x115e1bd40, {{57.0, 279.0}, {80.0, 60.0}}
+                    StaticText, 0x115e8c280, {{71.0, 361.0}, {260.0, 20.3}}, label: 'Save Password?'
+                    StaticText, 0x115e8f480, {{71.0, 388.7}, {260.0, 58.0}}, label: 'Securely store your password so it’s filled automatically the next time you need it.'
+                  Other, 0x115e8ed00, {{41.0, 449.0}, {320.0, 2.0}}
+                  Other, 0x115e8e6c0, {{328.0, 259.0}, {30.0, 192.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                    Other, 0x115e8c000, {{355.0, 220.0}, {3.0, 36.0}}
+                  Other, 0x115e8c780, {{41.0, 418.0}, {320.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x115e8ebc0, {{2.0, 445.0}, {36.0, 3.0}}
+                  Other, 0x115e8fe80, {{328.0, 259.0}, {30.0, 192.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                    Other, 0x115e8ef80, {{355.0, 220.0}, {3.0, 36.0}}
+                  Other, 0x115e8df40, {{41.0, 418.0}, {320.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x115e8db80, {{2.0, 445.0}, {36.0, 3.0}}
+                ScrollView, 0x115e8d7c0, {{41.0, 451.0}, {320.0, 192.0}}
+                  Other, 0x115e8c140, {{41.0, 451.0}, {320.0, 192.0}}
+                    Other, 0x115e8fd40, {{57.0, 467.0}, {288.0, 160.0}}
+                      Button, 0x115e8e940, {{57.0, 467.0}, {288.0, 48.0}}, label: 'Save'
+                      Button, 0x115e8f5c0, {{57.0, 523.0}, {288.0, 48.0}}, label: 'Never for This Website'
+                      Button, 0x115e8c640, {{57.0, 579.0}, {288.0, 48.0}}, label: 'Not Now'
+                  Other, 0x115e8cb40, {{328.0, 451.0}, {30.0, 192.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x115e8d400, {{355.0, 541.0}, {3.0, 7.0}}
+                  Other, 0x115e8da40, {{41.0, 610.0}, {320.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x115e8dcc0, {{131.0, 637.0}, {7.0, 3.0}}
+                  Other, 0x115e8f0c0, {{328.0, 451.0}, {30.0, 192.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x115e8e580, {{355.0, 541.0}, {3.0, 7.0}}
+                  Other, 0x115e8cf00, {{41.0, 610.0}, {320.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x115e8f840, {{131.0, 637.0}, {7.0, 3.0}}
+          Other, 0x115e8d680, {{41.0, 259.0}, {320.0, 384.0}}
+            Other, 0x115e8c500, {{41.0, 259.0}, {320.0, 384.0}}
+              Other, 0x115e8d2c0, {{41.0, 259.0}, {320.0, 384.0}}
+                Other, 0x115e8c3c0, {{41.0, 259.0}, {320.0, 384.0}}
+                  Other, 0x115e8d900, {{41.0, 259.0}, {320.0, 384.0}}
+                    Other, 0x115e8d040, {{41.0, 259.0}, {402.0, 874.0}}
+                Other, 0x115e8e800, {{41.0, 259.0}, {320.0, 384.0}}
+                  Other, 0x115e8f340, {{41.0, 259.0}, {402.0, 874.0}}
+    Window, 0x115e8f700, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115e8cdc0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x115e8e080, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x115e3fd40, pid: 37841, label: 'Safari'
+Query chain:
+ →Find: Application 'com.apple.mobilesafari'
+  Output: {
+    Application, 0x115e8f980, pid: 37841, label: 'Safari'
+  }
