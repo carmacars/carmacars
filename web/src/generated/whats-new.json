@@ -1863,7 +1863,8 @@
      "Agents no longer tell a customer that a time is not confirmed or that nobody is at the shop. They ask you who hands over the car.",
      "In the app, every list of cars, bookings and To do items now shows the same photo of a car as the website.",
      "A photo you upload or change now shows on the car's page within a few minutes.",
-     "From app version 1.0.39, buttons sink under your finger, switches slide, and a button that worked turns green and says \"Saved\" or \"Sent\"."
+     "From app version 1.0.39, buttons sink under your finger, switches slide, and a button that worked turns green and says \"Saved\" or \"Sent\".",
+     "A second request for a refund that is already asked for or sent is refused, with the amount still left to refund."
     ],
     "renters": [
      "Your trips show the same photo of the car as its page on the website."
