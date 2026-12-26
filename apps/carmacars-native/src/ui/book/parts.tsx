@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Modal } from '@/ui/modal';
 import type { BookResponses } from '@/logic/book/web';
-import { CAL, CHOICE, DATE_RANGE, instantWhyNot, REQUEST_ONE_LINE, REQUEST_POINTS, REQUEST_TITLE, WIZ, type BookHow } from '@/logic/book/web';
+import { CAL, CHOICE, DATE_RANGE, instantWhyNot, REQUEST_ONE_LINE, REQUEST_POINTS, REQUEST_POINTS_INSURER, REQUEST_TITLE, WIZ, type BookHow } from '@/logic/book/web';
 import { clock, diffDays, longDate, monthAdd, monthCells, monthTitle, shortDate, SLOTS } from '@/logic/book/dates';
 import { pickDay, type DayInfo } from '@/logic/book/pick';
 import { COLOR } from '@/shared';
@@ -272,11 +272,12 @@ function Row({ k, v, note }: { k: string; v: string; note?: string }) {
 }
 
 /** REQ-NOTBOOKING: "This is a request, not a booking" (features/booking/RequestNotice.tsx). */
-export function RequestNotice({ line = false }: { line?: boolean }) {
+export function RequestNotice({ line = false, insurer = false }: { line?: boolean; insurer?: boolean }) {
+  const points = insurer ? REQUEST_POINTS_INSURER : REQUEST_POINTS;
   if (line) return <Text style={[type.small, { color: color.ink, marginVertical: space.sm }]}><Text style={{ fontFamily: font.semi }}>Estimate, not final.</Text> {REQUEST_ONE_LINE}</Text>;
   return (
-    <FoldCard icon="info" title={REQUEST_TITLE} sub={REQUEST_POINTS[0]} style={{ marginBottom: 12, marginTop: 2 }}>
-      <Bullets items={REQUEST_POINTS.slice(1)} textStyle={{ fontSize: textSize.sub, lineHeight: 21, color: color.ink }} style={{ gap: space.sm }} />
+    <FoldCard icon="info" title={REQUEST_TITLE} sub={points[0]} style={{ marginBottom: 12, marginTop: 2 }}>
+      <Bullets items={points.slice(1)} textStyle={{ fontSize: textSize.sub, lineHeight: 21, color: color.ink }} style={{ gap: space.sm }} />
     </FoldCard>
   );
 }
@@ -323,7 +324,7 @@ export type AddonRow = BookResponses['book.addons'][number];
 export interface AddonPick { code: string; quantity: number; hours?: number | null }
 /** The add-ons (features/addons/AddonPicker.tsx): a tick for one-per-booking items, a count for seats, the hours for a
  *  chauffeur. The prices are the server's words. */
-export function AddonList({ options, value, onChange }: { options: AddonRow[]; value: AddonPick[]; onChange: (v: AddonPick[]) => void }) {
+export function AddonList({ options, value, onChange, noPrice = false }: { options: AddonRow[]; value: AddonPick[]; onChange: (v: AddonPick[]) => void; noPrice?: boolean }) {
   const [hoursFor, setHoursFor] = useState('');
   const put = (code: string, next: AddonPick | null) => { const rest = value.filter((c) => c.code !== code); onChange(next && next.quantity > 0 ? [...rest, next] : rest); };
   if (!options.length) return <Text style={type.small}>{WIZ.noAddons}</Text>;
@@ -335,7 +336,7 @@ export function AddonList({ options, value, onChange }: { options: AddonRow[]; v
         const n = c?.quantity ?? 0;
         const top = n >= o.max || (o.available !== null && n >= o.available);
         const hours = Array.from({ length: 13 }, (_, i) => i + Math.max(1, Math.ceil(o.min_hours ?? 1))).filter((h) => h <= 14);
-        const title = <Text style={[type.body, { color: color.ink }]}><Text style={{ fontFamily: font.semi }}>{o.name}</Text>{'\n'}<Text style={[type.small, { color: color.ink }]}>{o.price}</Text></Text>;
+        const title = <Text style={[type.body, { color: color.ink }]}><Text style={{ fontFamily: font.semi }}>{o.name}</Text>{noPrice ? null : <Text style={[type.small, { color: color.ink }]}>{'\n'}{o.price}</Text>}</Text>;
         return (
           <View key={o.code} style={[s.addon, !!c && { borderColor: color.black }, !can && { opacity: 0.5 }]}>
             {o.max > 1 ? (

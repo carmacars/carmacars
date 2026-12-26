@@ -29,8 +29,8 @@ export function useAddonOptions(vehicleId: string | null, from?: string, to?: st
  * Choose add-ons: a tick for one-per-booking items, a count for seats, the hours for a chauffeur. The price shown is
  * the catalogue's; the total is always the quote's or the booking's (the caller shows it).
  */
-export function AddonPicker({ options, value, onChange, idPrefix = 'ao', staff = false, compact = false }: {
-  options: AddonOption[]; value: AddonChoice[]; onChange: (v: AddonChoice[]) => void; idPrefix?: string; staff?: boolean; compact?: boolean;
+export function AddonPicker({ options, value, onChange, idPrefix = 'ao', staff = false, compact = false, noPrice = false }: {
+  options: AddonOption[]; value: AddonChoice[]; onChange: (v: AddonChoice[]) => void; idPrefix?: string; staff?: boolean; compact?: boolean; noPrice?: boolean;
 }) {
   const put = (code: string, next: AddonChoice | null) => {
     const rest = value.filter((c) => c.code !== code);
@@ -53,12 +53,12 @@ export function AddonPicker({ options, value, onChange, idPrefix = 'ao', staff =
             )}
             <div className="addon__body">
               {o.max_per_booking > 1 ? (
-                <span className="addon__title" id={`${id}-l`}><b>{o.name}</b> <span className="muted num">{addonPrice(o)}</span></span>
+                <span className="addon__title" id={`${id}-l`}><b>{o.name}</b> {!noPrice && <span className="muted num">{addonPrice(o)}</span>}</span>
               ) : (
                 <label className="check addon__title" htmlFor={id}>
                   <input type="checkbox" id={id} checked={!!c} disabled={!can}
                     onChange={(e) => put(o.code, e.target.checked ? { code: o.code, quantity: 1, hours: o.pricing_unit === 'per_hour' ? (o.min_hours ?? 1) : null } : null)} />
-                  <span><b>{o.name}</b> <span className="muted num">{addonPrice(o)}</span></span>
+                  <span><b>{o.name}</b> {!noPrice && <span className="muted num">{addonPrice(o)}</span>}</span>
                 </label>
               )}
               {o.description && !compact && <span className="small muted addon__desc">{o.description}</span>}
