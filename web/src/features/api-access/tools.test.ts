@@ -664,4 +664,9 @@ test('REQ-1469: money is chased once a day, unless the amount is new or they hav
   assert.equal(chasedToday('Reminder: $400 is still owing.', [sent, { dir: 'in', at: at(1), body: 'which booking?' }], now), null, 'they wrote since');
   assert.equal(chasedToday('Reminder: $400 is still owing.', [{ ...sent, at: at(25) }], now), null, 'a day later');
   assert.equal(chasedToday('Your total is $400. See you at 3 pm.', [sent], now), null, 'not a chase');
+  assert.equal(chasedToday('We got your $400, nothing is owing.', [sent], now), null, 'a receipt');
+  const { plainHeld } = await import('./promises.ts');
+  const chased = await plainHeld('send_text', { body: 'Your $400 balance is due.' },
+    async () => ({ places: [], by: 'sms', owner: false, items: [], emails: [{ dir: 'out', channel: 'email', at: new Date().toISOString(), body: 'Balance $400 is due.' }] }), async () => true);
+  assert.match(chased!, /One money reminder a day/, 'an email already asked');
 });

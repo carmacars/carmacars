@@ -45,8 +45,11 @@ insert into field_jobs (id, kind, vehicle_id, booking_id, scheduled_at)
 values (test.id('rp:job'), 'handover', test.id('vehicle:RP1'), test.id('booking:RP1'), now() + interval '1 hour');
 select app.raise_task(p_type => 'job_unacknowledged', p_title => 'Job not acknowledged', p_booking => test.id('booking:RP1'),
   p_queue => 'fleet', p_related_id => test.id('rp:job'), p_dedupe => 'rp-ack');
-insert into condition_reports (vehicle_id, booking_id, kind, odometer_km, fuel_pct)
-values (test.id('vehicle:RP1'), test.id('booking:RP1'), 'pickup', 1000, 100);
+insert into condition_reports (id, vehicle_id, booking_id, kind, odometer_km, fuel_pct)
+values (test.id('rp:cr'), test.id('vehicle:RP1'), test.id('booking:RP1'), 'pickup', 1000, 100);
+select test.eq('a report still being filled closes nothing',
+  (select status from tasks where booking_id = test.id('booking:RP1') and task_type = 'job_unacknowledged'), 'open');
+update condition_reports set completed_at = now() where id = test.id('rp:cr');
 select test.eq('the handover is recorded: the To do about it is done',
   (select status from tasks where booking_id = test.id('booking:RP1') and task_type = 'job_unacknowledged'), 'done');
 select test.ok('and the watch does not raise it again', app.job_recorded('handover', test.id('booking:RP1')));
@@ -58,3 +61,4 @@ select test.ok('the return and the failed debit still alert by themselves',
 select test.ok('a visitor nobody was told about yet', not app.visitor_alerted(test.id('rp:v')));
 select app.staff_alert('visitor_signal', 'visitor', test.id('rp:v'), 'a', 'Came back for the same car: Rp', 'why', '{}');
 select test.ok('once told, no second alert about them that day', app.visitor_alerted(test.id('rp:v')));
+select test.ok('the message check sees the emails too', public.server_message_facts('{}') ? 'emails');

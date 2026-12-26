@@ -54,6 +54,10 @@ begin
     if new.sms_kind is distinct from 'contact_confirm' and new.status in ('queued', 'sending', 'sent') and new.send_after <= now() + interval '15 minutes' then
       perform app.contact_confirm_drop(null, new.to_number);
     end if;
+  elsif new.kind = 'text' and new.direction = 'in' then
+    -- they texted us while it waits: it is the instant reply now (REQ-1145)
+    update phone_outbox set send_after = now() where sms_kind = 'contact_confirm' and status = 'queued' and send_after > now()
+       and to_number = (select t.number from phone_threads t where t.id = new.thread_id);
   elsif new.kind = 'text' and new.direction = 'out' then
     perform app.contact_confirm_drop(null, (select t.number from phone_threads t where t.id = new.thread_id));
   end if;
@@ -64,3 +68,9 @@ revoke all on function app.tg_contact_confirm_drop() from public, anon, authenti
 create trigger contact_confirm_drop after insert on notification_outbox for each row execute function app.tg_contact_confirm_drop();
 create trigger contact_confirm_drop after insert on phone_outbox for each row execute function app.tg_contact_confirm_drop();
 create trigger contact_confirm_drop after insert on phone_activity for each row execute function app.tg_contact_confirm_drop();
+
+-- the once-a-day money rule reads the emails too (server_message_facts gave texts and chat only)
+select pg_temp.patch_fn('public.server_message_facts(jsonb)'::regprocedure, '''items'', coalesce(',
+  '''emails'', coalesce((select jsonb_agg(jsonb_build_object(''dir'', i.dir, ''channel'', i.channel, ''at'', i.at, ''body'', left(i.body, 1600)) order by i.at)
+                         from app.msg_items_raw(v_key, 60) i where v_key is not null and i.at > now() - interval ''1 day'' and i.dir in (''in'', ''out'') and i.channel = ''email''), ''[]''::jsonb),
+    ''items'', coalesce(', 1);

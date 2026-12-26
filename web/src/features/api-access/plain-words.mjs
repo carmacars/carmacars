@@ -129,12 +129,13 @@ export function notYourTurn(items, now = Date.now()) {
 
 const AMOUNT = /\$\s?\d[\d,]*(?:\.\d\d)?/g;
 const CHASING = /\b(?:due|owe[ds]?|owing|overdue|balance|outstanding|reminder)\b/i;
+const RECEIPT = /\b(?:received|we got|paid in full|thanks? (?:you )?for (?:your |the )?payment|nothing (?:is )?(?:due|owing|owed)|no (?:balance|amount) (?:is )?(?:due|owing))\b/i;
 const amounts = (s) => (String(s ?? '').match(AMOUNT) ?? []).map((a) => Number(a.replace(/[$,\s]/g, '')));
 
 /** REQ-1469 (the owner, Dec 26: "repetitive and redundant"): money is chased once a day. Why this reminder may not go, or null. A new amount,
  *  or an answer to something they wrote since, may go. */
 export function chasedToday(body, items, now = Date.now()) {
-  if (!CHASING.test(String(body ?? ''))) return null;
+  if (!CHASING.test(String(body ?? '')) || RECEIPT.test(String(body))) return null;
   const mine = amounts(body), at = (i) => Date.parse(i.at) || 0;
   const wrote = Math.max(0, ...(items ?? []).filter((i) => i.dir === 'in').map(at));
   const said = (items ?? []).find((i) => i.dir === 'out' && at(i) > wrote && now - at(i) < DAY && CHASING.test(String(i.body ?? '')) && amounts(i.body).some((a) => mine.includes(a)));

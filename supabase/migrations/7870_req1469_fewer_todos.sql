@@ -27,7 +27,9 @@ begin
       task_type = case when new.task_type = 'signature_id_review' then new.task_type else task_type end,
       detail = case when position(coalesce(new.detail, '') in coalesce(detail, '')) > 0 then detail
                     else left(concat_ws(E'\n', detail, new.detail), 2000) end,
-      priority = case when new.priority = 'high' then 'high' else priority end
+      priority = case when new.priority = 'high' then 'high' else priority end,
+      -- a new flag is looked at now, even when the check was put off
+      status = case when status = 'waiting' then 'open' else status end, wake_at = null, waiting_reason = null
    where id = v;
   return null;
 end $$;
@@ -40,7 +42,7 @@ create trigger one_signature_check before insert on tasks for each row
 create function app.job_recorded(p_kind text, p_booking uuid) returns boolean
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
   select p_booking is not null and exists (
-    select 1 from condition_reports c where c.booking_id = p_booking
+    select 1 from condition_reports c where c.booking_id = p_booking and c.completed_at is not null
        and c.kind = case when p_kind in ('handover', 'delivery') then 'pickup' when p_kind in ('return_check_in', 'pickup_from_renter') then 'return' end) $$;
 revoke all on function app.job_recorded(text, uuid) from public, anon, authenticated;
 
@@ -67,8 +69,8 @@ begin
   return null;
 end $$;
 revoke all on function app.tg_close_unacknowledged() from public, anon, authenticated;
-create trigger close_unacknowledged after insert on condition_reports for each row
-  when (new.booking_id is not null and new.kind in ('pickup', 'return'))
+create trigger close_unacknowledged after insert or update of completed_at on condition_reports for each row
+  when (new.booking_id is not null and new.completed_at is not null and new.kind in ('pickup', 'return'))
   execute function app.tg_close_unacknowledged();
 
 -- the ones open now
