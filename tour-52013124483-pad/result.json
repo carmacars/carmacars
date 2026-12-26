@@ -1,0 +1,33 @@
+{
+ "kind": "pad",
+ "checks": 358,
+ "failed": [],
+ "crashes": [],
+ "not_reached": [],
+ "not_in_the_answers": [
+  "POST /api/m/v1/book/addons 46cddb044e3c5daa000a0306",
+  "POST /api/m/v1/book/game 21e2d4162c5f77119811d176",
+  "POST /api/chat 0c5f4bf535322ea9b71c8ac2",
+  "GET /api/m/v1/config",
+  "POST /api/m/v1/portal/act a992facefe74de3efd4978de",
+  "GET /api/m/v1/content/home",
+  "GET /live-map/tiles/status",
+  "GET /live-map/regions.geojson",
+  "GET /live-map/fonts/noto-medium/0-255.pbf",
+  "POST /api/m/v1/portal/act b54e015613a47d5b9e574fb3",
+  "POST /api/m/v1/portal/act 4622ab02a90eabd46b6d6a7a",
+  "POST /api/m/v1/portal/act 9d7e393b9235c356e5bba68b",
+  "POST /api/m/v1/portal/act 48126986f42c5528021b6cc9",
+  "GET /api/m/v1/investor/pulse",
+  "POST /api/m/v1/portal/act 7c0425a286b72330b81160ed",
+  "POST /api/m/v1/portal/act 20609deb36dfb89292723e8a",
+  "GET /guides/img/field-29-handover-09-photos-phone-767ecd4f.jpg",
+  "GET /guides/img/field-06-photo-shoot-capture-phone-c0dae5b8.jpg",
+  "GET /guides/img/field-03-report-phone-3b903b20.jpg",
+  "GET /guides/img/field-04-profile-phone-f05000e2.jpg",
+  "GET /guides/img/field-21-handover-01-ready-phone-ecb54c56.jpg",
+  "POST /api/m/v1/portal/act 78b184d52fcb5067c59bda07",
+  "POST /api/m/v1/portal/act 495d58390b8a9d540d11550f",
+  "POST /api/m/v1/portal/act 93a05f6d35b42dd4b281dc4f"
+ ]
+}
