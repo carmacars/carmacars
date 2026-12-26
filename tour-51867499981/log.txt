@@ -2,3 +2,41 @@
 00:15:55 app installed
 ca.carmacars.app: 27538
 the app: signed in
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card late: Late back
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (25.213 seconds).
+** TEST SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card lead: Your renter lead
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (19.443 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card job: Tracker install
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (20.000 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card shift: On shift
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (19.657 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card offer: Offer S-
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (20.874 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card pay: Payment S-
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (57.253 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card help: Accident
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (20.731 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card return: Civic
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (22.727 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card owner: back soon
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (18.279 seconds).
+** TEST EXECUTE SUCCEEDED **
+ca.carmacars.app: 60456
+the app: signed in
