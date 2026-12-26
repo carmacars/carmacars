@@ -1,4 +1,4 @@
--- 7849 (REQ-1456, Dec 26 2026: what the walk through every role still showed on the staff and owner pages).
+-- 7850 (REQ-1456, Dec 26 2026: what the walk through every role still showed on the staff and owner pages).
 --   1. An owner may add a detail their agreements still miss (licence number, date of birth, corporation, signing officer), only while
 --      nothing is on file. A detail on file still changes only through CarmaCars. The registry forms are made again with it.
 --   2. An owner's agreements step waits on the owner only for what the owner can do (sign, add their own detail, add the plate): a
@@ -12,7 +12,7 @@ create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text, p_n 
 declare
   d text := pg_get_functiondef(p_fn);
 begin
-  if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> p_n then raise exception '7849: "%" is not % time(s) in %', p_old, p_n, p_fn; end if;
+  if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> p_n then raise exception '7850: "%" is not % time(s) in %', p_old, p_n, p_fn; end if;
   execute replace(d, p_old, p_new);
 end $$;
 
@@ -92,7 +92,7 @@ revoke all on function app.gov_forms_wait(uuid) from public, anon, authenticated
 grant execute on function app.gov_forms_wait(uuid) to service_role;
 
 select pg_temp.patch_fn('app.onboarding_checklist(uuid)', $o$    return next;
-  end loop;$o$, $n$    -- 7849: a value only CarmaCars has is not the owner's to complete
+  end loop;$o$, $n$    -- 7850: a value only CarmaCars has is not the owner's to complete
     if code = 'government_forms' and status = 'open' and waits_on = 'owner' and app.gov_forms_wait(p_vehicle) ->> 'who' = 'carmacars' then
       waits_on := 'carmacars';
     end if;

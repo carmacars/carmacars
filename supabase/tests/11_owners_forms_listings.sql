@@ -309,7 +309,7 @@ grant all on ofl_fill1 to authenticated, anon;
 select test.eq('E the S3 vehicle gets its two forms as data sheets (templates unverified); CarmaCars'' RIN is missing so they stay drafts',
   (select string_agg(form_code || ':' || mode || ':' || status || ':' || array_to_string(missing, ','), ' ' order by form_code) from ofl_fill1),
   'SR-LV-006:data_sheet:draft:CarmaCars registrant identification number SR-LV-012:data_sheet:draft:CarmaCars registrant identification number');
--- REQ-1456 (7849): the RIN is ours, so the step is not the owner's turn; the owner's own missing detail is
+-- REQ-1456 (7850): the RIN is ours, so the step is not the owner's turn; the owner's own missing detail is
 select test.eq('E a value only CarmaCars has waits on CarmaCars, on the checklist and on the owner''s own steps',
   (app.gov_forms_wait(test.ofl_v(1)) ->> 'who') || '/' || (select waits_on from app.onboarding_checklist(test.ofl_v(1)) where code = 'government_forms')
   || '/' || (select string_agg(i ->> 'who', ',') from jsonb_array_elements(app.owner_stage_track(test.ofl_v(1)) -> 'stages') x, jsonb_array_elements(x -> 'items') i

@@ -13490,6 +13490,16 @@
   "test": "supabase/tests/99_r35h_rentalcover.sql (REQ-1452)"
  },
  {
+  "id": "REQ-1446",
+  "title": "Refunds, deposit releases and payouts happen by checklist (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:47, 12:06 and 12:27 UTC (the owner)",
+  "done_when": "live, the report lists the real open items with their checklists, the owner has turned it on, and a passing item has been sent once with no Admin press.",
+  "reason": "migrations/7846_req1446_money_releases_by_checklist.sql, migrations/7847_req1446_a_moved_statement_says_where_it_went.sql, /admin/money-auto",
+  "test": "supabase/tests/99_req352_money_followups.sql, web/src/server/payout-steps.test.ts"
+ },
+ {
   "id": "REQ-1454",
   "title": "After the return: fewer taps, nothing left open, nothing held up (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -13516,7 +13526,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:14 UTC (the owner); the findings came from doing every process by hand on Dec 26 (REQ-1438)",
   "done_when": "live, and each of the points is seen right on the page that showed it.",
-  "reason": "migrations/7849_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts",
+  "reason": "migrations/7850_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts",
   "test": "supabase/tests/16_owner_portal.sql, supabase/tests/20_gap_close.sql, supabase/tests/99_licence_reader.sql, supabase/tests/99_req186_drawn_signatures.sql, web/src/features/va/lanes.test.ts, web/src/features/portal/identity.test.ts"
  }
 ]
