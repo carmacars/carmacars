@@ -93,3 +93,7 @@ select pg_temp.patch_fn('app.visitor_signal_own_alert()'::regprocedure,
 select pg_temp.patch_fn('app.hot_visitor_alert()'::regprocedure,
   'perform app.lead_alert_emit(''staff_hot_visitor''', 'if app.visitor_alerted(new.visitor_id) then return null; end if;
     perform app.lead_alert_emit(''staff_hot_visitor''');
+
+-- the server may run every function in public and app (99_r35sec)
+grant execute on function app.contact_confirm_at(text), app.contact_confirm_drop(text, text), app.tg_contact_confirm_drop(),
+  app.tg_one_signature_check(), app.job_recorded(text, uuid), app.close_unacknowledged(uuid), app.tg_close_unacknowledged(), app.visitor_alerted(uuid) to service_role;
