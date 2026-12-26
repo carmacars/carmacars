@@ -48,8 +48,8 @@ test('the bearer of an Authorization header', () => {
 const SQL = BASELINE_SQL
   // REQ-1388 (7760): photo_hide, photo_move
   + readFileSync(new URL('../../../../supabase/migrations/7760_req1388_photo_hide_move.sql', import.meta.url), 'utf8')
-  // REQ-1466 (7881): mark_keeping_car
-  + readFileSync(new URL('../../../../supabase/migrations/7881_req1466_mark_keeping_from_the_connector.sql', import.meta.url), 'utf8')
+  // REQ-1466 (7882): mark_keeping_car
+  + readFileSync(new URL('../../../../supabase/migrations/7882_req1466_mark_keeping_from_the_connector.sql', import.meta.url), 'utf8')
   // REQ-1398 (7757): credit_owner_invoice
   + readFileSync(new URL('../../../../supabase/migrations/7757_req1398_credit_note_reaches_the_payout.sql', import.meta.url), 'utf8');
 
