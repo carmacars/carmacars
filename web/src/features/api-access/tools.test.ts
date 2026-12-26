@@ -610,6 +610,7 @@ test('REQ-1409: the connector asks before the call runs, and an agent\'s key is 
   // answered as a normal reply: with a 403 the caller's program hides the words and says "blocked by a firewall" (seen live Dec 26)
   assert.match(route, /if \(held\) return json\(fail\(msg\.id, -32001, held\)\);/);
   assert.ok(route.indexOf('await promiseHeld(') > 0 && route.indexOf('await promiseHeld(') < route.indexOf('await callTool(hash, name'));
+  assert.ok(route.indexOf("rpc('server_agent_person_only'") > 0 && route.indexOf("rpc('server_agent_person_only'") < route.indexOf('await callTool(hash, name'));   // REQ-1414
   const brief = readFileSync(new URL('../../../../office-agent/briefs/common.md', import.meta.url), 'utf8');
   assert.match(brief, /Never promise free days/);
 });

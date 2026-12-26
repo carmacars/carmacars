@@ -8,6 +8,8 @@ const WORDS: Record<string, string[]> = {
   reply_message: ['subject', 'body'], send_text: ['body'],
   send_offer: ['message'], create_offer: ['message'], revise_offer: ['message'], reopen_offer: ['note'], withdraw_offer: ['note'], decline_request: ['note']
 };
+/** The tools whose words a customer reads. */
+export const CUSTOMER_TOOLS = Object.keys(WORDS);
 /** Tools that take promise_approved. An offer shows an agreed price in its lines, never as a promise in its message. */
 export const APPROVABLE = ['reply_message', 'send_text'];
 

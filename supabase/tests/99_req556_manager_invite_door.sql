@@ -1473,4 +1473,18 @@ select test.eq('7786: a rewards email is held when due, a sign-in email is not',
   (select string_agg((status = 'suppressed' and coalesce(status_reason, '') like 'Only a person%')::text, '/' order by dedupe_key) from (select dedupe_key, status, status_reason from notification_outbox where dedupe_key like 'po1411-%') x), 'true/false');
 select app.agent_sweep();
 select test.eq('7786: no agent gets the To do of that booking', (select count(*)::integer from agent_escalations where source_ref = test.id('po1411_t')::text), 0);
+-- the ways around it that a review found: WhatsApp, the website chat, and an agent that never read the booking
+insert into chat_conversations (id, email) select test.id('po1411_c'), email from po1411;
+insert into chat_conversations (id, email) values (test.id('po1411_d'), 'other1411@people.example');
+select test.eq('7786: WhatsApp gets no "we got it" and no automatic answer', concat_ws('/', app.inbound_ack('{"channel": "whatsapp", "sender": "14165550411", "body": "Hi"}') ->> 'why',
+  public.server_auto_reply_gate('{"channel": "whatsapp", "sender": "14165550411"}') ->> 'allowed'), 'only a person writes to this renter/false');
+select test.ok('7786: the website chat of that renter waits for a person', not (r ->> 'ai')::boolean and r ->> 'status' = 'waiting', r::text)
+  from (select public.server_chat_visitor_message((select token from chat_conversations where id = test.id('po1411_c')), 'Where is my deposit?') as r) x;
+select test.eq('7786: an agent''s message to that renter is refused by booking, conversation and number; others and an Admin''s key are not',
+  (select string_agg((public.server_agent_person_only(h, a) is not null)::text, '/' order by n) from (values
+    (1, test.ag1217_h('ag1217-cs'), '{"convo": "RQ1338-1"}'::jsonb), (2, test.ag1217_h('ag1217-cs'), jsonb_build_object('convo', 'r:' || (select id from po1411))),
+    (3, test.ag1217_h('ag1217-cs'), jsonb_build_object('convo', 'c:' || test.id('po1411_c'))), (4, test.ag1217_h('ag1217-cs'), '{"to": "416-555-0411"}'),
+    (5, test.ag1217_h('ag1217-cs'), jsonb_build_object('renter_id', (select id from po1411))),
+    (6, test.ag1217_h('ag1217-cs'), jsonb_build_object('convo', 'c:' || test.id('po1411_d'))), (7, test.ag1217_h('ag1217-cs'), '{"to": "416-555-0412"}'), (8, test.ag1217_h('ag1217-cs'), '{}'),
+    (9, 'not an agent', '{"to": "416-555-0411"}')) v(n, h, a)), 'false/true/true/true/true/false/false/false/false');
 update bookings set notes = null where id = (select booking from po1411);

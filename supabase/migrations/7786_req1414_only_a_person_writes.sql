@@ -26,13 +26,22 @@ $$;
 revoke all on function app.person_only(text, text) from public, anon, authenticated;
 grant execute on function app.person_only(text, text) to service_role;
 
+-- the renter of a live chat, by the contact they gave or the account they are signed in to
+create function app.chat_person_only(p_id uuid) returns boolean
+language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select exists (select 1 from chat_conversations c left join renters r on r.id = c.renter_id or (c.renter_id is null and r.user_id = c.user_id)
+                  where c.id = p_id and (app.person_only(c.email, c.phone) or app.person_only(r.email, r.mobile)))
+$$;
+revoke all on function app.chat_person_only(uuid) from public, anon, authenticated;
+grant execute on function app.chat_person_only(uuid) to service_role;
+
 -- the "we got your message" reply, by email and by text
 select pg_temp.patch_fn('app.contact_confirm_internal(text,text)'::regprocedure,
   $q$select app.is_test_email(p_email)$q$, $q$select app.is_test_email(p_email) or app.person_only(p_email, p_phone)$q$);
 -- the automatic answers
 select pg_temp.patch_fn('public.server_auto_reply_gate(jsonb)'::regprocedure,
   $q$  if app.insurer_sender(v_channel,$q$,
-  $q$  if app.person_only(case when v_channel = 'email' then app.capture_clean_email(v_sender) end, case when v_channel = 'sms' then v_sender end) then
+  $q$  if app.person_only(case when v_channel = 'email' then app.capture_clean_email(v_sender) end, case when v_channel in ('sms', 'whatsapp') then v_sender end) then
     return no || jsonb_build_object('reason', 'only a person writes to this renter');
   end if;
   if app.insurer_sender(v_channel,$q$);
@@ -61,3 +70,46 @@ select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure,
   $q$       and t.queue <> 'admin'$q$,
   $q$       and not exists (select 1 from bookings pb join renters pr on pr.id = pb.renter_id where pb.id = t.booking_id and app.person_only(pr.email, pr.mobile))   -- 7786
        and t.queue <> 'admin'$q$);
+-- a live chat that turns to a person is not an agent's item either
+select pg_temp.patch_fn('app.agent_chat_escalated()'::regprocedure,
+  $q$  perform app.agent_enqueue($q$,
+  $q$  if app.chat_person_only(new.id) then return null; end if;   -- 7786
+  perform app.agent_enqueue($q$);
+
+-- WhatsApp: no "we got it" and no automatic answer
+select pg_temp.patch_fn('app.inbound_ack(jsonb)'::regprocedure,
+  $q$  if v_channel = 'sms' then$q$,
+  $q$  if v_channel = 'whatsapp' and app.person_only(null, v_sender) then return jsonb_build_object('sent', false, 'answer', false, 'why', 'only a person writes to this renter'); end if;   -- 7786
+  if v_channel = 'sms' then$q$);
+
+-- the website chat: a person answers, never the assistant
+create or replace function public.server_chat_visitor_message(p_token text, p_body text) returns jsonb
+language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+declare r jsonb := app.server_chat_visitor_message(p_token, p_body); v_id uuid;
+begin
+  if coalesce((r ->> 'ai')::boolean, false) or coalesce((r ->> 'facts_only')::boolean, false) then
+    select id into v_id from chat_conversations where token = p_token;
+    if app.chat_person_only(v_id) then
+      if coalesce((r ->> 'ai')::boolean, false) then perform public.server_chat_handoff(p_token => p_token, p_reason => 'only a person writes to this renter', p_escalate => true); end if;
+      return r || jsonb_build_object('ai', false, 'facts_only', false, 'status', 'waiting');
+    end if;
+  end if;
+  return r;
+end $$;
+
+-- the connector asks this before a role agent's message, offer or decline runs; null for an Admin's key and for everyone else's renter
+create function public.server_agent_person_only(p_hash text, p_args jsonb) returns text
+language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+declare v_convo text; k text[];
+begin
+  if not exists (select 1 from api_keys a join agent_roles ar on ar.user_id = a.user_id where a.key_hash = p_hash and a.revoked_at is null) then return null; end if;
+  foreach v_convo in array array[p_args ->> 'convo', p_args ->> 'booking', 'r:' || (p_args ->> 'renter_id')] loop
+    k := k || app.convo_person(coalesce(app.agent_convo_key(v_convo), lower(btrim(v_convo)), ''));
+  end loop;
+  if app.person_only(null, p_args ->> 'to') or exists (select 1 from unnest(k) x(v) where app.person_only(substr(x.v, 3), substr(x.v, 3))) then
+    return 'REQ-1414: not sent. Only a person writes to this renter (the notes of their booking say so). Write nothing to them and hand this back to a person.';
+  end if;
+  return null;
+end $$;
+revoke all on function public.server_agent_person_only(text, jsonb) from public, anon, authenticated;
+grant execute on function public.server_agent_person_only(text, jsonb) to service_role;
