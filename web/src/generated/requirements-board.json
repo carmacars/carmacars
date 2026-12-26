@@ -8345,7 +8345,7 @@
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 10 2026 02:08 UTC \"Indexed pages have gone down not up wtf\"; 06:01 UTC \"Make sure we're indexing on Brave as well as search engine.\"; 09:21 UTC \"chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is\" (a PDF report).",
-  "done_when": "live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.",
+  "done_when": "live, robots.txt names every sitemap index, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.",
   "reason": "web/src/features/seo/sitemap.ts (focused shape), web/src/lib/edge/scraper-guard.ts (SITEMAP_FOCUS, unlistedSitemap: unlisted vehicle and place sitemap files answer 404 in vps-server before the sitemap gate, BR-488). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, clean...",
   "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-851); supabase/tests/99_req785_crawler_errors.sql"
  },
@@ -10655,7 +10655,7 @@
   "area": "Messaging and navigation (the co-owner doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 14 2026 05:21 UTC \"This is fucked fix it\" (on Search Console Page indexing: 85.1K indexed, 6.07M not indexed, last update Dec 10). Parent: REQ-667, REQ-1045.",
-  "done_when": "live, a /t/ and a colour page answer 200 with noindex and are in no sitemap, a town outside the ring answers 200 with noindex, Search Console validation is started on \"Crawled - currently not indexed\", and the indexed share by page family (search_console_issues \"families\") rises week over week.",
+  "done_when": "the pages are offered as REQ-1422 says, Search Console validation is started on \"Crawled - currently not indexed\", and the indexed share by page family (search_console_issues \"families\") rises week over week.",
   "reason": "migrations/7200_req1153_index_strong_pages.sql; with REQ-1045 6580/6581 (branch claude/project-thread-5dacty, merged here). LIVE Dec 14 (train 4z9, web 73ff3f860): settings term, buy, detailing, body shop and colour index off; /t/limo-service/audi 200 noindex, canonic...",
   "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-1153 section)"
  },
@@ -13158,5 +13158,25 @@
   "done_when": "it is live and the inside photos of the Palisade and the Tucson are on their listings.",
   "reason": "migrations/7788_req1415_approved_listing_takes_photos.sql",
   "test": "supabase/tests/49_listing_no_roadblocks.sql (REQ-1415 section)"
+ },
+ {
+  "id": "REQ-1421",
+  "title": "A clear, valid licence passes by itself and never holds up a pickup (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 02:19 UTC (the owner)",
+  "done_when": "live, a clear licence uploaded for an open booking is approved with no person, the renter gets the approval message, and the booking page shows nothing under review for the ID.",
+  "reason": "built, waits for the release: migrations/7793_req1421_licence_never_waits.sql, web/src/features/portal/still-needed.ts, office-agent/briefs/cs.md",
+  "test": "supabase/tests/99_licence_reader.sql"
+ },
+ {
+  "id": "REQ-1422",
+  "title": "Every page is offered to the search engine, on CarmaCars and on every Almash build (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 02:44 UTC (the owner)",
+  "done_when": "live, a page of each kind (search term, for sale, detailing, body shop, a small town, a car in a small town, a tracker install page, renting and owning) says index, its sitemap files answer 200, 200 addresses drawn from the sitemaps answer 200, search engine and Bing get no server errors for 3 days, and the same rules are given to the Almash builds.",
+  "reason": "migrations/7792_req1422_every_page_in_search.sql, web/src/features/seo/sitemap.ts, web/src/features/seo/sitemap-paths.ts (tierFileRows, ownFileRows), web/src/lib/edge/scraper-guard.ts. Not live yet",
+  "test": "web/src/lib/edge/scraper-guard.test.ts, web/src/lib/edge/page-cache.test.ts, supabase/tests/00_owner_settings.sql, supabase/tests/55_vehicle_pages.sql, supabase/tests/99_req785_crawler_errors.sql (REQ-1422)"
  }
 ]

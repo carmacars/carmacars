@@ -208,5 +208,5 @@ begin
 end $patch$;
 
 -- run by the server only
-revoke all on function app.licence_tell(uuid), app.licence_tell_on_offer() from public;
+revoke all on function app.licence_tell(uuid), app.licence_tell_on_offer() from public, anon, authenticated;
 grant execute on function app.licence_tell(uuid), app.licence_tell_on_offer() to service_role;

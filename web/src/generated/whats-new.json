@@ -1847,7 +1847,8 @@
     "admins": [
      "Ask the assistant how to extend a rental and it shows the steps for a new return date.",
      "Write Only a person writes to this renter in a booking's notes to stop every automatic message and every agent for that renter.",
-     "You can add photos to a car that is already on the site. They show after the plate check."
+     "You can add photos to a car that is already on the site. They show after the plate check.",
+     "Every page is in search and in the sitemaps again. Settings > Vehicle pages shows the counts, and one switch per kind takes it out."
     ]
    }
   }
