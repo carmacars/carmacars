@@ -109,7 +109,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
     const r = await methodOptions(v.held_by, v.title_status, v.management_mode);
     if (r.ok) setOptions((x) => ({ ...x, [key]: r.data }));
   }, [options]);
-  useEffect(() => { if (s.step === 2) s.vehicles.forEach((v) => void loadOptions(v)); }, [s.step, s.vehicles, loadOptions]);
+  useEffect(() => { if (s.step >= 2) s.vehicles.forEach((v) => void loadOptions(v)); }, [s.step, s.vehicles, loadOptions]);
   const optsFor = (v: ApplyVehicle) => options[`${v.held_by}:${v.title_status}:${v.management_mode}`] ?? null;
 
   // ------------------------------------------------------------ step navigation

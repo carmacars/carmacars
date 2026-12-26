@@ -121,6 +121,13 @@ export const APPLE_RELAY_WORDS = 'Apple\'s Hide My Email address cannot receive 
 /** REQ-1142: the softer words for renter forms, where the address is kept and only warned about. */
 export const APPLE_RELAY_NOTE = 'This is an Apple Hide My Email address. Our emails may not reach it. If you do not get ours, use your real address (it can still be your iCloud one, name@icloud.com).';
 
+/** 18 or older today, and not born before 1900: a wrong year is said beside the box, never refused by the database. */
+const grownUp = (day: string): boolean => {
+  const [y, m, d] = day.split('-').map(Number);
+  const t = new Date();
+  return y! >= 1900 && Date.UTC(y! + 18, m! - 1, d!) <= Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+};
+
 /** The licence number is not kept in a draft: someone who comes back is asked for it on the review, not sent to step 1. */
 export const licenceMissing = (o: ApplyOwner): boolean => o.owner_type === 'individual' && !o.licence_number.trim();
 
@@ -146,6 +153,7 @@ export function ownerErrors(o: ApplyOwner): Record<string, string> {
   if (o.owner_type === 'individual') {
     if (!/^[A-Z]\d{4}-?\d{5}-?\d{5}$/i.test(o.licence_number.replace(/\s/g, ''))) e.licence_number = 'An Ontario licence number looks like A1234-12345-12345.';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(o.date_of_birth)) e.date_of_birth = 'Enter your date of birth.';
+    else if (!grownUp(o.date_of_birth)) e.date_of_birth = 'Check the year of your date of birth. An owner is 18 or older.';
   }
   return e;
 }

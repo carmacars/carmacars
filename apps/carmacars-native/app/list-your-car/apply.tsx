@@ -126,7 +126,7 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
 
   // the registration methods open for each car's combination (the site's methodOptions)
   useEffect(() => {
-    if (s.step !== 2) return;
+    if (s.step < 2) return; // the review names the choice too
     s.vehicles.forEach((v) => {
       if (!v.held_by || !v.title_status || !v.management_mode) return;
       const key = `${v.held_by}:${v.title_status}:${v.management_mode}`;
