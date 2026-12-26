@@ -44,7 +44,7 @@ export default function Pay() {
     // REQ-1424: a way that changes the coverage is explained first
     if (!agreed && c.pay_choice.options.find((o) => o.method === method)?.confirm) { setAsking(method); return; }
     setAsking(null);
-    const r = await act('choice', () => api.call('trip.payChoose', { params: { number }, body: { method, to_plan: agreed } }));
+    const r = await act('choice', () => api.call('trip.payChoose', { params: { number }, body: { method, to_plan: agreed, shown_total_cents: agreed ? c.pay_choice?.options.find((o) => o.method === method)?.confirm?.total_cents : undefined } }));
     if (r.ok) again();
   };
   const many = c.steps.length > 1;
@@ -146,7 +146,8 @@ export default function Pay() {
           ) : (
             <Section title="Card" testID="pay-box">
               {g ? <GiftBox number={number} state={g} depositCents={c.deposit_cents} onChange={setGift} onPaid={() => router.replace(`/trip/${number}?paid=1` as never)} /> : null}
-              {!covered ? (<>
+              {c.card_closed ? <Notice tone="warn">Your coverage is on your credit card, and card payments are paused for a short while. Please try again later, or message us from your booking.</Notice> : null}
+              {!covered && !c.card_closed ? (<>
                 <Button label={`Pay ${g && g.applied_cents > 0 ? c$(g.card_due_cents) : c.due}`} busy={busy === 'card'} onPress={() => void payByCard()} testID="pay-now" />
                 {cardMsg ? <Notice tone="bad">{cardMsg}</Notice> : null}
                 <Small>Card details go straight to our payment provider. CarmaCars never sees your full card number.</Small>

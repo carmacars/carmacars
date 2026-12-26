@@ -35,7 +35,7 @@ export interface PayChoiceState {
   plan_switch?: { add_cents: number | null; new_total_cents: number | null; problem: string | null } | null;
 }
 /** confirm: picking this way changes the coverage, so it is explained and agreed first. */
-export interface PayOption { method: PayMethod; label: string; note: string; off: string | null; confirm?: { title: string; body: string; yes: string } | null }
+export interface PayOption { method: PayMethod; label: string; note: string; off: string | null; confirm?: { title: string; body: string; yes: string; total_cents: number } | null }
 /** The renter's e-Transfer box (app.renter_etransfer_state), as the site's EtransferPay reads it. */
 export interface DirectDeposit { account_name: string | null; bank: string | null; institution: string | null; transit: string | null; account: string }
 export interface Etransfer {
@@ -159,7 +159,7 @@ export interface ExtendView {
 export interface CheckoutView {
   number: string; step: 'offer' | 'sign' | 'drivers' | 'pay' | 'none'; kicker: string; title: string; words: { title: string; left: string } | null;
   steps: Array<{ label: string; state: 'done' | 'now' | 'next' }>; no_pay: boolean; due: string; deposit_line: string; signed_at: string | null; agreement_doc: string | null; waiting: string[];
-  before_pickup: string[]; card_off: boolean; paying: boolean; pushed_back: string | null; etransfer: Etransfer | null;
+  before_pickup: string[]; card_off: boolean; card_closed?: boolean; paying: boolean; pushed_back: string | null; etransfer: Etransfer | null;
   offline: { text: string; deposit: string } | null; price: Price; tips: TipOptionsView | null;
   /** 3600: the renter's gift cards on this booking (the site's GiftPay) */
   gift: GiftState | null; deposit_cents: number;

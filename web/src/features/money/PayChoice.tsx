@@ -25,7 +25,7 @@ export function PayChoice({ number, state }: { number: string; state: PayChoiceS
     if (!agreed && options.find((o) => o.method === m)?.confirm) { setMsg(null); setAsking(m); return; }
     run(async () => {
       setMsg(null); setAsking(null);
-      const r = await orLost(renterChoosePay(number, m, agreed));
+      const r = await orLost(renterChoosePay(number, m, agreed, agreed ? options.find((o) => o.method === m)?.confirm?.total_cents : undefined));
       if (!r.ok) { setMsg(r.message); return; }
       setS(r.data);
       router.refresh();

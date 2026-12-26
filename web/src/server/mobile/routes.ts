@@ -349,7 +349,7 @@ export const HANDLERS: Handlers = {
   'trip.sign': async ({ params, body }) => (await import('@/server/actions/portal')).signAgreement(params.number!, body),
   'trip.payStart': async ({ params }) => (await import('@/server/actions/portal')).startPayment(params.number!),
   'trip.payFinish': async ({ params, body }) => (await import('@/server/actions/portal')).finalizePayment(params.number!, body.intentId),
-  'trip.payChoose': async ({ params, body }) => (await import('@/server/actions/etransfer-renter')).renterChoosePay(params.number!, body.method, body.to_plan === true),
+  'trip.payChoose': async ({ params, body }) => (await import('@/server/actions/etransfer-renter')).renterChoosePay(params.number!, body.method, body.to_plan === true, body.shown_total_cents),
   'trip.upload': async ({ params, body }) => (await import('@/server/actions/portal')).createUpload(params.number!, body.kind, body.driverId ?? null, body.contentType, body.size),
   'upload.confirm': async ({ body }) => (await import('@/server/actions/portal')).confirmUpload(body.ticket, (body.details ?? null) as Record<string, string> | null, body.later === true),
   'upload.check': async ({ body }) => (await import('@/server/actions/portal')).checkUpload(body.ticket),
