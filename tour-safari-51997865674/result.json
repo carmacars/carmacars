@@ -19,5 +19,20 @@
   "tapped": true,
   "ourList": false,
   "saw": "touchstart:LABEL(cannot stop) touchend:LABEL mousedown:LABEL click:LABEL click:SELECT focusin:SELECT(cannot stop)"
+ },
+ {
+  "who": "visitor",
+  "where": "/list-your-car/apply",
+  "tapped": true,
+  "ourList": true,
+  "saw": "touchstart:SELECT(cannot stop) focusin:BUTTON(cannot stop) focusin:DIALOG(cannot stop) touchend:SELECT(stopped)"
+ },
+ {
+  "who": "sales",
+  "where": "/",
+  "tapped": false,
+  "ourList": false,
+  "noList": true,
+  "note": "no page of this portal showed a long list"
  }
 ]

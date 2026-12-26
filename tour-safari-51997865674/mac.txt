@@ -76,3 +76,55 @@ PID    COMMAND          %CPU MEM
 37256  com.apple.WebKit 0.0  79M 
 1021   Runner.Listener  0.0  75M 
 395    Spotlight        0.0  74M 
+Sat Dec 26 20:12:19 UTC 2026
+20:12  up 31 mins, 1 user, load averages: 19.72 24.58 43.77
+Load Avg: 19.72, 24.58, 43.77 
+CPU usage: 31.85% user, 39.82% sys, 28.31% idle 
+SharedLibs: 102M resident, 23M data, 10M linkedit.
+MemRegions: 109810 total, 733M resident, 87M private, 746M shared.
+PhysMem: 7081M used (2408M wired, 2690M compressor), 73M unused.
+VM: 342T vsize, 6144M framework vsize, 32391(0) swapins, 100324(0) swapouts.
+Networks: packets: 5599985/7188M in, 524511/134M out.
+Disks: 1646990/44G read, 508027/26G written.
+
+PID    COMMAND          %CPU MEM 
+2860   SimRenderServer  0.0  511M
+2562   node             0.0  434M
+2865   SimMetalHost     0.0  196M
+2876   SpringBoard      0.0  162M
+1937   postgres         0.0  110M
+33698  xcodebuild       0.0  109M
+30456  com.apple.WebKit 0.0  92M 
+1025   Runner.Worker    0.0  88M 
+30427  MobileSafari     0.0  88M 
+79598  com.apple.WebKit 0.0  87M 
+64152  com.apple.WebKit 0.0  82M 
+37256  com.apple.WebKit 0.0  79M 
+1021   Runner.Listener  0.0  78M 
+395    Spotlight        0.0  74M 
+Sat Dec 26 20:15:55 UTC 2026
+20:15  up 34 mins, 1 user, load averages: 44.10 26.89 40.01
+Load Avg: 44.10, 26.89, 40.01 
+CPU usage: 29.82% user, 68.42% sys, 1.75% idle 
+SharedLibs: 56M resident, 15M data, 7872K linkedit.
+MemRegions: 111549 total, 678M resident, 48M private, 1021M shared.
+PhysMem: 6760M used (2646M wired, 2414M compressor), 390M unused.
+VM: 344T vsize, 6144M framework vsize, 33742(0) swapins, 130052(0) swapouts.
+Networks: packets: 7010979/9054M in, 576743/156M out.
+Disks: 1788760/48G read, 530257/32G written.
+
+PID    COMMAND          %CPU MEM 
+2860   SimRenderServer  0.0  813M
+2562   node             0.0  476M
+2865   SimMetalHost     0.0  205M
+2876   SpringBoard      0.0  162M
+92591  com.apple.WebKit 0.0  126M
+3069   postgres         0.0  119M
+3071   postgres         0.0  117M
+3047   postgres         0.0  111M
+1937   postgres         0.0  110M
+3067   postgres         0.0  106M
+33698  xcodebuild       0.0  105M
+30456  com.apple.WebKit 0.0  92M 
+30427  MobileSafari     0.0  91M 
+1025   Runner.Worker    0.0  88M 
