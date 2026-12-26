@@ -20,6 +20,8 @@ create table agent_blocks (
 alter table agent_blocks enable row level security;
 revoke all on agent_blocks from public, anon, authenticated;
 grant select, insert, update, delete on agent_blocks to service_role;
+create policy admin_all on agent_blocks to authenticated using (app.is_admin()) with check (app.is_admin());
+create trigger audit_agent_blocks after insert or delete or update on agent_blocks for each row execute function app.audit_row();
 comment on table agent_blocks is '7835 (REQ-1449): each kind of block the role agents met, and when the owners were told.';
 
 create function app.agent_block_kinds() returns table (code text, label text, doing text, words text, sort integer)
