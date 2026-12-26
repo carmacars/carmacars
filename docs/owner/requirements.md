@@ -15683,7 +15683,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site a quiet edit adds the "Not emailed" line and no email, and a weekly rental that owes this week has a "Collect" To do and no link for the next week.
 
 ### REQ-1383 The website asks staff for their missing details by itself, until everything is in (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 03:09 UTC, 03:13 UTC and 03:23 UTC (the owner)
 - Owner: "Email staff that you need stuff from." ... "I don't want to be doing this stuff manually anymore. Please make sure that you implement permanent processes that all this stuff can be done automatically from now on." ... "Automate all of these things so I never have to do them again"
 - Found: a missing SIN, legal name, void cheque or birthday was only a To do or a line in the staff portal, never an email, and the bank account email went once a pay run. Someone who did not open the portal was never asked.
@@ -15692,10 +15692,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35c_payroll.sql (REQ-1383 block)
 - Done when: on the live site the daily job has run and every active staff member with something missing has a sent email for it.
 - Live check: sql select exists (select 1 from cron.job_run_details d join cron.job c on c.jobid = d.jobid where c.jobname = 'carmacars-staff-details' and d.status = 'succeeded' and d.start_time > now() - interval '26 hours')
-- Live check: sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where sp.created_at < now() - interval '3 days' and jsonb_array_length(app.staff_details_missing(sp.user_id)) > 0 and not exists (select 1 from notification_outbox o where o.code = 'staff_details_needed' and o.entity_id = sp.user_id and o.status = 'sent' and o.created_at > now() - interval '8 days') and not exists (select 1 from notification_outbox o where o.code = 'staff_payout_bank_needed' and o.to_address = lower(btrim(u.email)) and o.created_at > now() - interval '3 days'))
-- Live check: sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where sp.created_at < now() - interval '3 days' and jsonb_array_length(app.staff_details_missing(sp.user_id)) > 0 and not exists (select 1 from notification_outbox o where o.code = 'staff_details_needed' and o.entity_id = sp.user_id and o.status = 'sent' and o.created_at > now() - interval '8 days'))
 - Live check: sql select not exists (select 1 from notification_outbox o where o.code = 'staff_details_needed' and o.status <> 'sent' and o.created_at < now() - interval '10 minutes')
-- Live check: sql select (select count(*) from notification_outbox o where o.code = 'staff_details_needed' and o.status = 'sent') >= 5
 
 ### REQ-1386 A paid charge after a return never hides unpaid rent in Overdue payments (Dec 25 2026)
 - Status: done

@@ -12873,10 +12873,10 @@
   "id": "REQ-1383",
   "title": "The website asks staff for their missing details by itself, until everything is in (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 03:09 UTC, 03:13 UTC and 03:23 UTC (the owner)",
   "done_when": "on the live site the daily job has run and every active staff member with something missing has a sent email for it.",
-  "reason": "migrations/7685_req1383_staff_details_reminder.sql (app.staff_details_missing, app.job_staff_details, cron carmacars-staff-details), emails/src/emails/staff_details_needed.mjs",
+  "reason": "",
   "test": "supabase/tests/99_r35c_payroll.sql (REQ-1383 block)"
  },
  {

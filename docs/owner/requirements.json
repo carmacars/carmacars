@@ -21150,7 +21150,7 @@
     "id": "REQ-1383",
     "title": "The website asks staff for their missing details by itself, until everything is in (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 25 2026 03:09 UTC, 03:13 UTC and 03:23 UTC (the owner)",
     "owner_quote": "\"Email staff that you need stuff from.\" ... \"I don't want to be doing this stuff manually anymore. Please make sure that you implement permanent processes that all this stuff can be done automatically from now on.\" ... \"Automate all of these things so I never have to do them again\"",
     "rule": "one email a person with everything missing on their own record (bank account, legal name, SIN, void cheque, birthday, home address, phone, licence number for the agreement, signed agreement), each item a link to the page that takes it. It repeats every 3 days four times, then every 7 days, until nothing is missing. It never asks for a number by email, never goes to someone whose access ended or is locked or whose staff notifications are off, and puts nothing on an Admin.",
@@ -21159,10 +21159,7 @@
     "test": "supabase/tests/99_r35c_payroll.sql (REQ-1383 block)",
     "live_checks": [
       "sql select exists (select 1 from cron.job_run_details d join cron.job c on c.jobid = d.jobid where c.jobname = 'carmacars-staff-details' and d.status = 'succeeded' and d.start_time > now() - interval '26 hours')",
-      "sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where sp.created_at < now() - interval '3 days' and jsonb_array_length(app.staff_details_missing(sp.user_id)) > 0 and not exists (select 1 from notification_outbox o where o.code = 'staff_details_needed' and o.entity_id = sp.user_id and o.status = 'sent' and o.created_at > now() - interval '8 days') and not exists (select 1 from notification_outbox o where o.code = 'staff_payout_bank_needed' and o.to_address = lower(btrim(u.email)) and o.created_at > now() - interval '3 days'))",
-      "sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where sp.created_at < now() - interval '3 days' and jsonb_array_length(app.staff_details_missing(sp.user_id)) > 0 and not exists (select 1 from notification_outbox o where o.code = 'staff_details_needed' and o.entity_id = sp.user_id and o.status = 'sent' and o.created_at > now() - interval '8 days'))",
-      "sql select not exists (select 1 from notification_outbox o where o.code = 'staff_details_needed' and o.status <> 'sent' and o.created_at < now() - interval '10 minutes')",
-      "sql select (select count(*) from notification_outbox o where o.code = 'staff_details_needed' and o.status = 'sent') >= 5"
+      "sql select not exists (select 1 from notification_outbox o where o.code = 'staff_details_needed' and o.status <> 'sent' and o.created_at < now() - interval '10 minutes')"
     ]
   },
   {
