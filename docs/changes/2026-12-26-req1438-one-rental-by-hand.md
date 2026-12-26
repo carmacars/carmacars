@@ -14,8 +14,9 @@ A made-up renter and staff went through one rental on a test copy, from the sear
   time and stay when the page is closed.
 - Done on the date and time wheel took nothing when the wheel was not turned.
 - The pay page said a $1,000 hold when the deposit is $2,000 by e-Transfer. "Is due back" before the return time.
+- A car back early still showed "Owing" for an extension that was approved and never paid. Once the car is back it is gone.
 
-Test: `web/src/features/money/deposit-chip.test.ts`, `apps/carmacars-native/src/logic/renter.test.ts`; the rest is layout and
+Test: `web/src/features/portal/trip-model.test.ts`, `web/src/features/money/deposit-chip.test.ts`, `apps/carmacars-native/src/logic/renter.test.ts`; the rest is layout and
 wording, tried by hand.
 
 ## Guides
@@ -28,6 +29,7 @@ No guide change: no button or page was renamed on the website.
 ## For Renters
 - In the app you can add up to 24 photos at once at check-in and return, and they stay when you leave the page.
 - The rental agreement is easier to read.
+- After you bring the car back early, an extension you did not use is no longer shown as owing.
 
 ## For Admin
 - In the app a check-in or check-out takes any number of photos at once, and keeps ticks and signatures when you leave.

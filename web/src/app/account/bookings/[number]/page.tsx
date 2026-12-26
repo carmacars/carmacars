@@ -52,7 +52,7 @@ import { nextAction, stageSummary, stages, todos } from '@/features/portal/next-
 import { quickLinks } from '@/features/portal/quick-links';
 import { NextActionPanel } from '@/features/portal/NextActionPanel';
 import { StepTracker } from '@/features/portal/StepTracker';
-import { moneyParts } from '@/features/portal/trip-model';
+import { extendable, moneyParts } from '@/features/portal/trip-model';
 import { CompleteDetails } from '@/features/portal/CompleteDetails';
 import { StillNeeded } from '@/features/portal/StillNeeded';
 import { showNeeds, stillNeededOf } from '@/features/portal/still-needed';
@@ -166,7 +166,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const live = ['confirmed', 'on_rent'].includes(b.status);
   const wallet = live && walletReady();
   const gwallet = live && googleWalletReady();
-  const ext = b.extensions[b.extensions.length - 1];
+  // one approved but not paid means nothing once the car is back
+  const exts = b.extensions.filter((e) => e.status !== 'approved' || extendable(b.status));
+  const ext = exts[exts.length - 1];
   const phone = s.phone_display ?? s.phone;
   const tel = s.phone ?? phone;
   const roadside = s.roadside_phone ?? null;
@@ -361,10 +363,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               </li>
             ))}</ul>
           </PortalCard>}
-          {(b.change_requests.length > 0 || b.extensions.length > 0) && (
+          {(b.change_requests.length > 0 || exts.length > 0) && (
             <PortalCard id="pt-changes" title="Changes and extensions">
               {b.change_requests.map((c) => <div key={c.id} className="pt-msg"><p><b>Change:</b> {CHANGE[c.status] ?? c.status.replace(/_/g, ' ')}{c.decline_reason ? `. ${c.decline_reason}` : ''}</p><ChangeRequestActions number={b.booking_number} id={c.id} status={c.status} /></div>)}
-              {newestFirst(b.extensions, 'requested_at').map((e) => <div key={e.id} className="pt-msg"><p><b>Extension to {when(e.new_return_at)}:</b> {e.status}{e.total_cents ? `, ${money(e.total_cents, { cents: true })}` : ''}</p>{e.status === 'approved' && <Link prefetch={false} className="btn btn--primary btn--sm" href={bookingPath(b.booking_number, 'extend')}>Pay for the extension</Link>}</div>)}
+              {newestFirst(exts, 'requested_at').map((e) => <div key={e.id} className="pt-msg"><p><b>Extension to {when(e.new_return_at)}:</b> {e.status}{e.total_cents ? `, ${money(e.total_cents, { cents: true })}` : ''}</p>{e.status === 'approved' && <Link prefetch={false} className="btn btn--primary btn--sm" href={bookingPath(b.booking_number, 'extend')}>Pay for the extension</Link>}</div>)}
             </PortalCard>
           )}
           {/* r35a: the less-used things, folded: a secondary contact (1302) and rideshare documents (1303) */}
