@@ -6,6 +6,7 @@ import { space, type } from '@/theme';
 import { Busy, Button, Failed, Screen } from '@/ui/kit';
 import { CarCard } from '@/ui/book/CarCard';
 import { Nothing, SectionHead } from '@/ui/look';
+import { Columns } from '@/ui/layout';
 import { useCarList } from '@/ui/book/lists';
 
 // Saved cars (/saved, REQ-658): the cars saved and the cars opened, kept on this phone only, drawn from the fleet with
@@ -26,7 +27,7 @@ export default function Saved() {
     <View testID="list-empty" style={{ marginBottom: space.md }}><Nothing icon={icon} title={icon === 'heart' ? 'No saved cars yet' : text} body={icon === 'heart' ? text : undefined}
       action={action ? <Button label={W.seeFleet} onPress={() => router.push('/cars' as never)} style={{ marginTop: 6, minWidth: 200 }} /> : undefined} /></View>
   );
-  const grid = (list: CardCar[], id: string) => list.map((c, i) => <CarCard key={c.slug} c={c} index={i} onOpen={() => openCar(c.slug)} testID={`${id}-${c.slug}`} />);
+  const grid = (list: CardCar[], id: string) => <Columns gap={0}>{list.map((c, i) => <CarCard key={c.slug} c={c} index={i} onOpen={() => openCar(c.slug)} testID={`${id}-${c.slug}`} />)}</Columns>;
   return (
     <Screen onRefresh={fleet.reload} refreshing={fleet.loading} grouped testID="saved-cars">
       <Stack.Screen options={{ title: W.savedH1 }} />

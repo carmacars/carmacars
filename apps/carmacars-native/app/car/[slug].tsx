@@ -2,7 +2,7 @@ import { useBarAct } from '@/ui/head';
 import { useCarList } from '@/ui/book/lists';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, LayoutAnimation, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
-import { useWindow } from '@/ui/layout';
+import { Columns, useWindow } from '@/ui/layout';
 import { Modal } from '@/ui/modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageScroll } from '@/ui/system-bar';
@@ -320,7 +320,7 @@ export default function CarScreen() {
             <Text style={s.link} accessibilityRole="link" onPress={() => open(w.similar.morePath)}>{w.similar.more}</Text>
             <Text style={s.link} accessibilityRole="link" onPress={() => router.push('/cars' as never)}>{w.similar.all}</Text>
           </Wrap>
-          {d.similar.map((x, i) => <CarCard key={x.slug} c={x} index={i} onOpen={() => router.push({ pathname: '/car/[slug]', params: { slug: x.slug, ...(ready ? { from, to, tf, tt } : {}) } } as never)} />)}
+          <Columns gap={0}>{d.similar.map((x, i) => <CarCard key={x.slug} c={x} index={i} onOpen={() => router.push({ pathname: '/car/[slug]', params: { slug: x.slug, ...(ready ? { from, to, tf, tt } : {}) } } as never)} />)}</Columns>
         </View>
         {d.promo.length ? <View style={{ paddingHorizontal: side - space.lg }}><PageBlocks doc={{ page: c.canonical_path, title: w.name, h1: w.name, blocks: d.promo }} /></View> : null}
       </ScrollView></PageScroll>)}>{null}</PullActions>
