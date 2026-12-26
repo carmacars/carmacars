@@ -37,6 +37,7 @@ import XCTest
       case "size": said["w"] = app.frame.width; said["h"] = app.frame.height
       case "allow": for l in ["Allow", "Allow While Using App", "OK", "Not Now"] where home.buttons[l].exists { home.buttons[l].tap(); said["pressed"] = l }
       case "tap": at(n("x"), n("y")).tap()
+      case "type": app.typeText(c["text"] as? String ?? "") // into the field that has the keyboard
       case "press": if let e = find(c) { said["x"] = e.frame.midX; said["y"] = e.frame.midY; said["at"] = Int(Date().timeIntervalSince1970 * 1000); at(e.frame.midX, e.frame.midY).tap() } else { said["ok"] = false }
       case "seen": said["ok"] = find(c) != nil
       case "place": // where a control is, also above or below what the screen shows now

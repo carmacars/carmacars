@@ -159,11 +159,37 @@ const FIELD = ['RNSScreenStackHeaderConfig.mm', '          navitem.searchControl
             });
           }
 `];
+// React Native takes 0 for a list's top. Under the system's bar the top is above 0 by the bar's height, so each keyboard, and the one
+// an iPhone Duo speaks of as it is opened, moved a page at its top up under its bar (the first line gone, Dec 25), and "back to the
+// top" stopped there too.
+const TOP = ['RNSScreen.mm', '@implementation RNSScreenView {\n', `@interface CarmaListTop : NSObject
+@end
+
+@implementation CarmaListTop
++ (void)load
+{
+  Method m = class_getInstanceMethod([RCTScrollViewComponentView class], @selector(scrollTo:y:animated:));
+  if (m == nil) return;
+  void (*was)(id, SEL, double, double, BOOL) = (void (*)(id, SEL, double, double, BOOL))method_getImplementation(m);
+  method_setImplementation(m, imp_implementationWithBlock(^(RCTScrollViewComponentView *me, double x, double y, BOOL animated) {
+    UIScrollView *v = me.scrollView;
+    CGFloat bar = v.adjustedContentInset.top;
+    if (y < 0 && bar > 0 && v.contentInset.top <= 0 && v.contentInsetAdjustmentBehavior == UIScrollViewContentInsetAdjustmentAutomatic) {
+      [me scrollToOffset:CGPointMake(x, fmax(y, -bar)) animated:animated];
+    } else {
+      was(me, @selector(scrollTo:y:animated:), x, y, animated);
+    }
+  }));
+}
+@end
+
+@implementation RNSScreenView {
+`];
 function barFollows(lib) {
-  for (const [f, from, to] of [SCREEN, FIELD, ...VEIL]) {
+  for (const [f, from, to] of [['RNSScreen.mm', '#import "RNSScreen.h"\n', '#import "RNSScreen.h"\n#import <objc/runtime.h>\n'], TOP, SCREEN, FIELD, ...VEIL]) {
     const p = path.join(lib, f); const s = fs.readFileSync(p, 'utf8');
     if (s.includes(to)) continue;
-    if (s.split(from).length !== 2) throw new Error(`react-native-screens' ${f} changed: update SCREEN, FIELD and VEIL in plugins/with-carmacars.js`);
+    if (s.split(from).length !== 2) throw new Error(`react-native-screens' ${f} changed: update TOP, SCREEN, FIELD and VEIL in plugins/with-carmacars.js`);
     fs.writeFileSync(p, s.replace(from, () => to));
   }
 }
@@ -272,4 +298,5 @@ module.exports = function withCarmaCars(config) {
   });
 };
 module.exports.neverEmpty = neverEmpty;
+module.exports.barFollows = barFollows;
 module.exports.withControl = withControl;

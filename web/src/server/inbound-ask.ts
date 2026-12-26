@@ -17,15 +17,15 @@ export const hasFiles = (raw: string) => /\b(?:file)?name\*?\s*=/i.test(raw);
  *  answer false: the lead only (an older email a person may have answered already). owner: what ownerEmailAnswer already did with it (else it is asked here). null: not one of the inboxes with answers or leads. Used by /api/inbound/ask (the email forwarder) and /api/inbound/store (the
  *  rent@ mailbox script, whose emails never became leads: REQ-1380). A message seen before does nothing. */
 export async function askInbound(m: Mime, to: string, from: string,
-  { answer = true, files = false, owner: known }: { answer?: boolean; files?: boolean; owner?: Awaited<ReturnType<typeof ownerEmailAnswer>> } = {}): Promise<{ status?: string; skipped?: string } | null> {
+  { answer = true, files = false, owner: known, envelope = '' }: { answer?: boolean; files?: boolean; envelope?: string; owner?: Awaited<ReturnType<typeof ownerEmailAnswer>> } = {}): Promise<{ status?: string; skipped?: string } | null> {
   const local = to.split('@')[0] ?? '';
   const inboxes = ((await rpc('server_auto_reply_inboxes', {}, SR).catch(() => null)) as unknown as string[] | null) ?? [];
   // REQ-917 (6441): an inbox that is not answered by the model can still be a lead inbox (owners, contact, hello, rent, info, sales, help)
   const leadKind = to ? ((await rpc('server_email_lead_inbox', { p_inbox: local }, SR).catch(() => null)) as unknown as string | null) : null;
   const answered = inboxes.includes(local);
   if (!to || (!answered && !leadKind)) return null;
-  if (!from || robotEmail(m.headers, `${m.from} ${from}`)) return { skipped: 'automatic or our own' };
-  if (notACustomer(from, m.subject)) return { skipped: 'not a customer' };
+  if (!from || robotEmail(m.headers, `${m.from} ${from}`) || (envelope && robotEmail(m.headers, envelope))) return { skipped: 'automatic or our own' };
+  if (notACustomer(from, m.subject, m.text.split(/\n(?:>|On .{0,120}wrote:|-- ?\n|_{5,})/)[0]!)) return { skipped: 'not a customer' };
   // REQ-917 (6441): every real email to a lead inbox is a lead, once (the message id), in Sales or the owner pipeline
   const ref = m.messageId || `${m.subject}|${m.text.slice(0, 200)}`;
   let duplicate = false, quiet = false;

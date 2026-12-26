@@ -39,10 +39,11 @@ command -v xcodegen >/dev/null || brew install -q xcodegen
 (cd scripts/widget-check && xcodegen -q) || exit 1
 ok=0
 node scripts/sim-widgets.mjs --udid "$id" --out "$out" --name after --only cards 2>&1 | tee -a "$out/log.txt"; [ "${PIPESTATUS[0]}" = 0 ] || ok=1
-[ "${ONLY_CARDS:-}" = true ] && exit $ok
-node scripts/sim-widgets.mjs --udid "$id" --out "$out" --name after 2>&1 | tee -a "$out/log.txt"; [ "${PIPESTATUS[0]}" = 0 ] || ok=1
 if [ -d build/nocode ]; then
   put nocode; say "app without the activity's drawing code installed"
   node scripts/sim-widgets.mjs --udid "$id" --out "$out" --name nocode --only lock 2>&1 | tee -a "$out/log.txt"; [ "${PIPESTATUS[0]}" = 0 ] || ok=1
 fi
+[ "${ONLY_CARDS:-}" = true ] && exit $ok
+put after; say "app installed again"
+node scripts/sim-widgets.mjs --udid "$id" --out "$out" --name after 2>&1 | tee -a "$out/log.txt"; [ "${PIPESTATUS[0]}" = 0 ] || ok=1
 exit $ok

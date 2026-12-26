@@ -16,6 +16,9 @@ export async function POST(req: Request) {
   const raw = await req.text();
   if (!raw || raw.length > MAX) return NextResponse.json({ handled: true, error: 'empty or too large' });
   const m = parseMime(raw);
-  const r = await askInbound(m, plainAddress(req.headers.get('x-envelope-to') ?? '').toLowerCase(), plainAddress(req.headers.get('x-envelope-from') ?? '') || plainAddress(m.from), { files: hasFiles(raw) });
+  // REQ-1412: the sender is who the email is from. The envelope is often a bounce address (billing and help desk mail), which
+  // made leads named after bounce addresses; it is still checked for being automatic.
+  const envelope = plainAddress(req.headers.get('x-envelope-from') ?? '');
+  const r = await askInbound(m, plainAddress(req.headers.get('x-envelope-to') ?? '').toLowerCase(), plainAddress(m.from) || envelope, { files: hasFiles(raw), envelope });
   return r ? NextResponse.json({ handled: true, ...r }) : NextResponse.json({ handled: false }, { status: 404 });
 }

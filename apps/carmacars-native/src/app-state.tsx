@@ -7,7 +7,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { useRouter } from 'expo-router';
 import { createClient, type Client, type Result } from '@/api/client';
 import { DEMOS, STATE_MS, type AppConfig, type Me, type MobileSession, type Portal, type RouteId } from '@/shared';
-import { API_URL, APP_VERSION, canLock, deviceSecure, getFlag, openSite, PLATFORM, sessionStore, setFlag, SITE_HOSTS, unlockWithDevice } from '@/native';
+import { API_URL, APP_VERSION, canLock, deviceSecure, getFlag, openSite, PLATFORM, readFile, sessionStore, setFlag, SITE_HOSTS, unlockWithDevice } from '@/native';
 import { LOCK_FLAG, onBackground, onForeground, onUnlocked, type LockState } from '@/logic/lock';
 import { ownMessages, targetFor } from '@/logic/links';
 import { homeTab } from '@/logic/roles';
@@ -79,7 +79,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   previewRef.current = preview;
   const endRef = useRef<() => void>(() => undefined);
 
-  const api = useMemo(() => createClient({ baseUrl: API_URL, fetch: (...a) => fetch(...a), session: sessionStore, appVersion: APP_VERSION, platform: PLATFORM,
+  const api = useMemo(() => createClient({ baseUrl: API_URL, fetch: (...a) => fetch(...a), readFile, session: sessionStore, appVersion: APP_VERSION, platform: PLATFORM,
     onReachable: setReachable, onSignedOut: () => { setMe(null); },
     preview: () => { const p = previewRef.current; return !p ? null : p.kind === 'as' ? { as: p.token } : 'public'; },
     onPreviewEnded: () => endRef.current() }), []);

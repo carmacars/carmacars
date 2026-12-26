@@ -19879,8 +19879,8 @@
     "owner_quote": "\"Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "a trip, a field job or a page that was opened before opens again with no signal and says how old it is. Photos of a check-in or a check-out taken with no signal wait on the phone and send by themselves. A copy belongs to one person and goes when they sign out. A job is never completed while a photo waits or was refused.",
     "done_when": "on a phone in flight mode the last opened trip and field job open with their age shown, and a photo taken then is on the job once the signal is back.",
-    "proof": "apps/carmacars-native/src/saved.ts; apps/carmacars-native/src/photo-queue.ts; apps/carmacars-native/scripts/offline-test.mjs",
-    "test": "apps/carmacars-native/src/logic/staff.test.ts (REQ-1321)",
+    "proof": "apps/carmacars-native/src/api/form-files.ts; apps/carmacars-native/src/saved.ts; apps/carmacars-native/src/photo-queue.ts; apps/carmacars-native/scripts/offline-test.mjs",
+    "test": "apps/carmacars-native/src/api/form-files.test.ts; apps/carmacars-native/src/logic/staff.test.ts (REQ-1321)",
     "live_checks": []
   },
   {
@@ -21354,7 +21354,11 @@
     "done_when": "live, a daily check is recorded as good, Airwallex has corrected the form, and an Admin has signed it before Feb 15 2027.",
     "proof": "built, waits for the release and the first check on the live site: supabase/migrations/7777_req1408_payment_page_watch.sql, web/src/lib/security/payment-page.ts, web/src/server/payment-page.ts, docs/security/payment-pages.md, docs/security/card-data-incident-plan.md",
     "test": "supabase/tests/99_req556_manager_invite_door.sql, web/src/lib/security/csp.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from payment_page_checks where ok and created_at > now() - interval '3 days')",
+      "sql select not exists (select 1 from payment_page_checks where changed <> '[]' and created_at > now() - interval '2 days')",
+      "sql select not exists (select 1 from payment_page_checks where unread <> '[]' and created_at > now() - interval '2 days')"
+    ]
   },
   {
     "id": "REQ-1405",
@@ -21376,9 +21380,9 @@
     "status": "in progress",
     "asked": "Dec 25 2026 (the owner), widened the same day at 22:19 UTC",
     "owner_quote": "\"Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile.\" and \"Implement that across all businesses and for all holidays.\"",
-    "rule": "on the day of every holiday (Canada's public ones, Eid, Ramadan, Diwali, Lunar New Year, Rosh Hashanah, Passover, Hanukkah, Vaisakhi, Nowruz, Mother's and Father's Day) everyone who may get marketing email gets one greeting, once per person per holiday, with one code (the holiday's running promo, else 5% up to $50 for 14 days) and 100 points for a renter with a profile. Remembrance Day and the National Day for Truth and Reconciliation have words only. Never to anyone unsubscribed, marked do not email, renting through an insurer, or with a car out or money owed. The words, gift, points and moon-set days are an Admin's to change.",
+    "rule": "on the day of every holiday (Canada's public ones, Eid, Ramadan, Diwali, Lunar New Year, Rosh Hashanah, Passover, Hanukkah, Vaisakhi, Nowruz, Mother's and Father's Day) everyone who may get marketing email gets one greeting, once per person per holiday, with one code (the holiday's running promo, else 5% up to $50 for 14 days) and 100 points for a renter with a profile. Remembrance Day and the National Day for Truth and Reconciliation have words only. Never to anyone unsubscribed, who texted STOP, marked do not email, renting through an insurer, or with a car out or money owed. The words, gift, points and moon-set days are an Admin's to change.",
     "done_when": "live, the first greeting reached the marketing audience on its holiday, and Admin shows how many it reached.",
-    "proof": "supabase/migrations/7769_req1406_holiday_greetings.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx",
+    "proof": "supabase/migrations/7769_req1406_holiday_greetings.sql; supabase/migrations/7789_req1406_text_stop_holds_marketing_email.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx",
     "test": "supabase/tests/99_req352_money_followups.sql (REQ-1406)",
     "live_checks": []
   },
@@ -21517,6 +21521,19 @@
     "done_when": "the Drive is connected, a nightly copy was made without a laptop, and a database copy fetched back from Drive was restored with equal table counts.",
     "proof": "supabase/migrations/7780_req1410_backup_copy_on_drive.sql, infra/vps/bin/drive-backup, web/src/features/self-heal/DriveCard.tsx, .github/workflows/vps-ops.yml (drive-backup-run, drive-backup-restore-test), docs/backups.md. Not live yet",
     "test": "supabase/tests/41_calendar_recovery_uptime.sql (REQ-1410), web/src/features/self-heal/model.test.ts",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1412",
+    "title": "Only real customers become leads (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 00:36 UTC (the owner)",
+    "owner_quote": "\"there's a lot of emails that are very clearly just not customers that are going in as leads, and there are some texts with verification codes that are going in as leads too.\"",
+    "rule": "the sender of an email is who it is from. Services, bank notices, sales pitches and job mail make no lead and get no automatic answer; the email is still stored for a person. Code texts and code voicemails make no lead. A customer is never dropped: when it is unclear, it stays a lead. Leads already there that are clearly not customers are set aside (status spam, \"Open again\" undoes it), never deleted.",
+    "done_when": "on the live site the Stripe and Quo mail leads are set aside, and new mail from them and new code texts make no lead.",
+    "proof": "supabase/migrations/7782_req1412_only_customers_become_leads.sql, 7783_req1412_set_aside_what_is_there.sql, web/src/app/api/inbound/ask/route.ts, web/src/features/auto-reply/faq.ts (notACustomer), web/src/features/phone/automated.ts",
+    "test": "supabase/tests/99_req814_automated_senders.sql, web/src/features/auto-reply/faq.test.ts, web/src/features/phone/automated.test.ts",
     "live_checks": []
   }
 ]

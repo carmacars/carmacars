@@ -73,7 +73,11 @@ function useFill(under: number) {
   const insets = useSafeAreaInsets();
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [top, setTop] = useState<{ at: number; h: number } | null>(null);
-  const onLayout = () => ref.current?.measureInWindow((_x, y) => { if (y > 0) setTop((o) => (o && o.h === height ? o : { at: y, h: height })); });
+  const look = (again: boolean) => ref.current?.measureInWindow((_x, y) => { if (y > 0) setTop((o) => (o && o.h === height && !again ? o : { at: y, h: height })); });
+  const onLayout = () => look(false);
+  // a phone that is opened moves the page once more after its first drawing: the message box then stood half below the screen (iPhone Duo)
+  const lookRef = useRef(look); lookRef.current = look;
+  useEffect(() => { const t = setTimeout(() => lookRef.current(true), 900); return () => clearTimeout(t); }, [height]);
   return { ref, onLayout, height: Math.max(380, height - (top?.at ?? 160) - insets.bottom - (inTabs ? 50 : 0) - under) };
 }
 

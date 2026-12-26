@@ -14739,8 +14739,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 20:14 UTC (the owner)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
 - Rule: a trip, a field job or a page that was opened before opens again with no signal and says how old it is. Photos of a check-in or a check-out taken with no signal wait on the phone and send by themselves. A copy belongs to one person and goes when they sign out. A job is never completed while a photo waits or was refused.
-- Proof: apps/carmacars-native/src/saved.ts; apps/carmacars-native/src/photo-queue.ts; apps/carmacars-native/scripts/offline-test.mjs
-- Test: apps/carmacars-native/src/logic/staff.test.ts (REQ-1321)
+- Found (Dec 26 2026): no build ever sent a photo, a document or a voice note: Expo 58's fetch refuses a file given as { uri, name, type } and the app said there was no connection. Fixed in one place (src/api/form-files.ts), for the build after 26900. Open: a real photo seen arriving from a phone.
+- Proof: apps/carmacars-native/src/api/form-files.ts; apps/carmacars-native/src/saved.ts; apps/carmacars-native/src/photo-queue.ts; apps/carmacars-native/scripts/offline-test.mjs
+- Test: apps/carmacars-native/src/api/form-files.test.ts; apps/carmacars-native/src/logic/staff.test.ts (REQ-1321)
 - Done when: on a phone in flight mode the last opened trip and field job open with their age shown, and a photo taken then is on the job once the signal is back.
 
 ### REQ-1322 Renter extras: licence scan, directions, parked car, rating (Dec 24 2026)
@@ -14793,7 +14794,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner (Dec 25 2026 21:49 UTC): "And it seems like notifications on the app are still not working properly, and Dynamic Island is still not set up there either."
 - Found (Dec 25): Apple refused every alert to an iPhone (Firebase answered 401 THIRD_PARTY_AUTH_ERROR: its Apple push key is missing or wrong) and nothing said so. No build gave its cards a push address (expo-widgets enablePushNotifications was never set). The Admin card was switched off. A phone was never asked for alerts once a computer of the same person had them on, and a phone the site had dropped went on saying "on".
 - Fix (Dec 25): app 1.0.38 with the push setting, Apple's live alert service named in the settings, and the phone telling the site again at each start; the Admin card from build 1.0.38 (Simulator pictures of Dec 26, run 51874345757: an ended card is gone once the new app opens, and no empty box); the site check "App alerts" (To do and Admin email) when Firebase, Apple or Google refuses alerts.
-- Open: 1.0.38 goes to Apple and to his phone only after a picture of the card, live and ended, was looked at from a build with enablePushNotifications on. The owner has not yet said the black box is gone. Then one real card on his phone. (The push key is in Firebase since Dec 25 22:38 UTC, and Apple took a real alert for his iPhone at 22:41 UTC; the owner, Dec 26 00:35 UTC: "The phone alerts have been coming in, yeah.")
+- Open: (the card, live and ended, was looked at with enablePushNotifications on: Simulator runs 51867499981 and 51874345757, Dec 26.) The owner has not yet said the black box is gone. Then one real card on his phone. (The push key is in Firebase since Dec 25 22:38 UTC, and Apple took a real alert for his iPhone at 22:41 UTC; the owner, Dec 26 00:35 UTC: "The phone alerts have been coming in, yeah.")
 - Proof: web/src/features/glance/model.ts (workOf); web/src/server/live-activity-push.ts; web/src/lib/push/fcm.ts (sendFcmLive); web/src/lib/moved-paths.ts; supabase/migrations/7583_req1364_live_cards_and_alert_pages.sql; scripts/check-notification-map.mjs
 - Test: web/src/features/glance/model.test.ts; web/src/lib/push/fcm.test.ts; web/src/lib/redirects.test.ts; supabase/tests/99_req351_wallet.sql (REQ-1364); supabase/tests/99_req707_quo_webhook_alert.sql (REQ-1364)
 - Done when: on the live site the job that updates the cards reports a card sent through Firebase, and a tap on every alert opens a page in the app for the renter, owner, staff, field and Admin.
@@ -15828,6 +15829,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, waits for the release and the first check on the live site: supabase/migrations/7777_req1408_payment_page_watch.sql, web/src/lib/security/payment-page.ts, web/src/server/payment-page.ts, docs/security/payment-pages.md, docs/security/card-data-incident-plan.md
 - Test: supabase/tests/99_req556_manager_invite_door.sql, web/src/lib/security/csp.test.ts
 - Done when: live, a daily check is recorded as good, Airwallex has corrected the form, and an Admin has signed it before Feb 15 2027.
+- Live check: sql select exists (select 1 from payment_page_checks where ok and created_at > now() - interval '3 days')
+- Live check: sql select not exists (select 1 from payment_page_checks where changed <> '[]' and created_at > now() - interval '2 days')
+- Live check: sql select not exists (select 1 from payment_page_checks where unread <> '[]' and created_at > now() - interval '2 days')
 
 ### REQ-1405 The errors and false alarms the alerts showed (Dec 25 2026)
 - Status: in progress
@@ -15842,9 +15846,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 25 2026 (the owner), widened the same day at 22:19 UTC
 - Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." and "Implement that across all businesses and for all holidays."
-- Rule: on the day of every holiday (Canada's public ones, Eid, Ramadan, Diwali, Lunar New Year, Rosh Hashanah, Passover, Hanukkah, Vaisakhi, Nowruz, Mother's and Father's Day) everyone who may get marketing email gets one greeting, once per person per holiday, with one code (the holiday's running promo, else 5% up to $50 for 14 days) and 100 points for a renter with a profile. Remembrance Day and the National Day for Truth and Reconciliation have words only. Never to anyone unsubscribed, marked do not email, renting through an insurer, or with a car out or money owed. The words, gift, points and moon-set days are an Admin's to change.
+- Rule: on the day of every holiday (Canada's public ones, Eid, Ramadan, Diwali, Lunar New Year, Rosh Hashanah, Passover, Hanukkah, Vaisakhi, Nowruz, Mother's and Father's Day) everyone who may get marketing email gets one greeting, once per person per holiday, with one code (the holiday's running promo, else 5% up to $50 for 14 days) and 100 points for a renter with a profile. Remembrance Day and the National Day for Truth and Reconciliation have words only. Never to anyone unsubscribed, who texted STOP, marked do not email, renting through an insurer, or with a car out or money owed. The words, gift, points and moon-set days are an Admin's to change.
 - Other businesses: the same in each one's own name and look, tracked in their own repositories.
-- Proof: supabase/migrations/7769_req1406_holiday_greetings.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx
+- Proof: supabase/migrations/7769_req1406_holiday_greetings.sql; supabase/migrations/7789_req1406_text_stop_holds_marketing_email.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx
 - Test: supabase/tests/99_req352_money_followups.sql (REQ-1406)
 - Done when: live, the first greeting reached the marketing audience on its holiday, and Admin shows how many it reached.
 
@@ -15943,3 +15947,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7780_req1410_backup_copy_on_drive.sql, infra/vps/bin/drive-backup, web/src/features/self-heal/DriveCard.tsx, .github/workflows/vps-ops.yml (drive-backup-run, drive-backup-restore-test), docs/backups.md. Not live yet
 - Test: supabase/tests/41_calendar_recovery_uptime.sql (REQ-1410), web/src/features/self-heal/model.test.ts
 - Done when: the Drive is connected, a nightly copy was made without a laptop, and a database copy fetched back from Drive was restored with equal table counts.
+
+
+### REQ-1412 Only real customers become leads (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:36 UTC (the owner)
+- Owner: "there's a lot of emails that are very clearly just not customers that are going in as leads, and there are some texts with verification codes that are going in as leads too."
+- Found: the email forwarder's envelope address (often a bounce address) was used as the sender, so billing and help desk mail from Stripe and Quo became leads and Stripe even got our automatic answer. Some services (Stripe, NFP, Interac, our own mailbox), sales pitches and job mail were not recognised. Some ways of wording a code were not recognised, and a missed call's voicemail was not checked.
+- Rule: the sender of an email is who it is from. Services, bank notices, sales pitches and job mail make no lead and get no automatic answer; the email is still stored for a person. Code texts and code voicemails make no lead. A customer is never dropped: when it is unclear, it stays a lead. Leads already there that are clearly not customers are set aside (status spam, "Open again" undoes it), never deleted.
+- Proof: supabase/migrations/7782_req1412_only_customers_become_leads.sql, 7783_req1412_set_aside_what_is_there.sql, web/src/app/api/inbound/ask/route.ts, web/src/features/auto-reply/faq.ts (notACustomer), web/src/features/phone/automated.ts
+- Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/auto-reply/faq.test.ts, web/src/features/phone/automated.test.ts
+- Done when: on the live site the Stripe and Quo mail leads are set aside, and new mail from them and new code texts make no lead.
