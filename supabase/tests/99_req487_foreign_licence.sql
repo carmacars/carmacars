@@ -84,7 +84,22 @@ select test.id('doc:f487-' || k), (case k when 'licence_front' then 'id_front' w
   from unnest(array['licence_front', 'licence_back', 'selfie']) k;
 insert into verification_uploads (booking_id, driver_id, kind, document_id)
 select test.id('booking:F487-4'), test.id('driver:f487_ona'), k, test.id('doc:f487-' || k) from unnest(array['licence_front', 'licence_back', 'selfie']) k;
+select test.eq('no name read on the photos: a person still says it is a match',
+  app.in_person_face_match(test.id('f487_admin'), test.id('booking:F487-4'), test.id('driver:f487_ona'))::text, '0');
+select app.licence_read_record(jsonb_build_object('booking_id', test.id('booking:F487-4'), 'driver_id', test.id('driver:f487_ona'), 'side', 'licence_back', 'source', 'barcode',
+  'quality', 'ok', 'first_name', 'Test', 'last_name', 'Ona', 'date_of_birth', '1990-05-05', 'licence_number', 'O1234-56789-00505', 'licence_class', 'G', 'expires_on', '2033-05-05', 'issuer', 'ON'));
 select app.in_person_face_match(test.id('f487_admin'), test.id('booking:F487-4'), test.id('driver:f487_ona'));
 select test.eq('seen in person: the photos are matched, by that staff member',
   (select count(*)::text || '/' || bool_and(reviewed_by = test.id('f487_admin'))::text from verification_uploads where booking_id = test.id('booking:F487-4') and status = 'approved'), '3/true');
 
+
+-- a main driver added for the moved renter keeps their signing line, although their role is the renter's
+select test.mk_vehicle('F487E', 'f487_o');
+select test.mk_booking('F487-5', 'F487E', 'f487_fay', '2031-07-02 10:00', '2031-07-05 10:00', 'confirmed');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
+values (test.id('booking:F487-5'), test.id('driver:f487_fay'), 'additional', 'Test Fay', date '1990-05-05', 40, '26_plus');
+select test.f487_agreement('F487-5');
+insert into rental_agreement_signers (agreement_id, signer_role, booking_driver_id, driver_id, signer_name, is_primary_driver)
+select test.id('ag:F487-5'), 'additional_driver', d.id, d.driver_id, d.full_name, true from booking_drivers d where d.booking_id = test.id('booking:F487-5');
+update booking_drivers set role = 'renter' where booking_id = test.id('booking:F487-5');
+select test.eq('the main driver''s own line is never removed', (select count(*)::text from rental_agreement_signers where agreement_id = test.id('ag:F487-5') and is_primary_driver), '1');

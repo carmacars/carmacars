@@ -163,7 +163,8 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
     paying ? (rpc('server_booking_gift_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null) as unknown as Promise<GiftState | null>) : Promise.resolve(null)]);
   // REQ-1107: the renter's choice of credit card, debit card or e-Transfer (the site's PayChoice); the box follows it
   const payChoice = paying ? ((await rpc('server_renter_pay_choice', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as PayChoiceState | null) : null;
-  const et = cardOff || etAll?.request || payChoice?.choice === 'e_transfer' ? etAll : null;
+  // REQ-1424: card coverage is paid by that card only: never an e-Transfer box while it is the coverage
+  const et = b.coverage_option !== 2 && (cardOff || etAll?.request || payChoice?.choice === 'e_transfer') ? etAll : null;
   const due = c$(s.due_cents || b.renter_due_at_booking_cents);
   // REQ-1043: a deposit taken, waived, or set to e-Transfer or cash says so, never "held on your card"
   const depositLine = (await depositOwnLine(b.id)) ?? (cardOff

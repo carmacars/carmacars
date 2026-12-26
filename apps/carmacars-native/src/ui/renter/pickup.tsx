@@ -12,6 +12,7 @@ import { Busy, Button, Failed, Field, H1, Notice, P, Row, Screen, Small } from '
 import { WhenField } from '@/ui/inputs';
 import { RenterTop } from '@/ui/account/top';
 import { Select } from './booking';
+import { img } from '@/ui/book/img';
 import { useGo } from './parts';
 
 // Check in at the car yourself (the site's /account/bookings/[number]/pickup with HandoverOneScreen for the renter):
@@ -101,12 +102,12 @@ export function SelfPickup({ number }: { number: string }) {
       {pickupNotRecorded(b) ? <Notice>Your pickup time has passed. You can still check in here. Returning the car? {link('Return it here', path('returned'))}.</Notice> : null}
       {b.status === 'on_rent' ? <Notice tone="ok">Your trip has started. You can still add your check-in photos, km and fuel here: they join the pickup report.</Notice> : null}
 
-      {last?.items?.length && typeof last.odometer_km === 'number' && last.completed_at ? (
+      {last?.items?.length && typeof last.odometer_km === 'number' && typeof last.fuel_pct === 'number' && last.completed_at ? (
         <View testID="os-pickup-previous" style={{ padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, marginBottom: space.md }}>
           <Text style={[type.label, { marginBottom: space.xs }]}>Last check-out, {torontoParts(new Date(last.completed_at)).date}</Text>
-          <Small>Odometer {last.odometer_km.toLocaleString('en-CA')} km, fuel {last.fuel_pct ?? 'not recorded'}{last.fuel_pct != null ? '%' : ''}.</Small>
+          <Small>Odometer {last.odometer_km.toLocaleString('en-CA')} km, fuel {last.fuel_pct}%.</Small>
           <Row style={{ gap: space.xs, flexWrap: 'wrap', marginVertical: space.sm }}>
-            {last.items.filter((x) => x.url).map((x) => <Image key={x.i} source={{ uri: x.url! }} style={{ width: 72, height: 54, borderRadius: radius.sm, backgroundColor: color.field }} contentFit="cover" accessibilityLabel={`Photo ${x.i + 1}`} />)}
+            {last.items.filter((x) => x.url).map((x) => <Image key={x.i} source={{ uri: img(x.url!) }} style={{ width: 72, height: 54, borderRadius: radius.sm, backgroundColor: color.field }} contentFit="cover" accessibilityLabel={`Photo ${x.i + 1}`} />)}
           </Row>
           <Button label="Yes, this is accurate" busy={busy === 'previous'} disabled={!!busy} onPress={() => void accept()} testID="os-pickup-previous-yes" />
           <Button label="No, upload my own check-in" variant="outline" disabled={!!busy} onPress={() => setLast(null)} testID="os-pickup-previous-no" />

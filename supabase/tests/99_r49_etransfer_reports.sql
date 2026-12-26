@@ -39,7 +39,7 @@ begin
   insert into test.etr select p_key, app.door(test.id('etr_admin'), 'aal2', 'ops_do', 'offer_create', jsonb_build_object(
     'vehicle_id', (test.etrv('car1') ->> 'vehicle_id')::uuid, 'pickup_at', date_trunc('hour', now()) + p_from, 'return_at', date_trunc('hour', now()) + p_from + interval '3 days',
     'renter', jsonb_build_object('full_name', 'Erin Transfer', 'email', p_email, 'mobile', '(289) 555-07' || (10 + length(p_key))::text, 'date_of_birth', (now() - interval '30 years')::date),
-    'coverage_option', 2, 'rental_pay_method', 'e_transfer', 'deposit_pay_method', 'e_transfer', 'channels', jsonb_build_object('email', false, 'text', false)));
+    'coverage_option', 1, 'rental_pay_method', 'e_transfer', 'deposit_pay_method', 'e_transfer', 'channels', jsonb_build_object('email', false, 'text', false)));
   v_driver := (select bd.driver_id from booking_drivers bd where bd.booking_id = (test.etrb(p_key)).id and bd.role = 'renter');
   foreach k in array array['licence_front', 'licence_back', 'selfie'] loop
     perform app.register_verification_upload((test.etrb(p_key)).id, test.etru(p_key), k, v_driver, 'renters/etr/' || p_key || '-' || k || '-' || gen_random_uuid() || '.jpg', repeat('e', 64), 'image/jpeg', null, 'identity');
