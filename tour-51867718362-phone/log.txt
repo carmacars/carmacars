@@ -25,3 +25,18 @@ admin: signed in
 01:19:36 admin 1/12 /more
 01:20:19 admin 2/12 /todo
 01:20:35 admin 3/12 /s?path=%2Fadmin%2Fmessages
+01:21:05 admin 4/12 /s?path=%2Fadmin%2Fsettings
+01:21:39 admin 5/12 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+01:21:54 admin 6/12 /bookings
+01:22:09 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
+01:22:42 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+01:23:19 admin 9/12 /fleet
+01:23:36 admin 10/12 /s?path=%2Fadmin%2Fsales-leads
+01:23:48 admin 11/12 /s?path=%2Fadmin%2Fhandovers
+01:24:00 admin 12/12 /s?path=%2Fadmin%2Frequests
+owner: signed in
+01:24:37 owner 1/12 /more
+01:25:24 owner 2/12 /owner
+01:25:45 owner 3/12 /owner/bookings
+01:26:01 owner 4/12 /owner/money
+01:26:21 owner 5/12 /chat
