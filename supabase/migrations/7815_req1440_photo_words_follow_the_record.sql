@@ -16,10 +16,6 @@ begin
   delete from photo_meta_done where path like 'vehicles/' || new.id || '/%' or path like 'site/cutouts/' || new.id || '/%';
   return new;
 end $$;
-drop trigger if exists vehicle_colour_follow on vehicles;
-create trigger vehicle_colour_follow after update of colour on vehicles
-  for each row when (old.colour is distinct from new.colour) execute function app.vehicle_colour_follow();
-
 -- Colours corrected before this trigger: alt texts that name another colour than the record.
 update vehicle_photos ph set alt_text = regexp_replace(ph.alt_text, ' in [a-z]+, ([a-z0-9 -]+ view)$', ' in ' || lower(v.colour) || ', \1')
   from vehicles v
@@ -29,3 +25,8 @@ update vehicle_photos ph set alt_text = regexp_replace(ph.alt_text, ' in [a-z]+,
 delete from photo_meta_done d using vehicles v
  where (v.year_approximate or exists (select 1 from vehicle_photos ph where ph.vehicle_id = v.id and position(' in ' || lower(v.colour) || ', ' in ph.alt_text) > 0))
    and (d.path like 'vehicles/' || v.id || '/%' or d.path like 'site/cutouts/' || v.id || '/%');
+
+-- Last: the trigger locks vehicles until the file ends.
+drop trigger if exists vehicle_colour_follow on vehicles;
+create trigger vehicle_colour_follow after update of colour on vehicles
+  for each row when (old.colour is distinct from new.colour) execute function app.vehicle_colour_follow();
