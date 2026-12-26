@@ -18148,12 +18148,12 @@
     "id": "REQ-1228",
     "title": "Texts that wait for Quo credits are never sent late, and the cause is named in minutes",
     "area": "Messaging and navigation (the co-owner doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 20 2026 15:31 UTC (heal incident 698 \"Texts not going out\", escalated to the owner; coordinator brief): \"Find the real cause, fix it, deploy as a hotfix, and confirm the queue drains. Before the backlog sends, drop texts that are now stale or harmful to send late; send the rest. Add a self-heal or alert so a stuck outbox is caught within minutes.\"",
     "owner_quote": null,
     "rule": "the cause (live, vps-ops texts-check Dec 20): Quo refused every text with \"Quo 402: not enough prepaid credits\" from Dec 19 about 06:00 UTC; the pause (3113, 5090) held 215 texts and a website restart could not help. Texts of kind staff (staff alerts, contact confirmations, offer and pickup notices, texts a person or an agent wrote) now follow \"never a late text\": an automatic one that waited over text_stale_minutes is skipped; one a person or an agent wrote falls back to email after text_retry_paused_minutes while Quo is paused (text_stale_minutes otherwise). A site check \"Texts: Quo account\" fails on the first internal round of a pause (5 minutes) with the reason and the step (add Quo credits, switch on auto-recharge) and alerts the Admins at once; the self-heal engine no longer restarts the website for a Quo pause. Owner step: top up Quo and switch on auto-recharge.",
     "done_when": "no queued staff text is more than text_stale_minutes past its send time on the live site; while Quo is paused the site check quo_credits is failing and heal_signals has no phone_outbox_backlog signal; once Quo has credits the queue drains.",
-    "proof": "supabase/migrations/7336_req1228_texts_wait_for_quo_credits.sql; supabase/migrations/7337_req1228_quo_pause_start_time.sql (the check names when the outage started); .github/workflows/vps-ops.yml (action texts-check, read only)",
+    "proof": "supabase/migrations/7336_req1228_texts_wait_for_quo_credits.sql; supabase/migrations/7337_req1228_quo_pause_start_time.sql (the check names when the outage started); .github/workflows/vps-ops.yml (action texts-check, read only); live check passed Dec 26 2026 13:27 UTC (run 51954095679)",
     "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1228 block)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7336')",
@@ -18783,15 +18783,16 @@
     "id": "REQ-1231",
     "title": "The ticket checks run on their own (Dec 21 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "done",
+    "status": "in progress",
     "asked": "Dec 21 2026 20:29 UTC (the owner)",
     "owner_quote": "\"Make sure the ticket checkers are working. I don't want to be checking tickets on my own every single time.\"",
     "rule": "the deposit check sweep (Mon, Wed, Fri) reaches the Finance agent and is done by it: every ticket place on the sweep is looked up for every plate in its browser, found tickets are downloaded and read with read_toll_notice, and the To do is completed with what each place showed. The browser starts on the server (it asked for Google Chrome, which is not installed, so every run since Dec 18 failed). Open sweep, pay, dispute and failed-charge To dos are re-sent to the agent once.",
-    "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person.",
+    "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person. From Dec 26: and a place that could not be checked is on an Admin To do.",
     "proof": "supabase/migrations/7410_req1231_ticket_sweep_tool.sql; web/src/features/api-access/tools.ts (TICKET_TOOLS); office-agent/agent.mjs (signin407); office-agent/briefs/finance.md",
     "test": "office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines)",
     "live_checks": [
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7410')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7410')",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7829')"
     ]
   },
   {
@@ -21186,7 +21187,9 @@
     "done_when": "every process of every role on the CarmaCars website and app has been done start to finish by hand on the fixed version, the faults found are fixed and live, and the list says what could not be tested.",
     "proof": "GAP. Dec 26 2026: 98 website processes done by hand at phone size on a local copy with made-up people; signing in app 1.0.39 on the Simulator (apps run 51926206524, 370 of 370 on iPhone, 360 of 360 on iPad); the phone overlaps fixed, live in 5z40 10:22Z. Open: the app's other whole jobs (owner signing, handover, booking request, licence upload), the 5z40 fixes at computer size, films of the fixed app, the one list for the owner.",
     "test": "GAP",
-    "live_checks": []
+    "live_checks": [
+      "sql select not exists (select 1 from storage.objects o where o.bucket_id = 'condition-photos' and o.name ~ '^bookings/.*/signature_(renter|staff)-' and o.created_at >= '2026-12-10' and not exists (select 1 from condition_reports c where o.name in (c.renter_signature_ref, c.staff_signature_ref)))"
+    ]
   },
   {
     "id": "REQ-1395",
@@ -21568,7 +21571,7 @@
     "owner_quote": "\"If the agents are running into blocks, then I should be finding out about this so that we can fix it, right? You definitely have to implement fixes for all of this ... And all tasks for each type of agent should be completed.\"",
     "rule": "a slip in how a call is written is put right on the agent's side, never what it says or who it goes to. An agent that hands back names what stopped it. Each new kind of block is told once in the 8 pm WhatsApp summary: what it is, what happens now, and whether it is the owner's. Money out, and money recorded without a receipt, stay with a person. No agent prepares a deposit release before the car's ticket and toll check is recorded (Dec 26). Tolls and tickets are REQ-1219 and its later items.",
     "done_when": "it is live, one 8 pm summary was sent with the new kinds, and a day of runs shows the refusals named above gone.",
-    "proof": "office-agent/mcp-relay.mjs (fit, otherWay), office-agent/roles.json, office-agent/briefs/finance.md, supabase/migrations/7835_req1449_agent_blocks_told_once.sql",
+    "proof": "office-agent/mcp-relay.mjs (fit, otherWay), office-agent/roles.json, office-agent/briefs/finance.md, supabase/migrations/7835_req1449_agent_blocks_told_once.sql, supabase/migrations/7843_req1449_owner_invoice_todos_close.sql",
     "test": "office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql",
     "live_checks": []
   },
@@ -21942,6 +21945,21 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1447",
+    "title": "No deposit goes back before the tolls and tickets of that car are checked (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 12:06 UTC (the owner)",
+    "owner_quote": "\"We can't be returning a single deposit until you have checked tickets and tools across all cars.\" (tools = tolls)",
+    "rule": "a ticket on file that is not charged yet already holds the deposit. The 5 business days, tickets and damage are REQ-1446's checklist. Read in a browser Dec 26: only Toronto searches without the ticket number (by RIN or owner's name, day 16 to 30), Richmond Hill hides its form behind a robot check, every other place asks for the ticket number. There \"no notice received\" is recorded, never \"checked with the city\".",
+    "done_when": "live, a deposit of a car that came back after the last checked day cannot be released without an Admin's reason, and it can be once the 407 trips of that day are on file.",
+    "proof": "supabase/migrations/7830_req1447_deposits_wait_for_the_407_check.sql; web/src/features/api-access/tools.ts (record_ticket_check, place 407)",
+    "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1447 block)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7830')"
+    ]
+  },
+  {
     "id": "REQ-1445",
     "title": "Calls and texts are filed under the renter who has the number (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -21960,14 +21978,16 @@
     "id": "REQ-1448",
     "title": "The Protection Plan's terms are linked wherever it is offered (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 26 2026 11:40 UTC (the owner)",
     "owner_quote": "\"Just use Google for figuring out the policy information, or straight up tell them that we outsource it through rental cover.\"",
     "rule": "renters may be told that the plan is provided through RentalCover (newer than REQ-097's rule against naming the provider), and can read the provider's public terms before they buy: https://rentalcover.com/policy-wording/intact-cdi. The link is one constant, PLAN_TERMS. The plan is still called \"Protection Plan\", never insurance. We never tell a renter something is covered that those terms do not say.",
     "done_when": "live, the request form, the offer, the payment choice, Change my protection, the coverage page and the requirements page link the plan's terms, and the link opens them. The app has it from its next build.",
-    "proof": "built, waits for the release: web/src/features/protection/plan-terms.ts, web/src/features/protection/PlanTerms.tsx, apps/carmacars-native/src/ui/renter/plan-terms.tsx",
+    "proof": "live in 5z47 Dec 26 2026 13:04 UTC; checked 13:30 UTC on carmacars.ca: the requirements page shows the link, the request form and the app content carry it, and it opens the policy wording; the offer, Change my protection and the coverage page were seen at 375 and 1440 px on a local build of the same code, the payment choice only by its unit test: web/src/features/protection/plan-terms.ts, web/src/features/protection/PlanTerms.tsx, apps/carmacars-native/src/ui/renter/plan-terms.tsx",
     "test": "web/src/features/protection/model.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "page /requirements has \"Provided through RentalCover\""
+    ]
   },
   {
     "id": "REQ-1450",
@@ -21978,7 +21998,7 @@
     "owner_quote": "\"There's other stuff I've noticed as well, such as like the drop-down lists, which I've told you several times now to make very searchable, which they're still not\"",
     "rule": "one searchable drop-down for the website and every portal (it takes over every <select>) and one for the app (SearchList in every sheet of choices). A list with five or fewer choices opens as before: everything is already in view. `npm run lint` (ui-kit-rules) refuses a way around it. Why the earlier asks did not stick: only car lists were written down (REQ-882, 911, 1078), and REQ-1078 left renter, owner, partner and public pages out.",
     "done_when": "live, any list with more than five choices has a search box on every page of the website and portals, and in the app build that carries it.",
-    "proof": "web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx",
+    "proof": "web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx; Live Dec 26 2026 (5z47): on carmacars.ca Admin every list with more than 5 choices that was tried (Send an offer, Add a rental, Expenses, Bookings) opened the searchable list, closed on Escape and changed nothing; typing \"merc\" on List your car found Mercedes-Benz. Not checked: staff, owner and renter portals signed in, a real iPhone, the phone app",
     "test": "web/src/lib/forms/guard.test.ts",
     "live_checks": [
       "code web/src/app/layout.tsx has \"<SearchableSelects />\""

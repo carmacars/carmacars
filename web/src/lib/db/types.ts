@@ -15040,6 +15040,23 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['todo_dismissals']['Row']>;
         Relationships: [];
       };
+      toll_account_checks: {
+        Row: {
+          id: string;
+          authority: string;
+          checked_through: string;
+          newest_trip_on: string | null;
+          trips: number | null;
+          note: string;
+          checked_by: string | null;
+          created_at: string;
+          voided_by: string | null;
+          voided_at: string | null;
+        };
+        Insert: Insert<Database['public']['Tables']['toll_account_checks']['Row'], 'id' | 'authority' | 'newest_trip_on' | 'trips' | 'checked_by' | 'created_at' | 'voided_by' | 'voided_at'>;
+        Update: Partial<Database['public']['Tables']['toll_account_checks']['Row']>;
+        Relationships: [];
+      };
       toll_import_batches: {
         Row: {
           id: string;

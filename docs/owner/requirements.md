@@ -13487,10 +13487,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select app.staff_notice_block(null, 'staff_field_job_assigned') is null and app.staff_work_code('staff_field_job_assigned')
 
 ### REQ-1228 Texts that wait for Quo credits are never sent late, and the cause is named in minutes
-- Status: in progress
+- Status: done
 - Asked: Dec 20 2026 15:31 UTC (heal incident 698 "Texts not going out", escalated to the owner; coordinator brief): "Find the real cause, fix it, deploy as a hotfix, and confirm the queue drains. Before the backlog sends, drop texts that are now stale or harmful to send late; send the rest. Add a self-heal or alert so a stuck outbox is caught within minutes."
 - Rule: the cause (live, vps-ops texts-check Dec 20): Quo refused every text with "Quo 402: not enough prepaid credits" from Dec 19 about 06:00 UTC; the pause (3113, 5090) held 215 texts and a website restart could not help. Texts of kind staff (staff alerts, contact confirmations, offer and pickup notices, texts a person or an agent wrote) now follow "never a late text": an automatic one that waited over text_stale_minutes is skipped; one a person or an agent wrote falls back to email after text_retry_paused_minutes while Quo is paused (text_stale_minutes otherwise). A site check "Texts: Quo account" fails on the first internal round of a pause (5 minutes) with the reason and the step (add Quo credits, switch on auto-recharge) and alerts the Admins at once; the self-heal engine no longer restarts the website for a Quo pause. Owner step: top up Quo and switch on auto-recharge.
-- Proof: supabase/migrations/7336_req1228_texts_wait_for_quo_credits.sql; supabase/migrations/7337_req1228_quo_pause_start_time.sql (the check names when the outage started); .github/workflows/vps-ops.yml (action texts-check, read only)
+- Proof: supabase/migrations/7336_req1228_texts_wait_for_quo_credits.sql; supabase/migrations/7337_req1228_quo_pause_start_time.sql (the check names when the outage started); .github/workflows/vps-ops.yml (action texts-check, read only); live check passed Dec 26 2026 13:27 UTC (run 51954095679)
 - Test: supabase/tests/99_r50h2_texts_recover.sql (REQ-1228 block)
 - Done when: no queued staff text is more than text_stale_minutes past its send time on the live site; while Quo is paused the site check quo_credits is failing and heal_signals has no phone_outbox_backlog signal; once Quo has credits the queue drains.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7336')
@@ -13933,30 +13933,38 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 21 2026 20:29 UTC (the owner)
 - Owner: "Figure out a way for you to download the 407 statements for me. I don't want to be doing that myself."
 - Owner (Dec 22 2026, 19:33 UTC): "add those secrets for me. It's getting very irritating to have to keep setting secrets."
+- Owner (Dec 26 2026, 11:45 UTC): "If the agents are running into blocks, then I should be finding out about this so that we can fix it, right? You definitely have to implement fixes for all of this, because tickets and tolls should be getting paid, disputed, and checked all by the agent. That's extremely important. And all tasks for each type of agent should be completed."
 - Rule (Dec 22 2026): do not ask him again to paste the 407 sign-in. First look for a statement copy that needs no secret: his Downloads folder (approved), the rent@ mailbox, and a 407 account already signed in inside the CarmaCars Chrome. Any one copy is enough to charge the waiting tolls. We hold no copy of the 407 sign-in, and nobody but him types it.
 - Rule: the Finance role agent signs in to the 407 account in its own server browser with the names CARMA_407_USER and CARMA_407_PASSWORD (GitHub secrets the owner pastes once; the model never sees the values), downloads every statement newer than the last one read, and hands the file to read_toll_notice by its download name. The site stores it, reads it as the Read a notice screen does, attaches it to every trip already logged without a copy, logs new trips, and the hourly job charges the renters. Nobody uploads a statement by hand. A one-time code is the only reason to hand back.
 - Proof: office-agent/agent.mjs (--browser chromium, downloads folder), office-agent/mcp-relay.mjs (withDownload: file name to bytes), scripts/deploy/agents.sh (browser-secrets.env), web/src/app/api/mcp/route.ts (tollFile), web/src/features/tolls/read-file.ts, supabase/migrations/7342_req1230_1232_toll_statements_pay_dispute.sql (read_toll_notice, toll_read_save attaches the file to logged trips), office-agent/briefs/finance.md
+- Rule (Dec 26 2026): when 407 tolls have not been checked for 35 days and rentals ended after that (10 days when a deposit waits for them), the Admins get one To do that says since when statements are missing (app.ticket_watch, supabase/migrations/7829_req1230_1231_ticket_check_says_what_it_missed.sql); it closes by itself when the account is recorded as checked. A deposit waits for the check: REQ-1447.
 - Test: office-agent/agent.test.mjs (REQ-1230 browser and download); supabase/tests/99_r50h2_tolls_407.sql (REQ-1230 block); web/src/features/tolls/read-file.test.ts
 - Done when: on the live site a 407 statement the agent downloaded is attached to the 33 renter tolls that had no copy, those renters are charged by the hourly job, and no person uploaded it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7342')
 
 ### REQ-1231 The ticket checks run on their own (Dec 21 2026)
-- Status: done
+- Status: in progress
 - Asked: Dec 21 2026 20:29 UTC (the owner)
 - Owner: "Make sure the ticket checkers are working. I don't want to be checking tickets on my own every single time."
+- Owner (Dec 26 2026, 11:44 UTC): "Also, is the active checking for tickets and tolls being done?"
+- Owner (Dec 26 2026, 11:45 UTC): "If the agents are running into blocks, then I should be finding out about this so that we can fix it, right? You definitely have to implement fixes for all of this, because tickets and tolls should be getting paid, disputed, and checked all by the agent. That's extremely important. And all tasks for each type of agent should be completed."
+- Rule (Dec 26 2026): a sweep with places that did not work says NOT COMPLETE and names them, the Admins get one To do with what each page showed (once for each set of places, closed by itself when the pages work), and a sweep that stops half way for 20 hours is said too. The agent never accepts terms or passes a robot check: there the mailed notice is the way.
+- Proof: supabase/migrations/7829_req1230_1231_ticket_check_says_what_it_missed.sql (read in a browser Dec 26: Milton, Oshawa and Richmond Hill had new addresses; Milton, Oshawa and Burlington ask for the notice number; Toronto and Richmond Hill have a robot check)
 - Rule: the deposit check sweep (Mon, Wed, Fri) reaches the Finance agent and is done by it: every ticket place on the sweep is looked up for every plate in its browser, found tickets are downloaded and read with read_toll_notice, and the To do is completed with what each place showed. The browser starts on the server (it asked for Google Chrome, which is not installed, so every run since Dec 18 failed). Open sweep, pay, dispute and failed-charge To dos are re-sent to the agent once.
 - Proof: office-agent/agent.mjs (--browser chromium); supabase/migrations/7342_req1230_1232_toll_statements_pay_dispute.sql (agent_finance_steps, tasks_agent_finance for ticket_pay, re-send of open To dos); office-agent/roles.json
 - Checked: Dec 23 2026 live: the browser started on the server, but the sweep (17 cars, 44 bookings) checked no plate: its steps sent the agent to Money > Deposit reviews, where its browser has no sign-in. Most cities also need the ticket number (Vaughan, Markham, Whitby, Oakville, Barrie, Pickering, Toronto cameras, Ontario), so a ticket there can only be seen on its mailed notice. 7410: the agent gets what is left from ticket_sweep and records with record_ticket_check; a place that cannot be searched by plate is found out once; an unfinished sweep goes on (at most 4 runs); the To do closes by itself with a result per place.
 - Proof: supabase/migrations/7410_req1231_ticket_sweep_tool.sql; web/src/features/api-access/tools.ts (TICKET_TOOLS); office-agent/agent.mjs (signin407); office-agent/briefs/finance.md
 - Test: office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines)
 - Checked: Dec 23 2026 22:38 UTC live: the agent finished the sweep by itself, a result for each of 20 places and the To do closed. No city showed a ticket by plate: 13 need the ticket number, 7 pages stopped the agent (blocked, tried again at the next sweep). A ticket there is seen when its notice is mailed.
-- Done when: on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person.
+- Done when: on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person. From Dec 26: and a place that could not be checked is on an Admin To do.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7410')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7829')
 
 ### REQ-1232 Finance pays 407 and ticket balances with the company card, and disputes a ticket that matches no booking (Dec 21 2026)
 - Status: in progress
 - Asked: Dec 21 2026 20:30 UTC (the owner)
 - Owner: "Use that card I gave you earlier to pay for 407 balances and ticket balances. And whenever a ticket doesn't correspond to any booking, dispute the ticket."
+- Owner (Dec 26 2026, 11:45 UTC): "If the agents are running into blocks, then I should be finding out about this so that we can fix it, right? You definitely have to implement fixes for all of this, because tickets and tolls should be getting paid, disputed, and checked all by the agent. That's extremely important. And all tasks for each type of agent should be completed."
 - Rule: Stage 1 (this release): a parking or traffic ticket (not a 407 trip) that matches no booking an hour after it was logged gets grounds ("No booking matches this notice") and goes to dispute instead of being paid; it gets no pay To do. A person still pays the pay To dos and records them (record_ticket_paid on the connector or Paid the authority); the pay To do closes by itself once every notice of it is recorded; an agent key may not record a payment, and a notice already recorded is refused. Stage 2 (next train, coordinator Dec 21 23:07 UTC): the Finance agent pays with the company card only behind hard checks in code: the card is released for one named unpaid ticket_pay To do, for its exact amount and pay site, at most $1,000 each, under a daily total, never twice on the same To do; anything else goes to an Admin To do; a test for each refusal. The card is saved on the 407 account rather than kept in GitHub secrets where an issuer allows it.
 - Proof: supabase/migrations/7342_req1230_1232_toll_statements_pay_dispute.sql (record_ticket_paid, ticket_pay_close, ticket_dispute_grounds no booking, ticket_regrade, job_recover_charges); web/src/features/api-access/tools.ts; office-agent/briefs/finance.md
 - Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1232 block)
@@ -15704,6 +15712,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: GAP. Dec 26 2026: 98 website processes done by hand at phone size on a local copy with made-up people; signing in app 1.0.39 on the Simulator (apps run 51926206524, 370 of 370 on iPhone, 360 of 360 on iPad); the phone overlaps fixed, live in 5z40 10:22Z. Open: the app's other whole jobs (owner signing, handover, booking request, licence upload), the 5z40 fixes at computer size, films of the fixed app, the one list for the owner.
 - Test: GAP
 - Done when: every process of every role on the CarmaCars website and app has been done start to finish by hand on the fixed version, the faults found are fixed and live, and the list says what could not be tested.
+- Live check: sql select not exists (select 1 from storage.objects o where o.bucket_id = 'condition-photos' and o.name ~ '^bookings/.*/signature_(renter|staff)-' and o.created_at >= '2026-12-10' and not exists (select 1 from condition_reports c where o.name in (c.renter_signature_ref, c.staff_signature_ref)))
 
 ### REQ-1395 Every portal walked, pressed and filmed (Dec 25 2026)
 - Status: in progress
@@ -15992,7 +16001,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "If the agents are running into blocks, then I should be finding out about this so that we can fix it, right? You definitely have to implement fixes for all of this ... And all tasks for each type of agent should be completed."
 - Found: in 7 days over 400 calls of the agents were refused for how they were written: an answer "by email" to a renter, a To do closed with other words than previewed, a wrong conversation key, a renter with no booking or no phone. Finance could not see the deposit that is held and could not file a vendor invoice. The 8 pm summary listed items by number, not what stopped them.
 - Rule: a slip in how a call is written is put right on the agent's side, never what it says or who it goes to. An agent that hands back names what stopped it. Each new kind of block is told once in the 8 pm WhatsApp summary: what it is, what happens now, and whether it is the owner's. Money out, and money recorded without a receipt, stay with a person. No agent prepares a deposit release before the car's ticket and toll check is recorded (Dec 26). Tolls and tickets are REQ-1219 and its later items.
-- Proof: office-agent/mcp-relay.mjs (fit, otherWay), office-agent/roles.json, office-agent/briefs/finance.md, supabase/migrations/7835_req1449_agent_blocks_told_once.sql
+- Proof: office-agent/mcp-relay.mjs (fit, otherWay), office-agent/roles.json, office-agent/briefs/finance.md, supabase/migrations/7835_req1449_agent_blocks_told_once.sql, supabase/migrations/7843_req1449_owner_invoice_todos_close.sql
 - Test: office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql
 - Done when: it is live, one 8 pm summary was sent with the new kinds, and a day of runs shows the refusals named above gone.
 
@@ -16256,6 +16265,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48_plates_present.sql (7815)
 - Done when: on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.
 
+### REQ-1447 No deposit goes back before the tolls and tickets of that car are checked (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 12:06 UTC (the owner)
+- Owner: "We can't be returning a single deposit until you have checked tickets and tools across all cars." (tools = tolls)
+- Owner (Dec 26 2026, 12:27 UTC): "Every single city has an online way to check tickets by plate or by RIN. And once tickets and tolls have been checked, and it's been like 4 or 5 business days so that we can check damage as well, then yes, we should return the deposit."
+- Rule: a deposit is held until 407 trips are on file up to the day the car came back, and lifts booking by booking, not for the whole fleet at once. The last checked day is app.tolls_checked_until(): only a recorded read of the 407 account moves it, and only when the number of trips the account shows equals the number on file. The date printed on a bill is never used (the Nov 18 bill stops at Nov 14). An Admin can release with a reason, as for every other hold.
+- Rule: a ticket on file that is not charged yet already holds the deposit. The 5 business days, tickets and damage are REQ-1446's checklist. Read in a browser Dec 26: only Toronto searches without the ticket number (by RIN or owner's name, day 16 to 30), Richmond Hill hides its form behind a robot check, every other place asks for the ticket number. There "no notice received" is recorded, never "checked with the city".
+- Known: the rental agreement (5.2) promises the rest of the deposit within 7 business days; told to the owner Dec 26.
+- Proof: supabase/migrations/7830_req1447_deposits_wait_for_the_407_check.sql; web/src/features/api-access/tools.ts (record_ticket_check, place 407)
+- Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1447 block)
+- Done when: live, a deposit of a car that came back after the last checked day cannot be released without an Admin's reason, and it can be once the 407 trips of that day are on file.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7830')
+
 ### REQ-1445 Calls and texts are filed under the renter who has the number (Dec 26 2026)
 - Status: done
 - Asked: Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)
@@ -16267,20 +16289,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from phone_activity a where a.renter_id = (select renter_id from bookings where booking_number = 'CC-10293')) and not exists (select 1 from phone_activity a join phone_threads t on t.id = a.thread_id join renters r on r.id = (select renter_id from bookings where booking_number = 'CC-10293') where t.number = app.phone_e164(r.mobile) and a.renter_id = (select renter_id from bookings where booking_number = 'CC-10849'))
 
 ### REQ-1448 The Protection Plan's terms are linked wherever it is offered (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 11:40 UTC (the owner)
 - Owner: "Just use Google for figuring out the policy information, or straight up tell them that we outsource it through rental cover."
 - Owner (Dec 26 12:06 UTC): "it's not technically peer-to-peer because we are managing the cars for them. So it's actually still B2C."
 - Rule: renters may be told that the plan is provided through RentalCover (newer than REQ-097's rule against naming the provider), and can read the provider's public terms before they buy: https://rentalcover.com/policy-wording/intact-cdi. The link is one constant, PLAN_TERMS. The plan is still called "Protection Plan", never insurance. We never tell a renter something is covered that those terms do not say.
-- Proof: built, waits for the release: web/src/features/protection/plan-terms.ts, web/src/features/protection/PlanTerms.tsx, apps/carmacars-native/src/ui/renter/plan-terms.tsx
+- Proof: live in 5z47 Dec 26 2026 13:04 UTC; checked 13:30 UTC on carmacars.ca: the requirements page shows the link, the request form and the app content carry it, and it opens the policy wording; the offer, Change my protection and the coverage page were seen at 375 and 1440 px on a local build of the same code, the payment choice only by its unit test: web/src/features/protection/plan-terms.ts, web/src/features/protection/PlanTerms.tsx, apps/carmacars-native/src/ui/renter/plan-terms.tsx
 - Test: web/src/features/protection/model.test.ts
 - Done when: live, the request form, the offer, the payment choice, Change my protection, the coverage page and the requirements page link the plan's terms, and the link opens them. The app has it from its next build.
+- Live check: page /requirements has "Provided through RentalCover"
 ### REQ-1450 Every drop-down list is searchable (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 11:29 UTC (the owner; he says he asked several times before)
 - Owner: "There's other stuff I've noticed as well, such as like the drop-down lists, which I've told you several times now to make very searchable, which they're still not"
 - Rule: one searchable drop-down for the website and every portal (it takes over every <select>) and one for the app (SearchList in every sheet of choices). A list with five or fewer choices opens as before: everything is already in view. `npm run lint` (ui-kit-rules) refuses a way around it. Why the earlier asks did not stick: only car lists were written down (REQ-882, 911, 1078), and REQ-1078 left renter, owner, partner and public pages out.
-- Proof: web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx
+- Proof: web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx; Live Dec 26 2026 (5z47): on carmacars.ca Admin every list with more than 5 choices that was tried (Send an offer, Add a rental, Expenses, Bookings) opened the searchable list, closed on Escape and changed nothing; typing "merc" on List your car found Mercedes-Benz. Not checked: staff, owner and renter portals signed in, a real iPhone, the phone app
 - Test: web/src/lib/forms/guard.test.ts
 - Done when: live, any list with more than five choices has a search box on every page of the website and portals, and in the app build that carries it.
 - Live check: code web/src/app/layout.tsx has "<SearchableSelects />"
