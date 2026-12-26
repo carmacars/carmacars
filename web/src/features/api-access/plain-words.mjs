@@ -89,7 +89,7 @@ export function plainWords(body, { places = null, text = true, owner = false, se
   if (text && new Set((x.match(PAY_WAYS) ?? []).map((m) => m.toLowerCase().replace(/ cards?$/, ''))).size > 2) return 'It lists the ways to pay. Leave the list out: they see it when they pay.';
   const again = text ? linksIn(x).find((l) => sent.some((s) => linksIn(s).includes(l))) : null;
   if (again) return `The link ${again} is already in this conversation. Do not send a link or a step again: answer only what they asked now.`;
-  if (length && text && (x.length > TEXT_MAX || sentences(x) > TEXT_SENTENCES)) return `It is too long (${x.length} characters, ${sentences(x)} sentences). Answer the question in the first sentence, in everyday words: under 200 characters when you can, at most ${TEXT_MAX} and three short sentences. One car, its price, one true reason to act, then one link or one question.`;
+  if (length && text && (x.length > TEXT_MAX || (x.length > 200 && sentences(x) > TEXT_SENTENCES))) return `It is too long (${x.length} characters, ${sentences(x)} sentences). Answer the question in the first sentence, in everyday words: under 200 characters when you can, at most ${TEXT_MAX} and three short sentences. One car, its price, one true reason to act, then one link or one question.`;
   if (length && !text && x.length > EMAIL_MAX) return `It is too long (${x.length} characters). Keep an email under ${EMAIL_MAX}: answer each question in one short sentence.`;
   return null;
 }

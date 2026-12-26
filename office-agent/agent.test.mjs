@@ -360,6 +360,7 @@ test('REQ-1443: a run that leaves the customer without an answer sends the holdi
   const waiting = world(['out', 'in', 'sys']);
   assert.equal(await answerAnyway(item, waiting.tool, true), false, 'nothing goes out while messages wait');
   assert.equal(await answerAnyway(item, waiting.tool, false), true);
+  assert.equal(await answerAnyway(item, async (n, a) => n === 'message_thread' ? { items: [{ dir: 'out', by: 'CarmaCars Admin, Admin', channel: 'sms', body: 'Want it?', at: new Date().toISOString() }, { dir: 'in', channel: 'sms', at: new Date().toISOString() }] } : waiting.tool(n, a), false), false, 'a person here has the conversation');
   assert.deepEqual(waiting.sent, [{ convo: `r:${id}`, body: HOLDING }, { convo: `r:${id}`, body: HOLDING, confirm: true, preview_id: 'p1' }]);
   const held = world([]);
   assert.equal(await answerAnyway(item, async (n, a) => n === 'message_thread' ? { items: [{ dir: 'in' }, { dir: 'out', body: HOLDING, at: new Date().toISOString() }, { dir: 'in' }] } : held.tool(n, a), false), false, 'never twice in six hours');

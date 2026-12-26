@@ -63,10 +63,10 @@ const PLAIN = /\ba person (?:on our team )?will (?:confirm|review|check|look at)
 export const HOLDING = 'Thanks for your message. We are checking that now and will answer you here.';
 const REWRITE = 'Answer the parts that the records show (prices on the offer, dates, what they need to do) and say "we are checking the rest and will answer you here".';
 /** true: no agent writes to a customer. The message goes through every check and is then handed back as a draft (REQ-1459, Dec 26). */
-export const PAUSED = true;
+export const PAUSED = false;
 /** Bookings that only a person or their own thread writes to, on one Toronto day. */
 const HANDS_OFF = { 'CC-11018': '2026-12-26' };
-const handsOff = (n, now = Date.now()) => HANDS_OFF[String(n ?? '').toUpperCase()] === new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(now);
+export const handsOff = (n, now = Date.now()) => HANDS_OFF[String(n ?? '').toUpperCase()] === new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(now);
 /** The words of an offer or a decline that the customer reads. */
 const NOTE_TO_THEM = { send_offer: 'message', create_offer: 'message', revise_offer: 'message', reopen_offer: 'message', decline_request: 'note', withdraw_offer: 'note' };
 const TO_CUSTOMER = ['reply_message', 'send_text', 'send_offer', 'create_offer', 'revise_offer', 'reopen_offer', 'withdraw_offer', 'decline_request'];
