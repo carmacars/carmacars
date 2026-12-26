@@ -51,7 +51,11 @@ export function isQuestion(text: string): boolean {
 /** REQ-266 (Nov 12 and Nov 29: automatic replies by text, social and email only for basic, clear questions; never bookings,
  *  payments or complaints): a message about a booking, money or a complaint always goes to a person. */
 const PERSON_ONLY = /\b(book(s|ed|ing|ings)?|reserv\w*|cancel\w*|extend\w*|extension|pay|paid|paying|payment\w*|charg\w*|refund\w*|deposit\w*|invoice\w*|cards?|e-?transfer\w*|receipt\w*|complain\w*|complaint\w*|terrible|awful|worst|scam\w*|rude|angry|upset|unacceptable|disappointed|damage\w*|accident\w*)\b|\bcc-?\d{3,}/i;
-export const needsPerson = (text: string): boolean => PERSON_ONLY.test(text);
+export const needsPerson = (text: string): boolean => PERSON_ONLY.test(text) && !generalQuestion(text);
+/** REQ-1463: "Is there a deposit?" asks about our rules, not about their case: the FAQ may answer it (the owner, Dec 26: code first). */
+const THEIR_CASE = /\b(my|mine|i'?ve|paid|sent|charg\w*|refund\w*|cancel\w*|complain\w*|invoice\w*|receipt\w*|scam\w*|already|extend\w*|extension|yesterday|today|was|were|did)\b|n'?t\b/i;
+const generalQuestion = (text: string) => isQuestion(text) && /\b(deposits?|cards?|e-?transfer|pay|payments?)\b/i.test(text) && !THEIR_CASE.test(text) && text.trim().split(/\s+/).length <= 14 && !SHARP.test(text);
+const SHARP = /\b(terrible|awful|worst|rude|angry|upset|unacceptable|disappoint\w*|lawyer|police|accident|damage\w*|fraud\w*|stolen|sue)\b/i;
 
 /** An email that must never get an automatic answer: from a robot or a list, an automatic reply, a bounce, our own address. */
 export function robotEmail(h: Record<string, string>, from: string, ownDomains: string[] = ['carmacars.ca']): boolean {

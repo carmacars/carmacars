@@ -16027,8 +16027,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Please ensure that all automatic responses are happening through a code based first, and then through the website's AI, and then through the agents, and then through humans." and, 18:56 UTC, "Are the agents running on Haiku? How come they're spending so much?"
 - Found: the agents run on claude-haiku-5-5. Each step of a run sent the descriptions of all 203 tools of the site again, 80,000 to 120,000 tokens a step, and a step over 100,000 tokens costs five times more a token.
 - Rule: a text, chat, missed call, email, WhatsApp or portal message goes through the steps in this order, and a step passes on only what it could not answer well. An answer from code answers the question asked; it never only says that we got the message. The short-text rules of REQ-1459 hold at every step. An agent is sent only the tools it may use. The website AI's own spending limit is the owner's to change.
-- Proof: office-agent/mcp-relay.mjs (onlyUsable)
-- Test: office-agent/agent.test.mjs
+- Found: from Dec 19 to 26 the first two steps answered none of 167 texts. The site took the phone line's own greeting, and an agent's answer, for a person who was talking with them, and stepped back.
+- Decided: a plain question about the sender's own booking (address, times, more days, how to pay, what is owed, the deposit) is answered in code from the booking. A message that says or asks anything more goes on whole. A question about our rules ("Is there a deposit?") may be answered from the FAQ, which REQ-266 left to a person; their own payment, refund or complaint still goes on.
+- Proof: office-agent/mcp-relay.mjs (onlyUsable), supabase/migrations/7864_req1463_code_answers_first.sql, web/src/features/auto-reply/own-booking.ts
+- Test: office-agent/agent.test.mjs, web/src/features/auto-reply/faq.test.ts, supabase/tests/99_req556_manager_invite_door.sql
 - Done when: for each channel the share answered at each step is measured on the live site, every channel goes through the four steps in order, and a day of replies shows no simple question (price, dates, address, hours, deposit, documents) answered by an agent.
 
 ### REQ-1462 A call we made is never a missed call (Dec 26 2026)

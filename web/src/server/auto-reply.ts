@@ -2,6 +2,7 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { fill, getBlocks, getTokens } from '@/lib/site';
+import { ownAnswer, type OwnBooking } from '@/features/auto-reply/own-booking';
 import { closest, labelled, needsPerson, pickAnswer, worthAnswering, type Channel, type FaqEntry } from '@/features/auto-reply/faq';
 
 // AI auto-replies (release 36, migration 2110): one incoming question on one channel. The database says whether the site may
@@ -35,7 +36,7 @@ async function record(p: Record<string, unknown>): Promise<Outcome> {
 }
 
 /** Answers one question when the site may, or hands it to staff. Never throws: a failure is recorded and nothing is sent. */
-export async function autoReply(channel: Channel, sender: string, question: string): Promise<Outcome> {
+export async function autoReply(channel: Channel, sender: string, question: string, { ownOnly = false }: { ownOnly?: boolean } = {}): Promise<Outcome> {
   const text = question.replace(/\s+/g, ' ').trim().slice(0, 1000);
   const base = { channel, sender, question: text };
   try {
@@ -49,6 +50,10 @@ export async function autoReply(channel: Channel, sender: string, question: stri
       if (gate?.reason && !/off in Program settings|unknown channel/.test(gate.reason)) await record({ ...base, status: 'skipped', reason: gate.reason }).catch(() => undefined);
       return { status: 'skipped', answer: null, reason: gate?.reason ?? 'not allowed', send: [] };
     }
+    // REQ-1463: first the code that reads their own booking; a renter with one goes on to an agent, not to the general answers
+    const own = ownAnswer(text, (await rpc('server_own_booking', { p: { channel, sender } }, SR).catch(() => null)) as unknown as OwnBooking | null);
+    if (own) return await record({ ...base, model: 'own-booking', neurons: 0, duration_ms: 0, ok: true, error: null, answer: own.answer, confident: true, confidence: 1, faq: [] });
+    if (ownOnly) return { status: 'skipped', answer: null, reason: 'an agent answers a renter with a booking', send: [] };
     // REQ-266: a booking, payment or complaint is a person's job, never an automatic answer
     if (needsPerson(text)) return await record({ ...base, answer: '', confident: false, reason: 'a booking, payment or complaint goes to a person' });
     // REQ-835: plain code picks the FAQ entry (faq.ts pickAnswer); no model, so nothing waits and nothing fails slowly
@@ -67,10 +72,10 @@ export async function autoReply(channel: Channel, sender: string, question: stri
   }
 }
 
-export interface Ack { sent: boolean; text?: string | null; answer: boolean; why?: string | null }
+export interface Ack { sent: boolean; text?: string | null; answer: boolean; own?: boolean; why?: string | null }
 /** REQ-1145 step 1: the instant fixed reply (6780 app.inbound_ack). Text and email go out from the database (the REQ-1104
  *  confirmation); for Messenger, Instagram and WhatsApp the line comes back to be sent by the caller. answer: may step 2 run
- *  (not for a renter with a live booking, staff, an owner or a machine). Never throws. */
+ *  (not for a renter with a live booking, staff, an owner or a machine). own: they have a live booking, which code may answer from. Never throws. */
 export async function inboundAck(channel: Channel, sender: string, name: string | null, body: string): Promise<Ack> {
   try { return (await rpc('server_inbound_ack', { p: { channel, sender, name, body: body.slice(0, 1000) } as Json }, SR)) as unknown as Ack; }
   catch (e) { console.error('inbound ack', e instanceof Error ? e.message.slice(0, 200) : e); return { sent: false, answer: true }; }
