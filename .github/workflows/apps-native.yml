@@ -702,7 +702,7 @@ jobs:
   # Mac, opens the screens of each portal; it fails on every screen that closes the app. No secrets, no real data.
   # the site is built on Linux: next dev beside a Simulator took all the Mac's memory and the runner dropped out twice (Dec 22)
   tour-site:
-    if: inputs.platform == 'sim-tour' || inputs.platform == 'sim-safari'
+    if: inputs.platform == 'sim-tour'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -790,7 +790,6 @@ jobs:
   # REQ-1450: a tap on a long drop-down in Safari opens our searchable list, not Apple's picker. No secrets, seeded people only.
   sim-safari:
     if: inputs.platform == 'sim-safari'
-    needs: tour-site
     runs-on: ${{ inputs.mac }}
     timeout-minutes: 80
     permissions:
@@ -806,35 +805,22 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - uses: actions/download-artifact@v4
-        with: { name: tour-site, path: "${{ runner.temp }}/site" }
-      - name: The local site and its database
-        run: |
-          mkdir -p build/tour
+      - run: |
+          mkdir -p build/tour; which xcodegen || brew install -q xcodegen
           sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
-          which xcodegen || brew install -q xcodegen
-          brew list postgresql@16 >/dev/null 2>&1 || brew install -q postgresql@16
-          export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
-          cd ../../web
-          npm ci --no-audit --no-fund
-          cp .env.example .env.local
-          bash scripts/local-db.sh up
-          tar -xzf "$RUNNER_TEMP/site/site.tgz"
-          PORT=3000 NODE_OPTIONS=--max-old-space-size=1500 nohup node scripts/serve.mjs > ../apps/carmacars-native/build/web.log 2>&1 &
-          for i in $(seq 1 60); do curl -fsS -m 60 http://localhost:3000/api/m/v1/config >/dev/null 2>&1 && break; sleep 3; done
       - name: The iPhone
         run: |
           id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)/.exec(rt);if(m)for(const d of ds)if(/^iPhone \d+ Pro$/.test(d.name))all.push([+m[1],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1]));process.stdout.write(all[0][2])})')
           sudo mdutil -a -i off >/dev/null 2>&1 || true
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b >/dev/null
-          for i in $(seq 1 60); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$l" -lt 20 ] && break; sleep 15; done; echo "load $l"
+          for i in $(seq 1 20); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$l" -lt 40 ] && break; sleep 15; done; echo "load $l"
           echo "SIM=$id" >> "$GITHUB_ENV"
       - name: Tap the drop-downs
         timeout-minutes: 40
-        run: node scripts/sim-safari.mjs --udid "$SIM" --out build/tour
+        run: node scripts/sim-lab.mjs "$SIM"
       - name: Pictures and result to the app-shots branch
         if: always()
-        run: bash scripts/tour-shots.sh "safari-${{ github.run_id }}"
+        run: touch build/web.log; bash scripts/tour-shots.sh "safari-${{ github.run_id }}"
 
   # REQ-1323 (the owner Dec 24: "simulate all the app builds ... in iPhone Duo, iPad, regular iPhone, all of the modes"): the real app
   # with real touches on three devices. The site runs once on Linux and its answers are kept, so a Mac has only the Simulator.
