@@ -12523,10 +12523,10 @@
   "id": "REQ-1355",
   "title": "Instagram reel DhEDCSFoWnw: implement it",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 18 2026 10:20 UTC (the owner)",
   "done_when": "What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.",
-  "reason": "",
+  "reason": "built: every Facebook Page caption that carries a link now opens with \"Car rental in Toronto and the GTA.\" (\"Rent out your car in Toronto and the GTA.\" for the owner program), in captionFor, web/src/features/ads/social.ts, used by the drafts, the queue and the Admin copy boxes...",
   "test": "none (seo), a caption wording change"
  },
  {
