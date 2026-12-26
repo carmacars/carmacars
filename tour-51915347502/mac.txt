@@ -76,3 +76,29 @@ PID    COMMAND         %CPU MEM
 166    WindowServer    0.0  59M 
 225    syspolicyd      0.0  53M 
 485    Siri AI         0.0  52M 
+Sat Dec 26 08:19:09 UTC 2026
+ 8:19  up 51 mins, 1 user, load averages: 66.80 83.76 116.71
+Load Avg: 64.50, 83.00, 116.25 
+CPU usage: 53.10% user, 46.89% sys, 0.0% idle 
+SharedLibs: 202M resident, 39M data, 46M linkedit.
+MemRegions: 89345 total, 1440M resident, 119M private, 385M shared.
+PhysMem: 7058M used (1867M wired, 2246M compressor), 99M unused.
+VM: 349T vsize, 57G framework vsize, 8(0) swapins, 160(0) swapouts.
+Networks: packets: 6932178/9063M in, 569482/171M out.
+Disks: 2551886/58G read, 903249/48G written.
+
+PID    COMMAND         %CPU MEM 
+95050  CarmaCars       0.0  781M
+50096  node            0.0  280M
+62333  postgres        0.0  144M
+90080  postgres        0.0  138M
+90082  postgres        0.0  136M
+90073  postgres        0.0  130M
+50548  SimRenderServer 0.0  127M
+90090  postgres        0.0  123M
+90085  postgres        0.0  122M
+90094  postgres        0.0  120M
+90079  postgres        0.0  120M
+50552  SimMetalHost    0.0  117M
+2545   postgres        0.0  111M
+50581  backboardd      0.0  98M 
