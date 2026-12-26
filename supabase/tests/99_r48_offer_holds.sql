@@ -158,4 +158,10 @@ select test.eq('7856: a second renter can accept while the first has not paid', 
 insert into payments (booking_id, purpose, kind, amount_cents, status) values (test.id('booking:OH4808'), 'booking_total', 'charge', 1000, 'succeeded');
 select test.ok('7856: the payment came in: the car is taken',
   not app.vehicle_is_available(test.id('vehicle:OH48X'), (pg_temp.bk('OH4807')).pickup_at, (pg_temp.bk('OH4807')).return_at, test.id('booking:OH4807')));
+-- both have money: only the first takes the car, so it can still be confirmed (no deadlock); a pay link of the other is refused
+insert into payments (booking_id, purpose, kind, amount_cents, status, created_at) values (test.id('booking:OH4807'), 'booking_total', 'charge', 500, 'succeeded', now() + interval '1 minute');
+select test.ok('7856: the later money does not block the first payer',
+  app.vehicle_is_available(test.id('vehicle:OH48X'), (pg_temp.bk('OH4808')).pickup_at, (pg_temp.bk('OH4808')).return_at, test.id('booking:OH4808')));
+select test.ok('7856: the first payer blocks the later one',
+  not app.vehicle_is_available(test.id('vehicle:OH48X'), (pg_temp.bk('OH4807')).pickup_at, (pg_temp.bk('OH4807')).return_at, test.id('booking:OH4807')));
 select test.eq('7856: the paid booking has no lapse time on the calendar', app.booking_hold_until(pg_temp.bk('OH4808')), null::timestamptz);

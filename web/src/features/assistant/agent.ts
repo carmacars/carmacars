@@ -183,7 +183,7 @@ function bookNowSection(d: Deps): Details[number] {
   const admin = d.who.portal === 'admin';
   return { title: 'Book it now', rows: [
     { label: 'Renter approval', value: 'Not needed: the offer is booked as if the customer approved it' },
-    { label: 'Then', value: admin ? 'The booking waits for the customer to sign and pay; they get the Sign and pay link; the car is taken once paid' : 'An Admin approves in one tap first; then the booking waits for the customer to sign and pay and the car is held' }] };
+    { label: 'Then', value: admin ? 'The booking waits for the customer to sign and pay; they get the Sign and pay link; the car is taken once paid' : 'An Admin approves in one tap first; then the booking waits for the customer to sign and pay and the car is taken once paid' }] };
 }
 const dollars = (v: number) => `$${v.toLocaleString('en-CA', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const ACTIVE = ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent', 'returned'];

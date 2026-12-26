@@ -4,17 +4,32 @@
 -- with their email and a To do (app.booking_request_after), and their card authorization is released, not captured.
 -- No data is changed and nothing is sent when this is applied.
 
--- money in (or nothing to collect from the renter): the one reason an accepted booking takes the car
+-- when money (or a card charge now running, or a reported e-Transfer) first came in for a booking; null: none
+create function app.booking_money_at(b public.bookings) returns timestamp with time zone
+    language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select least(
+    (select min(p.created_at) from payments p where p.booking_id = b.id and p.kind in ('charge', 'hold')
+       and (p.status in ('succeeded', 'authorized') or (p.status in ('pending', 'requires_action') and p.created_at > now() - interval '30 minutes'))),
+    (select min(m.recorded_at) from manual_payments m where m.booking_id = b.id and m.voided_at is null),
+    -- the renter says the e-Transfer is sent and staff have not matched it yet
+    (select min(r.created_at) from etransfer_reports r where r.booking_id = b.id and r.status = 'open'))
+$$;
+
+-- does the accepted booking take the car: nothing to collect, or money in. The first money wins: when two accepted bookings
+-- on the same car and dates both have money, only the earlier one takes it, so it can be confirmed and they never
+-- wait on each other (the later one is pushed back then, with a To do).
 create function app.booking_money_in(b public.bookings) returns boolean
     language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
   select coalesce(b.renter_due_at_booking_cents, 0) <= 0
       or b.rental_pay_method in ('insurer', 'platform_payout')
-      or exists (select 1 from payments p where p.booking_id = b.id and p.kind in ('charge', 'hold') and p.status in ('succeeded', 'authorized'))
-      or exists (select 1 from manual_payments m where m.booking_id = b.id and m.voided_at is null)
-      -- the renter says the e-Transfer is sent and staff have not matched it yet
-      or exists (select 1 from etransfer_reports r where r.booking_id = b.id and r.status = 'open')
+      or (app.booking_money_at(b) is not null and not exists (
+            select 1 from bookings o where o.vehicle_id = b.vehicle_id and o.id <> b.id and o.status = 'pending_payment' and o.blocks_calendar
+               and o.pickup_at < b.return_at and o.return_at > b.pickup_at
+               and (app.booking_money_at(o), o.id) < (app.booking_money_at(b), b.id)))
 $$;
+revoke all on function app.booking_money_at(public.bookings) from public;
 revoke all on function app.booking_money_in(public.bookings) from public;
+grant execute on function app.booking_money_at(public.bookings) to service_role;
 grant execute on function app.booking_money_in(public.bookings) to service_role;
 
 -- every availability check reads "not app.unpaid_hold_over(x)": true now means "accepted and not paid, holds nothing".
@@ -85,3 +100,25 @@ select pg_temp.patch_fn('app.expire_unpaid(timestamptz, boolean)'::regprocedure,
   'Toronto): the hold on the car ended. The car was still free', 'Toronto). The car was still free');
 select pg_temp.patch_fn('app.expire_unpaid(timestamptz, boolean)'::regprocedure,
   'Toronto): the hold on the car ended and the booking expired%s.', 'Toronto): the booking expired%s.');
+-- a rental pay link never takes money for a car somebody else has: the link of a booking with no approved offer any more,
+-- or of one whose car is taken, is refused at the moment of capture
+select pg_temp.patch_fn('public.server_payreq_still_owed(uuid)'::regprocedure,
+  $o$  if app.payreq_later_checked(q) and q.status <> 'paid' then$o$,
+  $n$  if q.status <> 'paid' and q.kind = 'charge' and q.covers in ('rental', 'fees', 'balance') and exists (
+       select 1 from bookings b where b.id = q.booking_id and (b.status in ('requested', 'offered', 'expired', 'declined')
+          or (b.status = 'pending_payment' and b.blocks_calendar and not app.vehicle_is_available(b.vehicle_id, b.pickup_at, b.return_at, b.id)))) then
+    return jsonb_build_object('ok', false, 'message', 'This car is no longer held for this link: nothing was charged. Your booking page shows what is next.');
+  end if;
+  if app.payreq_later_checked(q) and q.status <> 'paid' then$n$);
+-- the pushed-back booking's To do says money is in however it came (card, cash, e-Transfer)
+select pg_temp.patch_fn('app.booking_request_after()'::regprocedure,
+  $o$v_paid := exists (select 1 from payments p where p.booking_id = r.id and p.purpose = 'booking_total'
+                           and p.kind = 'charge' and p.status = 'succeeded');$o$,
+  $n$v_paid := (select app.booking_money_at(x) is not null from bookings x where x.id = r.id);$n$);
+-- a rolling rental's next booking, and the car's own calendar, count an accepted booking only once it is paid
+select pg_temp.patch_fn('app.rolling_set(uuid, jsonb)'::regprocedure,
+  $o$o.status in ('confirmed', 'on_rent', 'pending_payment') and o.pickup_at >= b.return_at$o$,
+  $n$o.status in ('confirmed', 'on_rent', 'pending_payment') and o.pickup_at >= b.return_at and not app.unpaid_hold_over(o)$n$);
+select pg_temp.patch_fn('app.vehicle_calendar(uuid, timestamptz, timestamptz)'::regprocedure,
+  $o$(b.blocks_calendar and b.status::text in ('pending_payment', 'confirmed', 'on_rent')) as is_blocking$o$,
+  $n$(b.blocks_calendar and b.status::text in ('pending_payment', 'confirmed', 'on_rent') and not app.unpaid_hold_over(b)) as is_blocking$n$);
