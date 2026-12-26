@@ -1,2 +1,20 @@
 public: signed out
 23:11:58 public 1/10 /more
+23:12:38 public 2/10 /
+23:12:57 public 3/10 /cars
+23:13:15 public 4/10 /car/bmw-x4
+23:13:36 public 5/10 /chat
+23:13:57 public 6/10 /book
+23:14:17 public 7/10 /saved
+23:14:34 public 8/10 /list-your-car/apply
+23:14:51 public 9/10 /info/how-it-works
+23:15:11 public 10/10 /info/faq
+renter: signed in
+typing-renter-1-upright: the box was at {"y":810.4999993741512,"ok":true,"x":179.00000509619713}, is at {"ok":true,"x":179.00000509619713,"y":509.49999937415123} of 874
+  the app heard: will show at 539, a field false; did show at 539, a field true; will show at 539, a field true; did show at 539, a field true; keyboard away; keyboard away; will show at 539, a field true; did show at 539, a field true
+typing-renter-2-upright: the box was at {"y":810.5000184476376,"x":179.00000509619713,"ok":true}, is at {"y":509.49998793005943,"ok":true,"x":179.00000509619713} of 874
+  the app heard: keyboard away; keyboard away; will show at 539, a field false; will show at 539, a field false; did show at 539, a field true; did show at 539, a field true
+typing-renter-3-upright: the box was at {"ok":true,"x":201,"y":662.3333161671957}, is at {"ok":true,"x":201,"y":481.666649500529} of 874
+  the app heard: keyboard away; keyboard away; keyboard away; keyboard away; will show at 539, a field false; will show at 539, a field false; did show at 539, a field true; did show at 539, a field true
+renter: signed in
+23:17:09 renter 1/12 /more
