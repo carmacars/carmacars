@@ -13156,7 +13156,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 02:19 UTC (the owner)",
   "done_when": "live, a clear licence uploaded for an open booking is approved with no person, the renter gets the approval message, and the booking page shows nothing under review for the ID.",
-  "reason": "built, waits for the release: migrations/7791_req1421_licence_never_waits.sql, web/src/features/portal/still-needed.ts, office-agent/briefs/cs.md",
+  "reason": "built, waits for the release: migrations/7793_req1421_licence_never_waits.sql, web/src/features/portal/still-needed.ts, office-agent/briefs/cs.md",
   "test": "supabase/tests/99_licence_reader.sql"
  }
 ]
