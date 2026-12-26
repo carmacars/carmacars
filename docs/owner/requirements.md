@@ -15828,6 +15828,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, waits for the release and the first check on the live site: supabase/migrations/7777_req1408_payment_page_watch.sql, web/src/lib/security/payment-page.ts, web/src/server/payment-page.ts, docs/security/payment-pages.md, docs/security/card-data-incident-plan.md
 - Test: supabase/tests/99_req556_manager_invite_door.sql, web/src/lib/security/csp.test.ts
 - Done when: live, a daily check is recorded as good, Airwallex has corrected the form, and an Admin has signed it before Feb 15 2027.
+- Live check: sql select exists (select 1 from payment_page_checks where ok and created_at > now() - interval '3 days')
+- Live check: sql select not exists (select 1 from payment_page_checks where changed <> '[]' and created_at > now() - interval '2 days')
+- Live check: sql select not exists (select 1 from payment_page_checks where unread <> '[]' and created_at > now() - interval '2 days')
 
 ### REQ-1405 The errors and false alarms the alerts showed (Dec 25 2026)
 - Status: in progress
