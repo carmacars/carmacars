@@ -13230,17 +13230,17 @@
   "test": "web/src/lib/edge/scraper-guard.test.ts, web/src/lib/edge/page-cache.test.ts, supabase/tests/00_owner_settings.sql, supabase/tests/55_vehicle_pages.sql, supabase/tests/99_req785_crawler_errors.sql (REQ-1422)"
  },
  {
-  "id": "REQ-1424",
+  "id": "REQ-1434",
   "title": "One person is one signer (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 26 2026 05:17 UTC (the owner)",
   "done_when": "live, \"Sign now on this device\" never lists one person twice.",
-  "reason": "built, waits for the release: migrations/7796_req1424_one_person_listed_once.sql",
+  "reason": "built, waits for the release: migrations/7810_req1434_one_person_listed_once.sql",
   "test": "supabase/tests/99_req487_foreign_licence.sql"
  },
  {
-  "id": "REQ-1425",
+  "id": "REQ-1435",
   "title": "Nothing overlaps and the signature box holds a signature, everywhere (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
@@ -13250,7 +13250,7 @@
   "test": ""
  },
  {
-  "id": "REQ-1428",
+  "id": "REQ-1436",
   "title": "A renter is never asked again for what they already gave (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
@@ -13260,13 +13260,13 @@
   "test": "web/src/features/portal/still-needed.test.ts"
  },
  {
-  "id": "REQ-1429",
+  "id": "REQ-1437",
   "title": "Seen in person is matched (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 26 2026 05:43 UTC (the owner)",
   "done_when": "live, after an in-person signing the check-in shows the ID matched with no further press.",
-  "reason": "built, waits for the release: app.in_person_face_match in migrations/7796_req1424_one_person_listed_once.sql",
+  "reason": "built, waits for the release: app.in_person_face_match in migrations/7810_req1434_one_person_listed_once.sql",
   "test": "supabase/tests/99_req487_foreign_licence.sql"
  }
 ]

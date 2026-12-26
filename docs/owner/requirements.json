@@ -21674,7 +21674,7 @@
     ]
   },
   {
-    "id": "REQ-1424",
+    "id": "REQ-1434",
     "title": "One person is one signer (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -21682,12 +21682,12 @@
     "owner_quote": "\"Why is he there as a driver and additional driver\"",
     "rule": "a renter moved to additional driver for a licence from outside Ontario is listed once on the signing page, with their own licence and why the booking waits. When they are the main driver again, no second line stays.",
     "done_when": "live, \"Sign now on this device\" never lists one person twice.",
-    "proof": "built, waits for the release: supabase/migrations/7796_req1424_one_person_listed_once.sql",
+    "proof": "built, waits for the release: supabase/migrations/7810_req1434_one_person_listed_once.sql",
     "test": "supabase/tests/99_req487_foreign_licence.sql",
     "live_checks": []
   },
   {
-    "id": "REQ-1425",
+    "id": "REQ-1435",
     "title": "Nothing overlaps and the signature box holds a signature, everywhere (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -21700,7 +21700,7 @@
     "live_checks": []
   },
   {
-    "id": "REQ-1428",
+    "id": "REQ-1436",
     "title": "A renter is never asked again for what they already gave (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -21713,7 +21713,7 @@
     "live_checks": []
   },
   {
-    "id": "REQ-1429",
+    "id": "REQ-1437",
     "title": "Seen in person is matched (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -21721,7 +21721,7 @@
     "owner_quote": "\"It's obviously a match if the guy came in person, right?\" and \"I literally like watched him do his ID check. Like obviously it's a match. Like it's a very stupid workflow.\"",
     "rule": "when a staff member or Admin confirms the name and the original licence and the renter signs on their device, that is the face match, recorded with who and when; \"It's a match\" is not asked again. Expired, class, age, province and name problems still wait for a person. A renter who sent photos from home and was not seen keeps the check.",
     "done_when": "live, after an in-person signing the check-in shows the ID matched with no further press.",
-    "proof": "built, waits for the release: app.in_person_face_match in supabase/migrations/7796_req1424_one_person_listed_once.sql",
+    "proof": "built, waits for the release: app.in_person_face_match in supabase/migrations/7810_req1434_one_person_listed_once.sql",
     "test": "supabase/tests/99_req487_foreign_licence.sql",
     "live_checks": []
   }

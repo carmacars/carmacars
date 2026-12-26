@@ -1,4 +1,4 @@
--- REQ-1424: a renter whose licence is from outside Ontario is moved to additional driver until an Ontario main driver is
+-- REQ-1434: a renter whose licence is from outside Ontario is moved to additional driver until an Ontario main driver is
 -- added (release 0602). The rental agreement then listed the same person twice (renter and additional driver), and the
 -- renter line said "Licence still needed: driver". One person is one signer; the renter line shows their own licence and
 -- says why the booking still waits.
@@ -126,7 +126,7 @@ begin
                    from rental_agreement_signers g where g.agreement_id = a.id and g.signer_role in ('renter', 'additional_driver')), '[]'::jsonb));
 end $$;
 
--- REQ-1429: a staff member or Admin confirmed the signer's name and saw the original licence while they signed in person.
+-- REQ-1437: a staff member or Admin confirmed the signer's name and saw the original licence while they signed in person.
 -- That is the face match: the waiting licence and selfie photos are approved, with who and when. An expired licence, a
 -- class, age, province or name problem still waits for a person; a photo still being read or that the reader could not use does not (the original
 -- was seen). It never stops the signing.
@@ -205,7 +205,7 @@ begin
   if c.id is not null then
     update rental_agreement_companions set status = 'signed', renter_signed_at = now(), renter_record_id = v_rec where id = c.id;
   end if;
-  -- REQ-1429: the staff member saw the person and the original licence: that is the match, never asked for again
+  -- REQ-1437: the staff member saw the person and the original licence: that is the match, never asked for again
   perform app.in_person_face_match(p_by, b.id, coalesce(g.driver_id, app.renter_own_driver(b.id),
     (select d.driver_id from booking_drivers d where d.booking_id = b.id and d.role = 'renter' limit 1)));
   select full_name into v_name from users where id = p_by;

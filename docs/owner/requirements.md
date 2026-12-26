@@ -16062,16 +16062,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /sitemap-vehicles-tiers-1.xml status 200
 - Live check: page /sitemap-vehicles-own-1.xml status 200
 
-### REQ-1424 One person is one signer (Dec 26 2026)
+### REQ-1434 One person is one signer (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:17 UTC (the owner)
 - Owner: "Why is he there as a driver and additional driver"
 - Rule: a renter moved to additional driver for a licence from outside Ontario is listed once on the signing page, with their own licence and why the booking waits. When they are the main driver again, no second line stays.
-- Proof: built, waits for the release: supabase/migrations/7796_req1424_one_person_listed_once.sql
+- Proof: built, waits for the release: supabase/migrations/7810_req1434_one_person_listed_once.sql
 - Test: supabase/tests/99_req487_foreign_licence.sql
 - Done when: live, "Sign now on this device" never lists one person twice.
 
-### REQ-1425 Nothing overlaps and the signature box holds a signature, everywhere (Dec 26 2026)
+### REQ-1435 Nothing overlaps and the signature box holds a signature, everywhere (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:34 UTC (the owner)
 - Owner: "Overlapping text and also the signing isn't working" and "Make sure to fix those issues across the whole app, not just in this one section, because I'm sure they appear in other places as well."
@@ -16080,7 +16080,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP
 - Done when: on a phone with the next build, the agreement reads cleanly and a signature of several strokes is kept.
 
-### REQ-1428 A renter is never asked again for what they already gave (Dec 26 2026)
+### REQ-1436 A renter is never asked again for what they already gave (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:34 UTC (the owner)
 - Owner: "when a renter has inputted their ID and stuff and any sort of information on their request, then don't make them do it again when they are accepting the offer and paying."
@@ -16089,11 +16089,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/portal/still-needed.test.ts
 - Done when: live, a renter whose licence was sent is not asked for it again while accepting, paying or after.
 
-### REQ-1429 Seen in person is matched (Dec 26 2026)
+### REQ-1437 Seen in person is matched (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:43 UTC (the owner)
 - Owner: "It's obviously a match if the guy came in person, right?" and "I literally like watched him do his ID check. Like obviously it's a match. Like it's a very stupid workflow."
 - Rule: when a staff member or Admin confirms the name and the original licence and the renter signs on their device, that is the face match, recorded with who and when; "It's a match" is not asked again. Expired, class, age, province and name problems still wait for a person. A renter who sent photos from home and was not seen keeps the check.
-- Proof: built, waits for the release: app.in_person_face_match in supabase/migrations/7796_req1424_one_person_listed_once.sql
+- Proof: built, waits for the release: app.in_person_face_match in supabase/migrations/7810_req1434_one_person_listed_once.sql
 - Test: supabase/tests/99_req487_foreign_licence.sql
 - Done when: live, after an in-person signing the check-in shows the ID matched with no further press.

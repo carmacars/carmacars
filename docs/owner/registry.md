@@ -265,6 +265,4 @@ when the train merges, which is the point: the release thread resolves it before
 
 7580 jf29vp REQ-1202 three-quarter and wheel camera references.
 
-## Signing at the counter (Dec 26)
-
-- session_01A4pzLBVxYxJ4zQT2knk86a: REQ-1424, 1425, 1428 and 1429, migration 7796. Next free migration: 7797. Next free REQ: 1430.
+- session_01A4pzLBVxYxJ4zQT2knk86a (make check-in simple for field staff): signing at the counter renumbered after a clash: REQ-1434 to 1437, migration 7810. REQ-1433 and migrations 7806 to 7808 stay this thread's. Next free migration 7811; next free REQ 1438.

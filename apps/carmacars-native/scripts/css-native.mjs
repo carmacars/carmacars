@@ -265,7 +265,7 @@ for (const { f, ast } of sheets) walkRules(ast, (r) => {
     if (RAW_OK.has(d.property) && readsScoped(raw)) { (v.$raw ??= {})[d.property] = partial(raw.trim()); return; }
     decl(d.property, raw + (d.important ? ' !important' : ''), v, t);
   });
-  // REQ-1425: the app scrolls the page, not a box inside it. A box the site caps and scrolls (the agreement, 70vh) kept the cap
+  // REQ-1435: the app scrolls the page, not a box inside it. A box the site caps and scrolls (the agreement, 70vh) kept the cap
   // and not the scroll, so its words ran under what came after. It takes its full height here.
   if (v.$scrolls) { delete v.maxHeight; delete v.$scrolls; }
   if (!Object.keys(v).length && !Object.keys(t).length) return;

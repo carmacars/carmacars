@@ -1,4 +1,4 @@
-// REQ-1428: keeps the page still while a finger draws. On an iPhone a view inside a scroll view cannot refuse the page's own
+// REQ-1436: keeps the page still while a finger draws. On an iPhone a view inside a scroll view cannot refuse the page's own
 // scroll (React Native asks only the views around the scroll view, RCTScrollViewComponentView.mm), so a stroke up or down moved
 // the page and was cut off. Every scroll view around the view is switched off from the first touch until the finger lifts.
 interface Node { parentElement?: Node | null; nodeName?: string; setNativeProps?: (p: object) => void }
