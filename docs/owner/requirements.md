@@ -15926,13 +15926,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not app.person_only('nobody@people.example', '+14165550199')
 
 ### REQ-1423 An agent never tells a customer that nobody is here, and never brings up a refund (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 02:19 UTC (the owner, about CC-11009)
 - Owner: "Why would you tell them that we're not here and we can't accommodate something when we are here? ... You shouldn't be so quick to try to offer refunds and stuff like that, and you should be careful with how you're wording things"
 - Found: the Sales agent's instructions of Dec 25 told it to hold every offer for a pickup within 24 hours, to say that no time was confirmed and to ask for another time.
 - Rule: every paid or offered pickup is on. A doubt about who hands the car over goes to a person inside, never to the customer. No agent raises a refund or a cancellation.
-- Proof: office-agent/briefs/common.md, office-agent/briefs/sales.md
+- Proof: office-agent/briefs/common.md, office-agent/briefs/sales.md, live since 5z31 (Dec 26 06:10 UTC), installed on the server by agents.yml
 - Test: office-agent/agent.test.mjs
+- Live check: doc office-agent/briefs/common.md has "Never tell a customer that nobody is at the shop"
 - Done when: the agents on the server run with these instructions.
 
 ### REQ-1428 A refund is asked for once, and agents do not text at night what can wait (Dec 26 2026)
@@ -15941,7 +15942,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I need you to do everything ... with no fuck-ups whatsoever"
 - Found: the Finance agent asked for a full refund that an Admin had sent the day before. The Sales agent texted a person about an unfinished request after midnight, and a renter was thanked twice.
 - Rule: a refund request is refused when the refunds on the booking and the new one are more than what was paid. From 10 pm to 8 am an agent texts only a person who just wrote or has a pickup or return at that time.
-- Proof: supabase/migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md
+- Proof: supabase/migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md. Live since 5z32 (Dec 26 07:08 UTC): the preview of a second full refund on the booking where it happened was refused with the reason
 - Test: supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs
 - Done when: the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.
 
