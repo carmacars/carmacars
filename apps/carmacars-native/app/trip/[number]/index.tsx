@@ -17,6 +17,7 @@ import { FoldCard, IconTile } from '@/ui/look';
 import { AddToCalendar, Addons, DetailsForm, DriverLink, Protection, PushInvite, SecondaryForm } from '@/ui/renter/booking';
 import { DonePanel, TripMoment, useOnce } from '@/ui/renter/moments';
 import { OnTheRoad } from '@/ui/renter/on-the-road';
+import { BookNowPopup } from '@/ui/renter/book-now';
 import { useRateApp } from '@/ui/renter/rate-app';
 import { AccidentReport } from '../../account/incident';
 
@@ -79,6 +80,7 @@ export default function TripScreen() {
       {paid && b.moments.paid ? <DonePanel testID="paid-panel" title="Booking confirmed" text={b.moments.paid} /> : null}
 
       <NextPanel a={b.next} car={b.hero} />
+      <BookNowPopup number={b.number} path={b.book_now} car={b.hero.car} />
       {b.pickup_countdown ? (
         <View testID="pickup-block">
           {b.pickup_countdown.on ? (

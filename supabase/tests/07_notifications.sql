@@ -121,9 +121,9 @@ select test.flush();
 select test.eq('C a request (logged twice) is one event, one email to the renter, one each to customer service, fleet and finance (5644)',
   (select string_agg(o.code || '>' || o.to_address, ',' order by o.code) from notification_outbox o where o.entity_id = test.id('booking:NT-1')),
   'renter_request_received>nt_rita@example.test,staff_booking_request_new>nt_cs@example.test,staff_booking_request_new>nt_fleet@example.test,staff_booking_request_new>nt_fin@example.test');
-select test.eq('C the renter also has the in-app notice, its title filled in, with the request link',
+select test.eq('C the renter also has the in-app notice, its title filled in, with the link to the final step',
   (select (title not like '%{{%') || ' | ' || url from notifications where user_id = test.id('nt_rita') and code = 'renter_request_received'),
-  'true | https://carmacars.ca/account/bookings/NT-1/request');
+  'true | https://carmacars.ca/account/bookings/NT-1/verify'); -- REQ-1420: the final step, finish the profile
 
 -- C2 confirmed, on rent, returned
 select test.mk_booking('NT-2', 'NT1', 'nt_rita', '2031-04-07 10:00', '2031-04-10 10:00', 'pending_payment');

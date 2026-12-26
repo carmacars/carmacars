@@ -68,6 +68,8 @@ import { MyProtection } from '@/features/protection/MyProtection';
 import type { ProtectionOptions } from '@/features/protection/model';
 import { cardName, type CardList } from '@/features/coverage/cards';
 import { RequestNotice } from '@/features/booking/RequestNotice';
+import { BookNowPopup } from '@/features/booking/BookNow';
+import { instantPath } from '@/server/portal/book-now';
 import { newestCopies } from '@/features/portal/document-copies';
 import { TipPicker } from '@/features/portal/TipPicker';
 import type { TipOptions } from '@/features/money/tips';
@@ -131,6 +133,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const plan = after?.plan ?? null;
   const asked = onPlan(b, plan);
   const nx = await renterStep(asked, user.id);
+  // REQ-1420: the pop-up on an open request that can become an offer by itself
+  const bookNow = b.status === 'requested' && !b.info_requests.some((q) => q.status === 'open') ? await instantPath(b.booking_number, user.id) : null;
   const step = b.status === 'returned' && dep ? { ...nx, note: `Your deposit: ${dep.title.charAt(0).toLowerCase()}${dep.title.slice(1)}.` } : nx;
   // what is still owing after a change by our team (0132): the balance, with Pay
   const balance = OWED_STATUSES.includes(b.status)
@@ -207,6 +211,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   return (
     <>
       <Back href="/account">Your trips</Back>
+      {bookNow && <BookNowPopup number={b.booking_number} path={bookNow} car={`${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`} />}
       {sp.changed && <div className="pt-ok" role="status" data-testid="changed-panel"><h2 className="d3">Booking updated</h2><p>Your booking has the new details. The signed amendment is under Documents, and we emailed you a copy.</p></div>}
       {sp.declined && <div className="pt-ok" role="status" data-testid="declined-panel"><h2 className="d3">Change declined</h2><p>Your booking stays as it was. We let our team know.</p></div>}
       {sp.paid && b.status === 'on_rent' && b.added_live && !b.link_due && <div className="pt-ok" role="status" data-testid="paid-live-panel"><h2 className="d3">Paid, thank you</h2><p>Your card was charged {money(b.renter_due_at_booking_cents, { cents: true })} for your rental. Your signed agreement and receipt are below.</p></div>}

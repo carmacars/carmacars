@@ -95,6 +95,7 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
   'renter.walkGot': async ({ params, body }) => (await import('@/server/actions/walkthrough')).walkthroughGotIt(params.number!, body.step),
   'renter.checkinBook': async ({ params, body }) => (await import('@/server/actions/checkins')).bookCheckin(params.number!, { slot_at: body.slot_at, place: body.place, note: body.note, cancel: body.cancel }),
   'renter.infoReply': async ({ params, body }) => (await portal()).replyInfo(params.number!, params.id!, body.body),
+  'renter.bookNow': async ({ params }) => (await import('@/server/actions/book-now')).requestBookNow(params.number!),
   'renter.linkedSeen': async () => (await portal()).dismissLinkedNotice(),
   'renter.requestNote': async ({ params, body }) => (await portal()).addRequestNote(params.number!, body.body),
   // MyProtection's change or withdraw; the answer is worded by the site's resultText

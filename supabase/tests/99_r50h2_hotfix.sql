@@ -153,8 +153,104 @@ select test.mk_booking('H2F-RQ5', 'H2FA', 'h2f_r3', test.h2ft(interval '50 days'
 update bookings set total_due_at_booking_cents = total_due_at_booking_cents + 100 where booking_number = 'H2F-RQ5';
 select test.eq('a request whose total would change when it is sent waits for a person', (app.request_to_instant(test.id('booking:H2F-RQ5')) ->> 'reason') || ':' || (select status from bookings where booking_number = 'H2F-RQ5'), 'The price changed since the request:requested');
 
-select test.ok('the text after a request keeps every point: a request, an estimate, an offer follows (REQ-822), a complete profile makes it instant (REQ-1106)',
-  (select body like '%not a booking%' and body like '%estimate%' and body like '%send you an offer%' and body like '%instant booking, complete your profile%' from sms_templates where code = 'renter_request_received'));
+select test.ok('the text after a request keeps every point: a request, an estimate (REQ-822), then the next step for that request (REQ-1420)',
+  (select body like '%not a booking%' and body like '%estimate%' and body like '%{{next_step}} {{link}}%' from sms_templates where code = 'renter_request_received'));
+
+-- ---------------------------------------------------------------- 6b. "Book right away" for a first-time renter (7790, REQ-1420)
+create function test.h2f_say(b text) returns text language sql as $f$ select (x ->> 'book_now') || '|' || (x ->> 'next_step') || '|' || (x ->> '_url')
+  from app.notification_payload('renter_request_received', jsonb_populate_record(null::app_events, jsonb_build_object('id', 1, 'code', 'renter_request_received', 'entity', 'booking', 'entity_id', test.id('booking:' || b), 'payload', '{}'::jsonb)), '{"audience": "renter", "name": "Maya Test"}') x $f$;
+create function test.h2f_left(b text) returns text language sql as $f$ select (w ->> 'state') || ':' || coalesce((select string_agg(i ->> 'key' || '=' || (i ->> 'state'), ',' order by n) from jsonb_array_elements(w -> 'items') with ordinality t(i, n) where i ->> 'state' <> 'done'), '')
+  from app.request_instant_path(test.id('booking:' || b)) w $f$;
+create function test.h2f_photo(b text, k text) returns void language plpgsql as $f$
+declare d uuid := gen_random_uuid(); v_b uuid := test.id('booking:' || b);
+begin
+  insert into documents (id, kind, storage_bucket, storage_path, booking_id) values (d, (case k when 'licence_front' then 'id_front' when 'licence_back' then 'id_back' else 'face_photo' end)::document_kind, 'identity', 'h2f/' || d, v_b);
+  insert into verification_uploads (booking_id, driver_id, kind, document_id) values (v_b, (select driver_id from booking_drivers where booking_id = v_b and role = 'renter'), k, d);
+end $f$;
+select test.mk_renter('h2f_r4');
+update renters set identity_status = 'not_started' where id = test.id('renter:h2f_r4');
+select test.mk_booking('H2F-RQ6', 'H2FA', 'h2f_r4', test.h2ft(interval '70 days'), test.h2ft(interval '72 days'), 'requested');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, licence_expiry, age_at_pickup, age_band) values (test.id('booking:H2F-RQ6'), test.id('driver:h2f_r4'), 'renter', 'H2f R4', date '1990-05-05', date '2035-01-01', 36, '26_plus');
+select test.eq('a new renter: the address, the licence and the selfie are left', test.h2f_left('H2F-RQ6'), 'todo:address=missing,licence=missing,selfie=missing');
+select test.eq('...and the notice says so and opens that step', test.h2f_say('H2F-RQ6'), 'true|Final step to book right away: finish your profile and your request turns into an offer by itself.|https://carmacars.ca/account/bookings/H2F-RQ6/verify');
+update renters set address_line1 = '3 Example Street', city = 'Toronto', postal_code = 'M5V 1A1' where id = test.id('renter:h2f_r4');
+select test.h2f_photo('H2F-RQ6', 'licence_front');
+select test.h2f_photo('H2F-RQ6', 'licence_back');
+select test.h2f_photo('H2F-RQ6', 'selfie');
+select test.eq('all sent: the licence is being checked, and it stays a request', test.h2f_left('H2F-RQ6') || '/' || split_part(test.h2f_say('H2F-RQ6'), '.', 1) || '/' || (select status from bookings where booking_number = 'H2F-RQ6'), 'checking:licence=checking/false|We are checking your licence/requested');
+select test.eq('another person reads nothing about it, and cannot turn it', coalesce(public.server_request_instant_path('H2F-RQ6', (select user_id from renters where id = test.id('renter:h2f_r3')))::text, 'nothing'), 'nothing');
+select test.throws('...the button is for the renter of the booking', format('select public.renter_request_book_now(%L, %L)', test.id('booking:H2F-RQ6'), (select user_id from renters where id = test.id('renter:h2f_r3'))), '%for the renter of the booking%');
+-- the ID a person must look at first: no offer by itself, and nothing promised (each is put back)
+insert into id_reviews (booking_id, driver_id, front_upload, back_upload, selfie_upload, face, decision)
+select u.booking_id, u.driver_id, u.id, u.id, u.id, 'different', 'person' from verification_uploads u where u.booking_id = test.id('booking:H2F-RQ6') and u.kind = 'selfie' and u.status = 'submitted';
+create temp table h2f_doubt as select test.h2f_left('H2F-RQ6') as face;
+delete from id_reviews where booking_id = test.id('booking:H2F-RQ6');
+select test.mk_booking('H2F-RQA', 'H2FA', 'h2f_r4', test.h2ft(interval '110 days'), test.h2ft(interval '112 days'), 'requested');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, licence_expiry, age_at_pickup, age_band) values (test.id('booking:H2F-RQA'), test.id('driver:h2f_r4'), 'renter', 'H2f R4', date '1990-05-05', date '2035-01-01', 36, '26_plus');
+select test.h2f_photo('H2F-RQA', 'selfie');
+update verification_uploads set status = 'rejected', reject_reason = 'Another person', reviewed_by = test.id('h2f_admin'), reviewed_at = now() where booking_id = test.id('booking:H2F-RQA') and kind = 'selfie';
+alter table h2f_doubt add refused text, add other text;
+update h2f_doubt set refused = test.h2f_left('H2F-RQ6');
+update verification_uploads set status = 'submitted', reject_reason = null, reviewed_by = null, reviewed_at = null where booking_id = test.id('booking:H2F-RQA') and kind = 'selfie';
+update drivers set licence_number = 'A1234-56789-01234' where id = test.id('driver:h2f_r4');
+update drivers set licence_number = 'a1234 56789 01234', is_account_holder = true where id = test.id('driver:h2f_r2');
+update renters set is_blocked = true where id = test.id('renter:h2f_r2');
+update h2f_doubt set other = test.h2f_left('H2F-RQ6');
+update renters set is_blocked = false where id = test.id('renter:h2f_r2');
+select test.eq('a selfie the face check doubts, one a person refused on another request, or the licence of a blocked renter: a person looks first',
+  (select concat_ws('|', face, refused, other) from h2f_doubt), 'no:|no:|no:');
+select test.ok('...and with the doubt gone the request goes on as before', test.h2f_left('H2F-RQ6') like 'checking:%');
+update verification_uploads set status = 'approved', auto_approved_at = now(), reviewed_at = now() where booking_id = test.id('booking:H2F-RQ6') and kind <> 'selfie';
+select test.eq('the website approved the licence: the request is an instant booking to approve, no person needed; the ID stays unverified for the handover',
+  (select b.status::text || ':' || b.instant_book || ':' || r.identity_status from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'H2F-RQ6'), 'offered:true:not_started');
+select test.eq('...and Book instantly on a new car still asks for the verified ID', app.instant_book_check(test.id('renter:h2f_r4')) ->> 'reason', 'The licence is not verified');
+select test.mk_booking('H2F-RQ9', 'H2FA', 'h2f_r3', test.h2ft(interval '100 days'), test.h2ft(interval '102 days'), 'requested');
+insert into booking_info_requests (booking_id, question, asked_by, reply_by) select test.id('booking:H2F-RQ9'), 'Which airport?', (select user_id from user_roles where role = 'admin' limit 1), now() + interval '1 day';
+select test.eq('our team waits for an answer: no offer goes by itself', (app.request_to_instant(test.id('booking:H2F-RQ9')) ->> 'reason') || ':' || (select status from bookings where booking_number = 'H2F-RQ9'), 'A person has to confirm something first:requested');
+update booking_info_requests set status = 'closed', closed_reason = 'test' where booking_id = test.id('booking:H2F-RQ9');
+update vehicles set exit_date = (test.h2ft(interval '101 days'))::date where id = (select vehicle_id from bookings where booking_number = 'H2F-RQ9');
+select test.eq('...nor for a car that leaves before the return', app.request_to_instant(test.id('booking:H2F-RQ9')) ->> 'reason', 'This car is booked by request');
+update vehicles set exit_date = null where id = (select vehicle_id from bookings where booking_number = 'H2F-RQ9');
+select test.mk_booking('H2F-RQ7', 'H2FA', 'h2f_r3', test.h2ft(interval '80 days'), test.h2ft(interval '82 days'), 'requested');
+select test.eq('a complete profile that chose Request: nothing left, one press', test.h2f_left('H2F-RQ7') || ':' || (select status from bookings where booking_number = 'H2F-RQ7'), 'ready::requested');
+select public.renter_request_book_now(test.id('booking:H2F-RQ7'), (select user_id from renters where id = test.id('renter:h2f_r3')));
+select test.eq('...the press makes the offer; nothing is accepted for them', (select status::text || ':' || (offer_approved_version is null) from bookings where booking_number = 'H2F-RQ7'), 'offered:true');
+select test.mk_booking('H2F-RQ8', 'H2FA', 'h2f_r3', test.h2ft(interval '90 days'), test.h2ft(interval '92 days'), 'requested');
+update renters set is_blocked = true where id = test.id('renter:h2f_r3');
+select test.eq('a renter who cannot: never promised, the page and the notice say a person answers', test.h2f_left('H2F-RQ8') || '|' || test.h2f_say('H2F-RQ8'), 'no:|false|A salesperson will send you an offer.|https://carmacars.ca/account/bookings/H2F-RQ8/request');
+update renters set is_blocked = false where id = test.id('renter:h2f_r3');
+
+-- a renter whose ID was verified before, and a licence that is not good any more: a new photo is asked for, and it is looked at first
+select test.mk_booking('H2F-RQB', 'H2FA', 'h2f_r3', test.h2ft(interval '120 days'), test.h2ft(interval '122 days'), 'requested');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, licence_expiry, age_at_pickup, age_band) values (test.id('booking:H2F-RQB'), test.id('driver:h2f_r3'), 'renter', 'H2f R3', date '1990-05-05', date '2035-01-01', 36, '26_plus');
+create temp table h2f_known (n serial, step text, got text);
+insert into h2f_known (step, got) select 'valid', test.h2f_left('H2F-RQB');
+insert into request_claims (booking_id, claimed_by, expires_at) values (test.id('booking:H2F-RQB'), test.id('h2f_admin'), now() + interval '10 minutes');
+insert into h2f_known (step, got) select 'claimed', app.request_to_instant(test.id('booking:H2F-RQB')) ->> 'reason';
+delete from request_claims where booking_id = test.id('booking:H2F-RQB');
+update bookings set notes = concat_ws(E'\n', notes, 'Only a person writes to this renter') where booking_number = 'H2F-RQB';
+insert into h2f_known (step, got) select 'person only', app.request_to_instant(test.id('booking:H2F-RQB')) ->> 'reason';
+update bookings set notes = null where booking_number = 'H2F-RQB';
+update booking_drivers set licence_expiry = date '2020-01-01' where booking_id = test.id('booking:H2F-RQB');
+insert into h2f_known (step, got) select 'expired', test.h2f_left('H2F-RQB');
+select test.h2f_photo('H2F-RQB', 'licence_front');
+select test.h2f_photo('H2F-RQB', 'licence_back');
+insert into h2f_known (step, got) select 'new photos, old date', test.h2f_left('H2F-RQB');
+update booking_drivers set licence_expiry = date '2036-01-01' where booking_id = test.id('booking:H2F-RQB');
+insert into h2f_known (step, got) select 'new photos, nobody looked', test.h2f_left('H2F-RQB') || ' ' || (select status from bookings where booking_number = 'H2F-RQB');
+update verification_uploads set status = 'rejected', reject_reason = 'Blurred', reviewed_by = test.id('h2f_admin'), reviewed_at = now() where booking_id = test.id('booking:H2F-RQB') and kind = 'licence_front';
+insert into h2f_known (step, got) select 'refused', test.h2f_left('H2F-RQB');
+select test.eq('a verified renter: the licence on file counts only while it is valid, and a new photo of it waits until it is approved; a claimed request and a renter only a person writes to wait too',
+  (select string_agg(step || ': ' || got, ' / ' order by n) from h2f_known),
+  'valid: ready: / claimed: A salesperson is answering this request / person only: Only a person writes to this renter / expired: todo:licence=missing / new photos, old date: todo:licence=checking,licence_expiry=missing'
+  || ' / new photos, nobody looked: checking:licence=checking requested / refused: todo:licence=again');
+-- an older request: its photos were sent before this release, so an approval alone sends nothing; the date saved last does
+update verification_uploads set status = 'submitted', reject_reason = null, reviewed_by = null, reviewed_at = null, uploaded_at = now() - interval '400 days' where booking_id = test.id('booking:H2F-RQB');
+update verification_uploads set status = 'approved', auto_approved_at = now(), reviewed_at = now() where booking_id = test.id('booking:H2F-RQB');
+select test.eq('an older request whose photos are approved now keeps its button and gets no offer by itself', test.h2f_left('H2F-RQB') || (select status from bookings where booking_number = 'H2F-RQB'), 'ready:requested');
+update booking_drivers set licence_expiry = date '2036-02-01' where booking_id = test.id('booking:H2F-RQB');
+select test.eq('...the expiry date saved last makes the offer, and a message made after it says the offer is ready', (select status from bookings where booking_number = 'H2F-RQB') || '|' || split_part(test.h2f_say('H2F-RQB'), '|', 2),
+  'offered|Your offer is ready: approve it, sign and pay to book the car.');
 
 -- ---------------------------------------------------------------- 7. the connector asks for a deposit release only when there is one to give (7533, REQ-1084)
 select test.ok('a deposit release asked for on a booking with no deposit held is refused in the preview',

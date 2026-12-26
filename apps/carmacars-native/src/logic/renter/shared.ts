@@ -9,6 +9,8 @@ export { draftReview, hasInput, LIKED, LIKED_LABEL, SENTENCE_MAX, unhappy, type 
 export { coversWords } from '../../../../../web/src/features/money/etransfer.ts';
 export { clock, minutesToClock, shortDate, timeSlots, torontoInstant, torontoParts } from '../../../../../web/src/lib/dates.ts';
 export { REQUEST_POINTS, REQUEST_TITLE } from '../../../../../web/src/features/booking/request-copy.ts';
+// REQ-1420: Book right away, the final step of a request: its words and when the pop-up shows
+export { BOOK_NOW, bookNowWords, itemLabel, itemState, popupDue, popupKey, type InstantPath } from '../../../../../web/src/features/booking/book-now.ts';
 export { ASK } from '../../../../../web/src/features/portal/ask-prefill.ts';
 export { span } from '../../../../../web/src/components/portal-ui/time.ts';
 export type * from '../../../../../web/src/features/mobile-api/renter-views.ts';
