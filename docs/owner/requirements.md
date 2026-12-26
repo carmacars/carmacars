@@ -16059,4 +16059,3 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/styles/pages.css and portal-mobile.css (REQ-1429 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/src/features/owner-path/OwnerPath.tsx. Not live yet
 - Test: web/tests/e2e/app-layout.spec.ts
 - Done when: live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline.
-
