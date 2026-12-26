@@ -6,3 +6,7 @@ Instagram captions do not change.
 ## For admins
 
 - Facebook posts now start with "Car rental in Toronto and the GTA" so people can find them on Google.
+
+## Guides
+
+No guide change: no button, path or step changes.
