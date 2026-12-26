@@ -81,6 +81,8 @@ const PITCH = /\bpartnerships team\b|\bpartnership with carma\s?cars\b|\baffilia
 // anyone who may want to rent, or has a car for us: kept
 const WANTS_US = /\b(i|we)\b[^.?!\n]{0,40}\b(rent|renting|need|book|reserve|hire|lease|list|looking for)\b|\blooking (to rent|for \d+ cars)\b|\b(my|our)( own)?( \w+)? (car|vehicle|suv|truck|van|tesla|fleet)s?\b|\bi (own|have)\b/i;
 const JOB_SUBJECT = /\bjob application\b|\bemployee portal\b|\btraining module\b|\bapplication\b.{0,40}\b(sales supervisor|coordinator|representative)\b/i;
+// a seller answering or billing our own office, in words no renter writes (replies too)
+const SELLER = /\bcarma ?cars (purchasing|procurement) team\b|\bthank(s| you) for your (e-?mail|inquiry|enquiry) (regarding|about) (shipping|freight|logistics)\b|\bsea and air quotations?\b|\bconfirm your preferred installation date\b/i;
 export function isColdPitch(subject: string, body: string): boolean {
   if (/^\s*(re|fwd?|aw)\s*:/i.test(subject)) return false;
   const t = `${subject}\n${body.slice(0, 3000)}`;
@@ -91,7 +93,10 @@ export function isColdPitch(subject: string, body: string): boolean {
  *  emails): no lead is made. The email itself is still stored and listed under Unmatched. */
 export function notACustomer(from: string, subject: string, body = ''): boolean {
   if (isColdPitch(subject, body) || (JOB_SUBJECT.test(subject) && !WANTS_US.test(`${subject}\n${body}`))) return true;
+  if (SELLER.test(body.slice(0, 3000)) && !WANTS_US.test(body)) return true;
   const a = from.trim().toLowerCase();
+  // the bank's own notice about money we sent: never a lead
+  if (a.endsWith('@ib.rbc.com') || /^interac e-?transfer:.*\bsuccessfully deposited\b/i.test(subject.trim())) return true;
   if (/@([a-z0-9-]+\.)*(gc\.ca|ontario\.ca|interac\.ca)>?$/.test(a)) return true;
   if (/(^|<)(affiliates?|newsletter|marketing)@/.test(a)) return true;
   return /your carmacars interview/i.test(subject);

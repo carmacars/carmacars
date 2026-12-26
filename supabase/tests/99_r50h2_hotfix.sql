@@ -234,10 +234,24 @@ select app.agent_chase('2027-02-03 14:30 America/Toronto'); select app.agent_cha
 insert into h2f_turn (got) select count(*)::text from agent_escalations where source_ref = 'chase:r:' || test.id('renter:h2f_r71') || '@2027-02-03';
 insert into messages (renter_id, channel, direction, body, occurred_at) values (test.id('renter:h2f_r71'), 'portal', 'inbound', 'Can I pay by card?', '2027-02-03 15:00 America/Toronto');
 insert into h2f_turn (got) values (test.h2f_chase('15:10'));
+-- said they paid by e-Transfer, told us STOP, or no email on the booking: nobody presses them
+insert into documents (id, kind, storage_bucket, storage_path, booking_id) values (test.id('doc:h2f_et'), 'id_front', 'documents', 'h2f/et.jpg', test.id('booking:H2F-A3'));
+insert into etransfer_reports (booking_id, amount_cents, covers, reported_by, proof_document_id) values (test.id('booking:H2F-A3'), 1500, 'rental', test.id('h2f_admin'), test.id('doc:h2f_et'));
+insert into h2f_turn (got) values (test.h2f_chase('15:10'));
+delete from etransfer_reports where booking_id = test.id('booking:H2F-A3');
+update renters set sms_opt_out_at = now() where id = test.id('renter:h2f_r71');
+insert into h2f_turn (got) values (test.h2f_chase('15:10'));
+update renters set sms_opt_out_at = null where id = test.id('renter:h2f_r71');
+-- we answered, and their insurer pays the open request: not a customer who went quiet
+insert into messages (renter_id, channel, direction, body, sent_by, occurred_at) values (test.id('renter:h2f_r71'), 'portal', 'outbound', 'Yes, by card.', test.id('h2f_admin'), '2027-02-03 15:05 America/Toronto');
+update bookings set status = 'requested' where booking_number = 'H2F-A3';
+update bookings set bill_to = 'insurer', insurer_id = (select id from insurers order by id limit 1) where booking_number = 'H2F-A3';
+insert into h2f_turn (got) values (test.h2f_chase('15:10'));
+update bookings set bill_to = 'renter' where booking_number = 'H2F-A3';
 update bookings set notes = 'Only a person writes to this renter' where booking_number = 'H2F-A3';
 insert into h2f_turn (got) values (test.h2f_chase('15:10'));
-select test.eq('REQ-1470: an unpaid offer is followed up once, three hours after our last words, never at night, not when they wrote last, and never where only a person writes',
-  (select string_agg(got, ' / ' order by n) from h2f_turn), 'offer:due / offer:resting / offer:due / 0 / 1 / offer:waits for our answer / nobody');
+select test.eq('REQ-1470: an unpaid offer is followed up once, three hours after our last words, never at night, not when they wrote last, never who says they paid, sent STOP or has an insurer paying, and never where only a person writes',
+  (select string_agg(got, ' / ' order by n) from h2f_turn), 'offer:due / offer:resting / offer:due / 0 / 1 / offer:waits for our answer / nobody / nobody / nobody / nobody');
 delete from agent_escalations where source_ref like 'chase:%';
 -- a lead with two lines is one person; their question in one conversation stops the follow-up in all of them; a hand-back stays; nothing left runs at night
 insert into leads (kind, name, email, phone, message, source, created_at) values
