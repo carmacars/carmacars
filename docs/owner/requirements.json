@@ -21988,14 +21988,16 @@
     "id": "REQ-1440",
     "title": "Picture descriptions follow the car's record (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)",
     "owner_quote": "\"every single new cutout or photo is automatically getting metadata... make sure you go back and you do all the previous ones too.\"",
     "rule": "a corrected car colour reaches stored alt texts, the page copy's alt texts, waiting studio jobs and the descriptions inside the public files. A placeholder year is not left inside an already published file.",
     "done_when": "on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.",
-    "proof": "supabase/migrations/7815_req1440_photo_words_follow_the_record.sql",
+    "proof": "supabase/migrations/7815_req1440_photo_words_follow_the_record.sql. Read on the live site Dec 26 19:00Z: the partner car's three older public files say in black and none names a year.",
     "test": "supabase/tests/99_r48_plates_present.sql (7815)",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7815')"
+    ]
   },
   {
     "id": "REQ-1447",
@@ -22136,12 +22138,12 @@
     "id": "REQ-1458",
     "title": "To dos about an insurer go to the Admins, who make the calls (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 26 2026 17:06 UTC",
     "owner_quote": "\"So [my partner] and I have been doing the insurance calls.\" and, on the phone app's own fixed missed-call text: \"I don't want to delete QO's missed call text.\"",
     "rule": "a To do that needs a call to an insurer (dates to settle, end date reached, authorized days over, a renter's insurance request, a bounced insurer email, a missed call from an insurer's number) is on the Admin list and assigned to nobody else. The phone app's own missed-call text stays: do not propose deleting it.",
     "done_when": "live, no open To do about an insurer is on the customer service list.",
-    "proof": "supabase/migrations/7851_req1458_insurer_todos_to_admin.sql. Built and tested; open until it is live and the live check passes.",
+    "proof": "supabase/migrations/7851_req1458_insurer_todos_to_admin.sql. Live Dec 26 19:58Z, live check passed 20:03Z.",
     "test": "supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_licence_reader.sql, supabase/tests/09_operations.sql, supabase/tests/99_req600_insurer_rental_edits.sql",
     "live_checks": [
       "sql select not exists (select 1 from task_rules where task_type like 'insurer\\_%' and queue = 'cs') and not exists (select 1 from tasks t where t.status in ('open', 'in_progress', 'waiting') and t.queue = 'cs' and (t.task_type like 'insurer\\_%' or (t.task_type = 'phone_missed_call' and t.related_table = 'phone_threads' and app.convo_insurer('p:' || t.related_id))))"
@@ -22166,12 +22168,12 @@
     "id": "REQ-1456",
     "title": "Staff and owner pages: what the walk through every role still showed (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 24 2026 20:14 UTC (the owner); the findings came from doing every process by hand on Dec 26 (REQ-1438)",
     "owner_quote": "\"Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it.\"",
     "rule": "a page asks a person only for what that person can do, says what is really missing, and gives the box for it. An owner adds a missing identity detail once; a detail on file changes only through CarmaCars.",
     "done_when": "live, and each of the points is seen right on the page that showed it.",
-    "proof": "supabase/migrations/7850_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts",
+    "proof": "supabase/migrations/7850_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts; live in 5z57 Dec 26 2026 19:58 UTC, live check passed 20:05 UTC (req-live-audit run 52001327958), the deposit review, the Sales To do and two owner profiles opened live; the other points were seen on the built site with test people",
     "test": "supabase/tests/16_owner_portal.sql, supabase/tests/20_gap_close.sql, supabase/tests/99_licence_reader.sql, supabase/tests/99_req186_drawn_signatures.sql, supabase/tests/99_r35r_deposit_review.sql, web/src/features/va/lanes.test.ts, web/src/features/portal/identity.test.ts",
     "live_checks": []
   },
@@ -22187,7 +22189,23 @@
     "proof": "supabase/migrations/7856_keep_cars_available_until_paid.sql, web/src/features/admin/calendar-label.ts",
     "test": "supabase/tests/99_r48_offer_holds.sql, supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/06_request_to_book.sql, supabase/tests/08_booking_app.sql, web/src/features/admin/calendar-label.test.ts",
     "live_checks": [
-      "sql select to_regprocedure('app.booking_money_in(public.bookings)') is not null and to_regprocedure('app.booking_accepted_takes_car()') is null"
+      "sql select to_regprocedure('app.booking_money_in(public.bookings)') is not null and to_regprocedure('app.booking_accepted_takes_car()') is null",
+      "sql select to_regprocedure('app.gov_forms_wait(uuid)') is not null and to_regprocedure('app.owner_profile_allowed(uuid,jsonb)') is not null and pg_get_functiondef('app.drr_fine_items(uuid,uuid,text)'::regprocedure) like '%tickets_clear%' and pg_get_functiondef('app.owner_save_profile(uuid,jsonb)'::regprocedure) like '%owner_profile_allowed%'"
+    ]
+  },
+  {
+    "id": "REQ-1465",
+    "title": "Apply the ChatGPT ranking reel (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 19:21 UTC (the owner)",
+    "owner_quote": "\"https://www.instagram.com/reel/Dha6EDxvjBE/?evlk=bmxpMHIxb2FleHQ4\" (edward.builds: ChatGPT rewrites a question into searches and ranks pages by relevance, recency and intent).",
+    "rule": "a page that answers a search says what is true of the whole fleet. Every car takes a debit card or an e-Transfer, so the no credit card pages list every car.",
+    "done_when": "live, /car-rental/no-credit-card shows the lowest priced car and no line says another car needs a credit card.",
+    "proof": "supabase/migrations/7860_req1465_no_credit_card_pages_list_every_car.sql",
+    "test": "supabase/tests/61_01_motors_partner.sql",
+    "live_checks": [
+      "sql select (select match from seo_pages where slug = 'no-credit-card') = '{\"all\": true}' and not exists (select 1 from place_terms where slug in ('debit-card-car-rental', 'car-rental-no-credit-card') and match ? 'flags')"
     ]
   }
 ]

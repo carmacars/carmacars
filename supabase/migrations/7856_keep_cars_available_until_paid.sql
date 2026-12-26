@@ -4,12 +4,14 @@
 -- with their email and a To do (app.booking_request_after), and their card authorization is released, not captured.
 -- No data is changed and nothing is sent when this is applied.
 
+alter table public.payment_requests add column capturing_at timestamp with time zone;
 -- when money (or a card charge now running, or a reported e-Transfer) first came in for a booking; null: none
 create function app.booking_money_at(b public.bookings) returns timestamp with time zone
     language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
   select least(
     (select min(p.created_at) from payments p where p.booking_id = b.id and p.kind in ('charge', 'hold')
        and (p.status in ('succeeded', 'authorized') or (p.status in ('pending', 'requires_action') and p.created_at > now() - interval '30 minutes'))),
+    (select min(q.capturing_at) from payment_requests q where q.booking_id = b.id and q.status = 'open' and q.capturing_at > now() - interval '10 minutes'),
     (select min(m.recorded_at) from manual_payments m where m.booking_id = b.id and m.voided_at is null),
     -- the renter says the e-Transfer is sent and staff have not matched it yet
     (select min(r.created_at) from etransfer_reports r where r.booking_id = b.id and r.status = 'open'))
@@ -100,16 +102,43 @@ select pg_temp.patch_fn('app.expire_unpaid(timestamptz, boolean)'::regprocedure,
   'Toronto): the hold on the car ended. The car was still free', 'Toronto). The car was still free');
 select pg_temp.patch_fn('app.expire_unpaid(timestamptz, boolean)'::regprocedure,
   'Toronto): the hold on the car ended and the booking expired%s.', 'Toronto): the booking expired%s.');
--- a rental pay link never takes money for a car somebody else has: the link of a booking with no approved offer any more,
--- or of one whose car is taken, is refused at the moment of capture
-select pg_temp.patch_fn('public.server_payreq_still_owed(uuid)'::regprocedure,
-  $o$  if app.payreq_later_checked(q) and q.status <> 'paid' then$o$,
-  $n$  if q.status <> 'paid' and q.kind = 'charge' and q.covers in ('rental', 'fees', 'balance') and exists (
-       select 1 from bookings b where b.id = q.booking_id and (b.status in ('requested', 'offered', 'expired', 'declined')
-          or (b.status = 'pending_payment' and b.blocks_calendar and not app.vehicle_is_available(b.vehicle_id, b.pickup_at, b.return_at, b.id)))) then
-    return jsonb_build_object('ok', false, 'message', 'This car is no longer held for this link: nothing was charged. Your booking page shows what is next.');
+-- A rental pay link never takes money for a car somebody else has. Just before the capture the server asks here: the car
+-- is locked, a booking whose car is gone is refused, and a booking that may be charged claims the car, so a second renter
+-- asking seconds later is refused before being charged.
+alter function public.server_payreq_still_owed(uuid) rename to server_payreq_still_owed_pre7856;
+create function public.server_payreq_still_owed(p_id uuid) returns jsonb
+    language plpgsql volatile security definer set search_path to 'public', 'app', 'pg_temp' as $$
+declare
+  q payment_requests;
+  b bookings;
+  v jsonb;
+begin
+  select * into q from payment_requests where id = p_id;
+  if q.id is not null and q.status <> 'paid' and q.kind = 'charge' and q.covers in ('rental', 'fees', 'balance') then
+    perform 1 from vehicles where id = (select vehicle_id from bookings where id = q.booking_id) for no key update;
+    select * into b from bookings where id = q.booking_id;
+    if b.status in ('requested', 'offered', 'expired', 'declined')
+       or (b.status = 'pending_payment' and b.blocks_calendar and not app.vehicle_is_available(b.vehicle_id, b.pickup_at, b.return_at, b.id)) then
+      return jsonb_build_object('ok', false, 'message', 'This car is no longer held for this link: nothing was charged. Your booking page shows what is next.');
+    end if;
   end if;
-  if app.payreq_later_checked(q) and q.status <> 'paid' then$n$);
+  v := public.server_payreq_still_owed_pre7856(p_id);
+  if b.status = 'pending_payment' and coalesce((v ->> 'ok')::boolean, false) then
+    update payment_requests set capturing_at = now() where id = p_id;
+  end if;
+  return v;
+end $$;
+revoke all on function public.server_payreq_still_owed(uuid) from public, anon, authenticated;
+grant execute on function public.server_payreq_still_owed(uuid) to service_role;
+-- staff charging a saved card: the same refusal before the charge
+select pg_temp.patch_fn('app.card_charge_begin(uuid, jsonb)'::regprocedure,
+  $o$perform app.owner_use_card_guard(p); end if;$o$,
+  $n$perform app.owner_use_card_guard(p); end if;
+  perform 1 from vehicles where id = (select vehicle_id from bookings where id::text = p ->> 'booking' or booking_number = upper(btrim(coalesce(p ->> 'booking', '')))) for no key update;
+  if exists (select 1 from bookings b where (b.id::text = p ->> 'booking' or b.booking_number = upper(btrim(coalesce(p ->> 'booking', ''))))
+              and b.status = 'pending_payment' and b.blocks_calendar and not app.vehicle_is_available(b.vehicle_id, b.pickup_at, b.return_at, b.id)) then
+    raise exception 'Somebody else has paid for this car on these dates: nothing was charged. Offer another car or other dates' using errcode = '23514';
+  end if;$n$);
 -- the pushed-back booking's To do says money is in however it came (card, cash, e-Transfer)
 select pg_temp.patch_fn('app.booking_request_after()'::regprocedure,
   $o$v_paid := exists (select 1 from payments p where p.booking_id = r.id and p.purpose = 'booking_total'

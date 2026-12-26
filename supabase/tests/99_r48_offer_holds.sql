@@ -165,3 +165,19 @@ select test.ok('7856: the later money does not block the first payer',
 select test.ok('7856: the first payer blocks the later one',
   not app.vehicle_is_available(test.id('vehicle:OH48X'), (pg_temp.bk('OH4807')).pickup_at, (pg_temp.bk('OH4807')).return_at, test.id('booking:OH4807')));
 select test.eq('7856: the paid booking has no lapse time on the calendar', app.booking_hold_until(pg_temp.bk('OH4808')), null::timestamptz);
+
+-- two renters on a pay link seconds apart: the first claims the car, the second is refused before the charge
+select test.mk_vehicle('OH48Y', 'oh48_own');
+select pg_temp.req('OH4809', 'OH48Y', date_trunc('hour', now()) + interval '30 days', 2);
+select pg_temp.req('OH4810', 'OH48Y', date_trunc('hour', now()) + interval '30 days', 2);
+update payments set status = 'cancelled' where booking_id in (test.id('booking:OH4809'), test.id('booking:OH4810'));
+select app.send_offer(test.id('booking:OH4809'), test.id('oh48_cs'));
+select app.send_offer(test.id('booking:OH4810'), test.id('oh48_cs'));
+select app.approve_offer(test.id('booking:OH4809'), 1, test.id('oh48_ren'));
+select app.approve_offer(test.id('booking:OH4810'), 1, test.id('oh48_ren'));
+insert into payment_requests (booking_id, kind, covers, amount_cents, token_sha256, channel, expires_at)
+select test.id('booking:' || n), 'charge', 'rental', 100, encode(sha256(n::bytea), 'hex'), 'link', now() + interval '1 day' from unnest(array['OH4809', 'OH4810']) n;
+select test.eq('7856: the first pay link may be captured',
+  public.server_payreq_still_owed((select id from payment_requests where booking_id = test.id('booking:OH4809'))) ->> 'ok', 'true');
+select test.eq('7856: the second, seconds later, is refused before the charge',
+  public.server_payreq_still_owed((select id from payment_requests where booking_id = test.id('booking:OH4810'))) ->> 'ok', 'false');

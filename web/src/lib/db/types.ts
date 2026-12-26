@@ -10207,8 +10207,9 @@ export type Database = {
           saved_hold_key: string | null;
           saved_hold_at: string | null;
           on_statement: boolean | null;
+          capturing_at: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['payment_requests']['Row'], 'id' | 'renter_id' | 'amount_cents' | 'reason' | 'status' | 'processor_intent_id' | 'payment_id' | 'created_by' | 'created_at' | 'completed_at' | 'last_error' | 'reader_id' | 'auto' | 'texted_at' | 'text_id' | 'opened_at' | 'emailed_at' | 'extension_id' | 'saved_hold_key' | 'saved_hold_at' | 'on_statement'>;
+        Insert: Insert<Database['public']['Tables']['payment_requests']['Row'], 'id' | 'renter_id' | 'amount_cents' | 'reason' | 'status' | 'processor_intent_id' | 'payment_id' | 'created_by' | 'created_at' | 'completed_at' | 'last_error' | 'reader_id' | 'auto' | 'texted_at' | 'text_id' | 'opened_at' | 'emailed_at' | 'extension_id' | 'saved_hold_key' | 'saved_hold_at' | 'on_statement' | 'capturing_at'>;
         Update: Partial<Database['public']['Tables']['payment_requests']['Row']>;
         Relationships: [];
       };
@@ -19647,6 +19648,7 @@ export type Database = {
       server_payreq_settle_pre0482: { Args: { p_id: string; p_intent: Json }; Returns: Json };
       server_payreq_settle_pre3053: { Args: { p_id: string; p_intent: Json }; Returns: Json };
       server_payreq_still_owed: { Args: { p_id: string }; Returns: Json };
+      server_payreq_still_owed_pre7856: { Args: { p_id: string }; Returns: Json };
       server_payreq_void_overpaying: { Args: { p_id: string }; Returns: undefined };
       server_pdf_facts: { Args: { p_kind: string; p_key: string; p_user?: string }; Returns: Json };
       server_pdf_job_done: { Args: { p_job: string }; Returns: undefined };
