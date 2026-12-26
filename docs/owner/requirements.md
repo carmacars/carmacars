@@ -16099,6 +16099,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7796_req1424_card_coverage_pays_by_that_card.sql, supabase/migrations/7812_req1424_card_coverage_followups.sql, web/src/features/money/pay-choice.ts, web/src/features/money/PayChoice.tsx, apps/carmacars-native/app/trip/[number]/pay.tsx. Not live yet
 - Test: supabase/tests/99_r33i_sign_pay.sql (REQ-1424), supabase/tests/96_field_finance_owner_mtd.sql, web/src/features/money/etransfer.test.ts
 - Done when: live, a booking on card coverage cannot be paid by e-Transfer or debit, and picking either one explains the change to the Protection Plan before anything changes.
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'bookings_card_coverage_pay_guard' and not tgisinternal)
+- Live check: sql select not exists (select 1 from etransfer_requests r join bookings b on b.id = r.booking_id where r.status = 'open' and b.coverage_option = 2 and b.booking_type <> 'owner' and b.status in ('requested', 'offered', 'tentative', 'pending_payment'))
 ### REQ-1425 The app's car photos are the website's: one picture of a car, one style (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:57 UTC (the owner)
@@ -16178,3 +16180,4 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, waits for the release: app.in_person_face_match in supabase/migrations/7810_req1434_one_person_listed_once.sql
 - Test: supabase/tests/99_req487_foreign_licence.sql
 - Done when: live, after an in-person signing the check-in shows the ID matched with no further press.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_prefill_pre7811')
