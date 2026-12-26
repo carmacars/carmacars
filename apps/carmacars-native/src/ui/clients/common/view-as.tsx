@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Small, Button } from '@/ui/kit';
 import { useApp } from '@/app-state';
 import { openSite } from '@/native';
@@ -13,7 +13,7 @@ const usePortals = () => {
 };
 const NAME: Record<string, string> = { account: 'renter portal', owner: 'owner portal', va: 'staff portal', field: 'staff portal (field work)', investor: 'investor portal' };
 
-export const ViewAsButton: ClientComp<{ portal: string; label?: unknown; testId?: string }> = ({ p }) => {
+export const ViewAsButton: ClientComp<{ portal: string; label?: ReactNode; testId?: string }> = ({ p }) => {
   const open = usePortals();
   return <Button label={typeof p.label === 'string' ? p.label : `View as (${NAME[p.portal] ?? p.portal})`} variant="outline" size="sm" hint="Opens on carmacars.ca" onPress={open} testID={p.testId} />;
 };

@@ -13,6 +13,12 @@ An owner's application was filled in from start to finish on a test copy, in the
 - A birth year in the future was refused by the database at the very end, as "Something went wrong". The form says "Check the
   year of your date of birth" beside the box; an owner is 18 or older.
 - Coming back to the review, the registration method read "co registrant". It has its proper name.
+- An application of an owner who already has cars listed every one of them before the Approve button. It shows the cars asked
+  about, with a link to the owner's other cars.
+- In the app, Approve on an owner's application did nothing. A part of the page handed to a component beside its children was
+  dropped by the app's copy of that component. Three more were lost the same way: the uploads of a photo shoot job, the
+  candidate's details beside an interview call, and the warning that an agreement still has blanks before it is signed.
+  `apps/carmacars-native/scripts/check-app.mjs` now fails when a copy does not take such a part.
 
 Test: `web/src/features/owner/fleet-route.test.ts` (the birth year). The rest is layout, tried by hand from the first step to
 the application number.
@@ -22,3 +28,10 @@ No guide change: no button, path or step changed.
 
 ## For Owners
 - Listing a car: if you come back to a saved application, the last page asks for your licence number and you submit from there.
+
+## For Admin
+- An owner's application shows the cars it asks about, not every car the owner has.
+- In the app, Approve on an owner's application opens the terms and first invoices.
+
+## For Field
+- In the app, a photo shoot job shows where to add the photos.

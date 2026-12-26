@@ -1,6 +1,6 @@
 // Mirrors features/admin/ApplicationActions.tsx: the owner application's decision, checks and notes (migration 0054).
 import { newestFirst } from '@/ui/clients/common/rules';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { Button, Field, Notice, Row, Small } from '@/ui/kit';
 import { Check } from '@/ui/kit';
@@ -11,7 +11,7 @@ import { CHECKS, CHECK_RESULT } from './rules';
 
 type R = { ok: boolean; message?: string; fieldErrors?: Record<string, string> };
 
-export const ApplicationDecision: ClientComp<{ id: string; status: string; items: Array<{ code: string; label: string }>; owner: string; isTest: boolean; approve?: unknown; setup?: unknown }> = ({ p, kids, ctx }) => {
+export const ApplicationDecision: ClientComp<{ id: string; status: string; items: Array<{ code: string; label: string }>; owner: string; isTest: boolean; /** the terms and first invoices, and the set-up email: drawn by the page */ approve?: ReactNode; setup?: ReactNode }> = ({ p, ctx }) => {
   const fn = usePeopleFn();
   const { busy, run } = useBusy();
   const [mode, setMode] = useState<'' | 'ask' | 'decline' | 'approve'>('');
@@ -21,7 +21,7 @@ export const ApplicationDecision: ClientComp<{ id: string; status: string; items
   const [res, setRes] = useState<R | null>(null);
   const err = (k: string) => res && !res.ok ? res.fieldErrors?.[k] ?? null : null;
   const done = (r: R) => { setRes(r); if (r.ok) { setMode(''); ctx.reload(); } };
-  if (p.status === 'approved') return <View><View testID="app-approved"><Small>Approved. The owner signs the documents and pays the invoices you sent in the owner portal; their progress is on the owner record.</Small></View>{kids}</View>;
+  if (p.status === 'approved') return <View><View testID="app-approved"><Small>Approved. The owner signs the documents and pays the invoices you sent in the owner portal; their progress is on the owner record.</Small></View>{p.setup}</View>;
   if (p.status === 'declined') return <Small>Declined. Nothing else to do.</Small>;
   const approveNow = () => {
     if (p.approve) { setMode(mode === 'approve' ? '' : 'approve'); return; }
@@ -35,7 +35,7 @@ export const ApplicationDecision: ClientComp<{ id: string; status: string; items
         <Button label="Ask for something" variant="outline" onPress={() => setMode(mode === 'ask' ? '' : 'ask')} testID="app-ask-open" />
         <Button label="Decline" variant="outline" onPress={() => setMode(mode === 'decline' ? '' : 'decline')} testID="app-decline-open" />
       </Row>
-      {mode === 'approve' ? kids : null}
+      {mode === 'approve' ? p.approve : null}
       {mode === 'ask' ? (
         <View accessibilityLabel="Ask the owner for something" style={{ marginTop: space.md }}>
           <Label>What do you need?</Label>
