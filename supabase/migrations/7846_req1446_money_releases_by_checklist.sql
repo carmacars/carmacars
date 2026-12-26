@@ -191,7 +191,8 @@ end $$;
 
 -- A city that can be searched (Toronto by RIN, and any place with a plate search) needs a recorded check after the
 -- return. The others only mail a notice: they are clear when five business days have passed and none is on file for the
--- car and the rental dates. The deposit review and the checklist both use this.
+-- car and the rental dates. A "number_only" row (7842: the place can only be searched with a ticket number) is not a
+-- search: that place is judged by the notice rule, like one with no row.
 create function app.tickets_clear(p_booking uuid) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select coalesce((
@@ -199,7 +200,8 @@ language sql stable security definer set search_path = public, app, pg_temp as $
        and jsonb_array_length(coalesce((app.settings()).deposit_review_ticket_places, '[]'::jsonb)) > 0
        and not exists (
          select 1 from jsonb_array_elements((app.settings()).deposit_review_ticket_places) pl
-          where not exists (select 1 from deposit_review_ticket_checks c where c.booking_id = b.id and c.place_key = pl ->> 'key' and c.checked_at >= b.checked_in_at)
+          where not exists (select 1 from deposit_review_ticket_checks c where c.booking_id = b.id and c.place_key = pl ->> 'key' and c.checked_at >= b.checked_in_at
+                              and c.result <> 'number_only')
             and (pl ->> 'key' = 'toronto' or pl ->> 'lookup' = 'plate'
                  or case when b.checked_in_at is not null then app.today() < app.add_business_days((b.checked_in_at at time zone 'America/Toronto')::date, 5) else true end))
        and not exists (
