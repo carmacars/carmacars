@@ -66,7 +66,7 @@ begin
   if not (app.user_runs_fleet(p_by) or app.user_va_has(p_by, 'cs')) then
     raise exception 'Fleet, customer service or an Admin marks a renter as keeping the car' using errcode = '42501';
   end if;
-  select * into b from bookings where id = (p ->> 'booking')::uuid for update;
+  select * into b from bookings where id::text = p ->> 'booking' or booking_number = p ->> 'booking' for update;
   if b.id is null then raise exception 'Booking not found' using errcode = 'P0002'; end if;
   if b.status not in ('on_rent', 'confirmed') or b.checked_in_at is not null then raise exception 'The car is not out' using errcode = '23514'; end if;
   if v_until is not null and (v_until <= now() or v_until > now() + interval '7 days') then
@@ -132,3 +132,8 @@ select pg_temp.patch_fn('app.assistant_look(uuid,jsonb)'::regprocedure,
 select pg_temp.patch_fn('app.assistant_look(uuid,jsonb)'::regprocedure,
   $o$'late', b.status = 'on_rent' and b.return_at < now(),$o$,
   $n$'late', b.status = 'on_rent' and b.return_at < now() and app.keeping_until(b.id) is null,$n$);
+
+-- the connector: mark_keeping_car runs the same door call as the booking page's button, previewed then confirmed
+select pg_temp.patch_fn('app.api_action(text)'::regprocedure, 'select case p_tool', $n$select case p_tool
+    when 'mark_keeping_car' then '{"call":"ops_do","name":"keeping_set","target":"booking"}'::jsonb$n$);
+

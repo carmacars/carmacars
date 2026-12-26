@@ -16488,6 +16488,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Why does it say 3 cars are late to be returned back? Like, the Kia Forte is still on the booking. Is it not? And so is the Jetta. I don't know what the 3rd car is, but I'm pretty sure all these cars are still on bookings."
 - Owner (card, Dec 26 20:15 UTC, whether to hold the automatic late notices to two of these renters that day): "No, let them send".
 - Rule: a renter who is keeping the car shows as "Extending, waiting for payment", not late, in the Admin box, overview, home, the check-out lists and the booking. Keeping = staff marked it with a pay-by time, or (to the end of the return day, and at least 6 hours after the return time) an extension waits for payment or the "keeping the car?" To do was answered EXTENDING. Unpaid after that, it is late again. Late notices and To dos are unchanged.
+- Connector: mark_keeping_car (Admin, previewed then confirmed) sets the same mark, so staff do not have to press the button.
 - Proof: supabase/migrations/7863_req1466_keeping_the_car_is_not_late.sql
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1466 part)
 - Done when: it is live and a car marked as keeping is not counted in "cars late back".
