@@ -4,3 +4,44 @@ ca.carmacars.app: 25726
 the app: signed in, a photo was sent, a licence picture was answered 200
 UPLOAD photo arrived: upload-check.jpg image/jpeg 100038 bytes, shot front, seq 1
 UPLOAD licence picture arrived: image/jpeg 108368 bytes
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card late: Late back
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (24.774 seconds).
+** TEST SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card lead: Your renter lead
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (20.831 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card job: Tracker install
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (18.232 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card shift: On shift
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (18.084 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card offer: Offer S-
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (17.498 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card pay: Payment S-
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (17.974 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card help: Accident
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (20.977 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card return: Civic
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (22.314 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card owner: back soon
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (16.983 seconds).
+** TEST EXECUTE SUCCEEDED **
+02:58:04 app without the activity's drawing code installed
+ca.carmacars.app: 58405
+the app: signed in, a photo was sent, a licence picture was answered 200
+UPLOAD photo arrived: upload-check.jpg image/jpeg 76693 bytes, shot front, seq 1
+UPLOAD licence picture arrived: image/jpeg 108924 bytes
