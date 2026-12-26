@@ -314,6 +314,10 @@ test('the run: claims in batches, reports every job, stops when the queue is emp
   });
   const s = await runListingWorker(d, { batch: 2 });
   assert.deepEqual([s.claimed, s.succeeded, s.failed], [3, 3, 0]);
+  // REQ-1426: a published picture asks the site to make the car pages again; a run with only words does not
+  assert.equal(s.photos_changed, true);
+  const words = [job('draft_copy')];
+  assert.equal((await runListingWorker(deps({ claim: async () => ({ jobs: words.splice(0), budget, held: { photos: false, copy: false }, due: 0 }) }))).photos_changed, false);
   assert.deepEqual(reported.map(([id]) => id).sort(), ['a', 'b', 'c']);
   let t = 0;
   const slow = deps({ claim: async () => ({ jobs: [job('publish')], budget, held: { photos: false, copy: false }, due: 1 }), now: () => (t += 10_000) });
