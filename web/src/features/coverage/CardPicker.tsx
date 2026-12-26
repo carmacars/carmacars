@@ -6,6 +6,7 @@ import { cardName, coverageLimitLines, searchCards, type CardRow } from './cards
 import type { CardPick, CardProductCheck } from './types';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { PlanTerms } from '@/features/protection/PlanTerms';
 // Coverage option 2 (1400): the renter finds their card (issuer and card) in the list, sees at once whether it covers this
 // car (the database's app.card_product_check: the card's coverage, the car's value against the card's limit, the car's
 // type against the card's exclusions, the length of the rental), then ticks and confirms. A card that does not cover the
@@ -66,7 +67,7 @@ export function CardPicker({ number, cards, pick, vehicleClass, rentalDays }: {
         </p>)}
       {(refused || check?.result === 'review') && (
         <div className="stack" data-testid="card-picker-other-options">
-          <p className="small">{refused ? 'Your card does not qualify. ' : ''}You can get the CarmaCars Protection Plan instead, or switch to OPCF 27 on your own auto policy with the buttons below.</p>
+          <p className="small">{refused ? 'Your card does not qualify. ' : ''}You can get the CarmaCars Protection Plan instead, or switch to OPCF 27 on your own auto policy with the buttons below. <PlanTerms /></p>
           <button className="btn" type="button" disabled={pending} data-testid="card-picker-protection-plan"
             onClick={() => start(async () => { const r = await requestProtectionPlan(number, check ? `Card check: ${check.result}. ${check.message}` : ''); setMsg(r.ok ? 'Thanks. We added the Protection Plan request. Our team confirms it.' : (r.message ?? 'Something went wrong.')); if (r.ok) router.refresh(); })}>
             Ask for the Protection Plan</button>

@@ -18,6 +18,7 @@ export { pickupNotRecorded } from '../../../../../web/src/features/returns/claim
 export { calendarEvents, googleLink, icsOf, outlookLink, type CalendarEvent } from '../../../../../web/src/features/portal/booking-ics.ts';
 export { ISSUERS, checkDetails, detailFields, detailPayload, type DetailField } from '../../../../../web/src/features/portal/renter-details.ts';
 export { INSURANCE_COMPANIES, OTHER_INSURER_LABEL, matchInsurer } from '../../../../../web/src/features/insurers/companies.ts';
+export { PLAN_TERMS } from '../../../../../web/src/features/protection/plan-terms.ts';
 export { CARD_ACK, OPCF_ACK, coverageChoiceProblem } from '../../../../../web/src/features/protection/rules.ts';
 export { BLOCKED_TEXT, applicable, giftLine } from '../../../../../web/src/features/gift-cards/model.ts';
 export { verifySteps } from '../../../../../web/src/features/portal/verify-steps.ts';

@@ -5,6 +5,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { CarsByAmount } from '@/components/CarsByAmount';
 import { fill, getFacts, getFleet, getSettings, getTokens, listItems } from '@/lib/site';
+import { PlanTerms } from '@/features/protection/PlanTerms';
 import { REQ_PAGE as R, REQ_COVERAGE, REQ_DEPOSIT, REQ_DRIVERS, REQ_FEES as fees, REQ_RULES, CRUMB } from '@/features/site-pages/copy';
 
 
@@ -60,7 +61,7 @@ export default async function Requirements() {
               <table className="data cov-table"><thead><tr>{R.coverHead.map((h) => <th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>
                 {REQ_COVERAGE.map(([o, what, need, check], i) => (
                   <tr key={o}><th scope="row">{i === 0 ? <Link className="link" href="/car-rental/opcf-27">{o}</Link> : o}</th>
-                    <td data-label={R.coverHead[1]}>{F(what)}{i === 1 && <> <Link className="link" href="/credit-card-rental-coverage">{R.whichCards}</Link></>}</td><td data-label={R.coverHead[2]}>{need}</td><td data-label={R.coverHead[3]}>{check}</td></tr>))}
+                    <td data-label={R.coverHead[1]}>{F(what)}{i === 1 && <> <Link className="link" href="/credit-card-rental-coverage">{R.whichCards}</Link></>}</td><td data-label={R.coverHead[2]}>{need}{i === 2 && <> <PlanTerms /></>}</td><td data-label={R.coverHead[3]}>{check}</td></tr>))}
               </tbody></table>
             </div>
             <p className="small measure">{R.cardLimit[0]}<Link className="link" href="/credit-card-rental-coverage">{R.cardLimit[1]}</Link>{R.cardLimit[2]}</p>

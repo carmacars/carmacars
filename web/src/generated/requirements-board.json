@@ -13388,5 +13388,15 @@
   "done_when": "live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.",
   "reason": "built, waits for the release: migrations/7818_req1445_calls_follow_the_number.sql",
   "test": "supabase/tests/99_req814_automated_senders.sql"
+ },
+ {
+  "id": "REQ-1448",
+  "title": "The Protection Plan's terms are linked wherever it is offered (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:40 UTC (the owner)",
+  "done_when": "live, the request form, the offer, the payment choice, Change my protection, the coverage page and the requirements page link the plan's terms, and the link opens them. The app has it from its next build.",
+  "reason": "built, waits for the release: web/src/features/protection/plan-terms.ts, web/src/features/protection/PlanTerms.tsx, apps/carmacars-native/src/ui/renter/plan-terms.tsx",
+  "test": "web/src/features/protection/model.test.ts"
  }
 ]

@@ -16213,3 +16213,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, waits for the release: supabase/migrations/7818_req1445_calls_follow_the_number.sql
 - Test: supabase/tests/99_req814_automated_senders.sql
 - Done when: live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.
+
+### REQ-1448 The Protection Plan's terms are linked wherever it is offered (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:40 UTC (the owner)
+- Owner: "Just use Google for figuring out the policy information, or straight up tell them that we outsource it through rental cover."
+- Owner (Dec 26 12:06 UTC): "it's not technically peer-to-peer because we are managing the cars for them. So it's actually still B2C."
+- Rule: renters may be told that the plan is provided through RentalCover (newer than REQ-097's rule against naming the provider), and can read the provider's public terms before they buy: https://rentalcover.com/policy-wording/intact-cdi. The link is one constant, PLAN_TERMS. The plan is still called "Protection Plan", never insurance. We never tell a renter something is covered that those terms do not say.
+- Proof: built, waits for the release: web/src/features/protection/plan-terms.ts, web/src/features/protection/PlanTerms.tsx, apps/carmacars-native/src/ui/renter/plan-terms.tsx
+- Test: web/src/features/protection/model.test.ts
+- Done when: live, the request form, the offer, the payment choice, Change my protection, the coverage page and the requirements page link the plan's terms, and the link opens them. The app has it from its next build.
