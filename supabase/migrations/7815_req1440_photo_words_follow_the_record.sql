@@ -18,6 +18,7 @@ begin
   delete from photo_meta_done where path like 'vehicles/' || new.id || '/%' or path like 'site/cutouts/' || new.id || '/%';
   return new;
 end $$;
+revoke all on function app.vehicle_colour_follow() from public, anon, authenticated;
 -- Colours corrected before this trigger: alt texts that name another colour than the record. Only the files of the cars
 -- changed here, and of cars with a placeholder year (REQ-1202), are stamped again.
 with fixed as (
