@@ -16072,6 +16072,25 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /sitemap-vehicles-tiers-1.xml status 200
 - Live check: page /sitemap-vehicles-own-1.xml status 200
 
+### REQ-1425 The app's car photos are the website's: one picture of a car, one style (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:57 UTC (the owner)
+- Owner: "the photos on the app don't even look like the photos on the website. Like when I say the photos on the app kind of look like again like a mashup of different styles, which is kind of annoying. They're being inconsistent with like the website."
+- Found (Dec 26): the public list and car page show the same files as the website. The mix was in the signed-in screens: one list showed a cutout on a grey stage for some cars, a photo for others and a line drawing for the rest, and that photo was the row marked cover, not always the photo of the car's card on the website. A booking or message row never had a photo at all, only a cutout or a line drawing. A card's photo was cut to 4:3 in lists, was not put at the sample car's place, and the full-size file was loaded. The home page's first car stood on an oval in place of the website's dark street.
+- Rule: a car has one picture everywhere, the photo of its card on the website (web/src/server/car-photos.ts siteCovers). Lists never mix cutouts with photos. A cutout is only for a scene (home, delivery, pull to refresh, the drive-off) and the widgets. A photo is shown 3:2 with the website's fit (lib/car-fit.ts). A car with no photo of its own shows the drawing the website shows. This changes which picture is shown, never a car's own photos.
+- Proof: web/src/server/car-photos.ts; web/src/server/car-pics.ts; web/src/lib/car-pic.ts; web/src/server/portal/data.ts (myTripPhotos); web/src/server/messenger.ts (pics); supabase/migrations/7797_req1425_booking_cars.sql; apps/carmacars-native/src/ui/look.tsx (CarStage); apps/carmacars-native/src/ui/look.tsx (CarStage: photo first, 3:2), apps/carmacars-native/src/ui/book/CarCard.tsx (the website's fit), apps/carmacars-native/src/ui/slot-scene.tsx (SceneBand: the website's street)
+- Test: supabase/tests/99_booking_calendar.sql (7797); web/src/features/mobile-api/contract.test.ts (REQ-1425)
+- Done when: live, the same car shows the same photo on the website and in the app on home, the car list, the car page, a booking, a message, an owner's car, a staff list and an Admin list, looked at side by side, and the app build with the crop and the home scene is out.
+
+### REQ-1427 The app has the website's design kit: button presses, switches, ticks and small movements (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:58 UTC (the owner)
+- Owner: "the app is missing some of our design components with the animations and button clicks and button designs and stuff like that. Like the design kit should be there. So, and just like small stylistic stuff."
+- Rule: the website's kit (docs/style-guide.md, web/src/portable/motion, web/src/styles/motion-kit.css) is the source; the app copies it in its shared pieces (apps/carmacars-native/src/ui/kit.tsx), so every screen gets it. Every move is 300 ms or less (a working bar loops), runs on the phone's own animation thread, and none plays with Reduce Motion. The app's layout and flow stay as they are: the owner likes them better than the website's.
+- Proof: apps/carmacars-native/src/touch/index.tsx (the press of every button, row, chip and card; the switch), apps/carmacars-native/src/ui/moves.tsx (ticks, drop-ins, sliding pill, working bar, filling bar), apps/carmacars-native/src/ui/kit.tsx (the button that says "Saved"). Measured in the app's web export: chip 0.95, icon button 0.92, card 0.985, option 0.99, nothing with Reduce Motion
+- Test: apps/carmacars-native/scripts/check-app.mjs (the movement values equal the website's)
+- Done when: each part of the kit that fits a touch screen is in the app's shared pieces, was looked at frame by frame and with Reduce Motion, and the app build that has it is out.
+
 ### REQ-1430 The booking is simple to follow for the renter and for staff (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026

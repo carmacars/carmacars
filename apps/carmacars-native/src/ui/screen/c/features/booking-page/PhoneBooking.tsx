@@ -6,7 +6,7 @@ import { color, font, lift, radius, textSize } from '@/theme';
 import { Icon, type IconName } from '@/ui/icons';
 import { Button } from '@/ui/kit';
 import { useWindow } from '@/ui/layout';
-import { Avatar, CarStage, Pill, RAISED } from '@/ui/look';
+import { Avatar, CarStage, Pill, RAISED, carHeight, EDGE } from '@/ui/look';
 import { picOf } from '@/ui/clients/phone/work';
 import { RowPlace, rowLook } from '../../../place';
 import { nodesOf, registerClient, type ClientProps } from '../../../registry';
@@ -39,7 +39,7 @@ function PhoneBooking({ p, kids, ctx }: ClientProps) {
     </Pressable>);
   const hero = (
     <View style={s.hero}>
-      <CarStage dark {...picOf(x.pic)} alt={x.car?.name} style={{ height: wide ? 240 : Math.min(230, Math.round(width * 0.44)), borderRadius: 0 }} icon={56} />
+      <CarStage dark {...picOf(x.pic)} alt={x.car?.name} style={{ height: wide ? 260 : carHeight(width - EDGE * 2), borderRadius: 0 }} icon={56} />
       <View style={{ padding: 16, paddingTop: 12, gap: 12 }}>
         <Pressable disabled={!x.car?.href} onPress={() => x.car?.href && ctx.open(x.car.href)} accessibilityRole={x.car?.href ? 'link' : undefined} style={{ gap: 2 }}>
           <Text accessibilityRole="header" style={s.car}>{x.car?.name ?? x.number}</Text>

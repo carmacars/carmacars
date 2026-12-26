@@ -21687,6 +21687,32 @@
     ]
   },
   {
+    "id": "REQ-1425",
+    "title": "The app's car photos are the website's: one picture of a car, one style (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 05:57 UTC (the owner)",
+    "owner_quote": "\"the photos on the app don't even look like the photos on the website. Like when I say the photos on the app kind of look like again like a mashup of different styles, which is kind of annoying. They're being inconsistent with like the website.\"",
+    "rule": "a car has one picture everywhere, the photo of its card on the website (web/src/server/car-photos.ts siteCovers). Lists never mix cutouts with photos. A cutout is only for a scene (home, delivery, pull to refresh, the drive-off) and the widgets. A photo is shown 3:2 with the website's fit (lib/car-fit.ts). A car with no photo of its own shows the drawing the website shows. This changes which picture is shown, never a car's own photos.",
+    "done_when": "live, the same car shows the same photo on the website and in the app on home, the car list, the car page, a booking, a message, an owner's car, a staff list and an Admin list, looked at side by side, and the app build with the crop and the home scene is out.",
+    "proof": "web/src/server/car-photos.ts; web/src/server/car-pics.ts; web/src/lib/car-pic.ts; web/src/server/portal/data.ts (myTripPhotos); web/src/server/messenger.ts (pics); supabase/migrations/7797_req1425_booking_cars.sql; apps/carmacars-native/src/ui/look.tsx (CarStage); apps/carmacars-native/src/ui/look.tsx (CarStage: photo first, 3:2), apps/carmacars-native/src/ui/book/CarCard.tsx (the website's fit), apps/carmacars-native/src/ui/slot-scene.tsx (SceneBand: the website's street)",
+    "test": "supabase/tests/99_booking_calendar.sql (7797); web/src/features/mobile-api/contract.test.ts (REQ-1425)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1427",
+    "title": "The app has the website's design kit: button presses, switches, ticks and small movements (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 05:58 UTC (the owner)",
+    "owner_quote": "\"the app is missing some of our design components with the animations and button clicks and button designs and stuff like that. Like the design kit should be there. So, and just like small stylistic stuff.\"",
+    "rule": "the website's kit (docs/style-guide.md, web/src/portable/motion, web/src/styles/motion-kit.css) is the source; the app copies it in its shared pieces (apps/carmacars-native/src/ui/kit.tsx), so every screen gets it. Every move is 300 ms or less (a working bar loops), runs on the phone's own animation thread, and none plays with Reduce Motion. The app's layout and flow stay as they are: the owner likes them better than the website's.",
+    "done_when": "each part of the kit that fits a touch screen is in the app's shared pieces, was looked at frame by frame and with Reduce Motion, and the app build that has it is out.",
+    "proof": "apps/carmacars-native/src/touch/index.tsx (the press of every button, row, chip and card; the switch), apps/carmacars-native/src/ui/moves.tsx (ticks, drop-ins, sliding pill, working bar, filling bar), apps/carmacars-native/src/ui/kit.tsx (the button that says \"Saved\"). Measured in the app's web export: chip 0.95, icon button 0.92, card 0.985, option 0.99, nothing with Reduce Motion",
+    "test": "apps/carmacars-native/scripts/check-app.mjs (the movement values equal the website's)",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1430",
     "title": "The booking is simple to follow for the renter and for staff (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

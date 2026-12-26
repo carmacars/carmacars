@@ -56,6 +56,7 @@ import { PhoneFolds, PhoneHide, PhoneOnly } from '@/features/phone/Only';
 import { PhoneFold, type PhonePill } from '@/features/phone/Phone';
 import { PhoneOrder, PhoneSlot } from '@/features/phone/Work';
 import { carPics } from '@/server/car-pics';
+import { bigPic } from '@/lib/car-pic';
 import { ReviewPanel } from '@/features/reviews/ReviewPanel';
 import { AgreementPanel } from '@/features/agreements/AgreementPanel';
 import { OwnerDeductionsPanel, OwnerVisibilityPanel } from '@/features/admin/OwnerControls';
@@ -346,7 +347,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
     : null;
 
   // REQ-1323: the same facts for the app's top of a booking (PhoneBooking), with the car's picture
-  const pic = b.vehicle_id ? (await carPics([{ vehicle_id: b.vehicle_id }]))[b.vehicle_id] ?? null : null;
+  const pic = b.vehicle_id ? bigPic((await carPics([{ vehicle_id: b.vehicle_id }]))[b.vehicle_id]) ?? null : null;
   const dayOf = (at: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(at)).replace(/[.,]/g, '');
   const timeOf = (at: string) => clockTo(at).replace(/\.m\./, 'm');
   const TONE: Record<string, PhonePill['tone']> = { requested: 'warn', offered: 'warn', pending_payment: 'warn', confirmed: 'ok', on_rent: 'ok', returned: 'grey', closed: 'grey' };

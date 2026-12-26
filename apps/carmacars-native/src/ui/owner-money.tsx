@@ -137,7 +137,7 @@ export function Stat({ label, value, sub, testID, icon, lead }: { label: string;
 export function CarRailCard({ photo, name, sub, pill, onPress, testID }: { photo?: string | null; name: string; sub?: string | null; pill: { label: string; tone: string }; onPress: () => void; testID?: string }) {
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={name} onPress={onPress} style={({ pressed }) => [RAISED, { width: 232 }, pressed && { opacity: 0.85 }]}>
-      <CarPhoto uri={photo} alt={name} icon={44} style={{ width: '100%', aspectRatio: 16 / 10, borderTopLeftRadius: 16, borderTopRightRadius: 16 }} />
+      <CarPhoto uri={photo} alt={name} icon={44} style={{ width: '100%', aspectRatio: 3 / 2, borderTopLeftRadius: 16, borderTopRightRadius: 16 }} />
       <View style={{ padding: 12, gap: 4 }}>
         <Text style={[type.body, { color: color.ink, fontFamily: font.semi, lineHeight: 21 }]} numberOfLines={3}>{name}</Text>
         <Row style={{ gap: 8, flexWrap: 'wrap' }}>{pill.label ? <Pill label={pill.label} tone={pill.tone === 'live' ? 'ink' : pill.tone === 'ready' ? 'ok' : pill.tone === 'accent' ? 'red' : pill.tone === 'service' ? 'warn' : 'grey'} /> : null}{sub ? <Small>{sub}</Small> : null}</Row>

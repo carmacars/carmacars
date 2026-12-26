@@ -1,4 +1,5 @@
 import { publicRead, tooOld } from './renew.ts';
+import { wentThrough } from './acted.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ownMessages, sitePath, targetFor } from './links.ts';
@@ -346,4 +347,10 @@ test("REQ-1323: the app's own TextInput still knows which field is typed in (a c
     const rn = Module.createRequire(import.meta.url)('../rn.js');
     assert.equal(rn.TextInput.State, State); assert.equal(typeof rn.ScrollView, 'function', 'a page makes room for the keyboard');
   } finally { Module._load = load; }
+});
+test('money: a declined card is never shown as paid on the button (REQ-1427)', () => {
+  assert.equal(wentThrough({ ok: true, data: { ok: false, message: 'Declined' } }), false);
+  assert.equal(wentThrough({ ok: true, data: { sent: { ok: false } } }), false);
+  assert.equal(wentThrough({ ok: false }), false);
+  assert.ok(wentThrough({ ok: true, data: { ok: true, sent: { ok: true } } }) && wentThrough({ ok: true, data: null }) && wentThrough({ ok: true }));
 });
