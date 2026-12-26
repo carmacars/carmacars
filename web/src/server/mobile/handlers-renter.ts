@@ -13,7 +13,7 @@ const or404 = <T>(v: T | null) => (v ? ok(v) : fail('not_found', 'Not found.', 4
 
 export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } = {
   'renter.home': async (c) => ok(await (await views()).homeView({ id: c.user!.id, email: c.user!.email })),
-  'renter.booking': async ({ params }) => { const { user, b } = await mine(params.number!); return ok(await (await views()).bookingView(user, b)); },
+  'renter.booking': async ({ params }) => { const { user, b } = await mine(params.number!); return ok((await import('./site-signing')).signOnSite(await (await views()).bookingView(user, b), b.booking_number, (await import('@/features/portal/sign-pay')).signPayOf(b).step === 'sign')); },
   'renter.offer': async ({ params }) => { const { user, b } = await mine(params.number!); return ok(await (await pages()).offerView(user, b)); },
   'renter.cancel': async ({ params }) => { const { user, b } = await mine(params.number!); return ok(await (await pages()).cancelView(user, b)); },
   'renter.change': async ({ params }) => { const { user, b } = await mine(params.number!); return ok(await (await pages()).changeView(user, b)); },

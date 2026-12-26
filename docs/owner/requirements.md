@@ -13460,8 +13460,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 14 2026 (the owner, via the coordinator)
 - Owner: "i want the exact same angles" (and: a listing that mixed an Escalade with another car's interior from dummy bookings had the wrong colour and spec)
 - Rule: a Gemini view is made only from the actual car's own photos: never the stock photo of the model when the car has photos, never the check-in or check-out photos of a test or stand-in booking. Every view has a sample angle reference, and a result that comes back off-angle is not pasted but made again. The three-quarter views have their own drawn camera reference (7580); the rear one is taken from the passenger side, so the nose points right as the sample photo does.
-- Proof: web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7223_req1202_gemini_sources_no_test_bookings.sql; web/src/features/car/quarter.ts and supabase/migrations/7580_req1202_three_quarter_guides.sql (three-quarter and wheel references). Dec 24: one live C-Class listing (car code CC-SY2B) holds photos of a silver and of a blue car. Left: Admin > Vehicles > that car > Listing > Photos, Remove the photos of the other car (the partner says which colour is right); then the Gemini studio pass in the CarmaCars Chrome re-checks the made views and picks a three-quarter sample picture.
-- Test: web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block)
+- Proof: web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7223_req1202_gemini_sources_no_test_bookings.sql; web/src/features/car/quarter.ts and supabase/migrations/7580_req1202_three_quarter_guides.sql (three-quarter and wheel references). Dec 24: one live C-Class listing (car code CC-SY2B) holds photos of a silver and of a blue car. Left: Admin > Vehicles > that car > Listing > Photos, Remove the photos of the other car (the partner says which colour is right); then the Gemini studio pass in the CarmaCars Chrome re-checks the made views and picks a three-quarter sample picture. Dec 26: supabase/migrations/7809_req1202_no_placeholder_year.sql (a placeholder model year stays out of photo alt text, file names and studio car facts).
+- Test: web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block); 99_r48_plates_present.sql (7809 block)
 - Done when: the renders already made are re-checked in Chrome, the three-quarter views have a sample reference, and no listing mixes in another car's photos.
 
 ### REQ-1204 Townhall locks undone, under-minimum townhalls never count, unlock resets the count
@@ -15689,6 +15689,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1386 lines)
 - Done when: on the live site a rental with unpaid rent and a paid later charge is on Overdue payments with its full unpaid rent.
 - Live check: sql select pg_get_functiondef('app.booking_pay_schedule(uuid,timestamptz)'::regprocedure) like '%booking_rental_paid_cents%'
+### REQ-1438 Every process on every site and app done by hand, start to finish, and made easy (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:34 and 05:55 UTC (the owner), with a recording of the app's "Sign now on this device" page
+- Owner (05:34): "Overlapping text and also the signing isn't working"
+- Owner (05:55): "I need you to simulate every single button press that's ever possible across any of the views and whatever across the website and app for every single one of the builds to make sure that none of the processes are weird or broken or whatever. And also like make sure that you're simulating all the scrolls and like signing, like literally every single part of every single build, and then fixing all of the bugs that you come across, making everything smoother. And if you come across any stupid processes, make those smoother and easier as well."
+- Rule: whole processes, not single buttons: a finger that scrolls the long pages, signs with several strokes, types with the keyboard open, uploads, and goes back halfway, for every role, on test copies with made-up people. Every step that repeats, confuses or is not needed is shortened. One list holds what was done, what broke, what is fixed and what could not be tested. A signature box holds the page still while a finger is in it and keeps every stroke. Nothing is added to CI beyond the test of a fix.
+- Proof: GAP
+- Test: GAP
+- Done when: every process of every role on the CarmaCars website and app has been done start to finish by hand on the fixed version, the faults found are fixed and live, and the list says what could not be tested.
+
 ### REQ-1395 Every portal walked, pressed and filmed (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 24 2026 21:07 UTC, with more on Dec 25 05:14 and 05:17 UTC
@@ -16071,6 +16081,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7796_req1424_card_coverage_pays_by_that_card.sql, supabase/migrations/7812_req1424_card_coverage_followups.sql, web/src/features/money/pay-choice.ts, web/src/features/money/PayChoice.tsx, apps/carmacars-native/app/trip/[number]/pay.tsx. Not live yet
 - Test: supabase/tests/99_r33i_sign_pay.sql (REQ-1424), supabase/tests/96_field_finance_owner_mtd.sql, web/src/features/money/etransfer.test.ts
 - Done when: live, a booking on card coverage cannot be paid by e-Transfer or debit, and picking either one explains the change to the Protection Plan before anything changes.
+### REQ-1425 The app's car photos are the website's: one picture of a car, one style (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:57 UTC (the owner)
+- Owner: "the photos on the app don't even look like the photos on the website. Like when I say the photos on the app kind of look like again like a mashup of different styles, which is kind of annoying. They're being inconsistent with like the website."
+- Found (Dec 26): the public list and car page show the same files as the website. The mix was in the signed-in screens: one list showed a cutout on a grey stage for some cars, a photo for others and a line drawing for the rest, and that photo was the row marked cover, not always the photo of the car's card on the website. A booking or message row never had a photo at all, only a cutout or a line drawing. A card's photo was cut to 4:3 in lists, was not put at the sample car's place, and the full-size file was loaded. The home page's first car stood on an oval in place of the website's dark street.
+- Rule: a car has one picture everywhere, the photo of its card on the website (web/src/server/car-photos.ts siteCovers). Lists never mix cutouts with photos. A cutout is only for a scene (home, delivery, pull to refresh, the drive-off) and the widgets. A photo is shown 3:2 with the website's fit (lib/car-fit.ts). A car with no photo of its own shows the drawing the website shows. This changes which picture is shown, never a car's own photos.
+- Proof: web/src/server/car-photos.ts; web/src/server/car-pics.ts; web/src/lib/car-pic.ts; web/src/server/portal/data.ts (myTripPhotos); web/src/server/messenger.ts (pics); supabase/migrations/7797_req1425_booking_cars.sql; apps/carmacars-native/src/ui/look.tsx (CarStage); apps/carmacars-native/src/ui/look.tsx (CarStage: photo first, 3:2), apps/carmacars-native/src/ui/book/CarCard.tsx (the website's fit), apps/carmacars-native/src/ui/slot-scene.tsx (SceneBand: the website's street)
+- Test: supabase/tests/99_booking_calendar.sql (7797); web/src/features/mobile-api/contract.test.ts (REQ-1425)
+- Done when: live, the same car shows the same photo on the website and in the app on home, the car list, the car page, a booking, a message, an owner's car, a staff list and an Admin list, looked at side by side, and the app build with the crop and the home scene is out.
+
+### REQ-1427 The app has the website's design kit: button presses, switches, ticks and small movements (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:58 UTC (the owner)
+- Owner: "the app is missing some of our design components with the animations and button clicks and button designs and stuff like that. Like the design kit should be there. So, and just like small stylistic stuff."
+- Rule: the website's kit (docs/style-guide.md, web/src/portable/motion, web/src/styles/motion-kit.css) is the source; the app copies it in its shared pieces (apps/carmacars-native/src/ui/kit.tsx), so every screen gets it. Every move is 300 ms or less (a working bar loops), runs on the phone's own animation thread, and none plays with Reduce Motion. The app's layout and flow stay as they are: the owner likes them better than the website's.
+- Proof: apps/carmacars-native/src/touch/index.tsx (the press of every button, row, chip and card; the switch), apps/carmacars-native/src/ui/moves.tsx (ticks, drop-ins, sliding pill, working bar, filling bar), apps/carmacars-native/src/ui/kit.tsx (the button that says "Saved"). Measured in the app's web export: chip 0.95, icon button 0.92, card 0.985, option 0.99, nothing with Reduce Motion
+- Test: apps/carmacars-native/scripts/check-app.mjs (the movement values equal the website's)
+- Done when: each part of the kit that fits a touch screen is in the app's shared pieces, was looked at frame by frame and with Reduce Motion, and the app build that has it is out.
 
 ### REQ-1430 The booking is simple to follow for the renter and for staff (Dec 26 2026)
 - Status: in progress

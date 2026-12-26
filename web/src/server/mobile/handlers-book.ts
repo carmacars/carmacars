@@ -11,6 +11,7 @@ import { colourGroup } from '@/features/fleet/car-search';
 import { carIdentity, carMake, carShown } from '@/features/vin/car-identity';
 import { slidePhotos } from '@/lib/card-photos-model';
 import { carFitOf } from '@/lib/car-fit';
+import { GATE_OFF } from '@/features/phone-gate/rules';
 import { blocksFromCalendar, dayState, partText, timeProblem, type Block } from '@/features/calendar/availability';
 import { ESTIMATE_WORDS, describe, rateRows, type Quote } from '@/features/booking/estimate-words';
 import { upsell, upsellText } from '@/features/booking/upsell';
@@ -30,23 +31,23 @@ export const TEXT_LATER = 'Texts go to a mobile number you verify: sign in with 
 type Cal = { unavailable_from: string; unavailable_to: string };
 const colourOf = (c: { colour: string | null }) => colourGroup(c.colour);
 
+/** Where a photo puts its car in the frame (lib/car-fit.ts), as the website's CarImage: null when the photo stands as it is. */
+const fitOf = (p: Parameters<typeof carFitOf>[0]) => { const f = carFitOf(p); return f && (f.s !== 1 || f.mirror || f.tx || f.ty) ? { s: f.s, mirror: f.mirror, tx: f.tx, ty: f.ty } : null; };
+
 /** A car as the website's CarCard draws it (components/CarCard.tsx), with the filters' names. */
-function card(c: CarRow, labels: Record<string, string>, photosMax = 5): CardCar {
+function card(c: CarRow, labels: Record<string, string>, photosMax: number = GATE_OFF.free_photos): CardCar {
   const real = !!c.cover && !c.cover.sample && !c.cover.placeholder;
   return {
     vehicle_id: c.vehicle_id, slug: c.slug, year: c.year, make: c.make, model: c.model, trim: c.trim, colour: c.colour, fuel: c.fuel, fuel_label: FUEL_LABEL[c.fuel] ?? c.fuel,
     classes: c.classes, class_text: CC.classText(c.classes, labels), body_style: c.body_style, seats: c.seats, transmission: c.transmission, daily_rate_cents: c.daily_rate_cents,
     instant_book: c.instant_book === true, is_sample: !!c.is_sample, allows_18_to_20: !!c.allows_18_to_20, is_featured: !!c.is_featured, hot: !!c.hot, pinned: !!c.pinned, edited: !!c.cover?.generated, popular: !!c.popular, insurance_included: !!c.insurance_included, no_credit_card: !!c.no_credit_card,
     car_code: c.car_code ?? null, make_name: carMake(c.make), deposit_cents: c.deposit_cents, family: c.model_family || carIdentity(c.make, c.model, c.trim ?? null).model, colour_name: colourOf(c),
-    cover: c.cover ? { url: photoUrl(c.cover.path), alt: c.cover.alt ?? '', sample: !!c.cover.sample, placeholder: !!c.cover.placeholder,
+    cover: c.cover ? { url: photoUrl(c.cover.path), alt: c.cover.alt ?? '', sample: !!c.cover.sample, placeholder: !!c.cover.placeholder, fit: real ? fitOf(c.cover) : null,
       facing: c.cover.cutout?.facing ?? (real ? (/right/.test(c.cover.shot ?? '') ? 'right' : 'left') : null),
       matte: real && c.cover.cutout?.kind === 'matte' && c.cover.cutout.plate ? { url: photoUrl(c.cover.cutout.path), plate: photoUrl(c.cover.cutout.plate) } : null } : null,
     photos: real ? Math.max(1, Math.min(photosMax, 5, c.rendered ?? 1)) : 1,
     // the card's studio turn (CarCard.tsx): only over a sample cover that is not the "Photos coming soon" one
-    studio: c.cover?.sample && !c.cover.placeholder ? (c.studio ?? []).map((p) => {
-      const f = carFitOf(p);
-      return { url: photoUrl(p.path), plate: p.plate ? photoUrl(p.plate) : null, fit: f ? { s: f.s, mirror: f.mirror, tx: f.tx, ty: f.ty } : null };
-    }) : []
+    studio: c.cover?.sample && !c.cover.placeholder ? (c.studio ?? []).map((p) => ({ url: photoUrl(p.path), plate: p.plate ? photoUrl(p.plate) : null, fit: fitOf(p) })) : []
   };
 }
 const labelsOf = async () => Object.fromEntries((await getClasses()).map((k) => [k.code, k.label]));
@@ -80,7 +81,7 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
     const car = (await getFleet()).find((c) => c.slug === params.slug);
     const rows = (await rpc('vehicle_photos_public', { p_slug: params.slug! }).catch(() => null)) as unknown;
     const list = (Array.isArray(rows) ? rows : []) as Photo[];
-    return ok(slidePhotos(list, car?.cover?.path ?? null, 5).map((p) => ({ url: photoUrl(p.path), alt: p.alt ?? '' })));
+    return ok(slidePhotos(list, car?.cover?.path ?? null, 5).map((p) => ({ url: photoUrl(p.path), alt: p.alt ?? '', fit: fitOf(p) })));
   },
   'book.car': async ({ params }) => {
     if (!SLUG.test(params.slug ?? '')) return fail('not_found', 'Car not found.', 404);

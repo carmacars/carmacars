@@ -9,7 +9,8 @@ import { when } from '@/logic/format';
 import { color, font, radius, space, textSize } from '@/theme';
 import { AskChip, BubbleBox, ChatBar, DayLine, HAIR, PAGE, said, Under } from '@/ui/chat';
 import { Busy, Failed, Notice, Screen } from '@/ui/kit';
-import { CarStage, Nothing } from '@/ui/look';
+import { CarStage, Nothing, picOf } from '@/ui/look';
+import type { CarPic } from '../../../../../web/src/features/phone/Phone.tsx';
 import { loadTrip, type TripData } from '@/trip-data';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { ASK } from '@/logic/renter/shared';
@@ -24,8 +25,8 @@ export default function Chat() {
   const insets = useSafeAreaInsets();
   // a link with ?ask= (Add a driver, Report a problem) starts the message as the site's booking page does
   const [text, setText] = useState(ask ? ASK[ask] ?? '' : '');
-  const [car, setCar] = useState<string | null>(null);
-  useEffect(() => { void api.call('msg.read', { body: { side: 'renter', what: 'cars', p: {} } } as never).then((r) => { if (r.ok) setCar((r.data as Record<string, string>)[number] ?? null); }); }, [api, number]);
+  const [car, setCar] = useState<CarPic | null>(null);
+  useEffect(() => { void api.call('msg.read', { body: { side: 'renter', what: 'pics', p: {} } } as never).then((r) => { if (r.ok) setCar((r.data as Record<string, CarPic>)[number] ?? null); }); }, [api, number]);
   const list = useRef<FlatList>(null);
   // not while another page is over it (the Simulator showed the booking read every 20 seconds behind Cars)
   const front = useIsFocused();
@@ -46,7 +47,7 @@ export default function Chat() {
       <Stack.Screen options={{ title: 'Messages' }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} low={insets.bottom}>
         <View style={s.trip}>
-          <CarStage cutout={car} style={{ width: 68, height: 46, borderRadius: radius.md }} icon={24} />
+          <CarStage {...picOf(car)} style={{ width: 68, height: 46, borderRadius: radius.md }} icon={24} />
           <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={s.car}>{`${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`}</Text><Text numberOfLines={1} style={s.num}>{number}</Text></View>
         </View>
         <PullActions onRefresh={trip.reload} refreshing={trip.refreshing} testID="trip-chat" grouped still flush rawFooter footer={<View style={[s.foot, { paddingBottom: insets.bottom }]}>

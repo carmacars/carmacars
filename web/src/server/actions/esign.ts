@@ -231,6 +231,7 @@ export async function esignStep(ctx: EsignContext, session: string, step: EsignS
     };
     if (step.kind === 'initial') {
       if (step.png) { const b = pngBytes(step.png, 80); if (!b) throw new Error('Initial in the box.'); path = await store(b, `initials-${step.code}`); detail = { code: step.code, path }; }
+      else if ((await import('@/server/mobile/site-signing')).signsOnSite()) throw new Error((await import('@/server/mobile/site-signing')).signOnSiteWords());
       else detail = { code: step.code, typed: true, text: (step.typed ?? '').slice(0, 10) };
     } else if (step.kind === 'initial_clear') detail = { code: step.code };
     else if (step.kind === 'consent') {
