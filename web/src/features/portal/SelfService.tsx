@@ -60,7 +60,7 @@ export function ExtendAgain({ number, id, asked = false, disabled = false }: { n
   );
 }
 
-export function ExtendForm({ number, returnDate, returnTime, approved, hasCard = true }: { number: string; returnDate: string; returnTime: string; approved: { id: string; total_cents: number; new_return_at: string } | null; hasCard?: boolean }) {
+export function ExtendForm({ number, returnDate, returnTime, approved, hasCard = true }: { number: string; returnDate: string; returnTime: string; approved: { id: string; total_cents: number; new_return_at: string; rolling?: boolean } | null; hasCard?: boolean }) {
   const router = useRouter();
   const [date, setDate] = useState(returnDate);
   const [time, setTime] = useState(returnTime);
@@ -80,7 +80,7 @@ export function ExtendForm({ number, returnDate, returnTime, approved, hasCard =
           {hasCard && <button className="btn btn--primary" type="button" disabled={pay.pending || link.pending} onClick={() => pay.run(() => payExtension(number, approved.id), (r) => { if (r.ok) router.refresh(); })}>{pay.pending ? 'Paying' : `Pay ${money(approved.total_cents, { cents: true })} with your card on file`}</button>}
           <button className={`btn ${hasCard ? 'btn--ghost' : 'btn--primary'}`} type="button" disabled={pay.pending || link.pending} data-testid="extend-pay-link"
             onClick={() => link.run(() => extensionPayLink(number, approved.id), (r) => { if (r.ok) window.location.assign(r.data.url); })}>{link.pending ? 'Opening' : hasCard ? 'Pay with another card' : `Pay ${money(approved.total_cents, { cents: true })} by card`}</button>
-          <ExtendAgain number={number} id={approved.id} disabled={pay.pending || link.pending} />
+          {approved.rolling ? null : <ExtendAgain number={number} id={approved.id} disabled={pay.pending || link.pending} />}
         </div>
       )}
     </div>

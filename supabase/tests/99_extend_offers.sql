@@ -316,7 +316,14 @@ select test.throws('pay link: only the booking''s renter',
 update payment_requests set processor_intent_id = 'pi_test_ex_back' where id = current_setting('app.ex_link')::uuid;
 select test.throws('take back: only the booking''s renter',
   format('select public.renter_withdraw_extension(%L, %L)', current_setting('app.ex_link_ext'), test.id('ex_rita')));
+update booking_extensions set rolling = true where id = current_setting('app.ex_link_ext')::uuid;
+select test.throws('take back: not the next week of a long-term rental',
+  format('select public.renter_withdraw_extension(%L, %L)', current_setting('app.ex_link_ext'), test.id('ex_ivan')), 'long-term rental');
+update booking_extensions set rolling = false where id = current_setting('app.ex_link_ext')::uuid;
 select public.renter_withdraw_extension(current_setting('app.ex_link_ext')::uuid, test.id('ex_ivan'));
+select test.eq('take back: a card on file charged at that moment is to be refunded',
+  (select r ->> 'action' from app.confirm_extension_payment(current_setting('app.ex_link_ext')::uuid, '{"processor": "stripe", "payment_id": "pi_test_ex_race"}',
+     (select total_cents from booking_extensions where id = current_setting('app.ex_link_ext')::uuid), now(), test.id('ex_ivan')) r), 'refund_payment');
 select test.eq('take back: the extension and its pay link are closed',
   (select e.status || '/' || e.decline_reason || '/' || q.status from booking_extensions e join payment_requests q on q.extension_id = e.id where q.id = current_setting('app.ex_link')::uuid),
   'declined/Withdrawn by the renter/cancelled');
