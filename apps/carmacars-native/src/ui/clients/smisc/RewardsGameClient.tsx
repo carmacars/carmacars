@@ -130,7 +130,7 @@ export const RewardsGameClient: ClientComp<{ portal: GamePortal; initial: GameSt
       ) : null}
       <Text style={[type.small, { marginTop: space.sm }]} testID="rewards-game-line">{practice && st.on ? PRACTICE.line : gameLine(st)}</Text>
       {error ? <View style={{ marginTop: space.sm }} testID="rewards-game-error"><Notice tone="warn">{error}</Notice></View> : null}
-      <Text style={[type.small, { fontSize: 12, marginTop: space.sm }]}>{pointsWhere(st, portal)} Points are never cash: they come off a rental charge only, from 500 points.</Text>
+      <Text style={[type.small, { fontSize: 12, marginTop: space.sm }]}>{pointsWhere(st, portal)} Points are never cash: they come off a rental charge only, from 500 points. Free to play, no purchase needed. CarmaCars runs the game{Platform.OS === 'ios' ? '; Apple is not a sponsor and has no part in it' : ''}.</Text>
       {moment ? <TierMoment key={moment} onDone={() => setMoment(0)} /> : null}
     </Card>
   );

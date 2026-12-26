@@ -4,7 +4,8 @@
 // over the whole screen with a back button; on a tablet the list stands beside the chat. Photos from the camera or the library, PDFs
 // and voice notes; staff also pin, mute, search, filters, staff-only notes, hand over, quick replies and the details.
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AtEdges } from '@/ui/safe';
 import { InnerScroll, Modal, useNewest, usePullHold } from '@/ui/modal';
@@ -149,7 +150,7 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
           {chat ?? <View style={{ flex: 1, justifyContent: 'center' }}><Nothing icon="chat" title="Choose a conversation." /></View>}
         </View>) : (
         <Modal visible={!!chat} animationType={reduce ? 'none' : 'fade'} onRequestClose={() => setKey(null)} statusBarTranslucent>
-          <AtEdges>{(at) => <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.white, paddingTop: at.top, paddingBottom: at.bottom, paddingHorizontal: Math.max(0, gutter - 16) }}>{chat}</KeyboardAvoidingView>}</AtEdges>
+          <AtEdges>{(at) => <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} low={at.bottom} style={{ flex: 1, backgroundColor: color.white, paddingTop: at.top, paddingBottom: at.bottom, paddingHorizontal: Math.max(0, gutter - 16) }}>{chat}</KeyboardAvoidingView>}</AtEdges>
         </Modal>)}
       {newChat && side === 'staff' ? <NewChat admin={!!list?.admin} onClose={() => setNewChat(false)} onOpen={(k) => { setNewChat(false); void load(); setKey(k); }} /> : null}
     </View>

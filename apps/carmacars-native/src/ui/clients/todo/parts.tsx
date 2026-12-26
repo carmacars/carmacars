@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
 import { Modal } from '@/ui/modal';
 import { SafeAreaView } from '@/ui/safe';
 import { usePortalAct, type ActResult } from '@/api/portal';

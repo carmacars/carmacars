@@ -20,12 +20,12 @@ const ANDROID = Platform.OS === 'android';
 export const BAR = ANDROID ? 60 : 50;
 
 /** A plain button of the bar: its icon, or its words where it has none. */
-function BarButton({ item, dark, testID }: { item: BarItem; dark: boolean; testID?: string }) {
+function BarButton({ item, dark, back = false, testID }: { item: BarItem; dark: boolean; /** a dark round behind it, over a photo */ back?: boolean; testID?: string }) {
   const [open, setOpen] = useState(false);
   const tint = item.disabled ? color.mark : dark ? color.white : color.ink;
   return (<>
     <Pressable accessibilityRole="button" accessibilityLabel={item.badge ? `${item.label} (${item.badge})` : item.label} accessibilityState={{ disabled: !!item.disabled, ...(item.items ? { expanded: open } : {}) }} disabled={item.disabled}
-      onPress={item.items ? () => setOpen(true) : item.onPress} hitSlop={2} testID={testID} android_ripple={{ color: color.press, borderless: true, radius: 22 }} style={({ pressed }) => [s.btn, !ANDROID && pressed && { opacity: 0.5 }]}>
+      onPress={item.items ? () => setOpen(true) : item.onPress} hitSlop={2} testID={testID} android_ripple={{ color: color.press, borderless: true, radius: 22 }} style={({ pressed }) => [s.btn, dark && back && s.round, !ANDROID && pressed && { opacity: 0.5 }]}>
       {item.icon ? <Icon name={item.icon} size={24} tint={tint} stroke={1.9} /> : <Text maxFontSizeMultiplier={1.2} style={[s.btnT, { color: tint }]}>{item.label}</Text>}
       {item.badge ? <View style={s.badge}><Text allowFontScaling={false} style={s.badgeT}>{item.badge > 99 ? '99+' : item.badge}</Text></View> : null}
     </Pressable>
@@ -98,11 +98,11 @@ export function AppBar({ route, navigation, options, tab = false, over = false, 
                 <Animated.Image source={LOGO_INK} style={[s.logo, { opacity: h.dark ? come : 1 }]} resizeMode="contain" />
                 {h.dark ? <Animated.Image source={LOGO} style={[s.logo, StyleSheet.absoluteFill, { top: 10, left: 10, opacity: h.y.interpolate({ inputRange: [from, to], outputRange: [1, 0], extrapolate: 'clamp' }) }]} resizeMode="contain" /> : null}
               </Pressable>
-            ) : sheet ? <BarButton dark={onDark} item={{ icon: 'close', label: 'Close', onPress: () => (navigation.canGoBack() ? navigation.goBack() : router.replace('/')) }} testID="bar-close" />
-              : back ? <BarButton dark={onDark} item={{ icon: 'back', label: 'Back', onPress: () => navigation.goBack() }} testID="bar-back" />
+            ) : sheet ? <BarButton back={over} dark={onDark} item={{ icon: 'close', label: 'Close', onPress: () => (navigation.canGoBack() ? navigation.goBack() : router.replace('/')) }} testID="bar-close" />
+              : back ? <BarButton back={over} dark={onDark} item={{ icon: 'back', label: 'Back', onPress: () => navigation.goBack() }} testID="bar-back" />
               // opened from a link with nothing behind it: the way Home where Back would be
-              : !tab && route.name !== 'two-step' ? <BarButton dark={onDark} item={{ icon: 'home', label: 'Home', onPress: () => router.replace('/') }} testID="bar-home" />
-                : bar.lead.map((i) => <BarButton key={i.label} dark={onDark} item={i} testID="bar-lead" />)}
+              : !tab && route.name !== 'two-step' ? <BarButton back={over} dark={onDark} item={{ icon: 'home', label: 'Home', onPress: () => router.replace('/') }} testID="bar-home" />
+                : bar.lead.map((i) => <BarButton key={i.label} back={over} dark={onDark} item={i} testID="bar-lead" />)}
           </View>
           {/* Android's title stands at the left, after the way back; an iPhone's in the middle */}
           {title && !logo ? (
@@ -113,8 +113,8 @@ export function AppBar({ route, navigation, options, tab = false, over = false, 
           ) : null}
           {ANDROID && title && !logo ? null : <View style={{ flex: 1 }} pointerEvents="none" />}
           <View style={s.side} onLayout={(e) => { const r = e.nativeEvent.layout.width; setSide((x) => (x.r === r ? x : { ...x, r })); }}>
-            {shown.map((i) => <BarButton key={i.label} dark={onDark} item={i} testID={`bar-${i.icon ?? 'text'}`} />)}
-            {bar.more.length ? <BarButton dark={onDark} item={{ icon: 'dots', label: 'More', onPress: () => setMore(true) }} testID="bar-more" /> : null}
+            {shown.map((i) => <BarButton key={i.label} back={over} dark={onDark} item={i} testID={`bar-${i.icon ?? 'text'}`} />)}
+            {bar.more.length ? <BarButton back={over} dark={onDark} item={{ icon: 'dots', label: 'More', onPress: () => setMore(true) }} testID="bar-more" /> : null}
             <Menu open={more} groups={bar.more} onClose={() => setMore(false)} />
           </View>
         </View>
@@ -145,6 +145,8 @@ export function BigTitle({ title, sub, gutter, style }: { title?: string; sub?: 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', height: BAR, paddingHorizontal: 6 },
   side: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  // white on a car's photo with a white sign in it could not be read (the car page on Android)
+  round: { backgroundColor: color.scrim, borderRadius: radius.pill },
   mid: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
   title: { fontFamily: font.display, fontSize: textSize.lead, lineHeight: 22, letterSpacing: -0.2, color: color.ink },
   line: { position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: color.barLine },

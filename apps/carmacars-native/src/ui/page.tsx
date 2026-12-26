@@ -4,6 +4,7 @@ import { EDGE, FoldCard, GAP, IconTile, RAISED, SectionHead } from '@/ui/look';
 import type { IconName } from '@/ui/icons';
 import { useBarTop } from '@/ui/bar-top';
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { PageScroll } from '@/ui/system-bar';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Linking, Platform, Pressable, Settings, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -48,7 +49,8 @@ const HOME_LAP = 36;
 /** A band's cars on its own colour: the same cars and timing as the site's scene, on a floor line, without the plate's empty
  *  sky (REQ-1323: half the band was black). */
 function BandCars({ sc, alt, red }: { sc: AppScene; alt?: string | null; red: boolean }) {
-  const [w, setW] = useState(0);
+  // the page's own width until the band has said its: on an iPad it once never did, and the band stayed empty (Delivery, Dec 25)
+  const page = useWindow().width; const [own, setW] = useState(0); const w = own || page;
   const still = useReducedMotion();
   const parade = sc.mode === 'parade';
   const all = sc.spots.flatMap((x) => x.cars);
@@ -66,7 +68,7 @@ function BandCars({ sc, alt, red }: { sc: AppScene; alt?: string | null; red: bo
   );
 }
 function HomeHead({ doc }: { doc: PageDoc }) {
-  const [w, setW] = useState(0);
+  const page = useWindow().width; const [own, setW] = useState(0); const w = own || page;
   const still = useReducedMotion();
   const sc = doc.hero?.scene;
   const cars = sc?.spots[0]?.cars ?? [];
@@ -150,16 +152,16 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
   }, []);
   return (
     <PageCtx.Provider value={ctx}>
-      <SafeAreaView style={s.screen} edges={inTabs || !bar ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID}>
+      <SafeAreaView style={s.screen} edges={['left', 'right']} testID={testID}>
         {/* REQ-1251: the public pages take the same branded pull-down as every other screen */}
         <PullActions onRefresh={onRefresh ?? reloadAllLoaded} refreshing={refreshing} onScrollTick={view.onScroll} grouped flush dark={darkTop(doc) ? headH : 0} list={(pl) => (
-        <ScrollView {...pl} ref={ref} contentContainerStyle={{ flexGrow: 1, paddingBottom: inTabs || bar ? 0 : low }} keyboardShouldPersistTaps="handled">
+        <PageScroll on={darkTop(doc)}><ScrollView {...pl} ref={ref} contentContainerStyle={{ flexGrow: 1, paddingBottom: inTabs || bar ? 0 : low }} keyboardShouldPersistTaps="handled">
           <view.Provider value={view.vp}>
           <View onLayout={(e) => setHeadH(e.nativeEvent.layout.height)} style={darkTop(doc) ? { backgroundColor: color.black, paddingTop: barTop } : { paddingTop: barTop }}><PageHead doc={doc} /></View>
           <View onLayout={(e) => { base.current = e.nativeEvent.layout.y; }}><PageBlocks doc={doc} slots={slots} /></View>
           </view.Provider>
-        </ScrollView>)}>{null}</PullActions>
-        {bar ? <Sticky b={bar} /> : null}
+        </ScrollView></PageScroll>)}>{null}</PullActions>
+        {bar ? <Sticky b={bar} low={inTabs ? 0 : low} /> : null}
       </SafeAreaView>
     </PageCtx.Provider>
   );
@@ -442,10 +444,10 @@ function EmptyBox({ title, body }: { title?: string; body: string }) {
 }
 
 /** The phone's action at the foot of the screen (the site's KitSticky). */
-function Sticky({ b }: { b: Extract<PageBlock, { t: 'sticky' }> }) {
+function Sticky({ b, low }: { b: Extract<PageBlock, { t: 'sticky' }>; /** the home bar's room: the bar's white runs to the screen's edge */ low: number }) {
   const go = useOpen();
   return (
-    <View style={s.sticky} testID="page-sticky">
+    <View style={[s.sticky, { paddingBottom: Math.max(low, space.sm) }]} testID="page-sticky">
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[type.label, { fontSize: textSize.sub }]}>{b.title}</Text>
         {b.sub ? <Text style={type.small}>{b.sub}</Text> : null}
