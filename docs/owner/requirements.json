@@ -22255,21 +22255,6 @@
     ]
   },
   {
-    "id": "REQ-1471",
-    "title": "One To do when texts to a staff member stop arriving (Dec 26 2026)",
-    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
-    "asked": "Dec 26 2026 22:50 UTC (found while fixing a field person's reminders: at least ten in a row went to a number they no longer use, and nobody was told)",
-    "owner_quote": null,
-    "rule": "three texts in a row that the phone company did not deliver to a staff member's number raise one Admin To do that says how to fix it. It closes by itself when a text arrives there or the number changes. When no text arrives anywhere, nothing is raised. A verified number is changed only by the person, on their Profile with a texted code, because it also signs in.",
-    "done_when": "live, and the check has a rule and both triggers on the live database.",
-    "proof": "supabase/migrations/7884_req1471_staff_texts_not_arriving.sql",
-    "test": "supabase/tests/99_r50h2_texts_recover.sql",
-    "live_checks": [
-      "sql select (select count(*) from pg_trigger where tgname = 'staff_phone_fate') = 2 and exists (select 1 from task_rules where task_type = 'staff_phone_dead')"
-    ]
-  },
-  {
     "id": "REQ-1466",
     "title": "A renter keeping the car is not shown as late (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -22310,6 +22295,21 @@
     "test": "supabase/tests/99_r50h2_hotfix.sql, supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs",
     "live_checks": [
       "sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'carmacars-request-offers' and d.status = 'succeeded') and not exists (select 1 from api_keys k join agent_roles r on r.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and not k.scopes @> array['bookings:read'])"
+    ]
+  },
+  {
+    "id": "REQ-1471",
+    "title": "One To do when texts to a staff member stop arriving (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 22:50 UTC (found while fixing a field person's reminders: at least ten in a row went to a number they no longer use, and nobody was told)",
+    "owner_quote": null,
+    "rule": "three texts in a row that the phone company did not deliver to a staff member's number raise one Admin To do that says how to fix it; one is enough when the phone company says that the number does not exist or is a landline. It closes by itself when a text arrives there or the number changes. When no text arrives anywhere, nothing is raised. A verified number is changed only by the person, on their Profile with a texted code, because it also signs in.",
+    "done_when": "live, and the check has a rule and both triggers on the live database.",
+    "proof": "supabase/migrations/7884_req1471_staff_texts_not_arriving.sql",
+    "test": "supabase/tests/99_r50h2_texts_recover.sql",
+    "live_checks": [
+      "sql select (select count(*) from pg_trigger where tgname = 'staff_phone_fate') = 2 and exists (select 1 from task_rules where task_type = 'staff_phone_dead')"
     ]
   }
 ]

@@ -13630,16 +13630,6 @@
   "test": "supabase/tests/99_phone_gate.sql, web/src/features/api-access/tools.test.ts"
  },
  {
-  "id": "REQ-1471",
-  "title": "One To do when texts to a staff member stop arriving (Dec 26 2026)",
-  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
-  "asked": "Dec 26 2026 22:50 UTC (found while fixing a field person's reminders: at least ten in a row went to a number they no longer use, and nobody was told)",
-  "done_when": "live, and the check has a rule and both triggers on the live database.",
-  "reason": "migrations/7884_req1471_staff_texts_not_arriving.sql",
-  "test": "supabase/tests/99_r50h2_texts_recover.sql"
- },
- {
   "id": "REQ-1466",
   "title": "A renter keeping the car is not shown as late (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -13668,5 +13658,15 @@
   "done_when": "live, a real request got its offer from code within 3 minutes, and an agent sent an offer or an answer to somebody with an open booking.",
   "reason": "built and tested on the branch, waiting for its release: migrations/7875_req1470_requests_answered_at_once.sql, office-agent/agent.mjs, office-agent/briefs/sales.md, web/src/features/api-access/plain-words.mjs",
   "test": "supabase/tests/99_r50h2_hotfix.sql, supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs"
+ },
+ {
+  "id": "REQ-1471",
+  "title": "One To do when texts to a staff member stop arriving (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 22:50 UTC (found while fixing a field person's reminders: at least ten in a row went to a number they no longer use, and nobody was told)",
+  "done_when": "live, and the check has a rule and both triggers on the live database.",
+  "reason": "migrations/7884_req1471_staff_texts_not_arriving.sql",
+  "test": "supabase/tests/99_r50h2_texts_recover.sql"
  }
 ]
