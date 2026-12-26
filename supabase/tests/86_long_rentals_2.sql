@@ -158,11 +158,14 @@ select test.eq('unsigned: the next period leaves it open until the new one is ma
 -- the renter signs it while the new one is being made: its signed copy first (or a day), then period 2 gets its own
 begin;
 update rental_agreements set status = 'signed', renter_signed_at = now() where booking_id = test.drgap() and status = 'open';
-select test.throws('signed a moment ago: its signed copy is filed first', $$ select test.drgap_open('9') $$, '%once that signed copy is filed%');
+select test.throws('signed a moment ago: its signed copy is filed first', $$ select public.server_period_begin(test.drgap(), 2) $$, '%once that signed copy is filed%');
+select (public.server_period_done(test.drgap(), 2, true) ->> 'waits') || ':' || test.drgap_facts('seq') as drwaits \gset
 update rental_agreements set renter_signed_at = now() - interval '2 days' where booking_id = test.drgap() and status = 'signed';
+select public.server_period_begin(test.drgap(), 2);
 select test.drgap_open('9');
 select string_agg(status || ':' || covers_from_seq || '-' || period_seq, ',' order by period_seq) as drbetween from rental_agreements where booking_id = test.drgap() \gset
 rollback;
+select test.eq('signed in between: period 2 waits, and the signed one still prints period 1', :'drwaits', 'true:1');
 select test.eq('signed in between: kept for period 1, period 2 gets its own', :'drbetween', 'superseded:1-1,open:2-2');
 select test.drgap_open('2');
 -- tried again after the renter signed it: that signature stays the period's own
@@ -197,6 +200,7 @@ select test.eq('signed: day 65 is not', app.agreement_signed_for(test.drgap(), n
 select test.eq('signed: printed again, it still covers both', test.drgap_facts('from_seq'), '1');
 select app.job_unsigned_out();
 select test.eq('signed: the To do closes', (select count(*) from tasks where booking_id = test.drgap() and task_type = 'rental_out_unsigned' and status = 'open'), 0::bigint);
+update rental_agreements set renter_signed_at = now() - interval '2 days' where booking_id = test.drgap() and status = 'signed';
 select public.server_period_begin(test.drgap(), 3);
 select test.eq('signed, not countersigned: kept, never cancelled', (select status from rental_agreements where booking_id = test.drgap() and renter_signed_at is not null), 'superseded');
 select test.eq('and it still covers today', app.agreement_signed_for(test.drgap()), true);
@@ -266,6 +270,17 @@ update bookings set total_due_at_booking_cents = 1050000, return_at = pickup_at 
 select pg_temp.cents() as drm3, (app.booking_pay_schedule(test.drgap()) ->> 'overdue_count') as drm4 \gset
 update bookings set total_due_at_booking_cents = 450000, return_at = pickup_at + interval '45 days', billable_days = 45, km_allowance_total = km_allowance_per_day * 45 where id = test.drgap();
 select pg_temp.cents() as drm5 \gset
+-- shortened, then longer again: the price signed for or paid comes back
+update bookings set total_due_at_booking_cents = 900000, return_at = pickup_at + interval '90 days', billable_days = 90, km_allowance_total = km_allowance_per_day * 90 where id = test.drgap();
+select pg_temp.cents() as drm7 \gset
+rollback to m;
+-- 25 days paid $2,500, then 30 more for $3,000
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at) select id, renter_id, 'booking_total', 'charge', 'cash', 250000, 'succeeded', now() from bookings where id = test.drgap();
+delete from booking_periods where booking_id = test.drgap();
+update bookings set total_due_at_booking_cents = 250000, return_at = pickup_at + interval '25 days', billable_days = 25, km_allowance_total = km_allowance_per_day * 25 where id = test.drgap();
+delete from booking_periods where booking_id = test.drgap();
+update bookings set total_due_at_booking_cents = 550000, return_at = pickup_at + interval '55 days', billable_days = 55, km_allowance_total = km_allowance_per_day * 55 where id = test.drgap();
+select pg_temp.cents() as drm8 \gset
 rollback to m;
 update booking_periods set charge_status = 'charged' where booking_id = test.drgap() and seq = 2;
 update bookings set total_due_at_booking_cents = 1050000, return_at = pickup_at + interval '90 days', billable_days = 90, km_allowance_total = km_allowance_per_day * 90 where id = test.drgap();
@@ -276,6 +291,8 @@ select test.eq('nothing paid or signed: 30 days more share the new price', :'drm
 select test.eq('paid: 30 days more for $4,500 are all on the new period', :'drm3', '300000,300000,450000');
 select test.eq('and nothing is overdue', coalesce(:'drm4', '0'), '0');
 select test.eq('shortened after paying: never more than the rental costs', :'drm5', '300000,150000');
+select test.eq('longer again: the price paid comes back', :'drm7', '300000,300000,300000');
+select test.eq('a short rental paid, then extended past 30 days: only the new part is asked for', :'drm8', '250000,300000');
 select test.eq('a period charged to the card keeps its price', split_part(:'drm6', ',', 2) || ':' || (select sum(x::bigint) from unnest(string_to_array(:'drm6', ',')) x), '300000:1050000');
 
 -- ================================================================ 4. an insurance replacement added by hand (sim item 3)

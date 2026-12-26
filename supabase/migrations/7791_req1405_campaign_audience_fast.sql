@@ -1,13 +1,25 @@
--- 7790 (REQ-1405, Dec 26 2026): Admin, Email campaigns timed out ("Our servers are busy right now"). It counts who may get
+-- 7791 (REQ-1405, Dec 26 2026): Admin, Email campaigns timed out ("Our servers are busy right now"). It counts who may get
 -- a campaign by asking app.marketing_can_email for each contact, and three of its checks read whole tables for each one
 -- (every booking and renter, every owner, every lead): 3,000 contacts took 26 seconds on a copy, now under 3. A campaign
 -- chooses its readers the same way. The rules are unchanged: each check searches by the address first, and the check that
 -- works out what a renter owes runs last, only for a renter's own bookings.
-create or replace function app.email_suppressed(p_email text, p_marketing boolean) returns boolean
+
+-- who texted STOP (7789), the same answer: plpgsql keeps its plan, a plain SQL function plans again for every contact
+create or replace function app.email_texted_stop(p_email text) returns boolean
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+declare
+  v_email text := lower(btrim(p_email));
 begin
-  return exists (select 1 from email_suppressions s
-                  where s.email = lower(btrim(p_email)) and s.lifted_at is null and (s.scope = 'all' or p_marketing));
+  if coalesce(v_email, '') = '' then return false; end if;
+  return (
+    with r as (select x.id, x.mobile, x.sms_opt_out_at from renters x where lower(btrim(coalesce(x.email, ''))) = v_email
+               union select x.id, x.mobile, x.sms_opt_out_at from renters x join users u on u.id = x.user_id where lower(u.email) = v_email),
+    n as (select app.phone_e164(r.mobile) as number from r
+          union select app.phone_e164(u.phone) from users u where lower(u.email) = v_email
+          union select app.phone_e164(l.phone) from leads l where lower(l.email) = v_email)
+    select exists (select 1 from r where r.sms_opt_out_at is not null)
+        or exists (select 1 from phone_threads t join r on r.id = t.renter_id where t.opted_out_at is not null)
+        or exists (select 1 from phone_threads t join n on n.number = t.number where t.opted_out_at is not null));
 end $$;
 
 create or replace function app.marketing_hold_renter(p_email text, p_user uuid default null) returns boolean

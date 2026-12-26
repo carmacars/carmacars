@@ -1723,6 +1723,7 @@ export type Database = {
           ends_at: string;
           days: number;
           amount_cents: number;
+          kept_cents: number | null;
           status: string;
           send_after: string | null;
           agreement_id: string | null;
@@ -1734,7 +1735,7 @@ export type Database = {
           charge_payment_id: string | null;
           charge_status: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['booking_periods']['Row'], 'id' | 'amount_cents' | 'status' | 'send_after' | 'agreement_id' | 'issued_at' | 'attempts' | 'last_error' | 'created_at' | 'updated_at' | 'charge_payment_id' | 'charge_status'>;
+        Insert: Insert<Database['public']['Tables']['booking_periods']['Row'], 'id' | 'amount_cents' | 'kept_cents' | 'status' | 'send_after' | 'agreement_id' | 'issued_at' | 'attempts' | 'last_error' | 'created_at' | 'updated_at' | 'charge_payment_id' | 'charge_status'>;
         Update: Partial<Database['public']['Tables']['booking_periods']['Row']>;
         Relationships: [];
       };
