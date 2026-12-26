@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_LABEL, closest, isQuestion, labelled, pickAnswer, replyMime, robotEmail, worthAnswering, words, type FaqEntry } from './faq.ts';
+import { AI_LABEL, closest, isQuestion, labelled, pickAnswer, replyMime, robotEmail, notACustomer, worthAnswering, words, type FaqEntry } from './faq.ts';
 import { OWNER_ANSWERS, ownerEmailReply, ownerReply } from '../owner-help/help.ts';
 
 const FAQ: FaqEntry[] = [
@@ -99,4 +99,16 @@ test('REQ-1374: owners get the list or their next step; money owed, problems and
   assert.deepEqual([m('Re: Hi'), m('Re: Hi', 'what now?\n\nOn Thu, Dec 24, 2026 at 5:12 PM CarmaCars <x@y.test>\nwrote:\n\n> Hello')], ['next', 'next']);
   // no amount, phone number or email address in an answer (REQ-613 and the owner's rule on amounts)
   for (const x of OWNER_ANSWERS) assert.doesNotMatch(x.a, /\$|@|\d{3}[- ]\d{3,4}|\u2014/, x.key);
+});
+
+test('REQ-1412: pitches, job mail and bank notices are not customers', () => {
+  assert.equal(notACustomer('business@pitch.example', 'A free gift for your passengers: 7 days free', 'Hello, I am Sara from the Partnerships Team at Example.'), true);
+  assert.equal(notACustomer('mary@charity.example', 'HER | A donation collection partnership with CarmaCars', 'Hello CarmaCars team'), true);
+  assert.equal(notACustomer('a@people.example', 'Application / Inquiry: Sales Supervisor (Scarborough)', 'I am writing to apply'), true);
+  assert.equal(notACustomer('notify@payments.interac.ca', 'Interac e-Transfer', ''), true);
+});
+test('REQ-1412: a customer is never dropped by the pitch rules', () => {
+  for (const [s, b] of [['Car rental', 'I am from the partnerships team at Example and we need to rent two SUVs'], ['My Tesla', 'Is there a partnership opportunity for my car?'],
+    ['Re: your question', 'Our partnerships team will pay'], ['Quote request', 'What is the deposit and the weekly price?'], ['Luxury SUV, insurance replacement', 'I am exploring an extended rental']] as const)
+    assert.equal(notACustomer('p@people.example', s, b), false, s);
 });
