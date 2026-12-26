@@ -16080,3 +16080,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: apps/carmacars-native/src/touch/index.tsx (the press of every button, row, chip and card; the switch), apps/carmacars-native/src/ui/moves.tsx (ticks, drop-ins, sliding pill, working bar, filling bar), apps/carmacars-native/src/ui/kit.tsx (the button that says "Saved"). Measured in the app's web export: chip 0.95, icon button 0.92, card 0.985, option 0.99, nothing with Reduce Motion
 - Test: apps/carmacars-native/scripts/check-app.mjs (the movement values equal the website's)
 - Done when: each part of the kit that fits a touch screen is in the app's shared pieces, was looked at frame by frame and with Reduce Motion, and the app build that has it is out.
+
+### REQ-1430 The booking is simple to follow for the renter and for staff (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026
+- Owner: "You have to simulate the entire process for a booking in terms of a staff member as well as a renter, and make sure that it will make sense and is easy to follow and is simplified, because a lot of stuff is a bit redundant."
+- Rule: each step is said once on a screen. A finished step, or one we are checking, is not listed as a to-do. A button the "Do this next" card shows is not repeated on the money card. Before the car is out the deposit is said on the money card, and the accident steps are folded. An offer already sent stays folded on the staff booking page until "Edit the offer".
+- Proof: web/src/features/portal/next-action.ts, web/src/app/account/bookings/[number]/page.tsx, web/src/features/admin/BookingReview.tsx, web/src/features/booking/sent-copy.ts, web/src/features/portal/after-trip.ts
+- Test: web/src/features/portal/next-action.test.ts
+- Done when: it is live, and a test booking walked from request to return, as the renter and as staff, shows no step twice and asks for nothing already given.

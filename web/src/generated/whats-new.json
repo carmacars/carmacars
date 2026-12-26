@@ -1851,7 +1851,9 @@
      "A renter we do not email can sign the next 30 days on your device: open the booking and press Sign now on this device.",
      "Customer service and fleet can add photos to a car that is already on the site. They show after the plate check.",
      "In the app, every list of cars, bookings and jobs now shows the same photo of a car as the website.",
-     "From app version 1.0.39, buttons sink under your finger, switches slide, and a button that worked turns green and says \"Saved\" or \"Sent\"."
+     "From app version 1.0.39, buttons sink under your finger, switches slide, and a button that worked turns green and says \"Saved\" or \"Sent\".",
+     "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it.",
+     "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it."
     ],
     "admins": [
      "A payment text with the same amount as another renter's e-Transfer now gets its own To do.",
@@ -1864,10 +1866,12 @@
      "In the app, every list of cars, bookings and To do items now shows the same photo of a car as the website.",
      "A photo you upload or change now shows on the car's page within a few minutes.",
      "From app version 1.0.39, buttons sink under your finger, switches slide, and a button that worked turns green and says \"Saved\" or \"Sent\".",
-     "A second request for a refund that is already asked for or sent is refused, with the amount still left to refund."
+     "A second request for a refund that is already asked for or sent is refused, with the amount still left to refund.",
+     "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it."
     ],
     "renters": [
-     "Your trips show the same photo of the car as its page on the website."
+     "Your trips show the same photo of the car as its page on the website.",
+     "Your booking page now lists only what is left for you to do."
     ]
    }
   }

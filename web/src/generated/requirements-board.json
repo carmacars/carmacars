@@ -13248,5 +13248,15 @@
   "done_when": "each part of the kit that fits a touch screen is in the app's shared pieces, was looked at frame by frame and with Reduce Motion, and the app build that has it is out.",
   "reason": "apps/carmacars-native/src/touch/index.tsx (the press of every button, row, chip and card; the switch), apps/carmacars-native/src/ui/moves.tsx (ticks, drop-ins, sliding pill, working bar, filling bar), apps/carmacars-native/src/ui/kit.tsx (the button that says \"Saved\"). Measure...",
   "test": "apps/carmacars-native/scripts/check-app.mjs (the movement values equal the website's)"
+ },
+ {
+  "id": "REQ-1430",
+  "title": "The booking is simple to follow for the renter and for staff (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026",
+  "done_when": "it is live, and a test booking walked from request to return, as the renter and as staff, shows no step twice and asks for nothing already given.",
+  "reason": "web/src/features/portal/next-action.ts, web/src/app/account/bookings/[number]/page.tsx, web/src/features/admin/BookingReview.tsx, web/src/features/booking/sent-copy.ts, web/src/features/portal/after-trip.ts",
+  "test": "web/src/features/portal/next-action.test.ts"
  }
 ]
