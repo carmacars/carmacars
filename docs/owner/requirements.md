@@ -16299,14 +16299,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from phone_activity a where a.renter_id = (select renter_id from bookings where booking_number = 'CC-10293')) and not exists (select 1 from phone_activity a join phone_threads t on t.id = a.thread_id join renters r on r.id = (select renter_id from bookings where booking_number = 'CC-10293') where t.number = app.phone_e164(r.mobile) and a.renter_id = (select renter_id from bookings where booking_number = 'CC-10849'))
 
 ### REQ-1448 What the Protection Plan covers is said in our own words, and its provider is not named in public (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 11:40 UTC and 17:06 UTC (the owner)
 - Owner (17:06 UTC, the one that counts): "Do not make it public on the website that the protection plan is offered through rental cover."
 - Owner (11:40 UTC): "Just use Google for figuring out the policy information, or straight up tell them that we outsource it through rental cover."
 - Owner (12:06 UTC): "it's not technically peer-to-peer because we are managing the cars for them. So it's actually still B2C."
 - Rule: no public page, app screen, email, guide or listing names RentalCover or links its site. Every place that offers the plan links "What the plan covers" (/requirements#plan), written by us and true to the provider's policy; it says that a third-party provider supplies the plan, never that CarmaCars insures. A renter who asks who provides the plan, or for its terms, may be told directly. A renter who bought the plan still sees the provider and its claim page on their own accident card, because they need it to claim. Admin screens may name it.
 - History: from 13:04 UTC (5z47) the site said "Provided through RentalCover" and linked its terms; taken back the same day.
-- Proof: built, waits for the release: web/src/features/protection/plan-covers.ts, web/src/features/protection/PlanCovers.tsx, apps/carmacars-native/src/ui/renter/plan-covers.tsx
+- Proof: PASS REQ-1448, req-live-audit run 51986279465, Dec 26 2026 (17 public pages, their scripts and the app content read live, the name is in no text); web/src/features/protection/plan-covers.ts, web/src/features/protection/PlanCovers.tsx, apps/carmacars-native/src/ui/renter/plan-covers.tsx
 - Test: web/src/features/protection/model.test.ts
 - Done when: live, the public pages, the request form, the app's content and the renter guide do not have the name, and "What the plan covers" opens our own words.
 - Live check: page /requirements lacks "RentalCover"
