@@ -264,3 +264,7 @@ when the train merges, which is the point: the release thread resolves it before
 1153 15wi0q indexing collapse after Google's Nov core / Dec spam updates: index only strong pages (7200-7209).
 
 7580 jf29vp REQ-1202 three-quarter and wheel camera references.
+
+## Signing at the counter (Dec 26)
+
+- session_01A4pzLBVxYxJ4zQT2knk86a: REQ-1424, 1425, 1428 and 1429, migration 7796. Next free migration: 7797. Next free REQ: 1430.

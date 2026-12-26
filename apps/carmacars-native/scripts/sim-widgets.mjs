@@ -23,14 +23,14 @@ spawnSync('xcrun', ['simctl', 'privacy', udid, 'grant', 'location', APP], { stdi
 spawnSync('xcrun', ['simctl', 'launch', '--terminate-running-process', udid, APP, '-tourUrl', `http://localhost:${PORT}`, '-tourEmail', 'widget.admin@example.test', '-tourPassword', 'local', '-tourUpload', '1'], { stdio: 'inherit' });
 for (let i = 0; i < 600 && note === null; i++) await sleep(1000); // a busy GitHub Mac needs minutes (Dec 24: load 321)
 console.log(`the app: ${note ?? 'no answer in 10 minutes'}`);
-console.log(`UPLOAD ${upload.text}`);
+console.log(`UPLOAD ${upload.text}\nUPLOAD licence picture ${upload.put}`);
 if (upload.bytes) writeFileSync(`${out}/${name}-0-upload.jpg`, upload.bytes);
 // the glance read and the hand-over to the widget
 await sleep(20000);
 server.close();
 spawnSync('xcrun', ['simctl', 'io', udid, 'screenshot', '--type=png', `${out}/${name}-0-app.png`], { stdio: 'ignore' });
 const project = ['-project', 'WidgetCheck.xcodeproj', '-scheme', 'WidgetCheck', '-destination', `id=${udid}`, '-derivedDataPath', '../../build/widget-check'];
-let text = ''; let failed = !upload.bytes;
+let text = ''; let failed = !upload.ok();
 const check = (tests, who = '', { expect = '', step = '', want = '', built = !!who } = {}) => {
   const t = spawnSync('xcodebuild', [built ? 'test-without-building' : 'test', ...project, ...tests.map((x) => `-only-testing:WidgetCheck/WidgetCheck/${x}`), 'CODE_SIGN_IDENTITY=-'],
     { cwd: path.join(import.meta.dirname, 'widget-check'), encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, TEST_RUNNER_OUT: out, TEST_RUNNER_NAME: name, ...(who ? { TEST_RUNNER_WHO: who, ...(expect ? { TEST_RUNNER_EXPECT: expect } : {}) } : {}), TEST_RUNNER_STEP: step, TEST_RUNNER_WANT: want } });
@@ -80,6 +80,6 @@ if (lockOnly) {
 }
 site.close();
 console.log(text.split('\n').filter((l) => /SEEN|error:|Test Case|\*\* TEST/.test(l)).join('\n'));
-if (!upload.bytes) console.log('::error::no photo arrived from the app (UPLOAD line above)');
+if (!upload.ok()) console.log('::error::no photo arrived from the app (UPLOAD line above)');
 if (!note?.startsWith('signed in')) { console.log('::error::the app did not sign in'); process.exit(1); }
 process.exit(failed ? 1 : 0);

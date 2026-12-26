@@ -3,6 +3,9 @@
 // captured and whether the card is saved for later charges. Nothing secret to the site: Airwallex.js needs exactly this.
 // Pure, shared by the server (airwallex.ts) and the browser.
 
+/** Airwallex's own script: the only script of another company that a payment form loads (card-js.ts; the daily check reads it too, REQ-1408). */
+export const AIRWALLEX_JS = 'https://static.airwallex.com/components/sdk/v1/index.js';
+
 export type CaptureMode = 'auto' | 'manual' | 'preauth';
 export interface DropInToken { v: 1; env: 'prod' | 'demo'; intent: string; secret: string; currency: string; mode: CaptureMode; save: boolean; customer: string | null;
   /** how long the client secret still works when the token was made (ms): after that Airwallex shows an empty form with no error */ left?: number }

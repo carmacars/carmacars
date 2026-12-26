@@ -36,7 +36,7 @@ const start = () => sh(`monkey -p ${APP} -c android.intent.category.LAUNCHER 1`)
 start();
 for (let i = 0; i < 120 && note === null; i++) await sleep(1000);
 console.log(`the app: ${note ?? 'no answer in 2 minutes'}`);
-console.log(`UPLOAD ${upload.text}`);
+console.log(`UPLOAD ${upload.text}\nUPLOAD licence picture ${upload.put}`);
 if (upload.bytes) writeFileSync(`${out}/0-upload.jpg`, upload.bytes);
 await sleep(15000); shot('0-app');
 writeFileSync(`${out}/app.log`, adb('logcat', '-d', '-t', '4000', '*:W').toString().split('\n').filter((l) => /ReactNative|carmacars|AndroidRuntime|linker|dlopen|Skia/i.test(l)).join('\n'));
@@ -64,7 +64,7 @@ const cell = list.filter((n) => /widget_preview|widget_cell|widgets_cell/i.test(
 if (cell) { sh(`input draganddrop ${cell.x} ${cell.y} ${W >> 1} ${Math.round(H * 0.4)} 3000`); await sleep(5000); }
 shot('4-dropped'); sh('input keyevent KEYCODE_HOME'); await sleep(3000);
 
-let bad = upload.bytes ? 0 : 1;
+let bad = upload.ok() ? 0 : 1;
 if (bad) console.log('::error::no photo arrived from the app (UPLOAD line above)');
 for (const who of ['admin', 'staff', 'sales', 'owner', 'renter']) {
   show(who); sh(`am force-stop ${APP}`); note = null; start();

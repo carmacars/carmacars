@@ -498,6 +498,23 @@ select test.eq('a failed test of a channel that is on raises the alert; a pass d
   (select count(*)::text from app_events e where e.payload ->> 'rule' = 'reply_channel_dead'), '1');
 select test.eq('the matrix shows the last test', (select x #>> '{probe,ok}' from jsonb_array_elements(public.server_reply_channel_matrix()) x where x ->> 'channel' = 'sms'), 'false');
 select test.eq('the live check is not due again within the day', app.reply_probe_due(), false);
+-- REQ-1408 (7777): the daily check of the payment pages
+select test.eq('payment pages: a check is due before the first one', (public.server_jobs_due() ->> 'payment_page')::boolean, true);
+select test.eq('payment pages: a clean check is good', public.server_payment_page_record('{"changed": [], "unread": [], "scripts": 25}'), true);
+select test.eq('payment pages: not due again within the day, due the next day', app.payment_page_due() || '/' || app.payment_page_due(now() + interval '21 hours'), 'false/true');
+select test.eq('payment pages: an unread page is no alert yet', public.server_payment_page_record('{"changed": [], "unread": ["/pay/check did not answer"]}')::text
+  || '/' || (select count(*) from app_events e where e.payload ->> 'rule' = 'payment_page_changed'), 'false/0');
+select public.server_payment_page_record('{"changed": ["/pay/check: a script from https://evil.example.test/x.js"], "unread": []}');
+select test.eq('payment pages: a changed script alerts the Admins at once', (select count(*)::text from app_events e where e.payload ->> 'rule' = 'payment_page_changed'), '1');
+select public.server_payment_page_record('{"changed": ["/pay/check: a script from https://evil.example.test/x.js"], "unread": []}');
+select test.eq('payment pages: the same day''s next check does not alert again', (select count(*)::text from app_events e where e.payload ->> 'rule' = 'payment_page_changed'), '1');
+select test.eq('payment pages: a script file keeps its content under its name', public.server_payment_page_record('{"files": {"/_next/static/chunks/a.js": "aa"}}')::text
+  || '/' || public.server_payment_page_record('{"files": {"/_next/static/chunks/a.js": "aa", "/_next/static/chunks/b.js": "bb"}}') || '/' || public.server_payment_page_record('{"files": {"/_next/static/chunks/a.js": "cc"}}'), 'true/true/false');
+select test.eq('payment pages: a new script file needs a new release', public.server_payment_page_record('{"release": "r1", "files": {"/_next/static/chunks/a.js": "aa"}}')::text
+  || '/' || public.server_payment_page_record('{"release": "r1", "files": {"/_next/static/chunks/a.js": "aa", "/_next/static/chunks/n.js": "nn"}}') || '/' || public.server_payment_page_record('{"release": "r2", "files": {"/_next/static/chunks/n.js": "nn"}}'), 'true/false/true');
+update payment_page_checks set created_at = created_at - interval '3 days';
+select public.server_payment_page_record('{"changed": [], "unread": ["/pay/check did not answer"]}');
+select test.eq('payment pages: two days without a good check is an alert', (select count(*)::text from app_events e where e.payload ->> 'rule' = 'payment_page_changed'), '2');
 -- REQ-1174 (7221): an Admin's own WhatsApp number tells an agent; any other number is not handled
 update users set phone = '+16475550188' where id = test.id('rq6150_admin');
 select test.eq('WhatsApp from an Admin number becomes a request', app.agent_tell_whatsapp('16475550188', 'Refund the deposit for CC-10599') ->> 'handled', 'true');
@@ -1427,3 +1444,47 @@ update staff_profiles set is_active = true where user_id::text = any (string_to_
 -- a new table of requests stops here: add its notice, its row in docs/staff-requests.md (or say there that staff do not send it), then its name
 select test.eq('every table of requests is in docs/staff-requests.md', (select string_agg(tablename, ' ' order by tablename) from pg_tables where schemaname = 'public' and tablename like '%\_requests'),
   'account_deletion_requests booking_change_requests booking_info_requests chauffeur_requests commission_requests deleted_booking_requests deposit_waive_requests etransfer_requests heal_requests insurer_money_requests name_change_requests owner_recruit_requests owner_reward_requests partner_price_requests payment_requests protection_requests review_requests rideshare_doc_requests sign_requests signature_requests staff_restore_requests vehicle_catalog_import_requests');
+
+-- 7787 (REQ-1414): "Only a person writes to this renter" in a booking's notes holds everything automatic, and only that
+create temp table po1411 as select r.id, r.user_id, 'po1411@people.example'::text as email, '+14165550411'::text as phone, b.id as booking
+  from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'RQ1338-1';
+update users set email = (select email from po1411), phone = null where id = (select user_id from po1411);
+update renters set email = (select email from po1411), mobile = (select phone from po1411) where id = (select id from po1411);
+create function pg_temp.po_mail(p_code text, p_key text) returns void language sql as $$
+  insert into notification_outbox (code, category, priority, audience, to_address, renter_id, dedupe_key, status, send_after)
+  select p_code, 'transactional', 2, 'renter', email, id, p_key, 'queued', now() - interval '1 minute' from po1411 $$;   -- date-safe: due now
+insert into tasks (id, queue, task_type, title, priority, booking_id, due_at, created_at)
+select test.id('po1411_t'), 'cs', 'po1411_ask', 'po1411 answer', 'urgent', booking, now() - interval '20 days', now() - interval '1 hour' from po1411;   -- date-safe: relative wait
+select test.ok('7787: without the words nothing is held', not app.person_only((select email from po1411), null)
+  and (public.server_auto_reply_gate(jsonb_build_object('channel', 'email', 'sender', (select email from po1411))) ->> 'reason') is distinct from 'only a person writes to this renter');
+update bookings set notes = 'ONLY A PERSON WRITES TO THIS RENTER (test). An Admin answers.' where id = (select booking from po1411);
+select test.ok('7787: known by email or phone, and nobody else is', app.person_only(' PO1411@people.example', null) and app.person_only(null, '416-555-0411')
+  and not app.person_only('other1411@people.example', '+14165550412') and not app.person_only(null, null));
+select test.eq('7787: no "we got your message", no automatic answer, no automatic text',
+  app.contact_confirm('Po', (select email from po1411), (select phone from po1411), 'inbound:sms', 'your message')::text
+  || '/' || (public.server_auto_reply_gate(jsonb_build_object('channel', 'email', 'sender', (select email from po1411))) ->> 'reason')
+  || '/' || (public.server_auto_reply_gate(jsonb_build_object('channel', 'sms', 'sender', (select phone from po1411))) ->> 'reason')
+  || '/' || coalesce((app.phone_outbox_put((select phone from po1411), 'auto', 'notify')).status, 'none'),
+  '{}/only a person writes to this renter/only a person writes to this renter/none');
+select test.ok('7787: a text a person sends still goes', (app.phone_outbox_put((select phone from po1411), 'from a person', 'staff', p_by => test.id('rq1338_admin'))).id is not null);
+select pg_temp.po_mail('renter_rewards_holiday', 'po1411-1'); select pg_temp.po_mail('account_sign_in_link', 'po1411-2');
+select app.outbox_claim(200);
+select test.eq('7787: a rewards email is held when due, a sign-in email is not',
+  (select string_agg((status = 'suppressed' and coalesce(status_reason, '') like 'Only a person%')::text, '/' order by dedupe_key) from (select dedupe_key, status, status_reason from notification_outbox where dedupe_key like 'po1411-%') x), 'true/false');
+select app.agent_sweep();
+select test.eq('7787: no agent gets the To do of that booking', (select count(*)::integer from agent_escalations where source_ref = test.id('po1411_t')::text), 0);
+-- the ways around it that a review found: WhatsApp, the website chat, and an agent that never read the booking
+insert into chat_conversations (id, email) select test.id('po1411_c'), email from po1411;
+insert into chat_conversations (id, email) values (test.id('po1411_d'), 'other1411@people.example');
+select test.eq('7787: WhatsApp gets no "we got it" and no automatic answer', concat_ws('/', app.inbound_ack('{"channel": "whatsapp", "sender": "14165550411", "body": "Hi"}') ->> 'why',
+  public.server_auto_reply_gate('{"channel": "whatsapp", "sender": "14165550411"}') ->> 'allowed'), 'only a person writes to this renter/false');
+select test.ok('7787: the website chat of that renter waits for a person', not (r ->> 'ai')::boolean and r ->> 'status' = 'waiting', r::text)
+  from (select public.server_chat_visitor_message((select token from chat_conversations where id = test.id('po1411_c')), 'Where is my deposit?') as r) x;
+select test.eq('7787: an agent''s message to that renter is refused by booking, conversation and number; others and an Admin''s key are not',
+  (select string_agg((public.server_agent_person_only(h, a) is not null)::text, '/' order by n) from (values
+    (1, test.ag1217_h('ag1217-cs'), '{"convo": "RQ1338-1"}'::jsonb), (2, test.ag1217_h('ag1217-cs'), jsonb_build_object('convo', 'r:' || (select id from po1411))),
+    (3, test.ag1217_h('ag1217-cs'), jsonb_build_object('convo', 'c:' || test.id('po1411_c'))), (4, test.ag1217_h('ag1217-cs'), '{"to": "416-555-0411"}'),
+    (5, test.ag1217_h('ag1217-cs'), jsonb_build_object('renter_id', (select id from po1411))),
+    (6, test.ag1217_h('ag1217-cs'), jsonb_build_object('convo', 'c:' || test.id('po1411_d'))), (7, test.ag1217_h('ag1217-cs'), '{"to": "416-555-0412"}'), (8, test.ag1217_h('ag1217-cs'), '{}'),
+    (9, 'not an agent', '{"to": "416-555-0411"}')) v(n, h, a)), 'false/true/true/true/true/false/false/false/false');
+update bookings set notes = null where id = (select booking from po1411);

@@ -29,6 +29,8 @@ import { SignPayCard } from '@/features/portal/SignPayCard';
 import { stillNeededOf } from '@/features/portal/still-needed';
 import { PerkHint } from '@/features/rewards/RewardsClient';
 import { InstantHint } from '@/features/booking/BookChoice';
+import { BookNowPopup } from '@/features/booking/BookNow';
+import { instantPath } from '@/server/portal/book-now';
 import { CheckinCard } from '@/features/checkins/CheckinCard';
 import { renterCheckin } from '@/server/checkins';
 import { OwedList } from '@/features/portal/OwedList';
@@ -69,6 +71,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const plan = trip?.plan ?? null;
   const full = raw ? onPlan(raw, plan) : null;
   const step = full ? await renterStep(full, user.id) : null;
+  // REQ-1420: the pop-up on an open request that can become an offer by itself
+  const bookNow = full?.status === 'requested' && !full.info_requests.some((q) => q.status === 'open') ? await instantPath(full.booking_number, user.id) : null;
   // what is still owing on the nearest trip after a change or a charge (tolls, damage, a late return: 0132), with Pay
   const open = full && ['confirmed', 'on_rent', 'returned'].includes(full.status) && !full.link_due
     ? Number(((await rpc('renter_balance', { p_booking: full.id, p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as { balance_cents?: number } | null)?.balance_cents ?? 0) : 0;
@@ -97,6 +101,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   return (
     <>
       <InstantHint on={canInstant} />
+      {full && bookNow && <BookNowPopup number={full.booking_number} path={bookNow} car={carTitle(full)} />}
       {anyCar && <PerkHint anyCar={!!anyCar.any_car} hours={anyCar.hours ?? 4} />}
       {sp.welcome && <p className="alert alert--ok" role="status"><span className="alert__title">Account created</span><span>You are signed in.</span></p>}
       {sp.password && <p className="alert alert--ok" role="status"><span className="alert__title">Password saved</span><span>You are signed in with your new password.</span></p>}

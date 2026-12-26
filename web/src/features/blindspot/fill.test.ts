@@ -433,9 +433,10 @@ test('0544: the totals add up to the booking ledger (49 + 50 + 52 + 53 + 54 = 55
 
 test('0544: the renter signs on the x line below box 2 and in box 40 as well as 16, 17 and 20', async () => {
   const f = sampleFacts({ mailing: MAILING, hst_number: null });
-  const unsigned = await fillBlindSpot(await standIn(), layout(f), {});
-  const withSig = await fillBlindSpot(await standIn(), layout(f), { renter: { png: PNG } });
-  const initialsOnly = await fillBlindSpot(await standIn(), layout(f), { renter: { png: PNG }, initials: PNG });
+  const form = await standIn();   // one form for all three: each new one carries the second it was made, which can change its size by a byte
+  const unsigned = await fillBlindSpot(form, layout(f), {});
+  const withSig = await fillBlindSpot(form, layout(f), { renter: { png: PNG } });
+  const initialsOnly = await fillBlindSpot(form, layout(f), { renter: { png: PNG }, initials: PNG });
   assert.notDeepEqual(unsigned.bytes, withSig.bytes);
   // the same drawing whether initials are given or not: the signature is used on the x lines
   assert.equal(Buffer.from(withSig.bytes).length, Buffer.from(initialsOnly.bytes).length);

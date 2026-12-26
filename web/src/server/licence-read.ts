@@ -2,7 +2,7 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import { sha256Hex } from '@/server/links';
 import { readForPerson } from '@/integrations/vision';
-import { LICENCE_PROMPT, LICENCE_SCHEMA, LICENCE_SYSTEM, fieldsFromModel, parseAamva, retakeMessage, type LicenceFields, type Quality } from '@/features/licence/aamva';
+import { LICENCE_PROMPT, LICENCE_SCHEMA, LICENCE_SYSTEM, fieldsFromModel, parseAamva, retakeMessage, type LicenceFields, type Quality, backQuality } from '@/features/licence/aamva';
 import { decodeImage, readPdf417, smallJpegDataUrl } from '@/features/licence/barcode';
 import { ocrRead } from '@/integrations/ocr';
 import { ontarioLicenceFromOcr } from '@/features/ocr/read';
@@ -45,7 +45,7 @@ export async function readLicence(who: Who, side: string, bytes: Uint8Array, aga
     if (!fields) {
       const o = await ocrRead(bytes);
       const f = o ? ontarioLicenceFromOcr(o.text) : null;
-      if (f) { fields = f; quality = 'ok'; model = 'ocr'; }
+      if (f) { fields = f; quality = backQuality(side, 'front', 'ok'); model = 'ocr'; }   // the OCR rule reads a front
     }
     if (!fields) {
       const gate = (await rpc('server_licence_read_gate', {}, SR)) as unknown as { allowed: boolean; model?: string; fallback_model?: string | null };
@@ -61,7 +61,7 @@ export async function readLicence(who: Who, side: string, bytes: Uint8Array, aga
         return NONE;
       }
       const m = fieldsFromModel(r.data);
-      fields = m.fields; quality = m.quality;
+      fields = m.fields; quality = backQuality(side, m.side, m.quality);
       if (m.side === 'back' && side === 'licence_front' && quality === 'ok') error = 'back uploaded as the front';
     }
     const res = (await rpc('server_licence_read_record', { p: { ...who, side, source, quality, model, neurons, duration_ms: ms, error, sha256, ...fields } }, SR)) as unknown as { primary?: string | null };

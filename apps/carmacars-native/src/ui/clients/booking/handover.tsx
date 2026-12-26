@@ -269,7 +269,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
 
 // ---------------------------------------------------------------- SignNow
 interface Licence { licence_front?: string | null; licence_back?: string | null; selfie?: string | null; expiry: string | null; missing: string[]; complete: boolean; verified?: boolean }
-interface Signer { id: string; role: 'renter' | 'additional_driver'; name: string; signed_at: string | null; driver_id: string | null; in_person: boolean | null; licence: Licence }
+interface Signer { id: string; role: 'renter' | 'additional_driver'; name: string; signed_at: string | null; driver_id: string | null; in_person: boolean | null; licence: Licence; outside_ontario?: string | null }
 interface SigningState {
   booking_id: string; booking_number: string; status: string;
   agreement: { id: string; status: string; document_id: string; document_sha256: string } | null;
@@ -339,6 +339,7 @@ function LicenceRow({ s, g, reload }: { s: SigningState; g: Signer; reload: () =
   return (
     <View testID="sn-licence-state" style={{ marginBottom: space.sm }}>
       <Small>{l.complete ? `Licence on file${l.verified ? ', verified' : ', in review'}${l.expiry ? `, expires ${l.expiry}` : ''}.` : `Licence still needed: ${l.missing.join(', ')}.`}</Small>
+      {g.outside_ontario ? <Small>{`Licence from ${g.outside_ontario}: add a main driver with an Ontario licence, or an Admin can let it go on the booking.`}</Small> : null}
       {!l.complete && g.driver_id ? LIC_KINDS.filter(([k]) => !(l as unknown as Record<string, string | null>)[k] || (l as unknown as Record<string, string | null>)[k] === 'rejected').map(([k, t]) => (
         <Button key={k} label={pending ? 'Uploading' : k === 'selfie' ? `Photograph: ${t}` : `Add: ${t} (camera or photos)`} variant="outline" busy={pending} onPress={() => up(k, true)} testID={`sn-photo-${k}`} />)) : null}
       {err ? <Notice tone="bad">{err}</Notice> : null}

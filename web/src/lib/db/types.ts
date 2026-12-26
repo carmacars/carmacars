@@ -1733,8 +1733,9 @@ export type Database = {
           updated_at: string;
           charge_payment_id: string | null;
           charge_status: string | null;
+          kept_cents: number | null;
         };
-        Insert: Insert<Database['public']['Tables']['booking_periods']['Row'], 'id' | 'amount_cents' | 'status' | 'send_after' | 'agreement_id' | 'issued_at' | 'attempts' | 'last_error' | 'created_at' | 'updated_at' | 'charge_payment_id' | 'charge_status'>;
+        Insert: Insert<Database['public']['Tables']['booking_periods']['Row'], 'id' | 'amount_cents' | 'status' | 'send_after' | 'agreement_id' | 'issued_at' | 'attempts' | 'last_error' | 'created_at' | 'updated_at' | 'charge_payment_id' | 'charge_status' | 'kept_cents'>;
         Update: Partial<Database['public']['Tables']['booking_periods']['Row']>;
         Relationships: [];
       };
@@ -4156,6 +4157,18 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['documents']['Row']>;
         Relationships: [];
       };
+      drive_backup_link: {
+        Row: {
+          id: boolean;
+          account_email: string | null;
+          connected_at: string | null;
+          connected_by: string | null;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['drive_backup_link']['Row'], 'id' | 'account_email' | 'connected_at' | 'connected_by' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['drive_backup_link']['Row']>;
+        Relationships: [];
+      };
       drive_import_files: {
         Row: {
           id: string;
@@ -5966,6 +5979,45 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['hiring_roles']['Row']>;
         Relationships: [];
       };
+      holiday_greeting_dates: {
+        Row: {
+          code: string;
+          on_date: string;
+        };
+        Insert: Insert<Database['public']['Tables']['holiday_greeting_dates']['Row'], never>;
+        Update: Partial<Database['public']['Tables']['holiday_greeting_dates']['Row']>;
+        Relationships: [];
+      };
+      holiday_greeting_settings: {
+        Row: {
+          singleton: boolean;
+          enabled: boolean;
+          discount_bps: number;
+          max_discount_cents: number;
+          valid_days: number;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['holiday_greeting_settings']['Row'], 'singleton' | 'enabled' | 'discount_bps' | 'max_discount_cents' | 'valid_days' | 'updated_by' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['holiday_greeting_settings']['Row']>;
+        Relationships: [];
+      };
+      holiday_greetings: {
+        Row: {
+          code: string;
+          name: string;
+          greeting: string;
+          message: string;
+          is_solemn: boolean;
+          enabled: boolean;
+          sort: number;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['holiday_greetings']['Row'], 'is_solemn' | 'enabled' | 'updated_by' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['holiday_greetings']['Row']>;
+        Relationships: [];
+      };
       holidays: {
         Row: {
           holiday_on: string;
@@ -7554,8 +7606,10 @@ export type Database = {
           batch_day: string | null;
           promo_id: string | null;
           promo_on: string | null;
+          greeting_code: string | null;
+          greeting_on: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['marketing_campaigns']['Row'], 'id' | 'vehicle_id' | 'week_of' | 'payload' | 'audience' | 'status' | 'stop_reason' | 'created_at' | 'finished_at' | 'batch_day' | 'promo_id' | 'promo_on'>;
+        Insert: Insert<Database['public']['Tables']['marketing_campaigns']['Row'], 'id' | 'vehicle_id' | 'week_of' | 'payload' | 'audience' | 'status' | 'stop_reason' | 'created_at' | 'finished_at' | 'batch_day' | 'promo_id' | 'promo_on' | 'greeting_code' | 'greeting_on'>;
         Update: Partial<Database['public']['Tables']['marketing_campaigns']['Row']>;
         Relationships: [];
       };
@@ -9945,6 +9999,22 @@ export type Database = {
         };
         Insert: Insert<Database['public']['Tables']['payment_methods']['Row'], 'id' | 'card_brand' | 'card_last4' | 'cardholder_name' | 'exp_month' | 'exp_year' | 'is_credit' | 'status' | 'created_at' | 'funding' | 'card_country'>;
         Update: Partial<Database['public']['Tables']['payment_methods']['Row']>;
+        Relationships: [];
+      };
+      payment_page_checks: {
+        Row: {
+          id: string;
+          ok: boolean;
+          changed: Json;
+          unread: Json;
+          scripts: number;
+          files: Json;
+          release: string | null;
+          provider_sha: string | null;
+          created_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['payment_page_checks']['Row'], 'id' | 'changed' | 'unread' | 'scripts' | 'files' | 'release' | 'provider_sha' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['payment_page_checks']['Row']>;
         Relationships: [];
       };
       payment_part_allocations: {
@@ -12549,8 +12619,9 @@ export type Database = {
           rendered_pickup: Json | null;
           rendered_snapshot: Json | null;
           signed_snapshot: Json | null;
+          covers_from_seq: number | null;
         };
-        Insert: Insert<Database['public']['Tables']['rental_agreements']['Row'], 'id' | 'offer_version' | 'status' | 'countersigner_user_id' | 'opened_by' | 'opened_at' | 'renter_signed_at' | 'completed_at' | 'voided_at' | 'void_reason' | 'period_seq' | 'rendered_pickup' | 'rendered_snapshot' | 'signed_snapshot'>;
+        Insert: Insert<Database['public']['Tables']['rental_agreements']['Row'], 'id' | 'offer_version' | 'status' | 'countersigner_user_id' | 'opened_by' | 'opened_at' | 'renter_signed_at' | 'completed_at' | 'voided_at' | 'void_reason' | 'period_seq' | 'rendered_pickup' | 'rendered_snapshot' | 'signed_snapshot' | 'covers_from_seq'>;
         Update: Partial<Database['public']['Tables']['rental_agreements']['Row']>;
         Relationships: [];
       };
@@ -18742,6 +18813,7 @@ export type Database = {
       renter_protection_options: { Args: { p_booking: string; p_by: string }; Returns: Json };
       renter_register_upload: { Args: { p_booking: string; p_by: string; p_kind: string; p_storage_path: string; p_sha256: string; p_mime_type: string; p_storage_bucket: string; p_driver?: string; p_details?: Json }; Returns: Json };
       renter_reply_booking_info: { Args: { p_request: string; p_by: string; p_reply: string }; Returns: undefined };
+      renter_request_book_now: { Args: { p_booking: string; p_by: string }; Returns: Json };
       renter_request_booking_change: { Args: { p_booking: string; p_by: string; p_changes: Json; p_note?: string }; Returns: string };
       renter_request_extension: { Args: { p_booking: string; p_by: string; p_new_return: string; p_note?: string }; Returns: string };
       renter_request_note: { Args: { p_booking: string; p_by: string; p_body: string }; Returns: Json };
@@ -18815,6 +18887,7 @@ export type Database = {
       server_agent_guard: { Args: { p_hash: string; p_tool: string; p_confirm: boolean }; Returns: string };
       server_agent_op: { Args: { p_hash: string; p_op: string; p_args: Json; p_client?: string }; Returns: Json };
       server_agent_overview: { Args: { p_user: string }; Returns: Json };
+      server_agent_person_only: { Args: { p_hash: string; p_args: Json }; Returns: string };
       server_agent_set_role: { Args: { p_admin: string; p_role: string; p_user: string; p_enabled: boolean; p_note?: string; p_max?: number }; Returns: Json };
       server_agent_setup_make: { Args: { p_admin: string; p_hashes: Json }; Returns: Json };
       server_agent_tell: { Args: { p_user: string; p_text: string; p_role?: string }; Returns: Json };
@@ -19365,6 +19438,7 @@ export type Database = {
       server_passkey_used: { Args: { p_challenge: string; p_credential: string; p_sign_count: number }; Returns: string };
       server_passkeys: { Args: { p_user: string }; Returns: Json };
       server_payment_intent_opened: { Args: { p: Json }; Returns: undefined };
+      server_payment_page_record: { Args: { p: Json }; Returns: boolean };
       server_payout_beneficiary: { Args: { p_id: string; p_beneficiary: string }; Returns: undefined };
       server_payout_claim: { Args: { p_id: string }; Returns: Json };
       server_payout_partner_notice: { Args: { p_id: string; p_portal_url: string }; Returns: Json };
@@ -19493,6 +19567,7 @@ export type Database = {
       server_reply_probe_record: { Args: { p: Json }; Returns: number };
       server_request_account_deletion: { Args: { p_user: string; p_reason?: string }; Returns: Json };
       server_request_failures: { Args: { p_by: string }; Returns: Json };
+      server_request_instant_path: { Args: { p_number: string; p_user?: string; p_token?: string; p_visitor?: string }; Returns: Json };
       server_request_notify_channel: { Args: { p_booking_number: string; p_channel: string; p_user?: string }; Returns: Json };
       server_request_profile: { Args: { p_user: string }; Returns: Json };
       server_resume_form_draft: { Args: { p_link_token: string; p_user?: string; p_device_label?: string }; Returns: Json };
@@ -19732,8 +19807,8 @@ export type Database = {
       vehicle_stock_photo: { Args: { p_make: string; p_model?: string; p_year?: number }; Returns: Json };
       vehicle_takes_debit: { Args: { p_vehicle: string }; Returns: boolean };
       vehicle_tier_files_count: { Args: never; Returns: number };
+      vehicle_tier_lists: { Args: never; Returns: Json };
       vehicle_tier_page: { Args: { p_make: string; p_model: string; p_year: number; p_trim: string; p_place: string; p_colour: string }; Returns: Json };
-      vehicle_tier_sitemap: { Args: { p_file: number; p_after: number; p_limit: number }; Returns: Json };
       vehicle_tiers: { Args: never; Returns: Json };
       vehicle_trim_page: { Args: { p_make: string; p_model: string; p_year: number; p_trim: string }; Returns: Json };
       vehicle_year_page: { Args: { p_make: string; p_model: string; p_year: number }; Returns: Json };

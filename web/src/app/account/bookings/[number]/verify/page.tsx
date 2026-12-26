@@ -1,5 +1,6 @@
 import { acceptMissing, idConsentWords, verifySteps } from '@/features/portal/verify-steps';
 import { ChecklistProgress } from '@/features/motion/Progress';
+import Link from '@/components/Link';
 import { redirect } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { when } from '@/features/agreement/model';
@@ -9,11 +10,15 @@ import { UploadCard } from '@/features/portal/UploadCard';
 import { CoverageSection } from '@/features/portal/CoverageSection';
 import { rpc } from '@/lib/db/repo';
 import type { CardList } from '@/features/coverage/cards';
-import { myBooking, myCoverage, myTripPhotos } from '@/server/portal/data';
+import { myBooking, myCoverage, myProfile, myTripPhotos } from '@/server/portal/data';
 import { StepHeader } from '@/features/portal/trip';
 import { licenceReadState, licenceState } from '@/features/portal/LicenceNotice';
 import { LicenceReadConfirm, MainDriverNeeded } from '@/features/portal/MainDriver';
 import { LicenceForm } from '@/features/portal/LicenceForm';
+import { ProfileForm } from '@/features/portal/ProfileForm';
+import { BookNowButton, BookNowSteps } from '@/features/booking/BookNow';
+import { BOOK_NOW, bookNowWords } from '@/features/booking/book-now';
+import { instantPath } from '@/server/portal/book-now';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Licence, selfie and coverage', path: '/account/bookings', noindex: true, description: 'Upload your licence, a selfie and proof of coverage before pickup.' });
@@ -45,6 +50,10 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
   const asks = (rd?.drivers ?? []).filter((d) => d.ask);   // REQ-1291: what the licence check asked for
   const me = lic?.drivers.find((d) => d.role === 'renter');
   const up = (kind: string, driver: string | null) => b.uploads.filter((u) => u.kind === kind && u.driver_id === driver).pop();
+  // REQ-1420: an open request that can become an offer by itself: this page is its final step, with what is left on it
+  const path = b.status === 'requested' ? await instantPath(b.booking_number, user.id) : null;
+  const now = bookNowWords(path);
+  const contact = path?.items.some((i) => ['address', 'mobile'].includes(i.key) && i.state !== 'done') ? await myProfile(user).catch(() => null) : null;
   const missing = b.readiness?.missing ?? [];
   const cov = early ? null : await myCoverage(user, b.id).catch(() => null);
   // 1400: the card list the renter picks from (option 2)
@@ -52,11 +61,15 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
   return (
     <>
       <Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back>
-      <StepHeader b={b} photo={photos[b.vehicle_id] ?? null} title={early ? 'Your driver\'s licence' : 'Licence, selfie and coverage'} />
+      <StepHeader b={b} photo={photos[b.vehicle_id] ?? null} title={now ? (now.cta ? BOOK_NOW.full : now.title) : early ? 'Your driver\'s licence' : 'Licence, selfie and coverage'} />
       <header className="stack">
-        <p className="lead">{early ? 'Needed before you accept the offer: the front and back of your licence and a selfie holding it. A licence already on file from an earlier rental is used again while it is valid. You can pay with a credit or a debit card: choose debit when you pay.'
+        <p className="lead">{now ? now.text : early ? 'Needed before you accept the offer: the front and back of your licence and a selfie holding it. A licence already on file from an earlier rental is used again while it is valid. You can pay with a credit or a debit card: choose debit when you pay.'
           : `Needed by ${when(new Date(new Date(b.pickup_at).getTime() - 24 * 3600e3).toISOString())}, 24 hours before pickup.`}</p>
       </header>
+      {b.status === 'offered' && me && !acceptMissing(me.licence.missing).length && <p className="alert alert--ok" role="status" data-testid="verify-offer-ready"><span className="alert__title">{BOOK_NOW.readyTitle}</span><span>{BOOK_NOW.readyText}</span> <Link prefetch={false} className="btn btn--primary" href={bookingPath(b.booking_number, 'offer')}>{BOOK_NOW.see}</Link></p>}
+      {path && now && <section className="bnw" aria-label={BOOK_NOW.kicker} data-testid="verify-book-now"><BookNowSteps path={path} />{path.state === 'ready' && <div className="bnw__go"><BookNowButton number={b.booking_number} path={path} /></div>}</section>}
+      {contact?.renter && <section className="pt-card pt-card--next" id="details" aria-labelledby="pt-contact" data-testid="verify-contact"><h2 className="d4" id="pt-contact">Your contact details</h2>
+        <ProfileForm initial={{ mobile: contact.renter.mobile ?? contact.user?.phone ?? '', address_line1: contact.renter.address_line1 ?? '', address_line2: contact.renter.address_line2 ?? '', city: contact.renter.city ?? '', province: contact.renter.province ?? '', postal_code: contact.renter.postal_code ?? '', country: contact.renter.country ?? 'Canada' }} /></section>}
       <p className="pt-note">{idConsentWords(b.agreement?.status)} Our staff who verify drivers, and our insurer where required, see these images. We delete licence and face photos 90 days after your rental ends.</p>
       {asks.map((d) => <p key={d.driver_id} className="alert alert--warn" role="status" data-testid="licence-ask"><span className="alert__title">Please send this{d.driver_id === me?.driver_id ? '' : ` for ${d.name}`}</span><span>{d.ask}</span></p>)}
       {toConfirm.map((d) => <LicenceReadConfirm key={d.driver_id} number={b.booking_number} d={d} onChange={d.driver_id === me?.driver_id ? `${here}?change=1#pt-licd` : undefined} />)}
@@ -66,7 +79,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
           <LicenceForm number={b.booking_number} initial={{ licence_number: rd?.drivers.find((x) => x.driver_id === me.driver_id)?.licence_number ?? '', licence_class: rd?.drivers.find((x) => x.driver_id === me.driver_id)?.licence_class ?? 'G', licence_issuer: rd?.drivers.find((x) => x.driver_id === me.driver_id)?.licence_issuer ?? 'ON', licence_expiry: me.licence.expiry ?? '' }} />
         </section>
       )}
-      {me && !acceptMissing(me.licence.missing).length && early && <p className="alert alert--ok" role="status" data-testid="licence-complete" data-guide="licence-complete"><span className="alert__title">Licence received</span><span>Nothing more is needed before you accept the offer.</span></p>}
+      {me && !acceptMissing(me.licence.missing).length && early && !now && b.status !== 'offered' && <p className="alert alert--ok" role="status" data-testid="licence-complete" data-guide="licence-complete"><span className="alert__title">Licence received</span><span>Nothing more is needed before you accept the offer.</span></p>}
       {!early && b.readiness && (
         <section className="pt-card" aria-labelledby="pt-ready" data-testid="readiness"><h2 className="d4" id="pt-ready">Before pickup</h2>
           {/* r36: how far along the checklist is, the bar filling to it */}

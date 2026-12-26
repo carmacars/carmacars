@@ -179,6 +179,19 @@ select test.eq('a cancelled booking asks for no rental money', (pg_temp.look('ug
 set session_replication_role = replica;
 update bookings set status = 'confirmed' where booking_number = 'UG-90001';
 reset session_replication_role;
+-- 7764: a booking that came back still says whether it was signed; an example car nobody can book is no car of ours
+set session_replication_role = replica;
+update bookings set status = 'returned' where booking_number = 'UG-90001';
+reset session_replication_role;
+select test.eq('a returned booking says whether it is signed', pg_temp.look('ug_admin', 'admin', '{"kind": "booking", "q": "UG-90001"}') ? 'signed', true);
+set session_replication_role = replica;
+update bookings set status = 'confirmed' where booking_number = 'UG-90001';
+update vehicles set is_sample = true where plate = 'UGCAR1';
+reset session_replication_role;
+select test.eq('an example car is named as not ours and is not found as a car', (select (pg_temp.look('ug_cs', 'va', '{"kind": "colours"}') -> 'not_ours') @> to_jsonb(v.id) and jsonb_array_length(pg_temp.look('ug_cs', 'va', '{"kind": "car", "q": "UGCAR1"}') -> 'rows') = 0 from vehicles v where v.plate = 'UGCAR1'), true);
+set session_replication_role = replica;
+update vehicles set is_sample = false where plate = 'UGCAR1';
+reset session_replication_role;
 select test.throws('who works: an Admin only', $$select pg_temp.look('ug_cs', 'va', '{"kind": "team"}')$$, 'Only an Admin');
 select test.eq('a car by its words: rates and next booking; expiry dates and the policy for Fleet, not for customer service',
   (select (f -> 'rates' ->> 'daily') || ' ' || (f -> 'next' ->> 'booking_number') || ' ' || (f ? 'on_policy')::text || ' ' || (c ? 'on_policy' or c ? 'expiries')::text
@@ -265,6 +278,21 @@ insert into app.ai_served (purpose, provider, ok, usd, at) values ('interview_sc
 select test.eq('US$6: stopped', (app.ai_spend((date '2026-03-15' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, true);
 select test.eq('an urgent To do says so', (select priority from tasks where dedupe_key = 'ai_spend_stop:2026-03'), 'urgent');
 select test.eq('a new month starts at US$0', (app.ai_spend((date '2026-04-01' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, false);
+-- 7775: the paid plan's day, the month by job, and a text that keeps failing
+insert into app.ai_served (purpose, provider, ok, ms, usd, at) values ('seo_car', 'workers_ai', true, 5, 0.09, timestamptz '2026-04-01 13:00Z');
+select test.eq('7775: under the included day background work goes on', app.ai_spend(timestamptz '2026-04-01 14:00Z') ->> 'day_usd_used', 'false');
+insert into app.ai_served (purpose, provider, ok, ms, usd, at) values ('licence_read', 'workers_ai', true, 5, 0.01, timestamptz '2026-04-01 13:30Z');
+select test.eq('7775: at US$0.10 it waits', app.ai_spend(timestamptz '2026-04-01 14:00Z') ->> 'day_usd_used', 'true');
+select test.eq('7775: until the next day', app.ai_spend(timestamptz '2026-04-02 14:00Z') ->> 'day_usd_used', 'false');
+select test.eq('7775: Usage shows the month by job, the dearest first', app.usage_page(test.id('ug_admin'), timestamptz '2026-04-01 14:00Z') #>> '{ai_month,jobs,0,purpose}', 'seo_car');
+insert into articles (slug, title, description, body_md, status, attempts, next_attempt_at) values ('ai-7775', 'A test article', 'A description that is long enough for the search page to show it.', 'B', 'pending', 0, now());
+select app.server_seo_result('{"kind": "article", "id": "ai-7775", "ok": false, "error": "quota: used up"}');
+select test.eq('7775: a run the AI never answered is not counted', (select attempts from articles where slug = 'ai-7775'), 0);
+select app.server_seo_result('{"kind": "article", "id": "ai-7775", "ok": false, "error": "The article did not pass the checks"}') from generate_series(1, 2);
+select test.ok('7775: two failed runs: tried again the same day', (select next_attempt_at < now() + interval '8 days' from articles where slug = 'ai-7775'));
+select app.server_seo_result('{"kind": "article", "id": "ai-7775", "ok": false, "error": "The article did not pass the checks"}');
+select test.ok('7775: the third waits a month', (select attempts = 3 and next_attempt_at > now() + interval '29 days' from articles where slug = 'ai-7775'));
+delete from articles where slug = 'ai-7775';
 select test.eq('the site can read it, nobody else', has_function_privilege('authenticated', 'public.server_ai_spend()', 'execute'), false);
 -- the column default (6554), not the current row: 11_owners_forms_listings sets its own budget for its claims
 select test.ok('REQ-476: the photo budget stays under US$50 a month', (select column_default::bigint * 30 <= 50000000 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'photo_daily_budget_microusd'));

@@ -215,6 +215,18 @@ select test.eq('a job that loses its field person gives the ID To do back',
   (select status::text from tasks where dedupe_key = 'iad:IAD-2'), 'open');
 select test.eq('REQ-1390: the Check-in list holds the person''s own check-in still to do',
   (select string_agg(x ->> 'booking_number', ',') || ' ' || bool_and((x ->> 'kind') = 'pickup') from jsonb_array_elements(test.iad_door('field_read', 'check_list')) x), 'IAD-1 true');
+-- REQ-1405, BR-506: the car came back and nobody had recorded the pickup. The check-out is listed, and one tap records the pickup first.
+select test.mk_vehicle('IADC', 'iad_o');
+select test.mk_booking('IAD-3', 'IADC', 'iad_r', test.iadd(-26), test.iadd(-1), 'confirmed');
+delete from field_jobs where booking_id = test.id('booking:IAD-3');
+insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at, status)
+select 'return_check_in', b.id, b.vehicle_id, test.id('iad_field'), b.return_at, 'scheduled' from bookings b where b.id = test.id('booking:IAD-3');
+create function test.iad_back() returns text language sql volatile as $$
+  select string_agg((x ->> 'kind') || ' ' || (x ->> 'unrecorded'), ',') from jsonb_array_elements(test.iad_door('field_read', 'check_list')) x where x ->> 'booking_number' = 'IAD-3' $$;
+select test.eq('BR-506: a return due with no pickup recorded is listed', test.iad_back(), 'return true');
+select test.iad_door('ops_do', 'pickup_record_booked_time', '{"booking": "IAD-3"}');
+select test.eq('BR-506: the field person''s tap puts it on rent', (select status::text from bookings where id = test.id('booking:IAD-3')), 'on_rent');
+select test.eq('BR-506: its check-out is then an ordinary one', test.iad_back(), 'return false');
 select test.ok('REQ-1390: the list is the server''s only', not has_function_privilege('authenticated', 'app.field_check_list(uuid)', 'execute'));
 
 -- a match recorded days before the handover does not count at the door

@@ -20,6 +20,6 @@ When a renter answers this question in any conversation, close the open To do of
 DAILY ROUND (customer service)
 1. Messages: every conversation still waiting on us (the sweep queues them; check nothing older than a day is left unanswered: list_chats, list_unmatched_comms).
 2. Bookings picking up in the next 48 hours: agreement signed (get_agreement), ID uploaded (get_id_check); resend the agreement (resend_agreement) where it is not signed.
-   IDs: the site approves a clear Ontario licence; field staff compare the face at the handover; a person decides the rest. You have no tool to approve one. Never tell a renter their ID is approved unless get_id_check says verified; when it is pending, say it is being reviewed. When a photo is missing, ask the renter to add it on their booking page.
+   IDs: the site approves a clear Ontario licence; field staff compare the face at the handover; a person decides the rest. You have no tool to approve one. Say the licence is approved when get_id_check shows the front and back approved. A selfie still waiting holds nothing up: never tell a renter their ID or selfie is being checked, or to wait to sign, pay or come for it. Only a front or back that is not approved is being reviewed. When a photo is missing, ask the renter to add it on their booking page.
 3. Open cs To dos with nobody on them: do or hand back each.
 Summary: what you did, and one list of what needs a person.

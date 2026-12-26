@@ -658,7 +658,7 @@ select test.eq('the late pickup closes once nothing is owed and the licence has 
 select test.ok('the sweep reads these rules', exists (select 1 from app.dh_resolved_tasks() d join tasks t on t.id = d.task_id where t.title = 'tp7 detail old'));
 insert into vehicle_onboardings (vehicle_id, safety_certificate_expires_on) values (test.id('vehicle:OCLH'), app.today() + 1), (test.id('vehicle:OCLG'), app.today() + 1);
 update tasks set status = 'done', completed_at = now() where title = 'tp7 certificate';
-select app.job_expiry_watch(now());
+select app.job_expiry_watch((app.today() + time '10:00') at time zone 'America/Toronto');  -- the job waits for 6 am
 select test.eq('the certificate window is not raised beside the renewal To do, and is for another car',
   (select string_agg(v.id::text, ',') from tasks t join vehicles v on v.id = t.vehicle_id where t.task_type = 'safety_certificate_window' and t.status = 'open'
      and v.id in (test.id('vehicle:OCLH'), test.id('vehicle:OCLG'))), test.id('vehicle:OCLG')::text);

@@ -10536,12 +10536,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: the owner
 - Plan: https://claude.ai/artifact/Dy9nYbSmVCz6RGhRXRqv1w (causes: the Nov 13-16 own cut, "Busy" 503 to Googlebot Nov 25-Dec 5, robots core scope Dec 1-7, database overload from Dec 10, and about 450,000 sitemap files against 4,000 to 10,000 Google crawls a day).
 - Rule: every page stays live, linked and open to crawlers (5B rule kept). The sitemaps list the focused set first: priority, site, place and partner files and the renting tree's level files; the place and colour files and the for-sale and search term trees leave the sitemap index and their files answer 404. Brave has no sitemaps: its crawler follows our Googlebot rules; home pages are submitted at search.brave.com/submit-url.
+- Changed Dec 26 2026 02:44 UTC by REQ-1422 ("Make sure Karma Cards is offering every single page"): the sitemaps list every page again, not the focused set. Redirects of removed pages and the 404 of a place file nobody lists stay.
 - Proof: web/src/features/seo/sitemap.ts (focused shape), web/src/lib/edge/scraper-guard.ts (SITEMAP_FOCUS, unlistedSitemap: unlisted vehicle and place sitemap files answer 404 in vps-server before the sitemap gate, BR-488). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, cleanguys.ca, zillions.ink, almash.ca (each "Success"). Dec 23: robots.txt lists /sitemap.xml, a retired sitemap file answers 404. Server errors in 7 days: Bing 1 (Dec 22 08:07Z, /buy/jeep/wrangler), Google 1 (Dec 23 10:05Z, /car-rental/suv-rental/alberta, 502), so the 7 clean days end Dec 30 at the earliest.
 - Continued as REQ-1045 (below). Built Dec 12 (migration 6580, branch claude/project-thread-5dacty): the indexed share by page family, daily (`app.gsc_family_shares`, Admin > Settings > Search "Indexed share by page family", the connector tool search_console_issues "families" and "sitemap_place_ring"); rings for the place pages (`program_settings.sitemap_place_ring`, 500 places a term, the biggest by population first, countries and provinces always; `place_sitemap` reads `app.sitemap_ring_place`); the daily job `app.sitemap_ring_tick` grows the ring by `sitemap_place_ring_step` once a week when at least 100 known place addresses were inspected in 7 days and at least half are indexed, up to `sitemap_place_ring_max`; place pages list the places inside the ring first in their nearby and child links. The demand work (Business Profile, listings, backlinks) is in the growth agent's weekly search job (office-agent/briefs/growth.md). The car, vehicle and guide families already list every file, so only the place family has a ring.
-- Done when: live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.
+- Done when: live, robots.txt names every sitemap index, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.
 - Test: web/src/lib/edge/scraper-guard.test.ts (REQ-851); supabase/tests/99_req785_crawler_errors.sql
 - Live check: view /robots.txt has "sitemap.xml"
-- Live check: page /sitemap-vehicles-1.xml status 404
 - Live check: sql select exists (select 1 from crawler_minutes where minute > now() - interval '1 day') and coalesce((select sum(e5xx) from crawler_minutes where minute > now() - interval '7 days'), 0) = 0
 - Live check: sql select (select avg((app.gsc_coverage_buckets(c) ->> 'indexed')::numeric / nullif(c.inspected - coalesce((app.gsc_coverage_buckets(c) ->> 'unknown')::numeric, 0), 0)) from app.gsc_coverage_log c where c.at > now() - interval '7 days') > (select avg((app.gsc_coverage_buckets(c) ->> 'indexed')::numeric / nullif(c.inspected - coalesce((app.gsc_coverage_buckets(c) ->> 'unknown')::numeric, 0), 0)) from app.gsc_coverage_log c where c.at > now() - interval '14 days' and c.at <= now() - interval '7 days')
 
@@ -12523,6 +12523,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 10 2026 09:21 UTC "chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is"; scope rule Dec 4 18:14 (build every part of an item). Parent: REQ-851.
 - Owner: the owner
 - Rule: the daily indexed share by page family is stored and shown (Admin > Settings > Search, connector search_console_issues); the place sitemap lists the biggest places first and a daily job grows the ring when more than half of the place family is indexed; place pages link to the ring's places first; the growth agent has a weekly search and demand job. The ring lists live pages only (no 3xx, 404 or 410 in a sitemap).
+- Changed Dec 26 2026 02:44 UTC by REQ-1422: no ring holds a place back (sitemap_place_ring is empty), so every town page is in search; the family shares, the shorter pages and the demand work go on.
 - Asked (added Dec 12 10:30 to 10:35 UTC): "I think the biggest issue was that Google decided not to index a lot of our pages, and it wasn't caused by any errors. It was just caused by them thinking the pages were too long." / "Or that Google thought they were AI written, or something like that." / "Another way that you could also pass the writing is to be done a combination. That is by having facts and stats and infographics rather than write-ups of the info, or short write-ups of the info along with that stuff." / "It should do the humanizer as well, but make sure it's powerful and it's actually going to pass the tests."
 - Evidence (Search Console, Dec 12): 3,516,335 pages "Crawled - currently not indexed", 10,140,641 "Discovered"; the examples are the long tail (car x year x small town, term x car x year x town). Live pages: place page about 3,100 words, car page about 4,400, about 18% to 24% of sentences identical between neighbours and about two thirds of three-word phrases shared (scripts/diag/page-duplication.mjs).
 - Plan: (1) a town page with no data of its own, outside the sitemap ring, is noindex and canonical to its year or term page, and rejoins when the ring grows (6581); (2) the shared text goes (FAQ fill 14 to 8 now; the shared blocks next); (3) pages lead with the place's and the car's own facts, stats and charts on the seo-viz board, with short write-ups in a varied, local voice from templates and the data, never an online spinner or humanizer and no per-page paid call; (4) measure the shared three-word phrases before and after, target under 20%. Whether a detector passes is checked on a sample once; Google does not use detectors, it judges scaled, low-value pages.
@@ -13259,10 +13260,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: the owner
 - Evidence (Search Console, Dec 14): indexed 3,086,141 on Nov 14, 426,325 on Nov 16; the 2.7M became "Crawled - currently not indexed" (3,538,940 now) in one day, during Google's November core update (Nov 10 to 24, aimed at scaled template pages). Dec 8, Google's December spam update: known pages 13.9M to 6.07M, indexed 99,499 to 85,096, impressions about 700 a day to about 100. Clicks stayed at 25 to 35 a day. No manual action; Googlebot 0 server errors since Dec 12; robots.txt full; 359 sitemaps read without errors.
 - Rule: Google is asked to index only the strong pages. Every page stays live, linked, open to crawlers and keeps all its data (never discarded); a page outside the strong set is noindex, names its base page as canonical and is in no sitemap. Strong set: fixed pages, the fleet's cars, landing pages, guides, the vehicle pages down to the trim, place pages of countries, provinces and the places inside the ring (REQ-1045, grows by itself once half the place family is indexed), and the vehicle year-in-a-place pages inside the ring. Out: the search term (/t/), for-sale (/buy/), detailing and body shop car trees and the colour pages (7200); an Admin switches a tier back in Settings > Vehicle pages.
+- Changed Dec 26 2026 02:44 UTC by REQ-1422 ("Make sure Karma Cards is offering every single page"): every page is in search and in the sitemaps again; the strong set above no longer applies.
 - Proof: supabase/migrations/7200_req1153_index_strong_pages.sql; with REQ-1045 6580/6581 (branch claude/project-thread-5dacty, merged here). LIVE Dec 14 (train 4z9, web 73ff3f860): settings term, buy, detailing, body shop and colour index off; /t/limo-service/audi 200 noindex, canonical /cars/audi; /cars/audi and /cars/audi/a4 indexable; /sitemap.xml lists only model and year vehicle files; place file car-rental.1 has 510 addresses (ring 500); towns outside the ring (wawa-on, tobermory-on) 200 noindex, follow. Search Console validation of "Crawled - currently not indexed" started Dec 14 (3,538,940 pending); gsc workflow submit=true run 49289372978. Left: the weekly family share rise. Dec 23: a colour page now redirects to its year page (308) instead of answering noindex, and /t/limo-service/audi still answers noindex with canonical /cars/audi. Waits on Google. Dec 25: 14 of 40 pages that Google showed people said noindex because the ring counts population only; supabase/migrations/7702_req1153_earned_place_pages.sql lets a page with a click, or 5 showings at place 20 or better, into search for good. LIVE Dec 25 (train 4z95): all 118 earned addresses that answer directly say index, other terms of the same places still say noindex. 7713 adds the pages that earned synonym addresses forward to (built, not live). Bing had zero showings Nov 17 to Dec 18, the same start as Google's drop; the cause is likely, not proven.
 - Test: supabase/tests/99_req785_crawler_errors.sql (REQ-1153 section)
-- Done when: live, a /t/ and a colour page answer 200 with noindex and are in no sitemap, a town outside the ring answers 200 with noindex, Search Console validation is started on "Crawled - currently not indexed", and the indexed share by page family (search_console_issues "families") rises week over week.
-- Live check: sql select not (s.vpage_term_index or s.vpage_colour_index) from app.settings() s
+- Done when: the pages are offered as REQ-1422 says, Search Console validation is started on "Crawled - currently not indexed", and the indexed share by page family (search_console_issues "families") rises week over week.
+- Live check: sql select s.vpage_term_index from app.settings() s
 
 ### REQ-1154 Every car card frames its photo edge to edge (Dec 14 2026)
 - Status: done
@@ -14218,7 +14220,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: done
 - Asked: Dec 16 2026 02:06 UTC (the owner, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "When a customer is at the final step of doing a request, make them aware that if they give all their info to complete a 100% completed profile, then they can Book instantly, on the spot, without having to wait back for an offer. Give this as an option, not a mandatory thing to do."
-- Rule: the last request step shows an optional note and button: complete your profile to Book instantly; skipping it sends the request as today.
+- Rule: the last request step shows an optional note: after you send, the final step is to finish your profile (REQ-1420); skipping it sends the request as today.
 - Proof: web/src/features/booking/RequestWizard.tsx (rq-instant-tip above the choice), wizard-copy.ts instantTip*
 - Test: none (copy) an optional note; the choice and the send are unchanged and covered by web/src/features/booking/book-choice.test.ts
 - Done when: the note shows on the live request flow and skipping still sends the request.
@@ -14793,8 +14795,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: one card per person, the most pressing clock first. Admin: a car late back, or a check-in or check-out within the hour, never all day. Staff: a claimed lead not contacted, their next job, the next check-in or check-out, their shift. Renter: the trip (a late return too), an accident report, an offer or a payment due within a day. Owner: a car that is out, with its return on the last day. A booking number, a car and a time only. Every alert opens the page it is about; CI fails when one opens no page. The other businesses' apps are their own thread's.
 - Owner (Dec 25 2026 21:49 UTC): "And it seems like notifications on the app are still not working properly, and Dynamic Island is still not set up there either."
 - Found (Dec 25): Apple refused every alert to an iPhone (Firebase answered 401 THIRD_PARTY_AUTH_ERROR: its Apple push key is missing or wrong) and nothing said so. No build gave its cards a push address (expo-widgets enablePushNotifications was never set). The Admin card was switched off. A phone was never asked for alerts once a computer of the same person had them on, and a phone the site had dropped went on saying "on".
-- Fix (Dec 25): app 1.0.38 with the push setting, Apple's live alert service named in the settings, and the phone telling the site again at each start; the Admin card from build 1.0.38; the site check "App alerts" (To do and Admin email) when Firebase, Apple or Google refuses alerts.
-- Open: 1.0.38 goes to Apple and to his phone only after a picture of the card, live and ended, was looked at from a build with enablePushNotifications on. The owner has not yet said the black box is gone. Then one real card on his phone. (The push key is in Firebase since Dec 25 22:38 UTC, and Apple took a real alert for his iPhone at 22:41 UTC; the owner, Dec 26 00:35 UTC: "The phone alerts have been coming in, yeah.")
+- Fix (Dec 25): app 1.0.38 with the push setting, Apple's live alert service named in the settings, and the phone telling the site again at each start; the Admin card from build 1.0.38 (Simulator pictures of Dec 26, run 51874345757: an ended card is gone once the new app opens, and no empty box); the site check "App alerts" (To do and Admin email) when Firebase, Apple or Google refuses alerts.
+- Open: (the card, live and ended, was looked at with enablePushNotifications on: Simulator runs 51867499981 and 51874345757, Dec 26.) The owner has not yet said the black box is gone. Then one real card on his phone. (The push key is in Firebase since Dec 25 22:38 UTC, and Apple took a real alert for his iPhone at 22:41 UTC; the owner, Dec 26 00:35 UTC: "The phone alerts have been coming in, yeah.")
 - Proof: web/src/features/glance/model.ts (workOf); web/src/server/live-activity-push.ts; web/src/lib/push/fcm.ts (sendFcmLive); web/src/lib/moved-paths.ts; supabase/migrations/7583_req1364_live_cards_and_alert_pages.sql; scripts/check-notification-map.mjs
 - Test: web/src/features/glance/model.test.ts; web/src/lib/push/fcm.test.ts; web/src/lib/redirects.test.ts; supabase/tests/99_req351_wallet.sql (REQ-1364); supabase/tests/99_req707_quo_webhook_alert.sql (REQ-1364)
 - Done when: on the live site the job that updates the cards reports a card sent through Firebase, and a tap on every alert opens a page in the app for the renter, owner, staff, field and Admin.
@@ -14949,7 +14951,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site a renter with an open request completes the last detail and gets the offer, and the Profile page lists exactly what is missing.
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'renters_request_to_instant' and tgenabled <> 'D')
 - Live check: sql select bool_and((x.j ->> 'complete')::boolean = not exists (select 1 from jsonb_array_elements(x.j -> 'items') i where not (i ->> 'done')::boolean)) from (select app.profile_missing(r.id) as j from renters r order by r.created_at desc limit 100) x
-- Live check: sql select not exists (select 1 from sms_templates where code = 'renter_request_received' and body not like '%instant booking%')
+- Live check: sql select not exists (select 1 from sms_templates where code = 'renter_request_received' and body not like '%{{next_step}}%')
 
 ### REQ-1309 A chauffeur client can always pay the card link (Dec 24 2026)
 - Status: done
@@ -15481,7 +15483,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "You're supposed to pair all incoming e-transfers to bookings yourself. So just do it for me right now and make sure that in the future, every single time it gets done automatically," ... "We have a recurring problem with recording e-transfers. Fix it. Don't make me have to go through this again. So fix it permanently."
 - Found: matching ran once, on arrival, before the renter's "Done" text or screenshot; then only after 3 days. It knew only the exact amounts owed, not the amount agreed by text; a good match still waited for a person; a second transfer on an open report was not added to it; a transfer recorded by hand could be recorded again from its receipt (two bookings held a doubled deposit).
 - Rule: an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental. A report that a deposit was sent is confirmed only by money recorded as the deposit, never by rental money (Dec 25: a reviewer's find, 7731).
-- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; supabase/migrations/7731_req1354_report_waits_for_its_part.sql; web/src/features/money/interac-dkim.ts
+- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; supabase/migrations/7731_req1354_report_waits_for_its_part.sql; supabase/migrations/7795_req1354_text_twin_sender.sql (another sender's text of the same amount is not a copy); web/src/features/money/interac-dkim.ts
 - Test: supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts
 - Done when: on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.
 
@@ -15823,22 +15825,53 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: he has seen the side by side picture, and every car has a draft set with a count of done, needs a better photo, and missing angles.
 
 ### REQ-1403 The staff assistant answers real staff questions and gets staff work done (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 21:49 UTC (the owner)
 - Owner: "The staff assistant tool is nowhere near good enough. Improve it."
 - Rule: a staff member asks in their own words, on the website or in the app, and gets the answer from live data: pickups and returns, one booking, one car, what is out, overdue or free, money owed, leads, who works, and how something is done (the guide). Common questions are understood in plain code; the model (Cloudflare Workers AI only) reads what was looked up and may say no number that is not in it. Nobody sees more than their own portal shows. A change is a card with Confirm; money out is only prepared. Every question is kept 90 days with whether it had an answer (Admins only).
-- Proof: supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (built, not live yet: done after the 20 questions are asked again live); web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts
+- Proof: supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), supabase/migrations/7764_req1403_assistant_live_check.sql (the other 3, live Dec 26). Second live check, Dec 26: 19 of 20 right (the 20th, how to extend a rental, asked again after 5z25: right), counts of cars out and overdue the same as the bookings list; an extend card opened right and was cancelled (Confirm is covered by the tests and a local run, not pressed live). The 20th ("how do I extend a rental") read the wrong guide part: fixed in answers.ts, ships with the next release; web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts
 - Test: web/src/features/assistant/assistant.test.ts, supabase/tests/60_usage_guard_assistant.sql
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7764')
 - Done when: the 20 questions tried live on Dec 25 (2 answered then) are asked again live and at least 18 are answered right, each role gets its own answers and no more, and staff can extend a rental, answer a renter and close a task from the assistant with a card to confirm.
+
+### REQ-1408 The card security form (PCI) is right, and what it says is true (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 23:22 and 23:37 UTC (the owner)
+- Owner: "Just get it done early." "Get the AirWallex form all finished up."
+- Rule: the form Airwallex filled in is signed only when every answer is true. The payment pages are checked once a day from outside: a script that is not on the list, a script file that changed without a release or a changed security header alerts the Admins at once. The list of scripts with their reasons, the list of providers and the plan for a theft of card data are written. No one but an Admin ticks, signs or sends the form.
+- Proof: built, waits for the release and the first check on the live site: supabase/migrations/7777_req1408_payment_page_watch.sql, web/src/lib/security/payment-page.ts, web/src/server/payment-page.ts, docs/security/payment-pages.md, docs/security/card-data-incident-plan.md
+- Test: supabase/tests/99_req556_manager_invite_door.sql, web/src/lib/security/csp.test.ts
+- Done when: live, a daily check is recorded as good, Airwallex has corrected the form, and an Admin has signed it before Feb 15 2027.
+- Live check: sql select exists (select 1 from payment_page_checks where ok and created_at > now() - interval '3 days')
+- Live check: sql select not exists (select 1 from payment_page_checks where changed <> '[]' and created_at > now() - interval '2 days')
+- Live check: sql select not exists (select 1 from payment_page_checks where unread <> '[]' and created_at > now() - interval '2 days')
 
 ### REQ-1405 The errors and false alarms the alerts showed (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 21:51 UTC (the owner)
 - Owner: "There are a ton of errors and bug reports all over the website. Make sure you resolve everything. Look through the alerts as well so you can get a good idea."
 - Rule: every alert is fixed at its cause or, when it is a false alarm, the check that raises it is corrected. An offer reopened with new dates is priced for those dates. A coverage proof is asked only from a renter who has one to send. A page closed while it loads is not a crash. A rollback's incident closes once a newer build runs. A To do with nothing left to do closes by itself with its reason (the car went out again, the renter has the car, the wanted dates are over, the request was sent, a second To do says the same); one about money, a claim or a car that is not back stays for a person. Live checks of REQ-464, 886, 888, 985, 1082 and 1112 follow the live texts and settings.
-- Proof: built, waits for the release and the check on the live site: supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, web/src/lib/client-error/noise.ts
-- Test: supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, web/src/lib/client-error/noise.test.ts
+- Proof: live and checked Dec 26 (the last one waits for its release): supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, supabase/migrations/7779_req1405_return_without_pickup.sql (BR-506), supabase/migrations/7781_req1405_rollback_incident_closes.sql, supabase/migrations/7785_req1405_licence_photos_read_again.sql, supabase/migrations/7791_req1405_campaign_audience_fast.sql and supabase/migrations/7794_req1405_campaign_report_fast.sql (Email campaigns timed out), web/src/features/booking/retry.ts, web/src/lib/client-error/noise.ts
+- Test: supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, supabase/tests/99_r48ops_checkin_id.sql, supabase/tests/99_req814_automated_senders.sql, web/src/lib/client-error/noise.test.ts, web/src/features/booking/book-choice.test.ts
 - Done when: live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates. The hourly sweep closes finished and duplicate To dos of these kinds.
+- Live check: sql select (with t as materialized (select clock_timestamp() as t0), r as materialized (select t0, public.server_marketing_emails((select ur.user_id from user_roles ur where ur.role::text = 'admin' order by ur.user_id limit 1)) as d from t) select (d ->> 'audience')::integer > 0 and clock_timestamp() - t0 < interval '5 seconds' from r)
+
+### REQ-1406 A greeting on every holiday, with a small discount and points (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 (the owner), widened the same day at 22:19 UTC
+- Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." and "Implement that across all businesses and for all holidays."
+- Rule: on the day of every holiday (Canada's public ones, Eid, Ramadan, Diwali, Lunar New Year, Rosh Hashanah, Passover, Hanukkah, Vaisakhi, Nowruz, Mother's and Father's Day) everyone who may get marketing email gets one greeting, once per person per holiday, with one code (the holiday's running promo, else 5% up to $50 for 14 days) and 100 points for a renter with a profile. Remembrance Day and the National Day for Truth and Reconciliation have words only. Never to anyone unsubscribed, who texted STOP, marked do not email, renting through an insurer, or with a car out or money owed. The words, gift, points and moon-set days are an Admin's to change.
+- Other businesses: the same in each one's own name and look, tracked in their own repositories.
+- Proof: supabase/migrations/7769_req1406_holiday_greetings.sql; supabase/migrations/7789_req1406_text_stop_holds_marketing_email.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1406)
+- Done when: live, the first greeting reached the marketing audience on its holiday, and Admin shows how many it reached.
+- Live check: sql select exists (select 1 from marketing_contacts m where app.email_texted_stop(m.email))
+- Live check: sql select not exists (select 1 from phone_threads t join renters r on r.id = t.renter_id or app.phone_e164(r.mobile) = t.number left join users u on u.id = r.user_id where t.opted_out_at is not null and (app.greeting_may_email(r.email) or app.greeting_may_email(u.email)))
+- Live check: sql select not exists (select 1 from renters r where r.sms_opt_out_at is not null and app.greeting_may_email(r.email))
+- Live check: sql select (with a as materialized (select clock_timestamp() as t), b as materialized (select count(*) as c from a cross join marketing_contacts m where case when a.t is not null then app.greeting_may_email(m.email) end) select b.c > 0 and clock_timestamp() - a.t < interval '60 seconds' from a cross join b)
+- Live check: sql select exists (select 1 from cron.job j where j.jobname = 'carmacars-holiday-greetings' and j.active and not exists (select 1 from pg_db_role_setting s where s.setrole in (0, (select oid from pg_roles where rolname = j.username)) and s.setdatabase in (0, (select oid from pg_database where datname = j.database)) and array_to_string(s.setconfig, ',') ~ 'statement_timeout=[1-9]'))
+- Live check: sql select (select d.status = 'succeeded' from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'carmacars-holiday-greetings' and d.end_time is not null order by d.start_time desc limit 1)
+- Live check: sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.username = (select username from cron.job where jobname = 'carmacars-holiday-greetings') and d.status = 'succeeded' and d.end_time - d.start_time > interval '20 seconds')
 
 ### REQ-1402 A car the owner asks to see higher leads the lists (Dec 25 2026)
 - Status: done
@@ -15885,3 +15918,181 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: GAP
 - Test: GAP
 - Done when: everyone who owes rent or damage (current and past) has had a breakdown and a way to pay, is followed up until paid or decided, and it is known where the Cadillac CTS is.
+
+### REQ-1414 A renter who is with a person gets nothing automatic (Dec 26 2026)
+- Status: done
+- Asked: Dec 26 2026 00:15 UTC (the owner, about CC-10023)
+- Owner: "And no, don't respond to [the renter] anymore. Let me handle that."
+- Found: "Do not email" on a booking holds that booking's emails, texts and notices. It did not hold the "we got your message" replies, the automatic answers, the rewards and marketing emails, or a role agent's answer.
+- Rule: the words "Only a person writes to this renter" (or "Do not reply to this renter") in the notes of any booking of the renter hold every automatic message to them and keep the role agents away. Sign-in and signing codes still go. A message a person types still goes; offers, agreements and receipts are emails the site writes, so they do not. The connector refuses an agent's message, offer or decline to that renter, WhatsApp gets no automatic reply and the website chat waits for a person. The phone company's own auto-reply is one setting for every customer and stays on.
+- Proof: supabase/migrations/7787_req1414_only_a_person_writes.sql, office-agent/mcp-relay.mjs (ONLY_A_PERSON). Live since Dec 26 03:12 UTC (5z26): req-live-audit run 51889200152 passed all five live checks
+- Test: supabase/tests/99_req556_manager_invite_door.sql (7787 lines), office-agent/agent.test.mjs
+- Done when: it is live, and the renter of CC-10023 gets no automatic message.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7787')
+- Live check: sql select bool_and(app.person_only(r.email, null) and app.person_only(null, r.mobile)) from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'CC-10023'
+- Live check: sql select bool_and(public.server_auto_reply_gate(jsonb_build_object('channel', 'sms', 'sender', app.phone_e164(r.mobile))) ->> 'allowed' = 'false' and app.contact_confirm_internal(r.email, null)) from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'CC-10023'
+- Live check: sql select bool_and(public.server_agent_person_only((select k.key_hash from api_keys k join agent_roles ar on ar.user_id = k.user_id where ar.role = 'cs' and k.revoked_at is null limit 1), jsonb_build_object('to', r.mobile)) is not null) from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'CC-10023'
+- Live check: sql select not app.person_only('nobody@people.example', '+14165550199')
+
+### REQ-1423 An agent never tells a customer that nobody is here, and never brings up a refund (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 02:19 UTC (the owner, about CC-11009)
+- Owner: "Why would you tell them that we're not here and we can't accommodate something when we are here? ... You shouldn't be so quick to try to offer refunds and stuff like that, and you should be careful with how you're wording things"
+- Found: the Sales agent's instructions of Dec 25 told it to hold every offer for a pickup within 24 hours, to say that no time was confirmed and to ask for another time.
+- Rule: every paid or offered pickup is on. A doubt about who hands the car over goes to a person inside, never to the customer. No agent raises a refund or a cancellation.
+- Proof: office-agent/briefs/common.md, office-agent/briefs/sales.md
+- Test: office-agent/agent.test.mjs
+- Done when: the agents on the server run with these instructions.
+
+### REQ-1409 No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)
+- Status: done
+- Asked: Dec 25 2026 23:31 UTC and 23:32 UTC (the owner, about CC-10023)
+- Owner: "She has to pay for those dates. ... The 2-day credit is the most that we can do for her." and "But you can't be promising like [that]. That can never, ever, ever, ever happen again."
+- Found: "nothing more is charged until the new tires are on" went to the renter twice from the Admin connector and once from the Customer service agent, which repeated our earlier message. Nothing in the code looked at what a message promised.
+- Rule: no agent and no thread promises or repeats free days, a paused, stopped or waived charge, a credit or a refund unless the owner or the co-owner approved that exact thing. When a car has a fault, the message says that a person will confirm any adjustment. The connector refuses any other message: an agent hands it back to a person, and an Admin's key sends one only with promise_approved (who approved it, when and in what words), which stays in the connector's log. After one stopped message an agent sends that customer nothing more in the run. The live chat's model answers pass the same check, and a person answers instead.
+- Proof: web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md. Live since Dec 26 00:33 UTC (5z22), wider wording since 03:12 UTC (5z26): previews of the CC-10023 words and of both sentences found later were refused at 03:15 UTC with the reason shown, an ordinary answer passed; the agents started at 03:19 UTC, after it
+- Test: web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts
+- Found Dec 26: the live check refused the three messages of CC-10023, but let "do not worry about further payments or outstanding balances" through (typed by hand that evening), and a refusal came back as "blocked by a firewall" without its reason. Both fixed. A booking note "Only a person writes to this renter" now stops every agent message to that renter.
+- Done when: it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.
+- Live check: doc office-agent/briefs/common.md has "Never promise free days"
+
+### REQ-1411 Everything that is built is checked, tried and reviewed before it is called done (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:26 UTC (the owner)
+- Owner: "No, I think it's a good idea for everything that you're building, not just videos and images and stuff."
+- Rule: every build (screen, feature, money logic, email, job, bug fix, visual piece) is compared with the request or a real example, tried as its user would, given one fresh review and fixed before it is called done. The effort fits the size of the job.
+- Proof: CLAUDE.md "Check every build before it is done"
+- Test: none (docs): the live checks read CLAUDE.md
+- Done when: CLAUDE.md of this repo and of every Almash repo on main carries the rule.
+- Live check: doc CLAUDE.md has "Check every build before it is done"
+
+### REQ-1407 The site's paid AI spends only on new work (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 22:55 UTC (the owner)
+- Owner: "I signed into Cloudflare, but it takes me to the place where I have to pay, and also make sure that the worker's AI is on the plan so that the AI is being used efficiently and it's not being used with reckless spending."
+- Found: December so far cost US$2.63 at list price. The same few car texts failed their checks and were asked again every 6 hours, up to 3 calls each, without end (48 calls a day). A guide chapter was asked 3 times although the AI did not answer. The daily stops count neurons, which the paid API does not report, so only the month's US$6 stop worked.
+- Rule: a car text, page or article that fails 3 runs on the same facts keeps its text for 30 days; new facts or an Admin's "Write again" start it at once. An AI that does not answer is not asked again in the same run. Background work waits for the next day once a day cost US$0.10 (Cloudflare's plan includes US$0.11 a day). Chats, staff questions and ID checks are never stopped. Settings > Usage shows the month by job.
+- Proof: supabase/migrations/7775_req1407_ai_spends_on_new_work.sql, web/src/integrations/ai/links.ts (shareUsed), web/src/features/seo/worker.ts, web/src/app/api/jobs/guide-rewrite/route.ts, web/src/app/admin/settings/usage/page.tsx
+- Test: supabase/tests/60_usage_guard_assistant.sql (7775 lines), web/src/integrations/ai/chain.test.ts
+- Done when: it is live, a full day passes with no car text asked more than 3 runs on the same facts, and Settings > Usage shows the month's cost by job.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7775')
+- Live check: sql select coalesce((app.ai_spend(now()) ->> 'day_usd_used') is not null, false)
+
+### REQ-1410 A second copy of the backups on the company's Google Drive (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:15 UTC (the owner)
+- Owner: "And yeah, put in the Google Drive, why not?"
+- Rule: the backups have a second copy off the server, on the company rent@ Google Drive, beside Cloudflare R2. Everything is encrypted on the server before it leaves; no key is ever uploaded; the folder is never shared; free space is checked first; what is fetched back must open and restore; it runs every night by itself, without a laptop. The only human step is one Google "Allow" by an Admin signed in to Google as rent@.
+- Proof: supabase/migrations/7780_req1410_backup_copy_on_drive.sql, infra/vps/bin/drive-backup, web/src/features/self-heal/DriveCard.tsx, .github/workflows/vps-ops.yml (drive-backup-run, drive-backup-restore-test), docs/backups.md. Not live yet
+- Test: supabase/tests/41_calendar_recovery_uptime.sql (REQ-1410), web/src/features/self-heal/model.test.ts
+- Done when: the Drive is connected, a nightly copy was made without a laptop, and a database copy fetched back from Drive was restored with equal table counts.
+
+### REQ-1420 "Book right away" is the clear final step of a request, and a pop-up on an open request (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:46 UTC (the owner)
+- Owner: "It's also not clear enough for people that are submitting a request that they can turn their request into an offer right away, aka like book right away, if they just complete the profile. It has to become a very clear like final step on the request process, and it has to also become a thing that pops up when you're signed in and looking at your request."
+- Found: a first-time renter could not do it at all: the conversion (REQ-1106) waited for a person to approve the selfie. The page after a request said it in a line of text, under "Optional".
+- Rule: on the website and in the app the page after a request opens with "Final step: Book right away": what is left (home address, mobile number, licence front and back, selfie) and one button to one page that takes all of it. The last photo or an approved licence turns the request into an offer by itself; a licence a person must look at says so. The renter approves the offer (REQ-128). A signed-in renter with an open request sees it as a pop-up, at most once a day for a request, closed with one tap, and as the next step. It is optional: a request needs no payment and no ID. It is said only where it is true: a car booked by request, a changed price, taken dates, an insurer rental or a blocked renter reads "A person sends you an offer". The email, the text and the notice say the same and open that page. No offer goes out by itself, and nothing is promised, when the face check doubts the selfie, a person refused a selfie of this renter and the ID is not approved since, or the licence (or the name and birth date) is that of another renter who may not book instantly: a person looks first. The same while a salesperson is answering the request, and for a renter only a person writes to (REQ-1414). A renter verified before sends the licence again when the one on file ends before the return, and a new photo waits until it is approved. Photos sent before this release never make an offer by themselves; the button stays.
+- Proof: built, waits until it is live. supabase/migrations/7790_req1420_book_right_away_final_step.sql; web/src/features/booking/book-now.ts, BookNow.tsx; web/src/server/portal/next-step.ts; web/src/app/account/bookings/[number]/verify/page.tsx; apps/carmacars-native/src/ui/renter/book-now.tsx; emails/src/emails/renter_request_received.mjs
+- Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1420); web/tests/e2e/handover-signing-licence.spec.ts; web/src/features/booking/book-choice.test.ts
+- Done when: it is live, a renter with an open request sees the pop-up once and the final step after a request on a phone, and one real request has turned into an offer after the renter finished the profile.
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'verification_uploads_zz_instant' and tgenabled <> 'D')
+- Live check: code web/src/features/booking/BookNow.tsx has "book-now-popup"
+
+### REQ-1413 A signed agreement for every day a car is out (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:57 UTC (from the project's coordinator, after the refund work found cars on rent with no signed terms)
+- Found: a rental over 30 days has an agreement for each period. Starting the next period cancelled the one before it when the renter had not signed it yet, or had signed and CarmaCars had not countersigned; the new agreement covered only the later days (CC-10653, CC-10293, CC-10023, CC-10022). CC-10653 went out unsigned through an Admin override with a reason, not through a gap.
+- Rule: no period cancels an agreement the renter signed: it is kept for its own days. An unsigned one stays open until the new one is made, and the new one covers its days too. A period already sent follows the booking's return; the price of a period signed, charged or paid never moves, the difference goes on the periods after it. A rental brought back early keeps an agreement to sign until the days left are signed for. A later period's signature is countersigned and gets its signed PDF, for website rentals too. A renter the site sends nothing to signs a later period with Sign now on this device. A car on rent for 2 hours or more with nothing signed for today raises a Fleet To do once for each period, insurance rentals included (marked done, it does not come back; before, 2 days and never for a later period). "Resend an agreement" also sends a first agreement. A signature keeps the day it was made: nothing is backdated.
+- Proof: supabase/migrations/7786_req1413_an_agreement_for_every_day_out.sql, web/src/features/agreement/model.ts
+- Test: supabase/tests/86_long_rentals_2.sql, web/src/features/agreement/accuracy.test.ts
+- Done when: it is live, CC-10293's renter-signed agreement counts again, every car on rent with nothing signed for today has a To do or a person's decision, and CC-10864 and CC-10293 have the right agreement to sign.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7786') and not exists (select 1 from rental_agreements where status = 'voided' and renter_signed_at is not null and void_reason like 'Replaced by the agreement for period %')
+
+### REQ-1412 Only real customers become leads (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:36 UTC (the owner)
+- Owner: "there's a lot of emails that are very clearly just not customers that are going in as leads, and there are some texts with verification codes that are going in as leads too."
+- Found: the email forwarder's envelope address (often a bounce address) was used as the sender, so billing and help desk mail from Stripe and Quo became leads and Stripe even got our automatic answer. Some services (Stripe, NFP, Interac, our own mailbox), sales pitches and job mail were not recognised. Some ways of wording a code were not recognised, and a missed call's voicemail was not checked.
+- Rule: the sender of an email is who it is from. Services, bank notices, sales pitches and job mail make no lead and get no automatic answer; the email is still stored for a person. Code texts and code voicemails make no lead. A customer is never dropped: when it is unclear, it stays a lead. Leads already there that are clearly not customers are set aside (status spam, "Open again" undoes it), never deleted.
+- Proof: supabase/migrations/7782_req1412_only_customers_become_leads.sql, 7783_req1412_set_aside_what_is_there.sql, web/src/app/api/inbound/ask/route.ts, web/src/features/auto-reply/faq.ts (notACustomer), web/src/features/phone/automated.ts
+- Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/auto-reply/faq.test.ts, web/src/features/phone/automated.test.ts
+- Live proof (Dec 25 9:55 pm Toronto, release 5z25): the Stripe, Stripe help desk, Quo, company mailbox and sales pitch leads show as spam on the live Admin, and the three new email leads left are all customers. Not yet seen live: a service email or a code text arriving after the release and making no lead.
+- Done when: on the live site the Stripe and Quo mail leads are set aside, and new mail from them and new code texts make no lead.
+### REQ-1415 Staff can add photos to a live car whose listing review is Approved (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 25 2026 (the owner, to make listing photos for all cars); Dec 26 2026 (the coordinator, after the Palisade and Tucson refused new photos)
+- Owner: "Basically, every single car should have photos."
+- Rule: an Admin or a customer service or fleet assistant adds photos to a published or paused car whose review is Approved, without sending the review back or taking the car off the site. A new photo is plate checked before it shows and never takes the cover from a photo the site shows. Owners keep their rules. A one-photo angle the site shows is not swapped: reject it in the review first.
+- Proof: supabase/migrations/7788_req1415_approved_listing_takes_photos.sql. Live check Dec 25 11 pm Toronto: staff uploaded inside photos to two live cars whose review is Approved (Palisade, Tucson); each was accepted, processed and public, and both cars stayed on the site. The photos are hidden again until the outside views are public
+- Test: supabase/tests/49_listing_no_roadblocks.sql (REQ-1415 section)
+- Done when: it is live and the inside photos of the Palisade and the Tucson are on their listings.
+
+### REQ-1426 A changed car photo reaches the car's page at once (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 25 2026 (the owner, listing photos live for all cars); Dec 26 2026 (the coordinator: the 2016 Macan page kept the old pictures for over 30 minutes after the uploads)
+- Owner: "Basically, every single car should have photos."
+- Rule: when the listing worker makes or changes a public picture, the car pages, the fleet page and the home page are made again in that run, not when their saved copies run out.
+- Proof: web/src/server/listing-worker.ts (revalidateCarPages)
+- Test: web/src/features/listing/worker.test.ts (the run test)
+- Done when: on the live site a photo uploaded in Admin shows on its car page within five minutes.
+
+### REQ-1421 A clear, valid licence passes by itself and never holds up a pickup (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 26 2026 02:19 UTC (the owner)
+- Owner: "I thought we agreed that we're going to be automating the license approval stuff. You shouldn't be so quick to try to offer refunds and stuff like that, and you should be careful with how you're wording things, because as you can see, you really pissed off a customer today."
+- Rule: a readable, valid licence that matches the booking is approved by the website, day or night, and the renter is told at once. A person is asked only when something is wrong (unreadable, expired, another name or age, G1). The selfie is matched by field staff at the handover: it holds nothing and nobody tells the renter the ID is still being checked because of it. A back whose barcode was not read no longer waits for a person.
+- Proof: built, waits for the release: supabase/migrations/7793_req1421_licence_never_waits.sql, web/src/features/portal/still-needed.ts, office-agent/briefs/cs.md
+- Test: supabase/tests/99_licence_reader.sql
+- Done when: live, a clear licence uploaded for an open booking is approved with no person, the renter gets the approval message, and the booking page shows nothing under review for the ID.
+
+
+### REQ-1422 Every page is offered to Google, on CarmaCars and on every Almash build (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 26 2026 02:44 UTC (the owner)
+- Owner: "Make sure Karma Cards is offering every single page, then use the same rules for the other Almash builds." (Karma Cards: CarmaCars, dictated.) It answers the question whether the sites should offer Google only their strong pages.
+- Rule: every page that exists says index and is in a sitemap. Nothing is held back for being thin, small or far away. Out on purpose: removed pages (one permanent redirect to the closest live page, REQ-858), private and signed-in pages, example cars, careers while no role is open, a language that is not fully translated, synonym terms (they forward) and tools (compare, saved). The 5 billion page cap stays. This replaces REQ-1153's strong pages only and REQ-851's short sitemap list.
+- Rule: a crawler's visit to a sitemap file must not load the database: the big files are worked out from one stored list.
+- Risk told to the owner: Google dropped about 2.7 million of these pages in one day in its November update, so offering them again does not make Google keep them.
+- Proof: supabase/migrations/7792_req1422_every_page_in_search.sql, web/src/features/seo/sitemap.ts, web/src/features/seo/sitemap-paths.ts (tierFileRows, ownFileRows), web/src/lib/edge/scraper-guard.ts. Not live yet
+- Test: web/src/lib/edge/scraper-guard.test.ts, web/src/lib/edge/page-cache.test.ts, supabase/tests/00_owner_settings.sql, supabase/tests/55_vehicle_pages.sql, supabase/tests/99_req785_crawler_errors.sql (REQ-1422)
+- Done when: live, a page of each kind (search term, for sale, detailing, body shop, a small town, a car in a small town, a tracker install page, renting and owning) says index, its sitemap files answer 200, 200 addresses drawn from the sitemaps answer 200, Google and Bing get no server errors for 3 days, and the same rules are given to the Almash builds.
+- Live check: sql select s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.vpage_detailing_index and s.vpage_bodyshop_index and s.sitemap_place_ring is null from app.settings() s
+- Live check: page /sitemap-vehicles-tiers-1.xml status 200
+- Live check: page /sitemap-vehicles-own-1.xml status 200
+
+### REQ-1424 One person is one signer (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:17 UTC (the owner)
+- Owner: "Why is he there as a driver and additional driver"
+- Rule: a renter moved to additional driver for a licence from outside Ontario is listed once on the signing page, with their own licence and why the booking waits. When they are the main driver again, no second line stays.
+- Proof: built, waits for the release: supabase/migrations/7796_req1424_one_person_listed_once.sql
+- Test: supabase/tests/99_req487_foreign_licence.sql
+- Done when: live, "Sign now on this device" never lists one person twice.
+
+### REQ-1425 Nothing overlaps and the signature box holds a signature, everywhere (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:34 UTC (the owner)
+- Owner: "Overlapping text and also the signing isn't working" and "Make sure to fix those issues across the whole app, not just in this one section, because I'm sure they appear in other places as well."
+- Rule: in the app a box the site scrolls takes its full height, so no words run under other words. In every signature box each stroke stays and the page holds still while the finger draws.
+- Proof: built, waits for the next app build: apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx
+- Test: GAP
+- Done when: on a phone with the next build, the agreement reads cleanly and a signature of several strokes is kept.
+
+### REQ-1428 A renter is never asked again for what they already gave (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:34 UTC (the owner)
+- Owner: "when a renter has inputted their ID and stuff and any sort of information on their request, then don't make them do it again when they are accepting the offer and paying."
+- Rule: a licence or selfie that was sent, by the renter or by staff for them, shows as done ("Received") with nothing more to send; only a rejected photo is asked for again.
+- Proof: built, waits for the release: web/src/features/portal/still-needed.ts, web/src/features/portal/UploadCard.tsx, web/src/features/portal/DriverLicence.tsx
+- Test: web/src/features/portal/still-needed.test.ts
+- Done when: live, a renter whose licence was sent is not asked for it again while accepting, paying or after.
+
+### REQ-1429 Seen in person is matched (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:43 UTC (the owner)
+- Owner: "It's obviously a match if the guy came in person, right?" and "I literally like watched him do his ID check. Like obviously it's a match. Like it's a very stupid workflow."
+- Rule: when a staff member or Admin confirms the name and the original licence and the renter signs on their device, that is the face match, recorded with who and when; "It's a match" is not asked again. Expired, class, age, province and name problems still wait for a person. A renter who sent photos from home and was not seen keeps the check.
+- Proof: built, waits for the release: app.in_person_face_match in supabase/migrations/7796_req1424_one_person_listed_once.sql
+- Test: supabase/tests/99_req487_foreign_licence.sql
+- Done when: live, after an in-person signing the check-in shows the ID matched with no further press.

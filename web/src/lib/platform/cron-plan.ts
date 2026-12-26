@@ -23,6 +23,8 @@ export function jobsForTick(plan: { full: boolean; minute: number }, due: JobsDu
   add(due.ads, '/api/jobs/ads');
   // REQ-1173 (7220): the daily live check of the reply channels
   add(due.reply_probe, '/api/jobs/reply-probe');
+  // REQ-1408 (7777): the scripts and security headers of the payment pages, once a day
+  add(due.payment_page, '/api/jobs/payment-page');
   // REQ-1282 (7401): the renters' IDs waiting for a decision
   add(due.id_review, '/api/jobs/id-review');
   add(due.car_values, '/api/jobs/car-values');

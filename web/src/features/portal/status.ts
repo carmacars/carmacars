@@ -87,8 +87,8 @@ export function documentsStep(r: MyBooking['readiness'] | null | undefined): Omi
   const needCoverage = missing.includes('coverage') && !coverageWaiting;
   if (needLicence && needCoverage) return { title: 'Upload your licence and proof of coverage', note: 'Licence photos, a selfie and proof of coverage are needed before pickup.', cta: 'Upload documents', urgent: true };
   if (needLicence) return { title: 'Upload your licence', note: 'Licence photos and a selfie are needed before pickup.', cta: 'Upload documents', urgent: true };
-  if (needCoverage) return { title: 'Add your proof of coverage', note: idState === 'in_review' ? 'Your licence is being checked. Proof of coverage is still needed before pickup.' : 'Your licence is approved. Proof of coverage is still needed before pickup.', cta: 'Add coverage', urgent: true };
-  if (missing.includes('identity') && idState === 'in_review') return { title: 'Your licence is being checked', note: 'You sent everything we need. We check it before pickup; nothing more to do for now.', cta: 'See documents' };
+  if (needCoverage) return { title: 'Add your proof of coverage', note: idState === 'in_review' ? 'We have your licence. Proof of coverage is still needed before pickup.' : 'Your licence is approved. Proof of coverage is still needed before pickup.', cta: 'Add coverage', urgent: true };
+  if (missing.includes('identity') && idState === 'in_review') return { title: 'We have your licence', note: 'Nothing more to send. We check it is you when we hand over the car.', cta: 'See documents' };
   if (missing.includes('coverage') && coverageWaiting) return { title: 'Your coverage is being checked', note: 'You sent your proof of coverage. We check it before pickup.', cta: 'See documents' };
   return null;
 }

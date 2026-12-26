@@ -91,6 +91,7 @@ function Licence({ s, g }: { s: SigningState; g: Signer }) {
   return (
     <div className="stack" style={{ gap: 'var(--s-2)' }} data-testid="sn-licence-state">
       <p className="small">{l.complete ? <>Licence on file{l.verified ? ', verified' : ', in review'}{l.expiry ? `, expires ${l.expiry}` : ''}.</> : <>Licence still needed: {l.missing.join(', ')}.</>}</p>
+      {g.outside_ontario && <p className="small" data-testid="sn-outside-ontario">Licence from {g.outside_ontario}: add a main driver with an Ontario licence, or an Admin can let it go on the booking.</p>}
       {!l.complete && g.driver_id && <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
         {KINDS.filter(([k]) => !(l as unknown as Record<string, string | null>)[k] || (l as unknown as Record<string, string | null>)[k] === 'rejected').map(([k, t]) => (
           <label key={k} className="btn btn--ghost btn--sm">{pending ? 'Uploading' : k === 'selfie' ? `Photograph: ${t}` : `Add: ${t} (camera or photos)`}

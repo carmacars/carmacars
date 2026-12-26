@@ -499,6 +499,24 @@ describe('everyday questions (REQ-1403)', () => {
   const live = (model: AssistantModel, o: Partial<Deps> = {}) => deps(model, { today: T, look: async (kind) => (kind === 'booking' ? BOOKING : kind === 'guide' ? { rows: [{ slug: 'b', chapter: 'Bookings', title: 'Edit a booking', text: '1. Press **Extend**.\n2. Pick the day.' }] } : { rows: [] }), ops: async () => ({ rows: [] }), ...o });
   const says = (...steps: Step[]) => { let i = 0; return stub(() => steps[Math.min(i++, steps.length - 1)]!); };
 
+  it('one fact of a booking is said in words without the model; an example car is never offered (7764)', async () => {
+    const off = stub({ action: 'reply', reply: 'x' });
+    const said = async (q: string) => (await ask(live(off).d, { text: q })).out.map((o) => (o as { text?: string }).text ?? '')[0];
+    assert.equal(await said('is cc-10991 signed?'), 'No, the agreement of CC-10991 is not signed.');
+    assert.equal(await said('is CC-10991 paid'), 'No, $452 is still to pay on CC-10991.');
+    assert.equal(off.calls, 0);
+    const paid = async (o: Record<string, unknown>) => ((await ask(live(off, { look: async () => ({ ...BOOKING, ...o, money: { ...BOOKING.money, pay: { open_cents: 0, paid_cents: 0 } } }) }).d, { text: 'is CC-10991 paid' })).out[0] as { text?: string }).text;
+    assert.equal(await paid({ status: 'expired' }), undefined, 'an expired booking was never paid');
+    assert.match(String(await paid({ bill_to: 'insurer' })), /insurer is billed/);
+    assert.equal(await paid({ deposit_ok: false }), 'Yes, the rental of CC-10991 is paid. The deposit is not in yet.');
+    for (const q of ['is the deposit paid on CC-10991', 'when was CC-10991 signed']) assert.equal(route(q, T, all)!.sure, false, q);
+    const cars = [{ id: 'a', name: '2023 Toyota Corolla LE', plate: 'SMPL006', free: true }, { id: 'b', name: '2021 Kia Forte', free: true }];
+    const d = live(off, { staff: async () => ({ cars }), find: async () => [{ vehicle_id: 'a', car: '2023 Toyota Corolla LE', car_status: 'available' }], look: async () => ({ rows: {}, not_ours: ['a'] }) }).d;
+    assert.doesNotMatch(JSON.stringify([(await ask(d, { text: 'any corolla available from jan 3 to jan 6' })).out, (await ask(d, { text: 'who has the corolla' })).out]), /SMPL006|Corolla LE/);
+    // a replacement car outside the fleet is found among the cars out
+    const out = live(off, { find: async () => [], ops: async () => ({ out: [{ number: 'CC-10019', return_at: '2026-12-01T07:00:00Z', due: 'overdue', renter: { name: 'Maya Chen' }, car: { name: '2018 Mercedes-Benz C-Class C300' } }] }) }).d;
+    assert.match(JSON.stringify((await ask(out, { text: 'who has the c300' })).out), /Maya Chen has it on CC-10019.*\(late\)/);
+  });
   it('the answer is worded from what was read, over the facts; times are Toronto times', async () => {
     const m = says({ action: 'reply', reply: 'Not yet: Maya has not signed. $452 is still to pay.' });
     const r = await ask(live(m).d, { text: 'is CC-10991 ready to go out tomorrow' });
@@ -520,7 +538,10 @@ describe('everyday questions (REQ-1403)', () => {
     const r = await ask(live(m).d, { text: 'renter wants two more days' });
     assert.equal((r.out[0] as { text: string }).text, 'Open the booking, press Extend and pick the day.');
     const off: AssistantModel = { name: 'fake', service: 'local', step: async () => ({ ok: false, reason: 'unavailable', message: 'down' }) };
-    const g = await ask(live(off).d, { text: 'how do I extend a rental' });
+    let looked = '';
+    const base = live(off).d;
+    const g = await ask({ ...base, look: async (kind, a) => { if (kind === 'guide') looked = String(a?.q); return base.look!(kind, a); } }, { text: 'how do I extend a rental' });
+    assert.match(looked, /edit booking/, 'the guide part on editing a booking, not the weekly rentals');
     assert.equal((g.out[0] as { text: string }).text, '1. Press Extend.\n2. Pick the day.');
   });
   it('it looks up more than once, stops after four calls, and the same look-up twice ends it', async () => {
@@ -567,6 +588,12 @@ describe('everyday work, each a card first (REQ-1403, 7763)', () => {
     assert.deepEqual(made[0]!.args, { booking: 'CC-10991', changes: { return_at: '2026-12-31T10:00:00-05:00' }, was: B.return_at, total_cents: 75200, tell_renter: false });
     assert.match(made[0]!.summary, /^Extend booking CC-10991 for Maya Chen to .*Dec 31/);
     assert.match(JSON.stringify(out[0]), /\$752\.00.*\$300\.00/);
+  });
+  it('the renter is emailed about it only when the person asked for that', async () => {
+    const { made } = await say('change_return', { booking: 'CC-10991', return_at: '2026-12-31', tell_renter: true });
+    assert.equal(made[0]!.args.tell_renter, false);
+    const with_ = async (text: string) => { const m: Array<Record<string, unknown>> = []; await ask(deps(stub({ action: 'tool', tool: 'change_return', args: { booking: 'CC-10991', return_at: '2026-12-31', tell_renter: true } }), { today: '2026-12-25', ops: async () => ({}), look: async (k) => (k === 'booking' ? B : { rows: [] }), staff: edit(75200) as Deps['staff'], propose: async (p) => { m.push(p.args); return { id: 'a1', summary: p.summary }; } }).d, { text }); return m[0]?.tell_renter; };
+    assert.deepEqual([await with_('extend CC-10991 to dec 31 and email the renter'), await with_("extend CC-10991 to dec 31, don't email the renter")], [true, false]);
   });
   it('a booking that came back already is changed from its page', async () => {
     assert.equal((await say('change_return', { booking: 'CC-10991', return_at: '2026-12-31' }, { look: async () => ({ ...B, status: 'returned' }) })).made.length, 0);
