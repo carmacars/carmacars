@@ -59,7 +59,7 @@ export function Select({ label, value, options, onChange, none, disabled, testID
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable style={s.back} onPress={() => setOpen(false)} accessibilityLabel="Close" accessibilityRole="button" />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flexShrink: 1 }}>
           <View style={s.sheet}>
             <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>{label}</Text>
             <ScrollView style={{ maxHeight: 420 }}>
@@ -145,6 +145,6 @@ export function torontoNow(): { day: string; time: string } {
 const s = StyleSheet.create({
   select: { minHeight: TOUCH + 2, borderRadius: radius.sm, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   back: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
-  sheet: { backgroundColor: color.white, padding: space.lg, paddingBottom: space.xxl, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  sheet: { flexShrink: 1, backgroundColor: color.white, padding: space.lg, paddingBottom: space.xxl, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
   option: { minHeight: TOUCH, justifyContent: 'center', paddingHorizontal: space.md, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, borderRadius: radius.sm }
 });

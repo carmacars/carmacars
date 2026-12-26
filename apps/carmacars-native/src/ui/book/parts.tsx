@@ -173,7 +173,7 @@ export function Sheet({ open, onClose, title, label, children, footer }: { open:
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.scrim} onPress={onClose} accessibilityLabel="Close" />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flexShrink: 1 }}>
         <View style={s.sheet} accessibilityViewIsModal accessibilityLabel={label ?? title}>
           <View style={s.grip} />
           {title ? (
@@ -412,7 +412,7 @@ const s = StyleSheet.create({
   chev: { width: 8, height: 8, borderRightWidth: 2, borderBottomWidth: 2, borderColor: color.black, transform: [{ rotate: '45deg' }], marginTop: -4, marginRight: 4 },
   select: { minHeight: 50, borderRadius: radius.sm, borderWidth: 1.5, borderColor: GREY[500], backgroundColor: color.white, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
-  sheet: { backgroundColor: color.white, padding: space.lg, paddingBottom: space.xxl, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  sheet: { flexShrink: 1, backgroundColor: color.white, padding: space.lg, paddingBottom: space.xxl, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
   grip: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: color.line, marginBottom: space.md },
   option: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, padding: space.md, marginBottom: space.sm, minHeight: TOUCH },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 1 },

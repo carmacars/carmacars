@@ -49,7 +49,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.back} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flexShrink: 1 }}>
         <View style={s.sheet} accessibilityViewIsModal>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginBottom: space.sm }}>
             <Text accessibilityRole="header" style={[type.h3, { flex: 1 }]}>{title}</Text>
@@ -254,7 +254,7 @@ export const s = StyleSheet.create({
   input: { minHeight: TOUCH + 2, borderRadius: radius.sm, fontFamily: font.text, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, fontSize: 16, color: color.ink },
   option: { minHeight: TOUCH, paddingHorizontal: space.md, paddingVertical: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   back: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
-  sheet: { backgroundColor: color.white, padding: space.lg, paddingBottom: space.xxl, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+  sheet: { flexShrink: 1, backgroundColor: color.white, padding: space.lg, paddingBottom: space.xxl, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   close: { minHeight: TOUCH, minWidth: TOUCH, alignItems: 'center', justifyContent: 'center' },
   toggle: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md },
   radio: { minHeight: TOUCH, flexDirection: 'row', gap: space.md, alignItems: 'flex-start', padding: space.md, borderRadius: radius.md, borderWidth: 1.5, borderColor: color.line },

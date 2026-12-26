@@ -15,11 +15,14 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, tex
 const titleOf = (s: HTMLSelectElement) => (s.getAttribute('aria-label') || s.labels?.[0]?.querySelector('.label')?.textContent
   || [...(s.labels?.[0]?.childNodes ?? [])].filter((n) => !(n instanceof Element && n.matches('select'))).map((n) => n.textContent).join('') || 'Choose').trim();
 
-let openFor: HTMLSelectElement | null = null;
+// closes the list that is open; null when none is
+let shutOpen: (() => void) | null = null; let openBox: HTMLDialogElement | null = null;
 
 export function openList(select: HTMLSelectElement, typed = '') {
-  if (openFor || typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) return;
-  openFor = select;
+  if (typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) return;
+  // a list whose page or dialog went away under it sends no close event: put it away, or no other list would open
+  if (openBox?.isConnected && openBox.open && openBox.getClientRects().length) return;
+  shutOpen?.();
   const title = titleOf(select);
   const box = h('dialog', 'ssel'); box.setAttribute('aria-label', title); box.dataset.testid = 'ssel'; box.tabIndex = -1;
   const head = h('div', 'ssel__head');
@@ -66,9 +69,11 @@ export function openList(select: HTMLSelectElement, typed = '') {
     box.style.cssText = `width:${w}px;left:${Math.max(8, Math.min(r.left, window.innerWidth - w - 8))}px;max-height:${Math.min(420, Math.max(220, up ? above : below))}px;`
       + (up ? `bottom:${window.innerHeight - r.top + 4}px;top:auto` : `top:${r.bottom + 4}px`);
   };
+  // the dialog the select stands in, if any: closed under the list, the list goes too (left there it would hold the page)
+  const host = select.closest('dialog');
   const done = () => {
-    if (openFor !== select) return;
-    openFor = null; vv?.removeEventListener('resize', place); if (box.open) box.close(); box.remove();
+    if (openBox !== box) return;
+    openBox = null; shutOpen = null; host?.removeEventListener('close', done); vv?.removeEventListener('resize', place); if (box.open) box.close(); box.remove();
     if (select.isConnected) select.focus({ preventScroll: true });
   };
   function choose(option: HTMLOptionElement) {
@@ -93,7 +98,7 @@ export function openList(select: HTMLSelectElement, typed = '') {
   // what happens in the list stays in it: a menu or drawer that closes on a press outside, or on Escape, must not see these
   for (const t of ['click', 'mousedown', 'pointerdown', 'touchstart', 'touchend', 'keydown']) box.addEventListener(t, (e) => e.stopPropagation());
 
-  (select.closest('dialog') ?? document.body).append(box);
+  (host ?? document.body).append(box); openBox = box; shutOpen = done; host?.addEventListener('close', done);
   place(); box.showModal(); draw(); vv?.addEventListener('resize', place);
   // a phone keeps the whole list in view until the search box is tapped; with a keyboard and mouse you can type at once
   if (typed || window.matchMedia('(pointer: fine)').matches) q.focus(); else box.focus();
@@ -101,9 +106,12 @@ export function openList(select: HTMLSelectElement, typed = '') {
 
 /** Listens for the whole page; returns the undo. */
 export function installSearchableSelects(): () => void {
-  let from: { x: number; y: number } | null = null;
+  let from: { x: number; y: number } | null = null; let pressed: EventTarget | null = null;
   const stop = (e: Event, select: HTMLSelectElement, typed?: string) => { e.preventDefault(); openList(select, typed); };
-  const down = (e: MouseEvent) => { if (e.button === 0 && takesOver(e.target)) stop(e, e.target); };
+  // the press only stops the browser's own popup. The list opens on the click: opened on the press, the release lands outside
+  // the select, and a dialog around it that closes on a click beside itself would close.
+  const down = (e: MouseEvent) => { pressed = null; if (e.button === 0 && takesOver(e.target)) { e.preventDefault(); e.target.focus(); pressed = e.target; } };
+  const click = (e: MouseEvent) => { if (e.target === pressed && takesOver(e.target)) stop(e, e.target); pressed = null; };
   const start = (e: TouchEvent) => { const t = e.touches[0]; from = t && takesOver(e.target) ? { x: t.clientX, y: t.clientY } : null; };
   // on a phone the tap ends here; a finger that moved was scrolling the page
   const end = (e: TouchEvent) => { const t = e.changedTouches[0]; if (from && t && e.cancelable && takesOver(e.target) && Math.hypot(t.clientX - from.x, t.clientY - from.y) < 10) stop(e, e.target); from = null; };
@@ -112,11 +120,12 @@ export function installSearchableSelects(): () => void {
     if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) stop(e, e.target); else if (e.key.length === 1) stop(e, e.target, e.key);
   };
   document.addEventListener('mousedown', down, true);
+  document.addEventListener('click', click, true);
   document.addEventListener('touchstart', start, { capture: true, passive: true });
   document.addEventListener('touchend', end, { capture: true, passive: false });
   document.addEventListener('keydown', key, true);
   return () => {
-    document.removeEventListener('mousedown', down, true); document.removeEventListener('touchstart', start, true);
+    document.removeEventListener('mousedown', down, true); document.removeEventListener('click', click, true); document.removeEventListener('touchstart', start, true);
     document.removeEventListener('touchend', end, true); document.removeEventListener('keydown', key, true);
   };
 }
