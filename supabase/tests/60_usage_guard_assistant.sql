@@ -179,6 +179,19 @@ select test.eq('a cancelled booking asks for no rental money', (pg_temp.look('ug
 set session_replication_role = replica;
 update bookings set status = 'confirmed' where booking_number = 'UG-90001';
 reset session_replication_role;
+-- 7764: a booking that came back still says whether it was signed; an example car nobody can book is no car of ours
+set session_replication_role = replica;
+update bookings set status = 'returned' where booking_number = 'UG-90001';
+reset session_replication_role;
+select test.eq('a returned booking says whether it is signed', pg_temp.look('ug_admin', 'admin', '{"kind": "booking", "q": "UG-90001"}') ? 'signed', true);
+set session_replication_role = replica;
+update bookings set status = 'confirmed' where booking_number = 'UG-90001';
+update vehicles set is_sample = true where plate = 'UGCAR1';
+reset session_replication_role;
+select test.eq('an example car is named as not ours and is not found as a car', (select (pg_temp.look('ug_cs', 'va', '{"kind": "colours"}') -> 'not_ours') @> to_jsonb(v.id) and jsonb_array_length(pg_temp.look('ug_cs', 'va', '{"kind": "car", "q": "UGCAR1"}') -> 'rows') = 0 from vehicles v where v.plate = 'UGCAR1'), true);
+set session_replication_role = replica;
+update vehicles set is_sample = false where plate = 'UGCAR1';
+reset session_replication_role;
 select test.throws('who works: an Admin only', $$select pg_temp.look('ug_cs', 'va', '{"kind": "team"}')$$, 'Only an Admin');
 select test.eq('a car by its words: rates and next booking; expiry dates and the policy for Fleet, not for customer service',
   (select (f -> 'rates' ->> 'daily') || ' ' || (f -> 'next' ->> 'booking_number') || ' ' || (f ? 'on_policy')::text || ' ' || (c ? 'on_policy' or c ? 'expiries')::text
