@@ -28,8 +28,9 @@ language sql immutable set search_path to 'public', 'app', 'pg_temp' as $$
              '(?<=[.!?])\s+|\n+') x)
   select coalesce(bool_and(t !~ '\$ ?[0-9]|[0-9]{1,2}(:[0-9]{2})? ?[ap]\.?m\M' and t ~* any (array[
       '^((it''s|this is) )?carmacars[.!]?$', '^(hi|hey|hello)\M[^.!?]{0,30}[.!]?$', '^(thanks|thank you)\M[^.!?]{0,60}[.!]?$', '^(we are |i am )?(so |very )?sorry (for|about)\M[^.!?]{0,40}[.!]?$',
-      '\m(get|gets|getting) (right )?back to you\M', '\mwill (be with you|be in touch|reply|respond|follow up|contact you|reach out)\M',
-      '^(we|i|they|someone|somebody|((a|an|our|the|one of our) )?((real|human|live) )?(person|human|team|staff|agents?|manager|colleague))\M[^.!?]{0,50}\m(will (confirm|call|text|message|answer|check|look|help|be)|is on|are on|(is|are|am) (checking|looking))\M',
+      '\m(get|gets|getting) (right )?back to you\M', '\m(we|i|they|someone|somebody|person|human|team|staff|agents?|manager|colleague|salesperson|representative)\M[^.!?]{0,30}\mwill (be with you|be in touch|reply|respond|follow up|contact you|reach out)\M',
+      -- who, then what they will do for "it", "that" or "you", then the end: "I will call them and extend it" says more
+      '^(we|i|they|someone|somebody|((a|an|our|the|one of our) )?((real|human|live) )?(person|human|team|staff|agents?|manager|colleague|salesperson|representative))\M[^.!?]{0,30}\m(will ((quickly|just|also) )?(confirm|call|text|message|answer|check|look|help)|is on|are on|(is|are|am) (checking|looking))( (you|it|this|that|on|into|at|with|for|and|let|know|back|here|the rest|the details|shortly|soon|now|today|tomorrow|right away|asap|by (text|phone|email)))*[.!]?$',
       '\m(we|i) (got|received|have) your (message|voicemail|text|email|call)\M', '^got your (message|voicemail|text|email)\M', 'missed your call', '\mone (moment|sec|second)\M', '^(still )?(checking|looking into)\M',
       'are (all )?here: ?(https?://)?(www\.)?carmacars\.ca/account', 'save us as a contact', '^(just )?reply here\M', '^reply stop\M', 'anything else\?', 'this is the carmacars assistant'])), false)
     from s where t ~ '[A-Za-z0-9]'
@@ -42,6 +43,11 @@ language sql immutable set search_path to 'public', 'app', 'pg_temp' as $$
       or x.t ~ '^(stop|stopall|unsubscribe)$' or coalesce(p_body, '') ~* '^(liked|loved|emphasized|laughed at) (“|"|an image)'
     from (select btrim(regexp_replace(regexp_replace(lower(coalesce(p_body, '')), '[^a-z ]', ' ', 'g'), ' +', ' ', 'g')) as t) x
 $$;
+-- the notices that are somebody's decision on what the customer asked: an offer with its price, a yes or a no. A reminder or a receipt is not one.
+create function app.msg_code_answers(p_code text) returns boolean language sql immutable as $$
+  select coalesce(p_code, '') in ('offer_sent', 'pay_link', 'renter_offer_ready', 'renter_request_declined', 'renter_request_needs_info', 'renter_extension_approved',
+    'renter_extension_declined', 'renter_change_proposed', 'renter_change_request_approved', 'renter_change_request_declined')
+$$;
 -- an item of a conversation that answers: typed by a person or an agent, an answer of the site, or a real call. The rule holds from here on.
 create function app.msg_talks(p_id text, p_dir text, p_channel text, p_body text) returns boolean
 language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
@@ -49,16 +55,24 @@ declare a phone_activity; v_kind text;
 begin
   if left(p_id, 1) = 't' then
     select * into a from phone_activity where id = substr(p_id, 2)::uuid;
-    if a.kind = 'call' then return not a.missed and coalesce(a.duration_seconds, 30) >= 30 and (p_dir = 'out' or not app.call_nobody_spoke(a)); end if;
+    -- a call that was picked up and in which somebody of ours spoke, however short
+    if a.kind = 'call' then
+      return not coalesce(a.missed, false) and coalesce(a.duration_seconds, 30) >= case when a.answered_at is null then 30 else 10 end
+         and case when jsonb_typeof(a.transcript) = 'array' and jsonb_array_length(a.transcript) > 0
+                  then exists (select 1 from jsonb_array_elements(a.transcript) e where e ->> 'who' is distinct from 'them') else true end;
+    end if;
     if p_dir <> 'out' then return false; end if;
-    select o.kind into v_kind from phone_outbox o where o.id = a.outbox_id;
-    return a.sms_kind is null and coalesce(v_kind, 'staff') in ('staff', 'auto_reply') and not app.quo_fixed_text(p_body) and not app.msg_stall(p_body)
+    -- the kind is on the text once it is sent through the site ('staff', 'auto_reply' or the code of the notice); a text from the Quo app has none
+    v_kind := coalesce(a.sms_kind, (select o.kind from phone_outbox o where o.id = a.outbox_id), 'staff');
+    if app.msg_code_answers(v_kind) then return true; end if;
+    return v_kind in ('staff', 'auto_reply') and not app.quo_fixed_text(p_body) and not app.msg_stall(p_body)
        -- the text after a missed call answers only when the FAQ or the assistant had the answer
        and not exists (select 1 from missed_call_replies m where m.outbox_id = a.outbox_id and coalesce(m.how, '') not in ('faq', 'assistant'));
   end if;
   if p_dir <> 'out' then return false; end if;
   if left(p_id, 1) = 'm' then
-    return not exists (select 1 from messages m where m.id = substr(p_id, 2)::uuid and m.template_code is not null) and not app.msg_stall(p_body);
+    select m.template_code into v_kind from messages m where m.id = substr(p_id, 2)::uuid;
+    return case when v_kind is null then not app.msg_stall(p_body) else app.msg_code_answers(v_kind) end;
   end if;
   return not app.msg_stall(p_body);
 end $$;
@@ -103,6 +117,15 @@ select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure,
 -- the site answers what it can in seconds: who still waits after 3 minutes is the agents'
 select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure,
   $q$then interval '2 minutes' else interval '10 minutes' end$q$, $q$then interval '2 minutes' else interval '3 minutes' end$q$);
+-- a number that said STOP gets no text, and Mark answered on the phone line covers what was there: what they last sent by phone waits for nobody
+create function app.phone_wait_over(p_convo text, p_last timestamptz) returns boolean
+language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select exists (select 1 from phone_threads t
+                  where p_convo in ('r:' || t.renter_id, 'o:' || t.owner_id, 'l:' || t.lead_id, 'p:' || t.id) and (t.opted_out_at is not null or t.answered_mark_at >= p_last)
+                    and exists (select 1 from phone_activity a where a.thread_id = t.id and a.direction = 'in' and a.started_at >= p_last))
+$$;
+select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure, $q$and coalesce(w.last_in, w.waiting) < p_now - interval '2 minutes'$q$,
+  $q$and coalesce(w.last_in, w.waiting) < p_now - interval '2 minutes' and not app.phone_wait_over(w.convo, coalesce(w.last_in, w.waiting)) /* 7861 */$q$);
 
 -- 3 and the same rule for the phone line's own list
 create or replace function app.unanswered_rows(p_now timestamptz default now()) returns table(thread_id uuid, waiting_since timestamptz, kind text, preview text)
@@ -135,17 +158,17 @@ begin
   select u.id into v_viewer from users u where app.user_is_admin(u.id) order by (exists (select 1 from agent_roles r where r.user_id = u.id)) desc, u.created_at limit 1;
   if v_viewer is null then return; end if;
   return query
-  select x.convo, x.waiting_since, case x.kind when 'c' then 'chat' when 'l' then 'lead' else 'message' end, x.title, x.ref, left(x.last_body, 160)
+  select x.convo, s.since, case x.kind when 'c' then 'chat' when 'l' then 'lead' else 'message' end, x.title, x.ref, case when x.last_dir = 'in' then left(x.last_body, 160) end
     from app.msg_list_rows(v_viewer) x
-   where x.kind in ('r', 'o', 'l', 'c') and x.last_dir = 'in' and x.waiting_since > greatest(p_now - interval '14 days', app.waits_from())
+    -- a note of ours or a line of the site after their words: they still wait (as app.agent_waits)
+    cross join lateral (select case when x.last_dir = 'in' then x.waiting_since else (select m.first_in_after from app.msg_summary(x.convo, null) m) end as since) s
+   where x.kind in ('r', 'o', 'l', 'c') and x.last_dir <> 'out' and s.since > greatest(p_now - interval '14 days', app.waits_from())
      and not app.convo_person_only(x.convo)
      and (x.kind <> 'c' or exists (select 1 from chat_conversations c where c.id = split_part(x.convo, ':', 2)::uuid and (c.status <> 'closed' or c.phone is not null or c.email is not null)))
      -- the phone line's list has their texts and calls
      and not exists (select 1 from app.unanswered_rows(p_now) u join phone_threads t on t.id = u.thread_id
                       where x.convo = case when t.renter_id is not null then 'r:' || t.renter_id when t.owner_id is not null then 'o:' || t.owner_id when t.lead_id is not null then 'l:' || t.lead_id end)
-     -- Mark answered on the phone line covers what was there
-     and not exists (select 1 from phone_threads t where t.answered_mark_at >= x.last_at
-                      and x.convo in ('r:' || t.renter_id, 'o:' || t.owner_id, 'l:' || t.lead_id))
+     and not app.phone_wait_over(x.convo, case when x.last_dir = 'in' then x.last_at else (select max(i.at) from app.msg_items_raw(x.convo, 60) i where i.dir = 'in') end)
      -- an agent read it after they wrote and found nothing to answer
      and not exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status = 'done' and e.source_ref like x.convo || '@%' and e.created_at >= x.last_at)
   union all
@@ -153,14 +176,23 @@ begin
      and not exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status = 'done' and e.source_ref like 'e:' || m.id || '@%' and e.created_at >= m.waiting);
 end $$;
 
-select pg_temp.patch_fn('app.job_unanswered(timestamptz)'::regprocedure, $q$  if extract(hour from p_now at time zone 'America/Toronto') >= 5 then$q$, $q$  -- 7861: a portal message, an email, a chat or a lead waits like a text does
+-- a portal message, an email, a chat or a lead waits like a text does. A job of its own: slow or failed, it never holds up the alerts of texts and calls
+create function app.job_unanswered_elsewhere(p_now timestamptz default now()) returns integer
+language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+declare r record; n integer := 0; v_sla integer := (app.settings()).unanswered_sla_minutes;
+begin
   for r in select w.* from app.waiting_elsewhere(p_now) w where w.waiting_since < p_now - make_interval(mins => v_sla) loop
     perform app.staff_alert('staff_unanswered', 'conversation', null, 'wait:' || r.convo || ':' || to_char(r.waiting_since, 'YYYYMMDDHH24MI'),
       left(format('%s is waiting for an answer', r.name), 140),
       left(format('%s, %s minutes ago: %s', initcap(r.kind), floor(extract(epoch from p_now - r.waiting_since) / 60), coalesce(r.preview, '')), 240),
       jsonb_build_object('path_admin', '/admin/unanswered', 'path_staff', '/staff/unanswered'));
+    n := n + 1;
   end loop;
-  if extract(hour from p_now at time zone 'America/Toronto') >= 5 then$q$);
+  return n;
+end $$;
+do $$ begin
+  if to_regclass('cron.job') is not null then perform cron.schedule('carmacars-unanswered-elsewhere', '2-59/5 * * * *', 'select app.job_unanswered_elsewhere()'); end if;
+end $$;
 select pg_temp.patch_fn('app.unanswered_view(uuid,jsonb)'::regprocedure, $q$return jsonb_build_object('sla_minutes', v_sla, 'rows',$q$,
   $q$return jsonb_build_object('sla_minutes', v_sla,
     'others', coalesce((select jsonb_agg(jsonb_build_object('convo', w.convo, 'waiting_since', w.waiting_since, 'kind', w.kind, 'name', w.name, 'booking_number', w.ref, 'preview', w.preview,
@@ -204,7 +236,7 @@ select pg_temp.patch_fn('app.server_chat_handoff_pre0370(text,text,text)'::regpr
 do $$
 declare f text;
 begin
-  foreach f in array array['app.msg_stall(text)', 'app.msg_closer(text)', 'app.msg_talks(text,text,text,text)', 'app.waits_from()', 'app.waiting_elsewhere(timestamptz)'] loop
+  foreach f in array array['app.msg_stall(text)', 'app.msg_closer(text)', 'app.msg_talks(text,text,text,text)', 'app.waits_from()', 'app.waiting_elsewhere(timestamptz)', 'app.msg_code_answers(text)', 'app.phone_wait_over(text,timestamptz)', 'app.job_unanswered_elsewhere(timestamptz)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
