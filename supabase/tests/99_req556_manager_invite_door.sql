@@ -1618,7 +1618,7 @@ select test.eq('REQ-1459: a message may name our office and the places of this p
   (select string_agg(((f -> 'places') ? '25 Main Street North, Brampton')::text || '/' || ((f -> 'places') ? (select street_address from site_settings limit 1))::text || '/' || (f ->> 'owner'), ' ')
      from po1411 p cross join lateral (values (public.server_message_facts(jsonb_build_object('convo', 'r:' || p.id))), (public.server_message_facts(jsonb_build_object('to', p.phone)))) x(f)),
   'true/true/false true/true/false');
-select test.eq('REQ-1459: a stranger''s number gives our office only', public.server_message_facts('{"to": "+14165550199"}') - 'by',
+select test.eq('REQ-1459: a stranger''s number gives our office only', public.server_message_facts('{"to": "+14165550199"}') - 'by' - 'emails',
   jsonb_build_object('places', (select jsonb_agg(street_address) from (select street_address from site_settings limit 1) s), 'owner', false, 'items', '[]'::jsonb));
 -- "We'll give you a call" is true only when the call is a To do for an Admin with the number: the check opens nothing, twice is one To do
 update agent_roles set enabled = true, user_id = test.id('rq6150_agent_cs') where role = 'cs';

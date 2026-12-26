@@ -16488,3 +16488,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req785_crawler_errors.sql, web/src/features/api-access/files.test.ts
 - Done when: live, and the job has run on the live database and the counts feed answers the signed reader.
 - Live check: sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'carmacars-milestones' and d.status = 'succeeded')
+
+### REQ-1469 Fewer repeated messages and To dos (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 20:29 UTC (the owner)
+- Owner: "A lot of notifications and alerts are kind of repetitive and redundant. Do a review of that across all businesses."
+- Rule: one event, one message and one To do. The confirmation of something typed on the site waits 15 minutes and is dropped when another message reaches the person first. An agent or a thread chases the same amount at most once a day. A signature flagged for the name and the drawing is one check, and "job not acknowledged" ends when the handover or return is recorded. A visitor is one alert a day, and a phone alert that only repeats another one becomes a digest line. Payment, agreement, safety, legal and late-return notices stay.
+- Proof: built and tested on the branch, waiting for its release: supabase/migrations/7869_req1469_one_confirmation.sql, supabase/migrations/7870_req1469_fewer_todos.sql, web/src/features/api-access/plain-words.mjs
+- Test: supabase/tests/99_phone_gate.sql, web/src/features/api-access/tools.test.ts
+- Done when: live, a form on the site followed by our own message sends no "We have your details", and no booking has two open signature checks.
+- Live check: sql select to_regprocedure('app.contact_confirm_drop(text,text)') is not null and to_regprocedure('app.tg_one_signature_check()') is not null
