@@ -43,4 +43,4 @@ Migration 7850. Test: `supabase/tests/16_owner_portal.sql`, `supabase/tests/20_g
 - Your profile says when your driver's licence has expired.
 
 ## For Admin
-- Extend and Edit say when an extension already waits for payment, so a rental never gets two.
+- Extend and Edit say when an extension already waits for payment, so nobody makes a second one by mistake.

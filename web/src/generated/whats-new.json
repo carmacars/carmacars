@@ -1892,7 +1892,7 @@
      "Deposit reviews: one tap signs the items the site found fine, for Fleet and for Finance.",
      "Extensions: a returned car's unpaid extension and its pay link close by themselves.",
      "The agents check the booking again right before each answer, so a customer hears the current car and price.",
-     "Extend and Edit say when an extension already waits for payment, so a rental never gets two."
+     "Extend and Edit say when an extension already waits for payment, so nobody makes a second one by mistake."
     ],
     "staff": [
      "Finance: a deposit that says 407 tolls are not checked yet waits for the 407 trips. It opens by itself when the 407 account is recorded as checked.",
