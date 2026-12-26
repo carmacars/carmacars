@@ -1752,5 +1752,25 @@ select test.eq('REQ-1463: the one open booking, by phone and by email', (select 
 select test.eq('REQ-1463: the answer step hears that they have one', (app.inbound_ack('{"channel": "sms", "sender": "+14165551471", "body": "What is the address?"}') ->> 'answer') || '/' || (app.inbound_ack('{"channel": "sms", "sender": "+14165551471", "body": "What is the address?"}') ->> 'own'), 'false/true');
 update bookings set deposit_cents = 0 where booking_number = 'OW-1463';
 select test.eq('REQ-1463: a booking without a deposit asks for none', public.server_own_booking('{"channel": "sms", "sender": "+14165551471"}') -> 'deposit_card_cents', 'null'::jsonb);
+-- one automatic answer reads one message: with two that wait, in either order, an agent has both
+select test.eq('REQ-1463: a booking with no place is at our office', public.server_own_booking('{"channel": "sms", "sender": "+14165551471"}') ->> 'pickup_place', (select street_address from site_settings limit 1));
+create function pg_temp.ow_say(p_id text, p_body text, p_ago interval) returns void language sql as $$
+  insert into phone_activity (quo_id, kind, direction, thread_id, renter_id, body, started_at) values (p_id, 'text', 'in', test.id('ow1463_t'), test.id('renter:ow1463'), p_body, now() - p_ago) $$;   -- date-safe: a wait
+create function pg_temp.ow_answer(p_q text) returns text language sql as $$
+  select r ->> 'status' from (select public.server_auto_reply_record(jsonb_build_object('channel', 'sms', 'sender', '+14165551471', 'question', p_q, 'answer', 'The Kia Rio is due back Sat Sep 6 at 10:00 am.', 'confident', true, 'confidence', 1, 'model', 'own-booking')) r) x $$;
+update phone_activity set started_at = now() - interval '20 minutes' where quo_id = 'ow1463-1';   -- date-safe: a wait
+select pg_temp.ow_say('ow1463-q1', 'What time is it due back?', '2 minutes');
+select test.ok('REQ-1463: one message that waits gets its answer', pg_temp.ow_answer('What time is it due back?') in ('sent', 'queued'));
+update phone_outbox set status = 'queued', send_after = now() - interval '1 second' where to_number = '+14165551471' and kind = 'auto_reply';   -- as an answer held for the night
+select pg_temp.ow_say('ow1463-q2', 'The brakes grind and it smells like smoke', '1 minute');
+select test.eq('REQ-1463: a second message before the answer: neither is answered by code', pg_temp.ow_answer('What time is it due back?'), 'skipped');
+select test.eq('REQ-1463: nor after it', pg_temp.ow_answer('The brakes grind and it smells like smoke'), 'skipped');
+do $$ begin perform app.server_phone_due_pre0096(50); end $$;
+select test.eq('REQ-1463: an answer held for the night is dropped when more came', (select string_agg(distinct o.status || '/' || a.status, ',') from phone_outbox o join auto_replies a on a.outbox_id = o.id where o.to_number = '+14165551471' and o.kind = 'auto_reply'), 'skipped/skipped');
+select test.ok('REQ-1463: and they still wait for an agent', exists (select 1 from app.unanswered_rows() u where u.thread_id = test.id('ow1463_t')));
+-- whose booking it is
+update phone_threads set renter_id = null where id = test.id('ow1463_t');
+select test.eq('REQ-1463: a number that is not that renter''s any more hears nothing of the booking', public.server_own_booking('{"channel": "sms", "sender": "+14165551471"}'), '{"live": true}'::jsonb);
+update phone_threads set renter_id = test.id('renter:ow1463') where id = test.id('ow1463_t');
 select test.mk_booking('OW-1464', 'OW1463', 'ow1463', '2031-10-04 10:00', '2031-10-06 10:00', 'confirmed', 20000);
 select test.eq('REQ-1463: with two bookings code does not guess', public.server_own_booking('{"channel": "sms", "sender": "+14165551471"}'), '{"live": true}'::jsonb);

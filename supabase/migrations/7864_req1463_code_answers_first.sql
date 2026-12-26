@@ -42,29 +42,68 @@ create function app.own_booking_facts(p_channel text, p_sender text) returns jso
 language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare v_to text := case when p_channel in ('sms', 'whatsapp') then app.phone_e164(p_sender) end;
         v_email text := case when p_channel = 'email' then app.capture_clean_email(p_sender) end;
-        v_ids uuid[]; b bookings;
+        v_who uuid[]; v_ids uuid[]; b bookings; t phone_threads;
+        v_office text := (select nullif(btrim(s.street_address), '') from site_settings s limit 1);
 begin
   if v_to is null and v_email is null then return null; end if;
-  select array_agg(x.id) into v_ids from bookings x join renters r on r.id = x.renter_id
-   where (app.phone_e164(r.mobile) = v_to or lower(r.email) = v_email)
-     and x.status::text in ('requested', 'offered', 'tentative', 'pending_payment', 'confirmed', 'on_rent');
+  select array_agg(r.id) into v_who from renters r where app.phone_e164(r.mobile) = v_to or lower(r.email) = v_email;
+  select array_agg(x.id) into v_ids from bookings x
+   where x.renter_id = any (v_who) and x.status::text in ('requested', 'offered', 'tentative', 'pending_payment', 'confirmed', 'on_rent');
   if coalesce(cardinality(v_ids), 0) = 0 then return null; end if;
+  -- a number that two renters share, or that now belongs to somebody else, tells nobody about a booking
+  if v_to is not null then select * into t from phone_threads where number = v_to; end if;
+  if cardinality(v_who) > 1 or (t.id is not null and t.renter_id is distinct from v_who[1]) then return '{"live": true}'; end if;
   if cardinality(v_ids) > 1 then return '{"live": true}'; end if;
   select * into b from bookings where id = v_ids[1];
   if b.status::text not in ('offered', 'confirmed', 'on_rent') or b.insurer_id is not null or b.bill_to <> 'renter' or b.booking_type = 'owner' or b.do_not_email or b.dates_provisional or b.is_placeholder
-     or b.return_at < now() or (b.status::text <> 'on_rent' and b.pickup_at < now()) then return '{"live": true}'; end if;
+     or (b.status::text = 'offered' and b.offer_expires_at <= now()) or b.return_at < now() or (b.status::text <> 'on_rent' and b.pickup_at < now()) then return '{"live": true}'; end if;
   return jsonb_build_object('live', true, 'number', b.booking_number, 'status', b.status,
     'car', (select coalesce(nullif(concat_ws(' ', v.make, v.model), ''), 'car') from vehicles v where v.id = b.vehicle_id),
     'pickup', app.phone_when(b.pickup_at), 'return', app.phone_when(b.return_at),
-    -- a car we bring or collect has no place for them to come to
-    'pickup_place', case when b.pickup_method = 'collected' then nullif(btrim(b.pickup_place), '') end,
-    'return_place', case when b.return_method = 'returned' then nullif(btrim(b.return_place), '') end,
+    -- a car we bring or collect has no place for them to come to; no place on the booking is our office
+    'pickup_place', case when b.pickup_method = 'collected' then coalesce(nullif(btrim(b.pickup_place), ''), v_office) end,
+    'return_place', case when b.return_method = 'returned' then coalesce(nullif(btrim(b.return_place), ''), v_office) end,
     'owed_cents', greatest(0, coalesce(app.booking_owed_cents(b.id), 0)),
     'deposit_card_cents', case when app.deposit_owed_now(b) and coalesce(b.deposit_pay_method, 'card') = 'card' then app.deposit_for_method(b, 'card') end,
     'deposit_debit_cents', case when app.deposit_owed_now(b) and app.booking_card_ok(b.id, '{"funding": "debit"}') then app.deposit_for_method(b, 'debit') end);
 end $$;
 create function public.server_own_booking(p jsonb) returns jsonb language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as
 $$ select app.own_booking_facts(p ->> 'channel', p ->> 'sender') $$;
+
+-- An automatic answer reads one message. It goes out only when that is the one message that waits: with an earlier question still open, a second one
+-- a minute later, or an answer of somebody else in between, all of it stays with the agents (the release check of Dec 26: "The brakes grind", then
+-- "What time is it due back?", and the date answer took the renter off every list).
+create function app.one_message_waits(p_channel text, p_sender text) returns boolean
+language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+declare v_convo text; v_said timestamptz; v_all integer; v_open integer; v_mail text := case when p_channel = 'email' then app.person_email(p_sender) end;
+begin
+  if p_channel = 'sms' then
+    select case when t.renter_id is not null then 'r:' || t.renter_id when t.owner_id is not null then 'o:' || t.owner_id when t.lead_id is not null then 'l:' || t.lead_id else 'p:' || t.id end
+      into v_convo from phone_threads t where t.number = p_sender;
+  elsif v_mail is not null then
+    v_convo := coalesce((select 'r:' || r.id from renters r where app.person_email(r.email) = v_mail order by r.created_at desc limit 1),
+                        (select 'o:' || o.id from owners o where app.person_email(o.email) = v_mail order by o.created_at desc limit 1),
+                        (select 'l:' || l.id from leads l where lower(l.email) = v_mail and l.merged_into is null order by l.created_at desc limit 1),
+                        (select 'e:' || e.id from inbound_emails e where lower(e.from_address) = v_mail order by e.received_at desc limit 1));
+  end if;
+  if v_convo is null then return true; end if;
+  with i as materialized (select x.* from app.msg_items_raw(v_convo, 60) x where x.at > now() - interval '14 days'),
+       s as (select max(i.at) as at from i where i.dir in ('in', 'out') and case when i.at > app.waits_from() then app.msg_talks(i.id, i.dir, i.channel, i.body) else i.dir = 'out' end),
+       n as (select i.at from i where i.dir = 'in' and not app.msg_closer(i.body) and (i.channel <> 'call' or i.body like '%Voicemail:%'))
+  select (select s.at from s), (select count(*) from n), (select count(*) from n, s where n.at > coalesce(s.at, '-infinity'::timestamptz)) into v_said, v_all, v_open;
+  -- a text is on file before it is answered; an email may not be yet
+  return v_open = 1 or (v_open = 0 and (v_all = 0 or p_channel = 'email'));
+end $$;
+select pg_temp.patch_fn('public.server_auto_reply_record(jsonb)'::regprocedure, $q$  elsif v_a <> '' and v_sure then$q$, $q$  elsif v_a <> '' and v_sure and v_channel in ('sms', 'email') and not app.one_message_waits(v_channel, v_sender) then   -- 7864
+    v_status := 'skipped'; v_reason := 'more than this one message waits, or somebody answered: an agent has all of it';
+  elsif v_a <> '' and v_sure then$q$);
+-- the same when an answer held for the night is due
+select pg_temp.patch_fn('app.server_phone_due_pre0096(integer)'::regprocedure, $q$  with due as ($q$, $q$  with late as (update phone_outbox x set status = 'skipped', status_reason = 'More than this one message waits, or somebody answered'   -- 7864
+                 where x.status = 'queued' and x.kind = 'auto_reply' and x.send_after <= now() and not app.one_message_waits('sms', x.to_number) returning x.id)
+  update auto_replies a set status = 'skipped', reason = 'somebody answered first, or more messages came' from late where a.outbox_id = late.id;
+  with due as ($q$);
+revoke all on function app.one_message_waits(text, text) from public, anon, authenticated;
+grant execute on function app.one_message_waits(text, text) to service_role;
 revoke all on function app.is_agent_user(uuid), app.own_booking_facts(text, text), public.server_own_booking(jsonb) from public, anon, authenticated;
 grant execute on function app.is_agent_user(uuid), app.own_booking_facts(text, text), public.server_own_booking(jsonb) to service_role;
 

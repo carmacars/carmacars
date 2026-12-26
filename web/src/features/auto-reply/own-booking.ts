@@ -33,7 +33,7 @@ const AFTER = /[\s,.!?]*(?:\b(?:please|pls|plz|thanks|thank you|again|exactly))?
 
 /** Which plain question the whole message is, or null. */
 export function ownTopic(text: string): string | null {
-  let t = text.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
+  let t = text.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\b(what|where|when|how)s\b/g, "$1's").replace(/\s+/g, ' ').trim();
   for (let i = 0; i < 4; i++) t = t.replace(BEFORE, '');
   for (let i = 0; i < 2; i++) t = t.replace(AFTER, '');
   return COMPILED.find(([, re]) => re.test(t))?.[0] ?? null;
@@ -43,15 +43,17 @@ export function ownTopic(text: string): string | null {
 export function ownAnswer(text: string, facts: OwnFacts | null): string | null {
   if (!facts?.number) return null;
   const b = facts as OwnBooking, page = `carmacars.ca/account/bookings/${b.number}`, out = b.status === 'on_rent';
-  const pickup = !out && b.pickup_place ? `Pickup is at ${b.pickup_place}, ${b.pickup}.` : null;
+  // an offer is not a booking yet: the first to pay gets the car
+  const offered = b.status === 'offered' ? ` First to pay gets it: ${page}/offer` : '';
+  const pickup = !out && b.pickup_place ? `Pickup is at ${b.pickup_place}, ${b.pickup}.${offered}` : null;
   const back = b.return_place ? `Bring the ${b.car} back to ${b.return_place}, ${b.return}.` : null;
   const left = b.owed_cents > 0 ? `${money(b.owed_cents)} is left to pay for the rental. Pay it here: ${page}` : null;
   switch (ownTopic(text)) {
     case 'pickup place': return pickup;
     case 'return place': return back;
     case 'place': return out ? back : pickup;
-    case 'return time': return `The ${b.car} is due back ${b.return}.`;
-    case 'pickup time': return out ? null : `Your ${b.car} pickup is ${b.pickup}.`;
+    case 'return time': return `The ${b.car} is due back ${b.return}.${offered}`;
+    case 'pickup time': return out ? null : offered ? `The ${b.car} is offered to you from ${b.pickup}.${offered}` : `Your ${b.car} pickup is ${b.pickup}.`;
     case 'extend': return out ? `Pick your new return day here and see the price before you pay: ${page}/extend` : null;
     // a car that is out may have more to pay than the rental: an agent reads it all
     case 'pay': return b.status === 'offered' ? `Approve, sign and pay for the ${b.car} here: ${page}/offer` : out ? null : left;
