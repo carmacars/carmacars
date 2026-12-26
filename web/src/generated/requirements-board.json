@@ -13026,7 +13026,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 (the owner), widened the same day at 22:19 UTC",
   "done_when": "live, the first greeting reached the marketing audience on its holiday, and Admin shows how many it reached.",
-  "reason": "migrations/7769_req1406_holiday_greetings.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx",
+  "reason": "migrations/7769_req1406_holiday_greetings.sql; migrations/7782_req1406_text_stop_holds_marketing_email.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx",
   "test": "supabase/tests/99_req352_money_followups.sql (REQ-1406)"
  },
  {
