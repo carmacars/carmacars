@@ -1849,7 +1849,9 @@
      "A long rental's next agreement now also covers any earlier days the renter did not sign for. A signed agreement is never cancelled by the next one.",
      "New To do: a car is out and nothing is signed for today. Read the booking notes before you ask the renter.",
      "A renter we do not email can sign the next 30 days on your device: open the booking and press Sign now on this device.",
-     "Customer service and fleet can add photos to a car that is already on the site. They show after the plate check."
+     "Customer service and fleet can add photos to a car that is already on the site. They show after the plate check.",
+     "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it.",
+     "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it."
     ],
     "admins": [
      "A payment text with the same amount as another renter's e-Transfer now gets its own To do.",
@@ -1860,7 +1862,11 @@
      "Every page is in search and in the sitemaps again. Settings > Vehicle pages shows the counts, and one switch per kind takes it out.",
      "Agents no longer tell a customer that a time is not confirmed or that nobody is at the shop. They ask you who hands over the car.",
      "A photo you upload or change now shows on the car's page within a few minutes.",
-     "A second request for a refund that is already asked for or sent is refused, with the amount still left to refund."
+     "A second request for a refund that is already asked for or sent is refused, with the amount still left to refund.",
+     "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it."
+    ],
+    "renters": [
+     "Your booking page now lists only what is left for you to do."
     ]
    }
   }
