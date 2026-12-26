@@ -47,20 +47,22 @@ create function app.renter_details_done(r renters) returns boolean language sql 
 $$;
 
 -- what a person must look at before an offer goes out by itself: a selfie the face check doubts, a selfie a person refused
--- (until the ID is approved), or the licence, or the name and birth date, of another renter who may not book instantly
+-- (until a later one is approved), or the licence, or the name and birth date, of another renter who may not book instantly
 create function app.request_id_doubt(p_booking uuid, p_driver uuid) returns boolean
   language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
   with me as (
-    select r.id, r.identity_status::text = 'verified' as verified, lower(btrim(r.legal_name)) as who, r.date_of_birth as born,
+    select r.id, lower(btrim(r.legal_name)) as who, r.date_of_birth as born,
            array(select distinct n from (
              select regexp_replace(upper(d.licence_number), '[^A-Z0-9]', '', 'g') as n from drivers d where d.id = p_driver
              union all select regexp_replace(upper(bd.licence_number), '[^A-Z0-9]', '', 'g') from booking_drivers bd where bd.booking_id = b.id and bd.driver_id = p_driver) x where n <> '') as nums
       from bookings b join renters r on r.id = b.renter_id where b.id = p_booking)
-  select exists (select 1 from me where not me.verified and (
+  select exists (select 1 from me where (
       exists (select 1 from verification_uploads u join id_reviews i on i.selfie_upload = u.id
                where u.booking_id = p_booking and u.driver_id = p_driver and u.kind = 'selfie' and u.status = 'submitted' and i.face in ('different', 'unsure'))
       or exists (select 1 from verification_uploads u join bookings x on x.id = u.booking_id
-                  where x.renter_id = me.id and u.kind = 'selfie' and u.reject_reason is not null and u.reviewed_by is not null)))
+                  where x.renter_id = me.id and u.kind = 'selfie' and u.reject_reason is not null and u.reviewed_by is not null
+                    and not exists (select 1 from verification_uploads a join bookings y on y.id = a.booking_id
+                                     where y.renter_id = me.id and a.kind = 'selfie' and a.status = 'approved' and a.reviewed_at > u.reviewed_at))))
     or exists (select 1 from me join renters o on o.id <> me.id
                 where ((lower(btrim(o.legal_name)) = me.who and o.date_of_birth = me.born)
                     or exists (select 1 from drivers d where d.renter_id = o.id and d.is_account_holder and regexp_replace(upper(d.licence_number), '[^A-Z0-9]', '', 'g') = any (me.nums)))
@@ -81,6 +83,7 @@ declare
   v_driver uuid;
   v_why text;
   v_verified boolean;
+  v_on_file boolean;
   v_ask boolean;
   v_front text; v_back text; v_selfie text;
   v_licence text;
@@ -98,6 +101,9 @@ begin
     -- what a person's send refuses too (app.send_offer): a car closed for bookings, or one that leaves us before the return
     when not app.vehicle_instant_ok(b.vehicle_id) or not coalesce(app.vehicle_bookable(b.vehicle_id), false)
       or exists (select 1 from vehicles v where v.id = b.vehicle_id and v.exit_date < app.local_date(b.return_at)) then 'This car is booked by request'
+    -- a salesperson is answering it now (app.send_offer refuses anyone else too), or only a person writes to this renter (7787)
+    when exists (select 1 from request_claims c where c.booking_id = b.id and c.expires_at > now()) then 'A salesperson is answering this request'
+    when app.person_only(r.email, r.mobile) then 'Only a person writes to this renter'
     -- our team waits for an answer, or an add-on needs our yes
     when exists (select 1 from booking_info_requests q where q.booking_id = b.id and q.status = 'open')
       or exists (select 1 from booking_addons a where a.booking_id = b.id and a.status = 'pending') then 'A person has to confirm something first' end;
@@ -121,15 +127,26 @@ begin
   if v_why is not null then return jsonb_build_object('state', 'no', 'reason', v_why, 'items', '[]'::jsonb); end if;
 
   v_verified := r.identity_status::text = 'verified';
+  v_driver := coalesce(v_driver, (select d.id from drivers d where d.renter_id = r.id and d.is_account_holder limit 1));
   l := app.licence_status(b.id, v_driver);
-  v_front := l ->> 'licence_front'; v_back := l ->> 'licence_back'; v_selfie := l ->> 'selfie';
+  -- the photos on this request as they are: licence_status calls a new photo of a known driver approved before anyone looked
+  select max(x.status) filter (where x.kind = 'licence_front'), max(x.status) filter (where x.kind = 'licence_back'), max(x.status) filter (where x.kind = 'selfie')
+    into v_front, v_back, v_selfie
+    from (select distinct on (u.kind) u.kind, u.status from verification_uploads u
+           where u.booking_id = b.id and u.driver_id = v_driver and u.status in ('submitted', 'approved', 'rejected') order by u.kind, u.uploaded_at desc, u.id desc) x;
+  -- a known driver sends no licence again while the one on file is valid past the return: by the date on file and by the card itself
+  v_on_file := (v_verified or app.driver_licence_approved_for(v_driver, b.id)) and coalesce((l ->> 'expiry_ok')::boolean, false)
+    and not coalesce((select x.expires_on <= app.local_date(b.return_at) from licence_reads x join verification_uploads u on u.id = x.upload_id
+                       where u.driver_id = v_driver and u.kind = 'licence_front' and u.status = 'approved' and x.expires_on is not null
+                       order by u.uploaded_at desc, x.created_at desc limit 1), false);
   -- 7428: the licence check asked this renter for another photo, and it has not come yet
   v_ask := exists (select 1 from licence_asks a join verification_uploads u on u.id = a.upload_id and u.status = 'submitted'
                     where a.booking_id = b.id and a.driver_id = v_driver and a.code = app.licence_issue(b.id, v_driver) ->> 'code');
   v_licence := case
-    when v_verified or (v_front = 'approved' and v_back = 'approved') then 'done'
     when v_ask or v_front = 'rejected' or v_back = 'rejected' then 'again'
+    when v_front is null and v_back is null and v_on_file then 'done'
     when v_front is null or v_back is null then 'missing'
+    when v_front = 'approved' and v_back = 'approved' then 'done'
     else 'checking' end;
   v_items := jsonb_build_array(
     jsonb_build_object('key', 'address', 'state', case when app.renter_details_done(r) or (nullif(btrim(coalesce(r.address_line1, '')), '') is not null
@@ -137,11 +154,11 @@ begin
     jsonb_build_object('key', 'mobile', 'state', case when nullif(btrim(coalesce(r.mobile, '')), '') is not null then 'done' else 'missing' end),
     jsonb_build_object('key', 'licence', 'state', v_licence));
   if v_verified or coalesce((app.settings()).booking_licence_selfie_required, true) then
-    v_items := v_items || jsonb_build_object('key', 'selfie', 'state', case when v_verified or v_selfie in ('submitted', 'approved') then 'done'
-      when v_selfie = 'rejected' then 'again' else 'missing' end);
+    v_items := v_items || jsonb_build_object('key', 'selfie', 'state', case when v_selfie = 'rejected' then 'again'
+      when v_verified or v_selfie in ('submitted', 'approved') then 'done' else 'missing' end);
   end if;
   -- the photos are in and the expiry date is still not known, or is before the return: asked for on the same page
-  if not v_verified and v_licence in ('done', 'checking') and not coalesce((l ->> 'expiry_ok')::boolean, false) then
+  if v_licence in ('done', 'checking') and not coalesce((l ->> 'expiry_ok')::boolean, false) then
     v_items := v_items || jsonb_build_object('key', 'licence_expiry', 'state', 'missing');
   end if;
   return jsonb_build_object('state', case when exists (select 1 from jsonb_array_elements(v_items) i where i ->> 'state' in ('missing', 'again')) then 'todo'
@@ -216,8 +233,28 @@ begin
   end;
   return null;
 end $$;
-create trigger verification_uploads_zz_instant after insert or update of status on public.verification_uploads for each row
-  when (new.kind in ('licence_front', 'licence_back', 'selfie') and new.status in ('submitted', 'approved')) execute function app.uploads_request_to_instant();
+-- only photos sent from now on: an older request whose photos are read again (7785) gets no offer the renter did not ask for;
+-- it keeps the button
+do $$ begin
+  execute format($t$create trigger verification_uploads_zz_instant after insert or update of status on public.verification_uploads for each row
+    when (new.kind in ('licence_front', 'licence_back', 'selfie') and new.status in ('submitted', 'approved') and new.uploaded_at >= %L::timestamptz)
+    execute function app.uploads_request_to_instant()$t$, now());
+end $$;
+
+-- the expiry date is the last thing saved
+create function app.driver_expiry_to_instant() returns trigger
+  language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+begin
+  if not exists (select 1 from bookings b where b.id = new.booking_id and b.status = 'requested') then return null; end if;
+  begin
+    perform app.request_to_instant(new.booking_id);
+  exception when others then
+    raise warning 'request to instant %: %', new.booking_id, sqlerrm;   -- never stops the save
+  end;
+  return null;
+end $$;
+create trigger booking_drivers_zz_instant after update of licence_expiry on public.booking_drivers for each row
+  when (new.role = 'renter' and new.licence_expiry is not null and new.licence_expiry is distinct from old.licence_expiry) execute function app.driver_expiry_to_instant();
 
 -- ---------------------------------------------------------------- 4. the site and the app
 -- the renter of the request, or the browser that sent it (its unverified session, 0090); anyone else gets nothing
@@ -251,7 +288,7 @@ end $$;
 do $$
 declare f regprocedure;
 begin
-  foreach f in array array['app.instant_stop_reason(uuid)', 'app.request_id_doubt(uuid, uuid)', 'app.renter_details_done(renters)', 'app.request_instant_path(uuid, boolean)', 'app.uploads_request_to_instant()',
+  foreach f in array array['app.instant_stop_reason(uuid)', 'app.request_id_doubt(uuid, uuid)', 'app.renter_details_done(renters)', 'app.request_instant_path(uuid, boolean)', 'app.uploads_request_to_instant()', 'app.driver_expiry_to_instant()',
     'public.server_request_instant_path(text, uuid, text, uuid)', 'public.renter_request_book_now(uuid, uuid)']::regprocedure[] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
@@ -260,16 +297,26 @@ end $$;
 
 -- ---------------------------------------------------------------- 5. the email, the text and the notice say it, and open that step
 create function app.request_book_now_words(p_event public.app_events, x jsonb) returns jsonb
-  language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare
-  -- only a request that can really become an instant booking is told so
-  v_state text := case when p_event.entity = 'booking' then app.request_instant_path(p_event.entity_id, false) ->> 'state' else 'no' end;
-  v_now boolean := v_state in ('todo', 'ready');
+  v_state text := 'no';
+  v_now boolean;
 begin
+  if p_event.entity = 'booking' then
+    if (select b.status::text from bookings b where b.id = p_event.entity_id) = 'offered' then
+      v_state := 'offered';   -- the offer went out before this message was made
+    else
+      -- only a request that can really become an instant booking is told so; priced again as the page does, where writing is allowed
+      begin v_state := app.request_instant_path(p_event.entity_id) ->> 'state';
+      exception when others then v_state := app.request_instant_path(p_event.entity_id, false) ->> 'state'; end;
+    end if;
+  end if;
+  v_now := v_state in ('todo', 'ready');
   return jsonb_build_object('book_now', v_now,
     'next_step', case v_state when 'todo' then 'Final step to book right away: finish your profile and your request turns into an offer by itself.'
       when 'ready' then 'Final step to book right away: your profile is complete, so get your offer now.'
-      when 'checking' then 'We are checking your licence. Once it is approved, your request turns into an offer.' else 'A salesperson will send you an offer.' end)
+      when 'checking' then 'We are checking your licence. Once it is approved, your request turns into an offer.'
+      when 'offered' then 'Your offer is ready: approve it, sign and pay to book the car.' else 'A salesperson will send you an offer.' end)
     || case when v_now then jsonb_build_object('_url', app.ntf_link('booking_verify', x)) else '{}'::jsonb end;
 end $$;
 revoke all on function app.request_book_now_words(public.app_events, jsonb) from public, anon, authenticated;

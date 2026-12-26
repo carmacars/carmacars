@@ -220,6 +220,38 @@ update renters set is_blocked = true where id = test.id('renter:h2f_r3');
 select test.eq('a renter who cannot: never promised, the page and the notice say a person answers', test.h2f_left('H2F-RQ8') || '|' || test.h2f_say('H2F-RQ8'), 'no:|false|A salesperson will send you an offer.|https://carmacars.ca/account/bookings/H2F-RQ8/request');
 update renters set is_blocked = false where id = test.id('renter:h2f_r3');
 
+-- a renter whose ID was verified before, and a licence that is not good any more: a new photo is asked for, and it is looked at first
+select test.mk_booking('H2F-RQB', 'H2FA', 'h2f_r3', test.h2ft(interval '120 days'), test.h2ft(interval '122 days'), 'requested');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, licence_expiry, age_at_pickup, age_band) values (test.id('booking:H2F-RQB'), test.id('driver:h2f_r3'), 'renter', 'H2f R3', date '1990-05-05', date '2035-01-01', 36, '26_plus');
+create temp table h2f_known (n serial, step text, got text);
+insert into h2f_known (step, got) select 'valid', test.h2f_left('H2F-RQB');
+insert into request_claims (booking_id, claimed_by, expires_at) values (test.id('booking:H2F-RQB'), test.id('h2f_admin'), now() + interval '10 minutes');
+insert into h2f_known (step, got) select 'claimed', app.request_to_instant(test.id('booking:H2F-RQB')) ->> 'reason';
+delete from request_claims where booking_id = test.id('booking:H2F-RQB');
+update bookings set notes = concat_ws(E'\n', notes, 'Only a person writes to this renter') where booking_number = 'H2F-RQB';
+insert into h2f_known (step, got) select 'person only', app.request_to_instant(test.id('booking:H2F-RQB')) ->> 'reason';
+update bookings set notes = null where booking_number = 'H2F-RQB';
+update booking_drivers set licence_expiry = current_date - 1 where booking_id = test.id('booking:H2F-RQB');
+insert into h2f_known (step, got) select 'expired', test.h2f_left('H2F-RQB');
+select test.h2f_photo('H2F-RQB', 'licence_front');
+select test.h2f_photo('H2F-RQB', 'licence_back');
+insert into h2f_known (step, got) select 'new photos, old date', test.h2f_left('H2F-RQB');
+update booking_drivers set licence_expiry = date '2036-01-01' where booking_id = test.id('booking:H2F-RQB');
+insert into h2f_known (step, got) select 'new photos, nobody looked', test.h2f_left('H2F-RQB') || ' ' || (select status from bookings where booking_number = 'H2F-RQB');
+update verification_uploads set status = 'rejected', reject_reason = 'Blurred', reviewed_by = test.id('h2f_admin'), reviewed_at = now() where booking_id = test.id('booking:H2F-RQB') and kind = 'licence_front';
+insert into h2f_known (step, got) select 'refused', test.h2f_left('H2F-RQB');
+select test.eq('a verified renter: the licence on file counts only while it is valid, and a new photo of it waits until it is approved; a claimed request and a renter only a person writes to wait too',
+  (select string_agg(step || ': ' || got, ' / ' order by n) from h2f_known),
+  'valid: ready: / claimed: A salesperson is answering this request / person only: Only a person writes to this renter / expired: todo:licence=missing / new photos, old date: todo:licence=checking,licence_expiry=missing'
+  || ' / new photos, nobody looked: checking:licence=checking requested / refused: todo:licence=again');
+-- an older request: its photos were sent before this release, so an approval alone sends nothing; the date saved last does
+update verification_uploads set status = 'submitted', reject_reason = null, reviewed_by = null, reviewed_at = null, uploaded_at = now() - interval '400 days' where booking_id = test.id('booking:H2F-RQB');
+update verification_uploads set status = 'approved', auto_approved_at = now(), reviewed_at = now() where booking_id = test.id('booking:H2F-RQB');
+select test.eq('an older request whose photos are approved now keeps its button and gets no offer by itself', test.h2f_left('H2F-RQB') || (select status from bookings where booking_number = 'H2F-RQB'), 'ready:requested');
+update booking_drivers set licence_expiry = date '2036-02-01' where booking_id = test.id('booking:H2F-RQB');
+select test.eq('...the expiry date saved last makes the offer, and a message made after it says the offer is ready', (select status from bookings where booking_number = 'H2F-RQB') || '|' || split_part(test.h2f_say('H2F-RQB'), '|', 2),
+  'offered|Your offer is ready: approve it, sign and pay to book the car.');
+
 -- ---------------------------------------------------------------- 7. the connector asks for a deposit release only when there is one to give (7533, REQ-1084)
 select test.ok('a deposit release asked for on a booking with no deposit held is refused in the preview',
   app.api_call(test.h2f_h('cc_live_h2f_full'), 'prepare_money_action', '{"kind": "deposit_release", "booking": "H2F-RQ3", "amount_cents": 10000, "reason": "Rental is over"}', 'test')::text like '%No deposit is held%');
