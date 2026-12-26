@@ -15478,12 +15478,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site a staff member opens a conversation and a second staff member's Messages number drops, and opening an alert's page lowers the bell.
 
 ### REQ-1354 Every incoming e-Transfer is paired to its booking by itself, and never counted twice (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 20:19 UTC and 20:28 UTC (the owner)
 - Owner: "You're supposed to pair all incoming e-transfers to bookings yourself. So just do it for me right now and make sure that in the future, every single time it gets done automatically," ... "We have a recurring problem with recording e-transfers. Fix it. Don't make me have to go through this again. So fix it permanently."
 - Found: matching ran once, on arrival, before the renter's "Done" text or screenshot; then only after 3 days. It knew only the exact amounts owed, not the amount agreed by text; a good match still waited for a person; a second transfer on an open report was not added to it; a transfer recorded by hand could be recorded again from its receipt (two bookings held a doubled deposit).
 - Rule: an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental. A report that a deposit was sent is confirmed only by money recorded as the deposit, never by rental money (Dec 25: a reviewer's find, 7731).
-- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; supabase/migrations/7731_req1354_report_waits_for_its_part.sql; supabase/migrations/7795_req1354_text_twin_sender.sql (another sender's text of the same amount is not a copy); web/src/features/money/interac-dkim.ts
+- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; supabase/migrations/7731_req1354_report_waits_for_its_part.sql; supabase/migrations/7795_req1354_text_twin_sender.sql (another sender's text of the same amount is not a copy); live check passed Dec 26 07:10 UTC; web/src/features/money/interac-dkim.ts
 - Test: supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts
 - Live check: sql select exists (select 1 from etransfer_receipts r where r.source = 'bank_email' and r.status = 'recorded' and r.match_how like 'Recorded by the site:%' and exists (select 1 from manual_payments m where m.payment_id = any (r.recorded_payment_ids) and m.recorded_at between r.created_at and r.created_at + interval '5 minutes')) and not exists (select 1 from etransfer_receipts r where r.status = 'recorded' and r.created_at > '2026-12-25' and (select sum(m.amount_cents) from manual_payments m where m.voided_at is null and m.reference = r.bank_reference) > r.amount_cents)
 - Done when: on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.
@@ -15926,13 +15926,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not app.person_only('nobody@people.example', '+14165550199')
 
 ### REQ-1423 An agent never tells a customer that nobody is here, and never brings up a refund (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 02:19 UTC (the owner, about CC-11009)
 - Owner: "Why would you tell them that we're not here and we can't accommodate something when we are here? ... You shouldn't be so quick to try to offer refunds and stuff like that, and you should be careful with how you're wording things"
 - Found: the Sales agent's instructions of Dec 25 told it to hold every offer for a pickup within 24 hours, to say that no time was confirmed and to ask for another time.
 - Rule: every paid or offered pickup is on. A doubt about who hands the car over goes to a person inside, never to the customer. No agent raises a refund or a cancellation.
-- Proof: office-agent/briefs/common.md, office-agent/briefs/sales.md
+- Proof: office-agent/briefs/common.md, office-agent/briefs/sales.md, live since 5z31 (Dec 26 06:10 UTC), installed on the server by agents.yml
 - Test: office-agent/agent.test.mjs
+- Live check: doc office-agent/briefs/common.md has "Never tell a customer that nobody is at the shop"
 - Done when: the agents on the server run with these instructions.
 
 ### REQ-1428 A refund is asked for once, and agents do not text at night what can wait (Dec 26 2026)
@@ -15941,7 +15942,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I need you to do everything ... with no fuck-ups whatsoever"
 - Found: the Finance agent asked for a full refund that an Admin had sent the day before. The Sales agent texted a person about an unfinished request after midnight, and a renter was thanked twice.
 - Rule: a refund request is refused when the refunds on the booking and the new one are more than what was paid. From 10 pm to 8 am an agent texts only a person who just wrote or has a pickup or return at that time.
-- Proof: supabase/migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md
+- Proof: supabase/migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md. Live since 5z32 (Dec 26 07:08 UTC): the preview of a second full refund on the booking where it happened was refused with the reason
 - Test: supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs
 - Done when: the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.
 
@@ -16001,11 +16002,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/booking/BookNow.tsx has "book-now-popup"
 
 ### REQ-1413 A signed agreement for every day a car is out (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 00:57 UTC (from the project's coordinator, after the refund work found cars on rent with no signed terms)
 - Found: a rental over 30 days has an agreement for each period. Starting the next period cancelled the one before it when the renter had not signed it yet, or had signed and CarmaCars had not countersigned; the new agreement covered only the later days (CC-10653, CC-10293, CC-10023, CC-10022). CC-10653 went out unsigned through an Admin override with a reason, not through a gap.
 - Rule: no period cancels an agreement the renter signed: it is kept for its own days. An unsigned one stays open until the new one is made, and the new one covers its days too. A period already sent follows the booking's return; the price of a period signed, charged or paid never moves, the difference goes on the periods after it. A rental brought back early keeps an agreement to sign until the days left are signed for. A later period's signature is countersigned and gets its signed PDF, for website rentals too. A renter the site sends nothing to signs a later period with Sign now on this device. A car on rent for 2 hours or more with nothing signed for today raises a Fleet To do once for each period, insurance rentals included (marked done, it does not come back; before, 2 days and never for a later period). "Resend an agreement" also sends a first agreement. A signature keeps the day it was made: nothing is backdated.
-- Proof: live and checked Dec 26: supabase/migrations/7786_req1413_an_agreement_for_every_day_out.sql; waits for its release: supabase/migrations/7798_req1413_waiting_agreements_right_dates.sql (agreements that waited with an old return date), web/src/features/agreement/model.ts
+- Proof: live and checked Dec 26: supabase/migrations/7786_req1413_an_agreement_for_every_day_out.sql, supabase/migrations/7798_req1413_waiting_agreements_right_dates.sql (agreements that waited with an old return date), web/src/features/agreement/model.ts
 - Test: supabase/tests/86_long_rentals_2.sql, web/src/features/agreement/accuracy.test.ts
 - Done when: it is live, CC-10293's renter-signed agreement counts again, every car on rent with nothing signed for today has a To do or a person's decision, and CC-10864 and CC-10293 have the right agreement to sign.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7786') and not exists (select 1 from rental_agreements where status = 'voided' and renter_signed_at is not null and void_reason like 'Replaced by the agreement for period %')
@@ -16072,11 +16073,20 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: it is live, a visitor on a phone picks a car type and dates by taps, sees cards with photos and totals, likes one, turns one down and it does not come back, and staff see both beside the chat.
 - Live check: sql select to_regclass('public.car_tastes') is not null
 
+### REQ-1424 Credit card coverage is paid by that credit card only (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:34 UTC (the owner)
+- Owner: "Make sure credit card coverage bookings don't allow u to e-transfer or pay by debit, only by credit cards that have coverage." and "if someone is paying for a credit card coverage booking and they don't have coverage and they wanna switch payment methods then their coverage changes to protection plan and it explains that to the customer"
+- Rule: a booking on credit card coverage takes no e-Transfer, cash or debit, for the rental or the deposit, from the renter or from staff. A renter who picks e-Transfer or debit is shown that the coverage becomes the Protection Plan and the new total, agrees, signs the updated agreement and pays. If the plan is not offered on the car, those two ways are closed and the page says why.
+- Proof: supabase/migrations/7796_req1424_card_coverage_pays_by_that_card.sql, web/src/features/money/pay-choice.ts, web/src/features/money/PayChoice.tsx, apps/carmacars-native/app/trip/[number]/pay.tsx. Not live yet
+- Test: supabase/tests/99_r33i_sign_pay.sql (REQ-1424), supabase/tests/96_field_finance_owner_mtd.sql, web/src/features/money/etransfer.test.ts
+- Done when: live, a booking on card coverage cannot be paid by e-Transfer or debit, and picking either one explains the change to the Protection Plan before anything changes.
+
 ### REQ-1430 The booking is simple to follow for the renter and for staff (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026
 - Owner: "You have to simulate the entire process for a booking in terms of a staff member as well as a renter, and make sure that it will make sense and is easy to follow and is simplified, because a lot of stuff is a bit redundant."
-- Rule: each step is said once on a screen. A finished step, or one we are checking, is not listed as a to-do. A button the "Do this next" card shows is not repeated on the money card. Before the car is out the deposit is said on the money card, and the accident steps are folded. An offer already sent stays folded on the staff booking page until "Edit the offer".
+- Rule: each step is said once on a screen. A finished step, or one we are checking, is not listed as a to-do. A button the "Do this next" card shows is not repeated on the money card. Before the booking is paid the deposit is said once, under the price; the accident steps are folded before the car is out. An offer already sent stays folded on the staff booking page until "Edit the offer".
 - Proof: web/src/features/portal/next-action.ts, web/src/app/account/bookings/[number]/page.tsx, web/src/features/admin/BookingReview.tsx, web/src/features/booking/sent-copy.ts, web/src/features/portal/after-trip.ts
 - Test: web/src/features/portal/next-action.test.ts
 - Done when: it is live, and a test booking walked from request to return, as the renter and as staff, shows no step twice and asks for nothing already given.

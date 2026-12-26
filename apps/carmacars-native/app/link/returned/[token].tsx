@@ -65,6 +65,8 @@ function ReturnedForm({ token }: { token: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  // REQ-1430: the answer says whether the trip is completed or we check it first
+  const [completed, setCompleted] = useState(false);
 
   // the same picker and dashboard reading as a check-in (src/ui/renter/pickup.tsx), sent by this link
   const upload = async (key: string, o: { front?: boolean; library?: boolean } = {}) => {
@@ -95,13 +97,15 @@ function ReturnedForm({ token }: { token: string }) {
       fuel_pct: p.fuel_pct === undefined ? undefined : String(p.fuel_pct), note: p.note, photos: p.photos.map((y) => ({ bucket: y.bucket, path: y.path, angle: y.angle ?? undefined })), reading: p.reading } });
     setBusy(null);
     if (!x.ok) { setErr(x.message || 'The report could not be sent. Try again, or call us.'); return; }
+    const status = (x.data as { status?: string } | null)?.status;
+    setCompleted(status === 'completed' || status === 'done');
     setDone(true);
   };
 
   if (done) return (
     <Section testID="returned-done" tint>
       <Text style={[type.h3, { marginBottom: space.xs }]}>Thank you, we have it</Text>
-      <Text style={type.body}>Any late notices have stopped. If you gave the photos, the odometer and the fuel, your trip is completed; otherwise we check the car and confirm the return. If anything is unclear we contact you.</Text>
+      <Text style={type.body}>{completed ? 'Your trip is completed. If anything is unclear we contact you.' : 'Any late notices have stopped. We check the car and confirm the return, and contact you if anything is unclear.'}</Text>
     </Section>
   );
   const uploading = busy !== null && busy !== 'send';
