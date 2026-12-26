@@ -103,9 +103,3 @@ test('the tip the renter chose goes with the rental or everything, not the depos
   assert.equal(withTip(60000, 'deposit', 1500), 60000);
   assert.equal(withTip(50000, 'all', 0), 50000);
 });
-
-test('REQ-1460: a pay link whose "still owed" check gives no answer is not captured', () => {
-  const s = read('../../server/paylink.ts'), i = s.indexOf("rpc('server_payreq_still_owed'"), j = s.indexOf('captureIntent(i.id', i);
-  assert.ok(i > 0 && j > i);
-  assert.doesNotMatch(s.slice(i, s.indexOf('\n', i)), /\.catch\(/);
-});

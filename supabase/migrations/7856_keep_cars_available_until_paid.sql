@@ -208,3 +208,8 @@ create constraint trigger payments_paid_no_car after insert or update of status 
   deferrable initially deferred for each row
   when (new.status = 'succeeded' and new.purpose = 'booking_total' and new.kind = 'charge' and new.booking_id is not null)
   execute function app.paid_no_car_check();
+-- settling a pay link takes the car first too: the same order as the claim before the capture
+select pg_temp.patch_fn('public.server_payreq_settle(uuid, jsonb)'::regprocedure,
+  'select * into q from payment_requests where id = p_id for update;',
+  'perform 1 from vehicles where id = (select x.vehicle_id from bookings x join payment_requests y on y.booking_id = x.id where y.id = p_id) for no key update;
+  select * into q from payment_requests where id = p_id for update;');
