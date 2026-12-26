@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { searchHit } from '../search-words.ts';
 import assert from 'node:assert/strict';
 import { cleanLabel, enterKeyFor, fieldsNamedIn, humanName, problemLine, problemSig, problemToFocus, summaryTitle, validityMessage } from './guard.ts';
 
@@ -64,4 +65,11 @@ test('a problem takes the focus after an attempt, and never while the person is 
   assert.equal(problemToFocus([name, phone], [phone], { focusPending: false, editing: false }), phone);
   assert.equal(problemToFocus([phone], [phone], { focusPending: false, editing: true }), undefined);
   assert.equal(problemToFocus([phone], [phone], { focusPending: true, editing: true }), undefined);
+});
+
+test('REQ-1444: a drop-down search finds every word, any order, with or without accents and dashes', () => {
+  assert.ok(searchHit('2019 Honda Civic · CC-7F3A', 'civic 2019'));
+  assert.ok(searchHit('Montréal', 'montreal'));
+  assert.ok(searchHit('CC-7F3A', 'cc7f'));
+  assert.ok(!searchHit('Honda Civic', 'civic toyota'));
 });

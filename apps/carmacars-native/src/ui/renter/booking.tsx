@@ -1,4 +1,5 @@
 import { LicenceScan } from '@/ui/licence-scan';
+import { SearchList } from '@/ui/search-list';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, Share, Text, View } from 'react-native';
 import { File, Paths } from 'expo-file-system';
@@ -34,7 +35,7 @@ export function Select({ label, value, options, onChange, placeholder = 'Choose'
         <Text style={[type.body, { color: shown ? color.ink : color.muted, flexShrink: 1 }]}>{shown ?? placeholder}</Text><Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-        {options.map(([v, l]) => <Choice key={v} label={l} on={v === value} onPress={() => { onChange(v); setOpen(false); }} />)}
+        <SearchList items={options} find={([, l]) => l}>{([v, l]) => <Choice label={l} on={v === value} onPress={() => { onChange(v); setOpen(false); }} />}</SearchList>
       </Sheet>
     </View>
   );

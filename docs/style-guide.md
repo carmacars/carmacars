@@ -68,6 +68,9 @@ The guard: `web/tests/lint/density-rules.mjs` (part of `npm run lint`) fails on 
 - **Tabs** (`SegTabs` in `web/src/components/ui`): links, so each tab has an address; the count as a red badge.
 - **Page head** (`PageHeader` in `web/src/components/ui`; admin pages: `PageHead`, same look): title, lead, actions, tabs.
 - **Cards** (`Card` in `features/admin/ui`, `.pt-card`): a title (display face), an optional aside (a badge, a count, a link).
+- **Drop-downs**: write a plain `<select>`; on the website `components/searchable-select.ts` makes every one with more
+  than five choices searchable, so no page adds its own search box or list. `data-find` on an option adds words it is
+  found by. In the app, the rows of a sheet of choices are drawn by `SearchList` (`ui/search-list.tsx`) (REQ-1444).
 - **Tables** (`Table`): numbers right-aligned and tabular; on a phone they become cards (existing behaviour).
 - **Badges** (`Badge`): the status word, always.
 - **Filter chips** (`.adm-filters a`, `.bn-chip`): `aria-current` or `aria-pressed` marks the chosen one.

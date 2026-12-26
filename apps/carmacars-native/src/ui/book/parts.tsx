@@ -1,7 +1,9 @@
 import { WEEKDAY } from '@/ui/layout';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
+import { SearchList } from '@/ui/search-list';
 import { Bullets } from '@/ui/bullets';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, Platform, View } from 'react-native';
 import { Modal } from '@/ui/modal';
 import type { BookResponses } from '@/logic/book/web';
 import { CAL, CHOICE, DATE_RANGE, instantWhyNot, REQUEST_ONE_LINE, REQUEST_POINTS, REQUEST_TITLE, WIZ, type BookHow } from '@/logic/book/web';
@@ -157,7 +159,7 @@ export function TimeSelect({ label, value, onChange, small = false }: { label: s
       <Text style={[type.label, { marginBottom: 6 }, !small && { fontSize: textSize.sub }]}>{label}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${clock(value)}`} onPress={() => setOpen(true)} style={[s.select, small && { minHeight: 46 }]}><Text style={[type.body, { color: color.black }]}>{clock(value)}</Text><Chevron /></Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-        {SLOTS.map((t) => <Choice key={t} label={clock(t)} on={t === value} onPress={() => { onChange(t); setOpen(false); }} />)}
+        <SearchList items={SLOTS} find={clock}>{(t) => <Choice label={clock(t)} on={t === value} onPress={() => { onChange(t); setOpen(false); }} />}</SearchList>
       </Sheet>
     </View>
   );
@@ -171,16 +173,18 @@ export function Sheet({ open, onClose, title, label, children, footer }: { open:
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.scrim} onPress={onClose} accessibilityLabel="Close" />
-      <View style={s.sheet} accessibilityViewIsModal accessibilityLabel={label ?? title}>
-        <View style={s.grip} />
-        {title ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.sm }}>
-            <Text accessibilityRole="header" style={type.h2}>{title}</Text>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={`Close ${title.toLowerCase()}`} hitSlop={10} style={s.icon}><Icon name="close" size={22} /></Pressable>
-          </View>) : null}
-        <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
-        {footer}
-      </View>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={s.sheet} accessibilityViewIsModal accessibilityLabel={label ?? title}>
+          <View style={s.grip} />
+          {title ? (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.sm }}>
+              <Text accessibilityRole="header" style={type.h2}>{title}</Text>
+              <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={`Close ${title.toLowerCase()}`} hitSlop={10} style={s.icon}><Icon name="close" size={22} /></Pressable>
+            </View>) : null}
+          <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          {footer}
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -359,7 +363,7 @@ export function AddonList({ options, value, onChange }: { options: AddonRow[]; v
                 <Text style={type.label}>{WIZ.hours}</Text>
                 <Pressable accessibilityRole="button" onPress={() => setHoursFor(o.code)} style={s.select}><Text style={[type.body, { color: color.black }]}>{WIZ.hoursN(c.hours ?? o.min_hours ?? 1)}</Text><Chevron /></Pressable>
                 <Sheet open={hoursFor === o.code} onClose={() => setHoursFor('')} title={WIZ.hours}>
-                  {hours.map((h) => <Choice key={h} label={WIZ.hoursN(h)} on={(c.hours ?? o.min_hours ?? 1) === h} onPress={() => { put(o.code, { ...c, hours: h }); setHoursFor(''); }} />)}
+                  <SearchList items={hours} find={(h) => WIZ.hoursN(h)}>{(h) => <Choice label={WIZ.hoursN(h)} on={(c.hours ?? o.min_hours ?? 1) === h} onPress={() => { put(o.code, { ...c, hours: h }); setHoursFor(''); }} />}</SearchList>
                 </Sheet>
               </View>
             ) : null}

@@ -1,4 +1,6 @@
 import { isValidElement, useContext, useState, type ReactNode } from 'react';
+import { SEARCH_OVER } from '@/shared';
+import { SearchList } from '@/ui/search-list';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Modal } from '@/ui/modal';
 import { SafeAreaView } from '@/ui/safe';
@@ -114,9 +116,7 @@ export function Radios({ label, options, value, onChange, disabled = [], testID 
 /** A select: the chosen option, and the list in a sheet. */
 export function Pick({ label, options, value, onChange, placeholder = 'Choose', disabled, testID, error }: { label: string; options: Array<[string, string]>; value: string; onChange: (v: string) => void; placeholder?: string; disabled?: boolean; testID?: string; error?: string | null }) {
   const [open, setOpen] = useState(false);
-  const [find, setFind] = useState('');
-  const long = options.length > 15;
-  const close = () => { setOpen(false); setFind(''); };
+  const close = () => setOpen(false);
   const shown = options.find(([v]) => v === value)?.[1] ?? placeholder;
   return (
     <View style={{ marginBottom: space.md }}>
@@ -128,21 +128,21 @@ export function Pick({ label, options, value, onChange, placeholder = 'Choose', 
       </Pressable>
       {error ? <Text style={[type.small, { color: color.red, marginTop: space.xs }]}>{error}</Text> : null}
       <Sheet open={open} onClose={close} title={label}>
-        {long ? <TextInput accessibilityLabel="Find" placeholder="Find" placeholderTextColor={color.muted} value={find} onChangeText={setFind} autoCorrect={false} clearButtonMode="while-editing" style={[type.body, st.select, { marginBottom: space.sm }]} /> : null}
-        {(find.trim() ? options.filter(([, l]) => l.toLowerCase().includes(find.trim().toLowerCase())) : options).map(([v, l]) => (
-          <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: v === value }} accessibilityLabel={l} onPress={() => { onChange(v); close(); }}
+        <SearchList items={options} find={([, l]) => l}>{([v, l]) => (
+          <Pressable accessibilityRole="radio" accessibilityState={{ checked: v === value }} accessibilityLabel={l} onPress={() => { onChange(v); close(); }}
             style={[st.option, v === value && { backgroundColor: color.field }]}>
             <Text style={[type.body, { color: color.ink, flex: 1 }, v === value && { fontFamily: font.semi }]}>{l}</Text>
             {v === value ? <Icon name="tick" size={16} tint={color.red} /> : null}
           </Pressable>
-        ))}
+        )}</SearchList>
       </Sheet>
     </View>
   );
 }
 
-/** Dec 24: more choices than this fill the page as pills (91 cars, 25 categories), so every chip Pick hands them to this list. */
-export const MANY = 8;
+/** Dec 24: more choices than this fill the page as pills (91 cars, 25 categories), so every chip Pick hands them to this list.
+ *  REQ-1444: the same number as the search box's, so a chip Pick is never a long list without one. */
+export const MANY = SEARCH_OVER;
 export function LongPick<V extends string | number>({ options, value, onChange, ...p }: { label?: string; options: ReadonlyArray<readonly [V, string]>; value: V; onChange: (v: V) => void; disabled?: boolean; testID?: string; error?: string | null }) {
   return <Pick {...p} label={p.label ?? 'Choose'} value={String(value)} options={options.map(([v, l]) => [String(v), l] as [string, string])}
     onChange={(v) => { const o = options.find(([x]) => String(x) === v); if (o) onChange(o[0]); }} />;

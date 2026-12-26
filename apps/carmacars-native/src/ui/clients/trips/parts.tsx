@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
+import { SearchList } from '@/ui/search-list';
+import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Modal } from '@/ui/modal';
 import { Image } from 'expo-image';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
@@ -31,12 +33,12 @@ export function Pick({ label, value, options, onChange, hint, testID, hideLabel,
       </Pressable>
       {hint ? <Small style={{ marginTop: space.xs }}>{hint}</Small> : null}
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-        {options.map(([v, l, off]) => (
-          <Pressable key={v} accessibilityRole="radio" accessibilityState={{ selected: v === value, disabled: !!off }} accessibilityLabel={l} disabled={!!off}
+        <SearchList items={options} find={([, l]) => l}>{([v, l, off]) => (
+          <Pressable accessibilityRole="radio" accessibilityState={{ selected: v === value, disabled: !!off }} accessibilityLabel={l} disabled={!!off}
             onPress={() => { onChange(v); setOpen(false); }} style={[s.option, v === value && { backgroundColor: color.field }]}>
             <Text style={[type.body, { color: off ? color.quiet : color.ink, flex: 1, fontFamily: v === value ? font.semi : font.text }]}>{l}</Text>
             {v === value ? <Text style={{ color: color.red, fontFamily: font.displayHeavy }}>{'✓'}</Text> : null}
-          </Pressable>))}
+          </Pressable>)}</SearchList>
       </Sheet>
     </View>
   );
@@ -47,13 +49,15 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.back} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
-      <View style={s.sheet} accessibilityViewIsModal>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginBottom: space.sm }}>
-          <Text accessibilityRole="header" style={[type.h3, { flex: 1 }]}>{title}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={s.close}><Text style={type.label}>Close</Text></Pressable>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={s.sheet} accessibilityViewIsModal>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginBottom: space.sm }}>
+            <Text accessibilityRole="header" style={[type.h3, { flex: 1 }]}>{title}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={s.close}><Text style={type.label}>Close</Text></Pressable>
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 560 }}>{children}</ScrollView>
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 560 }}>{children}</ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
+import { SearchList } from '@/ui/search-list';
+import { Pressable, ScrollView, StyleSheet, Text, Platform, View } from 'react-native';
 import { Modal } from '@/ui/modal';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { color, radius, space, TOUCH, type } from '@/theme';
@@ -57,17 +59,19 @@ export function Select({ label, value, options, onChange, none, disabled, testID
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable style={s.back} onPress={() => setOpen(false)} accessibilityLabel="Close" accessibilityRole="button" />
-        <View style={s.sheet}>
-          <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>{label}</Text>
-          <ScrollView style={{ maxHeight: 420 }}>
-            {all.map(([v, l]) => (
-              <Pressable key={v || '_none'} accessibilityRole="radio" accessibilityState={{ selected: v === value }} accessibilityLabel={l}
-                onPress={() => { onChange(v); setOpen(false); }} style={[s.option, v === value && { backgroundColor: color.field }]}>
-                <Text style={[type.body, { color: color.ink, fontFamily: v === value ? type.label.fontFamily : type.body.fontFamily }]}>{l}</Text>
-              </Pressable>))}
-          </ScrollView>
-          <Button label="Cancel" variant="ghost" onPress={() => setOpen(false)} />
-        </View>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <View style={s.sheet}>
+            <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>{label}</Text>
+            <ScrollView style={{ maxHeight: 420 }}>
+              <SearchList items={all} find={([, l]) => l}>{([v, l]) => (
+                <Pressable accessibilityRole="radio" accessibilityState={{ selected: v === value }} accessibilityLabel={l}
+                  onPress={() => { onChange(v); setOpen(false); }} style={[s.option, v === value && { backgroundColor: color.field }]}>
+                  <Text style={[type.body, { color: color.ink, fontFamily: v === value ? type.label.fontFamily : type.body.fontFamily }]}>{l}</Text>
+                </Pressable>)}</SearchList>
+            </ScrollView>
+            <Button label="Cancel" variant="ghost" onPress={() => setOpen(false)} />
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
