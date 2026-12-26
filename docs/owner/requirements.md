@@ -16011,6 +16011,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql
 - Done when: it is live, and a day of texts to customers shows none over 300 characters, none with an address, a price, a deposit or a day that differs from the booking, and none with the word partner.
 
+### REQ-1463 Every automatic reply: code, then the website's AI, then the agents, then a person (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 19:02 UTC (the owner)
+- Owner: "Please ensure that all automatic responses are happening through a code based first, and then through the website's AI, and then through the agents, and then through humans." and, 18:56 UTC, "Are the agents running on Haiku? How come they're spending so much?"
+- Found: the agents run on claude-haiku-5-5. Each step of a run sent the descriptions of all 203 tools of the site again, 80,000 to 120,000 tokens a step, and a step over 100,000 tokens costs five times more a token.
+- Rule: a text, chat, missed call, email, WhatsApp or portal message goes through the steps in this order, and a step passes on only what it could not answer well. An answer from code answers the question asked; it never only says that we got the message. The short-text rules of REQ-1459 hold at every step. An agent is sent only the tools it may use. The website AI's own spending limit is the owner's to change.
+- Proof: office-agent/mcp-relay.mjs (onlyUsable)
+- Test: office-agent/agent.test.mjs
+- Done when: for each channel the share answered at each step is measured on the live site, every channel goes through the four steps in order, and a day of replies shows no simple question (price, dates, address, hours, deposit, documents) answered by an agent.
+
 ### REQ-1462 A call we made is never a missed call (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 18:40 UTC (the owner)

@@ -13160,6 +13160,16 @@
   "test": "office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql"
  },
  {
+  "id": "REQ-1463",
+  "title": "Every automatic reply: code, then the website's AI, then the agents, then a person (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 19:02 UTC (the owner)",
+  "done_when": "for each channel the share answered at each step is measured on the live site, every channel goes through the four steps in order, and a day of replies shows no simple question (price, dates, address, hours, deposit, documents) answered by an agent.",
+  "reason": "office-agent/mcp-relay.mjs (onlyUsable)",
+  "test": "office-agent/agent.test.mjs"
+ },
+ {
   "id": "REQ-1462",
   "title": "A call we made is never a missed call (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

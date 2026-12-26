@@ -491,3 +491,14 @@ test('REQ-1459: the text of Dec 26, 1:04 pm (old deposit, a fee, an old return d
   assert.match((await say({ confirm: true, preview_id: 'p1' })).error.message, /changed after your preview/);
   assert.equal(sent.length, 1, 'only the preview reached the site');
 });
+
+test('REQ-1276: an agent is sent only the tools it may use, and every tool its role names is still there', async () => {
+  const { handle } = await import('./mcp-relay.mjs');
+  const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
+  const tools = [{ name: 'get_booking', annotations: { readOnlyHint: true } }, ...['reply_message', 'issue_payout'].map((name) => ({ name, annotations: { readOnlyHint: false } }))];
+  const f = async () => ({ text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { tools } }) });
+  const names = async (write) => (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, { site: 'https://x.test', key: 'k', f, waits: [], write })).result.tools.map((t) => t.name);
+  assert.deepEqual(await names(roles.cs.write), ['get_booking', 'reply_message']);
+  assert.deepEqual(await names(['-']), ['get_booking']);
+  assert.equal((await names(null)).length, 3, 'no list: as before');
+});
