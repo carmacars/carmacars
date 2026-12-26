@@ -367,7 +367,7 @@ test('the licence is uploaded from the request before the offer can be accepted'
   for (const kind of ['licence_front', 'licence_back', 'selfie']) {
     const card = page.locator(`[data-testid^="upload-${kind}-"]`).first();
     await card.getByTestId(kind === 'selfie' ? 'upload-camera-selfie' : `upload-pick-${kind}`).setInputFiles({ name: `${kind}.png`, mimeType: 'image/png', buffer: png });
-    await expect(card.getByText('In review')).toBeVisible({ timeout: 15_000 });
+    await expect(card.getByText(kind === 'selfie' ? 'Received' : 'In review')).toBeVisible({ timeout: 15_000 });
   }
   await page.reload();
   await expect(page.getByTestId('licence-complete')).toBeVisible();
