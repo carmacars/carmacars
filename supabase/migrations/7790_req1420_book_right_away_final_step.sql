@@ -237,29 +237,35 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------- 5. the email, the text and the notice say it, and open that step
-create or replace function app.ntf_payload_pre7446(p_code text, p_event public.app_events, p_to jsonb) returns jsonb
+create function app.request_book_now_words(p_event public.app_events, x jsonb) returns jsonb
   language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare
-  x jsonb := app.notification_payload_pre7264(p_code, p_event, p_to);
-  v_state text;
-  v_now boolean;
+  -- only a request that can really become an instant booking is told so
+  v_state text := case when p_event.entity = 'booking' then app.request_instant_path(p_event.entity_id, false) ->> 'state' else 'no' end;
+  v_now boolean := v_state in ('todo', 'ready');
 begin
-  if p_code = 'renter_request_received' then
-    -- the email asks for the flag every time (a request that is not an insurer one gets false, never a missing value)
-    if p_event.entity = 'booking' and app.booking_is_insurer_request(p_event.entity_id) then
-      return x || jsonb_build_object('insurance_replacement', true, 'estimate_amount', null, 'book_now', false, 'next_step', 'We call your insurer first, then confirm the car with you.');
-    end if;
-    -- 7790: only a request that can really become an instant booking is told so
-    v_state := case when p_event.entity = 'booking' then app.request_instant_path(p_event.entity_id, false) ->> 'state' else 'no' end;
-    v_now := v_state in ('todo', 'ready');
-    return x || jsonb_build_object('insurance_replacement', false, 'book_now', v_now,
-      'next_step', case v_state when 'todo' then 'Final step to book right away: finish your profile and your request turns into an offer by itself.'
-        when 'ready' then 'Final step to book right away: your profile is complete, so get your offer now.'
-        when 'checking' then 'We are checking your licence. Once it is approved, your request turns into an offer.' else 'A salesperson will send you an offer.' end)
-      || case when v_now then jsonb_build_object('_url', app.ntf_link('booking_verify', x)) else '{}'::jsonb end;
-  end if;
-  return x;
+  return jsonb_build_object('book_now', v_now,
+    'next_step', case v_state when 'todo' then 'Final step to book right away: finish your profile and your request turns into an offer by itself.'
+      when 'ready' then 'Final step to book right away: your profile is complete, so get your offer now.'
+      when 'checking' then 'We are checking your licence. Once it is approved, your request turns into an offer.' else 'A salesperson will send you an offer.' end)
+    || case when v_now then jsonb_build_object('_url', app.ntf_link('booking_verify', x)) else '{}'::jsonb end;
 end $$;
+revoke all on function app.request_book_now_words(public.app_events, jsonb) from public, anon, authenticated;
+grant execute on function app.request_book_now_words(public.app_events, jsonb) to service_role;
+
+-- the layer that builds this notice has another name on the live database, so it is found by its text
+do $do$
+declare
+  v_insurer text := $o$jsonb_build_object('insurance_replacement', true, 'estimate_amount', null)$o$;
+  v_plain text := $o$jsonb_build_object('insurance_replacement', false)$o$;
+  f regprocedure[] := array(select p.oid::regprocedure from pg_proc p
+    where p.pronamespace = 'app'::regnamespace and p.prokind = 'f' and position(v_insurer in p.prosrc) > 0 and position(v_plain in p.prosrc) > 0);
+begin
+  if cardinality(f) <> 1 then raise exception '7790: % layers build the request notice, not one: %', cardinality(f), f; end if;
+  execute replace(replace(pg_get_functiondef(f[1]),
+    v_insurer, v_insurer || $n$ || jsonb_build_object('book_now', false, 'next_step', 'We call your insurer first, then confirm the car with you.')$n$),
+    v_plain, v_plain || ' || app.request_book_now_words(p_event, x)');
+end $do$;
 
 update sms_templates
    set body = 'CarmaCars: we have your request {{booking_number}} for the {{vehicle_name}}, {{pickup_date}}. It is a request, not a booking, and the price is an estimate that may change. {{next_step}} {{link}}'
