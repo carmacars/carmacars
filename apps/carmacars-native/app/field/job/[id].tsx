@@ -26,7 +26,7 @@ interface Job {
   report_kind: 'pickup' | 'return' | 'ready' | null; details_later?: boolean;
   /** the car's picture (REQ-1323) */ pic?: CarPic | null;
   vehicle: { name: string; plate: string | null; colour: string | null; odometer_km: number | null };
-  booking: null | { booking_number: string; status: string; unattended: boolean; odometer_out_km: number | null; renter: { name: string; mobile: string | null } | null; drivers: Array<{ name: string; role: string; verified: boolean }>; extras: string[] };
+  booking: null | { booking_number: string; status: string; unattended: boolean; odometer_out_km: number | null; renter: { name: string; mobile: string | null } | null; drivers: Array<{ name: string; role: string; verified: boolean }>; card?: { last4: string | null } | null; extras: string[] };
   ready: null | { identity: boolean; coverage: boolean; agreement: boolean; deposit: string; signed?: boolean };
   shots: Array<{ seq: number; shot: string; guide: string | null }>;
   report: null | { odometer_km: number | null; fuel_pct: number | null; keys_count: number | null; cleanliness: string | null; completed_at: string | null; photos: Array<{ seq: number; shot: string }>; damages: Damage[]; problems: string[] };
