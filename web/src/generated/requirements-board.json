@@ -12896,7 +12896,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 05:34 and 05:55 UTC (the owner), with a recording of the app's \"Sign now on this device\" page",
   "done_when": "every process of every role on the CarmaCars website and app has been done start to finish by hand on the fixed version, the faults found are fixed and live, and the list says what could not be tested.",
-  "reason": "GAP",
+  "reason": "GAP. Dec 26 2026: 98 website processes done by hand at phone size on a local copy with made-up people; signing in app 1.0.39 on the Simulator (apps run 51926206524, 370 of 370 on iPhone, 360 of 360 on iPad); the phone overlaps fixed, live in 5z40 10:22Z. Open: the app's other ...",
   "test": ""
  },
  {
