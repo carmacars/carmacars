@@ -1,0 +1,6 @@
+02:45:58 Simulator up, load 102
+02:46:14 app installed
+ca.carmacars.app: 25726
+the app: signed in, a photo was sent, a licence picture was answered 200
+UPLOAD photo arrived: upload-check.jpg image/jpeg 100038 bytes, shot front, seq 1
+UPLOAD licence picture arrived: image/jpeg 108368 bytes
