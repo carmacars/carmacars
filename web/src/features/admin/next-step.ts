@@ -35,6 +35,8 @@ export interface NextStepInput {
   renterLeft?: string | null;
   /** r33 (0750): the renter's step from the one rule: sign, drivers, pay */
   renterStep?: string | null;
+  /** a deposit settled and still to be sent back by hand (e-Transfer or cash) */
+  giveBackCents?: number;
   /** where the deposit check stands (REQ-616: Fleet first, then Finance); null when the booking has none */
   depositReview?: 'fleet' | 'finance' | 'done' | null;
   /** what this person may do: false hides a button they could not use (staff without that function) */
@@ -43,7 +45,7 @@ export interface NextStepInput {
 
 export interface NextStep {
   /** a short code for tests and the page (data-step) */
-  step: 'send_offer' | 'wait_offer' | 'wait_payment' | 'licence' | 'sign' | 'deposit' | 'checkout' | 'checkin' | 'deposit_check' | 'settle' | 'done' | 'closed' | 'other';
+  step: 'send_offer' | 'wait_offer' | 'wait_payment' | 'licence' | 'sign' | 'deposit' | 'checkout' | 'checkin' | 'deposit_check' | 'settle' | 'give_back' | 'done' | 'closed' | 'other';
   /** the plain sentence */
   text: string;
   /** who does it */
@@ -143,6 +145,8 @@ function nextStepOnly(x: NextStepInput): NextStep {
         : 'The car is back. Issue the final statement.',
         ...btn('settle', 'Settle the deposit', `${x.base}?tab=money#bm-deposit-h`, 'next-step-settle') };
     case 'closed':
+      if (Number(x.giveBackCents ?? 0) > 0) return { step: 'give_back', who: 'Finance', text: `The deposit is settled. Send ${money(Number(x.giveBackCents))} back to the renter, then record it.`,
+        ...btn('settle', 'Record it as sent back', `${x.base}?tab=money#bm-deposit-h`, 'next-step-give-back') };
       return { step: 'closed', who: 'Nobody', text: 'Closed. Nothing more to do.' };
     case 'cancelled':
       return { step: 'done', who: 'Nobody', text: 'Cancelled. Any refund shows on the Money tab.' };

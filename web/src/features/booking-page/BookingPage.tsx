@@ -340,7 +340,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
     dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
     paidCents: (payments ?? []).filter((r) => r.kind === 'charge' && r.status === 'succeeded').reduce((a, r) => a + Number(r.amount_cents ?? 0), 0),
     awaitingSignature: b.readiness?.awaiting_signature === true, agreementDone: (b.readiness?.agreement_completed as boolean | undefined) ?? null, licenceOk: (b.readiness?.all_drivers_verified as boolean | undefined) ?? null, depositCents: Number(b.deposit_cents ?? 0), depositStatus: (b.deposit?.status as string | undefined) ?? null,
-    insurerBilled: b.bill_to !== 'renter', renterLeft: renterWords?.left ?? null, renterStep: renterRule?.step ?? null, depositReview: review?.exists ? review.state?.stage ?? null : null,
+    insurerBilled: b.bill_to !== 'renter', renterLeft: renterWords?.left ?? null, renterStep: renterRule?.step ?? null, giveBackCents: (payments ?? []).filter((r) => r.kind === 'refund' && r.purpose === 'deposit' && r.status === 'pending' && ['cash', 'e_transfer'].includes(String(r.method))).reduce((a, r) => a + Number(r.amount_cents ?? 0), 0),
+    depositReview: review?.exists ? review.state?.stage ?? null : null,
     ...(can.admin ? {} : { can: { offer: can.offer, money: can.money, sign: can.sign, handover: can.handover, settle: can.settleDeposit, fleetCheck: !!review?.may.fleet, financeCheck: !!review?.may.finance } }) });
   const renterContact = b.renter && can.admin
     ? (testId: string) => <>{b.renter!.legal_name} · {b.renter!.email} · <ContactButtons phone={b.renter!.mobile} name={b.renter!.legal_name} booking={b.booking_number} look="link" inbox={inbox} testId={testId}>{b.renter!.mobile}</ContactButtons></>

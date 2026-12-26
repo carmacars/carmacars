@@ -20,6 +20,8 @@ A made-up renter and staff went through one rental on a test copy, from the sear
   the deposit), the button opens that step, and the statement is issued inside the deposit form.
 - A deposit paid by e-Transfer read "Kept" while it was only held, and "A credit card is required" stood under a deposit
   that was already paid.
+- A refusal in the deposit form stood below the fold: it stands under the button that was pressed.
+- "Closed. Nothing more to do." while a $2,000 e-Transfer still had to be sent back. The booking says so until it is recorded.
 
 Test: `web/src/features/admin/next-step.test.ts`, `web/src/features/portal/trip-model.test.ts`, `web/src/features/money/deposit-chip.test.ts`, `apps/carmacars-native/src/logic/renter.test.ts`; the rest is layout and
 wording, tried by hand.

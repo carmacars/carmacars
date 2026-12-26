@@ -89,6 +89,7 @@ test('returned: settle the deposit (Finance); closed and the ends: nothing to do
   assert.equal(nextStep(x({ status: 'returned', depositCents: 50000, depositReview: 'done' })).step, 'settle');
   assert.equal(nextStep(x({ status: 'returned', can: { settle: false } })).action, undefined);
   assert.equal(nextStep(x({ status: 'closed' })).step, 'closed');
+  assert.match(nextStep(x({ status: 'closed', giveBackCents: 200000 })).text, /Send \$2,000\.00 back/);
   for (const st of ['cancelled', 'declined', 'expired']) { const e = nextStep(x({ status: st })); assert.equal(e.step, 'done'); assert.equal(e.action, undefined); }
   assert.match(nextStep(x({ status: 'expired' })).text, /never became a booking/);
   assert.equal(nextStep(x({ status: 'tentative' })).step, 'other');
