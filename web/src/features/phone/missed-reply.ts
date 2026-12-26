@@ -101,21 +101,21 @@ function plan(c: MissedCall, vm: string): MissedPlan {
   const day = b?.pickup_today ? 'Their pickup is today' : b?.return_today ? 'Their return is due' : null;
   const facts = b ? `${aboutBooking(b)} ` : '';
   // a call is promised only to who asked for one: a person has it as a To do
-  const soon = callBack ? (today ? 'We will call you back right away.' : 'We will call you back.') : 'We are on it.';
+  const soon = callBack ? (today ? 'We will call you back right away.' : 'We will call you back.') : c.voicemail ? 'Reply here if you want to add anything.' : 'Reply here with what you need.';
   switch (topic) {
     case 'spam': return say(null, { why: 'a sales or machine call' });
     // nothing automatic is sent to an insurance company
     case 'insurer': return say(null, { person: true, urgent: today || (ACCIDENT.test(vm) && !c.hold && !IS_INSURER.test(vm)), why: 'The voicemail is about an insurance claim, so nothing automatic was sent' });
-    case 'accident': return say('If anyone is hurt or in danger, call 911 first. We are on it and will call you right away. Reply here with where you are and what happened.',
+    case 'accident': return say('If anyone is hurt or in danger, call 911 first. We will call you right away. Reply here with where you are and what happened.',
       { person: true, urgent: true, why: 'An accident, a breakdown or the police' });
-    case 'payment': return say(`${facts}We are on it. A screenshot of it helps.`,
+    case 'payment': return say(`${facts}Reply here with a screenshot of it.`,
       { person: true, urgent: today || STUCK.test(vm), why: [STUCK.test(vm) ? 'A payment that is stuck' : 'A payment question', day].filter(Boolean).join('. ') });
     case 'complaint': return say(`We are sorry about this. ${soon}`, { person: true, urgent: today, why: 'A complaint' });
-    case 'change': if (/\bcancel/i.test(vm)) return say(`${facts}We have what you said about cancelling and are on it. ${b ? '' : 'Reply here with your booking number.'}`, { person: true, urgent: today, why: ['They want to cancel', day].filter(Boolean).join('. ') });
-      return say(b ? `${facts}Reply here with the new day and time you need and we will confirm it.` : `Reply here with your booking number and what you would like to change. ${soon}`,
+    case 'change': if (/\bcancel/i.test(vm)) return say(`${facts}We have what you said about cancelling. ${b ? '' : 'Reply here with your booking number.'}`, { person: true, urgent: today, why: ['They want to cancel', day].filter(Boolean).join('. ') });
+      return say(b ? `${facts}Reply here with the new day and time you need and we will confirm it.` : `Reply here with your booking number and what you would like to change.${callBack ? ` ${soon}` : ''}`,
       { person: true, urgent: today, why: day ? `They want to change something. ${day}` : 'They want to change something' });
     case 'handover': if (b && LIVE.has(b.status)) return say(`${facts}${soon}`, { person: true, urgent: today || WAITING.test(vm), why: day ?? 'About a pickup or a return' });
-      return say(b ? `${facts}${soon}` : `Reply here with your booking number if you have one. ${soon}`, { ask: !b, person: true, urgent: !b && /\b(outside|here now|waiting)\b/i.test(vm), why: b ? 'About a pickup or a return' : 'About a pickup or a return, and we found no booking for this number' });
+      return say(b ? `${facts}${soon}` : `Reply here with your booking number if you have one.${callBack ? ` ${soon}` : ''}`, { ask: !b, person: true, urgent: !b && /\b(outside|here now|waiting)\b/i.test(vm), why: b ? 'About a pickup or a return' : 'About a pickup or a return, and we found no booking for this number' });
     case 'job': return say('Our open positions are at carmacars.ca/careers, and you can apply there in a few minutes.');
     case 'owner': return say(`${called}See what your car could earn and list it at carmacars.ca/list-your-car. What year, make and model is it?`,
       { person: callBack, why: callBack ? 'They want to list a car and asked for a call' : null });

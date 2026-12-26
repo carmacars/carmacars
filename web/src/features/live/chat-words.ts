@@ -26,7 +26,7 @@ export interface ChatMsg { sender: 'visitor' | 'ai' | 'staff' | 'system'; body: 
 export function chatStatus(conv: ChatConv | null): string {
   return !conv ? 'Our assistant answers right away. Ask for a person any time.'
     : conv.status === 'human' ? `${conv.agent ?? 'A team member'} from CarmaCars is here`
-    : conv.status === 'waiting' ? (conv.offline ? 'Our team is away. Leave your details below.' : 'We are on it')
+    : conv.status === 'waiting' ? (conv.offline ? 'Leave your details below' : 'Write anything else you need here')
     : conv.status === 'closed' ? 'This chat has ended' : 'The CarmaCars assistant. Ask for a person any time.';
 }
 
