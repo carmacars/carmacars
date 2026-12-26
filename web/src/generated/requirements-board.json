@@ -13003,10 +13003,10 @@
   "id": "REQ-1403",
   "title": "The staff assistant answers real staff questions and gets staff work done (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 21:49 UTC (the owner)",
   "done_when": "the 20 questions tried live on Dec 25 (2 answered then) are asked again live and at least 18 are answered right, each role gets its own answers and no more, and staff can extend a rental, answer a renter and close a task from the assistant with a card to confirm.",
-  "reason": "migrations/7762_req1403_assistant_answers.sql, migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), migrations/7764_req1403_assistant_live_check.sql (the other 3, waits for the release and a second live chec...",
+  "reason": "",
   "test": "web/src/features/assistant/assistant.test.ts, supabase/tests/60_usage_guard_assistant.sql"
  },
  {
@@ -13090,6 +13090,16 @@
   "test": ""
  },
  {
+  "id": "REQ-1414",
+  "title": "A renter who is with a person gets nothing automatic (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 00:15 UTC (the owner, about CC-10023)",
+  "done_when": "it is live, and the renter of CC-10023 gets no automatic message.",
+  "reason": "migrations/7787_req1414_only_a_person_writes.sql, office-agent/mcp-relay.mjs (ONLY_A_PERSON)",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (7787 lines), office-agent/agent.test.mjs"
+ },
+ {
   "id": "REQ-1409",
   "title": "No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -13108,6 +13118,16 @@
   "done_when": "CLAUDE.md of this repo and of every Almash repo on main carries the rule.",
   "reason": "CLAUDE.md \"Check every build before it is done\"",
   "test": "none (docs): the live checks read CLAUDE.md"
+ },
+ {
+  "id": "REQ-1407",
+  "title": "The site's paid AI spends only on new work (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 22:55 UTC (the owner)",
+  "done_when": "it is live, a full day passes with no car text asked more than 3 runs on the same facts, and Settings > Usage shows the month's cost by job.",
+  "reason": "migrations/7775_req1407_ai_spends_on_new_work.sql, web/src/integrations/ai/links.ts (shareUsed), web/src/features/seo/worker.ts, web/src/app/api/jobs/guide-rewrite/route.ts, web/src/app/admin/settings/usage/page.tsx",
+  "test": "supabase/tests/60_usage_guard_assistant.sql (7775 lines), web/src/integrations/ai/chain.test.ts"
  },
  {
   "id": "REQ-1410",

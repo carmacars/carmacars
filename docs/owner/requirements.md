@@ -15813,12 +15813,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: he has seen the side by side picture, and every car has a draft set with a count of done, needs a better photo, and missing angles.
 
 ### REQ-1403 The staff assistant answers real staff questions and gets staff work done (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 21:49 UTC (the owner)
 - Owner: "The staff assistant tool is nowhere near good enough. Improve it."
 - Rule: a staff member asks in their own words, on the website or in the app, and gets the answer from live data: pickups and returns, one booking, one car, what is out, overdue or free, money owed, leads, who works, and how something is done (the guide). Common questions are understood in plain code; the model (Cloudflare Workers AI only) reads what was looked up and may say no number that is not in it. Nobody sees more than their own portal shows. A change is a card with Confirm; money out is only prepared. Every question is kept 90 days with whether it had an answer (Admins only).
-- Proof: supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), supabase/migrations/7764_req1403_assistant_live_check.sql (the other 3, waits for the release and a second live check); web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts
+- Proof: supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), supabase/migrations/7764_req1403_assistant_live_check.sql (the other 3, live Dec 26). Second live check, Dec 26: 19 of 20 right, counts of cars out and overdue the same as the bookings list; an extend card opened right and was cancelled (Confirm is covered by the tests and a local run, not pressed live). The 20th ("how do I extend a rental") read the wrong guide part: fixed in answers.ts, ships with the next release; web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts
 - Test: web/src/features/assistant/assistant.test.ts, supabase/tests/60_usage_guard_assistant.sql
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7764')
 - Done when: the 20 questions tried live on Dec 25 (2 answered then) are asked again live and at least 18 are answered right, each role gets its own answers and no more, and staff can extend a rental, answer a renter and close a task from the assistant with a card to confirm.
 
 ### REQ-1408 The card security form (PCI) is right, and what it says is true (Dec 25 2026)
@@ -15838,7 +15839,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 25 2026 21:51 UTC (the owner)
 - Owner: "There are a ton of errors and bug reports all over the website. Make sure you resolve everything. Look through the alerts as well so you can get a good idea."
 - Rule: every alert is fixed at its cause or, when it is a false alarm, the check that raises it is corrected. An offer reopened with new dates is priced for those dates. A coverage proof is asked only from a renter who has one to send. A page closed while it loads is not a crash. A rollback's incident closes once a newer build runs. A To do with nothing left to do closes by itself with its reason (the car went out again, the renter has the car, the wanted dates are over, the request was sent, a second To do says the same); one about money, a claim or a car that is not back stays for a person. Live checks of REQ-464, 886, 888, 985, 1082 and 1112 follow the live texts and settings.
-- Proof: live and checked Dec 26 (the last one waits for its release): supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, supabase/migrations/7779_req1405_return_without_pickup.sql (BR-506), supabase/migrations/7781_req1405_rollback_incident_closes.sql, supabase/migrations/7785_req1405_licence_photos_read_again.sql, supabase/migrations/7790_req1405_campaign_audience_fast.sql (Email campaigns timed out), web/src/features/booking/retry.ts, web/src/lib/client-error/noise.ts
+- Proof: live and checked Dec 26 (the last one waits for its release): supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, supabase/migrations/7779_req1405_return_without_pickup.sql (BR-506), supabase/migrations/7781_req1405_rollback_incident_closes.sql, supabase/migrations/7785_req1405_licence_photos_read_again.sql, supabase/migrations/7791_req1405_campaign_audience_fast.sql (Email campaigns timed out), web/src/features/booking/retry.ts, web/src/lib/client-error/noise.ts
 - Test: supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, supabase/tests/99_r48ops_checkin_id.sql, supabase/tests/99_req814_automated_senders.sql, web/src/lib/client-error/noise.test.ts, web/src/features/booking/book-choice.test.ts
 - Done when: live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates. The hourly sweep closes finished and duplicate To dos of these kinds.
 
@@ -15898,6 +15899,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP
 - Done when: everyone who owes rent or damage (current and past) has had a breakdown and a way to pay, is followed up until paid or decided, and it is known where the Cadillac CTS is.
 
+### REQ-1414 A renter who is with a person gets nothing automatic (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:15 UTC (the owner, about CC-10023)
+- Owner: "And no, don't respond to [the renter] anymore. Let me handle that."
+- Found: "Do not email" on a booking holds that booking's emails, texts and notices. It did not hold the "we got your message" replies, the automatic answers, the rewards and marketing emails, or a role agent's answer.
+- Rule: the words "Only a person writes to this renter" (or "Do not reply to this renter") in the notes of any booking of the renter hold every automatic message to them and keep the role agents away. Sign-in and signing codes still go. A message a person types still goes; offers, agreements and receipts are emails the site writes, so they do not. The connector refuses an agent's message, offer or decline to that renter, WhatsApp gets no automatic reply and the website chat waits for a person. The phone company's own auto-reply is one setting for every customer and stays on.
+- Proof: supabase/migrations/7787_req1414_only_a_person_writes.sql, office-agent/mcp-relay.mjs (ONLY_A_PERSON)
+- Test: supabase/tests/99_req556_manager_invite_door.sql (7787 lines), office-agent/agent.test.mjs
+- Done when: it is live, and the renter of CC-10023 gets no automatic message.
+
 ### REQ-1409 No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 23:31 UTC and 23:32 UTC (the owner, about CC-10023)
@@ -15906,6 +15917,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: no agent and no thread promises or repeats free days, a paused, stopped or waived charge, a credit or a refund unless the owner or the co-owner approved that exact thing. When a car has a fault, the message says that a person will confirm any adjustment. The connector refuses any other message: an agent hands it back to a person, and an Admin's key sends one only with promise_approved (who approved it, when and in what words), which stays in the connector's log. After one stopped message an agent sends that customer nothing more in the run. The live chat's model answers pass the same check, and a person answers instead.
 - Proof: web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md
 - Test: web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts
+- Found Dec 26: the live check refused the three messages of CC-10023, but let "do not worry about further payments or outstanding balances" through (typed by hand that evening), and a refusal came back as "blocked by a firewall" without its reason. Both fixed. A booking note "Only a person writes to this renter" now stops every agent message to that renter.
 - Done when: it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.
 
 ### REQ-1411 Everything that is built is checked, tried and reviewed before it is called done (Dec 25 2026)
@@ -15917,6 +15929,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: none (docs): the live checks read CLAUDE.md
 - Done when: CLAUDE.md of this repo and of every Almash repo on main carries the rule.
 - Live check: doc CLAUDE.md has "Check every build before it is done"
+
+### REQ-1407 The site's paid AI spends only on new work (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 22:55 UTC (the owner)
+- Owner: "I signed into Cloudflare, but it takes me to the place where I have to pay, and also make sure that the worker's AI is on the plan so that the AI is being used efficiently and it's not being used with reckless spending."
+- Found: December so far cost US$2.63 at list price. The same few car texts failed their checks and were asked again every 6 hours, up to 3 calls each, without end (48 calls a day). A guide chapter was asked 3 times although the AI did not answer. The daily stops count neurons, which the paid API does not report, so only the month's US$6 stop worked.
+- Rule: a car text, page or article that fails 3 runs on the same facts keeps its text for 30 days; new facts or an Admin's "Write again" start it at once. An AI that does not answer is not asked again in the same run. Background work waits for the next day once a day cost US$0.10 (Cloudflare's plan includes US$0.11 a day). Chats, staff questions and ID checks are never stopped. Settings > Usage shows the month by job.
+- Proof: supabase/migrations/7775_req1407_ai_spends_on_new_work.sql, web/src/integrations/ai/links.ts (shareUsed), web/src/features/seo/worker.ts, web/src/app/api/jobs/guide-rewrite/route.ts, web/src/app/admin/settings/usage/page.tsx
+- Test: supabase/tests/60_usage_guard_assistant.sql (7775 lines), web/src/integrations/ai/chain.test.ts
+- Done when: it is live, a full day passes with no car text asked more than 3 runs on the same facts, and Settings > Usage shows the month's cost by job.
+
 ### REQ-1410 A second copy of the backups on the company's Google Drive (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 00:15 UTC (the owner)

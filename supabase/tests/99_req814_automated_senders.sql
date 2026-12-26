@@ -348,7 +348,7 @@ select test.ok('REQ-1102 the weekly list and the send step use the same gate',
   and pg_get_functiondef('app.job_marketing(timestamptz)'::regprocedure) like '%not app.marketing_car_ready(x.vehicle_id)%'
   and pg_get_functiondef('app.marketing_new_cars_batch(timestamptz)'::regprocedure) like '%''image'', app.marketing_car_photo(c.vehicle_id)%');
 select test.ok('REQ-1102 a test account address gets no marketing email', not app.marketing_can_email('verify-nce@carmacars.ca'));
--- 7790 (REQ-1405): Email campaigns timed out: each contact made the database read every booking
+-- 7791 (REQ-1405): Email campaigns timed out: each contact made the database read every booking
 begin;
 select coalesce(sum(seq_tup_read + coalesce(idx_tup_fetch, 0)), 0) as rq0 from pg_stat_xact_all_tables where relid = 'public.bookings'::regclass \gset
 select count(app.marketing_can_email('rq1405-' || g || '@example.test')) as rqn from generate_series(1, 5) g \gset
