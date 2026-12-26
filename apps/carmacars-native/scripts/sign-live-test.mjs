@@ -2,7 +2,7 @@
 // REQ-1435: every signing screen of the app against a real local site and database with the live settings (strict signing on,
 // typed initials off). The Simulator walks answer from a folder, so they cannot show that the server refuses a signature: a
 // version that could not sign at all passed them (Dec 26). Each case ends in the stored, signed document, never in words on screen.
-//   DATABASE_URL=... node scripts/sign-live-test.mjs --up http://localhost:3000 --web build/web --out build/sign-live [--only renter,change]
+//   DATABASE_URL=... node scripts/sign-live-test.mjs --up http://localhost:3000 --web build/web --out build/sign-live [--only renter,change] [--drawn signature.png]
 // The export is made with APP_API_URL=http://localhost:<port> (4610). LOCAL_STORAGE_DIR is the site's own folder.
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -80,10 +80,13 @@ const open = async (b, by) => { store('agreements', `bookings/${b}/agreement.pdf
   await sql`select app.open_rental_agreement(${b}::uuid, ${by}::uuid, 'rental-e2e', ${createHash('sha256').update(b).digest('hex')}, ${`bookings/${b}/agreement.pdf`})`; };
 
 const server = await record({ dir: `${out}/answers`, up, port, web: arg('web', 'build/web') });
-const { chromium } = createRequire(import.meta.url)('playwright'); const browser = await chromium.launch();
+let swapped = 0; const { chromium } = createRequire(import.meta.url)('playwright'); const browser = await chromium.launch();
 async function phone(mail) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: false, hasTouch: false, reducedMotion: 'reduce' }); const page = await ctx.newPage(); page.setDefaultTimeout(30000);
   page.refused = []; page.on('pageerror', (e) => page.refused.push(`page error ${e.message.slice(0, 200)}`)); if (arg('log')) page.on('requestfailed', (r) => console.log('      failed ' + r.url())); if (arg('log')) page.on('console', (m) => console.log(`      ${m.text().slice(0, 200)}`)); page.on('response', async (r) => { if (r.request().method() === 'POST' && /esign|sign|fn|change/i.test(r.url()) && r.status() >= 400) page.refused.push(`${r.status()} ${new URL(r.url()).pathname} ${(await r.text().catch(() => '')).slice(0, 200)}`); });
+  // --drawn <signature.png>: the picture an iPhone made (sim-sign.mjs) goes to the site in place of the browser's
+  if (arg('drawn')) await page.route('**/api/m/v1/**', (r) => { const b = r.request().postData(); const png = `data:image/png;base64,${readFileSync(arg('drawn')).toString('base64')}`;
+    return b?.includes('data:image/png;base64,') ? r.continue({ postData: b.replace(/data:image\/png;base64,[A-Za-z0-9+/=]+/g, () => { swapped++; return png; }) }) : r.continue(); });
   if (mail) { await page.goto(`${APP}/sign-in`); await page.locator('input[type=email]').first().fill(mail); await page.locator('input[type=password]').first().fill(PW); await page.getByTestId('submit').click(); await page.waitForFunction(() => !location.pathname.includes('sign-in'), null, { timeout: 30000 }).catch(async (e) => { await page.screenshot({ path: `${out}/sign-in-fail.png` }); throw new Error(`no sign-in: ${page.refused.join(' ')} ${e.message}`); }); await page.waitForTimeout(1500); }
   else await page.goto(`${APP}/`);
   page.open = async (to) => { await page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, to); await page.waitForTimeout(1500); };
@@ -194,7 +197,7 @@ const CASES = {
       const [v] = await sql`select status, method, signature_path sig from agreement_version_signers where id = ${g.id}`; need(v.status === 'signed' && v.method === 'drawn', `the version: ${JSON.stringify(v)}`); return `signed, signature ${await drawnFile(v.sig)} bytes`; }];
   }
 };
-let bad = 0;
+let bad = 0; if (arg('drawn')) console.log(`the drawing sent: ${readFileSync(arg('drawn')).length} bytes`);
 for (const [name, make] of Object.entries(CASES)) {
   if (only.length && !only.includes(name)) continue;
   let page = null;
@@ -202,4 +205,4 @@ for (const [name, make] of Object.entries(CASES)) {
   catch (e) { bad++; console.log(`FAIL  ${name}: ${String(e.message ?? e).split('\n')[0].slice(0, 400)}`); if (page) { console.log(`      ${page.refused.join('\n      ')}`); console.log(`      ${(await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(-500)}`); await page.screenshot({ path: `${out}/${name}-fail.png` }); } }
   await page?.context().close();
 }
-await browser.close(); server.close(); await sql.end(); console.log(`${bad} fault(s)`); process.exit(bad ? 1 : 0);
+await browser.close(); server.close(); await sql.end(); console.log(`${swapped ? `${swapped} drawings sent as the iPhone made them. ` : ''}${bad} fault(s)`); process.exit(bad ? 1 : 0);
