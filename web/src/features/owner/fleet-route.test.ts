@@ -19,6 +19,14 @@ test('the route is for a corporation, with its number and signing officer; no li
   assert.ok(ownerErrors({ ...corp, signing_officer_title: '' }).signing_officer_title);
 });
 
+test('an owner is 18 or older: a wrong birth year is said beside the box, not by the database (REQ-1438)', () => {
+  const born = (date_of_birth: string) => ownerErrors({ ...corp, route: undefined, owner_type: 'individual', licence_number: 'A1234-12345-12345', date_of_birth }).date_of_birth;
+  assert.equal(born('1985-05-05'), undefined);
+  assert.match(born('2090-05-05') ?? '', /Check the year/);
+  assert.match(born('1085-05-05') ?? '', /Check the year/);
+  assert.match(born('') ?? '', /Enter your date of birth/);
+});
+
 test('a car: the VIN, the tier and who it is registered to; the plate is optional (REQ-141); nothing from the other routes', () => {
   assert.deepEqual(vehicleErrors(car(), 'corporation', true), {});
   assert.ok(vehicleErrors(car({ lease_tier: '' }), 'corporation', true).lease_tier);

@@ -227,3 +227,19 @@ select test.eq('S2 through a new Owner Corporation: its forms are filled at appr
 select test.eq('S3 Co-Registrant: its forms are filled at approval', test.q33route(3, 'individual', 'co_registrant'), '2=2');
 select test.eq('S4 Transfer: no registry form is needed (the back of the permit)', test.q33route(4, 'individual', 'transfer'), '0=0');
 select test.eq('S5 Transfer of a financed car: no registry form is needed', test.q33route(5, 'individual', 'transfer', 'financed'), '0=0');
+
+-- ---------------------------------------------------------------- 11. the next car asks Form A again, and it can be signed (REQ-1438)
+select test.mk_user('q33_next', 'owner');
+update owners set user_id = test.id('q33_next') where email = 'q33-route3@example.test';
+create function test.q33forma(p_sha text) returns text language plpgsql as $$
+declare
+  o uuid := (select id from owners where email = 'q33-route3@example.test');
+  r uuid := (app.owner_form_ab_open(test.id('q33_next'), 'A', p_sha, 'owners/' || o || '/form-a.pdf', 'v1') ->> 'id')::uuid;
+begin
+  perform app.sign_request_sign_0044(test.id('q33_next'), r, jsonb_build_object('typed_name', 'Route Example 3', 'consent_text', 'I agree', 'document_sha256', p_sha));
+  return (select string_agg(status, ',' order by created_at, status desc) from owner_agreement_forms where owner_id = o and form_code = 'A');
+end $$;
+select test.eq('Form A is signed for the first car', test.q33forma(repeat('a', 64)), 'approved');
+select test.throws('and not twice for the same car', $$select test.q33forma(repeat('c', 64))$$, 'not waiting for your signature');
+update vehicles set created_at = now() + interval '1 minute' where plate = 'Q33R3';
+select test.eq('a car that joins later: signed again, and it takes the place of the first', test.q33forma(repeat('b', 64)), 'replaced,approved');
