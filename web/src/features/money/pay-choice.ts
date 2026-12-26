@@ -26,7 +26,9 @@ export function payOptions(s: PayChoiceState, fmt: (cents: number) => string): P
     if (!plan || plan.add_cents == null || plan.new_total_cents == null) {
       return { ...o, off: `Your credit card coverage needs that credit card. ${plan?.problem ?? ''}`.trim() };
     }
-    const price = `adds ${fmt(plan.add_cents)} with tax, new total ${fmt(plan.new_total_cents)}`;
+    // a debit deposit's processing fee (a setting, 0 today) is part of the new total
+    const debitFee = o.method === 'debit' ? s.debit_fee_cents + s.debit_fee_hst_cents : 0;
+    const price = `adds ${fmt(plan.add_cents)} with tax, new total ${fmt(plan.new_total_cents + debitFee)}${debitFee > 0 ? ` including the ${fmt(debitFee)} debit processing fee` : ''}`;
     return { ...o, note: `Changes your coverage to the Protection Plan: ${price}`, confirm: {
       title: 'Your coverage changes to the Protection Plan',
       body: `Your rental car coverage is on your credit card, and it counts only when that card pays. If you pay by ${o.label === 'e-Transfer' ? 'e-Transfer' : 'debit card'}, your coverage changes to the CarmaCars Protection Plan. It ${price}. You then sign the updated agreement before you pay.`,

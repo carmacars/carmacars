@@ -2,6 +2,83 @@
 -- e-Transfer, cash or debit. A renter who wants to pay another way moves to the Protection Plan and is told the new total.
 -- SCHEMA_MARKER 7796.
 
+-- True while a live booking's coverage is the renter's card and nothing on it was arranged another way before this rule.
+CREATE OR REPLACE FUNCTION app.card_pays_only(p_booking uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'app', 'pg_temp'
+    AS $$
+  select coalesce((select b.coverage_option = 2 and b.booking_type <> 'owner' and coalesce(b.rental_pay_method, 'card') = 'card'
+                          and b.deposit_pay_method in ('card', 'none')
+                          and b.status in ('requested', 'offered', 'tentative', 'pending_payment', 'confirmed', 'on_rent')
+                     from bookings b where b.id = p_booking), false)
+$$;
+revoke all on function app.card_pays_only(uuid) from public, anon, authenticated;
+grant execute on function app.card_pays_only(uuid) to service_role;
+CREATE OR REPLACE FUNCTION public.server_booking_card_pays_only(p_booking uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'app', 'pg_temp'
+    AS $$ select app.card_pays_only(p_booking) $$;
+revoke all on function public.server_booking_card_pays_only(uuid) from public, anon, authenticated;
+grant execute on function public.server_booking_card_pays_only(uuid) to service_role;
+-- no page shows the e-Transfer box for it
+CREATE OR REPLACE FUNCTION public.server_renter_etransfer_state(p_booking uuid, p_user uuid) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'app', 'pg_temp'
+    AS $$ select case when app.card_pays_only(p_booking) then null else app.renter_etransfer_state(p_booking, p_user) end $$;
+
+-- nothing is owed by e-Transfer on it (with cards paused too), so no bank email is matched to it by its amount
+alter function app.etransfer_owed(uuid) rename to etransfer_owed_pre7796;
+CREATE OR REPLACE FUNCTION app.etransfer_owed(p_booking uuid) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'app', 'pg_temp'
+    AS $$
+declare
+  r jsonb := app.etransfer_owed_pre7796(p_booking);
+begin
+  if r is not null and app.card_pays_only(p_booking) then
+    r := r || jsonb_build_object('rental_cents', 0, 'deposit_cents', 0, 'total_cents', 0);
+  end if;
+  return r;
+end $$;
+revoke all on function app.etransfer_owed(uuid) from public, anon, authenticated;
+grant execute on function app.etransfer_owed(uuid) to service_role;
+
+-- money received another way is not recorded against the card's rental or deposit until the coverage is changed: the
+-- e-Transfer stays on file, and the person recording it is told what to do first
+alter function app.record_booking_payment(uuid, jsonb) rename to record_booking_payment_pre7796;
+CREATE OR REPLACE FUNCTION app.record_booking_payment(p_by uuid, p jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'app', 'pg_temp'
+    AS $$
+declare
+  v_b uuid := (select id from bookings where id::text = p ->> 'booking' or booking_number = upper(btrim(coalesce(p ->> 'booking', ''))) limit 1);
+begin
+  -- a known card, or an Admin's override with a reason (0203), is answered by the rule underneath
+  if coalesce(nullif(p ->> 'method', ''), 'e_transfer') in ('e_transfer', 'cash', 'cheque', 'bank_transfer')
+     and coalesce(nullif(p ->> 'covers', ''), 'rental') in ('rental', 'both') and app.card_pays_only(v_b)
+     and (app.card_coverage_ref(v_b) ->> 'last4') is null
+     and not coalesce((app.card_coverage_ref(v_b) ->> 'overridden')::boolean, false) then
+    raise exception 'Credit card coverage is paid by that credit card only. Change the coverage to the Protection Plan first (booking page, Protection), then record this payment' using errcode = '23514';
+  end if;
+  return app.record_booking_payment_pre7796(p_by, p);
+end $$;
+revoke all on function app.record_booking_payment(uuid, jsonb) from public, anon, authenticated;
+grant execute on function app.record_booking_payment(uuid, jsonb) to service_role;
+
+alter function app.record_offline_deposit(uuid, uuid, text, bigint, text, date, text) rename to record_offline_deposit_pre7796;
+CREATE OR REPLACE FUNCTION app.record_offline_deposit(p_by uuid, p_booking uuid, p_method text, p_amount bigint, p_ref text, p_on date, p_note text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'app', 'pg_temp'
+    AS $$
+begin
+  if app.card_pays_only(p_booking) then
+    raise exception 'Credit card coverage is paid by that credit card only, the deposit too. Change the coverage to the Protection Plan first (booking page, Protection), then record this deposit' using errcode = '23514';
+  end if;
+  return app.record_offline_deposit_pre7796(p_by, p_booking, p_method, p_amount, p_ref, p_on, p_note);
+end $$;
+revoke all on function app.record_offline_deposit(uuid, uuid, text, bigint, text, date, text) from public, anon, authenticated;
+grant execute on function app.record_offline_deposit(uuid, uuid, text, bigint, text, date, text) to service_role;
+
 -- The renter's own move from card coverage to the Protection Plan, before payment: the same switch staff make
 -- (app.protection_change, a new offer version with the new total), approved for the renter who just agreed to it.
 CREATE OR REPLACE FUNCTION app.card_coverage_to_plan(p_booking uuid, p_by uuid) RETURNS jsonb
@@ -70,7 +147,11 @@ begin
                 when coalesce(b.deposit_pay_method, 'card') = 'card' or b.pay_choice_moved_deposit then app.debit_card_fee(v_base) else 0 end;
   -- 7796: card coverage counts only on the credit card that includes it, so paying any other way means the Protection Plan
   if b.coverage_option = 2 and v_why is null then
-    v_block := app.protection_block(b, 3, 'renter');
+    -- the switch sends a new offer, so what would stop that is said here instead of after the renter agreed
+    v_block := coalesce(app.protection_block(b, 3, 'renter'),
+      case when b.pickup_at <= now() then 'The pickup time has passed: message us to change it first'
+           when not coalesce(app.vehicle_bookable(b.vehicle_id), false) or not app.vehicle_is_available(b.vehicle_id, b.pickup_at, b.return_at, b.id)
+             then 'The Protection Plan cannot be added to this booking online right now: message us' end);
     if v_block is null then
       v_line := app.coverage_plan_line(b.id);
       v_add := (v_line ->> 'amount_cents')::bigint + coalesce((v_line ->> 'hst_cents')::bigint, 0);
@@ -217,7 +298,7 @@ begin
 end $$;
 
 -- The rule held for every door (renter, staff, connector). Only a change is judged, so bookings made before it stay as
--- they are, and money that was received is still recorded.
+-- they are.
 CREATE OR REPLACE FUNCTION app.bookings_card_coverage_pay_guard() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public', 'app', 'pg_temp'
@@ -227,17 +308,21 @@ begin
      or new.status::text in ('returned', 'closed', 'cancelled', 'declined', 'expired', 'no_show') then return new; end if;
   if tg_op = 'UPDATE' and old.coverage_option is distinct from 2 then
     -- card coverage chosen now: the card pays. Money already taken another way cannot become card coverage.
-    if (new.rental_pay_method in ('e_transfer', 'cash') or new.renter_pay_choice in ('debit', 'e_transfer')) and app.booking_any_paid(new.id) then
+    if (new.rental_pay_method in ('e_transfer', 'cash', 'cheque', 'bank_transfer') or new.renter_pay_choice in ('debit', 'e_transfer')) and app.booking_any_paid(new.id) then
       raise exception 'This rental was paid without the credit card that would cover it: card coverage counts only on the card that paid' using errcode = '23514';
     end if;
-    if new.rental_pay_method in ('e_transfer', 'cash') then new.rental_pay_method := 'card'; end if;
-    if new.deposit_pay_method in ('e_transfer', 'cash') and not app.booking_any_paid(new.id) then new.deposit_pay_method := 'card'; end if;
+    if new.rental_pay_method in ('e_transfer', 'cash', 'cheque', 'bank_transfer') then new.rental_pay_method := 'card'; end if;
+    -- a deposit already taken by hand keeps saying how it was taken
+    if new.deposit_pay_method in ('e_transfer', 'cash')
+       and not exists (select 1 from deposits d where d.booking_id = new.id and d.method = 'offline' and d.status not in ('pending', 'failed')) then
+      new.deposit_pay_method := 'card';
+    end if;
     if new.renter_pay_choice in ('debit', 'e_transfer') then new.renter_pay_choice := null; new.pay_choice_moved_deposit := false; end if;
     new.debit_allowed_at := null; new.debit_allowed_by := null; new.debit_allowed_reason := null;
     update etransfer_requests set status = 'replaced', closed_at = now() where booking_id = new.id and status = 'open';
     return new;
   end if;
-  if (new.rental_pay_method in ('e_transfer', 'cash') and (tg_op = 'INSERT' or new.rental_pay_method is distinct from old.rental_pay_method))
+  if (new.rental_pay_method in ('e_transfer', 'cash', 'cheque', 'bank_transfer') and (tg_op = 'INSERT' or new.rental_pay_method is distinct from old.rental_pay_method))
      or (new.deposit_pay_method in ('e_transfer', 'cash') and (tg_op = 'INSERT' or new.deposit_pay_method is distinct from old.deposit_pay_method))
      or (new.renter_pay_choice in ('debit', 'e_transfer') and (tg_op = 'INSERT' or new.renter_pay_choice is distinct from old.renter_pay_choice))
      or (new.debit_allowed_at is not null and (tg_op = 'INSERT' or old.debit_allowed_at is null)) then

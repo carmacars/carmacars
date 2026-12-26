@@ -395,12 +395,17 @@ select test.throws('staff cannot set e-Transfer on it either', $$update bookings
 select test.throws('nor the deposit', $$update bookings set deposit_pay_method = 'e_transfer' where id = (test.rib('q1')).id$$, 'paid by that credit card only');
 select test.throws('nor debit', $$update bookings set debit_allowed_at = now() where id = (test.rib('q1')).id$$, 'paid by that credit card only');
 select test.eq('no e-Transfer request is sent for it', public.server_renter_etransfer_request((test.rib('q1')).id, test.riu('q1')) ->> 'sent', 'false');
+select test.throws('money received another way is not recorded on it: the rental', $$select app.record_booking_payment(test.id('ri_fin'), jsonb_build_object('booking', (test.rib('q1')).booking_number, 'covers', 'rental', 'method', 'e_transfer', 'reference', 'CAq1X9'))$$, 'Protection Plan first');
+select test.throws('nor the deposit', $$select app.record_offline_deposit(test.id('ri_fin'), (test.rib('q1')).id, 'e_transfer', null, 'CAq1D9', app.today(), null)$$, 'Protection Plan first');
+select test.eq('nothing is owed by e-Transfer and no box is shown', (app.etransfer_owed((test.rib('q1')).id) ->> 'total_cents') || '/' || (public.server_renter_etransfer_state((test.rib('q1')).id, test.riu('q1')) is null)::text, '0/true');
+insert into test.ri select 'q1q', test.ri_choice('q1') -> 'plan_switch';
 insert into test.ri select 'q1s', public.server_renter_pay_choose(test.riu('q1'), jsonb_build_object('booking', (test.rib('q1')).booking_number, 'method', 'e_transfer', 'to_plan', true));
 select test.eq('agreed: the Protection Plan, approved, e-Transfer chosen',
   (test.rib('q1')).coverage_option || '/' || (test.rib('q1')).status::text || '/' || (test.rib('q1')).renter_pay_choice || '/' || (test.rib('q1')).rental_pay_method, '3/pending_payment/e_transfer/e_transfer');
 select test.eq('the new total is what was quoted and told',
   (test.rib('q1')).renter_due_at_booking_cents - (test.riv('q1due') #>> '{}')::bigint,
   (test.riv('q1s') #>> '{switched,total_after_cents}')::bigint - (test.riv('q1s') #>> '{switched,total_before_cents}')::bigint);
+select test.eq('the total is the one quoted before agreeing', (test.rib('q1')).renter_due_at_booking_cents, (test.riv('q1q') ->> 'new_total_cents')::bigint);
 select test.eq('the new price is signed again before paying', test.ri_state('q1') ->> 'step', 'sign');
 -- back to card coverage before paying: the card pays again
 update bookings set coverage_option = 2 where id = (test.rib('q1')).id;

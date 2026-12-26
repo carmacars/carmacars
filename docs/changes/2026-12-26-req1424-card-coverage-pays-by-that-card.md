@@ -8,3 +8,9 @@
 ## Guides
 
 `renter/before-pickup`: "Credit card coverage: pay by that card".
+
+## For renters
+- With your credit card's coverage, the rental and deposit are paid by that card. Choosing e-Transfer or debit switches you to the Protection Plan, and you see the new total first.
+
+## For staff
+- On a booking with credit card coverage, change the coverage to the Protection Plan before you record an e-Transfer, cash or a debit payment.

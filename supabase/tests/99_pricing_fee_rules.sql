@@ -1,5 +1,8 @@
 -- 99: the pricing pass of 5720 (REQ-421 short-notice tiers, REQ-696 young driver $5 lower, REQ-702 extra km 0.75% of the
 -- daily rate, REQ-612 Protection Plan 10% lower). Every value is pinned. Fixtures start with "pf".
+-- REQ-1424: the bookings here are card coverage paid by e-Transfer, arranged before that was refused (7796); the rule
+-- itself is tested in 99_r33i_sign_pay.sql. What is tested here still has to work for those bookings.
+alter table public.bookings disable trigger bookings_card_coverage_pay_guard;
 select test.suite('99 pricing and fee rules (5720)');
 select test.mk_user('prf_admin', 'admin');
 
