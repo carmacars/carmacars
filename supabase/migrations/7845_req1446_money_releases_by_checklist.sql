@@ -743,15 +743,15 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ the settlement takes the checklist's word for the review
-alter function app.deposit_blockers(uuid) rename to deposit_blockers_pre7819;
+alter function app.deposit_blockers(uuid) rename to deposit_blockers_pre7845;
 create function app.deposit_blockers(p_booking uuid) returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select case when coalesce(current_setting('app.money_auto_deposit', true), '') = p_booking::text
-    then coalesce((select jsonb_agg(x) from jsonb_array_elements(app.deposit_blockers_pre7819(p_booking)) x where x ->> 'kind' <> 'review'), '[]'::jsonb)
-    else app.deposit_blockers_pre7819(p_booking) end $$;
+    then coalesce((select jsonb_agg(x) from jsonb_array_elements(app.deposit_blockers_pre7845(p_booking)) x where x ->> 'kind' <> 'review'), '[]'::jsonb)
+    else app.deposit_blockers_pre7845(p_booking) end $$;
 
 -- ------------------------------------------------------------------ every automatic payout keeps the two limits
-alter function app.server_payout_claim(uuid) rename to server_payout_claim_pre7819;
+alter function app.server_payout_claim(uuid) rename to server_payout_claim_pre7845;
 create function app.server_payout_claim(p_id uuid) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -779,11 +779,11 @@ begin
       end if;
     end if;
   end if;
-  return app.server_payout_claim_pre7819(p_id);
+  return app.server_payout_claim_pre7845(p_id);
 end $$;
 
 -- what the payouts job would be refused is not offered to it: it would only hold up the wallet for the others
-alter function app.server_payouts_due() rename to server_payouts_due_pre7819;
+alter function app.server_payouts_due() rename to server_payouts_due_pre7845;
 create function app.server_payouts_due() returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select d || jsonb_build_object('send', coalesce((
@@ -793,17 +793,17 @@ language sql stable security definer set search_path = public, app, pg_temp as $
           or not ((m.mode <> 'on' and exists (select 1 from money_auto_log l where l.kind = 'payout' and l.item_id = p.id and l.outcome = 'approved'))
                or (m.mode = 'on' and p.amount_cents > m.payout_item_cap_cents
                    and not exists (select 1 from money_auto_allow a where a.kind = 'payout' and a.item_id = p.id and a.amount_cents >= p.amount_cents)))), '[]'::jsonb))
-    from app.server_payouts_due_pre7819() d $$;
-revoke all on function app.server_payouts_due(), app.server_payouts_due_pre7819() from public, anon, authenticated;
-grant execute on function app.server_payouts_due(), app.server_payouts_due_pre7819() to service_role;
+    from app.server_payouts_due_pre7845() d $$;
+revoke all on function app.server_payouts_due(), app.server_payouts_due_pre7845() from public, anon, authenticated;
+grant execute on function app.server_payouts_due(), app.server_payouts_due_pre7845() to service_role;
 
 -- ------------------------------------------------------------------ when the job runs: every 15 minutes while not off
-alter function app.server_jobs_due() rename to server_jobs_due_pre7819;
+alter function app.server_jobs_due() rename to server_jobs_due_pre7845;
 create function app.server_jobs_due() returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
   -- a send already on its way is followed up whatever the switch says
-  return app.server_jobs_due_pre7819() || case when extract(minute from now())::int % 15 < 5
+  return app.server_jobs_due_pre7845() || case when extract(minute from now())::int % 15 < 5
       and (((select mode from money_auto) <> 'off' and exists (select 1 from app.money_auto_candidates()))
         or exists (select 1 from money_auto_sends where status in ('claimed', 'sent')
           or (status = 'done' and rail = 'interac' and updated_at > now() - interval '10 days')))
@@ -814,15 +814,15 @@ revoke all on function app.money_auto_log_kept(), app.mc(text, text, boolean, bo
   app.money_auto_bank_seen(uuid, text), app.money_auto_interac_checks(uuid, uuid, timestamptz, timestamptz), app.money_auto_no_agent(uuid), app.money_auto_nothing_owed(uuid),
   app.money_auto_limits(text, uuid, bigint), app.money_auto_deposit_checks(uuid), app.money_auto_refund_checks(uuid), app.money_auto_payout_checks(uuid),
   app.money_auto_record(jsonb, text), app.money_auto_todo(jsonb, text), app.money_auto_eval(text, uuid), app.money_auto_candidates(),
-  app.deposit_blockers(uuid), app.deposit_blockers_pre7819(uuid), app.server_payout_claim(uuid), app.server_payout_claim_pre7819(uuid),
-  app.server_jobs_due(), app.server_jobs_due_pre7819(),
+  app.deposit_blockers(uuid), app.deposit_blockers_pre7845(uuid), app.server_payout_claim(uuid), app.server_payout_claim_pre7845(uuid),
+  app.server_jobs_due(), app.server_jobs_due_pre7845(),
   app.tickets_clear(uuid), app.money_auto_tolls_known(timestamptz) from public, anon, authenticated;
 grant execute on function app.money_auto_log_kept(), app.mc(text, text, boolean, boolean), app.money_auto_failed(jsonb, boolean), app.money_auto_same_name(text, text),
   app.money_auto_bank_seen(uuid, text), app.money_auto_interac_checks(uuid, uuid, timestamptz, timestamptz), app.money_auto_no_agent(uuid), app.money_auto_nothing_owed(uuid),
   app.money_auto_limits(text, uuid, bigint), app.money_auto_deposit_checks(uuid), app.money_auto_refund_checks(uuid), app.money_auto_payout_checks(uuid),
   app.money_auto_record(jsonb, text), app.money_auto_todo(jsonb, text), app.money_auto_eval(text, uuid), app.money_auto_candidates(),
-  app.deposit_blockers(uuid), app.deposit_blockers_pre7819(uuid), app.server_payout_claim(uuid), app.server_payout_claim_pre7819(uuid),
-  app.server_jobs_due(), app.server_jobs_due_pre7819(),
+  app.deposit_blockers(uuid), app.deposit_blockers_pre7845(uuid), app.server_payout_claim(uuid), app.server_payout_claim_pre7845(uuid),
+  app.server_jobs_due(), app.server_jobs_due_pre7845(),
   app.tickets_clear(uuid), app.money_auto_tolls_known(timestamptz) to service_role;
 revoke all on function public.server_money_auto_plan(), public.server_money_auto_report(text, uuid, boolean, text), public.server_money_auto_claim(text, uuid),
   public.server_money_auto_refund_step(uuid, text, jsonb), public.server_money_auto_result(uuid, jsonb), public.server_money_auto_open(),

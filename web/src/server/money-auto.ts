@@ -7,7 +7,7 @@ import type { AirwallexPayoutsApi } from '@/integrations/payments/airwallex-payo
 import { cadWallet, errorText, refusalIsFinal } from '@/server/payout-steps';
 import { interacBeneficiary, interacTransfer, outcomeOfTransfer, type AutoClaim, type AutoItem } from '@/server/money-auto-steps';
 
-// REQ-1446 (7819): money that goes by itself. The database runs every checklist and decides (public.server_money_auto_plan,
+// REQ-1446 (7845): money that goes by itself. The database runs every checklist and decides (public.server_money_auto_plan,
 // then server_money_auto_claim under one lock, which checks everything again); this only asks Airwallex whether the money is
 // really there, sends what was claimed, and writes the answer back. In "report" it reads and never writes money. A send that
 // is refused goes to a person and is never tried again by itself. Payouts are sent by the payouts job, as before.

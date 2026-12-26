@@ -4,7 +4,7 @@ create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) retu
 declare
   d text := pg_get_functiondef(p_fn);
 begin
-  if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then raise exception '7820: "%" is not once in %', p_old, p_fn; end if;
+  if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then raise exception '7846: "%" is not once in %', p_old, p_fn; end if;
   execute replace(d, p_old, p_new);
 end $$;
 

@@ -203,7 +203,7 @@ select test.eq('START brings them back', test.hg_mail(), 'true true false');
 update renters set sms_opt_out_at = now() where lower(email) = 'hg_guest@example.test' or user_id = (select id from users where lower(email) = 'hg_guest@example.test');
 select test.eq('the renter''s own mark counts too', test.hg_mail(), 'false false false');
 
--- REQ-1446 (7819, 7820): money that releases itself only when every item on its checklist passes
+-- REQ-1446 (7845, 7846): money that releases itself only when every item on its checklist passes
 select test.suite('money checklist');
 create function test.mc_statement(p text) returns uuid language sql as $$ insert into booking_statements (id, booking_id, statement_number, kind, issued_at) values (gen_random_uuid(), test.id('booking:'||p), 'RS-'||p, 'check_in', now() - interval '1 hour') returning id $$;
 select test.mk_user('mc_admin', 'admin');
@@ -432,7 +432,7 @@ update money_auto set payout_day_cap_cents = 2500000;
 select test.eq('within the limits it is claimed', (public.server_payout_claim((select id from mp)) ->> 'ok'), 'true');
 select test.eq('jobs due knows the switch', (app.server_jobs_due() ? 'money')::text, (extract(minute from now())::int % 15 < 5)::text);
 
--- 7820: a statement brought forward names the statement that carries it
+-- 7846: a statement brought forward names the statement that carries it
 select test.mk_owner('mc_bf');
 insert into owner_statements (id, owner_id, statement_month, period_starts_on, period_ends_on, payout_date, status, payout_cents, statement_number)
 values (test.id('st:old'), test.id('owner:mc_bf'), '2026-10-01', '2026-10-08', '2026-11-07', '2026-11-10', 'draft', 5000, 'ST-TBF1'),
