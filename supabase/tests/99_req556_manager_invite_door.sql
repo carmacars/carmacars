@@ -1434,8 +1434,8 @@ create temp table po1411 as select r.id, r.user_id, 'po1411@people.example'::tex
 update users set email = (select email from po1411), phone = null where id = (select user_id from po1411);
 update renters set email = (select email from po1411), mobile = (select phone from po1411) where id = (select id from po1411);
 create function pg_temp.po_mail(p_code text, p_key text) returns void language sql as $$
-  insert into notification_outbox (code, category, audience, to_address, renter_id, dedupe_key, status, send_after)
-  select p_code, 'transactional', 'renter', email, id, p_key, 'queued', now() - interval '1 minute' from po1411 $$;   -- date-safe: due now
+  insert into notification_outbox (code, category, priority, audience, to_address, renter_id, dedupe_key, status, send_after)
+  select p_code, 'transactional', 2, 'renter', email, id, p_key, 'queued', now() - interval '1 minute' from po1411 $$;   -- date-safe: due now
 insert into tasks (id, queue, task_type, title, priority, booking_id, due_at, created_at)
 select test.id('po1411_t'), 'cs', 'po1411_ask', 'po1411 answer', 'urgent', booking, now() - interval '20 days', now() - interval '1 hour' from po1411;   -- date-safe: relative wait
 select test.ok('7781: without the words nothing is held', not app.person_only((select email from po1411), null)
