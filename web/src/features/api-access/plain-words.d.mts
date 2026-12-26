@@ -8,3 +8,4 @@ export declare function plainWords(body: unknown, opts?: { places?: string[] | n
 export type ThreadItem = { dir?: string | null; channel?: string | null; at: string; body?: string | null };
 export declare function sentToday(items: ThreadItem[] | null | undefined, now?: number): string[];
 export declare function notYourTurn(items: ThreadItem[] | null | undefined, now?: number): string | null;
+export declare function brief(text: unknown, max?: number): string;

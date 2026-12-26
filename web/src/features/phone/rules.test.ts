@@ -23,7 +23,7 @@ test('missed call: a renter with a pickup today who says they paid gets their bo
   const p = planReply(missed('Hi, I sent the e-transfer of 400 dollars this morning and I am still stuck, can someone call me', { booking: bk }));
   assert.equal(p.topic, 'payment');
   assert.ok(p.person && p.urgent && !p.ask);
-  assert.match(p.answer!, /^Hi Sample, this is the CarmaCars assistant\. We got your voicemail\. Your booking CC-10001 \(2024 Toyota RAV4\) has its pickup Thu Dec 24 at 3:00 pm\./);
+  assert.match(p.answer!, /^Hi Sample, it's CarmaCars\. We got your voicemail\. Your booking CC-10001 \(2024 Toyota RAV4\) has its pickup Thu Dec 24 at 3:00 pm\./);
   assert.doesNotMatch(p.answer!, /400|received|you paid/i);
   const n = planReply(missed(null, { booking: bk, texted: true }));
   assert.ok(n.person && n.urgent && /CC-10001/.test(n.answer!), 'no voicemail: the pickup today is enough');
@@ -40,8 +40,8 @@ test('missed call: an accident says 911 first and alerts a person; a new renter 
   assert.equal(planReply(missed(null, { texted: true })).answer, null, 'the phone line texted them: nothing more to say');
   const o = planReply(missed('Hey it is me again, thanks')); assert.ok(o.ask && o.person, 'unsure: the assistant, then a person');
   assert.equal(topicOf('I want to keep it another week'), 'change');
-  assert.ok(dress({ name: 'ACME LTD 22', voicemail: null }, 'word '.repeat(200)).length <= 480);
-  assert.match(dress({ name: 'ACME LTD 22', voicemail: null }, 'x'), /^Hi, this is/);
+  assert.ok(dress({ name: 'ACME LTD 22', voicemail: null }, 'word '.repeat(200)).length <= 300);
+  assert.match(dress({ name: 'ACME LTD 22', voicemail: null }, 'x'), /^Hi, it's CarmaCars/);
 });
 test('REQ-1358: who needs a person now is never hidden by another word, and nothing is written to who may not get it', () => {
   const now = (v: string, o: Partial<MissedCall> = {}) => { const p = planReply(missed(v, o)); return [p.topic, p.urgent]; };
@@ -92,6 +92,6 @@ test('REQ-1357, REQ-1358: no call promised to who wants none, a person stays on 
   assert.ok(kept.person && kept.urgent && /3 times/.test(kept.why!), 'an answer never takes the person off');
   const heard = (h: string) => planReply(missed(null, { heard: h }));
   for (const h of ['This is Jane from Example Insurance claims', 'Your Google business listing, press one', 'Do not call me']) assert.equal(heard(h).answer, null, h);
-  assert.match(heard('Hello? Hello?').answer!, /Sorry we missed your call\. How can we help/);
+  assert.match(heard('Hello? Hello?').answer!, /Sorry we missed your call\. Which car and dates/);
   const h = heard('Hi, can you call me back'); assert.ok(h.person && /They said: "Hi, can you/.test(h.why!) && /missed your call/.test(h.answer!));
 });

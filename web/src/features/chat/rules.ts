@@ -290,7 +290,7 @@ function rowsReply(f: ChatFacts, input: AgentInput, slots: Slots, rows: NonNulla
     if (!best.length) return { action: 'reply', reply: ALL_PASSED };
     return { action: 'reply', reply: `${cheap ? `The lowest prices free ${when}` : `Free ${when}`}:${lines([...best.slice(0, 4).map(line), ...(best.length > 4 ? [`and ${best.length - 4} more`] : [])])}${tail} Tell me which car you want and I can start a booking request (it is not a booking).`, cars: best.slice(0, 4).map(card) };
   }
-  if (!all.length) return { action: 'reply', reply: `No car is free from ${when}. Try other dates, or send a booking request and a salesperson will look for a car.` };
+  if (!all.length) return { action: 'reply', reply: `No car is free from ${when}. Try other dates, or send a booking request and we will look for a car.` };
   const order = nearest(f, failed ? { car: failed.car } : slots, all.map((r) => r.c));
   const shown = preferred(input, order.filter((c) => !failed || c.slug !== failed.car.slug), (c) => c.slug, false, false).slice(0, 3).map((c) => all.find((r) => r.c === c)!);
   const none = failed ? `${KM.test(plain(input.text)) ? `${kmWords(f, { cars: [failed.car] })} ` : ''}The ${failed.car.name} is not free from ${when}.`
@@ -336,7 +336,7 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
     return { action: 'reply', reply: `The ${st.quoteFailed.car.name} cannot be booked for those dates${st.quoteFailed.message ? `: ${st.quoteFailed.message.replace(/\.$/, '').slice(0, 160)}` : ''}. Tell me other dates or another car and I will check again.` };
   }
 
-  if (needsPerson(text) && !policyExtra(f, text)) return { action: 'handoff', reason: 'a question the rules do not cover', retry: true, reply: 'A team member will answer that.' };
+  if (needsPerson(text) && !policyExtra(f, text)) return { action: 'handoff', reason: 'a question the rules do not cover', retry: true, reply: 'We are checking that and will answer you here.' };
   const lastBody = lastAi(input.history)?.body ?? '';
   const contact = contactIn(text);
   const dated = datesIn(text, f.today).length > 0 || (!!lengthIn(text) && !!(slots.range || slots.pickup));
@@ -379,7 +379,7 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
   // asked for both dates again, then "I do not want to repeat myself")
   if (!slots.range && (slots.pickup || slots.back) && dated) {
     if ((slots.pickup ?? slots.back!) < f.today) return { action: 'reply', reply: 'That date has already passed. What are your pickup and return dates?' };
-    if (!slots.pickup) return { action: 'reply', reply: `Return on ${dayWords(slots.back!, f.today)}, got it. What day would you like to pick the car up? If you already have the car, say so and a team member will help you here.` };
+    if (!slots.pickup) return { action: 'reply', reply: `Return on ${dayWords(slots.back!, f.today)}, got it. What day would you like to pick the car up? If you already have the car, say so and we will help you here.` };
     return { action: 'reply', reply: `Pickup on ${dayWords(slots.pickup, f.today)}, got it${slots.car ? `: ${carLine(slots.car)}` : wantsType(slots) ? `: ${askedWords({ ...slots, missing: undefined })}`.replace(/: car$/, '') : ''}. What day will you bring the car back? Then I check it is free and give you the total with HST.` };
   }
 
@@ -437,10 +437,10 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
   if (/\bwhat (else |info |information |details )?(do|does|did) (you|u) need\b/.test(t)) return { action: 'reply', reply: 'For a price: your pickup and return dates, and the car or how many seats. To start a booking request, also your full name, email and phone.' };
   if (/\b(not sure|don'?t know|idk|undecided|just (looking|browsing)|thinking about it)\b/.test(t)) return { action: 'reply', reply: 'No rush. Tell me how many people, what the trip is for and roughly which days, and I will show you what fits and what it costs.' };
   if (!/[a-z0-9]{2}/i.test(text)) return { action: 'reply', reply: 'How can I help? Give me your dates and the car or number of seats you need and I will price it.' };
-  if (INSULT.test(text)) return { action: 'reply', reply: 'Sorry this has been frustrating. Give me your dates and the car or size you need and I will price it now, or tap Talk to a person and a team member will take over.' };
+  if (INSULT.test(text)) return { action: 'reply', reply: 'Sorry this has been frustrating. Give me your dates and the car or size you need and I will price it now, or tap Talk to a person.' };
   if (FRENCH.test(text)) return { action: 'reply', reply: 'Bonjour! I answer in English here. Write your pickup and return dates and the car or number of seats you need, and I will give you the price.' };
   // nothing we understand: the small model tries, then a person answers. A car list is never the answer to a question we did not read.
-  return { action: 'handoff', reason: 'no rule matched the question', retry: true, reply: 'A team member will help you with that.' };
+  return { action: 'handoff', reason: 'no rule matched the question', retry: true, reply: 'We are checking that and will answer you here.' };
 }
 
 /** REQ-1158: never say the same thing twice in a row. A visitor who would read the assistant's last answer again gets an
@@ -454,7 +454,7 @@ export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): S
   if (prev && (tool ? prev === s.reply : norm60(prev) === norm60(s.reply))) {
     // a greeting or a thank-you said twice needs no person
     const t = input.text.trim();
-    if (GREET.test(t) || THANKS.test(t) || ONLY_YES.test(t) || ONLY_NO.test(t)) return { action: 'reply', reply: 'I am here. Tell me your dates and the car or number of seats you need and I will price it. Or tap Talk to a person and a team member will help.' };
+    if (GREET.test(t) || THANKS.test(t) || ONLY_YES.test(t) || ONLY_NO.test(t)) return { action: 'reply', reply: 'I am here. Tell me your dates and the car or number of seats you need and I will price it. Or tap Talk to a person.' };
     return { action: 'handoff', reason: 'the assistant had only the same answer again', retry: true, repeat: true };
   }
   return s;

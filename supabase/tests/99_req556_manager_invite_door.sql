@@ -1601,3 +1601,22 @@ select test.eq('REQ-1453: staff still see both as unanswered', (select count(*):
 update bookings set insurer_adjuster_phone = (select phone from po1411) where id = (select booking from po1411);
 select test.ok('REQ-1453: a renter''s own number typed as the adjuster''s keeps its messages', not app.insurer_number((select phone from po1411)));
 update bookings set insurer_adjuster_phone = null where id = (select booking from po1411);
+
+-- 7852 (REQ-1459): what the connector checks a message with, and one automatic text at a time
+update bookings set pickup_place = '25 Main Street North, Brampton', return_place = null, return_at = greatest(return_at, now()) where id = (select booking from po1411);   -- date-safe: the last 60 days
+insert into phone_threads (id, number, last_at) select test.id('sm1459_t'), app.phone_e164(phone), now() from po1411 where not exists (select 1 from phone_threads where number = app.phone_e164(phone));
+select test.eq('REQ-1459: a message may name our office and the places of this person''s own booking, asked by booking or by number',
+  (select string_agg(((f -> 'places') ? '25 Main Street North, Brampton')::text || '/' || ((f -> 'places') ? (select street_address from site_settings limit 1))::text || '/' || (f ->> 'owner'), ' ')
+     from po1411 p join bookings b on b.id = p.booking cross join lateral (values (public.server_message_facts(jsonb_build_object('convo', b.booking_number))), (public.server_message_facts(jsonb_build_object('to', p.phone)))) x(f)),
+  'true/true/false true/true/false');
+select test.eq('REQ-1459: a stranger''s number gives our office only', public.server_message_facts('{"to": "+14165550199"}') - 'by',
+  jsonb_build_object('places', (select jsonb_agg(street_address) from (select street_address from site_settings limit 1) s), 'owner', false, 'items', '[]'::jsonb));
+delete from phone_outbox where to_number = '+14165550198';
+create temp table sm1459 as select app.texted_enough('+14165550198') as before;
+select app.phone_outbox_put('+14165550198', 'hello', 'staff');
+select test.eq('REQ-1459: no automatic sales text within an hour of another, and none after two without an answer', (select before from sm1459)::text || '/' || app.texted_enough('+14165550198')::text, 'false/true');
+update phone_outbox set created_at = now() - interval '3 hours' where to_number = '+14165550198';   -- date-safe: a wait
+select test.eq('REQ-1459: one follow-up may go later', app.texted_enough('+14165550198'), false);
+select test.eq('REQ-1459: every sales text is short, has the link and leaves nobody to wait for', (select count(*) from sms_templates
+  where code in ('renter_offer_ready', 'renter_offer_reminder', 'renter_recovery_offer', 'renter_recovery_request', 'renter_recovery_pay', 'renter_offer_expired', 'renter_request_received')
+    and (length(body) > 240 or strpos(body, '{{link}}') = 0 or body ~* 'person|our team|salesperson|partner')), 0::bigint);

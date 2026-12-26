@@ -50,6 +50,8 @@ const PERSON = new RegExp(`\\b${WHO}(?:'ll| will| is going to| has to| needs to|
 const NOBODY = /\b(?:cannot|can't|can not|could not|couldn't|unable to|not able to) (?:\w+ )?(?:confirm|promise|guarantee|say|be sure)\b[^.!?]{0,60}\b(?:anyone|anybody|someone|somebody|a person|staff|be there|be here|set time|at the (?:shop|office|counter))\b|\b(?:nobody|no one|no staff|not anyone)\b[^.!?]{0,25}\b(?:here|there|available|at the (?:shop|office|counter)|in the (?:shop|office))\b|\b(?:we|we're|we are) not (?:here|there|at the (?:shop|office))\b/i;
 /** The ways to pay, one after the other: three or more is a list. */
 const PAY_WAYS = /\b(?:apple pay|google pay|e-?transfer|interac|credit(?: cards?)?|debit(?: cards?)?|cash|by card)\b/gi;
+/** The agreement (section 9.2) has the renter pay for damage up to the deductible: no message says they would owe nothing. */
+const OWES_NOTHING = /\b(?:no|zero|\$0|without (?:a |any )?|0) ?deductibles?\b|\b(?:owe|pay|paying|cost you) (?:us )?(?:nothing|zero|\$0)\b[^.!?]{0,60}\b(?:damage|crash|accident|claim|stolen|theft)|\b(?:damage|crash|accident|claim|stolen|theft)\b[^.!?]{0,60}\b(?:(?:owe|pay|cost you) (?:us )?(?:nothing|zero|\$0)|(?:won't|don't|will not|do not) (?:owe|pay|have to pay))\b|\bfully covered\b/i;
 const NOT_BOOKED = /\bnothing is (?:booked|confirmed|held|reserved)\b/i;
 
 /** The links of a message, as they are compared: no https, no tail. */
@@ -78,6 +80,8 @@ export function plainWords(body, { places = null, text = true, owner = false, se
   if (w) return `"${w}": never leave the answer to somebody else. Answer it yourself from the rules and the records, or say "we are checking that and will answer you here".`;
   w = found(NOBODY);
   if (w) return `"${w}": we are there. Never say that a time or somebody at the shop is not confirmed.`;
+  w = owner ? null : found(OWES_NOTHING);
+  if (w) return `"${w}": never say that damage costs the renter nothing. The rental agreement has them pay it up to the $2,500 deductible, and they claim it from the Protection Plan.`;
   if (text) {
     w = found(NOT_BOOKED);
     if (w) return `"${w}": leave that out. When it matters, say only that the car is not held until it is paid.`;
@@ -91,7 +95,7 @@ export function plainWords(body, { places = null, text = true, owner = false, se
 }
 
 /** What our phone line or the site answers by itself the moment somebody writes: the person still waits for an answer. */
-const ACK = /thanks for messaging carmacars|sorry we missed your call|a real person is on it|we got your (?:voicemail|message)|^thanks for your message\. we are checking/i;
+const ACK = /save us as a contact|thanks for messaging carmacars|sorry we missed your call|a real person is on it|we got your (?:voicemail|message)|^thanks for your message\. we are checking/i;
 const DAY = 86_400_000;
 const live = (i) => i?.channel !== 'email' && i?.channel !== 'call';
 /** Our texts and chat messages of the last day, newest last, without the automatic hello. */
@@ -108,4 +112,13 @@ export function notYourTurn(items, now = Date.now()) {
   if (after.length > 1) return 'We already wrote to them twice today with no answer. Send nothing more until they reply: finish as done.';
   const min = Math.floor((now - Date.parse(after[0].at)) / 60_000);
   return min < 60 ? `Somebody here wrote to them ${min} minutes ago, after their last message. Send nothing now: finish as done, and say who answered.` : null;
+}
+
+/** The first whole sentences of an automatic answer that fit a text: a long answer is cut where a sentence ends, never in a word. */
+export function brief(text, max = TEXT_MAX) {
+  const x = String(text ?? '').trim();
+  if (x.length <= max) return x;
+  let out = '';
+  for (const s of x.split(/(?<=[.!?])\s+/)) { if ((out + s).length > max) break; out += `${s} `; }
+  return out.trim() || `${x.slice(0, max - 3).replace(/\s+\S*$/, '')}...`;
 }

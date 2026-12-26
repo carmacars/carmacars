@@ -383,6 +383,7 @@ test('REQ-1459: the two conversations of Dec 26: our own address, our cars, a sh
     ["Our office is at 1571 McLean's Way.", /not an address of ours/], ['The key is at 1940 Eglinton.', /not an address of ours/],
     ['We have a BMW for today through our partner.', /our cars/], ['A person will reply to you here.', /somebody else/], ['Our team will confirm the rest here.', /somebody else/],
     ['We cannot confirm a set time for anyone to be there today.', /We are there/i], ['Nothing is booked until you approve, sign and pay.', /leave that out/],
+    ['The Protection Plan has no deductible for you.', /Protection Plan/], ["If you crash, you don't pay anything.", /deductible/],
     ['You can pay by card, Apple Pay, Google Pay or e-Transfer.', /ways to pay/],
     ['Hi Eric, sorry the call dropped. We have your request for the Hyundai Elantra N, pickup today at 3:00 pm. We are checking the car and your dates now. To accept the offer, upload the front and back of your licence and a selfie holding it here: carmacars.ca/account/bookings/CC-1/verify.', /too long/]
   ]) assert.match(why(body) ?? 'sent', reason, body);
