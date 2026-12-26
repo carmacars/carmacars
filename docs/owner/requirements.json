@@ -21780,9 +21780,11 @@
     "owner_quote": null,
     "rule": "a renter who already gave a card or uploaded their licence does not type it again at checkout. The coverage card's bank, its last four digits and the licence number are filled in from what is on file; the renter checks and saves. They are asked to type only what we do not have.",
     "done_when": "live, checkout opens with the card's bank, last four digits and licence number filled in wherever we already hold them.",
-    "proof": "supabase/migrations/7811_req1439_checkout_fills_card_on_file.sql. Not live yet",
+    "proof": "supabase/migrations/7811_req1439_checkout_fills_card_on_file.sql. Live in 5z35 Dec 26 2026 08:24Z; live check passed (req-live-audit run 51923891882).",
     "test": "supabase/tests/99_r48_signing.sql (REQ-1439)",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_prefill_pre7811')"
+    ]
   },
   {
     "id": "REQ-1433",

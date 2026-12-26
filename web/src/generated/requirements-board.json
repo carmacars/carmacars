@@ -13306,7 +13306,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 06:52 UTC (passed on by the project coordinator; no owner wording on file)",
   "done_when": "live, checkout opens with the card's bank, last four digits and licence number filled in wherever we already hold them.",
-  "reason": "migrations/7811_req1439_checkout_fills_card_on_file.sql. Not live yet",
+  "reason": "migrations/7811_req1439_checkout_fills_card_on_file.sql. Live in 5z35 Dec 26 2026 08:24Z; live check passed (req-live-audit run 51923891882).",
   "test": "supabase/tests/99_r48_signing.sql (REQ-1439)"
  },
  {
