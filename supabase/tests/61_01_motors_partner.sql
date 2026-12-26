@@ -135,6 +135,8 @@ select test.lives('once confirmed, the offer goes', format('select app.send_offe
 select test.eq('the confirmed year is in the name again', app.vehicle_name(test.pm_car('Mercedes S580')), '2024 Mercedes-Benz S-Class S580');
 
 -- ================================================================ 5. no credit card needed: a debit card is accepted
+select test.eq('REQ-1464: the no credit card pages list every car', not exists (select 1 from seo_pages where slug = 'no-credit-card' and (match ? 'flags' or status <> 'published'))
+  and not exists (select 1 from place_terms where slug in ('debit-card-car-rental', 'car-rental-no-credit-card') and match ? 'flags'), true);
 select test.eq('debit on a no-credit-card car: accepted', app.booking_card_ok((select (v ->> 'booking_id')::uuid from s61 where k = 'req'), '{"is_credit": false, "funding": "debit"}'), true);
 select test.eq('prepaid on it: refused', app.booking_card_ok((select (v ->> 'booking_id')::uuid from s61 where k = 'req'), '{"is_credit": false, "funding": "prepaid"}'), false);
 
