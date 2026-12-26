@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CarPic, PhonePill, PhoneRow, PhoneSort } from '../../../../../../web/src/features/phone/Phone.tsx';
 import { color, font, textSize, type } from '@/theme';
 import { IconFacts, type Fact } from '@/ui/book/facts';
-import { CarStage, EDGE, Figures, GAP, IconTile, ItemRow, Pill, RAISED } from '@/ui/look';
+import { CarStage, EDGE, Figures, GAP, IconTile, ItemRow, Pill, RAISED, carHeight } from '@/ui/look';
 import { Columns, useWindow } from '@/ui/layout';
 import { Icon, type IconName } from '@/ui/icons';
 import { Button } from '@/ui/kit';
@@ -85,7 +85,7 @@ export function CarHead({ name, sub, pic, pills, facts, children }: { name: stri
   const { width } = useWindow();
   return (
     <View style={[RAISED, { overflow: 'hidden' }]} testID="car-head">
-      <CarStage {...picOf(pic)} alt={name} style={{ height: Math.min(260, Math.round((width - EDGE * 2) * 0.5)), borderRadius: 0 }} icon={64} />
+      <CarStage {...picOf(pic)} alt={name} style={{ height: carHeight(width - EDGE * 2), borderRadius: 0 }} icon={64} />
       <View style={{ padding: 16, gap: 10 }}>
         <View style={{ gap: 3 }}><Text accessibilityRole="header" style={type.h2}>{name}</Text>{sub ? <Text style={[type.small, { fontSize: textSize.sub, lineHeight: 20 }]}>{sub}</Text> : null}</View>
         {pills?.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}><Pills pills={pills} /></View> : null}

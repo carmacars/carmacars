@@ -80,6 +80,13 @@ const cssVar = (name) => (new RegExp(`--${name}:\\s*([^;]+);`).exec(css)?.[1] ??
 for (const m of tokensTs.matchAll(/'?([a-z0-9-]+)'?: '(#[0-9A-Fa-f]{6})'/g)) ok(cssVar(m[1]).toUpperCase() === m[2].toUpperCase(), `design token ${m[1]} is ${cssVar(m[1]) || 'missing'} in tokens.css, ${m[2]} in tokens.ts`);
 for (const m of tokensTs.matchAll(/'((?:ui-)?r-[a-z0-9-]+)': (\d+)/g)) ok(parseInt(cssVar(m[1]), 10) === Number(m[2]), `corner ${m[1]} is ${cssVar(m[1])} in tokens.css, ${m[2]} in tokens.ts`);
 
+// REQ-1427: Metro remembers what 'react-native' is for a folder, not for a file. The app's Pressable (src/touch) alone gets
+// React Native's own; with a second file beside it it could get itself, and the app stops at its first button.
+{
+  const beside = readdirSync(path.join(APP, 'src/touch')).filter((f) => f !== 'index.tsx');
+  ok(!beside.length, `src/touch holds index.tsx alone (metro.config.js OWN), not also ${beside.join(', ')}`);
+}
+
 // REQ-1039: the app's Button is the site's .btn (tokens.ts BUTTON against core.css, motion.css and motion-kit.css)
 {
   const core = readFileSync(path.resolve(APP, '../../web/src/styles/core.css'), 'utf8');

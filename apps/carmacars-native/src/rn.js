@@ -19,5 +19,8 @@ const ScrollView = (props) => React.createElement(require('./ui/keyboard-scroll.
 module.exports = Object.create(RN, {
   Text: { value: limited('Text'), enumerable: true },
   TextInput: { value: limited('TextInput'), enumerable: true },
-  ScrollView: { value: ScrollView, enumerable: true }
+  ScrollView: { value: ScrollView, enumerable: true },
+  // REQ-1427: the website's press and its on/off switch (touch/index.tsx)
+  Pressable: { get: () => require('./touch').Pressable, enumerable: true },
+  Switch: { get: () => require('./touch').Switch, enumerable: true }
 });

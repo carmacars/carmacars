@@ -7,6 +7,7 @@ import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, isOwnBooking, isO
 import { promiseIn } from '../api-access/promises.ts';
 import { spanWords, type Times } from './when.ts';
 import { carsAsked } from './words.ts';
+import { uiFor, type ChatUi, type ShownCar } from './ui.ts';
 import { licenceWords, POLICY_TOPICS, policyExtra, policyReply } from './policy.ts';
 import { RENT_TO_OWN_ASK, RENT_TO_OWN_FAQ, RENT_TO_OWN_SENTENCE } from '../seo/offerings.ts';
 import { debitFeeWords } from '../../lib/pay-words.ts';
@@ -62,12 +63,15 @@ export interface Step {
   repeat?: boolean;
   /** Search every free car, with no seats or class filter (nothing matched, or a model we do not have). */
   wide?: boolean;
+  /** REQ-1429: the cars this reply is about, drawn as cards under it (ui.ts). */
+  cars?: ShownCar[];
 }
 export interface Turn { sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; meta?: Record<string, unknown> }
-export interface AgentInput { history: Turn[]; text: string; page?: string | null; car?: string | null; name?: string | null; email?: string | null; phone?: string | null }
+export interface AgentInput { history: Turn[]; text: string; page?: string | null; car?: string | null; name?: string | null; email?: string | null; phone?: string | null;
+  /** REQ-1429: the cars the visitor liked and turned down with the card buttons (slugs). */ liked?: string[]; passed?: string[] }
 export interface AgentResult {
   reply?: string; handoff?: { reason: string; escalation?: Escalation; retry?: boolean }; neurons: number; model?: string; ok: boolean; error?: string;
-  meta: { tools: Array<{ name: string; args: Record<string, unknown>; ok: boolean }>; quote_total_cents?: number; refused?: string[]; car?: string; cents?: number[]; faq?: string };
+  meta: { tools: Array<{ name: string; args: Record<string, unknown>; ok: boolean }>; quote_total_cents?: number; refused?: string[]; car?: string; cents?: number[]; faq?: string; ui?: ChatUi };
 }
 
 export const STEP_SCHEMA = {
@@ -356,7 +360,8 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
     const c = checkReply(s.reply ?? '', ctx);
     if (c.ok) {
       const cents = [...centsIn(toolValues)];
-      return { ok: true, neurons, model, reply: withContactAsk(withAlso(c.text), input), meta: { ...meta, ...(cents.length ? { cents } : {}) } };
+      const ui = uiFor(c.text, s.cars);
+      return { ok: true, neurons, model, reply: withContactAsk(withAlso(c.text), input), meta: { ...meta, ...(cents.length ? { cents } : {}), ...(ui ? { ui } : {}) } };
     }
     meta.refused = [...(meta.refused ?? []), c.reason];
     if (lastQuote) {

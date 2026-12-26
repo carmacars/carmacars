@@ -23,6 +23,7 @@ import { STAGES, type Walk } from '@/features/walkthrough/model';
 import { accidentSteps, coverageBlock, type AccidentCardData } from '@/features/accident-card/model';
 import { incidentHref } from '@/features/incident-cards/digital';
 import { READING_CHARGE_KEYS } from '@/features/handover/reading';
+import { signOnSite } from './site-signing';
 import { nextLine } from '@/features/checkins/model';
 import { WIZ } from '@/features/booking/wizard-copy';
 import { cardOn, type RenterEtransfer } from '@/features/money/card-pay';
@@ -146,7 +147,7 @@ export async function homeView(user: SessionUser): Promise<HomeView> {
     if (!w) return [];
     return [{ number: b.booking_number, label: `${carTitle(b)}, ${b.booking_number}`, title: w.title, left: w.left, href: bookingPath(b.booking_number, 'checkout'), cta: w.cta }];
   });
-  return {
+  const view: HomeView = {
     empty: list.length === 0, next: now ? nextOf(now) : null,
     phone: phone && full && ['confirmed', 'on_rent'].includes(full.status) ? { display: phone, tel: settings?.phone ?? phone } : null,
     incident: full?.status === 'on_rent' ? incidentHref(full.booking_number) : null,
@@ -160,6 +161,7 @@ export async function homeView(user: SessionUser): Promise<HomeView> {
     linked: links && links.new.length ? { bookings: links.new.filter((l) => l.kind === 'booking').map((l) => l.booking_number ?? ''), drivers: links.new.filter((l) => l.kind === 'driver').length } : null,
     loyalty, discounts: codes, book_now: full ? await openPath(full, user.id) : null
   };
+  return [target, ...others].reduce((v, b) => (b ? signOnSite(v, b.booking_number, signPayOf(b).step === 'sign') : v), view);
 }
 
 // ---------------------------------------------------------------- one booking (src/app/account/bookings/[number]/page.tsx)

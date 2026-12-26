@@ -8,6 +8,7 @@ import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, CHIP, Notice, Small, useReducedMotion } from '@/ui/kit';
 import { RowPlace } from '@/ui/screen/place';
 import { LongPick, MANY } from '../money/parts';
+import { Pop } from '@/ui/moves';
 
 // The parts the To do pop-ups share (REQ-842): the web <dialog> as a bottom sheet, the radio, the select as chips,
 // the folding <details>, the hint beside a greyed-out button, and one server call with its busy state.
@@ -77,7 +78,7 @@ export const Kicker = ({ children }: { children: ReactNode }) => <Text style={[t
 export function Radio({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} style={s.radio}>
-      <View style={[s.dot, on && { borderColor: color.red }]}>{on ? <View style={s.dotIn} /> : null}</View>
+      <View style={[s.dot, on && { borderColor: color.red }]}>{on ? <Pop style={s.dotIn} /> : null}</View>
       <Text style={[type.body, { flex: 1, flexShrink: 1 }]}>{label}</Text>
     </Pressable>
   );

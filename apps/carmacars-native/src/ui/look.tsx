@@ -5,6 +5,9 @@ import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from '
 import { color, font, lift, radius, space, textSize, type } from '@/theme';
 import { Icon, type IconName } from '@/ui/icons';
 import { useWindow } from '@/ui/layout';
+import { DropIn } from '@/ui/moves';
+import { img } from '@/ui/book/img';
+import type { CarPic } from '../../../../web/src/features/phone/Phone.tsx';
 
 // REQ-1323 (the owner, Dec 24: "there's still so many parts of the app that look unfinished and not polished", "Almost every
 // screen is bothering me"): the parts every screen is built from. One idea holds them together, the same as on the
@@ -41,16 +44,22 @@ export function Avatar({ name, size = 44, tone = 'light' }: { name: string; size
   );
 }
 
-/** A car on its stage: soft light, a floor line and a contact shadow under the wheels (the widgets' look). uri is the car's
- *  side cutout; with none its photo fills the stage; with neither a line car stands there, never another car. */
+/** A car's picture as the website names it (web/src/server/car-pics.ts), for CarStage. */
+export const picOf = (p: CarPic | null | undefined) => ({ cutout: p?.cut ? img(p.cut) : null, photo: p?.photo ? img(p.photo) : null });
+/** The height of a car's picture across a card or a page: the website's 3:2, so the photo is never cut at the roof or the wheels. */
+export const carHeight = (width: number, most = 280) => Math.min(most, Math.round(width / 1.5));
+/** A car's picture. REQ-1425 (the owner, Dec 26: "a mashup of different styles"): the photo of its card on the website, everywhere
+ *  the car is shown; only a car with no photo stands as its side cutout on the lit stage (the widgets' look), and one with
+ *  neither is a line car, never another customer's car (REQ-1425: a car with only sample drawings shows the drawing its website card shows). */
 export function CarStage({ cutout, photo, alt, style, dark = false, icon = 30, children }: { cutout?: string | null; photo?: string | null; alt?: string; style?: StyleProp<ViewStyle>; dark?: boolean; icon?: number; children?: ReactNode }) {
   const id = dark ? 'stage-d' : 'stage-l';
   const [bad, setBad] = useState<string | null>(null); // a picture that does not load leaves the line car, never an empty stage
   if (cutout && cutout === bad) cutout = null;
   if (photo && photo === bad) photo = null;
+  if (photo) cutout = null;
   return (
     <View accessible={!!alt} accessibilityLabel={alt} style={[{ borderRadius: 12, overflow: 'hidden', backgroundColor: dark ? color.night : color.fill }, style]}>
-      {photo && !cutout ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} onError={() => setBad(photo!)} /> : (
+      {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} onError={() => setBad(photo!)} /> : (
         <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 100 60" preserveAspectRatio="none">
           <Defs>
             <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={dark ? color.nightLine : color.white} /><Stop offset="0.7" stopColor={dark ? color.night : color.hair} /><Stop offset="1" stopColor={dark ? color.stage : color.fillLine} /></LinearGradient>
@@ -146,7 +155,7 @@ export function FoldCard({ icon, title, sub, children, start = false, testID, st
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Text style={s.itemT}>{title}</Text>{sub ? <Text style={s.itemS}>{sub}</Text> : null}</View>
         <View style={open ? { transform: [{ rotate: '180deg' }] } : undefined}><Icon name="down" size={18} tint={color.onDark} /></View>
       </Pressable>
-      {open ? <View style={{ paddingHorizontal: PAD, paddingBottom: PAD }}>{children}</View> : null}
+      {open ? start ? <View style={s.inside}>{children}</View> : <DropIn style={s.inside}>{children}</DropIn> : null}
     </View>
   );
 }
@@ -170,6 +179,7 @@ const s = StyleSheet.create({
   num: { fontFamily: font.displayHeavy, fontSize: textSize.big, lineHeight: 36, color: color.ink, letterSpacing: -0.6, fontVariant: ['tabular-nums'], flexShrink: 1 },
   figLabel: { fontFamily: font.semi, fontSize: textSize.sm, lineHeight: 18, color: color.ink },
   figHint: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 17, color: GREY },
+  inside: { paddingHorizontal: PAD, paddingBottom: PAD },
   itemT: { fontFamily: font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink },
   itemS: { fontFamily: font.text, fontSize: textSize.sm, lineHeight: 19, color: GREY },
   itemR: { fontFamily: font.display, fontSize: textSize.body, lineHeight: 21, color: color.ink, fontVariant: ['tabular-nums'] }
