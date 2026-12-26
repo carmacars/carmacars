@@ -1,6 +1,6 @@
-# Milestone alerts (REQ-1464)
+# Milestone alerts (REQ-1467)
 
-- Admin gets an alert when 10, 25, 50, 100 or more people are on the site at once, and when a day reaches 10, 25, 50 or 100 requests. Each step is told once a day. Migration 7860.
+- Admin gets an alert when 10, 25, 50, 100 or more people are on the site at once, and when a day reaches 10, 25, 50 or 100 requests. Each step is told once a day. Migration 7865.
 - A counts feed (`/api/feeds/counts`) gives the two numbers, and nothing else, to a signed reader.
 - Each alert can be switched off in Admin, with the other alerts.
 

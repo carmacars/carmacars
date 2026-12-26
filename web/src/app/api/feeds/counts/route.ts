@@ -3,7 +3,7 @@ import { createRemoteJWKSet } from 'jose';
 import { rpc } from '@/lib/db/repo';
 import { COUNTS_ISSUER, countsAllowed } from '@/features/counts-feed/verify';
 
-// The site's two counts for the signed reader (REQ-1464, migration 7860): people on the site now and requests made today.
+// The site's two counts for the signed reader (REQ-1467, migration 7865): people on the site now and requests made today.
 // Numbers only, never a name, a car or a price.
 export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' };

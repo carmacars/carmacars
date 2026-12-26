@@ -13578,5 +13578,15 @@
   "done_when": "live, and each of the points is seen right on the page that showed it.",
   "reason": "migrations/7850_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts",
   "test": "supabase/tests/16_owner_portal.sql, supabase/tests/20_gap_close.sql, supabase/tests/99_licence_reader.sql, supabase/tests/99_req186_drawn_signatures.sql, supabase/tests/99_r35r_deposit_review.sql, web/src/features/va/lanes.test.ts, web/src/features/portal/identity.test.ts"
+ },
+ {
+  "id": "REQ-1467",
+  "title": "A notification at each milestone of visitors at once and requests in a day, per business and for all",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 19:33 UTC (the owner)",
+  "done_when": "live, and the job has run on the live database and the counts feed answers the signed reader.",
+  "reason": "built and tested on the branch, waiting for its release: migrations/7865_req1467_milestones.sql, web/src/app/api/feeds/counts/route.ts",
+  "test": "supabase/tests/99_req1467_milestones.sql, web/src/features/counts-feed/verify.test.ts"
  }
 ]

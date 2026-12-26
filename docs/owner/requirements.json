@@ -22176,7 +22176,7 @@
     "live_checks": []
   },
   {
-    "id": "REQ-1464",
+    "id": "REQ-1467",
     "title": "A notification at each milestone of visitors at once and requests in a day, per business and for all",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -22184,8 +22184,8 @@
     "owner_quote": "\"there should be like a notification anytime there's a milestone for a number of visitors live or a number of requests in a day across all businesses and across each business.\"",
     "rule": "Admin is told when 10, 25, 50, 100, 250, 500, 1000 or more people are on the site at once, and when a day reaches that many requests. Each step once a day, the highest one when several are passed together. The counts are the visitor pulse's own.",
     "done_when": "live, and the job has run on the live database and the counts feed answers the signed reader.",
-    "proof": "supabase/migrations/7860_req1464_milestones.sql, web/src/app/api/feeds/counts/route.ts",
-    "test": "supabase/tests/99_req1464_milestones.sql, web/src/features/counts-feed/verify.test.ts",
+    "proof": "built and tested on the branch, waiting for its release: supabase/migrations/7865_req1467_milestones.sql, web/src/app/api/feeds/counts/route.ts",
+    "test": "supabase/tests/99_req1467_milestones.sql, web/src/features/counts-feed/verify.test.ts",
     "live_checks": []
   }
 ]

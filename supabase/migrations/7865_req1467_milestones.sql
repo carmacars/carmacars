@@ -1,4 +1,4 @@
--- 7860 (REQ-1464): Admin is told when the number of visitors on the site at once, or of requests in one day, reaches a
+-- 7865 (REQ-1467): Admin is told when the number of visitors on the site at once, or of requests in one day, reaches a
 -- milestone. Each step is told once a day; a count that jumps past several steps is told once, at the highest one.
 -- The counts are the visitor pulse's own (5680): people on the site now, and requests made today in Toronto.
 create table public.milestone_hits (
@@ -12,11 +12,11 @@ alter table public.milestone_hits enable row level security;
 create policy admin_all on public.milestone_hits for all to authenticated using (app.is_admin()) with check (app.is_admin());
 revoke all on public.milestone_hits from public, anon, authenticated;
 grant all on public.milestone_hits to service_role;
-comment on table public.milestone_hits is 'Milestones already told (7860). Written by app.job_milestones only.';
+comment on table public.milestone_hits is 'Milestones already told (7865). Written by app.job_milestones only.';
 
 insert into public.staff_alert_rules (rule, label, grp, who, tier, topic, enabled, wired, fixed, hint, sort, pref_type) values
-  ('win_visitors_live', 'Milestone: visitors on the site at once', 'Wins', '{admin}', 'normal', 'visitors', true, true, false, '7860: 10, 25, 50, 100 and up, each once a day.', 132, 'staff_system'),
-  ('win_requests_day', 'Milestone: requests in one day', 'Wins', '{admin}', 'normal', 'requests', true, true, false, '7860: 10, 25, 50, 100 and up, each once a day.', 133, 'staff_system')
+  ('win_visitors_live', 'Milestone: visitors on the site at once', 'Wins', '{admin}', 'normal', 'visitors', true, true, false, '7865: 10, 25, 50, 100 and up, each once a day.', 132, 'staff_system'),
+  ('win_requests_day', 'Milestone: requests in one day', 'Wins', '{admin}', 'normal', 'requests', true, true, false, '7865: 10, 25, 50, 100 and up, each once a day.', 133, 'staff_system')
 on conflict (rule) do nothing;
 
 create function app.counts_now(p_now timestamptz default now()) returns jsonb

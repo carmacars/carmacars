@@ -1,4 +1,4 @@
--- 99 (REQ-1464, 7860): a milestone of visitors at once or of requests in a day is told to Admin once.
+-- 99 (REQ-1467, 7865): a milestone of visitors at once or of requests in a day is told to Admin once.
 select test.suite('99 milestones');
 delete from milestone_hits where true;
 select test.mk_user('ms_admin', 'admin');
