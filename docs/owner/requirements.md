@@ -15921,3 +15921,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7780_req1410_backup_copy_on_drive.sql, infra/vps/bin/drive-backup, web/src/features/self-heal/DriveCard.tsx, .github/workflows/vps-ops.yml (drive-backup-run, drive-backup-restore-test), docs/backups.md. Not live yet
 - Test: supabase/tests/41_calendar_recovery_uptime.sql (REQ-1410), web/src/features/self-heal/model.test.ts
 - Done when: the Drive is connected, a nightly copy was made without a laptop, and a database copy fetched back from Drive was restored with equal table counts.
+
+
+### REQ-1412 Only real customers become leads (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 26 2026 00:36 UTC (the owner)
+- Owner: "there's a lot of emails that are very clearly just not customers that are going in as leads, and there are some texts with verification codes that are going in as leads too."
+- Found: the email forwarder's envelope address (often a bounce address) was used as the sender, so billing and help desk mail from Stripe and Quo became leads and Stripe even got our automatic answer. Some services (Stripe, NFP, Interac, our own mailbox), sales pitches and job mail were not recognised. Some ways of wording a code were not recognised, and a missed call's voicemail was not checked.
+- Rule: the sender of an email is who it is from. Services, bank notices, sales pitches and job mail make no lead and get no automatic answer; the email is still stored for a person. Code texts and code voicemails make no lead. A customer is never dropped: when it is unclear, it stays a lead. Leads already there that are clearly not customers are set aside (status spam, "Open again" undoes it), never deleted.
+- Proof: supabase/migrations/7782_req1412_only_customers_become_leads.sql, 7783_req1412_set_aside_what_is_there.sql, web/src/app/api/inbound/ask/route.ts, web/src/features/auto-reply/faq.ts (notACustomer), web/src/features/phone/automated.ts
+- Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/auto-reply/faq.test.ts, web/src/features/phone/automated.test.ts
+- Done when: on the live site the Stripe and Quo mail leads are set aside, and new mail from them and new code texts make no lead.
