@@ -54,4 +54,4 @@ export const cardPrice = (c: ChatCard) => {
 };
 
 /** What staff read of a visitor's taps: the type and the dates they asked for. */
-export const wantsWords = (w: { class?: string; seats?: number; from?: string; to?: string }) => [w.class === 'suv' ? 'SUV' : w.class && w.class[0].toUpperCase() + w.class.slice(1), w.seats ? `${w.seats} seats` : '', w.from ? `from ${w.from}${w.to ? ` to ${w.to}` : ''}` : ''].filter(Boolean).join(', ');
+export const wantsWords = (w: { class?: string; seats?: number; from?: string; to?: string }) => [w.class === 'suv' ? 'SUV' : w.class && w.class.charAt(0).toUpperCase() + w.class.slice(1), w.seats ? `${w.seats} seats` : '', w.from ? `from ${w.from}${w.to ? ` to ${w.to}` : ''}` : ''].filter(Boolean).join(', ');

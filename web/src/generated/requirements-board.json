@@ -13230,6 +13230,16 @@
   "test": "web/src/lib/edge/scraper-guard.test.ts, web/src/lib/edge/page-cache.test.ts, supabase/tests/00_owner_settings.sql, supabase/tests/55_vehicle_pages.sql, supabase/tests/99_req785_crawler_errors.sql (REQ-1422)"
  },
  {
+  "id": "REQ-1429",
+  "title": "The website chat is interactive: car cards, like or not, car types by buttons, saved to the renter's profile (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 05:57 UTC (the owner)",
+  "done_when": "it is live, a visitor on a phone picks a car type and dates by taps, sees cards with photos and totals, likes one, turns one down and it does not come back, and staff see both beside the chat.",
+  "reason": "built, waits until it is live. migrations/7800_req1429_chat_car_cards.sql; web/src/features/chat/ui.ts; web/src/features/live/ChatCars.tsx; apps/carmacars-native/src/ui/chat-cars.tsx",
+  "test": "supabase/tests/99_phone_gate.sql (REQ-1429); web/src/features/chat/rules.test.ts"
+ },
+ {
   "id": "REQ-1430",
   "title": "The booking is simple to follow for the renter and for staff (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

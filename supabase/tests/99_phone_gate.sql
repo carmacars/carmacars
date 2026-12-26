@@ -229,7 +229,8 @@ select test.eq('a closing word is not a lead waiting', (select string_agg(app.me
 select test.mk_user('ccd_admin', 'admin');
 select test.mk_owner('ccd_owner');
 select test.mk_vehicle('ccd_car', 'ccd_owner');
-insert into vehicle_listings (vehicle_id, slug) values (test.id('vehicle:ccd_car'), 'ccd-test-car') on conflict do nothing;
+insert into vehicle_listings (vehicle_id, slug, status) values (test.id('vehicle:ccd_car'), 'ccd-test-car', 'published') on conflict do nothing;
+update vehicle_listings set status = 'published' where vehicle_id = test.id('vehicle:ccd_car');
 create temp table ccd as select public.server_chat_open('{"vid": "00000000-0000-4000-8000-000000001425", "page": "/cars"}'::jsonb, null) ->> 'token' as token;
 create temp table ccd_slug as select slug from vehicle_listings where vehicle_id = test.id('vehicle:ccd_car');
 select test.eq('a liked car is kept with the chat''s visitor',

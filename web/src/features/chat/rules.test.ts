@@ -423,7 +423,7 @@ describe('car cards in the chat', () => {
     assert.equal(named.meta.ui?.cars?.[0]?.slug, 'toyota-corolla');
     const none = await runAgent(deps(), { history: [], text: 'what cars do you have?', email: 'a@b.ca', passed: ['toyota-corolla', 'tesla-model-3'] });
     assert.equal(none.meta.ui?.cars, undefined);
-    assert.match(none.reply, /said no to every car/);
+    assert.match(none.reply ?? '', /said no to every car/);
     assert.match(withoutCarLines('Free:\n\u2022 a\n\u2022 and 3 more\nTell me.', { cars: [{ slug: 'x', name: 'x', daily_cents: 1 }] }), /And 3 more cars\./);
   });
   it('says for a tapped button what the planner reads: the car type and the picked dates', () => {

@@ -74,7 +74,7 @@ export function ChatTypes({ types, label, onPick }: { types: string[]; label: st
 export function ChatAsk({ ui, onSay, busy }: { ui: ChatUiShown; onSay: (words: string) => void; busy: boolean }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date());
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date());
   return (
     <View>
       {ui.types?.length ? <ChatTypes types={ui.types} label={CARD.types} onPick={(t) => onSay(typeAsk(t))} /> : null}

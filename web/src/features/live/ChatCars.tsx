@@ -2,6 +2,7 @@
 // REQ-1429: what the live chat draws under the assistant's answer: car cards with "I like it", "Not for me" and "Book
 // this", car type buttons and a date picker. A liked car also goes to the visitor's saved cars (REQ-658).
 import { useCallback, useEffect, useState } from 'react';
+import { DateInput } from '@/components/DateInput';
 import Link from '@/components/Link';
 import { useCarList } from '@/features/car-lists/use-list';
 import { useTorontoNow } from '@/lib/use-toronto-now';
@@ -76,8 +77,8 @@ export function ChatAsk({ ui, onSay, busy }: { ui: ChatUiShown; onSay: (words: s
         </div>)}
       {ui.ask?.includes('dates') && (
         <form className="ccw-dates" data-testid="chat-dates" onSubmit={(e) => { e.preventDefault(); if (from && to > from) onSay(datesAsk(from, to)); }}>
-          <label className="ccw-field"><span>{CARD.from}</span><input className="input" type="date" min={today} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label className="ccw-field"><span>{CARD.to}</span><input className="input" type="date" min={from || today} value={to} onChange={(e) => setTo(e.target.value)} /></label>
+          <label className="ccw-field"><span>{CARD.from}</span><DateInput type="date" className="input" min={today} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+          <label className="ccw-field"><span>{CARD.to}</span><DateInput type="date" className="input" min={from || today} value={to} onChange={(e) => setTo(e.target.value)} /></label>
           <button type="submit" className="btn btn--primary btn--sm" disabled={busy || !from || !(to > from)}>{CARD.dates}</button>
         </form>)}
     </div>

@@ -13,3 +13,6 @@
 
 ## For admins
 - The renter's page shows the cars they liked and turned down in the chat.
+
+## Guides
+`admin/live-visitors-and-live-chat`, `va/live-visitors-and-live-chat`: what a visitor tapped shows beside the chat and on the renter's page.
