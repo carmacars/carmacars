@@ -122,6 +122,11 @@ begin
     from seen n;
 end $$;
 
+create or replace function app.agent_lead_todo(p_type text) returns boolean
+language sql immutable set search_path to 'public', 'app', 'pg_temp' as $$
+  select p_type in ('booking_request', 'reoffer_booking', 'capture_follow_up', 'game_lead_follow_up', 'expired_offer_lead', 'chat_contact', 'chase_offer')
+$$;
+
 -- nor does an agent take the To do of a form that was never sent: it stays for a person, who can see what they agreed to
 do $$
 declare d text := pg_get_functiondef('app.agent_sweep(timestamptz)'::regprocedure); v_old text := $q$and t.task_type <> 'verify_renter'$q$;
@@ -131,7 +136,20 @@ begin
   -- a lead that customer service did before leads went to Sales (7875) is done: no second run
   v_old := $q$and (e.role = tr.to_role or e.status in ('queued', 'running'))$q$;
   if (length(d) - length(replace(d, v_old, ''))) / length(v_old) <> 1 then raise exception '7876: app.agent_sweep has changed (2)'; end if;
-  execute replace(d, v_old, $q$and (e.role = tr.to_role or e.status in ('queued', 'running') or app.agent_lead_todo(t.task_type) and t.task_type <> 'booking_request' /* 7876 */)$q$);
+  d := replace(d, v_old, $q$and (e.role = tr.to_role or e.status in ('queued', 'running') or app.agent_lead_todo(t.task_type) and t.task_type <> 'booking_request' /* 7876 */)$q$);
+  -- the car was sold to somebody else: that renter waits as one with a new request does, not 20 minutes with customer service
+  v_old := $q$case when t.task_type = 'booking_request' then interval '3 minutes'$q$;
+  if (length(d) - length(replace(d, v_old, ''))) / length(v_old) <> 1 then raise exception '7876: app.agent_sweep has changed (3)'; end if;
+  d := replace(d, v_old, $q$case when t.task_type in ('booking_request', 'reoffer_booking') then interval '3 minutes'$q$);
+  v_old := $q$order by t.task_type <> 'booking_request',$q$;
+  if (length(d) - length(replace(d, v_old, ''))) / length(v_old) <> 1 then raise exception '7876: app.agent_sweep has changed (4)'; end if;
+  d := replace(d, v_old, $q$order by t.task_type not in ('booking_request', 'reoffer_booking'),$q$);
+  v_old := $q$('extend_ask', 'next_rental', 'booking_request') then$q$;
+  if (length(d) - length(replace(d, v_old, ''))) / length(v_old) <> 1 then raise exception '7876: app.agent_sweep has changed (5)'; end if;
+  d := replace(d, v_old, $q$('extend_ask', 'next_rental', 'booking_request', 'reoffer_booking') then$q$);
+  v_old := $q$x.task_type in ('extend_ask', 'booking_request')$q$;
+  if (length(d) - length(replace(d, v_old, ''))) / length(v_old) <> 1 then raise exception '7876: app.agent_sweep has changed (6)'; end if;
+  execute replace(d, v_old, $q$x.task_type in ('extend_ask', 'booking_request', 'reoffer_booking')$q$);
 end $$;
 
 -- a hand-back about one customer is not folded into the next one as a daily round is
