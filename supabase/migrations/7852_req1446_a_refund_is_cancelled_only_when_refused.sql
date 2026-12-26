@@ -1,8 +1,7 @@
 -- REQ-1446: a deposit refund is cancelled or shown as held again only when it surely did not happen. A timeout or a lost
 -- connection is not an answer: the processor may have made the refund.
 alter table public.payments add column server_unclear boolean not null default false, add column server_put_back boolean not null default false;
--- tries made before the runner said which answers were refusals count as unclear
-update public.payments set server_unclear = true where server_action = 'refund_deposit' and status = 'pending' and server_attempts > 0;
+-- tries made before the runner said which answers were refusals count as unclear: 7857, so that payments are not locked meanwhile
 
 -- the deposit and the statement go back to held: only for a refund that was never made
 create function app.deposit_refund_put_back(p_payment uuid, p_processor_says boolean default false) returns boolean
