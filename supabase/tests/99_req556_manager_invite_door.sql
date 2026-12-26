@@ -666,13 +666,13 @@ insert into chat_messages (conversation_id, sender, body, at) values
   (test.id('ag1217_chat'), 'staff', 'ag1217 we are on it', now() - interval '19 minutes'),   -- date-safe: a new wait after our reply
   (test.id('ag1217_chat'), 'visitor', 'ag1217 any news?', now() - interval '15 minutes');    -- date-safe: same
 update agent_escalations set status = 'cancelled' where role = 'cs' and status = 'queued';
--- 7423: a chat that writes again is answered again, up to 4 runs in 24 hours; then its person has it
+-- 7423: a chat that writes again is answered again, up to 8 runs in 24 hours (7817); then its person has it
 select app.agent_sweep();
 select test.eq('7423: a chat handed back that asks something new is queued again',
   (select count(*) from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued')::integer, 1);
 delete from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued';
 insert into agent_escalations (role, source, source_ref, title, priority, status, outcome, finished_at)
-select 'cs', 'inbox', 'c:' || test.id('ag1217_chat') || '@' || i, 'ag7423 run ' || i, 2, 'handed_back', 'ag7423 a person must act', now() from generate_series(11, 14) i;
+select 'cs', 'inbox', 'c:' || test.id('ag1217_chat') || '@' || i, 'ag7423 run ' || i, 2, 'handed_back', 'ag7423 a person must act', now() from generate_series(11, 18) i;
 select app.agent_sweep();
 select test.ok('7393: a conversation handed back in the last 12 hours waits for its person',
   not exists (select 1 from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued'));
@@ -1052,7 +1052,7 @@ update agent_escalations set created_at = now() - interval '210 seconds' where s
 insert into messages (direction, channel, body, renter_id, occurred_at, status) values ('inbound', 'portal', 'ag1396 hello', test.id('renter:ag1396_soon'), now() - interval '3 minutes', 'received');   -- date-safe: same
 select test.eq('7750: their next message is', pg_temp.w1396(), 'soon ag1396 hello');
 insert into agent_escalations (role, source, source_ref, title, priority, status, outcome, created_at, finished_at)
-select 'cs', 'inbox', 'r:' || test.id('renter:ag1396_soon') || '@' || n, 'ag1396 run', 1, 'handed_back', 'x', now() - interval '2 hours', now() - interval '1 hour' from generate_series(1, 4) n;   -- date-safe: inside the day
+select 'cs', 'inbox', 'r:' || test.id('renter:ag1396_soon') || '@' || n, 'ag1396 run', 1, 'handed_back', 'x', now() - interval '2 hours', now() - interval '1 hour' from generate_series(1, 8) n;   -- date-safe: inside the day
 select test.ok('7750: after 6 runs in a day its person has it', pg_temp.w1396() is null);
 update agent_escalations set created_at = now() - interval '2 days', finished_at = now() - interval '1 day' where title = 'ag1396 run';   -- date-safe: outside the day
 savepoint ag7817b;

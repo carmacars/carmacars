@@ -50,6 +50,12 @@ select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure,
   $q$then interval '2 minutes' else interval '10 minutes' end$q$,
   $q$then interval '2 minutes' else interval '10 minutes' end and coalesce(w.last_in, w.waiting) < p_now - interval '2 minutes'$q$);
 
+-- 8 runs a day for one conversation, of any kind, then its person has it (was 4, and no limit for a renter, an owner or an unknown number)
+select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure,
+  $q$select w.convo, w.convo as other from w where w.kind in ('c', 'l', 'e')$q$, $q$select w.convo, w.convo as other from w where not w.soon$q$);
+select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure, $q$having count(*) >= 4 and$q$, $q$having count(*) >= 8 and$q$);
+select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure, $q$interval '24 hours') < 6 else false$q$, $q$interval '24 hours') < 10 else false$q$);
+
 -- 5
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure,
   $q$then 1 when x.kind in ('c', 'l', 'r') then 2 else 3 end);$q$, $q$then 1 else 2 end);$q$);

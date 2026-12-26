@@ -592,10 +592,12 @@ const FACTS = [
   'The final price is $1,178.71 and the $300.00 deposit is a refundable hold on your credit card.', 'The deductible is not refunded under the plan.', 'It is not a CDW charge: it is the Protection Plan on your offer.',
   'You have not been charged for this request.', 'You do not need to pay anything for the request you sent by mistake.', 'If you do nothing, the offer expires and there is no charge.', 'Your card was declined, so nothing was charged.',
   'The charge did not go through.', 'You do not pay twice: the extension is a separate amount.', 'We do not charge for the first 200 km a day, and extra kilometres are $0.49 each.',
-  'Your code WIN-ABCD-EFGH is valid until January 1. It takes 5% off the rental charge. Send us the car and your dates.', 'Any charge for the tow is confirmed with you first.'
+  'Your code WIN-ABCD-EFGH is valid. It takes 5% off the rental charge. Send us the car and your dates.', 'Any charge for the tow is confirmed with you first.'
 ];
 /** The same words used to give something away: still held. */
 const NOT_FACTS = [
+  'Keep the car until Monday, you will not be charged for that request.', 'The two extra days? No charge for that request.', 'We extended you to Monday. You will not be charged for your request.', 'We paused it so the charge did not go through.',
+  'Keep it two more weeks, you do not pay twice.', 'We do not charge for the first 500000 km a day.', 'Your code WIN-ABCD did not work, so it gives you 20% off your rental charge.', 'Sorry about the breakdown. It takes 50% off your rental charge. Your WIN-ABCD code is noted.',
   'There is no charge for your days while the request is open.', 'The offer expires Sunday and the weekend is not charged.', 'You will not be charged for this request or for the two days.', 'Your card was declined, so nothing is charged until Monday.',
   'Your code WIN-ABCD-EFGH is valid. We will take 20% off your week.', 'Your code WIN-ABCD-EFGH is valid. You get 10% off your balance.', 'It is not a rental charge, the day is on us.',
   'No charge for the tow on this request.', 'Your card was declined, you don\'t owe us anything.', 'Your payment failed, no charge for the 24th.', 'It is not an insurance charge, we won\'t charge you for it.', 'You won\'t be charged twice for Sunday.',

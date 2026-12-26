@@ -110,7 +110,7 @@ test('REQ-1276: over the daily cap nothing starts; near it only customer roles, 
   assert.deepEqual(dayStep('cs', { dayOver: false, dayNear: true }), { max_priority: 3 }, 'renters waiting (priority 3) still get an answer');
   // REQ-1399, REQ-1443: the last $4.50 is kept for customers waiting now and the "keeping the car?" questions
   const last = { dayOver: false, dayNear: true, dailyCap: 6, today: 1.6, roles: {} };
-  assert.deepEqual([dayStep('cs', last), dayStep('sales', last), dayStep('finance', last), dayStep('fleet', last)], [{ max_priority: 2 }, { max_priority: 2 }, null, null]);
+  assert.deepEqual([dayStep('cs', last), dayStep('sales', last), dayStep('finance', last), dayStep('finance', { ...last, roles: { finance: { usd: 1 } } }), dayStep('fleet', last)], [{ max_priority: 2 }, { max_priority: 2 }, { max_priority: 3 }, null, null]);
   assert.deepEqual(dayStep('cs', { ...last, today: 1.4 }), { max_priority: 3 });
   assert.deepEqual([dayStep('fleet', { ...last, dailyCap: 10, today: 5 }), dayStep('cs', { ...last, dailyCap: 10, today: 5 })], [null, { max_priority: 2 }], 'the extra of one day is for customers');
   assert.deepEqual([dayCaps('2026-12-25:6.5'), dayCaps('6.5'), dayCaps(undefined)], [{ '2026-12-25': 6.5 }, {}, {}]);
@@ -287,6 +287,9 @@ test('REQ-1443: a run that leaves the customer without an answer sends the holdi
   const waiting = world(['out', 'in', 'sys']);
   assert.equal(await answerAnyway(item, waiting.tool), true);
   assert.deepEqual(waiting.sent, [{ convo: `r:${id}`, body: HOLDING }, { convo: `r:${id}`, body: HOLDING, confirm: true, preview_id: 'p1' }]);
+  const held = world([]);
+  assert.equal(await answerAnyway(item, async (n, a) => n === 'message_thread' ? { items: [{ dir: 'in' }, { dir: 'out', body: HOLDING, at: new Date().toISOString() }, { dir: 'in' }] } : held.tool(n, a)), false, 'never twice in six hours');
+  assert.deepEqual(held.sent, []);
   for (const w of [world(['in', 'out']), world(['in'], 'Only a person writes to this renter.'), world(['in'], 'Do not message: an Admin decides.')]) {
     assert.equal(await answerAnyway(item, w.tool), false);
     assert.deepEqual(w.sent, []);
@@ -296,7 +299,7 @@ test('REQ-1443: a run that leaves the customer without an answer sends the holdi
 });
 test('REQ-1444: no agent tells a customer not to sign or pay', async () => {
   const { STOPS_A_SALE, runGuard } = await import('./guardrails.mjs');
-  for (const s of ['Please don\'t approve or pay that offer.', 'Do not sign the agreement yet.', 'Don\u2019t accept it.', 'Please hold off on signing.', 'Wait before you pay.', 'Please do not pay for now.']) assert.match(s, STOPS_A_SALE, s);
-  for (const s of ['Nothing is booked until you approve, sign and pay.', 'If you don\'t sign by Friday, the offer expires.', 'You are not charged until you accept.', 'Please approve, sign and pay on your booking page.', 'Please do not pay twice.']) assert.doesNotMatch(s, STOPS_A_SALE, s);
+  for (const s of ['Please don\'t approve or pay that offer.', 'Do not sign the agreement yet.', 'Don\u2019t accept it.', 'Please hold off on signing.', 'Wait before you pay.', 'Please do not pay for now.', 'Hold off signing.', 'Don\'t pay yet.', 'Don\'t go ahead and sign.']) assert.match(s, STOPS_A_SALE, s);
+  for (const s of ['Nothing is booked until you approve, sign and pay.', 'If you don\'t sign by Friday, the offer expires.', 'You are not charged until you accept.', 'Please approve, sign and pay on your booking page.', 'Please do not pay twice.', 'We do not accept cash for the rental.', 'We don\'t accept debit cards.', 'Please do not pay by e-Transfer, use the link.', 'You do not sign in again.']) assert.doesNotMatch(s, STOPS_A_SALE, s);
   assert.match(runGuard('sales')('mcp__carmacars__reply_message', { body: 'Please don\'t sign that offer.' }), /REQ-1444/);
 });

@@ -31,8 +31,10 @@ export const STATES_FACTS = new RegExp([
 
 /** REQ-1444 (owner, Dec 26 2026: "Don't ever tell someone not to sign agreements anymore. Your goal should always be to sell"). */
 export const STOPS_A_SALE = new RegExp([
-  String.raw`(?<!\b(?:if|until|unless|when) (?:you )?)\b(?:do not|don['\u2019]?t|never)\s+(?:\w+\s+)?(?:sign|approve|accept)\b`,
-  String.raw`\bplease (?:do not|don['\u2019]?t)\s+(?:\w+\s+)?(?:pay|book)\b(?! twice)`,
+  String.raw`(?<!\b(?:if|until|unless|when) (?:you )?)\b(?:do not|don['\u2019]?t|never)\s+(?:\w+\s+)?(?:(?:go ahead and )?sign(?! (?:in|out|up)\b)|(?:approve|accept)(?!\s+(?:cash|debit|credit|cards?|cheques?|checks?|payments?|e-?transfers?)\b)\b)`,
+  String.raw`\bplease (?:do not|don['\u2019]?t)\s+(?:\w+\s+)?(?:pay|book)\b(?! twice| by| with| in cash)`,
+  String.raw`\b(?:do not|don['\u2019]?t)\s+(?:pay|book)\s+(?:it |this |that |anything |the offer )?(?:yet|now|for now)\b`,
+  String.raw`\bhold off\b[^.!?]{0,12}\b(?:sign|approv|accept|pay|book)`,
   String.raw`\b(?:hold off|wait)\b[^.!?]{0,20}\b(?:before|on|with|until)\b[^.!?]{0,20}\b(?:sign|approv|accept|pay|book)`
 ].join('|'), 'i');
 
@@ -50,7 +52,7 @@ export function runGuard(role) {
       if (!read(BOOKING_READS) && !(MESSAGE_WRITES.includes(t) && (seen.has('find_promo_code') || seen.has('owner_next_step')))) needs.push('the booking or request (get_booking, list_bookings or list_requests)');
       if (!read(RECORD_READS)) needs.push('our own messages and calls with them (message_thread or list_comms)');
     }
-    if (MESSAGE_WRITES.includes(t) && STOPS_A_SALE.test(String(input?.body ?? ''))) {
+    if (MESSAGE_WRITES.includes(t) && STOPS_A_SALE.test(String(input?.body ?? '')) || STOPS_A_SALE.test(String(input?.message ?? ''))) {
       return 'REQ-1444: never tell a customer not to sign, approve, accept or pay, or to wait with it. Answer what they asked, truthfully, then name the next step to book: approve, sign and pay. If they asked to cancel this offer, do that and offer the right car instead.';
     }
     // REQ-1174: a booking is entered on an Admin's word (the site checks whose item it is); the renter and the car's calendar are read first

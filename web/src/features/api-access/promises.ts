@@ -67,6 +67,8 @@ const CODE = /\b(?:promo|prize|discount|win-?\w*) ?codes?\b|\bwin-\w+/;
 /** REQ-1443: plain facts that were stopped, so customers got no answer. Each is a whole clause up to its full stop or colon, taken out before
  * the sentence is read, so anything added to it ("no charge for this request or the two days") is still found. */
 const END = String.raw`(?=\s*(?:[.!?:]|$))`;
+/** ... that opens its sentence: nothing given away may stand before it. */
+const START = String.raw`^(?:(?:yes|no|also|and|so|hi \w+|hello)[,:]? )?`;
 const REQUEST = String.raw`(?:this|that|the|your|a) request(?: (?:that )?you (?:sent|made|did not accept|didn't accept)(?: by mistake)?)?`;
 const FACTS = [
   String.raw`\byou (?:have not been|haven't been|were not|weren't|are not|aren't|will not be|won't be) charged for ${REQUEST}`,
@@ -78,10 +80,12 @@ const FACTS = [
   String.raw`\byou (?:do not|don't|will not|won't|are not|aren't) (?:pay|be charged|charged) twice`,
   String.raw`\b(?:it is|it's|that is|that's|this is) not an? (?:cdw|ldw|insurance) charge`,
   String.raw`\bthe (?:\$[\d,.]+ )?deductible is not refund(?:ed|able)(?: under the plan)?`
-].map((x) => new RegExp(x + END, 'g')).concat(/\bwe (?:do not|don't) charge for the first \d[\d,]* (?:km|kilomet(?:er|re)s) (?:a|per) day(?=\s*(?:[.!?]|$|,? and extra (?:km|kilomet)))/g);
+].map((x) => new RegExp(START + x + END)).concat(/^we (?:do not|don't) charge for the first (?:[1-3]?\d{2}|400) (?:km|kilomet(?:er|re)s) (?:a|per) day(?=\s*(?:[.!?]|$|,? and extra (?:km|kilomet)))/);
+/** A message that also gives time or says sorry gets no such reading. */
+const GIVES_SOMETHING = /\b(?:keep (?:it|the|your)|extended|paus\w+|extra (?:days?|weeks?|nights?|time)|sorry|apolog\w+|trouble|inconvenience)\b/i;
 /** What a code the customer already holds gives. Read only in a message that names the code. */
-const CODE_GIVES = new RegExp(String.raw`\b(?:it|(?:your |the |this )?(?:prize |promo )?code(?: win-[\w-]+)?) (?:takes|gives(?: you)?) \d+\s?% off (?:the|your) rental charge(?:, up to \$[\d,]+(?:\.\d\d)?)?(?: and is valid (?:until|to) \w+ \d+(?:, \d{4})?)?` + END, 'g');
-const HOLDS_CODE = /\bwin-[a-z0-9]/i;
+const CODE_GIVES = new RegExp(START + String.raw`(?:it|(?:your |the |this )?(?:prize |promo )?code(?: win-[\w-]+)?) (?:takes|gives(?: you)?) \d+\s?% off (?:the|your) rental charge(?:, up to \$[\d,]+(?:\.\d\d)?)?(?: and is valid (?:until|to) \w+ \d+(?:, \d{4})?)?` + END);
+const HOLDS_CODE = /\bwin-[\w-]+ (?:is (?:valid|usable|active|good|ready)|gives|takes)\b/i;
 const DEPOSIT = /\bdeposit\b/;
 const REFUSED = /\b(?:cannot|can'?t|could not|couldn'?t|not able to|unable to|won'?t|do not|don'?t|no)\b[^,]{0,25}\b(?:refund|credit|waive|compensate|reimburse|pause|promise|give|offer|take)|\bnon-?refundable\b|\brefund policy\b|\bfree of charge until\b.*\bcancel/;
 const PERSON_DECIDES = /\b(?:whether|a person|a team member|our team|someone|the team)\b[^,]{0,30}\b(?:confirm|review|decide|check|look)\w*\b[^,]{0,60}\b(?:adjustment|credit|refund|charge|bill|balance)/;
@@ -96,8 +100,8 @@ export function promiseIn(text: string): string | null {
   // line by line, and once more with the lines joined: a promise broken over two lines is one sentence
   for (const raw of [...plain.split(/(?<=[.!?])\s+|[\n;]+/), ...plain.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+|;/)]) {
     let s = raw.trim().toLowerCase();
-    for (const f of FACTS) s = s.replace(f, ' ');
-    if (HOLDS_CODE.test(plain)) s = s.replace(CODE_GIVES, ' ');
+    if (!GIVES_SOMETHING.test(plain)) for (const f of FACTS) s = s.replace(f, ' ');
+    if (HOLDS_CODE.test(plain) && !GIVES_SOMETHING.test(plain) && !/\b(?:did|does|do|was|is) ?n[o']t\b/i.test(plain)) s = s.replace(CODE_GIVES, ' ');
     s = s.trim();
     if (!s) continue;
     // the excuse must cover its own part only: "No refund, but the next days are free" is still a promise

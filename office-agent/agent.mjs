@@ -200,8 +200,11 @@ export async function answerAnyway(item, tool) {
   const convo = convoOf(item);
   if (!convo) return false;
   const th = await tool('message_thread', { convo });
-  const last = (th.items ?? []).filter((i) => i.dir === 'in' || i.dir === 'out').pop();
+  const said = (th.items ?? []).filter((i) => (i.dir === 'in' || i.dir === 'out') && i.channel !== 'call');
+  const last = said[said.length - 1];
   if (last?.dir !== 'in') return false;
+  // the same words never go out twice in six hours
+  if (said.some((i) => i.dir === 'out' && String(i.body ?? '').includes(HOLDING) && Date.now() - Date.parse(i.at) < 6 * 3_600_000)) return false;
   for (const b of (th.context?.bookings ?? []).slice(0, 5)) {
     if (KEEP_AWAY.test(JSON.stringify(await tool('get_booking', { booking_number: b.number })))) return false;
   }
@@ -260,7 +263,11 @@ async function work(role) {
 /** REQ-1276: what the next step asks for under the daily cap: null (no work now), { max_priority } (urgent only) or {} (anything). */
 export function dayStep(role, st) {
   if (st.dayOver) return null;
-  if (st.dailyCap > 0 && st.dailyCap - st.today <= KEPT_USD + Math.max(0, st.dailyCap - DAILY_USD)) return CUSTOMER_ROLES.includes(role) ? { max_priority: KEPT_PRIORITY } : null;
+  if (st.dailyCap > 0 && st.dailyCap - st.today <= KEPT_USD + Math.max(0, st.dailyCap - DAILY_USD)) {
+    if (CUSTOMER_ROLES.includes(role)) return { max_priority: KEPT_PRIORITY };
+    // tickets, tolls and deposits keep their own dollar of the day (owner, Dec 26: "That's extremely important")
+    return role === 'finance' && (st.roles?.finance?.usd ?? 0) < FINANCE_RESERVE_USD ? { max_priority: URGENT_PRIORITY } : null;
+  }
   if (st.dayNear) return CUSTOMER_ROLES.includes(role) || (role === 'finance' && (st.roles?.finance?.usd ?? 0) < FINANCE_RESERVE_USD) ? { max_priority: URGENT_PRIORITY } : null;
   return {};
 }
