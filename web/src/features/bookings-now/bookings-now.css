@@ -204,7 +204,7 @@
 .bn-row--stale .bn-time { grid-row: span 4; }
 
 /* ---------------------------------------------------------------- shared: chips and countdowns (Release 26 part 2) */
-.bn-chip-s { display: inline-flex; align-items: center; gap: 4px; min-height: 1.4rem; padding: 0 0.55rem; border-radius: var(--ui-r-pill); font-size: var(--fs-2xs); font-weight: 700; white-space: nowrap; background: var(--grey-100); color: var(--text); }
+.bn-chip-s { letter-spacing: 0; display: inline-flex; align-items: center; gap: 4px; min-height: 1.4rem; padding: 0 0.55rem; border-radius: var(--ui-r-pill); font-size: var(--fs-2xs); font-weight: 700; white-space: nowrap; background: var(--grey-100); color: var(--text); }
 .bn-chip-s--red { background: var(--red-600); color: var(--white); }
 .bn-chip-s--dark { background: var(--black); color: var(--white); }
 .bn-chip-s--amber { background: var(--ui-warn-bg); color: var(--ui-warn); }
