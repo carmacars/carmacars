@@ -9988,6 +9988,22 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['payment_methods']['Row']>;
         Relationships: [];
       };
+      payment_page_checks: {
+        Row: {
+          id: string;
+          ok: boolean;
+          changed: Json;
+          unread: Json;
+          scripts: number;
+          files: Json;
+          release: string | null;
+          provider_sha: string | null;
+          created_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['payment_page_checks']['Row'], 'id' | 'changed' | 'unread' | 'scripts' | 'files' | 'release' | 'provider_sha' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['payment_page_checks']['Row']>;
+        Relationships: [];
+      };
       payment_part_allocations: {
         Row: {
           payment_id: string;
@@ -19406,6 +19422,7 @@ export type Database = {
       server_passkey_used: { Args: { p_challenge: string; p_credential: string; p_sign_count: number }; Returns: string };
       server_passkeys: { Args: { p_user: string }; Returns: Json };
       server_payment_intent_opened: { Args: { p: Json }; Returns: undefined };
+      server_payment_page_record: { Args: { p: Json }; Returns: boolean };
       server_payout_beneficiary: { Args: { p_id: string; p_beneficiary: string }; Returns: undefined };
       server_payout_claim: { Args: { p_id: string }; Returns: Json };
       server_payout_partner_notice: { Args: { p_id: string; p_portal_url: string }; Returns: Json };
