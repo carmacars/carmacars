@@ -6,7 +6,7 @@ import { instantOfTorontoInput, shortDate, torontoInputOf, torontoParts } from '
 import { PhotoPicker, photoGroup } from './PhotoPicker';
 import { outbox, useOutbox } from '@/features/uploads/outbox';
 import { DashReading } from './DashReading';
-import { emptyReading, readingPayload, readingPhotos, readingProblem, readingValues } from './reading';
+import { emptyReading, readingPayload, readingPhotos, readingProblem, readingValues, renterDone } from './reading';
 import type { PickedPhoto } from './angles';
 import { handoverFieldPeople, oneScreenHandover, selfPickup, trayWaiting } from '@/server/actions/self-handover';
 import { PickupIdentityStep } from '@/features/pickup-identity/PickupIdentityStep';
@@ -29,8 +29,6 @@ function localNow(): string {
   return torontoInputOf(new Date());
 }
 // REQ-1433: the renter is told what happens next, never the team's reason for holding it
-const renterDone = (status: string) => (status === 'applied' ? 'You are checked in. Drive safely: your photos and readings are on the check-in report.'
-  : 'Thank you, we have your photos and readings. A team member confirms the pickup with you shortly.');
 const noop = () => () => {};
 const yes = () => true;
 const no = () => false;

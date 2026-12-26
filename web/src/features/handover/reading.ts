@@ -121,3 +121,7 @@ export function pickDash<T extends { angle?: string | null; shot: string }>(phot
 
 /** The return charges that come from the readings (the km over the allowance, the fuel or the charge). */
 export const READING_CHARGE_KEYS = new Set(['mileage_overage', 'fuel', 'recharging', 'fuel_service_fee']);
+
+/** What the renter reads after their check-in, on the form and when they open the page again. */
+export const renterDone = (status: string) => (status === 'applied' ? 'You are checked in. Drive safely: your photos and readings are on the check-in report.'
+  : 'Thank you, we have your photos and readings. A team member confirms the pickup with you shortly.');
