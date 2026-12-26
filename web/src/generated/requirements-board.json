@@ -13478,5 +13478,15 @@
   "done_when": "every car of ours (not a partner's) that RentalCover will insure offers the plan in the request form, and any it will not insure is named to the owner.",
   "reason": "",
   "test": "supabase/tests/99_r35h_rentalcover.sql (REQ-1452)"
+ },
+ {
+  "id": "REQ-1454",
+  "title": "After the return: fewer taps, nothing left open, nothing held up (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (the owner); the findings came from walking one whole rental as every role on Dec 26 (REQ-1438)",
+  "done_when": "it is live, a returned booking has no unpaid extension or pay link open, and a deposit review can be signed with the one button.",
+  "reason": "migrations/7842_req1454_after_the_return.sql, web/src/features/deposit-review/ReviewPage.tsx, web/src/app/staff/page.tsx, web/src/features/guides/GuideClient.tsx",
+  "test": "supabase/tests/99_extend_offers.sql, supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_r49_etransfer_reports.sql"
  }
 ]

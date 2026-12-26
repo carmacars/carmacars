@@ -111,6 +111,14 @@ select test.eq('every function of 3610 runs with pg_temp last on its search_path
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'etransfer%' and p.prosecdef
      and not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%pg_temp')), 0::bigint);
 
+-- 7842 (REQ-1454): the To do is on the list of a Finance person only when their limit lets them confirm it
+create function test.etr_on_list(p_user text) returns text language sql as $$
+  select (select count(*) from jsonb_array_elements(app.va_read(test.id(p_user), 'queue', '{}')) x where x ->> 'task_type' = 'etransfer_check') || '/' || (app.va_read(test.id(p_user), 'digest', '{}') ->> 'open') $$;
+select test.eq('above their limit: not on the list or in the count', test.etr_on_list('etr_fin'), '0/0');
+update staff_profiles set single_limit_cents = 900000 where user_id = test.id('etr_fin');
+select test.eq('inside their limit: on both', test.etr_on_list('etr_fin'), '1/1');
+update staff_profiles set single_limit_cents = 1000 where user_id = test.id('etr_fin');
+
 -- ================================================================ 4. Not received: back to the rep with the reason
 select test.throws('a reason is needed', $$select test.etr_decide('etr_fin', 'r1', '{"decision":"decline","reason":"no"}')$$, 'Say why');
 select test.etr_decide('etr_fin', 'r1', '{"decision":"decline","reason":"Nothing from this sender in the bank yet"}');
