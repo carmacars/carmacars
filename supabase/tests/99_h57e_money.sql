@@ -550,6 +550,15 @@ select app.record_booking_payment(test.id('h57_admin'), jsonb_build_object('book
 select test.h57_in('e18in', 'Zelda Kirkbride', test.h57_rent(repeat('e', 18)));
 select test.eq('REQ-1468: a hand payment on the renter''s other booking, as a bank transfer, another amount: a person looks', (test.h57v('e18in') ->> 'status') || '/' || test.h57_epick('e18in', 18, 'the Finance agent'),
   'unmatched/was already written down by hand around that day, with no bank email of its own: a person checks whether it is this one');
+-- the To do says so first, also when the message names the booking and it becomes a Check e-Transfer
+select test.h57_in('e18oth', 'Zelda Kirkbride', 1234);
+select test.h57_in('e18num', 'Zelda Kirkbride', 4321, jsonb_build_object('memo', (test.h57b(repeat('e', 18))).booking_number));
+update etransfer_receipts set created_at = now() - interval '11 minutes' where id in ((test.h57v('e18in') ->> 'id')::uuid, (test.h57v('e18oth') ->> 'id')::uuid);
+select app.etransfer_receipt_unmatched_ask((test.h57v(k) ->> 'id')::uuid) from (values ('e18in'), ('e18num'), ('e18oth')) x(k);
+select test.eq('REQ-1468: the To do about money that may be typed by hand already says so before anything else', (select string_agg(r.status || ' ' || (exists (
+    select 1 from tasks t where t.status = 'open' and (t.id = any (r.todo_task_ids) or (t.related_table = 'etransfer_reports' and t.related_id = r.report_id))
+      and t.detail ~ 'CHECK FIRST: \$50\.00 on CC-[0-9]+ was already written down by hand'))::text, '|' order by r.sender_name, r.amount_cents desc)
+  from etransfer_receipts r where r.id in ((test.h57v('e18in') ->> 'id')::uuid, (test.h57v('e18num') ->> 'id')::uuid, (test.h57v('e18oth') ->> 'id')::uuid)), 'matched true|matched true|unmatched true');
 -- a number in the message is not enough when the sender's own booking waits for exactly this
 select test.h57_in('e16in', 'Wanda Isherwood', test.h57_erent(16), jsonb_build_object('memo', (test.h57b(repeat('e', 17))).booking_number));
 select test.eq('REQ-1468: the number of another renter''s booking, and the sender''s own booking owes exactly this: not recorded', (test.h57v('e16in') ->> 'status') || '/' || test.h57_paid(repeat('e', 17)) || '/' || test.h57_paid(repeat('e', 16)), 'unmatched/none/none');
