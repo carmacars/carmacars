@@ -210,6 +210,7 @@ select test.ok('7856: and the later one is refused',
   not app.vehicle_is_available(test.id('vehicle:OH48Z'), (pg_temp.bk('OH4812')).pickup_at, (pg_temp.bk('OH4812')).return_at, test.id('booking:OH4812')));
 select test.ok('7856: a payment locks the car before the booking',
   position('for no key update' in pg_get_functiondef('app.record_booking_payment(uuid, jsonb)'::regprocedure)) > 0
+  and position('for no key update' in pg_get_functiondef('public.server_payreq_settle(uuid, jsonb)'::regprocedure)) > 0
   and position('for no key update' in pg_get_functiondef('app.record_booking_payment(uuid, jsonb, bigint, integer, jsonb, text, uuid)'::regprocedure)) > 0);
 select test.ok('7856: an unpaid booking is not called a double booking',
   position('app.unpaid_hold_over(b) then ''offered''' in pg_get_functiondef('app.calendar_conflicts_check(uuid, timestamptz)'::regprocedure)) > 0);

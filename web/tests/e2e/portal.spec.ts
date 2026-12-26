@@ -324,7 +324,7 @@ async function seedRequest(sql: ReturnType<typeof db>, user: string | null, emai
   return v;
 }
 
-test('race (r28 A1): the first renter to accept gets the car; the other offer goes back to staff', async ({ page }, info) => {
+test('race (r28 A1, REQ-1460): two renters can accept the same car; the first to pay gets it', async ({ page }, info) => {
   test.setTimeout(Number(process.env.PORTAL_TIMEOUT ?? 180_000));
   const sql = db();
   await sql`delete from app.rate_limit_hits`;
@@ -357,16 +357,20 @@ test('race (r28 A1): the first renter to accept gets the car; the other offer go
   await expect(page.getByTestId('fake-card')).toBeVisible();
   await page.waitForTimeout(500); // the intent is created when the form loads
 
-  // r28 A1 (0540): the first renter to accept gets the car. A accepted first, so B's open offer went back to staff
-  // (a Re-offer To do) and B can no longer approve it; A carries on to pay.
-  const [rb] = await sql`select b.status::text, (select status from booking_offers o where o.booking_id = b.id order by version desc limit 1) offer,
+  // REQ-1460 (7856): an accepted offer with no money in does not take the car. B's offer stays open, no Re-offer To do, and B can accept too
+  const state = async (id: string) => (await sql`select b.status::text, app.vehicle_is_available(b.vehicle_id, b.pickup_at, b.return_at, b.id) free,
       (select count(*)::int from tasks t where t.booking_id = b.id and t.task_type = 'reoffer_booking' and t.status = 'open') reoffer
-    from bookings b where b.id = ${b.booking_id}`;
-  expect(rb).toMatchObject({ status: 'requested', reoffer: 1 });
-  await expect(sql`select app.approve_offer(${b.booking_id}, (select current_offer_version from bookings where id = ${b.booking_id}), ${userB})`).rejects.toThrow(/no open offer/i);
-  const [ra] = await sql`select status::text from bookings where id = ${a.booking_id}`;
-  expect(ra!.status).toBe('pending_payment');
-  // tidy: A's sample booking would otherwise block this car for later runs
-  await sql`update bookings set status = 'cancelled' where id = ${a.booking_id}`.catch(() => undefined);
+    from bookings b where b.id = ${id}`)[0];
+  expect(await state(a.booking_id)).toMatchObject({ status: 'pending_payment' });
+  expect(await state(b.booking_id)).toMatchObject({ status: 'offered', reoffer: 0 });
+  await sql`select app.approve_offer(${b.booking_id}, (select current_offer_version from bookings where id = ${b.booking_id}), ${userB})`;
+  expect(await state(b.booking_id)).toMatchObject({ status: 'pending_payment', reoffer: 0 });
+  // B pays first: the car is B's, and no longer free for A, who accepted earlier
+  await sql`update payments set status = 'cancelled' where booking_id in (${a.booking_id}, ${b.booking_id})`;
+  await sql`insert into payments (booking_id, purpose, kind, amount_cents, status) values (${b.booking_id}, 'booking_total', 'charge', 500, 'succeeded')`;
+  expect(await state(b.booking_id)).toMatchObject({ free: true });
+  expect(await state(a.booking_id)).toMatchObject({ free: false });
+  // tidy: the sample bookings would otherwise block this car for later runs
+  await sql`update bookings set status = 'cancelled' where id in (${a.booking_id}, ${b.booking_id})`.catch(() => undefined);
   await sql.end();
 });
