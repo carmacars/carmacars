@@ -3,7 +3,7 @@
 // phone: a retake replaces the photo of the same shot still waiting, a refusal of the server stops that photo and says why.
 // Pure: the files, the clock and the upload are handed in (src/photo-queue.ts), so the unit test runs it in Node.
 export interface QueuedPhoto {
-  id: string; /** whose photo: sent only while the same person is signed in */ who: string; job: string; seq: number; shot: string; mode: 'photo' | 'raw';
+  id: string; /** whose photo: sent only while the same person is signed in */ who: string; job: string; seq: number; shot: string; /** add: one more photo of the car, in no set order (REQ-1371); its `cid` field is its own */ mode: 'photo' | 'raw' | 'add';
   /** the photo's file: its name in the queue's folder */ file: string; type: string; fields: Record<string, string>; at: number; state: 'waiting' | 'sending' | 'failed'; error?: string;
 }
 export type Sent = { ok: true; key: string } | { ok: false; code: string; message: string };
@@ -22,12 +22,12 @@ export function createPhotoQueue(d: QueueDeps) {
   const now = d.now ?? Date.now;
   let items: QueuedPhoto[] = [];
   let version = 0; let who: string | null = null; let loaded: Promise<void> | null = null; let running = false;
-  const arrived = new Map<string, string>();
+  const arrived = new Map<string, string>(); const added = new Map<string, string>();
   const waiters = new Map<string, (r: Sent) => void>();
   const ls = new Set<() => void>();
   const emit = () => { version++; for (const l of ls) l(); };
   // a photo somebody waits for (a signature, a checklist answer) is worth nothing after a restart: only the others are kept
-  const keep = () => d.save(items.filter((x) => x.mode === 'photo').map((x) => ({ ...x, state: 'waiting' as const })));
+  const keep = () => d.save(items.filter((x) => x.mode !== 'raw').map((x) => ({ ...x, state: 'waiting' as const })));
   const load = () => (loaded ??= d.load().then((old) => {
     const known = new Set(items.map((x) => x.id));
     for (const x of old) {
@@ -54,6 +54,7 @@ export function createPhotoQueue(d: QueueDeps) {
         if (r.ok) {
           items = items.filter((i) => i !== x);
           if (x.mode === 'photo') arrived.set(`${x.job}:${x.shot}:${x.seq}`, r.key);
+          if (x.mode === 'add') added.set(r.key, x.job);
           d.drop(x.file); keep(); done(x.id, r); emit();
         } else if (AGAIN.has(r.code)) { x.state = 'failed'; emit(); if (r.code !== 'error') return; }
         else {
@@ -106,6 +107,8 @@ export function createPhotoQueue(d: QueueDeps) {
     },
     waiting: (job?: string) => items.filter((x) => x.who === who && (!job || x.job === job)),
     arrived: (job: string, shot: string, seq: number) => arrived.has(`${job}:${shot}:${seq}`),
+    /** The keys of the photos in no set order that arrived since the app started. */
+    added: (job: string) => [...added].filter(([, j]) => j === job).map(([k]) => k),
     /** The shots of a job that need not be taken again: arrived, on their way, or waiting (not the refused ones). */
     has: (job: string, shot: string, seq: number) => arrived.has(`${job}:${shot}:${seq}`) || items.some((x) => x.who === who && x.mode === 'photo' && x.job === job && x.shot === shot && x.seq === seq && !x.error),
     on(l: () => void) { ls.add(l); return () => { ls.delete(l); }; },

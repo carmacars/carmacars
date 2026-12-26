@@ -21327,7 +21327,7 @@
     "owner_quote": "\"Rather than this it should just be all photos and then u sort it into angles so that fleet staff / agent can compare images for check in and check out for damages\"",
     "rule": "one Add photos button, no numbered boxes; the site sorts into angles (unsure ones are Other, one tap moves them; field staff are never asked to sort); a missing angle is one short line; fleet staff, Admin and the fleet agent compare check-in and check-out side by side by angle; likely new damage is a suggestion a person confirms; nothing is charged or sent by itself; photos already filed under the 19 slots show in the compare view.",
     "done_when": "field staff add all photos in one pick or in a row, they are sorted, and a person can compare both sides angle by angle.",
-    "proof": "web/src/features/field/Checklist.tsx AddPhotos, supabase/migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql",
+    "proof": "web/src/features/field/Checklist.tsx AddPhotos, supabase/migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql; the app: apps/carmacars-native/app/field/job/[id].tsx and src/ui/clients/booking/checklist.tsx (from 1.0.40)",
     "test": "web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql",
     "live_checks": []
   },

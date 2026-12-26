@@ -7,7 +7,7 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { replay } from './answers.mjs';
-import { AGREE, FIELDS, PAD, PATH, STROKES, answer, picture, signed, verdicts } from './sign-sample.mjs';
+import { AGREE, FIELDS, PAD, PATH, PHOTOS, STROKES, answer, photos, picture, signed, verdicts } from './sign-sample.mjs';
 import { finger } from './fingers.mjs';
 import { sleep } from './sim-app.mjs';
 
@@ -51,4 +51,14 @@ const tick = await reach(AGREE, 'sign-doc-agree'); if (tick.ok) await hand.tap(t
 const go = await reach('Sign the document', 'sign-doc-submit'); await hand.shot(`${out}/5-ready.jpg`); if (go.ok) await hand.tap(go.x, go.y); await sleep(4000); await hand.shot(`${out}/6-sent.jpg`);
 for (const [ok, what] of verdicts()) check(ok, what);
 if (signed.sent) writeFileSync(`${out}/signature.png`, picture());
+// REQ-1370: many photos at once, in the iPhone's own picker, with no question about the photos first
+for (let i = 0; i < 25 && !waiting; i++) await sleep(1000); // the app asks again every 20 s
+if (waiting) { const r = waiting; waiting = null; clearTimeout(holding); const there = next(); r.end(JSON.stringify({ path: PHOTOS })); await there; await sleep(2500); }
+await hand.shot(`${out}/7-returned.jpg`); const roll = await reach('Camera roll'); check(roll.ok, 'the camera roll button is there');
+if (roll.ok) {
+  await hand.tap(roll.x, roll.y); await sleep(3000); await hand.shot(`${out}/8-picker.jpg`);
+  const p = await hand.photos(3, `${out}/9-picked.jpg`); check(p.ok, `three of ${p.there} photos are picked at once`); if (p.tree) writeFileSync(`${out}/picker.txt`, p.tree);
+  for (let i = 0; i < 20 && photos.length < 3; i++) await sleep(1000);
+  check(photos.length === 3 && photos.every((n) => n > 5000), `three photos arrive (${photos.join(', ')} bytes)`); await sleep(1500); await hand.shot(`${out}/10-added.jpg`);
+}
 await hand.stop(); say(`${bad.length} fault(s)`); process.exit(0);

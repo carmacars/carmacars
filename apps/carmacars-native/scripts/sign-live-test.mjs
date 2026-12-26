@@ -83,6 +83,9 @@ const server = await record({ dir: `${out}/answers`, up, port, web: arg('web', '
 let swapped = 0; const { chromium } = createRequire(import.meta.url)('playwright'); const browser = await chromium.launch();
 async function phone(mail) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: false, hasTouch: false, reducedMotion: 'reduce' }); const page = await ctx.newPage(); page.setDefaultTimeout(30000);
+  // a phone sends a kept file by its address (api/form-files.ts); a browser's form cannot, so its bytes are put in
+  await page.addInitScript(() => { const add = FormData.prototype.append; FormData.prototype.append = function (k, v, ...n) { const kept = v?.uri && localStorage.getItem(`fs:${v.uri}`);
+    return kept ? add.call(this, k, new Blob([Uint8Array.from(atob(kept), (c) => c.charCodeAt(0))], { type: v.type }), v.name) : add.call(this, k, v, ...n); }; });
   page.refused = []; page.on('pageerror', (e) => page.refused.push(`page error ${e.message.slice(0, 200)}`)); if (arg('log')) page.on('requestfailed', (r) => console.log('      failed ' + r.url())); if (arg('log')) page.on('console', (m) => console.log(`      ${m.text().slice(0, 200)}`)); page.on('response', async (r) => { if (r.request().method() === 'POST' && /esign|sign|fn|change/i.test(r.url()) && r.status() >= 400) page.refused.push(`${r.status()} ${new URL(r.url()).pathname} ${(await r.text().catch(() => '')).slice(0, 200)}`); });
   // --drawn <signature.png>: the picture an iPhone made (sim-sign.mjs) goes to the site in place of the browser's
   if (arg('drawn')) await page.route('**/api/m/v1/**', (r) => { const b = r.request().postData(); const png = `data:image/png;base64,${readFileSync(arg('drawn')).toString('base64')}`;
@@ -205,6 +208,31 @@ const CASES = {
       need(cut === 1 && await seen(page, 'os-pickup-previous').getByRole('alert').count(), `the reason is not in the question (${cut} tries)`); need(!(await seen(page, 'os-pickup-go').count()), 'the form opened after a lost signal');
       await seen(page, 'os-pickup-previous-yes').click(); await page.getByText(/You are checked in|we have your photos/).first().waitFor({ timeout: 40000 });
       const [h] = await sql`select status, odometer_km, fuel_pct, jsonb_array_length(photos) n, note from self_handovers where booking_id = ${x.b}`; need(h && Number(h.odometer_km) === 41250 && Number(h.fuel_pct) === 75 && h.n === 2 && /confirmed the photos/.test(h.note), `the check-in: ${JSON.stringify(h)}`); return `the last check-out accepted (${h.status}), 41250 km, 75 %, ${h.n} photos`; }];
+  },
+  async job() {
+    // REQ-1371: a driver's check-in in the app: three photos at once in no set order, the readings, both signatures, done
+    const x = await confirmed('Jo Jobs'); const id = randomUUID(); const mail = await account('field');
+    await sql.begin(async (t) => { await t`set local session_replication_role = replica`;
+      // an earlier run's trip with the same car, in this local database only
+      await t`update bookings set status = 'cancelled', blocks_calendar = false where id <> ${x.b} and vehicle_id = (select vehicle_id from bookings where id = ${x.b}) and status in ('confirmed', 'on_rent')`;
+      await t`update bookings set pickup_at = now() - interval '10 minutes', return_at = now() - interval '10 minutes' + interval '3 days' where id = ${x.b}`;
+      await t`update renters set address_line1 = '1 Test Street', city = 'Toronto', province = 'ON', postal_code = 'M5H 2N2', identity_status = 'verified' where id = (select renter_id from bookings where id = ${x.b})`;
+      await t`update booking_drivers set licence_number = 'S1234-56789-00314', licence_class = 'G', identity_verified_on = current_date where booking_id = ${x.b}`;
+      await t`insert into deposits (booking_id, amount_cents, method, status, captured_cents) select id, greatest(deposit_cents, 100), 'card_hold', 'captured', greatest(deposit_cents, 100) from bookings where id = ${x.b}`;
+      await t`insert into tracker_devices (id, serial_number, vehicle_id, status, installed_at, tested_at) select gen_random_uuid(), ${`T-${id.slice(0, 8)}`}, vehicle_id, 'installed', now(), now() from bookings k where id = ${x.b} and not exists (select 1 from tracker_devices d where d.vehicle_id = k.vehicle_id and d.status = 'installed')`;
+      await t`delete from tracker_status s using tracker_devices d, bookings k where s.tracker_device_id = d.id and d.vehicle_id = k.vehicle_id and k.id = ${x.b}`;
+      await t`insert into tracker_status (tracker_device_id, reported_at) select d.id, now() from tracker_devices d join bookings k on k.vehicle_id = d.vehicle_id where k.id = ${x.b} and d.status = 'installed'`;
+      await t`insert into field_jobs (id, booking_id, vehicle_id, kind, status, scheduled_at, started_at, assigned_to) select ${id}, id, vehicle_id, 'handover', 'in_progress', now(), now(), (select id from users where email = ${mail}) from bookings where id = ${x.b}`; });
+    const page = await phone(mail); await page.open(`/field/job/${id}`);
+    return [page, async () => { await seen(page, 'add-photos').waitFor(); const pick = page.waitForEvent('filechooser'); await seen(page, 'add-photos').click();
+      await (await pick).setFiles(['a', 'b', 'c'].map((n) => ({ name: `${n}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(JPG, 'base64') })));
+      await page.getByText('Photos (3)').waitFor({ timeout: 20000 }); await seen(page, 'photos-waiting').waitFor({ state: 'detached', timeout: 30000 }).catch(() => {});
+      await seen(page, 'odometer').fill('41250'); for (const t of ['Full', '2', 'Standard']) await page.getByText(t, { exact: true }).filter({ visible: true }).first().click();
+      await seen(page, 'licence-seen').click(); await seen(page, 'card-seen').click(); await draw(page, `${x.name} signs`); await page.getByText("Renter's signature saved.").waitFor({ timeout: 20000 });
+      await draw(page, 'You sign, for CarmaCars'); await page.getByText('Your signature saved.').waitFor({ timeout: 20000 }); await page.screenshot({ path: `${out}/job-ready.png` });
+      await seen(page, 'complete').click(); await page.getByText('The car is handed over.').waitFor({ timeout: 30000 });
+      const [r] = await sql`select b.status, c.completed_at is not null done, c.staff_signature_ref is not null and c.renter_signature_ref is not null signed, (select count(*)::int from condition_report_photos p where p.condition_report_id = c.id) n from bookings b join condition_reports c on c.booking_id = b.id and c.kind = 'pickup' where b.id = ${x.b}`;
+      need(r?.done && r.signed && r.n === 3 && r.status === 'on_rent', `the check-in: ${JSON.stringify(r)}`); return `checked in with ${r.n} photos and both signatures`; }];
   },
   async version() {
     // a new version is signed again only with the switch off (rental terms 15.4); the link and its page are the same

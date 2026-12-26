@@ -174,15 +174,20 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
     const x = await fieldAct('block_handover', { job: jobId, reason });
     setStop(x.ok ? `${reason}. CarmaCars has an urgent task.` : x.code === 'network' ? `${reason}. No connection: the office was not told yet.` : `${reason}. ${x.message}`);
   });
+  const lane = useRef(0); const lanes = useRef<Array<{ last?: Promise<void> }>>([{}, {}]).current;
   // one file to the field upload (the web's /api/field/upload); the key it answers names it on the report
   const uploadOne = async (o: { seq: number; shot: string; mode: 'photo' | 'raw' | 'add'; cid?: string; file: { name: string; type: string; b64: string }; damage_label?: string | null }) => {
     setSending((n) => n + 1);
+    // photos of the car go two at a time: 24 at once each ran out of its 20 seconds on a slow connection
+    const mine = o.mode === 'add' ? lanes[lane.current++ % 2]! : null; const before = mine?.last; let free = () => {};
+    if (mine) mine.last = new Promise<void>((done) => { free = done; });
     try {
+      await before;
       const x = (await fn('booking.fieldUpload', { file: o.file, job: jobId, seq: o.seq, shot: o.shot, mode: o.mode, cid: o.cid, taken_at: new Date().toISOString(), damage_label: o.damage_label ?? undefined, ...(where.current ?? {}) })) as Raw;
       if (!x.ok) throw new Error(x.message ?? 'The upload was refused.');
       if (o.mode === 'photo') setArrived((s) => new Set(s).add(o.seq));
       return x.key ?? '';
-    } finally { setSending((n) => n - 1); }
+    } finally { free(); setSending((n) => n - 1); }
   };
   const photo = async (seq: number, shot: string, damage_label?: string) => {
     const x = await pickPhoto({ camera: true, name: `${seq}-${shot}.jpg` });
@@ -209,6 +214,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
       if (!x.ok) { if (x.text) setTip(x.text); return; }
       addPhotos(x.files);
       if (Platform.OS === 'web') return; // the preview has no camera to close
+      await new Promise((done) => setTimeout(done, 700)); // the iPhone drops a camera asked for while the last one still slides away
     }
   };
   const sign = async (who: 'renter' | 'staff', png: string) => {

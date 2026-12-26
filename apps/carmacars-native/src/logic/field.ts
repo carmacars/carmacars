@@ -2,25 +2,25 @@
 // signatures. The database completes a pickup or a return in one step and refuses anything missing; this says what is
 // still to do before the button is pressed, in the order it is done, so nobody finds out at the end. It mirrors the
 // site's checklist (web/src/features/field/Checklist.tsx). No imports.
-export interface Shot { seq: number; shot: string; guide: string | null }
 export interface Damage { label: string; location: string; description: string; kind: string; size_cm: number | null; position: null; is_new: boolean }
 export interface Draft {
   odometer_km: string; fuel_pct: number | null; keys_count: number | null; cleanliness: string | null; notes: string;
   licence_seen: boolean; card_seen: boolean; renter_present: boolean;
   renter_signature_ref: string | null; staff_signature_ref: string | null; renter_declined_to_sign: boolean; renter_decline_reason: string;
   damages: Damage[];
-  /** the shots already taken (on the server's report, or uploaded from this phone) */
-  shotsDone: string[];
+  /** the photos of the car so far (on the server's report, or on this phone): any number, in any order (REQ-1371) */
+  photos: number;
 }
-export interface JobFacts { kind: 'pickup' | 'return' | 'ready' | null; shots: Shot[]; unattended: boolean; detailsLater: boolean; odometerOutKm: number | null }
+export interface JobFacts { kind: 'pickup' | 'return' | 'ready' | null; unattended: boolean; detailsLater: boolean; odometerOutKm: number | null }
 
 export const LOCATIONS = ['front bumper', 'hood', 'windshield', 'roof', 'left front door', 'left rear door', 'left side', 'right front door', 'right rear door', 'right side', 'rear bumper', 'trunk', 'wheel or tire', 'mirror', 'interior', 'other'] as const;
 export const DAMAGE_KINDS = ['scratch', 'dent', 'chip', 'crack', 'scuff', 'stain', 'tear', 'other'] as const;
 export const CLEANLINESS: ReadonlyArray<readonly [string, string]> = [['clean', 'Standard'], ['needs_cleaning', 'Needs cleaning'], ['heavy', 'Heavy soiling or odour'], ['pet_hair', 'Pet hair'], ['smoking', 'Smoking evidence']];
 export const shotName = (s: string) => { const t = s.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
 
-/** A photo's hint that only says its name again ("Rear seats", "Left side"): not drawn. */
-export const saysName = (guide: string, shot: string) => { const name = shotName(shot).toLowerCase().split(' '); return guide.toLowerCase().split(/[^a-z]+/).filter(Boolean).every((w) => name.includes(w) || ['side', 'corner', 'wheel'].includes(w)); };
+
+/** A close-up belongs to its damage: it is no photo of the car. */
+export const carPhotos = <T extends { shot: string }>(ps?: T[] | null): T[] => (ps ?? []).filter((p) => !p.shot.startsWith('damage'));
 
 export function emptyDraft(report?: { odometer_km: number | null; fuel_pct: number | null; keys_count: number | null; cleanliness: string | null; photos: Array<{ shot: string }>; damages: Array<Partial<Damage>> } | null,
   defaults?: { odometer_km?: number | null; fuel_pct?: number | null } | null): Draft {
@@ -29,7 +29,7 @@ export function emptyDraft(report?: { odometer_km: number | null; fuel_pct: numb
     fuel_pct: report?.fuel_pct ?? defaults?.fuel_pct ?? null, keys_count: report?.keys_count ?? null, cleanliness: report?.cleanliness ?? null, notes: '',
     licence_seen: false, card_seen: false, renter_present: true, renter_signature_ref: null, staff_signature_ref: null, renter_declined_to_sign: false, renter_decline_reason: '',
     damages: (report?.damages ?? []).map((d) => ({ label: d.label ?? '', location: d.location ?? 'other', description: d.description ?? '', kind: d.kind ?? 'other', size_cm: d.size_cm ?? null, position: null, is_new: d.is_new ?? true })),
-    shotsDone: [...new Set((report?.photos ?? []).map((p) => p.shot))]
+    photos: carPhotos(report?.photos).length
   };
 }
 
@@ -38,8 +38,7 @@ export interface Section { key: 'photos' | 'readings' | 'damage' | 'checks' | 's
 export function sections(j: JobFacts, d: Draft): Section[] {
   const pickup = j.kind === 'pickup';
   const unattended = j.unattended || j.detailsLater;
-  const missingShots = j.shots.filter((s) => !d.shotsDone.includes(s.shot));
-  const photos = missingShots.length ? [`${missingShots.length} photo${missingShots.length === 1 ? '' : 's'} to take: ${missingShots.slice(0, 3).map((s) => shotName(s.shot)).join(', ')}${missingShots.length > 3 ? '…' : ''}`] : [];
+  const photos = d.photos ? [] : ['Add photos of the car.'];
   const km = d.odometer_km.replace(/[\s,]/g, '');
   const readings: string[] = [];
   if (!/^\d{1,7}$/.test(km)) readings.push('Enter the odometer in whole kilometres.');

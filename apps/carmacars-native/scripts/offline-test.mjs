@@ -29,7 +29,7 @@ async function open(who) {
     const path = new URL(r.request().url()).pathname; const json = (data) => r.fulfill({ json: { ok: true, data } });
     if (who === 'field' && path.endsWith('/field/today')) return json(TODAY);
     if (who === 'field' && path.endsWith(`/field/jobs/${JOB}`)) return json(TASK);
-    if (/\/field\/jobs\/.+\/photo/.test(path)) { s.sent.push(path); return json({ key: 'k/front.jpg' }); }
+    if (/\/field\/jobs\/.+\/photo/.test(path)) { s.sent.push(path); return json({ key: `k/${s.sent.length}.jpg` }); }
     return r.continue();
   });
   await page.goto(`${APP}/sign-in`);
@@ -70,16 +70,17 @@ async function field() {
   await page.getByTestId('card-k1').click();
   ok(await shows(page, 'odometer'), 'field: the job opens though it was never opened before');
   await page.getByTestId('odometer').fill('12345');
-  const pick = page.waitForEvent('filechooser', { timeout: 15000 }); await page.getByTestId('shot-front').click(); await (await pick).setFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: JPEG });
-  ok(await shows(page, 'photos-waiting'), 'field: the photo waits on the phone');
+  // three at once from the camera roll, in no set order (REQ-1371)
+  const pick = page.waitForEvent('filechooser', { timeout: 15000 }); await page.getByTestId('add-photos').click(); await (await pick).setFiles(['a', 'b', 'c'].map((n) => ({ name: `${n}.jpg`, mimeType: 'image/jpeg', buffer: JPEG })));
+  ok(await shows(page, 'photos-waiting'), 'field: the photos wait on the phone');
   await page.screenshot({ path: `${out}/job.png` });
   await page.goto(`${APP}/field/job/${JOB}`); await shows(page, 'odometer');
   await page.waitForTimeout(1000);
   ok(await page.getByTestId('odometer').inputValue() === '12345', 'field: the reading is still there after a restart');
-  ok(await shows(page, 'photos-waiting') && s.sent.length === 0, 'field: so is the photo');
+  ok(await shows(page, 'photos-waiting') && s.sent.length === 0 && await page.getByText('Photos (3)').count() > 0, 'field: so are the three photos');
   s.off = false;
   await page.getByTestId('photos-waiting').waitFor({ state: 'detached', timeout: 25000 }).catch(() => {});
-  ok(s.sent.length === 1, `field: the photo is sent by itself once the signal is back (${s.sent.length})`);
+  ok(s.sent.length === 3, `field: the three photos are sent by themselves once the signal is back (${s.sent.length})`);
   await s.ctx.close();
 }
 const only = arg('only');

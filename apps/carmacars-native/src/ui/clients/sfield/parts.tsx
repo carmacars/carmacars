@@ -156,7 +156,7 @@ export function PhotosWaiting({ job, style }: { job?: string; style?: object }) 
   return (
     <View testID="photos-waiting" accessibilityLiveRegion="polite" style={[{ marginVertical: space.sm }, style]}>
       {q.waiting.length ? <Text style={[type.small, { color: color.ink }]}>{waitingLine(q.waiting.length, online)}</Text> : null}
-      {q.refused.map((x) => <Text key={x.id} accessibilityRole="alert" style={[type.small, { color: color.red }]}>{shotName(x.shot)}: {x.error} Take it again, or <Text accessibilityRole="button" onPress={() => removePhoto(x.id)} style={{ textDecorationLine: 'underline' }}>remove it</Text>.</Text>)}
+      {q.refused.map((x) => <Text key={x.id} accessibilityRole="alert" style={[type.small, { color: color.red }]}>{x.mode === 'add' ? 'A photo' : shotName(x.shot)}: {x.error} Take it again, or <Text accessibilityRole="button" onPress={() => removePhoto(x.id)} style={{ textDecorationLine: 'underline' }}>remove it</Text>.</Text>)}
     </View>
   );
 }

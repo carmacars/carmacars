@@ -58,7 +58,7 @@ async function touch(udid) {
     poses: { upright: () => step({ do: 'rotate', to: 'portrait' }), side: () => step({ do: 'rotate', to: 'landscape' }) },
     size: () => step({ do: 'size' }), swipe: (x1, y1, x2, y2) => step({ do: 'swipe', x1, y1, x2, y2 }), tap: (x, y) => step({ do: 'tap', x, y }),
     press: async (c) => (await step({ do: 'press', ...c })).ok, pressAt: (c) => step({ do: 'press', ...c }), place: (label, id) => step({ do: 'place', label, id }), seen: async (id) => (await step({ do: 'seen', id })).ok,
-    type: (text) => step({ do: 'type', text }), allow: () => step({ do: 'allow' }), shot: (file) => step({ do: 'shot', file: path.resolve(file) }),
+    type: (text) => step({ do: 'type', text }), allow: () => step({ do: 'allow' }), photos: (n, file) => step({ do: 'photos', n, file: path.resolve(file) }), shot: (file) => step({ do: 'shot', file: path.resolve(file) }),
     async stop() { await Promise.race([step({ do: 'end' }), sleep(3000)]); test.kill(); server.close(); server.closeAllConnections(); }
   };
 }

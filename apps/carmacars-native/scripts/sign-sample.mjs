@@ -7,8 +7,14 @@ export const FIELDS = [['Street address', '1 Sample Street'], ['City', 'Toronto'
 /** from and to, as parts of the box: up, down, up, and sideways (iOS 26 took that one as "go back" and closed the page) */
 export const STROKES = [[0.15, 0.82, 0.2, 0.18], [0.36, 0.18, 0.42, 0.82], [0.58, 0.82, 0.63, 0.18], [0.65, 0.57, 0.91, 0.45]];
 export const signed = { sent: null };
+/** REQ-1370: the page of a returned car, to pick three photos at once in the phone's own picker */
+export const PHOTOS = 'app:/link/returned/sample'; export const photos = [];
 /** the answer to a question of the app about this document, or null when it asks for something else */
 export function answer(req, body) {
+  if (req.url.startsWith('/api/m/v1/links/returned/')) {
+    if (req.method === 'POST') { photos.push(body.length); return { ok: true, data: { bucket: 'condition-photos', path: `sample/${photos.length}.jpg` } }; }
+    return { ok: true, data: { phone_display: null, claim: { number: 'CC-1', car: 'Sample Car', return_at: '2026-12-26T15:00:00Z', return_place: null, status: 'on_rent', return_state: null, can_report: true, done: false, claim: null } } };
+  }
   if (!req.url.startsWith('/api/m/v1/links/sign/document/')) return null;
   if (req.method === 'POST') { signed.sent = JSON.parse(body.toString('utf8')); return { ok: true, data: { complete: true } }; }
   return { ok: true, data: { found: true, title: 'Sample agreement', sender: 'the office', name: 'Sam Sample', expires_at: '2027-02-01T15:00:00Z', consent: AGREE,
