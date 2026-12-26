@@ -1,4 +1,4 @@
--- 7872 (REQ-1390, staff bug report BR-507, Dec 26 2026): a check-in left the Check-in page the moment it was recorded, so the
+-- 7873 (REQ-1390, staff bug report BR-507, Dec 26 2026): a check-in left the Check-in page the moment it was recorded, so the
 -- field person could not find the car they had just handed over. The page now also asks for what was done: the person's own
 -- check-ins and check-outs recorded in the last 7 days, newest first, one row for each, whoever recorded it.
 -- The to-do list also kept a return under its first date after the rental was extended (a car due today stood first, as weeks
@@ -22,14 +22,14 @@ begin
 end $$;
 revoke all on function app.field_check_done(uuid) from public, anon, authenticated;
 grant execute on function app.field_check_done(uuid) to service_role;
-comment on function app.field_check_done(uuid) is 'REQ-1390 (7872): the check-ins and check-outs of a field person recorded in the last 7 days, newest first.';
+comment on function app.field_check_done(uuid) is 'REQ-1390 (7873): the check-ins and check-outs of a field person recorded in the last 7 days, newest first.';
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
   if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then
-    raise exception '7872: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
+    raise exception '7873: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
   end if;
   execute replace(d, p_old, p_new);
 end $$;

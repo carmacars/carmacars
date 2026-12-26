@@ -227,7 +227,7 @@ select test.eq('BR-506: a return due with no pickup recorded is listed', test.ia
 select test.iad_door('ops_do', 'pickup_record_booked_time', '{"booking": "IAD-3"}');
 select test.eq('BR-506: the field person''s tap puts it on rent', (select status::text from bookings where id = test.id('booking:IAD-3')), 'on_rent');
 select test.eq('BR-506: its check-out is then an ordinary one', test.iad_back(), 'return false');
--- BR-507 (7872): a check-in just recorded left the page. It is in the done list, which the to-do list never repeats.
+-- BR-507 (7873): a check-in just recorded left the page. It is in the done list, which the to-do list never repeats.
 create function test.iad_done() returns text language sql volatile as $$
   select coalesce(string_agg(x ->> 'kind', ',' order by x ->> 'kind'), 'none') from jsonb_array_elements(test.iad_door('field_read', 'check_list', '{"done": true}')) x where x ->> 'booking_number' = 'IAD-3' $$;
 insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at, status)
