@@ -19,5 +19,13 @@
   "tapped": true,
   "ourList": true,
   "saw": "touchstart:SELECT(cannot stop) focusin:BUTTON(cannot stop) focusin:DIALOG(cannot stop) touchend:SELECT(stopped)"
+ },
+ {
+  "who": "sales",
+  "where": "/",
+  "tapped": false,
+  "ourList": false,
+  "noList": true,
+  "note": "no page of this portal showed a long list"
  }
 ]
