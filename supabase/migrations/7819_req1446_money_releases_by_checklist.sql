@@ -783,6 +783,8 @@ language sql stable security definer set search_path = public, app, pg_temp as $
                or (m.mode = 'on' and p.amount_cents > m.payout_item_cap_cents
                    and not exists (select 1 from money_auto_allow a where a.kind = 'payout' and a.item_id = p.id and a.amount_cents >= p.amount_cents)))), '[]'::jsonb))
     from app.server_payouts_due_pre7819() d $$;
+revoke all on function app.server_payouts_due(), app.server_payouts_due_pre7819() from public, anon, authenticated;
+grant execute on function app.server_payouts_due(), app.server_payouts_due_pre7819() to service_role;
 
 -- ------------------------------------------------------------------ when the job runs: every 15 minutes while not off
 alter function app.server_jobs_due() rename to server_jobs_due_pre7819;
