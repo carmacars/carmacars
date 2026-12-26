@@ -71,7 +71,7 @@ declare
   v_note text;
   v_read timestamptz;
   v_blocked text;
-  x record;
+  v_place record;
 begin
   select * into w from deposit_review_sweeps where id = p_sweep;
   select max(r.created_at) into v_read from toll_notice_reads r where r.authority like '407%' and r.discarded_at is null;
@@ -88,11 +88,11 @@ begin
   update tasks t set status = 'done', completed_at = now(), completed_by = p_user, completion_note = left(v_note, 2000)
    where t.task_type = 'deposit_review_sweep' and t.status in ('open', 'in_progress', 'waiting');
   -- one To do for each place: a place that never opens is said once, and one that worked in between is said again
-  for x in select u.k, w.place_results -> u.k v from (select jsonb_object_keys(w.place_results) k
+  for v_place in select u.k, w.place_results -> u.k v from (select jsonb_object_keys(w.place_results) k
              union select substr(t.dedupe_key, 23) from tasks t where t.task_type = 'ticket_places_blocked' and t.dedupe_key not like '%:past:%') u loop
-    perform app.ticket_watch_todo('ticket_places_blocked', case when x.v ->> 'result' = 'blocked' then x.k end,
-      format('Tickets cannot be checked at %s', x.v ->> 'name'),
-      format(E'The Finance agent could not search it on %s. The page showed: %s\nA ticket there is seen only when its notice arrives by mail: give the notice to Read a notice the day it comes. The agent tries again on every sweep. This closes when the page works.', to_char(w.run_on, 'FMMonth FMDD'), coalesce(x.v ->> 'note', 'nothing was noted')), x.k);
+    perform app.ticket_watch_todo('ticket_places_blocked', case when v_place.v ->> 'result' = 'blocked' then v_place.k end,
+      format('Tickets cannot be checked at %s', v_place.v ->> 'name'),
+      format(E'The Finance agent could not search it on %s. The page showed: %s\nA ticket there is seen only when its notice arrives by mail: give the notice to Read a notice the day it comes. The agent tries again on every sweep. This closes when the page works.', to_char(w.run_on, 'FMMonth FMDD'), coalesce(v_place.v ->> 'note', 'nothing was noted')), v_place.k);
   end loop;
 end $$;
 

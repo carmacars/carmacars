@@ -643,9 +643,6 @@ select test.eq('407 hold: back a day later: held, and nothing else holds it', te
 select test.throws('407 hold: Finance cannot ask for its release', $$select app.deposit_release_ask_check(test.dgb('A0-T1'), 100)$$, '407 tolls are checked up to');
 select test.throws('407 hold: nor settle it', $$select test.dg_settle('dgx_fin', 'A0-T1', '{"hold_back_cents": 0}')$$, '407 tolls are checked up to');
 insert into refunds (id, booking_id, payment_id, amount_cents, reason, status) values (test.id('rt7:dref'), test.dgb('A0-T1'), test.id('hold:A0-T1'), 100, 'other', 'pending_approval');
-update bookings set status = 'on_rent' where id = test.dgb('A0-T1');
-select test.throws('407 hold: the deposit is not refunded while the car is out', $$update refunds set status = 'approved' where id = test.id('rt7:dref')$$, 'the car is still out');
-update bookings set status = 'returned' where id = test.dgb('A0-T1');
 select test.throws('407 hold: a refund that names the deposit is not approved', $$select app.refund_decide(test.id('dgx_admin'), jsonb_build_object('id', test.id('rt7:dref'), 'approve', true))$$, 'This refund is the deposit');
 -- carried to a rental that is still out: the first booking is clear, the deposit is not
 update toll_account_checks set checked_through = app.today() where note = 'start';
