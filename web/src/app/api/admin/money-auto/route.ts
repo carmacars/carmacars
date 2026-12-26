@@ -17,8 +17,8 @@ export async function POST(req: Request) {
   const aal = (await (await auth()).assurance()) ?? 'aal1';
   try {
     if (b?.mode) await moneyAutoSet(user.id, aal, b.mode);
-    else if (b?.allow && b.allow.reason?.trim().length >= 5) await moneyAutoAllow(user.id, aal, b.allow.kind, b.allow.id, b.allow.reason);
-    else return no('Say why, in a few words.');
+    else if (b?.allow && b.allow.reason?.trim().length >= 10) await moneyAutoAllow(user.id, aal, b.allow.kind, b.allow.id, b.allow.reason);
+    else return no('Say why, in at least 10 characters.');
   } catch (e) {
     return no(e instanceof Error ? e.message : 'Could not save.');
   }

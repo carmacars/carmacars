@@ -13496,7 +13496,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 11:47, 12:06 and 12:27 UTC (the owner)",
   "done_when": "live, the report lists the real open items with their checklists, the owner has turned it on, and a passing item has been sent once with no Admin press.",
-  "reason": "migrations/7845_req1446_money_releases_by_checklist.sql, migrations/7846_req1446_a_moved_statement_says_where_it_went.sql, /admin/money-auto",
+  "reason": "migrations/7846_req1446_money_releases_by_checklist.sql, migrations/7847_req1446_a_moved_statement_says_where_it_went.sql, /admin/money-auto",
   "test": "supabase/tests/99_req352_money_followups.sql, web/src/server/payout-steps.test.ts"
  },
  {

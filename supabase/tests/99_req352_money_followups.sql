@@ -203,7 +203,7 @@ select test.eq('START brings them back', test.hg_mail(), 'true true false');
 update renters set sms_opt_out_at = now() where lower(email) = 'hg_guest@example.test' or user_id = (select id from users where lower(email) = 'hg_guest@example.test');
 select test.eq('the renter''s own mark counts too', test.hg_mail(), 'false false false');
 
--- REQ-1446 (7845, 7846): money that releases itself only when every item on its checklist passes
+-- REQ-1446 (7846, 7847): money that releases itself only when every item on its checklist passes
 select test.suite('money checklist');
 create function test.mc_statement(p text) returns uuid language sql as $$ insert into booking_statements (id, booking_id, statement_number, kind, issued_at) values (gen_random_uuid(), test.id('booking:'||p), 'RS-'||p, 'check_in', now() - interval '1 hour') returning id $$;
 select test.mk_user('mc_admin', 'admin');
@@ -264,6 +264,7 @@ select test.ok('card refund: no_agent stops it', test.stops($b$insert into agent
 select test.ok('card refund: settled stops it', test.stops($b$update refunds set created_at = now() where id = test.id('refund:r1')$b$, $e$select app.money_auto_refund_checks(test.id('refund:r1'))$e$, 'settled'), null);
 select test.ok('card refund: once stops it', test.stops($b$insert into money_auto_sends (kind, item_id, booking_id, amount_cents, rail) values ('refund', test.id('refund:r1'), test.id('booking:MC-1'), 1, 'card_refund')$b$, $e$select app.money_auto_refund_checks(test.id('refund:r1'))$e$, 'once'), null);
 select test.ok('card refund: processor stops it', test.stops($b$update payment_processor_details set processor = 'stripe' where payment_id = test.id('pay:p1')$b$, $e$select app.money_auto_refund_checks(test.id('refund:r1'))$e$, 'processor'), null);
+select test.ok('the trial holds nothing for being already there', not test.stops($b$update money_auto set on_since = now() + interval '1 minute'$b$, $e$select app.money_auto_refund_checks(test.id('refund:r1'))$e$, 'new_since_on'), null);
 select test.ok('card refund: day_limit stops it', test.stops($b$update money_auto set renter_day_cap_cents = 1$b$, $e$select app.money_auto_refund_checks(test.id('refund:r1'))$e$, 'day_limit'), null);
 select test.eq('report mode: nothing claimed', (public.server_money_auto_claim('refund', test.id('refund:r1')) ->> 'ok'), 'false');
 select test.eq('plan returns it', (select jsonb_array_length(public.server_money_auto_plan() -> 'items')::text), '1');
@@ -275,6 +276,8 @@ select test.eq('report: no To do', (select count(*)::int from tasks where task_t
 select test.throws('switch: finance cannot', $$select public.server_money_auto_set(test.id('mc_fin'), 'aal2', 'on')$$, 'Admin');
 select test.throws('switch: needs two-step', $$select public.server_money_auto_set(test.id('mc_admin'), 'aal1', 'on')$$, '');
 select public.server_money_auto_set(test.id('mc_admin'), 'aal2', 'on');
+update money_auto set on_since = now() - interval '1 day';
+select test.ok('card refund: one waiting at switch-on stays with a person', test.stops($b$update money_auto set on_since = now() + interval '1 minute'$b$, $e$select app.money_auto_refund_checks(test.id('refund:r1'))$e$, 'new_since_on'), null);
 create temp table c1 as select public.server_money_auto_claim('refund', test.id('refund:r1')) v;
 select test.eq('claim card refund', (select (v ->> 'ok') || ':' || (v ->> 'rail') from c1), 'true:card_refund');
 select test.eq('claim: approved by the switching admin', (select status::text || ':' || (approved_by = test.id('mc_admin')) from refunds where id = test.id('refund:r1')), 'approved:true');
@@ -302,6 +305,7 @@ select test.ok('e-Transfer refund: email_same stops it', test.stops($b$insert in
 select test.ok('e-Transfer refund: phone stops it', test.stops($b$update renters set mobile = null where id = test.id('renter:mc_bank')$b$, $e$select app.money_auto_refund_checks(test.id('refund:r2'))$e$, 'phone'), null);
 select test.ok('e-Transfer refund: new_since_on stops it', test.stops($b$update money_auto set on_since = now() + interval '1 minute'$b$, $e$select app.money_auto_refund_checks(test.id('refund:r2'))$e$, 'new_since_on'), null);
 create temp table c2 as select public.server_money_auto_claim('refund', test.id('refund:r2')) v;
+select test.throws('nobody records a refund as paid while it is being sent', $$update refunds set status = 'paid' where id = test.id('refund:r2')$$, 'do not send or record');
 select test.eq('claim interac', (select (v ->> 'ok') || ':' || (v ->> 'rail') || ':' || (v ->> 'request_id' like 'cc_mauto_%') from c2), 'true:interac:true');
 select test.eq('processing', (select status::text from refunds where id = test.id('refund:r2')), 'processing');
 select public.server_money_auto_result((select (v ->> 'send_id')::uuid from c2), '{"status": "sent", "transfer_id": "tr_1"}');
@@ -338,6 +342,8 @@ insert into deposit_review_items (booking_id, item, fleet_result) values (test.i
 select test.ok('no 407 statement up to the return holds it', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))) like '%407 trips are known%', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))));
 create or replace function app.tolls_checked_until() returns date language sql as $$ select date '2026-12-15' $$;
 select test.eq('deposit passes', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))), 'none');
+select test.ok('deposit: a taken one already waiting at switch-on stays with a person', test.stops($b$update deposits set status = 'captured' where booking_id = test.id('booking:MC-3'); update money_auto set on_since = now() + interval '1 minute'$b$, $e$select app.money_auto_deposit_checks(test.id('booking:MC-3'))$e$, 'new_since_on'), null);
+select test.ok('deposit: a hold is released whenever it was taken', not test.stops($b$update money_auto set on_since = now() + interval '1 minute'$b$, $e$select app.money_auto_deposit_checks(test.id('booking:MC-3'))$e$, 'new_since_on'), null);
 select test.ok('deposit: held stops it', test.stops($b$update deposits set status = 'failed' where booking_id = test.id('booking:MC-3')$b$, $e$select app.money_auto_deposit_checks(test.id('booking:MC-3'))$e$, 'held'), null);
 select test.ok('deposit: returned stops it', test.stops($b$update bookings set checked_in_at = null where id = test.id('booking:MC-3')$b$, $e$select app.money_auto_deposit_checks(test.id('booking:MC-3'))$e$, 'returned'), null);
 select test.ok('deposit: return_record stops it', test.stops($b$delete from condition_report_photos where condition_report_id = test.id('cr3')$b$, $e$select app.money_auto_deposit_checks(test.id('booking:MC-3'))$e$, 'return_record'), null);
@@ -393,6 +399,7 @@ select test.ok('a card payment on the deposit stops an e-Transfer back', test.fa
 update payments set status = 'failed' where id = test.id('pay:p4c');
 create temp table c4 as select public.server_money_auto_claim('deposit', test.id('booking:MC-4')) v;
 select test.eq('claim interac deposit', (select (v ->> 'ok') || ':' || (v ->> 'rail') || ':' || coalesce(v ->> 'reason', '') from c4), 'true:interac:');
+select test.throws('nobody records a deposit back by hand while it is being sent', $$select app.deposit_return_offline(test.id('mc_admin'), jsonb_build_object('payment', (select payment_id from money_auto_sends where kind = 'deposit' and item_id = test.id('booking:MC-4')), 'reference', 'BY-HAND-1'))$$, 'do not send or record');
 select public.server_money_auto_result((select (v ->> 'send_id')::uuid from c4), '{"status": "done", "transfer_id": "tr_4abc"}');
 select test.eq('deposit returned', (select status::text || ':' || released_cents from deposits where booking_id = test.id('booking:MC-4')), 'settled:100000');
 select test.eq('pending to do closed', (select count(*)::int from tasks where related_table = 'payments' and status = 'open' and booking_id = test.id('booking:MC-4')), 0);
@@ -406,6 +413,7 @@ select test.throws('log is append only', $$delete from money_auto_log$$, 'never 
 update program_settings set payouts_airwallex_on = true where id is not null;
 select test.mk_user('mc_staff', 'field');
 select public.server_money_auto_set(test.id('mc_admin'), 'aal2', 'on');
+update money_auto set on_since = now() - interval '1 day';
 set session_replication_role = replica;
 insert into field_pay_runs (id, period_start, period_end, status, approved_by, approved_at) values (test.id('mc_run'), date '2026-12-01', date '2026-12-14', 'approved', test.id('mc_admin'), now());
 insert into field_pay_lines (id, run_id, staff_id, rate_cents, gross_cents, wage_cents, deductions_cents, net_cents, statement_number) values (test.id('mc_line'), test.id('mc_run'), test.id('mc_staff'), 2000, 70000, 70000, 6000, 64000, 'PS-MC-1');
@@ -424,6 +432,10 @@ select test.ok('payout: sources stops it', test.stops($b$update payouts set amou
 select test.ok('payout: bank stops it', test.stops($b$delete from staff_payout_accounts where user_id = test.id('mc_staff')$b$, $e$select app.money_auto_payout_checks((select id from mp))$e$, 'bank'), null);
 select test.ok('payout: due stops it', test.stops($b$update payouts set scheduled_for = app.today() + 1 where id = (select id from mp)$b$, $e$select app.money_auto_payout_checks((select id from mp))$e$, 'due'), null);
 select test.ok('payout: pay_line stops it', test.stops($b$update field_pay_lines set net_cents = 1 where id = test.id('mc_line')$b$, $e$select app.money_auto_payout_checks((select id from mp))$e$, 'pay_line'), null);
+select test.ok('payout: one waiting at switch-on stays with a person', test.stops($b$update money_auto set on_since = now() + interval '1 minute'$b$, $e$select app.money_auto_payout_checks((select id from mp))$e$, 'new_since_on'), null);
+select test.ok('payout: an account nobody verified is not paid', test.stops($b$update staff_payout_accounts set verified_at = null where user_id = test.id('mc_staff')$b$, $e$select app.money_auto_payout_checks((select id from mp))$e$, 'bank_verified'), null);
+select test.ok('payout: an account newer than the payout is not paid', test.stops($b$update staff_payout_accounts set created_at = now() + interval '1 day' where user_id = test.id('mc_staff')$b$, $e$select app.money_auto_payout_checks((select id from mp))$e$, 'bank_older'), null);
+select test.ok('payout: an allowance does not lift the day limit', test.stops($b$insert into money_auto_allow (kind, item_id, amount_cents, allowed_by, reason) values ('payout', (select id from mp), 99999999, test.id('mc_admin'), 'checked by hand today'); update money_auto set payout_day_cap_cents = 1000$b$, $e$select app.money_auto_payout_checks((select id from mp))$e$, 'day_limit'), null);
 select test.ok('payout: payee stops it', test.stops($b$update payouts set staff_user_id = test.id('mc_admin2') where id = (select id from mp)$b$, $e$select app.money_auto_payout_checks((select id from mp))$e$, 'payee'), null);
 select test.ok('payout: not_twice stops it', test.stops($b$insert into payouts select (jsonb_populate_record(null::payouts, to_jsonb(q) || jsonb_build_object('id', gen_random_uuid(), 'status', 'draft', 'awx_request_id', gen_random_uuid()::text))).* from payouts q where q.id = (select id from mp)$b$, $e$select app.money_auto_payout_checks((select id from mp))$e$, 'not_twice'), null);
 select test.ok('payout: owner_ready stops it', test.stops($b$update payouts set payee_type = 'owner', kind = 'other', owner_id = (select id from owners limit 1), staff_user_id = null, field_pay_line_id = null where id = (select id from mp)$b$, $e$select app.money_auto_payout_checks((select id from mp))$e$, 'owner_ready'), null);
@@ -437,9 +449,11 @@ update money_auto set payout_day_cap_cents = 1000;
 select test.eq('the payouts job keeps the day limit', (public.server_payout_claim((select id from mp)) ->> 'ok'), 'false');
 update money_auto set payout_day_cap_cents = 2500000;
 select test.eq('within the limits it is claimed', (public.server_payout_claim((select id from mp)) ->> 'ok'), 'true');
+update payouts set awx_claimed_at = null where id = (select id from mp);
+select test.ok('a payout asked and not answered still counts for the day', app.money_auto_limits('payout', gen_random_uuid(), 1) -> 1 ->> 'label' like '%(' || app.fmt_money((select amount_cents from payouts where id = (select id from mp))) || ' sent%', app.money_auto_limits('payout', gen_random_uuid(), 1) -> 1 ->> 'label');
 select test.eq('jobs due knows the switch', (app.server_jobs_due() ? 'money')::text, (extract(minute from now())::int % 15 < 5)::text);
 
--- 7846: a statement brought forward names the statement that carries it
+-- 7847: a statement brought forward names the statement that carries it
 select test.mk_owner('mc_bf');
 insert into owner_statements (id, owner_id, statement_month, period_starts_on, period_ends_on, payout_date, status, payout_cents, statement_number)
 values (test.id('st:old'), test.id('owner:mc_bf'), '2026-10-01', '2026-10-08', '2026-11-07', '2026-11-10', 'draft', 5000, 'ST-TBF1'),
