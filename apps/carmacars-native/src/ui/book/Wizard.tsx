@@ -27,7 +27,7 @@ import { Over } from '../kiosk/Over';
 import { AddressField } from './AddressField';
 import { clearDraft, readDraft, writeDraft } from './draft';
 import { keepLast } from './last';
-import { PlanTerms } from '@/ui/renter/plan-terms';
+import { PlanCovers } from '@/ui/renter/plan-covers';
 import { useBookingGame } from './games/BookingGame';
 import { memory as gameMemory } from './games/memory';
 
@@ -534,7 +534,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                   <View key={v}>
                     <Choice label={v === '5' ? WIZ.insTitle : covText[v]!.replace(', priced in your offer', '')} body={v === '5' ? WIZ.insBody : WIZ.covBody[v]} on={d.coverage === v} onPress={() => set('coverage', v)} testID={`rq-coverage-${v}`} />
                     {v === '2' ? <Text style={[type.small, s.link, { marginTop: -space.xs, marginBottom: space.sm }]} accessibilityRole="link" onPress={() => open('/credit-card-rental-coverage')}>{WIZ.whichCards}</Text> : null}
-                    {v === '3' ? <PlanTerms link={!kiosk} /> : null}
+                    {v === '3' ? <PlanCovers onOpen={open} /> : null}
                   </View>))}
                 {car?.planOffered === false ? <Text style={type.small}>{WIZ.planNot}</Text> : null}
                 {err('coverage') ? <ErrorText text={err('coverage')!} /> : null}

@@ -15,7 +15,7 @@ import { AddonList, Choice, Sheet, type AddonPick } from '@/ui/book/parts';
 import { Radio, Say } from '@/ui/account/parts';
 import { AddressFields, type AddressValue } from '@/ui/account/address';
 import { forgetTrip } from './load';
-import { PlanTerms } from './plan-terms';
+import { PlanCovers } from './plan-covers';
 import { Icon } from '@/ui/icons';
 import { addToPhoneCalendar, phoneCalendar } from '@/native-calendar';
 import { useKept } from '@/ui/use-kept';
@@ -118,7 +118,7 @@ export function Protection({ number, x, onDone }: { number: string; x: Protectio
           <Text style={[type.label, { marginBottom: space.xs }]}>Choose how the car is covered</Text>
           <Small style={{ marginBottom: space.sm }}>In this order: your credit card if it is on our list and covers this car, else your own auto policy with OPCF 27, else the CarmaCars Protection Plan.</Small>
           {x.options.map((o) => <Radio key={o.option} label={`${o.title}  ${o.change}`} body={o.body} on={to === o.option} disabled={o.disabled} onPress={() => setTo(o.option)} testID={`my-protection-opt-${o.option}`} />)}
-          {x.options.some((o) => o.option === 3) ? <PlanTerms /> : null}
+          {x.options.some((o) => o.option === 3) ? <PlanCovers /> : null}
           {pick ? <Small style={{ marginBottom: space.sm }}>{pick.preview}</Small> : null}
           {to === 2 ? (<View>
             <Select label="Your credit card" value={card} placeholder="Choose your card" options={x.cards.map((c) => [c.id, c.label] as [string, string])} onChange={setCard} testID="my-protection-card" />
