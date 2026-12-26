@@ -16506,3 +16506,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1466 part)
 - Done when: it is live and a car marked as keeping is not counted in "cars late back".
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7863')
+
+
+### REQ-1468 An e-Transfer is matched by code, then the website AI, then an agent, and only then a person (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 20:27 UTC (the owner)
+- Owner: "You shouldn't ever be asking me that question. You should just be matching it automatically. And it should be done through code, and then through the website AI, and then through an agent, and then you ask a human. There's a lot of steps before you ask a human."
+- Found: a renter was asked for one amount and sent the next whole dollar. The bank's email was proven, the name was the renter's and one booking was waiting for it, but the code took only the exact amount. After 10 minutes it would have been a To do (REQ-1354): nothing stood between the code and a person.
+- Rule: (1) code records it when the sender is proven, the booking is certain and the amount is what is owed or up to $1 more; an exact fit always wins over a near one. The extra goes with the deposit, so it is given back with it; with no deposit it stays on the booking as paid ahead. (2) After 5 minutes the website AI reads the bookings it could be, with their texts, and names one or none. (3) Then the Finance agent does the same with every record it can read. (4) A person is asked only when all three did not place it, or 40 minutes have passed, and the To do says what the AI and the agent found.
+- Rule: the AI and the agent only point at a booking. The database decides: a proven e-Transfer, a booking with its own evidence, at most $20 over what is owed (an agent also takes an amount the texts of that booking name, paid before the extra day is added), never when another booking fits as well, never for a sender who is another customer, an owner or a partner, never the same e-Transfer twice. Each one is written in the booking history with who matched it and why, and voiding the payment puts the e-Transfer back.
+- Proof: supabase/migrations/7866_req1468_etransfer_slightly_over.sql; supabase/migrations/7867_req1468_etransfer_ai_then_agent.sql; web/src/server/etransfer-judge.ts
+- Test: supabase/tests/99_h57e_money.sql (REQ-1468)
+- Done when: on the live site an e-Transfer up to $1 over what is owed is recorded by itself within minutes, and every new To do "Match e-Transfer" from a proven bank email shows that the AI and the agent looked first.
