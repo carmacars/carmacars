@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
 import { Modal } from '@/ui/modal';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Notice, useReducedMotion } from '@/ui/kit';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { Icon } from '@/ui/icons';
+import { Pop } from '@/ui/moves';
 
 // Parts shared by this area's counterparts: the web's select as a sheet of options, a radio line, a dialog,
 // the hint beside a greyed-out button (web WhyDisabled), the ok or error line, and the office action (vaAct).
@@ -30,7 +32,7 @@ export function Why({ why }: { why: string | null | false | undefined }) {
 export function Radio({ label, sub, on, onPress, testID }: { label: string; sub?: string; on: boolean; onPress: () => void; testID?: string }) {
   return (
     <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={sub ? `${label}. ${sub}` : label} onPress={onPress} style={[s.radio, !!sub && { alignItems: 'flex-start' }]}>
-      <View style={[s.dot, !!sub && { marginTop: 2 }, on && { borderColor: color.red }]}>{on ? <View style={s.dotIn} /> : null}</View>
+      <View style={[s.dot, !!sub && { marginTop: 2 }, on && { borderColor: color.red }]}>{on ? <Pop style={s.dotIn} /> : null}</View>
       <View style={{ flex: 1, flexShrink: 1 }}>
         <Text style={[type.body, sub ? { fontFamily: font.semi, color: color.ink } : null]}>{label}</Text>
         {sub ? <Text style={type.small}>{sub}</Text> : null}

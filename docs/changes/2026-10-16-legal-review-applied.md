@@ -47,7 +47,7 @@ their text, version and hash.
 
 | Where | Old | New |
 | --- | --- | --- |
-| Every automatic countersignature (5.3) | Countersigned for CarmaCars automatically ..., in the name of the staff member who proposed, approved or added it | Signed electronically for [company legal name], operating as CarmaCars, by Abbas Al-Mashita, Director, under a standing authorization dated [authorization date]. (method "automatic") |
+| Every automatic countersignature (5.3) | Countersigned for CarmaCars automatically ..., in the name of the staff member who proposed, approved or added it | Signed electronically for [company legal name], operating as CarmaCars, by the signing officer, Director, under a standing authorization dated [authorization date]. (method "automatic") |
 | Staff on signed documents | Named as the signer | "Proposed by: [staff name]" or "Added by: [staff name]" in the signature record and PDF; never the signer |
 | Booking amendment, section 4 | CarmaCars signs this amendment electronically, in the name of [staff], who proposed the change, at the moment the Renter signs it. | CarmaCars signs this amendment electronically at the moment the Renter signs it. |
 | Owner signing statement | I have read these documents and I sign them electronically, for myself and for every Owner named in them. | I have read these documents and I sign them electronically. Each Owner named in the Title Schedule signs with their own link (email `owner_cosigner_sign`); the agreements take effect when the last Owner signs. |
@@ -88,7 +88,7 @@ agreement, general). Sections 1 and 2, the car table, the parties and the signat
 | NSF return: one retry, original amount, Late Fee as a separate invoice line, in the next pre-debit notice | pass | `supabase/tests/33_legal_review.sql` (55 assertions), block "insufficient funds" |
 | Non-NSF return (account closed): no retry, invoice paused, Admin alerted (task `owner_debit_returned`), owner emailed | pass | suite 33, block "another return reason"; email `owner_debit_returned` |
 | Invoice-page PAD flow: two boxes; unticking the second creates no recurring mandate | pass | e2e `owner.spec.ts` (both boxes, the one-time text) and `legal-admin-redesign.spec.ts` (unticked: no mandate), 375 and 1440 |
-| Signed PDF: corporate countersignature with the signing officer; staff only as "Proposed by" or "Added by" | pass | suite 33 (signature records), `web/src/server/signature-lines.ts`, e2e `ops.spec.ts` (the amendment countersigned by Abbas Al-Mashita, Director) |
+| Signed PDF: corporate countersignature with the signing officer; staff only as "Proposed by" or "Added by" | pass | suite 33 (signature records), `web/src/server/signature-lines.ts`, e2e `ops.spec.ts` (the amendment countersigned by the signing officer, Director) |
 | Two-owner enrollment: two links, two signature records, effective only after both sign | pass | suite 33, block "co-owner"; e2e `legal-admin-redesign.spec.ts` (the co-owner's own page) |
 | Staff-added rental: no card charge until the renter signs | pass | suite 33; e2e `legal-admin-redesign.spec.ts` (no payment after adding, one succeeded payment after Accept and sign) |
 | Investment agreement "Awaiting countersignature" until the Admin countersigns | pass | suite 33, block "investment" |
@@ -103,7 +103,7 @@ agreement, general). Sections 1 and 2, the car table, the parties and the signat
 | --- | --- |
 | Site mailing address | 2967 Dundas St W, Unit 208B, Toronto, ON M6P 1Z2 |
 | Site street address (pickup and returns) | 1570 Midland Ave, Toronto, ON (help text: it will change; every page, email and agreement reads the setting, nothing else holds it) |
-| Signing officer | Abbas Al-Mashita, Director, for 18122211 Canada Inc. (linked to the rent@carmacars.ca account, the only one that can press Countersign) |
+| Signing officer | the Director, for 18122211 Canada Inc. (linked to the rent@carmacars.ca account, the only one that can press Countersign) |
 | Standing authorization date | October 16, 2026 (stored in `program_settings.signing_officer_authorized_on`) |
 
 The PAD agreement, its confirmation and every owner billing email now carry the payee "18122211 Canada Inc., operating

@@ -51,7 +51,7 @@ export async function BookingsTab({ user, home, vehicle, history, when: whenPara
   const list = await ownerBookings(user);
   const now = new Date();
   const [y, m] = ymd(now).split('-').map(Number) as [number, number];
-  // r48 FE (3195): every car still in the program, onboarding too (Karan's Sonata); the database says why one cannot be booked
+  // r48 FE (3195): every car still in the program, onboarding too ([person 4]'s Sonata); the database says why one cannot be booked
   // on those dates (out of service, a renter's confirmed booking)
   const bookable = home.vehicles.filter((v) => !['exited', 'total_loss', 'declined'].includes(v.status)).map((v) => ({ id: v.vehicle_id, name: v.name }));
   // r48 ops: the three lists, one car or all; the timeline of the weeks around today

@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
-import { PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Image, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { holdPage } from '@/ui/hold-page';
 import { Modal } from '@/ui/modal';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import Svg, { Path } from 'react-native-svg';
@@ -55,19 +56,25 @@ export function SignaturePad({ label, onSigned, height = 170, as = 'data-url' }:
   const [, tick] = useState(0);
   const shot = useRef<{ capture?: () => Promise<string> } | null>(null);
   const capture = () => { setTimeout(() => { void shot.current?.capture?.().then((out: string) => onSigned(as === 'file' ? out : `data:image/png;base64,${out}`)).catch(() => onSigned(null)); }, 60); };
+  const box = useRef<React.ComponentRef<typeof View>>(null);
+  const letGo = useRef<() => void>(() => undefined);
+  useEffect(() => () => letGo.current(), []);
+  // a stroke is kept however it ends: the phone can take a touch back (a call, a second finger)
+  const end = () => { letGo.current(); const done = live.current; live.current = []; if (done.length > 1) { setStrokes((p) => [...p, done]); capture(); } else tick((n) => n + 1); };
   const pan = useRef(PanResponder.create({
-    onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
-    onPanResponderGrant: (e) => { live.current = [[e.nativeEvent.locationX, e.nativeEvent.locationY]]; tick((n) => n + 1); },
+    onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true, onPanResponderTerminationRequest: () => false, onShouldBlockNativeResponder: () => true,
+    onPanResponderGrant: (e) => { letGo.current = holdPage(box.current); live.current = [[e.nativeEvent.locationX, e.nativeEvent.locationY]]; tick((n) => n + 1); },
     onPanResponderMove: (e) => { live.current.push([e.nativeEvent.locationX, e.nativeEvent.locationY]); tick((n) => n + 1); },
-    onPanResponderRelease: () => { const done = live.current; live.current = []; if (done.length > 1) { setStrokes((p) => [...p, done]); capture(); } else tick((n) => n + 1); }
+    onPanResponderRelease: end, onPanResponderTerminate: end
   })).current;
   const empty = strokes.length === 0 && live.current.length === 0;
   return (
     <View style={{ marginBottom: space.md }}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <ViewShot ref={shot as never} options={{ format: 'png', result: as === 'file' ? 'tmpfile' : 'base64', quality: 1 }} style={{ backgroundColor: color.white }}>
-        <View accessible accessibilityLabel={`${label}. Draw your signature with a finger.`} style={[s.pad, { height }]} {...pan.panHandlers}>
-          <Svg width="100%" height="100%">
+        <View ref={box} accessible accessibilityLabel={`${label}. Draw your signature with a finger.`} style={[s.pad, { height, backgroundColor: color.white }]} {...pan.panHandlers}>
+          {/* the touch is measured from the pad itself, never from a line already drawn */}
+          <Svg width="100%" height="100%" pointerEvents="none">
             {[...strokes, live.current].filter((p) => p.length > 1).map((p, i) => <Path key={i} d={pathOf(p)} stroke={color.black} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
           </Svg>
           {empty ? <Text pointerEvents="none" style={s.hint}>Sign here</Text> : null}
@@ -79,6 +86,7 @@ export function SignaturePad({ label, onSigned, height = 170, as = 'data-url' }:
 }
 
 const s = StyleSheet.create({
+  reuse: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.ink, borderRadius: radius.sm, padding: space.sm, alignItems: 'center', marginBottom: space.xs },
   clear: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 40, alignItems: 'center', justifyContent: 'center' },
   when: { ...FIELD_BOX, justifyContent: 'center' },
   back: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
@@ -122,4 +130,20 @@ export function Range({ label, value, min, max, step = 1, onChange, valueText, h
       {hint ? <Small>{hint}</Small> : null}
     </View>
   );
+}
+
+/** A term's initials, drawn (the server takes no typed ones): once in the box, then one tap puts the same drawing on each term. */
+export function InitialBox({ title, mine, busy, onSave, testID }: { title: string; mine: string | null; busy: boolean; onSave: (png: string) => void; testID?: string }) {
+  const [own, setOwn] = useState(false);
+  const [png, setPng] = useState<string | null>(null);
+  if (mine && !own) return (<>
+    <Pressable accessibilityRole="button" accessibilityLabel="Tap to initial" disabled={busy} onPress={() => onSave(mine)} style={s.reuse} testID={testID}>
+      <Image source={{ uri: mine }} style={{ height: 72, width: '100%' }} resizeMode="contain" /><Text style={type.small}>{busy ? 'Saving' : 'Tap to initial'}</Text>
+    </Pressable>
+    <Button label="Draw different initials" variant="ghost" onPress={() => setOwn(true)} />
+  </>);
+  return (<>
+    <SignaturePad label={`Your initials for ${title}`} height={110} onSigned={setPng} />
+    <Button label="Save initials" onPress={() => { if (png) onSave(png); }} busy={busy} disabled={!png} testID={testID} />
+  </>);
 }

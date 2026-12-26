@@ -66,7 +66,7 @@ export default function Profile() {
       {me?.needs_two_step ? <Notice tone="warn" title="Two-step sign-in needed"><Button label="Enter the code" onPress={() => router.push('/two-step')} /></Notice> : null}
       {held ? <Notice tone="warn">{held}</Notice> : null}
       {/* REQ-998: the account as iOS Settings draws it: who you are first, then grouped rows */}
-      {/* Dec 12 02:00Z (Abbas: "gradients and black are ok in some places"): who you are on the brand's red panel */}
+      {/* Dec 12 02:00Z (the owner: "gradients and black are ok in some places"): who you are on the brand's red panel */}
       <View style={st.who} testID="profile-who">
         <Glow id="glow-who" tone="red" />
         <View style={st.avatar}><Text style={st.initial}>{name.trim().charAt(0).toUpperCase() || 'C'}</Text></View>

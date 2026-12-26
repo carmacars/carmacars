@@ -72,3 +72,9 @@ export function enterKeyFor(type: string, index: number, count: number): 'next' 
   if (!TYPED.has(type) || index < 0) return null;
   return index < count - 1 ? 'next' : 'done';
 }
+
+/** The problem that takes the focus: the first one after an attempt, later a new one, none while the person is typing. */
+export function problemToFocus<P extends { stale: boolean }>(problems: P[], fresh: P[], st: { focusPending: boolean; editing: boolean }): P | undefined {
+  if (st.editing) return undefined;
+  return st.focusPending ? problems.find((p) => !p.stale) : fresh[0];
+}

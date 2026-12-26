@@ -4,7 +4,7 @@ import { payload, paymentWhy } from './payment-in.ts';
 import { cash, day, dollars } from './owner-money.ts';
 import { expenseHow } from './expense-in.ts';
 import { feeRow, setLineDays } from './invoice-days.ts';
-import { newMemo, totalSendable, totalState } from '../ui/clients/trips/pure/tax-included.ts';
+import { newMemo, totalSendable, totalState } from '../../../../web/src/features/sales/taxIncluded.ts';
 
 // The amounts and dates an owner reads on a statement or an invoice match the website's.
 test('money is written with cents and a minus sign, as the site writes it', () => {

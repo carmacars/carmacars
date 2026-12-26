@@ -37,10 +37,11 @@ import XCTest
       case "size": said["w"] = app.frame.width; said["h"] = app.frame.height
       case "allow": for l in ["Allow", "Allow While Using App", "OK", "Not Now"] where home.buttons[l].exists { home.buttons[l].tap(); said["pressed"] = l }
       case "tap": at(n("x"), n("y")).tap()
+      case "type": app.typeText(c["text"] as? String ?? "") // into the field that has the keyboard
       case "press": if let e = find(c) { said["x"] = e.frame.midX; said["y"] = e.frame.midY; said["at"] = Int(Date().timeIntervalSince1970 * 1000); at(e.frame.midX, e.frame.midY).tap() } else { said["ok"] = false }
       case "seen": said["ok"] = find(c) != nil
       case "place": // where a control is, also above or below what the screen shows now
-        let q = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", c["label"] as? String ?? ""))
+        let q = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR identifier == %@", c["label"] as? String ?? "", c["id"] as? String ?? "-"))
         let f = q.firstMatch.waitForExistence(timeout: 2) ? q.allElementsBoundByIndex.map(\.frame).last { !$0.isEmpty && $0.midX > 0 && $0.midX < app.frame.width } : nil
         said["ok"] = f != nil; said["x"] = f?.midX ?? 0; said["y"] = f?.midY ?? 0
       case "swipe": at(n("x1"), n("y1")).press(forDuration: 0.05, thenDragTo: at(n("x2"), n("y2")), withVelocity: XCUIGestureVelocity(rawValue: 700), thenHoldForDuration: 0.05)

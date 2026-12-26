@@ -5,7 +5,7 @@ import { usePortalAct } from '@/api/portal';
 import { Act } from '../common/act';
 import type { ClientCtx } from '../types';
 import { CarPhoto, Contact, Go } from './parts';
-import { when, type Car, type Renter } from './pure/now-model';
+import { when, type Car, type Renter } from '../../../../../../web/src/features/bookings-now/model.ts';
 
 // What the live Bookings screens share (Now, Going out today): the refresh, the car line, the renter, the time and Mark
 // picked up (web/src/features/bookings-now/live.tsx, parts.tsx and MarkPickedUp.tsx).

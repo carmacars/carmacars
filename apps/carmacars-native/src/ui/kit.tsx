@@ -1,4 +1,4 @@
-import Svg, { Defs, LinearGradient, Path as SvgPath, RadialGradient, Rect as SvgRect, Stop, SvgXml } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, RadialGradient, Rect as SvgRect, Stop, SvgXml } from 'react-native-svg';
 import { InPage } from '@/ui/head';
 import { Children, cloneElement, createContext, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
@@ -20,6 +20,10 @@ import { PullActions } from '@/ui/screen/pull-actions';
 export { useReducedMotion } from '@/ui/motion';
 import { useReducedMotion } from '@/ui/motion';
 import { SpeakButton } from '@/ui/speak';
+import { PlainPressable } from '@/touch';
+import { DropIn, FillBar, Tick, WorkBar } from '@/ui/moves';
+import { justWorked } from '@/logic/acted';
+import { doneWord } from '@/shared';
 
 /** REQ-1039: the site's scroll reveal (Effects.tsx REVEAL): content still below the screen rises in once when it scrolls
  *  into view (at the screen's edge: 12% up, like the site, left a blank card over the tab bar). A scroll view gives its children this to listen to. */
@@ -100,7 +104,7 @@ export function Screen({ children, onRefresh, refreshing = false, footer, padded
   const l = useLayout();
   const view = useViewport();
   const frame: ViewStyle | false = padded && l.tablet && { width: '100%', maxWidth: l.frame, alignSelf: 'center', paddingHorizontal: l.gutter };
-  // REQ-1251 (Abbas, Dec 16: "the refresh thing isn't working on every page"): every screen takes the branded pull-down
+  // REQ-1251 (the owner, Dec 16: "the refresh thing isn't working on every page"): every screen takes the branded pull-down
   // (screen/pull-actions.tsx). A screen with no reload of its own reloads every read now on screen.
   const [pulled, setPulled] = useState(false);
   const own = !!onRefresh;
@@ -121,7 +125,7 @@ export const P = ({ children, style, testID }: { children: ReactNode; style?: St
 export const Small = ({ children, style, testID, accessibilityLiveRegion }: { children: ReactNode; style?: StyleProp<TextStyle>; testID?: string; accessibilityLiveRegion?: 'none' | 'polite' | 'assertive' }) => <Text testID={testID} accessibilityLiveRegion={accessibilityLiveRegion} style={[type.small, style]}>{kept(children)}</Text>;
 
 type Variant = 'primary' | 'dark' | 'light' | 'outline' | 'ghost' | 'danger' | 'text';
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+const AnimatedPressable = Animated.createAnimatedComponent(PlainPressable);
 /** r49 (reel 8, every state): a press sinks the control a little (the site's scale 0.97, tokens BUTTON.pressScale) with a
  *  spring that a release interrupts at once; with Reduce Motion only the colour changes. */
 function usePress(depth: number = btn.pressScale) {
@@ -152,6 +156,7 @@ export function Button({ label, say, onPress, variant = 'primary', busy = false,
   /** sm: the site's .btn--sm (44 pt under a finger), lg: .btn--lg */ size?: 'sm' | 'md' | 'lg'; /** no 3D ledge (buttons inside lists and cards) */ flat?: boolean }) {
   const off = disabled || busy;
   const press = usePress();
+  const { done, pressed } = useDone(busy, label);
   const ripple = useRipple(press.reduce);
   const grey = disabled && !busy && variant !== 'text' && variant !== 'ghost';
   const fill = grey ? btn.disabled.bg : variant === 'primary' ? color.red : variant === 'dark' ? color.black : variant === 'light' ? color.white : 'transparent';
@@ -162,21 +167,44 @@ export function Button({ label, say, onPress, variant = 'primary', busy = false,
   return (
     <AnimatedPressable testID={testID} accessibilityRole="button" accessibilityLabel={say ?? label} accessibilityHint={hint} accessibilityState={{ disabled: off, busy }} disabled={off}
       onPressIn={(e) => { press.onPressIn(); if (variant !== 'text') ripple.start(e.nativeEvent.locationX, e.nativeEvent.locationY); }} onPressOut={press.onPressOut} hitSlop={4}
-      onPress={() => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); onPress(); }}
+      onPress={() => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); pressed(); onPress(); }}
       style={[s.button, { minHeight: btn.height[size], paddingHorizontal: btn.padX[size] }, { backgroundColor: press.pressed && !off ? pressedFill : fill },
         line ? { borderWidth: btn.border, borderColor: line } : null,
         // the website's 3D ledge under a primary button (motion-kit.css, the button reel): the press squashes it
         ledge ? (press.pressed ? s.ledgeDown : s.ledge) : null,
         size === 'sm' ? s.buttonSm : null, variant === 'text' ? s.buttonText : null,
         style, { transform: press.pressed && ledge ? [...press.transform, { translateY: btn.ledge }] : press.transform }]}>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius.pill, overflow: 'hidden' }]}>{ripple.draw(text)}</View>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius.pill, overflow: 'hidden' }]}>{ripple.draw(text)}{busy ? <WorkBar tint={text} /> : null}</View>
       {/* busy: the label stays (the button keeps its width and says what it is doing), a small spinner before it */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' }}>
         {busy ? <ActivityIndicator color={text} size="small" /> : null}
         <Text style={[type.button, { fontSize: variant === 'text' ? btn.fontSize.sm + 1 : btn.fontSize[size] }, { color: text, opacity: busy ? 0.85 : 1, textAlign: variant === 'text' ? 'left' : 'center', flexShrink: 1 }, textStyle]}>{keep(label)}</Text>
       </View>
+      {/* the site's success morph: the tick and the word stand over the label for a moment, so nothing around the button moves */}
+      {done ? <DropIn style={[StyleSheet.absoluteFill, s.done, variant === 'text' && { backgroundColor: color.white, justifyContent: 'flex-start' }]}>
+        <Tick size={16} tint={variant === 'text' ? color.ok : color.white} /><Text accessibilityLiveRegion="polite" numberOfLines={1} style={[type.button, { fontSize: btn.fontSize[size], color: variant === 'text' ? color.ok : color.white }]}>{done}</Text>
+      </DropIn> : null}
     </AnimatedPressable>
   );
+}
+
+/** The word a button shows for a moment once what it did has worked ("Save" says "Saved"), as the website's. */
+function useDone(busy: boolean, label: string) {
+  // only the button that was pressed: Approve and Refuse work under one busy flag
+  const at = useRef(0); const mine = useRef(false);
+  const [done, setDone] = useState<string | null>(null);
+  const was = useRef({ busy, label });
+  useEffect(() => {
+    const before = was.current; was.current = { busy, label };
+    if (busy) { if (!before.busy) mine.current = Date.now() - at.current < 500; was.current.label = before.label; setDone(null); return; } // the word it had before it said "Saving"
+    if (!before.busy || !mine.current || !justWorked()) return;
+    const word = doneWord(before.label) ?? doneWord(label);
+    if (!word) return;
+    setDone(word);
+    if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+  }, [busy, label]);
+  useEffect(() => { if (!done) return; const t = setTimeout(() => setDone(null), 1100); return () => clearTimeout(t); }, [done]);
+  return { done, pressed: () => { at.current = Date.now(); } };
 }
 
 /** r50: the error nudge (as the website's, src/portable/motion): a short shake when an error appears, 4 oscillations in
@@ -206,7 +234,7 @@ export function Field({ label, error, help, labelStyle, ...input }: { label: str
       <TextInput accessibilityLabel={label} accessibilityHint={error ?? help} placeholderTextColor={color.muted} returnKeyType={input.multiline ? undefined : 'done'} {...input}
         onFocus={(e) => { setFocus(true); input.onFocus?.(e); }} onBlur={(e) => { setFocus(false); input.onBlur?.(e); }}
         style={[s.input, focus && { borderColor: color.ink }, !!error && { borderColor: color.red }, input.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: space.md }, input.style]} />
-      {error ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.red, marginTop: space.xs }]}>{error}</Text> : help ? <Text style={[type.small, { marginTop: space.xs }]}>{help}</Text> : null}
+      {error ? <DropIn><Text accessibilityLiveRegion="polite" style={[type.small, { color: color.red, marginTop: space.xs }]}>{error}</Text></DropIn> : help ? <Text style={[type.small, { marginTop: space.xs }]}>{help}</Text> : null}
       {/* REQ-1190: a long text box (3 lines or more) also takes a spoken answer */}
       {input.multiline && input.editable !== false && !input.secureTextEntry && typeof input.value === 'string' && input.onChangeText && (input.numberOfLines ?? 4) >= 3
         ? <View style={{ marginTop: space.sm }}><SpeakButton value={input.value} max={input.maxLength} onText={input.onChangeText} /></View> : null}
@@ -265,7 +293,7 @@ export function Glow({ id = 'glow', tone = 'corner' }: { id?: string; tone?: 'co
 
 /** The portal hero (portal-ui PortalHero), one for every portal home the app draws itself (owner, investor): a black
  *  panel with the red corner glow, the kicker, the name or greeting, the lead, then the figures as glass tiles and any
- *  chart (Abbas Dec 12 02:00Z: "gradients and black are ok in some places"). */
+ *  chart (the owner Dec 12 02:00Z: "gradients and black are ok in some places"). */
 export function PortalHero({ kicker, title, lead, stats, media, children, testID, mark = false }: { kicker: string; title: string; lead?: string | null; stats?: ReactNode; media?: ReactNode; children?: ReactNode; testID?: string; mark?: boolean }) {
   return (
     <Appear style={s.hero}>
@@ -296,17 +324,17 @@ export function Notice({ tone = 'info', children, title, testID }: { tone?: 'inf
   const bad = tone === 'bad';
   const grouped = useGrouped();
   return (
-    <View testID={testID} accessibilityRole={bad ? 'alert' : undefined} accessibilityLiveRegion={bad ? 'assertive' : 'polite'}
+    <DropIn><View testID={testID} accessibilityRole={bad ? 'alert' : undefined} accessibilityLiveRegion={bad ? 'assertive' : 'polite'}
       style={[s.notice, bad && { borderLeftColor: color.red, backgroundColor: color.redSoft }, tone === 'warn' && s.noticeWarn, grouped && s.noticeGrouped, grouped && bad && { backgroundColor: color.redSoft }]}>
       <View style={[s.mark, bad && { backgroundColor: color.red }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {tone === 'ok' ? <Svg width={14} height={14} viewBox="0 0 16 16"><SvgPath d="M3.5 8.5l3 3 6-7" fill="none" stroke={color.white} strokeWidth={2} /></Svg>
+        {tone === 'ok' ? <Tick />
           : <Text style={s.markText}>{tone === 'info' ? 'i' : '!'}</Text>}
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         {title ? <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{title}</Text> : null}
         <Words style={[type.body, { fontSize: 14, lineHeight: 21, color: color.ink }]}>{children}</Words>
       </View>
-    </View>
+    </View></DropIn>
   );
 }
 
@@ -325,7 +353,7 @@ export function Check({ label, say, on, onChange, error, testID }: { label: stri
   const line = (type.body.lineHeight ?? 25) * Math.min(1.5, Math.max(1, useWindowDimensions().fontScale || 1));
   return (
     <Pressable testID={testID} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={say ?? label} onPress={() => onChange(!on)} style={s.check}>
-      <View style={[s.box, { marginTop: Math.max(0, (line - 26) / 2) }, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Svg width={14} height={14} viewBox="0 0 16 16"><SvgPath d="M3.5 8.5l3 3 6-7" fill="none" stroke={color.white} strokeWidth={2.2} /></Svg> : null}</View>
+      <View style={[s.box, { marginTop: Math.max(0, (line - 26) / 2) }, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Tick /> : null}</View>
       <View style={{ flexShrink: 1 }}>
         <Text style={type.body}>{label}</Text>
         {error ? <Text style={[type.small, { color: color.red }]}>{error}</Text> : null}
@@ -395,7 +423,7 @@ export function StepBar({ done, total, finish = 'All done', testID }: { done: nu
   const words = complete ? finish : `${done} of ${total} done`;
   return (
     <View style={{ marginBottom: space.md }} testID={testID} accessible accessibilityLabel={words}>
-      <View style={s.stepBar}><View style={[s.stepFill, { width: `${total ? Math.min(100, (done / total) * 100) : 0}%` }]} /></View>
+      <FillBar share={total ? Math.min(1, done / total) : 0} style={s.stepBar} fill={s.stepFill} />
       <Text style={[type.small, { marginTop: space.xs }]}>{words}</Text>
     </View>
   );
@@ -412,6 +440,7 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.white },
   pad: { padding: space.lg, paddingBottom: space.xxl },
   footer: { padding: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white },
+  done: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, borderRadius: radius.pill, backgroundColor: color.ok },
   buttonSm: { marginBottom: 0 },
   buttonText: { paddingVertical: 0, minHeight: 36, paddingHorizontal: 0, marginBottom: 0, alignSelf: 'flex-start', flexShrink: 1 },
   // a label on two lines keeps off the pill's border (REQ-1323)

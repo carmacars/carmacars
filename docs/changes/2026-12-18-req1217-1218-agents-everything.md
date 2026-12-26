@@ -1,6 +1,6 @@
 # REQ-1217 and REQ-1218: agents pick up every waiting message and To do, answer customers, and WhatsApp the owners (Dec 18)
 
-REQ-1217 (Abbas Dec 18: agents proactive and reactive, answer all owner chats and all customers, the human escalation past
+REQ-1217 (owner Dec 18: agents proactive and reactive, answer all owner chats and all customers, the human escalation past
 the code and AI). Audit: the agents only took chat escalations, auto-reply hand-offs and staff jobs; they could not reply
 to anyone; live chats with a question and a contact sat unanswered for days; the runner on the server logged "fetch failed"
 on every call. Now:
@@ -12,7 +12,7 @@ on every call. Now:
   refuses an email address or phone number in the text. cs and sales have it.
 - The runner retries a dropped site call twice with a 60 second timeout.
 
-REQ-1218 (Abbas Dec 18: agents communicate with Mahad and me through WhatsApp). Admin, Agent desk, card WhatsApp with the
+REQ-1218 (owner Dec 18: agents communicate with the co-owner and me through WhatsApp). Admin, Agent desk, card WhatsApp with the
 owners: name and WhatsApp number of each owner (kept only in the database). The server WhatsApp poster sends them each
 urgent hand-back with the AG number, the answer to a job they sent, and an 8 pm summary that lists what else needs a person; at most 30 agent messages an hour. A
 message from an owner's number becomes an agent job; an answer starting with AG-n goes back to that agent. Sending

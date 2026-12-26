@@ -4,6 +4,7 @@ import { ROUTES, ROUTE_IDS, bearerOf, compareVersions, matchRoute, routePath, ty
 import { oldSkin } from './screen.ts';
 import { screenStyle } from './screen-style.ts';
 import { parse } from './shape.ts';
+import { bigPic, onePic } from '../../lib/car-pic.ts';
 import { doorOf } from './portal-door.ts';
 import { answerOf, answerOfError } from './respond.ts';
 
@@ -165,7 +166,7 @@ test('REQ-1123: the glance cards name no person and the Live Activity covers onl
   assert.equal(v.cards[1]!.lines[0], '1 late');
   assert.ok(v.cards[1]!.lines.some((l) => l.includes('Check-in CC-2 Kia Soul')));
   assert.equal(v.cards[3]!.big, '$1,240');
-  // Abbas Dec 24, the black box on the Lock Screen: an Admin's phone gets a card only for a late return or a handover within the hour
+  // the owner Dec 24, the black box on the Lock Screen: an Admin's phone gets a card only for a late return or a handover within the hour
   // (REQ-1364), and no phone does whose app cannot draw one
   assert.deepEqual([v.trip, v.work?.title], [null, 'Late back CC-1']);
   const renter = glanceView({ now, roles: { admin: false, staff: true, owner: false, renter: true }, need: null, earned: null,
@@ -176,7 +177,7 @@ test('REQ-1123: the glance cards name no person and the Live Activity covers onl
   for (const app of ['1.0.36 ios', '1.1.0 ios', '2.0.0 ios', null]) assert.equal(glanceForApp(renter, app).trip?.number, 'CC-3', String(app));
   const boss = glanceView({ now, roles: { admin: true, staff: false, owner: false, renter: false }, need: 1, trip: null, earned: null,
     handovers: [{ booking_number: 'CC-1', kind: 'return', at: '2026-12-12T14:00:00.000Z', vehicle: 'Honda Civic', late: true }] });
-  assert.deepEqual([boss.work?.kind, glanceForApp(boss, '1.0.40 ios').work], ['late', null], 'an Admin card waits');
+  assert.deepEqual([glanceForApp(boss, '1.0.38 ios').work?.kind, glanceForApp(boss, '1.0.37 ios').work], ['late', null], 'an Admin card from the build that draws it');
   const far = glanceView({ now, roles: { admin: false, staff: false, owner: false, renter: true }, need: null, handovers: null,
     trip: { number: 'CC-3', car: 'x', label: 'y', until: '2026-12-20T22:00:00.000Z' }, earned: null });
   assert.equal(far.trip, null);
@@ -262,4 +263,12 @@ test('REQ-1323: staff on a shared screen use the assistant door, and nobody else
     for (const r of [{ admin: true, va: 'sales' }, { admin: true, va: null }, { admin: false, va: null }, null]) assert.equal(doorOf(kind, r), 'admin');
   }
   for (const kind of ['save', 'ops', 'fn']) assert.equal(doorOf(kind, { admin: false, va: 'sales' }), 'admin');
+});
+
+test('REQ-1425: a row shows the photo of the car\'s card, a cutout only for a car with no photo', () => {
+  const site = 'https://site.test';
+  const both = onePic(`${site}/cutout/480/a.webp`, '/photos/480/vehicles/a.jpg/kia.webp', site)!;
+  assert.deepEqual([both.cut, both.photo], [null, `${site}/photos/480/vehicles/a.jpg/kia.webp`]);
+  assert.equal(bigPic(both).cut, `${site}/cutout/480/a.webp`, 'an older app keeps its cutout on the large stage');
+  assert.deepEqual([onePic(`${site}/c.webp`, null, site)!.cut, onePic(null, null, site)], [`${site}/c.webp`, null]);
 });

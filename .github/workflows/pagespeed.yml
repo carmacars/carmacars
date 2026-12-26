@@ -1,6 +1,6 @@
 name: pagespeed
 
-# REQ-939 (Abbas, Dec 8: "PageSpeed Insights ... we're failing. Fix that."): the live site's key pages measured the way
+# REQ-939 (owner, Dec 8: "PageSpeed Insights ... we're failing. Fix that."): the live site's key pages measured the way
 # PageSpeed Insights' mobile lab test does (Lighthouse, mobile emulation, slow 4G, median of 3 runs), every night and on
 # demand. It reads public pages only. A page fails when its mobile performance score is under 90, PageSpeed's own green line.
 # LCP over 2.5 s, TBT over 200 ms or CLS over 0.1 is a warning in the report, not a red run (Dec 24): the score already counts

@@ -224,3 +224,28 @@ insert into chat_messages (conversation_id, sender, body, at, meta) values (test
 select test.ok('the automatic words do not take the chat off the person''s list', (select app.chat_needs_reply(c) from chat_conversations c where c.id = test.id('pg-chat-w')));
 select test.eq('and "ok thanks" does not hide the question before it', (select body from app.lead_unanswered(now() + interval '20 minutes') where entity_id = test.id('pg-chat-w')), 'Can I get the van tomorrow?');
 select test.eq('a closing word is not a lead waiting', (select string_agg(app.message_is_closing(b)::text, ',' order by n) from (values (1, 'Ok'), (2, 'Okay thanks!'), (3, 'ok is it free?'), (4, 'Luxury?')) v(n, b)), 'true,true,false,false');
+
+-- REQ-1429 (7800): car cards in the live chat. What a visitor likes or turns down is kept and read back; Sales sees it.
+select test.mk_user('ccd_admin', 'admin');
+select test.mk_owner('ccd_owner');
+select test.mk_vehicle('ccd_car', 'ccd_owner');
+insert into vehicle_listings (vehicle_id, slug, status) values (test.id('vehicle:ccd_car'), 'ccd-test-car', 'published') on conflict do nothing;
+update vehicle_listings set status = 'published' where vehicle_id = test.id('vehicle:ccd_car');
+create temp table ccd as select public.server_chat_open('{"vid": "00000000-0000-4000-8000-000000001425", "page": "/cars"}'::jsonb, null) ->> 'token' as token;
+create temp table ccd_slug as select slug from vehicle_listings where vehicle_id = test.id('vehicle:ccd_car');
+select test.eq('a liked car is kept with the chat''s visitor',
+  (select (public.server_chat_taste(token, (select slug from ccd_slug), true) -> 'liked' ->> 0) from ccd), (select slug from ccd_slug));
+select test.eq('turned down takes its place',
+  (select jsonb_array_length(r -> 'liked') || '/' || jsonb_array_length(r -> 'passed') from (select public.server_chat_taste(token, (select slug from ccd_slug), false) r from ccd) q), '0/1');
+select test.eq('a car the site does not have is not kept',
+  (select jsonb_array_length(public.server_chat_taste(token, 'ccd-no-such-car', true) -> 'liked')::text from ccd), '0');
+select test.eq('the car type and dates asked for are kept',
+  (select public.server_chat_picks(token, '{"class": "suv", "from": "2027-01-04", "to": "2027-01-06"}') -> 'wants' ->> 'class' from ccd), 'suv');
+select public.server_chat_ai_reply((select token from ccd), '{"body": "Here is one.", "meta": {"ui": {"cars": [{"slug": "ccd-test-car"}]}, "cents": [100]}}');
+select test.eq('the visitor''s read carries the cards and nothing else of the message''s data',
+  (select (m -> 'ui' -> 'cars' -> 0 ->> 'slug') || '/' || (m ? 'meta') from jsonb_array_elements((select public.chat_poll(token) from ccd) -> 'messages') m where m ->> 'body' = 'Here is one.'), 'ccd-test-car/false');
+select test.eq('staff read the picks beside the chat',
+  app.chat_thread(test.id('ccd_admin'), jsonb_build_object('id', (select id from chat_conversations where token = (select token from ccd)))) -> 'picks' -> 'wants' ->> 'from', '2027-01-04');
+select test.eq('taken back, it is gone', (select jsonb_array_length(public.server_chat_taste(token, (select slug from ccd_slug), null) -> 'passed')::text from ccd), '0');
+select test.ok('a visitor cannot call these directly', not has_function_privilege('anon', 'public.server_chat_taste(text, text, boolean)', 'execute')
+  and not has_function_privilege('authenticated', 'public.server_renter_picks(uuid)', 'execute') and not has_table_privilege('anon', 'public.car_tastes', 'select'));

@@ -1,4 +1,4 @@
-// REQ-1018 (6520): the amounts in a WhatsApp caption ("214.50 hst 24.68 DJXR901 brakes") or in the text read from the invoice
+// REQ-1018 (6520): the amounts in a WhatsApp caption ("214.50 hst 24.68 ABCD123 brakes") or in the text read from the invoice
 // photo. The first amount is the total paid (HST included); "hst" or "tax" before an amount names the HST. Amounts need their
 // cents, so a plate, a year or a VIN is never read as money. Pure: the bot and its unit test share it.
 export interface Amounts { amount_cents: number | null; hst_cents: number }

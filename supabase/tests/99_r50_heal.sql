@@ -336,6 +336,23 @@ select test.ok('the model names are read',
   and app.car_model_family('Mercedes-Benz', 'GTS', null) ->> 'trim' = 'GT S' and app.car_model_family('Mercedes-Benz', 'Maybach', 'Sedan') ->> 'model' = 'S-Class'
   and app.car_model_family('BMW', 'M440i', 'Gran Coupe') ->> 'model' = '4 Series');
 
+-- ================================================================ REQ-1405 (7766): a rollback's incident closes once a newer build has run for an hour
+insert into heal_incidents (fingerprint, source, key, title, state, status, keep_open, escalated_at, evidence, first_seen, last_seen)
+select 'server:deploy_errors:h1405' || x, 'server', 'deploy_errors', 'Errors after the deploy of ' || x, 'spike', 'escalated', true, now() - interval '2 days',
+       jsonb_build_object('tag', x, 'previous', 'h1405old'), now() - interval '2 days', now() - interval '2 days' from unnest(array['h1405bad', 'h1405now']) x;
+create temp table h1405 as select web_tag, deployed_at from heal_server_state;
+insert into heal_server_state (web_tag) select 'h1405now' where not exists (select 1 from heal_server_state);
+update heal_server_state set web_tag = 'h1405now', deployed_at = now() - interval '10 minutes';
+select app.job_heal(now());
+select test.eq('REQ-1405 a newer build that just started closes nothing',
+  (select string_agg(status, ',' order by fingerprint) from heal_incidents where fingerprint like 'server:deploy_errors:h1405%'), 'escalated,escalated');
+update heal_server_state set deployed_at = now() - interval '61 minutes';
+select app.job_heal(now());
+select test.eq('REQ-1405 the bad build is gone: healed; the bad build still runs: kept',
+  (select string_agg(status, ',' order by fingerprint) from heal_incidents where fingerprint like 'server:deploy_errors:h1405%'), 'healed,escalated');
+update heal_incidents set status = 'healed', healed_at = now(), healed_by = 'staff', keep_open = false where fingerprint like 'server:deploy_errors:h1405%' and status <> 'healed';
+update heal_server_state set web_tag = (select web_tag from h1405), deployed_at = (select deployed_at from h1405);
+
 -- ================================================================ REQ-1373: a page error that only paused keeps its report open
 select test.heal_errors('/heal-quiet', 15);
 select app.job_heal(now());

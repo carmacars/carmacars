@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { color, font, motion, radius, space, type } from '@/theme';
 import { Appear, Button, Card, Chip, useReducedMotion, Words, Wrap } from '@/ui/kit';
+import { Pop } from '@/ui/moves';
 
 // The account and link screens' own parts (REQ-844 slice 1), in the kit's design: the portal page head, a titled card,
 // the definition rows, the one-of choices, a copy button and the site's moments (paid, signed, a new tier).
@@ -92,7 +93,7 @@ export function Radio({ label, body, on, onPress, disabled, testID }: { label: s
   return (
     <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: on, disabled }} accessibilityLabel={label} disabled={disabled} onPress={onPress}
       style={[s.radio, on && { borderColor: color.ink }, disabled && { opacity: 0.5 }]}>
-      <View style={[s.dot, on && { borderColor: color.red }]}>{on ? <View style={s.dotIn} /> : null}</View>
+      <View style={[s.dot, on && { borderColor: color.red }]}>{on ? <Pop style={s.dotIn} /> : null}</View>
       <View style={{ flex: 1 }}>
         <Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{label}</Text>
         {body ? <Text style={type.small}>{body}</Text> : null}

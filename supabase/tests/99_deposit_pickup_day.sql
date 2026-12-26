@@ -24,6 +24,9 @@ select test.mk_booking('CC-DPD3', 'DPDC', 'dpd_r', test.dpd_at(30 + 24 * 6), tes
 select test.mk_booking('CC-DPD4', 'DPDD', 'dpd_x', test.dpd_at(30), test.dpd_at(80), 'confirmed');
 select test.mk_booking('CC-DPD5', 'DPDE', 'dpd_r', test.dpd_at(30 + 24 * 12), test.dpd_at(80 + 24 * 12), 'confirmed');
 update bookings set deposit_pay_method = 'card', deposit_cents = 50000 where booking_number like 'CC-DPD%';
+-- a run that starts in the last three minutes of the Toronto day waits for the new day, or the pickup is past before the checks end (Dec 26)
+select pg_sleep(case when x.left_s < 180 then x.left_s + 1 else 0 end)
+  from (select extract(epoch from date_trunc('day', now() at time zone 'America/Toronto') + interval '1 day' - now() at time zone 'America/Toronto')::float8 as left_s) x;
 -- the pickup: soon and still ahead, the same Toronto day (20 minutes from now, or just before midnight when that is
 -- sooner), with the hour at midnight so the test does not depend on the clock (a pickup a moment ago needs no link)
 create function test.dpd_soon(p_number text) returns void language sql as $$
@@ -188,3 +191,40 @@ select test.ok('At handover (the old way): nothing placed by the job', not test.
 select test.ok('and the link before pickup goes as before', test.dpd_link_due('CC-DPD5'));
 select test.eq('the Money tab says off', app.deposit_auto_state((test.dpd_b('CC-DPD5')).id) ->> 'status', 'off');
 update program_settings set deposit_timing = 'pickup_day', deposit_auto_hour = 8 where id = (app.settings()).id;
+
+-- ================================================================ REQ-1293 (7739): one deposit amount, for the card on file
+update bookings set renter_pay_choice = 'debit' where booking_number = 'CC-DPD2';
+select test.dpd_soon('CC-DPD2');
+insert into pd select 'debit', public.server_deposit_link_payreq((test.dpd_b('CC-DPD2')).id, test.dpd_tok());
+select test.eq('a debit card on file: the link asks the debit amount', (select v ->> 'amount_cents' from pd where k = 'debit'), '100000');
+select test.ok('the link stays, no second one', app.deposit_link_live(test.dpd_b('CC-DPD2')) and not test.dpd_link_due('CC-DPD2'));
+select test.eq('the link offers the saved debit card', public.server_payreq_saved_card((select (v ->> 'id')::uuid from pd where k = 'debit')) ->> 'method_id', 'pm_dpd_d');
+create function test.dpd_mail(p_code text, p_number text) returns jsonb language sql as $$
+  select app.notification_payload(p_code, jsonb_populate_record(null::app_events, jsonb_build_object('id', 1, 'code', p_code, 'entity', 'booking', 'entity_id', (test.dpd_b(p_number)).id,
+    'payload', jsonb_build_object('booking_id', (test.dpd_b(p_number)).id))), '{}'::jsonb) $$;
+select test.ok('the confirmation, the reminder and the pickup details say the debit amount', test.dpd_mail('renter_booking_confirmed', 'CC-DPD2') ->> 'deposit_line' like '$1,000.00, a hold%'
+  and test.dpd_mail('renter_booking_reminder', 'CC-DPD2') ->> 'deposit_amount' = '$1,000.00' and test.dpd_mail('renter_pickup_details', 'CC-DPD2') ->> 'deposit_amount' = '$1,000.00');
+select test.eq('the signing summary too', public.server_deposit_amount((test.dpd_b('CC-DPD2')).id), 100000::bigint);
+select test.eq('the renter''s walkthrough reads the same amount', public.server_deposit_amount((test.dpd_b('CC-DPD2')).id, true), 100000::bigint);
+select test.ok('the staff list at the handover too', array_to_string(app.pickup_outstanding((test.dpd_b('CC-DPD2')).id), ' ') like '%($1,000.00)%' );
+select public.server_payreq_hold_reset((select (v ->> 'id')::uuid from pd where k = 'debit'), 'pi_dpd_other', 50000);
+select test.ok('the renter typed a credit card on it: the same link goes on, not replaced', app.deposit_link_live(test.dpd_b('CC-DPD2')));
+create function test.dpd_need(p_number text) returns bigint language sql as $$
+  select (public.server_renter_after_trip((test.dpd_b(p_number)).id, (select user_id from renters where id = (test.dpd_b(p_number)).renter_id)) #>> '{deposit,required_cents}')::bigint $$;
+select test.eq('the booking page: the debit amount', test.dpd_need('CC-DPD2'), 100000::bigint);
+insert into deposit_pendings (booking_id, amount_cents, reason, started_at) values ((test.dpd_b('CC-DPD2')).id, 50000, 'Card declined at the lot', now() - interval '3 days');
+alter table bookings disable trigger user;
+update bookings set status = 'on_rent' where booking_number = 'CC-DPD2';
+alter table bookings enable trigger user;
+select test.eq('the car is out: still owed at the debit amount', app.deposit_pending_state((test.dpd_b('CC-DPD2')).id) ->> 'amount_cents', '100000');
+select app.deposit_pending_sweep();
+select test.ok('and the To do for staff says it', exists (select 1 from tasks t where t.booking_id = (test.dpd_b('CC-DPD2')).id and t.task_type = 'deposit_pending_overdue' and t.detail like '%$1,000.00%'));
+alter table bookings disable trigger user;
+update bookings set status = 'confirmed' where booking_number = 'CC-DPD2';
+alter table bookings enable trigger user;
+delete from deposit_pendings where booking_id = (test.dpd_b('CC-DPD2')).id;
+select test.eq('a credit card on file: the deposit as before', app.deposit_amount_said(test.dpd_b('CC-DPD5')), 50000::bigint);
+select test.eq('an offer keeps its own amount', app.deposit_amount_said(jsonb_populate_record(test.dpd_b('CC-DPD2'), '{"status": "offered"}')), 50000::bigint);
+update bookings set deposit_pay_method = 'e_transfer' where booking_number = 'CC-DPD5';
+select test.eq('an e-Transfer deposit: said at its own amount, a card hold asks the card amount', app.deposit_amount_said(test.dpd_b('CC-DPD5')) || '/' || app.deposit_card_amount(test.dpd_b('CC-DPD5')), '100000/50000');
+select test.eq('its booking page says its own amount, the hold in the walkthrough the card amount', test.dpd_need('CC-DPD5') || '/' || public.server_deposit_amount((test.dpd_b('CC-DPD5')).id, true), '100000/50000');

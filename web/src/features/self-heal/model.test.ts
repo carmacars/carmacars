@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { attemptWords, crawlerWords, healedWords, saveOptions, splitIncidents, successRate, type HealAction, type HealIncident, type HealPlaybook } from './model.ts';
+import { DRIVE_SCOPE, driveGrant } from './drive.ts';
 
 const inc = (status: HealIncident['status'], healed_by: HealIncident['healed_by'] = null) => ({ id: status, status, healed_by }) as unknown as HealIncident;
 
@@ -33,4 +34,15 @@ test('crawlerWords says clean or names each failure (REQ-785)', () => {
   const d = { engine: 'google' as const, hits: 1200, e5xx: 0, busy: 0, down: 0, app: 0, aborted: 0, slow: 0, copies: 3, avg_ms: 140 };
   assert.equal(crawlerWords(d), 'Googlebot: 1200 pages, 140 ms on average; no server errors');
   assert.equal(crawlerWords({ ...d, engine: 'bing', e5xx: 3, busy: 2, app: 1, aborted: 4 }), 'Bingbot: 1200 pages, 140 ms on average; 2 busy, 1 page errors, 4 gave up waiting');
+});
+
+test('REQ-1410: the backups\' Google Drive takes only the company account, with the Drive box ticked', () => {
+  const idToken = (email: string, verified: unknown = true) => `h.${Buffer.from(JSON.stringify({ email, email_verified: verified })).toString('base64url')}.s`;
+  const scope = `openid https://www.googleapis.com/auth/userinfo.email ${DRIVE_SCOPE}`;
+  const verdict = (d: Parameters<typeof driveGrant>[0]) => { const g = driveGrant(d); return [g.accountOk, g.scopeOk]; };
+  assert.deepEqual(verdict({ refresh_token: 'r', id_token: idToken('Rent@carmacars.ca'), scope }), [true, true]);
+  assert.deepEqual(verdict({ refresh_token: 'r', id_token: idToken('someone@example.test'), scope }), [false, true]);
+  assert.deepEqual(verdict({ refresh_token: 'r', id_token: idToken('rent@carmacars.ca'), scope: 'openid https://www.googleapis.com/auth/drive.readonly' }), [true, false]);
+  assert.deepEqual(verdict({ refresh_token: 'r', id_token: idToken('rent@carmacars.ca', 'true'), scope }), [false, true]);
+  assert.deepEqual(verdict({ refresh_token: 'r' }), [false, false]);
 });

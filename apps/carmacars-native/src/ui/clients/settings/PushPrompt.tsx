@@ -35,10 +35,11 @@ export const PushPrompt: ClientComp<{ portal: Role; moment?: { key: string; titl
     void (async () => {
       const [on, t] = await Promise.all([pushIsOn(), getFlag(key)]);
       const quiet = !must && !!t && Date.now() - Number(t) < QUIET_HOURS * 3_600_000;
-      if (live) setShow(!on && !quiet && p.ask?.why !== 'on');
+      // p.ask.why 'on' means alerts are on somewhere, a computer too: this phone still asks for itself (Dec 25)
+      if (live) setShow(!on && !quiet);
     })();
     return () => { live = false; };
-  }, [key, must, p.ask?.why]);
+  }, [key, must]);
   if (!show && !done) return null;
   if (done) {
     return (

@@ -46,7 +46,7 @@ import { askedAt, staleReqs, staleLine } from '../../../scripts/req-asked.mjs';
 import { fleetCarSlug } from '../../../scripts/req-live-car.mjs';
 test('owner requests: every Asked date format parses, and stale requests are listed', () => {
   const iso = (s: string) => (askedAt(s) as Date | null)?.toISOString() ?? null;
-  assert.equal(iso('Dec 13 2026 21:18 UTC (Abbas, via the coordinator)'), '2026-12-13T21:18:00.000Z');
+  assert.equal(iso('Dec 13 2026 21:18 UTC (owner, via the coordinator)'), '2026-12-13T21:18:00.000Z');
   assert.equal(iso('Nov 25'), '2026-11-25T00:00:00.000Z');
   assert.equal(iso('Oct 31 (chat turns 1820, 1822)'), '2026-10-31T00:00:00.000Z');
   assert.equal(iso('Dec 4 3:31 PM (thread "Add partner inventory to Sales")'), '2026-12-04T15:31:00.000Z');
@@ -104,8 +104,8 @@ test('progress board: lists every requirement; each not-done item has a reason (
 // REQ-286: each click on the owner's laptop list says the page, the button and what happens after it
 test('laptop list: every owner click names its page, its button and what happens after (REQ-286)', () => {
   const md = readFileSync(new URL('../../../docs/owner/laptop.md', import.meta.url), 'utf8');
-  const clicks = (md.split(/^## /m).find((x) => x.startsWith('Abbas clicks')) ?? '').split('\n').filter((l) => /^\d+\. /.test(l));
-  assert.ok(clicks.length > 0, 'the list "Abbas clicks" is missing');
+  const clicks = (md.split(/^## /m).find((x) => x.startsWith('Owner clicks')) ?? '').split('\n').filter((l) => /^\d+\. /.test(l));
+  assert.ok(clicks.length > 0, 'the list "Owner clicks" is missing');
   const unclear = clicks.filter((l) => !/Page: https:\/\//.test(l) || (l.match(/\*\*[^*]+\*\*/g) ?? []).length < 2 || !/After: /.test(l));
   assert.deepEqual(unclear.map((l) => l.slice(0, 60)), []);
 });

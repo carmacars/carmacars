@@ -2,6 +2,7 @@
 -- pickup or a return recorded by hand (staff ask, an Admin approves in one tap), a past trip recorded in one step, and
 -- an offer booked at once (Book it now). Uses the helpers of 06 (test.rq_new, test.b), 09 (test.op_confirm,
 -- test.op_deposit_payment) and 82 (test.ho_local). Fixtures start with "rk" and "RK".
+-- needs: 82_handover_signing_licence.sql
 select test.suite('99 r33k overrides and book now');
 select set_config('app.paper_fixture', 'on', false);
 

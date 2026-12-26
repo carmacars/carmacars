@@ -94,11 +94,16 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   // 5350 (REQ-127): paying by e-Transfer emails the renter the request (the exact amount, the e-Transfer email, the booking
   // number as the message) once per amount; the booking waits for it
   if (cardOff && sends && !va) await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
-  const etAll = s.pay_after || sends ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as RenterEtransfer | null) : null;
   // REQ-1107: the renter's choice of credit card, debit card or e-Transfer; the box below follows it
   const choice = paying && !va ? ((await rpc('server_renter_pay_choice', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as PayChoiceState | null) : null;
+  // REQ-1424: the renter's e-Transfer request that waited for a new signature goes out now (once per amount)
+  if (!cardOff && paying && !va && choice?.chosen && choice.choice === 'e_transfer') await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
+  const etAll = s.pay_after || sends ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as RenterEtransfer | null) : null;
   // card payments on: the e-Transfer box once the renter chose it (or staff set e-Transfer), else the card form
-  const et = cardOff || etAll?.request || choice?.choice === 'e_transfer' ? etAll : null;
+  // REQ-1424: card coverage is paid by that card only: never an e-Transfer box while it is the coverage (a booking whose
+  // e-Transfer was arranged before the rule keeps it)
+  const cardOnly = (await rpc('server_booking_card_pays_only', { p_booking: b.id }, SR).catch(() => false)) === true;
+  const et = !cardOnly && (cardOff || etAll?.request || choice?.choice === 'e_transfer') ? etAll : null;
   const deposit = depositBox(s, et);
   const [bundle, photos, rd, gate, debitOk, debitDeposit, offline, depState, tips] = await Promise.all([
     signing ? loadBundle(b.id, user.id) : Promise.resolve(null), myTripPhotos(user), renterDetails(b, user.id),
@@ -135,7 +140,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   const payOffline = !!offline && offline.rental_pay_method !== 'card' && b.status === 'pending_payment' && !live;
   const due = money(s.due_cents || b.renter_due_at_booking_cents, { cents: true });
   // REQ-1043: a deposit taken, waived, or set to e-Transfer or cash says so, never "held on your card"
-  const ownDeposit = await depositOwnLine(b.id);
+  const [ownDeposit, depositSaid] = await Promise.all([depositOwnLine(b.id), rpc('server_deposit_amount', { p_booking: b.id }, SR).catch(() => null)]);
   const depositLine = ownDeposit ?? (cardOff || et
     ? `The refundable deposit of ${money(et?.deposit_cents || depState?.offline_cents || b.deposit_cents)} is paid by e-Transfer (or in cash at pickup) and given back the same way after the trip.`
     : depositPayLine(depState, b.deposit_cents, debitDeposit, (c) => money(c, { cents: true })));
@@ -174,7 +179,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
               <div><span>Dates</span>{when(b.pickup_at)} to {when(b.return_at)}</div>
               {!noPay && <div data-testid={live ? 'sign-pay-after' : 'sign-due-now'}><span>{live ? 'Paid online after you sign' : 'Due now'}</span>{due}</div>}
               {charge && <div data-testid="sign-charge"><span>Charged when you sign</span>{money(charge.amount_cents, { cents: true })}</div>}
-              <div><span>Deposit (on the day of pickup)</span>{money(b.deposit_cents)}</div>
+              <div><span>Deposit (on the day of pickup)</span>{money(depositSaid ?? b.deposit_cents)}</div>
               <div><span>Deductible</span>{money(b.deductible_cents)}</div>
               <div><span>Cancellation</span>{b.booking_type === 'non_refundable' ? 'Non-refundable' : 'Standard tiers'}</div>
             </div>
@@ -244,6 +249,8 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
                       : <p>Pay <b>{money(offline.open_cents, { cents: true })}</b> as agreed with our team ({offline.rental_pay_method.replace(/_/g, ' ')}). We confirm your booking when it is received.</p>}
                     <p className="small">{ownDeposit ? ownDeposit : offline.deposit_pay_method === 'card' ? depositLine : offline.deposit_pay_method === 'none' ? 'No deposit on this booking.' : `The refundable deposit of ${money(depState?.offline_cents ?? b.deposit_cents)} is paid ${offline.deposit_pay_method === 'cash' ? 'in cash' : 'by e-Transfer'} and given back the same way${depState && depState.offline_cents !== depState.card_cents ? ` (${depState.set_by_staff ? 'set for this booking' : `${Number(depState.multiplier)}x the ${money(depState.card_cents)} card deposit`})` : ''}.`}</p>
                   </section>
+                ) : cardOff && cardOnly ? (
+                  <p className="pt-card" data-testid="pay-card-cover-off">Your coverage is on your credit card, and card payments are paused for a short while. {choice?.plan_switch?.add_cents != null ? 'Choose e-Transfer above to change to the Protection Plan, or try again later.' : 'Please try again later, or message us from your booking.'}</p>
                 ) : (
                   <section className="pt-card" aria-labelledby="pt-pay"><h3 className="d4" id="pt-pay">Card</h3>
                     {/* REQ-294: the box always shows; what is missing is a notice above it, never in its place */}

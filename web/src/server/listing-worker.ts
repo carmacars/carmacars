@@ -10,10 +10,10 @@ import { coverName } from '@/features/car/studio';
 import { linkSecret } from '@/server/links';
 import { runListingWorker, type Claim, type RunSummary } from '@/features/listing/worker';
 import { ownCutouts } from '@/server/site-cutouts';
+import { findPlates, photoFiles, plateAutoApply, revalidateCarPages } from '@/server/plates';
 import { visionModel } from '@/integrations/vision';
 import { providerOrder } from '@/integrations/ai/chain';
 import { MARK_PROMPT, MARK_SYSTEM, parseMarks, type MarkBox } from '@/features/listing/photo-sort';
-import { PLATE_AUTO_SCHEMA, PLATE_AUTO_SYSTEM, plateAutoPrompt } from '@/features/listing/plate-auto';
 import { SORT_PROMPT, SORT_SYSTEM, parseSort } from '@/features/listing/photo-sort';
 
 // The listing worker as the site runs it: the Cloudflare cron trigger (custom-worker.ts, every five
@@ -50,19 +50,6 @@ async function findMarks(img: { bytes: Uint8Array; contentType: string; width: n
   return marks;
 }
 
-/** r41 (2530): where the plates are on a listing photo (the vision model behind the marks' gate, within the live AI share);
- *  null when the model may not be asked now or did not answer (the job waits an hour). Every call is recorded. */
-async function findPlates(img: { bytes: Uint8Array; contentType: string; width: number; height: number; photoId: string }): Promise<{ data: unknown; model: string } | null> {
-  const gate = (await rpc('server_photo_mark_gate', {}, SR).catch(() => null)) as unknown as { allowed?: boolean; model?: string; fallback_model?: string | null } | null;
-  if (!gate?.allowed || !gate.model || img.bytes.length > 3_400_000) return null;
-  const t0 = Date.now();
-  const url = `data:${img.contentType};base64,${b64(img.bytes)}`;
-  const r = await (await visionModel()).read({ purpose: 'plate_detect', imageDataUrl: url, system: PLATE_AUTO_SYSTEM,
-    prompt: plateAutoPrompt(img), schema: PLATE_AUTO_SCHEMA as unknown as Record<string, unknown>, maxOutputTokens: 300 }, [gate.model, gate.fallback_model ?? ''].filter(Boolean)).catch(() => null);
-  await rpc('server_photo_mark_record', { p: { model: r?.model ?? null, ok: !!r?.ok, neurons: r?.usage?.neurons ?? 0, duration_ms: Date.now() - t0, photo_id: img.photoId, marks: null } }, SR).catch(() => undefined);
-  return r?.ok ? { data: r.data, model: r.model } : null;
-}
-
 /** r44 (2780): a photo filed as an "Other detail" sorted again (the server's own vision model): an outside photo there was kept as taken, with
  *  the place it was photographed in, and never became the car's primary photo. Behind the marks' gate (the day's AI share). */
 async function sortPhoto(img: { bytes: Uint8Array; contentType: string; photoId: string }): Promise<{ shot: string; model: string } | 'unsure' | null> {
@@ -87,7 +74,7 @@ export async function runListingWorkerNow(o: { maxJobs?: number; deadlineMs?: nu
   const issued = new Map<string, { bucket: Bucket; path: string }>();
   const read = async (url: string) => { const f = issued.get(url); return f ? s.get(f.bucket, f.path) : null; };
   const worker = `web-${crypto.randomUUID().slice(0, 8)}`;
-  return runListingWorker({
+  const run = await runListingWorker({
     claim: async (n) => {
       const c = (await rpc('server_listing_claim', { p_worker: worker, p_limit: n }, SR)) as unknown as Claim;
       // the usage guard (0080): photos keep their original while the month's included transformations are used
@@ -117,27 +104,21 @@ export async function runListingWorkerNow(o: { maxJobs?: number; deadlineMs?: nu
       return c ? coverName(c) : null;
     },
     sortPhoto,
-    plateAutoApply: async (p) => {
-      const r = (await rpc('server_plate_auto_apply', { p: p as unknown as Json }, SR)) as unknown as { applied?: boolean; previous?: string[] } | null;
-      return { applied: !!r?.applied, previous: Array.isArray(r?.previous) ? r!.previous : [] };
-    },
+    plateAutoApply,
     showroomAi: null,
     showroomNoKey: true,
     angleAi: null,
     files: {
+      ...photoFiles(s),
       privateUrl: async (path) => { const u = absolute(await s.signedDownloadUrl('vehicle-originals', path, 900)); issued.set(u, { bucket: 'vehicle-originals', path }); return u; },
       publicUrl: (path) => { const u = absolute(s.publicUrl(path)); issued.set(u, { bucket: 'vehicle-public', path }); return u; },
       getPrivate: (path) => s.get('vehicle-originals', path),
-      putPrivate: (path, bytes, type) => s.put('vehicle-originals', path, bytes, type),
-      putPublic: (path, bytes, type) => s.put('vehicle-public', path, bytes, type),
       hasPublic: async (path) => (await s.get('vehicle-public', path)) !== null,
-      // r36 (2100): the cover photo the flyer is drawn on
-      getPublic: (path) => s.get('vehicle-public', path),
-      // r41 (2530): the uncovered file an automatic cover replaced
-      removePublic: (path) => s.remove('vehicle-public', path),
-      removePrivate: (path) => s.remove('vehicle-originals', path),
       // r48 (2900): a check-in or check-out photo, a reference for the generated views only (never published)
       getCondition: (path) => s.get('condition-photos', path)
     }
   }, o);
+  // REQ-1426: a new or changed public picture reaches the car's page now, not when its kept copies run out
+  if (run.photos_changed) { try { revalidateCarPages(); } catch { /* no request to revalidate from: the pages' own times apply */ } }
+  return run;
 }

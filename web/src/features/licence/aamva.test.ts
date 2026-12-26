@@ -3,7 +3,7 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aamvaDate, fieldsFromModel, isOntario, licenceDetails, ontarioCheck, ontarioFormat, parseAamva, retakeMessage } from './aamva.ts';
+import { aamvaDate, fieldsFromModel, isOntario, licenceDetails, ontarioCheck, ontarioFormat, parseAamva, retakeMessage, backQuality } from './aamva.ts';
 
 // an Ontario card (AAMVA version 9, Canadian dates CCYYMMDD); every value is invented
 const ONTARIO = '@\n\u001e\rANSI 636012090002DL00410290ZO03310008DLDAQD1234-56789-90125\nDCSDRIVER\nDACRILEY\nDADJAMES\nDBB19901225\nDBD20220301\nDBA20271225\nDCAG\nDAG100 EXAMPLE ST\nDAITORONTO\nDAJON\nDAKM5V 0A1\nDCGCAN\nDBC1\r';
@@ -89,4 +89,11 @@ test('a photo that cannot be used: one plain message to take it again', () => {
   assert.match(retakeMessage('blurry', 'licence_front')!, /blurry\. Take it again/);
   assert.match(retakeMessage('cut_off', 'licence_back')!, /all four corners/);
   assert.equal(retakeMessage('ok', 'licence_front'), null);
+});
+
+test('REQ-1421: a front sent as the back is not read as a back', () => {
+  assert.equal(backQuality('licence_back', 'front', 'ok'), 'not_licence');
+  assert.equal(backQuality('licence_back', 'back', 'ok'), 'ok');
+  assert.equal(backQuality('licence_back', null, 'ok'), 'not_licence');
+  assert.equal(backQuality('licence_front', 'front', 'ok'), 'ok');
 });

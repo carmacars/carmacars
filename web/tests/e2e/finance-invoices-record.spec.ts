@@ -111,7 +111,7 @@ test('Finance: Invoices tab, the deposit chip and Record a payment (Admin), then
   await chauffeurPaysInvoiceByCard(browser);
 });
 
-// REQ-1309 (Abbas Dec 24): a chauffeur client pays the invoice link by card: a declined card says so and can be tried again, the
+// REQ-1309 (the owner Dec 24): a chauffeur client pays the invoice link by card: a declined card says so and can be tried again, the
 // payment is recorded, the booking is confirmed, and opening the link again shows it paid. Part of the Finance invoices test
 // above (the browser suite has a fixed budget of tests).
 async function chauffeurPaysInvoiceByCard(browser: Browser) {

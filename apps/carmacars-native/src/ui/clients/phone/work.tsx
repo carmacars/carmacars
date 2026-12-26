@@ -5,24 +5,24 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CarPic } from '../../../../../../web/src/features/phone/Phone.tsx';
 import type { WorkFigure, WorkLink, WorkRow } from '../../../../../../web/src/features/phone/Work.tsx';
 import { color, font, lift, radius, textSize } from '@/theme';
-import { Avatar, CarStage, GAP, IconTile, PAD, Pill, RAISED, SectionHead } from '@/ui/look';
+import { Avatar, CarStage, GAP, IconTile, PAD, Pill, RAISED, SectionHead, carHeight, EDGE, picOf } from '@/ui/look';
 import { useWindow } from '@/ui/layout';
 import { keep } from '@/logic/keep';
 import { Icon, type IconName } from '@/ui/icons';
 import { Button } from '@/ui/kit';
 import { FadeRow } from '@/ui/fade-row';
-import { img } from '@/ui/book/img';
 import { RowMore, RowPlace } from '@/ui/screen/place';
 import type { ClientComp, ClientCtx } from '../types';
 import { CountChip } from '../todo/parts';
 import { CarPathBar, useCarKeeps } from '../common/car-filter';
+import { SlidePill } from '@/ui/moves';
 
 // REQ-1323: the work screens in the app (web/src/features/phone/Work.tsx says what each part is; the website shows its
 // own page there). One look for To do, Overview, every staff home, the field day, requests and leads: the day in one
 // line, four small figures, then the work itself, each row with its picture, its words and its own buttons as quiet
 // grey chips. The first urgent thing is large, with the screen's one red button.
 /** A car's picture as the server names it: its cutout on the stage, else its photo, else a line car. */
-export const picOf = (p: CarPic | null | undefined) => ({ cutout: p?.cut ? img(p.cut) : null, photo: p?.photo ? img(p.photo) : null });
+export { picOf };
 export const CarThumb = ({ pic, w = 96 }: { pic?: CarPic | null; w?: number }) => <CarStage {...picOf(pic)} style={{ width: w, height: Math.round(w * 0.66) }} icon={Math.round(w * 0.32)} />;
 const GREY = color.groupedText, FAINT = color.groupedMark;
 type Ctx = Pick<ClientCtx, 'open'>;
@@ -74,8 +74,8 @@ export const PhoneTop: ClientComp<{ section?: boolean; day?: string; lead?: stri
         </View>
         {p.act}
       </View>
-      {p.periods ? <View style={s.seg} accessibilityRole="tablist">{p.periods.map(([l], i) => (
-        <Pressable key={l} accessibilityRole="tab" accessibilityState={{ selected: i === at }} onPress={() => setAt(i)} hitSlop={4} style={[s.segB, i === at && s.segOn]}><Text style={[s.segT, i === at && { color: color.ink }]}>{l}</Text></Pressable>))}</View> : null}
+      {p.periods ? <View style={s.seg} accessibilityRole="tablist"><SlidePill at={at} of={p.periods.length} pad={2} style={s.segOn} />{p.periods.map(([l], i) => (
+        <Pressable key={l} accessibilityRole="tab" accessibilityState={{ selected: i === at }} onPress={() => setAt(i)} hitSlop={4} style={s.segB}><Text style={[s.segT, i === at && { color: color.ink }]}>{l}</Text></Pressable>))}</View> : null}
       {figures.length ? <FigureGrid items={all ? figures : figures.slice(0, 4)} open={ctx.open} /> : null}
       {rest.length ? (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: all }} onPress={() => setAll(!all)} hitSlop={10} style={s.rest}>
@@ -163,7 +163,7 @@ export function LeadRow({ r, ctx }: { r: WorkRow; ctx: Ctx }) {
   const { width } = useWindow();
   return (
     <View testID={r.testId} style={s.hero}>
-      {car ? <CarStage dark {...picOf(r.pic)} alt={r.title} style={{ height: Math.min(220, Math.round(width * 0.36)), borderRadius: 0 }} icon={48} /> : null}
+      {car ? <CarStage dark {...picOf(r.pic)} alt={r.title} style={{ height: carHeight(width - EDGE * 2, 240), borderRadius: 0 }} icon={48} /> : null}
       <View style={{ padding: 16, gap: 4 }}>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
           {car ? null : <IconTile icon={(r.icon ?? 'check') as IconName} size={40} tone="light" />}
@@ -270,7 +270,7 @@ const s = StyleSheet.create({
   restT: { fontFamily: font.semi, fontSize: textSize.sm, lineHeight: 18, color: GREY },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: color.red },
   seg: { flexDirection: 'row', backgroundColor: color.hair, borderRadius: radius.md, padding: 2 },
-  segB: { flex: 1, minHeight: 36, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }, segOn: { backgroundColor: color.white },
+  segB: { flex: 1, minHeight: 36, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }, segOn: { borderRadius: radius.sm, backgroundColor: color.white, boxShadow: lift.knob },
   segT: { fontFamily: font.semi, fontSize: textSize.sm, lineHeight: 18, color: GREY, textAlign: 'center' },
   title: { fontFamily: font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink },
   sub: { fontFamily: font.text, fontSize: textSize.sm, lineHeight: 19, color: GREY },

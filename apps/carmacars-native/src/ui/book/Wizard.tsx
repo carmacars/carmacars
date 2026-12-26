@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { KIOSK } from '@/logic/book/web';
 import { Animated, Easing, Linking, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Crypto from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
@@ -41,6 +42,7 @@ const REVIEW_ICON: Record<string, IconName> = { [WIZ.rows.car]: 'car', [WIZ.rows
 export type WizardParams = { slug?: string; from?: string; to?: string; tf?: string; tt?: string; how?: string; deliver?: string; collect?: string; addons?: string; promo?: string; cover?: string };
 
 export function RequestWizard({ params }: { params: WizardParams }) {
+  const low = useSafeAreaInsets().bottom;
   const { api, session, open: openLink } = useApp();
   // REQ-1306: the same form on the customer tablet: nobody's account, answers in memory, sent with the tablet's own token
   const kiosk = useKiosk();
@@ -588,6 +590,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
               <Text style={[type.small, s.link]} accessibilityRole="link" onPress={() => open('/terms')}>{WIZ.terms}</Text>
               <Text style={[type.small, s.link]} accessibilityRole="link" onPress={() => open('/privacy')}>{WIZ.privacy}</Text>
             </Wrap>
+            {/* REQ-1420: the final step after sending, said before it (the website's rq-instant-tip) */}
+            {!kiosk && !pre?.canBookNow && d.coverage !== '5' && !car?.isSample ? <View testID="rq-instant-tip"><Notice title={WIZ.instantTipTitle}>{WIZ.instantTipBody}</Notice></View> : null}
             {kiosk ? null : <BookChoice value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!pre?.canBookNow && d.coverage !== '5'} cardsOn={pre?.cardsOn !== false} carOk={!car?.isSample} onRewards={() => open('/account/rewards')} />}
             {nav(4, sending ? WIZ.sending : instant ? WIZ.bookInstantly : WIZ.send, () => void send(), instant ? 'rq-book-now' : 'rq-send')}
             {instant ? <Text style={[type.small, { marginTop: space.sm }]}>{WIZ.afterInstant(pre?.cardsOn === false)}</Text> : null}
@@ -606,7 +610,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       </ScrollView>)}>{null}</PullActions>
 
       {/* Your request (estimate): the website's side summary as a bar that opens the estimate */}
-      <Pressable style={s.bar} onPress={() => setSheet('sum')} accessibilityRole="button" accessibilityLabel={`${WIZ.summary} ${WIZ.estimate}`} testID="rq-summary">
+      <Pressable style={[s.bar, { paddingBottom: Math.max(space.md, low) }]} onPress={() => setSheet('sum')} accessibilityRole="button" accessibilityLabel={`${WIZ.summary} ${WIZ.estimate}`} testID="rq-summary">
         {car?.cover ? <Image source={{ uri: img(car.cover) }} style={s.thumb} contentFit="cover" /> : null}
         <View style={{ flex: 1 }}>
           <Text style={[type.small, { fontFamily: font.semi, color: color.ink }]} numberOfLines={1}>{WIZ.summary} <Text style={type.small}>{WIZ.estimate}</Text></Text>

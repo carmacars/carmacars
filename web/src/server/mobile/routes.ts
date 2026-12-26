@@ -266,7 +266,7 @@ export const HANDLERS: Handlers = {
   },
   'me.deletionAsk': async ({ body }) => (await import('@/server/actions/account-deletion')).requestAccountDeletion(body.reason ?? ''),
   'me.deletionWithdraw': async () => (await import('@/server/actions/account-deletion')).withdrawAccountDeletion(),
-  'me.pushOn': async ({ body }) => (await import('@/server/actions/push')).subscribePush({ kind: 'fcm', token: body.token, platform: body.platform, portal: body.portal, device: body.device }),
+  'me.pushOn': async ({ body }) => (await import('@/server/actions/push')).subscribePush({ kind: 'fcm', token: body.token, platform: body.platform, portal: body.portal, device: body.device, ...(body.auto === true ? { auto: true } : {}) }),
   'me.pushOff': async ({ body }) => (await import('@/server/actions/push')).unsubscribePush({ endpoint: `fcm:${body.token}`, signout: body.signout === true }),
   'me.pushTest': async () => (await import('@/server/actions/push')).sendTestPush(),
   'me.pushTopics': async ({ body }) => (await import('@/server/actions/push')).savePushTopics(body.topics),
@@ -293,9 +293,8 @@ export const HANDLERS: Handlers = {
   // ---------------------------------------------------------------- renter (src/server/actions/portal.ts)
   trips: async (c) => {
     const u = me(c);
-    const [list, photos] = await Promise.all([rpc('my_bookings', {}, asUser(u.id)), rpc('my_trip_photos', {}, asUser(u.id)).catch(() => null) as Promise<unknown>]);
-    const covers = (photos ?? {}) as Record<string, { path?: string; alt?: string }>;
-    return ok(((list ?? []) as unknown as Array<{ vehicle_id: string }>).map((b) => ({ ...b, cover: covers[b.vehicle_id]?.path ? { url: photoUrl(covers[b.vehicle_id]!.path!), alt: covers[b.vehicle_id]!.alt ?? null } : null })));
+    const [list, covers] = await Promise.all([rpc('my_bookings', {}, asUser(u.id)), (await import('@/server/portal/data')).myTripPhotos({ id: u.id, email: u.email })]);
+    return ok(((list ?? []) as unknown as Array<{ vehicle_id: string }>).map((b) => ({ ...b, cover: covers[b.vehicle_id]?.path ? { url: photoUrl(covers[b.vehicle_id]!.path), alt: covers[b.vehicle_id]!.alt ?? null } : null })));
   },
   trip: async (c) => {
     const u = me(c);
@@ -325,6 +324,8 @@ export const HANDLERS: Handlers = {
     // the Sign and pay page opens the agreement when the offer is approved and none is open yet; so does this
     if (!b.agreement && b.offer_approved_version) { await openAgreement(b.id, u.id).catch((e) => console.error('mobile: open agreement', e instanceof Error ? maskPersonal(e.message).slice(0, 200) : 'error')); b = (await findBooking({ id: u.id, email: u.email }, c.params.number!)) ?? b; }
     if (!b.agreement) return fail('no_agreement', 'There is no agreement to sign yet.', 409);
+    const old = await import('./site-signing');
+    if (b.agreement.status === 'open' && old.signsOnSite()) return fail('update', old.signOnSiteWords(b.booking_number), 409);
     const [blocks, companion, profile, terms] = await Promise.all([screenBlocks(b.id, u.id), b.agreement.status === 'open' ? companionOf(b.id).catch(() => null) : null,
       rpc('my_profile', {}, asUser(u.id)).catch(() => null) as Promise<unknown>,
       import('@/server/agreements/bundle').then(async (m) => m.keyTerms(await m.loadBundle(b!.id, u.id))).catch(() => [])]);
@@ -348,7 +349,7 @@ export const HANDLERS: Handlers = {
   'trip.sign': async ({ params, body }) => (await import('@/server/actions/portal')).signAgreement(params.number!, body),
   'trip.payStart': async ({ params }) => (await import('@/server/actions/portal')).startPayment(params.number!),
   'trip.payFinish': async ({ params, body }) => (await import('@/server/actions/portal')).finalizePayment(params.number!, body.intentId),
-  'trip.payChoose': async ({ params, body }) => (await import('@/server/actions/etransfer-renter')).renterChoosePay(params.number!, body.method),
+  'trip.payChoose': async ({ params, body }) => (await import('@/server/actions/etransfer-renter')).renterChoosePay(params.number!, body.method, body.to_plan === true, body.shown_total_cents),
   'trip.upload': async ({ params, body }) => (await import('@/server/actions/portal')).createUpload(params.number!, body.kind, body.driverId ?? null, body.contentType, body.size),
   'upload.confirm': async ({ body }) => (await import('@/server/actions/portal')).confirmUpload(body.ticket, (body.details ?? null) as Record<string, string> | null, body.later === true),
   'upload.check': async ({ body }) => (await import('@/server/actions/portal')).checkUpload(body.ticket),
@@ -361,7 +362,14 @@ export const HANDLERS: Handlers = {
     return passOn(await POST(await formOf(c.req, { scope: 'self-pickup', id: b.id })));
   },
   'trip.checkin': async ({ params, body }) => (await import('@/server/actions/self-handover')).selfPickup({ number: params.number!, at: body.at, odometer_km: body.odometer_km, fuel_pct: body.fuel_pct, note: body.note,
-    photos: body.photos.map((p) => ({ bucket: p.bucket, path: p.path, angle: p.angle ?? null })), reading: body.reading }),
+    photos: body.photos.map((p) => ({ bucket: p.bucket, path: p.path, angle: p.angle ?? null })), reading: body.reading, reused: body.reused === true }),
+  'trip.checkinPrevious': async (c) => {
+    const u = me(c);
+    const b = await (await import('@/server/portal/data')).findBooking({ id: u.id, email: u.email }, c.params.number!);
+    if (!b) return fail('not_found', 'Booking not found.', 404);
+    const { POST } = await import('@/app/api/handover-photo/reuse/route');
+    return passOn(await POST(new Request(c.req.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ booking: b.id, kind: 'pickup', preview: c.body.preview === true }) })));
+  },
   // the renter's own check-out, "I've returned the car" (0532, 0545): the booking's own return link, found for its renter only
   'trip.returnPhoto': async (c) => {
     const token = await returnToken(c);
@@ -457,10 +465,12 @@ export const HANDLERS: Handlers = {
   'trip.cancel': async ({ params, body }) => (await import('@/server/actions/portal')).cancelBooking(params.number!, body.typed),
 
   // ---------------------------------------------------------------- field staff (src/server/actions/field.ts)
-  'field.today': async (c) => { const s = await staff(c, 'field'); const day = c.query.get('day'); const t = await door<{ cards?: Array<{ vehicle?: { id?: string } }>; mates?: Array<{ booking?: string | null }> }>(s.u.id, 'field_read', 'today', day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? { day } : {}, s.u.aal);
+  'field.today': async (c) => { const s = await staff(c, 'field'); const day = c.query.get('day'); const t = await door<{ cards?: Array<{ must?: boolean; done?: boolean; vehicle?: { id?: string } }>; mates?: Array<{ booking?: string | null }> }>(s.u.id, 'field_read', 'today', day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? { day } : {}, s.u.aal);
     // REQ-1323: each job's car, for its row
-    const { bookingPics, carPics } = await import('@/server/car-pics');
-    const [own, mates] = await Promise.all([carPics((t?.cards ?? []).map((x) => ({ vehicle_id: x.vehicle?.id }))), bookingPics((t?.mates ?? []).map((x) => x.booking))]); return ok({ ...t, pics: { ...own, ...mates } }); },
+    const [{ bookingPics, carPics }, { bigPic }] = await Promise.all([import('@/server/car-pics'), import('@/lib/car-pic')]);
+    // the large card, the first one not done, may keep the cutout; the rows under it are photos (REQ-1425)
+    const first = t?.cards?.find((x) => x.must && !x.done)?.vehicle?.id;
+    const [own, mates] = await Promise.all([carPics((t?.cards ?? []).map((x) => ({ vehicle_id: x.vehicle?.id }))), bookingPics((t?.mates ?? []).map((x) => x.booking))]); return ok({ ...t, pics: { ...own, ...(first && own[first] ? { [first]: bigPic(own[first]) } : {}), ...mates } }); },
   'field.jobs': async (c) => { const s = await staff(c, 'field'); return ok(await door(s.u.id, 'field_read', 'jobs', {}, s.u.aal)); },
   'field.job': async (c) => {
     const s = await staff(c, 'field');

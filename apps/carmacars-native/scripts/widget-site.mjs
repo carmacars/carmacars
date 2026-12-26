@@ -39,11 +39,32 @@ export const CARDS = {
   return: ['Civic', { ...renter, trip: { number: 'S-00024', car: '2022 Honda Civic Touring', label: 'Return by 5:00 p.m.', until: at(-1) } }],
   owner: ['back soon', { ...quiet, handovers: null, roles: { ...R, owner: true }, carsOut: ['2021 Ram 1500 Sport'], ownerTrips: [{ booking_number: 'S-1', vehicle_name: '2021 Ram 1500 Sport', status: 'on_rent', pickup_at: at(-48), return_at: at(7) }] }],
 };
+// nobody's card: what is left on the Lock Screen then is a card that iOS ended (since Dec 25 an Admin has a card of their own)
+people.none = { ...quiet, roles: { ...R, admin: true } };
 for (const [k, [, g]] of Object.entries(CARDS)) people[`card-${k}`] = g;
 // what this build gets from the website; a named card is drawn also while the website holds it back (an Admin's)
 export const show = (who) => { const v = glanceView({ now: new Date().toISOString(), ...people[who] }); API['GET /glance'] = { ok: true, data: who.startsWith('card-') ? v : glanceForApp(v, '1.0.99 ios') }; };
 show('admin');
+/** what arrived of the photo the app sends (src/ui/tour.ts, tourUpload) */
+export const upload = { bytes: null, text: 'no photo arrived', put: 'no licence picture arrived', ok: () => !!upload.bytes && upload.put.startsWith('arrived') };
+const isJpeg = (b) => b[0] === 0xff && b[1] === 0xd8 && b.length > 5000;
 export const site = createServer((req, res) => {
+  if (req.method === 'PUT' && req.url === '/put-check') {
+    const b = []; req.on('data', (d) => b.push(d)); req.on('end', () => { const all = Buffer.concat(b); upload.put = `${isJpeg(all) ? 'arrived' : 'NOT a picture'}: ${req.headers['content-type']} ${all.length} bytes`; res.writeHead(200); res.end(); });
+    return;
+  }
+  if (req.method === 'POST' && req.url.endsWith('/field/jobs/upload-check/photos')) {
+    const b = []; req.on('data', (d) => b.push(d)); req.on('end', async () => {
+      try {
+        const f = await new Response(Buffer.concat(b), { headers: { 'content-type': req.headers['content-type'] ?? '' } }).formData(); const p = f.get('file');
+        const bytes = Buffer.from(await p.arrayBuffer()); const jpeg = isJpeg(bytes);
+        if (jpeg) upload.bytes = bytes;
+        upload.text = `${jpeg ? 'photo arrived' : 'NOT a photo'}: ${p.name} ${p.type} ${bytes.length} bytes, shot ${f.get('shot')}, seq ${f.get('seq')}`;
+      } catch (e) { upload.text = `the form could not be read: ${e}`; }
+      res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(upload.bytes ? { ok: true, data: { key: 'k1' } } : { ok: false, code: 'invalid', message: upload.text }));
+    });
+    return;
+  }
   if (req.url === '/car.webp') { res.writeHead(200, { 'content-type': 'image/webp' }); res.end(readFileSync(path.join(import.meta.dirname, 'widget-check/car.webp'))); return; }
   const a = API[`${req.method} ${new URL(req.url, 'http://x').pathname.replace('/api/m/v1', '')}`];
   res.writeHead(a ? 200 : 404, { 'content-type': 'application/json' }); res.end(JSON.stringify(a ?? { ok: false, code: 'not_found', message: 'Not in this check.' }));

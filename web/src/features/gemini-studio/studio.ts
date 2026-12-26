@@ -19,7 +19,7 @@ export interface StudioSource { bucket: 'vehicle-originals' | 'condition-photos'
 export interface StudioItem { photoId: string; vehicleId: string; shot: string; label: string; car: string; slug: string | null; prompt: string; sources: StudioSource[]; refused: string | null }
 
 /** The buckets a source may come from: the car's own photos, its check-in and check-out photos, the site's guides and stock photos. */
-/** REQ-841 (Abbas, Dec 7: "Make sure I never need to repeat these instructions again"): the rules every view meets, listed
+/** REQ-841 (owner, Dec 7: "Make sure I never need to repeat these instructions again"): the rules every view meets, listed
  *  above the views on Admin > Gemini studio. A pasted view that breaks one is not pasted: it is made again in Gemini. */
 export const STUDIO_RULES: readonly string[] = [
   `Every car gets every view, in this order: ${R48_ANGLES.map((a) => a.label.toLowerCase()).join(', ')}. Never skip a view because the source photos lack it.`,

@@ -7,10 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { setCompanyPhones } from '../../contact-guard/contact-leaks.ts';
 import { blocker, choiceWhy, hasContact, inboxAt, press, PRACTICE_PATHS, runsFor, sideOf, switched, widgetProblem, type Step, type Values, type Widget } from './model.ts';
 import { RUNS } from './runs.ts';
+import { baselineRows } from '../../../lib/db/baseline-sql.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, '..', '..', '..');
-const ROOT = join(SRC, '..', '..');
 
 // the data-guide names of the Guide me flows (engine.test.ts proves each is still carried by a real screen)
 const FLOW_DIR = join(SRC, 'features', 'guide-me', 'flows');
@@ -41,8 +41,7 @@ test('the runs are well formed: one right button at most a step, every choice an
     assert.ok(r.steps.at(-1)!.result, `${r.code}: the last step says what the real portal would have done`);
   }
   // the seed of academy_practice_runs: the same codes with the same paths
-  const sql = readFileSync(join(ROOT, 'supabase', 'migrations', '6030_req786_academy_practice.sql'), 'utf8');
-  const seed = [...sql.matchAll(/\('([a-z_]+)',\s+'[^']+',\s+array\[([^\]]+)\], \d+\)/g)].map((m) => [m[1]!, m[2]!.split(',').map((x) => x.trim().replace(/'/g, '')).sort().join(' ')]);
+  const seed = [...baselineRows('public.academy_practice_runs').matchAll(/\('([a-z_]+)', '[^']+', '\{([^}]+)\}'/g)].map((m) => [m[1]!, m[2]!.split(',').sort().join(' ')]);
   assert.deepEqual(Object.fromEntries(seed), Object.fromEntries(RUNS.map((r) => [r.code, [...r.paths].sort().join(' ')])));
 });
 

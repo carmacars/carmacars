@@ -64,7 +64,7 @@ test('tasks about a lead open that lead (the new owner program enquiry and the o
 });
 
 test('the alerts and pages use the same lead address', () => {
-  const sql = readFileSync(join(import.meta.dirname, '../../../../supabase/migrations/0950_r35y_sales_leads.sql'), 'utf8');
+  const sql = BASELINE_SQL;
   assert.match(sql, /'\/admin\/sales-leads' else '\/staff\/sales-leads'/);
   for (const p of ['admin/sales-leads/[id]/page.tsx', 'staff/sales-leads/[id]/page.tsx']) assert.ok(readFileSync(join(import.meta.dirname, '../../app', p), 'utf8').includes('SalesLead'), p);
   // REQ-152: the old owner leads page opens All leads
@@ -140,7 +140,7 @@ test('2411: the lead page and the cards carry the person; the database never sen
   const pages = readFileSync(join(import.meta.dirname, 'pages.tsx'), 'utf8');
   assert.match(pages, /'lead_context'/);
   assert.match(readFileSync(join(import.meta.dirname, 'LeadList.tsx'), 'utf8'), /<RenterToggle /);
-  const sql = readFileSync(join(import.meta.dirname, '../../../../supabase/migrations/2411_r40_leads.sql'), 'utf8');
+  const sql = BASELINE_SQL;
   const ctx = sql.slice(sql.indexOf('create or replace function app.lead_context('), sql.indexOf('create or replace function app.lead_context_open('));
   for (const banned of ['licence_number', 'date_of_birth', 'card_last4', 'payment_methods', 'sin']) assert.ok(!new RegExp(`\\b${banned}\\b`).test(ctx), banned);
 });
@@ -177,6 +177,7 @@ test('REQ-152: the merged lead pages open All leads, the type chip set and the o
 import { isBusy } from './busy.ts';
 import { GAMES, JAR_MAX, JAR_MIN, jarCookies, jarRound, jarVerdict } from '../games/rules.ts';
 import { bucketLabel, listDays, rangeOf, share } from '../leads-dashboard/model.ts';
+import { BASELINE_SQL } from '../../lib/db/baseline-sql.ts';
 import { LEAD_SORTS } from './model.ts';
 import { LISTS, isListId } from '../../lib/lists.ts';
 import { addressSort, listFields, newestFirst, resolveSort, sortItems, sortOptions, sortRows, sqlOrder, valuesOf, withSort } from '../../lib/sort.ts';

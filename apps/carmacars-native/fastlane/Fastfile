@@ -9,7 +9,8 @@
 #   fastlane ios upload        the archive to TestFlight
 #   fastlane ios listing       the App Store listing's texts from apps/carmacars/store/ios
 #   fastlane ios review       the App Review contact, notes and demo sign-in (APP_REVIEW_PASSWORD, never stored here)
-#   fastlane ios submit       the version being prepared, renamed to APP_VERSION_NAME, with its newest build, to App Review
+#   fastlane ios submit       the version being prepared, renamed to APP_VERSION_NAME, with its newest build, the listing
+#                             texts and the pictures in build/shots (when there are any), to App Review
 #   fastlane ios shots         the Simulator screenshots (build/shots) to the version being prepared
 #
 # The listing texts and graphics are the ones written for the first app (apps/carmacars/store): one copy, both apps.
@@ -100,14 +101,19 @@ platform :ios do
     upload_to_testflight(ipa: File.join(ROOT, 'build/CarmaCars.ipa'), skip_waiting_for_build_processing: true)
   end
 
+  # build/shots/<device>/<n>-<name>.png in the layout the store tools read: one folder a language
+  shots_in = lambda do |dir|
+    lang = File.join(dir, 'en-CA')
+    FileUtils.mkdir_p(lang)
+    Dir[File.join(ROOT, 'build/shots/{iphone,ipad,duo-closed,duo-open}/*.png')].sort.each { |f| FileUtils.cp(f, File.join(lang, "#{File.basename(File.dirname(f))}-#{File.basename(f)}")) }
+    Dir[File.join(lang, '*.png')].any?
+  end
+
   desc 'The screenshots from scripts/sim-shots.sh (iPhone 6.9" and iPad 13") to the version being prepared, replacing the old ones'
   lane :shots do
     key.call
     Dir.mktmpdir do |dir|
-      lang = File.join(dir, 'en-CA')
-      FileUtils.mkdir_p(lang)
-      Dir[File.join(ROOT, 'build/shots/*/*.png')].sort.each { |f| FileUtils.cp(f, File.join(lang, "#{File.basename(File.dirname(f))}-#{File.basename(f)}")) }
-      UI.user_error!('No screenshots in build/shots') if Dir[File.join(lang, '*.png')].empty?
+      UI.user_error!('No screenshots in build/shots') unless shots_in.call(dir)
       upload_to_app_store(screenshots_path: dir, skip_binary_upload: true, skip_metadata: true, skip_app_version_update: true, overwrite_screenshots: true,
                           force: true, submit_for_review: false, run_precheck_before_submit: false, precheck_include_in_app_purchases: false)
     end
@@ -120,13 +126,17 @@ platform :ios do
                         precheck_include_in_app_purchases: false, run_precheck_before_submit: false)
   end
 
-  desc 'Submit for App Review: the version being prepared gets APP_VERSION_NAME and the newest processed build of it'
+  desc 'Submit for App Review: the version being prepared gets APP_VERSION_NAME, its newest processed build, the texts and the pictures'
   lane :submit do
     key.call
     need.call('APP_VERSION_NAME')
-    upload_to_app_store(app_version: ENV['APP_VERSION_NAME'], skip_binary_upload: true, skip_screenshots: true, skip_metadata: true, force: true,
-                        submit_for_review: true, automatic_release: true, run_precheck_before_submit: false, precheck_include_in_app_purchases: false,
-                        submission_information: { add_id_info_uses_idfa: false, export_compliance_uses_encryption: false })
+    Dir.mktmpdir do |dir|
+      shots = shots_in.call(dir)
+      upload_to_app_store(app_version: ENV['APP_VERSION_NAME'], skip_binary_upload: true, metadata_path: File.join(STORE, 'ios'), force: true,
+                          skip_screenshots: !shots, screenshots_path: dir, overwrite_screenshots: shots,
+                          submit_for_review: true, automatic_release: true, run_precheck_before_submit: false, precheck_include_in_app_purchases: false,
+                          submission_information: { add_id_info_uses_idfa: false, export_compliance_uses_encryption: false })
+    end
   end
 
   desc 'The App Review information: contact, notes and the demo sign-in (the password comes from APP_REVIEW_PASSWORD)'

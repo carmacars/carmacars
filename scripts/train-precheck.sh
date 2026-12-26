@@ -15,6 +15,7 @@ step "test budget" node scripts/check-test-budget.mjs
 step "vendor names" node scripts/check-vendor-names.mjs
 step "partner docs name no other business (Almash REQ-042)" node scripts/check-partner-docs.mjs
 step "services" node scripts/check-services.mjs
+step "personal details (REQ-1382)" bash -c 'node scripts/check-personal-details.mjs --self-test && node scripts/check-personal-details.mjs'
 step "date-safe tests" node scripts/check-date-safe.mjs --base "$base"
 step "a test with every change (REQ-937)" node scripts/check-change-has-test.mjs --base "$base"
 step "text and release notes" bash scripts/check-text.sh
@@ -30,7 +31,10 @@ step "web lint (eslint, design and density rules)" bash -c 'cd web && npm run li
 step "web unit tests (emails build, then every *.test.ts)" bash -c 'cd web && npm run test:unit'
 # Dec 25: a website part was removed while the app still named it; only CI ran the app's tests, after the push
 step "browser test types" bash -c 'cd web && npx tsc --noEmit && npx tsc --noEmit -p tests/tsconfig.json'
-step "phone app tests (needs its packages)" bash -c 'cd apps/carmacars-native && node --test --experimental-strip-types --no-warnings "src/**/*.test.ts"'
+# as ci.yml fast runs them: a clean copy of the commit with only the packages ci.yml fetches (5z23: a test that needs react-native passed here and failed in CI)
+step "phone app tests (nothing installed, as in CI)" bash -c 'set -e; d=$(mktemp -d); trap "rm -rf $d" EXIT; git archive HEAD | tar -x -C "$d"
+  mkdir -p "$d/apps/carmacars-native/node_modules"; for p in expo-widgets expo react-native-screens; do cp -r "apps/carmacars-native/node_modules/$p" "$d/apps/carmacars-native/node_modules/"; done
+  cd "$d/apps/carmacars-native"; node --test --experimental-strip-types --no-warnings "src/**/*.test.ts"'
 step "phone app words, types and style" bash -c 'cd apps/carmacars-native && node scripts/check-words.mjs && npx tsc --noEmit -p tsconfig.check.json && node scripts/style-rules.mjs'
 before=$(git diff | sha1sum)
 step "requirements export" node scripts/check-requirements.mjs --export

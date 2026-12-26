@@ -3,12 +3,14 @@
 // old one ends, and once more when the server says it has ended), tells "no connection" apart from a refusal, and never
 // throws: every call resolves to { ok: true, data } or { ok: false, code, message }.
 // No React, no native modules: fetch and the session store are handed in, so the unit test runs it in Node.
+import { openFiles, type ReadFile } from './form-files.ts';
 import { API_PREFIX, APP_HEADER, ROUTES, SKIN_HEADER, VIEW_AS_HEADER, routePath, type ApiFail, type ApiResult, type BodyOf, type MobileSession, type ResponseOf, type RouteDef, type RouteId } from '../shared.ts';
 
 export interface SessionStore { get(): Promise<MobileSession | null>; set(s: MobileSession | null): Promise<void> }
 export interface ClientDeps {
   baseUrl: string;
   fetch: typeof fetch;
+  /** reads a file of the phone, for a form with photos or documents (native.ts) */ readFile: ReadFile;
   session: SessionStore;
   appVersion: string;
   platform: 'ios' | 'android';
@@ -56,7 +58,8 @@ export function createClient(d: ClientDeps) {
     const pv = d.preview?.();
     if (token && pv && pv !== 'public') headers[VIEW_AS_HEADER] = pv.as;
     let body: string | FormData | undefined;
-    if (o.form) body = o.form;
+    let gone = false;
+    if (o.form) { openFiles(o.form, d.readFile, () => { gone = true; }); body = o.form; }
     else if (def.method !== 'GET' && def.body) { headers['content-type'] = 'application/json'; body = JSON.stringify(o.body ?? {}); }
     const ctl = new AbortController();
     let timedOut = false;
@@ -74,6 +77,7 @@ export function createClient(d: ClientDeps) {
       }
       return BROKEN;
     } catch {
+      if (gone) return { ok: false, code: 'gone', message: 'The file is no longer on this phone. Choose it or take it again.' };
       if (timedOut) { d.onReachable?.(true); return SLOW; }
       if (o.signal?.aborted) return { ok: false, code: 'cancelled', message: 'Cancelled.' };
       d.onReachable?.(false);
@@ -131,7 +135,7 @@ export function createClient(d: ClientDeps) {
       return run(id, { params, form: () => {
         const f = new FormData();
         for (const [k, v] of Object.entries(fields)) f.append(k, v);
-        // React Native's FormData takes a file as { uri, name, type }
+        // a file is given as { uri, name, type }; form-files.ts makes it one that can be sent
         f.append('file', file as unknown as Blob);
         return f;
       } });

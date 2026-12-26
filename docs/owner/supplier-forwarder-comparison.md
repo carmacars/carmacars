@@ -1,4 +1,4 @@
-# Forwarder comparison (REQ-1181), for Abbas's decision
+# Forwarder comparison (REQ-1181), for the owner's decision
 
 Checked Dec 24 2026 from each company's own pages. Every price is a published guide price in US dollars, not a quote for our cartons. "Not stated" means the company's page does not say.
 
@@ -16,6 +16,6 @@ Canada: goods above CAD 20 pay HST (13% in Ontario) plus any duty. A company tha
 
 Recommendation: a forwarder that combines the factories' cartons, not Kakobuy. Ask TopShipping first (it has an Ontario office), plus DTFU and DFH, for a written price for the same cartons, to the door in Toronto, with duty and tax. Keep Kakobuy for a small parcel.
 
-Fewer suppliers matter as much: Eira Dong, Gigi YE and William Wang each quote nearly the whole promo set, so one of them can pack most of it in one shipment.
+Fewer suppliers matter as much: [person 58], [person 59] and [person 60] each quote nearly the whole promo set, so one of them can pack most of it in one shipment.
 
-Not done: no forwarder has been contacted. Asking them needs Abbas's go-ahead (decision card, Dec 24).
+Not done: no forwarder has been contacted. Asking them needs the owner's go-ahead (decision card, Dec 24).

@@ -9,6 +9,8 @@ import type { ClientComp, ClientCtx } from '../types';
 import { Line, Msg, Section, Select, Sheet, pickPhotos, torontoInstant, torontoNow, useCall, useRun, wire, type Picked, type Res } from './parts';
 import { CarPick } from '../common/car-pick';
 import { VinScan } from '../fleet/VinScan';
+import { CAR_FIELD_LABEL } from '../../../../../../web/src/features/seo/copy.ts';
+import { billingWords } from '../../../../../../web/src/features/maintenance/model.ts';
 
 // A vehicle's page (REQ-842): the native counterparts of the website's client components on Admin > Vehicles > a car.
 
@@ -49,10 +51,6 @@ export interface CarCopyData {
 }
 const CAR_FIELDS = ['seo_title', 'meta_description', 'h1', 'intro', 'highlights', 'good_for', 'included', 'pickup_delivery', 'requirements', 'faq', 'alt_texts'] as const;
 type CarField = (typeof CAR_FIELDS)[number];
-const CAR_FIELD_LABEL: Record<CarField, string> = {
-  seo_title: 'Search title', meta_description: 'Search description', h1: 'Heading', intro: 'Introduction', highlights: 'Highlights',
-  good_for: 'Good for', included: "What's included", pickup_delivery: 'Pickup and delivery', requirements: 'Requirements', faq: 'Questions', alt_texts: 'Photo descriptions'
-};
 type Faq = { question: string; answer: string };
 const LIST: CarField[] = ['highlights', 'good_for', 'included', 'requirements'];
 const whenLong = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : '');
@@ -448,14 +446,6 @@ const SEASONS = (Object.keys(SEASON_LABEL) as Season[]).map((k) => [k, SEASON_LA
 const hstOf = (costCents: number, bps = 1300) => Math.round((costCents * bps) / 10000);
 const kmText = (n: number | null | undefined) => (n === null || n === undefined ? '' : `${Math.round(n).toLocaleString('en-CA')} km`);
 const preselect = (items: Array<Pick<Item, 'code' | 'status'>>, only?: string[]) => (only?.length ? items.filter((i) => only.includes(i.code)).map((i) => i.code) : items.filter((i) => i.status === 'overdue' || i.status === 'due_soon').map((i) => i.code));
-function billingWords(payer: Payer, billed: boolean, totalCents: number, limitCents: number | null, supply: string): string {
-  if (payer === 'none' || totalCents === 0) return 'No bill: the service is recorded and the timers reset.';
-  if (payer === 'owner' && supply === 'partner') return 'The partner pays the shop directly: nothing is billed here.';
-  if (!billed) return 'Recorded now, billed later: press Bill now on the record when the bill comes in.';
-  if (limitCents !== null && totalCents > limitCents) return 'Above your single limit: the service is recorded and an Admin bills it.';
-  return { company: 'Entered as a company expense under the matching service category.', owner: 'Deducted from the owner\'s next statement as an owner cost (owner agreement 11.1).',
-    claim: 'Added to the claim as a repair cost.', renter: 'Charged to the renter at cost on the booking, as a post-rental charge.', none: '' }[payer];
-}
 const dollars = (c: number) => (c / 100).toFixed(2);
 const centsOf = (v: string) => { const n = Number(v.replace(/[$,\s]/g, '')); return Number.isFinite(n) && v.trim() !== '' ? Math.round(n * 100) : null; };
 

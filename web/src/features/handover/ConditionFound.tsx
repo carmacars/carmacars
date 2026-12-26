@@ -1,7 +1,7 @@
 'use client';
 import { SpeakButton } from '@/features/dictation/SpeakButton';
 
-// 6415: at a check-out the staff member says what they found: dirt, a smell, smoke, pet hair (Abbas, Dec 11: "Need to be able to
+// 6415: at a check-out the staff member says what they found: dirt, a smell, smoke, pet hair (owner, Dec 11: "Need to be able to
 // report scent and dirt and smoke during check out"). It is written on the check-out report and drafts the cleaning fee like the
 // field checklist's cleanliness answer; the evidence photos are asked for there.
 export interface Found { dirt: boolean; scent: boolean; smoke: boolean; pet: boolean; note: string }

@@ -100,7 +100,7 @@ const paths = smUrls.map((u) => new URL(u).pathname);
 // The year-in-place pages (REQ-678: /cars/<make>/<model>/<year>/<place>) and the /buy and /t twins (0097) are tens of thousands of addresses of a few templates: every
 // address is checked in the sitemaps (on the site, no duplicates, lastmod), and an even sample of each kind is audited
 // as a page (title, description, canonical, JSON-LD, uniqueness among the sample and with every other page).
-const heavy = (p) => /^\/(buy|t)\//.test(p) || /^\/cars\/[^/]+\/[^/]+\/\d{4}\/[^/]+$/.test(p);
+const heavy = (p) => /^\/(buy|t|rent-vs-own)\//.test(p) || /^\/cars\/[^/]+\/[^/]+\/\d{4}\/[^/]+$/.test(p);
 const SAMPLE = Number(process.env.SEO_SAMPLE ?? 12);
 const sampleOf = (xs) => xs.length <= SAMPLE ? xs : Array.from({ length: SAMPLE }, (_, i) => xs[Math.floor((i * xs.length) / SAMPLE)]);
 const kinds = new Map();
@@ -108,8 +108,8 @@ for (const p of paths) { if (!heavy(p)) continue; const k = `${p.split('/')[1]}:
 const inSitemap = new Set(paths);
 const auditPaths = [...paths.filter((p) => !heavy(p)), ...[...kinds.values()].flatMap(sampleOf)];
 report.sampled = Object.fromEntries([...kinds].map(([k, v]) => [k, { addresses: v.length, audited: Math.min(v.length, SAMPLE) }]));
-// REQ-1176: the city, colour and search term (/t/) pages are noindex by default and in no sitemap (7200, 7404), so none is expected here
-if (![...kinds.keys()].some((k) => k.startsWith('buy:'))) bad('sitemap', 'no /buy pages in the sitemaps (the owner indexes them by default)');
+if (![...kinds.keys()].some((k) => k.startsWith('buy:'))) bad('sitemap', 'no /buy pages in the sitemaps (REQ-1422: every page is offered)');
+if (![...kinds.keys()].some((k) => k.startsWith('t:'))) bad('sitemap', 'no search term pages in the sitemaps (REQ-1422: every page is offered)');
 report.sitemap = paths.length;
 for (const u of smUrls) if (!u.startsWith(SITE)) bad('sitemap', `${u} is not on ${SITE}`);
 if (new Set(paths).size !== paths.length) bad('sitemap', 'duplicate entries');
@@ -122,7 +122,7 @@ const fleetCarLinks = [...fleetHtml.matchAll(/href="(\/(?:cars|rent)\/[^"#?/]+)"
 // the vehicle pages (0097): /cars/<make> shares the car pages' shape; they are told apart by their own sitemaps
 const vehiclePaths = new Set();
 // (the renting tree's level files only: its pages are the ones linked up and down the tree)
-for (const loc of report.sitemapParts ?? []) if (/\/sitemap-vehicles-(?!buy-|t-)(?!tiers-)[a-z0-9-]+\.xml$/.test(loc)) {
+for (const loc of report.sitemapParts ?? []) if (/\/sitemap-vehicles-(?!buy-|t-)(?!(?:tiers|own)-)[a-z0-9-]+\.xml$/.test(loc)) {
   for (const m of (await get(new URL(loc).pathname)).body.matchAll(/<loc>([^<]+)<\/loc>/g)) { const vp = new URL(m[1]).pathname; if (!heavy(vp)) vehiclePaths.add(vp); }
 }
 // 0128: the hubs file lists the make pages of the fleet's makes the catalog does not cover (/cars/bmw): make pages too

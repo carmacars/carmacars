@@ -16,7 +16,7 @@ import { ReturnedButton } from './ReturnedButton';
 import { dayGlance, dueCounts, groupDue, needWords, showOf, type DueRow } from './due';
 import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
-// REQ-714 (Dec 4): the staff "Check-ins and check-outs" tab (Jamal, BR-451: "a tab that just shows check ins and check out").
+// REQ-714 (Dec 4): the staff "Check-ins and check-outs" tab ([person 67], BR-451: "a tab that just shows check ins and check out").
 // The check-ins and check-outs that are late, due today and due in the next days, one list, a filter for either kind, and one
 // tap on a row opens its upload screen (the checklist with the photos). A returned car is also one tap: Returned.
 export async function HandoversDue({ userId, aal, base, show, closeHref }: { userId: string; aal?: 'aal1' | 'aal2' | null; base: '/admin' | '/staff'; show?: string;

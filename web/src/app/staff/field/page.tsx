@@ -24,6 +24,7 @@ import { ShiftStrip } from '@/features/field-portal/ShiftStrip';
 import { PhoneOnly } from '@/features/phone/Only';
 import { PhoneOrder, PhoneSlot, PhoneTop, PhoneWork } from '@/features/phone/Work';
 import { bookingPics, carPics } from '@/server/car-pics';
+import { bigPic } from '@/lib/car-pic';
 import { WorkCard } from '@/features/field-portal/WorkCard';
 import { AddButton } from '@/features/field-portal/AddButton';
 import { cardTitle, clockText, safeToday, type OpenMust, type Today } from '@/features/field-portal/model';
@@ -83,7 +84,7 @@ export default async function FieldToday({ searchParams }: { searchParams: Promi
         {t.todo.map((x) => <li key={x.id}><Link prefetch={false} href={TODO_HREF[x.type] ?? '/staff/field'}><FdIcon name="alert" />{x.title}</Link></li>)}
       </ul>}</PhoneWork></PhoneSlot>
       <PhoneSlot at={4}><h2 className="fp-group-h">{tomorrow ? 'Planned so far' : 'Your work'}{' '}<span className="small">{musts.length ? `${musts.length} ${musts.length === 1 ? 'card' : 'cards'}` : ''}</span></h2>
-      {musts.length ? <><CarBar rows={musts} /><ol className="fp-list" data-testid="work-list"><CarItems rows={musts}>{(c) => <WorkCard key={c.key} c={c} now={now} pic={pics[c.vehicle.id] ?? null} first={c.key === next} />}</CarItems></ol></>
+      {musts.length ? <><CarBar rows={musts} /><ol className="fp-list" data-testid="work-list"><CarItems rows={musts}>{(c) => <WorkCard key={c.key} c={c} now={now} pic={(c.key === next ? bigPic(pics[c.vehicle.id]) : pics[c.vehicle.id]) ?? null} first={c.key === next} />}</CarItems></ol></>
         : <div className="fd-empty" data-testid="no-jobs"><FdIcon name="car" className="fd-empty__ico" /><p className="fd-empty__h">No pickups or returns {tomorrow ? 'tomorrow yet' : 'today'}.</p>
           <p className="small">{t.on_shift || tomorrow ? 'New work shows up here as bookings come in.' : 'Jobs go to people on a shift. Your next shifts are on My shifts.'}</p></div>}</PhoneSlot>
       {/* REQ-1300: the work comes first; what is not work today is under it */}
@@ -100,7 +101,7 @@ export default async function FieldToday({ searchParams }: { searchParams: Promi
       {!tomorrow && <MissingHandovers userId={user.id} mode="field" base="/staff" />}
       {/* 2590: the weekly townhall, from the day before until it ends */}
       <TownhallCard userId={user.id} />
-      {/* Mahad doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
+      {/* the co-owner doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
       <MeetingsCard userId={user.id} /></PhoneSlot>
       <PhoneSlot at={6}>{(t.mates?.length ?? 0) > 0 && <PhoneWork title="Also today" count={t.mates!.length} testId="shift-mates" rows={t.mates!.map((m) => ({ id: m.id, icon: 'key', pic: others[m.booking ?? ''] ?? null, title: `${cardTitle({ type: 'job', kind: m.kind })}: ${m.vehicle}`, sub: [m.booking, m.who ?? 'Nobody yet'].filter(Boolean).join(' · '), right: clockText(m.at),
         act: ['scheduled', 'acknowledged'].includes(m.status) ? <FieldButton action="job_take" payload={{ job: m.id }} label="Take it" testId={`take-job-${m.id}`} /> : null }))}><section aria-labelledby="mates-t" className="fp-stack" data-testid="shift-mates">

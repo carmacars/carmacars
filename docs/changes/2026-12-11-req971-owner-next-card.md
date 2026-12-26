@@ -1,6 +1,6 @@
 # REQ-971: owner portal Next step card readable (Dec 11)
 
-Mahad's doc edit 11 (urgent): the Next step card on the owner portal showed white text on a white card, so owners could not read the invoice amount.
+The co-owner's doc edit 11 (urgent): the Next step card on the owner portal showed white text on a white card, so owners could not read the invoice amount.
 
 ## What it does
 - `.pt-card.pt-card--next.pu-next` in web/src/styles/owner.css sets the dark background and white text together, so portal.css (`.pt-card` white) can no longer win. The kicker stays red, the buttons keep their own colours.

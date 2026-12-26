@@ -4,7 +4,7 @@ import { currentHinge, watchHinge, type Hinge } from '../../modules/carma-hinge'
 import { gutterAt, LAYOUT } from '@/shared';
 import type { Rail } from '@/logic/rail';
 
-// REQ-853 (Abbas, Dec 11: "Make sure it's good for iPads and duo too"): one place that says how wide the window is and
+// REQ-853 (the owner, Dec 11: "Make sure it's good for iPads and duo too"): one place that says how wide the window is and
 // where a dual-screen or foldable phone's hinge lies. Screens use it instead of reading the window themselves:
 //   phone   under 768 points: the phone layouts
 //   tablet  768 and up (an iPad upright, a Fold open, a large split view): the website's two-column layouts

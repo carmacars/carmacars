@@ -151,6 +151,60 @@ select test.eq('who has a car: field staff see it too', (app.assistant_find(test
 select test.lives('through the door, as the person', $$select app.door(test.id('ug_field'), '', 'ops_read', 'assistant_find', '{"portal": "field", "kind": "car", "q": "corolla"}')$$);
 select test.eq('the assistant''s gate tells the panel whether it is on', (app.door(test.id('ug_cs'), '', 'ops_read', 'usage_gate', '{"portal": "va", "service": "workers_ai"}') ? 'assistant_enabled'), true);
 
+-- REQ-1403 (7762): the facts the assistant reads, each within the person's portal and function; the record of questions
+select test.mk_user('ug_sales', 'va', 'sales');
+select test.mk_user('ug_growth', 'va', 'growth');
+select test.mk_booking('UG-90001', 'UGV1', 'ug_rita', '2027-03-06 10:00', '2027-03-09 10:00', 'confirmed');
+create function pg_temp.look(p_who text, p_portal text, p jsonb) returns jsonb language sql as $$
+  select app.door(test.id(p_who), '', 'ops_read', 'assistant_look', p || jsonb_build_object('portal', p_portal)) $$;
+select test.eq('pickups of a day: the booking, its Toronto time and what it still needs', (select (r ->> 'booking_number') || ' ' || (r ->> 'side') || ' ' || ((r ->> 'at')::timestamptz at time zone 'America/Toronto')::text || ' ' || (r -> 'needs' ? 'nobody')::text
+  from jsonb_array_elements(pg_temp.look('ug_admin', 'admin', '{"kind": "schedule", "from": "2027-03-06"}') -> 'rows') r where r ->> 'booking_number' = 'UG-90001'), 'UG-90001 pickup 2027-03-06 10:00:00 true');
+select test.eq('its return on the last day of a range', (select r ->> 'side' from jsonb_array_elements(pg_temp.look('ug_cs', 'va', '{"kind": "schedule", "from": "2027-03-08", "to": "2027-03-09"}') -> 'rows') r where r ->> 'booking_number' = 'UG-90001'), 'return');
+select test.eq('Fleet and field staff read a first name only', (select string_agg(distinct r ->> 'renter', ',') from (select 'ug_fleet' u, 'va' p union all select 'ug_field', 'field') w,
+  lateral jsonb_array_elements(pg_temp.look(w.u, w.p, '{"kind": "schedule", "from": "2027-03-06"}') -> 'rows') r where r ->> 'booking_number' = 'UG-90001'), 'Ug');
+select test.throws('a schedule is two months at most', $$select pg_temp.look('ug_admin', 'admin', '{"kind": "schedule", "from": "2027-01-01", "to": "2027-06-01"}')$$, 'two months');
+select test.eq('a booking typed without its dash: money and contact for an Admin and customer service', (select bool_and(v ? 'money' and v ? 'phone' and v ->> 'renter' = 'Ug Rita') from (select pg_temp.look('ug_admin', 'admin', '{"kind": "booking", "q": "ug90001"}') v
+  union all select pg_temp.look('ug_cs', 'va', '{"kind": "booking", "q": "UG-90001"}')) x), true);
+select test.eq('Fleet: no money, no contact, a first name', (select not (v ? 'money' or v ? 'phone' or v ? 'email') and v ->> 'renter' = 'Ug' from (select pg_temp.look('ug_fleet', 'va', '{"kind": "booking", "q": "UG-90001"}') v) x), true);
+select test.throws('Sales: only what the staff booking page opens for Sales', $$select pg_temp.look('ug_sales', 'va', '{"kind": "booking", "q": "UG-90001"}')$$, 'requests and offers only');
+select test.throws('field staff: only the bookings of their own jobs', $$select pg_temp.look('ug_field', 'field', '{"kind": "booking", "q": "UG-90001"}')$$, 'own jobs');
+select test.throws('Growth: no bookings', $$select pg_temp.look('ug_growth', 'va', '{"kind": "schedule", "from": "2027-03-06"}')$$, 'Bookings are for');
+select test.eq('Sales and field staff: another person''s rental weeks away is not listed, as on Bookings now',
+  jsonb_array_length(pg_temp.look('ug_sales', 'va', '{"kind": "schedule", "from": "2027-03-06"}') -> 'rows') + jsonb_array_length(pg_temp.look('ug_field', 'field', '{"kind": "schedule", "from": "2027-03-06"}') -> 'rows'), 0);
+select test.eq('Growth and Sales: a car''s page without whose booking is next', (select bool_or(pg_temp.look(u, 'va', '{"kind": "car", "q": "2023 corolla"}') -> 'rows' -> 0 ? 'next') from unnest(array['ug_growth', 'ug_sales']) u), false);
+set session_replication_role = replica;
+update bookings set status = 'cancelled' where booking_number = 'UG-90001';
+reset session_replication_role;
+select test.eq('a cancelled booking asks for no rental money', (pg_temp.look('ug_admin', 'admin', '{"kind": "booking", "q": "UG-90001"}') #>> '{money,pay,open_cents}'), '0');
+set session_replication_role = replica;
+update bookings set status = 'confirmed' where booking_number = 'UG-90001';
+reset session_replication_role;
+-- 7764: a booking that came back still says whether it was signed; an example car nobody can book is no car of ours
+set session_replication_role = replica;
+update bookings set status = 'returned' where booking_number = 'UG-90001';
+reset session_replication_role;
+select test.eq('a returned booking says whether it is signed', pg_temp.look('ug_admin', 'admin', '{"kind": "booking", "q": "UG-90001"}') ? 'signed', true);
+set session_replication_role = replica;
+update bookings set status = 'confirmed' where booking_number = 'UG-90001';
+update vehicles set is_sample = true where plate = 'UGCAR1';
+reset session_replication_role;
+select test.eq('an example car is named as not ours and is not found as a car', (select (pg_temp.look('ug_cs', 'va', '{"kind": "colours"}') -> 'not_ours') @> to_jsonb(v.id) and jsonb_array_length(pg_temp.look('ug_cs', 'va', '{"kind": "car", "q": "UGCAR1"}') -> 'rows') = 0 from vehicles v where v.plate = 'UGCAR1'), true);
+set session_replication_role = replica;
+update vehicles set is_sample = false where plate = 'UGCAR1';
+reset session_replication_role;
+select test.throws('who works: an Admin only', $$select pg_temp.look('ug_cs', 'va', '{"kind": "team"}')$$, 'Only an Admin');
+select test.eq('a car by its words: rates and next booking; expiry dates and the policy for Fleet, not for customer service',
+  (select (f -> 'rates' ->> 'daily') || ' ' || (f -> 'next' ->> 'booking_number') || ' ' || (f ? 'on_policy')::text || ' ' || (c ? 'on_policy' or c ? 'expiries')::text
+     from (select pg_temp.look('ug_fleet', 'va', '{"kind": "car", "q": "2023 corolla"}') -> 'rows' -> 0 f, pg_temp.look('ug_cs', 'va', '{"kind": "car", "q": "ugcar1"}') -> 'rows' -> 0 c) x), '10000 UG-90001 true false');
+select test.eq('a question is kept with whether it had an answer', (app.door(test.id('ug_cs'), '', 'ops_do', 'assistant_log', '{"portal": "va", "question": "when is the car wash open", "tools": ["how_to"], "answered": false}') ->> 'ok')::boolean, true);
+select test.eq('an Admin reads what had no answer', (select r ->> 'question' from jsonb_array_elements(pg_temp.look('ug_admin', 'admin', '{"kind": "questions"}') -> 'rows') r limit 1), 'when is the car wash open');
+select app.door(test.id('ug_cs'), '', 'ops_do', 'assistant_log', '{"portal": "va", "question": "why does jane@example.com 416-555-0142 D1234-56789-01234 not work", "answered": false}');
+select app.door(test.id('ug_cs'), '', 'ops_do', 'assistant_log', '{"portal": "va", "question": "add a rental for Jane born 1998-03-04", "change": true, "answered": false}');
+select test.eq('no email, phone, licence or birth date is kept', (select count(*) from assistant_questions where question ~ '@|\d{3}'), 0::bigint);
+select test.throws('nobody else does', $$select pg_temp.look('ug_cs', 'va', '{"kind": "questions"}')$$, 'Only an Admin');
+select test.eq('only the server calls these', has_function_privilege('authenticated', 'app.assistant_look(uuid, jsonb)', 'execute') or has_function_privilege('anon', 'app.assistant_log(uuid, jsonb)', 'execute')
+  or has_table_privilege('anon', 'public.assistant_questions', 'select') or has_table_privilege('authenticated', 'public.assistant_questions', 'insert'), false);
+
 -- ================================================================ 8. changes: a card first, Confirm runs it through the same door as the screen
 create temp table ug_a (k text primary key, id uuid);
 grant all on ug_a to public;
@@ -224,6 +278,47 @@ insert into app.ai_served (purpose, provider, ok, usd, at) values ('interview_sc
 select test.eq('US$6: stopped', (app.ai_spend((date '2026-03-15' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, true);
 select test.eq('an urgent To do says so', (select priority from tasks where dedupe_key = 'ai_spend_stop:2026-03'), 'urgent');
 select test.eq('a new month starts at US$0', (app.ai_spend((date '2026-04-01' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, false);
+-- 7775: the paid plan's day, the month by job, and a text that keeps failing
+insert into app.ai_served (purpose, provider, ok, ms, usd, at) values ('seo_car', 'workers_ai', true, 5, 0.09, timestamptz '2026-04-01 13:00Z');
+select test.eq('7775: under the included day background work goes on', app.ai_spend(timestamptz '2026-04-01 14:00Z') ->> 'day_usd_used', 'false');
+insert into app.ai_served (purpose, provider, ok, ms, usd, at) values ('licence_read', 'workers_ai', true, 5, 0.01, timestamptz '2026-04-01 13:30Z');
+select test.eq('7775: at US$0.10 it waits', app.ai_spend(timestamptz '2026-04-01 14:00Z') ->> 'day_usd_used', 'true');
+select test.eq('7775: until the next day', app.ai_spend(timestamptz '2026-04-02 14:00Z') ->> 'day_usd_used', 'false');
+select test.eq('7775: Usage shows the month by job, the dearest first', app.usage_page(test.id('ug_admin'), timestamptz '2026-04-01 14:00Z') #>> '{ai_month,jobs,0,purpose}', 'seo_car');
+insert into articles (slug, title, description, body_md, status, attempts, next_attempt_at) values ('ai-7775', 'A test article', 'A description that is long enough for the search page to show it.', 'B', 'pending', 0, now());
+select app.server_seo_result('{"kind": "article", "id": "ai-7775", "ok": false, "error": "quota: used up"}');
+select test.eq('7775: a run the AI never answered is not counted', (select attempts from articles where slug = 'ai-7775'), 0);
+select app.server_seo_result('{"kind": "article", "id": "ai-7775", "ok": false, "error": "The article did not pass the checks"}') from generate_series(1, 2);
+select test.ok('7775: two failed runs: tried again the same day', (select next_attempt_at < now() + interval '8 days' from articles where slug = 'ai-7775'));
+select app.server_seo_result('{"kind": "article", "id": "ai-7775", "ok": false, "error": "The article did not pass the checks"}');
+select test.ok('7775: the third waits a month', (select attempts = 3 and next_attempt_at > now() + interval '29 days' from articles where slug = 'ai-7775'));
+delete from articles where slug = 'ai-7775';
 select test.eq('the site can read it, nobody else', has_function_privilege('authenticated', 'public.server_ai_spend()', 'execute'), false);
 -- the column default (6554), not the current row: 11_owners_forms_listings sets its own budget for its claims
 select test.ok('REQ-476: the photo budget stays under US$50 a month', (select column_default::bigint * 30 <= 50000000 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'photo_daily_budget_microusd'));
+
+-- REQ-1403 (7763): everyday work through a card, each with its screen's own checks
+create function pg_temp.card(p_who text, p_portal text, p_tool text, p_name text, p_args jsonb) returns jsonb language sql as $$
+  select app.door(test.id(p_who), '', 'ops_do', 'assistant_confirm', jsonb_build_object('id', app.door(test.id(p_who), '', 'ops_do', 'assistant_propose',
+    jsonb_build_object('portal', p_portal, 'tool', p_tool, 'name', p_name, 'args', p_args, 'summary', 'a card')) ->> 'id')) $$;
+create temp table ug_r as select b.renter_id as id from bookings b where b.booking_number = 'UG-90001';
+grant select on ug_r to public;
+select test.eq('a reply: checked, marked done, then handed to the server to send', pg_temp.card('ug_admin', 'admin', 'reply_renter', 'assistant_reply', jsonb_build_object('renter_id', (select id from ug_r), 'body', 'Your car is ready', 'by', 'portal')) #>> '{result,send,body}', 'Your car is ready');
+select test.eq('a reply with a phone number or an email address is refused, whatever sent it', (select bool_or((pg_temp.card('ug_admin', 'admin', 'reply_renter', 'assistant_reply', jsonb_build_object('renter_id', (select id from ug_r), 'body', x, 'by', 'portal')) ->> 'ok')::boolean)
+  from unnest(array['Call 416-555-0142', 'Call 416/555/0142', 'Write to A@B.CA']) x), false);
+select test.eq('a date and a time are no phone number', (pg_temp.card('ug_admin', 'admin', 'reply_renter', 'assistant_reply', jsonb_build_object('renter_id', (select id from ug_r), 'body', 'Your return is 2027-01-05 10:00', 'by', 'portal')) ->> 'ok')::boolean, true);
+select test.eq('Fleet cannot write to a renter it may not open in Messages', (pg_temp.card('ug_fleet', 'va', 'reply_renter', 'assistant_reply', jsonb_build_object('renter_id', (select id from ug_r), 'body', 'Hello', 'by', 'portal')) ->> 'ok')::boolean, app.msg_can(test.id('ug_fleet'), 'r:' || (select id from ug_r)));
+select test.throws('field staff have none of these cards', $$select pg_temp.card('ug_field', 'field', 'change_return', 'assistant_return', '{"booking": "UG-90001"}')$$, 'use the screen');
+select test.throws('a card cannot carry another action under a tool''s name', $$select pg_temp.card('ug_cs', 'va', 'close_task', 'cancel_booking', '{}')$$, 'use the screen');
+select test.eq('Fleet cannot change a booking''s return by a card either', (pg_temp.card('ug_fleet', 'va', 'change_return', 'assistant_return', '{"booking": "UG-90001", "changes": {"return_at": "2027-03-10T15:00:00Z"}}') ->> 'ok')::boolean, false);
+select test.eq('a card made before somebody else changed the return saves nothing', pg_temp.card('ug_admin', 'admin', 'change_return', 'assistant_return', '{"booking": "UG-90001", "changes": {"return_at": "2027-03-10T15:00:00Z"}, "was": "2027-03-08T15:00:00Z", "total_cents": 1}') ->> 'error', 'The return was changed since this card was made. Ask again');
+select test.eq('nor one with another price', pg_temp.card('ug_admin', 'admin', 'change_return', 'assistant_return', '{"booking": "UG-90001", "changes": {"return_at": "2027-03-10T15:00:00Z"}, "was": "2027-03-09T15:00:00Z", "total_cents": 1}') ->> 'error', 'The price changed since this card was made. Ask again');
+select test.eq('an Admin''s new return', pg_temp.card('ug_admin', 'admin', 'change_return', 'assistant_return', jsonb_build_object('booking', 'UG-90001', 'changes', '{"return_at": "2027-03-10T15:00:00Z"}'::jsonb, 'was', '2027-03-09T15:00:00Z', 'total_cents',
+  app.door(test.id('ug_admin'), '', 'ops_read', 'booking_edit_preview', '{"booking": "UG-90001", "changes": {"return_at": "2027-03-10T15:00:00Z"}}') -> 'after' -> 'total_cents')) ->> 'error', null::text);
+select test.eq('is saved', (select return_at at time zone 'UTC' from bookings where booking_number = 'UG-90001'), '2027-03-10 15:00:00'::timestamp);
+insert into tasks (id, queue, task_type, title) values ('7763a000-0000-4000-8000-000000000001', 'finance', 'manual', 'Zebra ledger');
+select test.eq('a VA lists only the tasks of the queue they work', (pg_temp.look('ug_cs', 'va', '{"kind": "tasks", "q": "zebra"}') ->> 'count') || (pg_temp.look('ug_admin', 'admin', '{"kind": "tasks", "q": "zebra"}') ->> 'count'), '01');
+select test.eq('and closes no other', (pg_temp.card('ug_cs', 'va', 'close_task', 'task_done', '{"id": "7763a000-0000-4000-8000-000000000001"}') ->> 'ok')::boolean, false);
+select test.eq('an Admin closes it', pg_temp.card('ug_admin', 'admin', 'close_task', 'task_complete', '{"id": "7763a000-0000-4000-8000-000000000001"}') ->> 'error', null::text);
+select test.eq('a card''s deepest step stays inside the server''s stack (publish, rates, links and tolls failed on it until 7763)', (pg_temp.card('ug_cs', 'va', 'confirm_toll', 'toll_confirm', '{"id": "00000000-0000-0000-0000-000000000000"}') ->> 'error') ~ 'stack', false);
+select test.eq('and it is done', (select status::text from tasks where id = '7763a000-0000-4000-8000-000000000001'), 'done');

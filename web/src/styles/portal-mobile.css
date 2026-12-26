@@ -1,6 +1,6 @@
-/* REQ-1039 (Abbas, Dec 12 03:05 UTC: "It looks way better on the app than website"): the portals on a phone-width
+/* REQ-1039 (the owner, Dec 12 03:05 UTC: "It looks way better on the app than website"): the portals on a phone-width
    website take the app's look (apps/carmacars-native src/ui/screen/app-skin.ts): a grouped grey page, white rounded
-   cards with no borders, calm stat tiles, and the black and red panels Abbas asked for at 02:00 UTC ("gradients and
+   cards with no borders, calm stat tiles, and the black and red panels the owner asked for at 02:00 UTC ("gradients and
    black are ok in some places"). Every selector starts with `html` so it wins over the portal layouts' own sheets,
    which load after the root layout; the app does not read these (its chain has no html), it has app-skin.ts. */
 @media (max-width: 47.99rem) {
@@ -9,7 +9,7 @@
   html .pt-card, html .adm-card, html .va-lane:not(.va-lane--h3), html .adm-board__tile { background: var(--white); border: 0; border-radius: var(--ui-r-tile); box-shadow: none; }
   html .adm-board { gap: var(--s-2); background: transparent; border: 0; }
   html .adm-board__count, html .va-lane__top { font-size: 1.5rem; }
-  /* Dec 12 (Abbas: "Why does this look like this"): the To do tiles are white here, so their words are dark (a count that
+  /* Dec 12 (the owner: "Why does this look like this"): the To do tiles are white here, so their words are dark (a count that
      was white on the black board vanished), the red bar is clipped to the card's corners, and a tile never grows past its cell */
   html .adm-board > li { min-width: 0; }
   /* REQ-817: a count of nothing takes no room on a phone, so Needs you is near the top (its page is in the menu) */
@@ -163,3 +163,14 @@
 /* the renter holds the device on a sign-now page: no staff bar under the signature */
 html:has(.hr-sign, .hr-sign__handoff) .adm .adm__who .gd-frame-links { display: none; }
 @media print { html .adm .adm__who .gd-frame-links, html .pt--dock .pm { display: none; } }
+
+/* REQ-1432 (Dec 26): the portal pages where the app's layout was clearly better than the phone website. */
+@media (max-width: 47.99rem) {
+  /* owner Money: what you receive next comes first, each thing holding the payout is a row, the invoice choice is two rows */
+  html [data-testid="owner-money-numbers"] > [data-testid="money-receive"] { order: -1; grid-column: 1 / -1; }
+  html [data-testid="owner-payout-waiting"] ul { padding-left: 0 !important; list-style: none; gap: 0; width: 100%; }
+  html [data-testid="owner-payout-waiting"] li { margin: 0; }
+  html [data-testid="owner-payout-waiting"] li a { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 44px; border-top: 1px solid var(--grey-200); text-decoration: none; }
+  html [data-testid="owner-payout-waiting"] li a::after { content: ""; flex: none; width: 8px; height: 8px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+  html [data-testid="payout-choice"] [role="radiogroup"] > .btn { flex: 1 1 100%; justify-content: flex-start; text-align: left; }
+}

@@ -1,3 +1,4 @@
+import { clockTo } from '../../lib/clock.ts';
 // Clock in and out for customer service, Fleet and Finance (migration 1061). Pure: the cards and the unit tests share it.
 export interface ClockEntry { id: string; started_at: string; ended_at: string | null; minutes: number; source: 'clock' | 'manual'; note: string | null; [k: string]: unknown }
 export interface BreakEntry { id: string; started_at: string; ended_at: string | null; minutes: number; reason: string | null; open: boolean; edited_at: string | null; edit_reason: string | null }
@@ -16,7 +17,7 @@ export function hoursWords(min: number): string {
 
 /** The line under the button: clocked in since, or the start time and whether it has passed. */
 export function clockLine(s: ClockState, now = Date.now()): string {
-  const at = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+  const at = (iso: string) => clockTo(iso);
   if (s.open) return `Clocked in since ${at(s.open.started_at)} (${hoursWords(s.open.minutes)}). Today ${hoursWords(s.today_minutes)}, this week ${hoursWords(s.week_minutes)}.`;
   if (s.start_today && new Date(s.start_today).getTime() < now && s.today_minutes === 0) return `Your day started at ${at(s.start_today)}: clock in now.`;
   return `${s.start_today ? `Your day starts at ${at(s.start_today).replace(/\.$/, '')}. ` : ''}Today ${hoursWords(s.today_minutes)}, this week ${hoursWords(s.week_minutes)}.`;

@@ -1,14 +1,16 @@
 import { useNewest } from '@/ui/modal';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SYSTEM_BAR } from '@/ui/system-bar';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Stack, useIsFocused } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { useApp } from '@/app-state';
+import { AI_NO, mayUseAi } from '@/ai-permission';
 import { getFlag, setFlag } from '@/native';
-import { aiWriting, CHAT, chatStatus, contactAsk, type ChatConv, type ChatMsg } from '@/shared';
+import { aiWriting, CARD, CHAT, chatStatus, contactAsk, typeAsk, withoutCarLines, type ChatConv, type ChatMsg } from '@/shared';
+import { ChatAsk, ChatCars, ChatTypes, useTastes } from '@/ui/chat-cars';
 import { color, font, space, textSize, type } from '@/theme';
 import { AskChip, BubbleBox, ChatBar, HAIR, PAGE, said, SysLine, Typing, Under } from '@/ui/chat';
 import { Icon, type IconName } from '@/ui/icons';
@@ -36,6 +38,8 @@ export default function ChatScreen() {
   const [error, setError] = useState('');
   const [skipped, setSkipped] = useState<string | null>(null);
   const [opened, setOpened] = useState(false);
+  // REQ-1429: the car types of the site, for the first buttons of a new chat
+  const [types, setTypes] = useState<string[]>([]);
   const last = useRef(0);
   const log = useRef<{ scrollToEnd: (o?: { animated?: boolean }) => void } | null>(null);
 
@@ -76,9 +80,10 @@ export default function ChatScreen() {
   const start = async (): Promise<Conv | null> => {
     let vid = await getFlag('chat.vid');
     if (!vid) { vid = Crypto.randomUUID(); await setFlag('chat.vid', vid); }
-    const r = await post<{ ok: boolean; error?: string; token: string; number: string; status: Conv['status']; has_contact: boolean; messages: Msg[] }>({ action: 'open', vid, page: '/app', device: 'phone', token: conv?.token });
+    const r = await post<{ ok: boolean; error?: string; token: string; number: string; status: Conv['status']; has_contact: boolean; messages: Msg[]; types?: string[] }>({ action: 'open', vid, page: '/app', device: 'phone', token: conv?.token });
     if (!r.ok || !r.token) { setError(r.error === 'limited' ? CHAT.limited : CHAT.unavailable); return null; }
     await setFlag('chat.token', r.token);
+    setTypes(r.types ?? []);
     const c: Conv = { token: r.token, number: r.number, status: r.status, has_contact: r.has_contact };
     last.current = 0; setMsgs([]); setConv(c);
     merge({ ok: true, number: r.number, status: r.status, offline: false, staff_typing: false, has_contact: r.has_contact, agent: null, messages: r.messages ?? [] });
@@ -88,7 +93,9 @@ export default function ChatScreen() {
   const send = async (ask?: string) => {
     const body = (ask ?? text).trim();
     if (!body || busy) return;
-    setBusy(true); setError('');
+    setError('');
+    if (!(await mayUseAi('chat'))) { setError(AI_NO.chat); return; }
+    setBusy(true);
     try {
       const c = conv && conv.status !== 'closed' ? conv : await start();
       if (!c) return;
@@ -97,13 +104,14 @@ export default function ChatScreen() {
       merge(await post<Poll>({ action: 'send', token: c.token, body, after: last.current }));
     } catch { setError('Not sent. Check your connection and try again.'); } finally { setBusy(false); }
   };
+  const tastes = useTastes(conv?.token, post);
   const person = async () => { if (conv) merge(await post<Poll>({ action: 'person', token: conv.token, after: last.current }).catch(() => ({ ok: false }) as Poll)); };
   const end = async () => { if (conv) { await post({ action: 'end', token: conv.token }).catch(() => undefined); await setFlag('chat.token', null); setConv((c) => (c ? { ...c, status: 'closed' } : c)); } };
 
   const { ask, offer, must } = contactAsk(conv, msgs, skipped, opened);
   const writing = !typing && aiWriting(conv?.status, msgs);
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: PAGE }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={SYSTEM_BAR ? 0 : 90}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: PAGE }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} low={insets.bottom}>
       <Stack.Screen options={{ title: CHAT.title }} />
       {msgs.length ? <View style={s.status}>
         <View style={[s.live, conv?.status === 'closed' && { backgroundColor: color.mark }]} />
@@ -128,10 +136,14 @@ export default function ChatScreen() {
           const first = !same(msgs[i - 1]), last = !same(msgs[i + 1]);
           return (
             <View key={m.id}>
-              <BubbleBox mine={mine} first={first} last={last}><Text selectable style={said(mine)}>{m.body}</Text></BubbleBox>
+              <BubbleBox mine={mine} first={first} last={last}><Text selectable style={said(mine)}>{withoutCarLines(m.body, m.ui)}</Text></BubbleBox>
               {last ? <Under mine={mine}>{`${mine ? '' : `${m.sender === 'ai' ? 'CarmaCars assistant' : m.name ?? 'CarmaCars'} · `}${m.pending ? 'Sending' : at(m.at)}`}</Under> : null}
+              {m.ui?.cars ? <ChatCars cars={m.ui.cars} tastes={tastes} onSay={(w) => void send(w)} busy={busy || conv?.status === 'closed'} /> : null}
+              {/* the buttons answer the last question only */}
+              {m.ui?.ask && i === msgs.length - 1 && conv?.status !== 'closed' ? <ChatAsk ui={m.ui} onSay={(w) => void send(w)} busy={busy} /> : null}
             </View>);
         })}
+        {!msgs.some((m) => m.sender === 'visitor') && types.length > 0 && conv?.status === 'ai' ? <ChatTypes types={types} label={CARD.find} onPick={(t) => void send(typeAsk(t))} /> : null}
         {typing ? <Typing label={CHAT.typing(conv?.agent)} testID="chat-typing" /> : null}
         {writing ? <Typing label={CHAT.writing} testID="chat-ai-writing" /> : null}
         {offer ? (

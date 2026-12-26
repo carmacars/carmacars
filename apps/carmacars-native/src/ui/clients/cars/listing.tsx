@@ -520,7 +520,7 @@ export const ListingReview: ClientComp<{ l: L; plates?: Plates | null; copy?: Ca
                 <Badge tone={x.plate_status === 'unchecked' ? 'red' : 'muted'} label={PLATE[x.plate_status]} />
                 {x.plate_status === 'unchecked' ? <Button label="No plate visible" variant="outline" disabled={pending} testID={`plate-none-${x.shot_type}`}
                   onPress={() => run(async () => { const r = await fn('staffDo', { action: 'photo_plate_record', p: { photo: x.id, status: 'not_visible' } }); if (r.ok) ctx.reload(); else setRes({ ok: false, text: r.message }); })} /> : null}
-                {autoText(x.plate_auto) && (autoShown(x) || (x.plate_auto?.decision === 'unsure' && x.plate_status === 'unchecked')) ? <Badge tone="muted" label={autoText(x.plate_auto)!} /> : null}
+                {autoText(x.plate_auto) && (autoShown(x) || (x.plate_auto?.decision === 'unsure' && !x.plate_checked_by && x.plate_status !== 'covered')) ? <Badge tone="muted" label={autoText(x.plate_auto)!} /> : null}
                 {autoShown(x) ? <Button label="Undo" variant="outline" disabled={pending} onPress={() => undoAuto(x, 'unchecked')} testID={`plate-auto-undo-${x.shot_type}`} /> : null}
                 {autoShown(x) && x.plate_status === 'covered' ? <Button label="Not a plate: no plate visible" variant="outline" disabled={pending} onPress={() => undoAuto(x, 'not_visible')} testID={`plate-auto-none-${x.shot_type}`} /> : null}
               </View> : null}

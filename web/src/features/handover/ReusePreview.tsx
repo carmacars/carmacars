@@ -3,8 +3,8 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 // REQ-684: look at the photos before they are reused. Each thumbnail is the real file (served to staff by the reuse route), and
 // a photo that cannot be found says so. Nothing is copied until "Use these photos".
 export interface PreviewItem { i: number; ok: boolean; label: string }
-export function ReusePreview({ items, thumb, from, readings, note, busy, onUse, onCancel, testId }: {
-  items: PreviewItem[]; thumb: (i: number) => string; from: string; readings: string; note?: string; busy: boolean; onUse: () => void; onCancel: () => void; testId: string;
+export function ReusePreview({ items, thumb, from, readings, note, busy, onUse, onCancel, testId, useLabel = 'Use these photos', cancelLabel = 'Do not use' }: {
+  items: PreviewItem[]; thumb: (i: number) => string; from: string; readings: string; note?: string; busy: boolean; onUse: () => void; onCancel: () => void; testId: string; useLabel?: string; cancelLabel?: string;
 }) {
   const usable = items.filter((x) => x.ok).length;
   return (
@@ -22,8 +22,8 @@ export function ReusePreview({ items, thumb, from, readings, note, busy, onUse, 
       </ul>
       {note && <p className="small muted">{note}</p>}
       <div className="row">
-        <button className="btn btn--primary btn--sm" type="button" onClick={onUse} aria-describedby="reuse-why" disabled={busy || !usable} data-testid={`${testId}-use`}>{busy ? 'Copying the photos' : 'Use these photos'}</button><WhyDisabled id="reuse-why" why={!busy && !usable && 'None of the photos can be found.'} />
-        <button className="btn btn--ghost btn--sm" type="button" onClick={onCancel} disabled={busy} data-testid={`${testId}-cancel`}>Do not use</button>
+        <button className="btn btn--primary btn--sm" type="button" onClick={onUse} aria-describedby="reuse-why" disabled={busy || !usable} data-testid={`${testId}-use`}>{busy ? 'Copying the photos' : useLabel}</button><WhyDisabled id="reuse-why" why={!busy && !usable && 'None of the photos can be found.'} />
+        <button className="btn btn--ghost btn--sm" type="button" onClick={onCancel} disabled={busy} data-testid={`${testId}-cancel`}>{cancelLabel}</button>
       </div>
     </div>);
 }

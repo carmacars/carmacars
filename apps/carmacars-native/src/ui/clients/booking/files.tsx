@@ -1,4 +1,4 @@
-// Mirrors web/src/features/booking-files/BookingFiles.tsx (REQ-987, Mahad edit 17): the files on a booking. Add photos from
+// Mirrors web/src/features/booking-files/BookingFiles.tsx (REQ-987, the co-owner edit 17): the files on a booking. Add photos from
 // the camera or the library and PDFs, with an amount and a note; open one; tie it to a toll, claim or cost line; remove it.
 // The website's own route and actions do the work (booking.file* in web/src/server/mobile/portal/fns-booking.ts); the
 // database decides who may do what.

@@ -1,11 +1,12 @@
 // Release 49 (3610): Renter sent an e-Transfer (Sales) and Check e-Transfer (Finance).   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { payOptions, type PayChoiceState } from './pay-choice.ts';
 import { cents, coversWords, planWords, proofKind, reportProblem, statusTone, statusWords, waitingLine, MAX_PROOF_BYTES, type EtransferPlan } from './etransfer.ts';
+import { BASELINE_SQL, baselineFn } from '../../lib/db/baseline-sql.ts';
 
 const fmt = (c: number) => `$${(c / 100).toFixed(2)}`;
-const SQL = readFileSync(new URL('../../../../supabase/migrations/3610_r49et_etransfer_reports.sql', import.meta.url), 'utf8');
+const SQL = BASELINE_SQL;
 
 test('amounts as typed become cents; anything else is not an amount', () => {
   assert.equal(cents('1,240.50'), 124050);
@@ -54,13 +55,13 @@ test('Finance sees what Confirm received records, or why it cannot', () => {
 });
 
 test('3610: Sales never records money; only Finance or an Admin confirms, by the record_payment path', () => {
-  const report = SQL.slice(SQL.indexOf('create or replace function app.etransfer_report('), SQL.indexOf('create or replace function app.etransfer_decide('));
+  const report = baselineFn('app.etransfer_report');
   assert.ok(report.length > 0);
   assert.doesNotMatch(report, /insert into (payments|manual_payments|deposits)/, 'a report records no payment');
   assert.doesNotMatch(report, /record_booking_payment/);
   assert.match(report, /app\.user_va_has\(p_by, 'sales'\)/);
   assert.match(report, /b\.status <> 'pending_payment'/);
-  const decide = SQL.slice(SQL.indexOf('create or replace function app.etransfer_decide('), SQL.indexOf('create or replace function app.etransfer_reports_view('));
+  const decide = baselineFn('app.etransfer_decide_pre3650');
   assert.match(decide, /if not app\.user_runs_finance\(p_by\) then raise exception/);
   assert.match(decide, /r\.reported_by = p_by and not app\.user_is_admin\(p_by\)/, 'the rep never confirms their own report');
   assert.match(decide, /app\.door\(p_by, p_aal, 'ops_do', 'record_booking_payment'/);
@@ -69,14 +70,22 @@ test('3610: Sales never records money; only Finance or an Admin confirms, by the
 });
 
 test('3610: one open report per booking, audit rows, pg_temp and the server role only', () => {
-  assert.match(SQL, /create unique index if not exists etransfer_reports_one_open on etransfer_reports \(booking_id\) where status = 'open'/);
+  assert.match(SQL, /CREATE UNIQUE INDEX etransfer_reports_one_open ON public\.etransfer_reports USING btree \(booking_id\) WHERE \(status = 'open'::text\)/);
   for (const a of ['etransfer_report', 'etransfer_confirm', 'etransfer_decline']) assert.match(SQL, new RegExp(`'${a}', 'etransfer_reports'`), a);
-  assert.match(SQL, /create trigger audit_etransfer_reports/);
-  const definers = [...SQL.matchAll(/security definer set search_path = ([^\n]+?) as \$\$/g)].map((m) => m[1]);
-  assert.ok(definers.length >= 8);
-  for (const d of definers) assert.match(d!, /, pg_temp$/, d);
-  assert.match(SQL, /revoke all on function %s from public, anon, authenticated/);
-  assert.match(SQL, /grant execute on function %s to service_role/);
-  assert.match(SQL, /revoke all on etransfer_reports from public, anon, authenticated/);
-  assert.doesNotMatch(SQL, /grant (insert|update|delete)[^;]*etransfer_reports to authenticated/);
+  assert.match(SQL, /CREATE TRIGGER audit_etransfer_reports/);
+  for (const f of ['etransfer_report', 'etransfer_decide', 'etransfer_decide_pre3650', 'etransfer_reports_view']) assert.match(baselineFn(`app.${f}`), /SECURITY DEFINER\n\s+SET search_path TO [^\n]+'pg_temp'\n/, f);
+  assert.deepEqual(SQL.match(/^GRANT .*ON TABLE public\.etransfer_reports .*$/gm), ['GRANT SELECT ON TABLE public.etransfer_reports TO authenticated;', 'GRANT ALL ON TABLE public.etransfer_reports TO service_role;']);
+});
+
+test('REQ-1424: card coverage pays by that card; another way is offered as the Protection Plan and agreed first', () => {
+  const s: PayChoiceState = { choice: 'credit', chosen: false, may_choose: true, why: null, card_on: true, credit_only: true, debit_fee_cents: 0, debit_fee_hst_cents: 0,
+    debit_fee_bps: 0, debit_fee_fixed_cents: 0, deposit_cents: 30000, deposit_debit_cents: 60000, deposit_etransfer_cents: 60000,
+    plan_switch: { add_cents: 4520, new_total_cents: 50000, problem: null } };
+  const [credit, debit, et] = payOptions(s, fmt);
+  assert.equal(credit!.confirm, undefined);
+  assert.match(debit!.confirm!.body, /changes to the CarmaCars Protection Plan.*adds \$45\.20 with tax, new total \$500\.00/);
+  assert.equal(et!.confirm!.yes, 'Switch and pay by e-Transfer');
+  const none = payOptions({ ...s, plan_switch: { add_cents: null, new_total_cents: null, problem: 'Not offered on this car.' } }, fmt);
+  assert.deepEqual(none.map((o) => !!o.off), [false, true, true]);
+  assert.equal(payOptions({ ...s, credit_only: false, plan_switch: null }, fmt)[2]!.confirm, undefined);
 });

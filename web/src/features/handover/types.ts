@@ -1,6 +1,6 @@
 // What the database returns for the check-out, check-in and signing screens (migration 0130).
 export interface LicenceStatus { licence_front?: string | null; licence_back?: string | null; selfie?: string | null; expiry: string | null; expiry_ok: boolean; missing: string[]; complete: boolean; verified?: boolean }
-export interface Signer { id: string; role: 'renter' | 'additional_driver'; name: string; signed_at: string | null; driver_id: string | null; in_person: boolean | null; licence: LicenceStatus }
+export interface Signer { id: string; role: 'renter' | 'additional_driver'; name: string; signed_at: string | null; driver_id: string | null; in_person: boolean | null; licence: LicenceStatus; outside_ontario?: string | null }
 export interface SigningState {
   booking_id: string; booking_number: string; status: string; renter_user_id: string | null; renter_mobile: string | null; renter_email: string | null; added: boolean; link_due: boolean;
   /** 0185: confirmed on a payment received another way before the renter signed */ paid_unsigned?: boolean;

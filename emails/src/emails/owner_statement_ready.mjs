@@ -14,7 +14,7 @@ export default {
   preheader: 'Log in to see your statement.',
   ref: 'Statement {{statement_number}}',
   body: [
-    // 6608 (Abbas Dec 12): no amounts in the email; the owner logs in to see the statement
+    // 6608 (owner Dec 12): no amounts in the email; the owner logs in to see the statement
     hero('Monthly statement', 'Your {{statement_month}} statement is ready', 'Hi {{first_name}}, log in to see your statement, with every rental across your vehicles.'),
     button('View the statement', '@owner_statement'),
     p('[Download the statement (PDF)]({{statement_url}}). The download link works for {{link_expiry}}; the same statement is always in your account.'),

@@ -313,7 +313,8 @@
 
 /* r48: the field portal shows these lists inside its phone-width frame on a wide screen: the wide layouts squeezed a car's name to a few letters a line */
 .fd__frame .bn-grid { grid-template-columns: minmax(0, 1fr); }
-.fd__frame .bn-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fd__frame .bn-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* REQ-1307: five tiles in three columns left a black gap */
+.fd__frame .bn-sum > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 /* REQ-1116: two cars a row only where a card gets 15rem (at 375 the names stood a word a line and ran out of their cards) */
 .fd__frame .bn-cars { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
 /* ---------------------------------------------------------------- Going out today: one car a row, what is left in chips */
@@ -330,4 +331,12 @@
   .bn-rows--today .bn-row > .bn-ready { grid-column: 4; grid-row: 1 / span 2; align-content: center; }
   .bn-rows--today .bn-row > .bn-row__acts { grid-column: 5; grid-row: 1 / span 2; justify-content: flex-end; }
   .bn-rows--today .bn-row > .bn-sub { grid-column: 2 / span 2; grid-row: 2; }
+}
+/* REQ-1432 (the app's way): on a phone the figures are three to a row and short, so the cars are on the first screen */
+@media (max-width: 39.99rem) {
+  .bn-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bn-sum > li:last-child:nth-child(odd) { grid-column: auto; }
+  .bn-tile { min-height: 0; padding: var(--s-2); }
+  .bn-tile__n { font-size: 1.5rem; }
+  .bn-tile.is-zero .bn-tile__note { display: none; }
 }

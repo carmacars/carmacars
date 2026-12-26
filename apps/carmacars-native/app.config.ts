@@ -51,9 +51,9 @@ const config: ExpoConfig = {
     // links to the site open the app; passwords and passkeys saved for the site work in the app
     associatedDomains: [`applinks:${SITE}`, `applinks:www.${SITE}`, `webcredentials:${SITE}`],
     // REQ-1122: Apple Pay in the card sheet only once the merchant ID exists (Apple account + Airwallex certificate)
-    ...(process.env.APP_APPLE_PAY_MERCHANT
-      ? { entitlements: { 'com.apple.developer.in-app-payments': [process.env.APP_APPLE_PAY_MERCHANT] } }
-      : {}),
+    // REQ-1364: Apple's live alert service, said here because expo-widgets writes 'development' when nobody did, which wins over the
+    // other plugins and no alert reaches a store build
+    entitlements: { 'aps-environment': 'production', ...(process.env.APP_APPLE_PAY_MERCHANT ? { 'com.apple.developer.in-app-payments': [process.env.APP_APPLE_PAY_MERCHANT] } : {}) },
     infoPlist: {
       // the clock, signal and battery are white on the app's black header: built with Apple's iOS 27 kit a phone asks each
       // screen, no longer the app as a whole (seen on the Simulator Dec 24: black on black)
@@ -138,9 +138,11 @@ const config: ExpoConfig = {
     ['@twilio/voice-react-native-sdk', { microphoneUsageDescription: MIC, apsEnvironment: 'production' }],
     // REQ-1123: the home and lock screen widget (src/widgets/glance.*.tsx) on iPhone and Android, and the trip's Live
     // Activity in the Dynamic Island (src/widgets/trip.ios.tsx, registered at runtime, so not listed here)
-    ['expo-widgets', { enableAndroid: true, widgets: [{ name: 'Glance', displayName: 'CarmaCars', description: 'Your day at a glance, with your car: hold the widget and tap Edit Widget to choose what it shows.',
+    // REQ-1364: enablePushNotifications gives each Dynamic Island card its push address and the phone its start address. Without it
+    // (every build until Dec 25) the site could neither start nor change a card.
+    ['expo-widgets', { enableAndroid: true, enablePushNotifications: true, widgets: [{ name: 'Glance', displayName: 'CarmaCars', description: 'Your day at a glance, with your car.',
       // initialLayout: the widget's look and starting words are built into the app, so the widget gallery and a widget
-      // added before the app has opened show the branded card, never a blank one (Abbas Dec 13: "shows blank")
+      // added before the app has opened show the branded card, never a blank one (the owner Dec 13: "shows blank")
       ios: { supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge', 'accessoryCircular', 'accessoryRectangular', 'accessoryInline'], initialLayout: 'src/widgets/glance.ios.tsx',
         // REQ-1369: the look draws to the edge and keeps its own margins; Edit Widget > Show lists the signed-in person's own choices
         // (src/widgets/sync.ts fills them after sign-in and clears them at sign-out, then only Automatic is left)

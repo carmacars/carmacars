@@ -2,6 +2,8 @@
 
 The same call rembg's own server takes, so web/src/server/site-cutouts.ts needs nothing else. One model session per model name
 is kept; one request is worked at a time (a car photo takes seconds on the CPU, and the site asks for a couple per run).
+
+REQ-1393: POST /api/plates (multipart: file) answers where the license plates are (plates.py).
 """
 import io
 import threading
@@ -9,6 +11,8 @@ import threading
 from fastapi import FastAPI, File, Form, HTTPException
 from fastapi.responses import Response
 from rembg import new_session, remove
+
+import plates
 
 ALLOWED = {"isnet-general-use", "u2net", "u2netp", "isnet-anime", "silueta"}
 app = FastAPI(title="carmacars-rembg")
@@ -40,6 +44,14 @@ def api_remove(file: bytes = File(...), model: str = Form("isnet-general-use")):
         raise HTTPException(status_code=422, detail=str(e)[:200])
     buf = out if isinstance(out, (bytes, bytearray)) else _png(out)
     return Response(content=bytes(buf), media_type="image/png")
+
+
+@app.post("/api/plates")
+def api_plates(file: bytes = File(...)):
+    try:
+        return {"model": "own plate finder", "plates": plates.find(file)}
+    except Exception as e:  # an unreadable image: the site leaves the photo waiting
+        raise HTTPException(status_code=422, detail=str(e)[:200])
 
 
 def _png(img) -> bytes:

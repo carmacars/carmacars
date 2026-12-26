@@ -25,7 +25,7 @@ when the train merges, which is the point: the release thread resolves it before
 - Migration: 7355 (7347 2y5y6j REQ-1191; 7348-7350 17u08z REQ-1258/1259; 7351-7352 staff menus and booking screens thread; 7353 5sbtcc REQ-1245..1248 (renumbered from 7342, zvypsa holds 7342-7343); 7354 owner payout head (renumbered from 7347))
 
 ## Next free (Dec 21 2026 21:20Z, release thread)
-- REQ: 1260 (1258-1259 17u08z employee pay and Boshi cheque credit)
+- REQ: 1260 (1258-1259 17u08z employee pay and [person 75] cheque credit)
 - Migration: 7351 (7347 2y5y6j REQ-1191 roadside help (renumbered from 7342, zvypsa holds 7342-7343); 7348-7350 17u08z REQ-1258/1259)
 
 ## Next free (Dec 21 2026 21:10Z, release thread: collisions resolved)
@@ -37,7 +37,7 @@ when the train merges, which is the point: the release thread resolves it before
 - Migration: 7344 (7342-7343 zvypsa REQ-1230/1231/1232: 7342 flow, 7343 guides/academy. zvypsa gives up 7340-7341 so li80px keeps 7340_req1229_stale_winners.sql; 7341 stays unused)
 
 ## Next free (Dec 21 2026 20:45Z, a9vtm5 claim)
-- REQ: 1256 (1233-1255 a9vtm5: Abbas's Dec 16 02:06Z, 07:04Z, 08:00Z and 15:24Z asks that were held for the reset and never recorded)
+- REQ: 1256 (1233-1255 a9vtm5: the owner's Dec 16 02:06Z, 07:04Z, 08:00Z and 15:24Z asks that were held for the reset and never recorded)
 - Migration: 7342 (unchanged). NOTE: 7340 is used twice, by zvypsa REQ-1230 and by li80px REQ-1229 (7340_req1229_stale_winners.sql); one must renumber.
 
 ## Next free (Dec 21 2026 20:55Z, zvypsa claim)
@@ -142,7 +142,7 @@ when the train merges, which is the point: the release thread resolves it before
 - Migration: 7304 (7303 jgx595 REQ-1206 follow-up: per-day fee lines follow the covered days on the invoice redraft)
 
 ## Next free (Dec 18 2026 21:25Z, the release thread)
-- REQ: 1223 (1222 release thread: Worker size gate 59 MiB for the app head, Abbas Dec 18 card, then trim back to 58)
+- REQ: 1223 (1222 release thread: Worker size gate 59 MiB for the app head, owner Dec 18 card, then trim back to 58)
 - Migration: 7303 (unchanged)
 
 ## Next free (Dec 18 2026 20:40Z, uhma6p claim)
@@ -166,7 +166,7 @@ when the train merges, which is the point: the release thread resolves it before
 - Migration: 7299 (7296-7298 zvypsa REQ-1219: 7296 flow, 7297 guides, 7298 academy; 7290 on train4z15 is REQ-1216 academy passed required)
 
 ## Next free (Dec 18 2026 15:05Z, uhma6p claim)
-- REQ: 1219 (1217-1218 uhma6p role agents handle everything: 1217 proactive sweep and replies, 1218 WhatsApp with Abbas and Mahad)
+- REQ: 1219 (1217-1218 uhma6p role agents handle everything: 1217 proactive sweep and replies, 1218 WhatsApp with both owners)
 - Migration: 7296 (7293-7295 uhma6p: 7293 agent sweep and reply tools, 7294 agent WhatsApp, 7295 guides/academy)
 
 ## Next free (Dec 18 2026 14:55Z, zvypsa claim)
@@ -264,3 +264,5 @@ when the train merges, which is the point: the release thread resolves it before
 1153 15wi0q indexing collapse after Google's Nov core / Dec spam updates: index only strong pages (7200-7209).
 
 7580 jf29vp REQ-1202 three-quarter and wheel camera references.
+
+- session_01A4pzLBVxYxJ4zQT2knk86a (make check-in simple for field staff): signing at the counter renumbered after a clash: REQ-1434 to 1437, migration 7810. REQ-1433 and migrations 7806 to 7808 stay this thread's. Next free migration 7811; next free REQ 1438.

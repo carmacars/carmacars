@@ -149,7 +149,9 @@ jq -n --arg stamp "$STAMP" --arg server "$server" --arg pgdump "$(pg_dump --vers
 if [ "$DB_BACKEND" = vps ] && [ "$TARGET" = server ]; then
   # shellcheck disable=SC2029 # expanded here on purpose: a fixed path and the stamp
   free=$(vps_ssh "df -B1 --output=avail /opt/carmacars | tail -n 1" < /dev/null | tr -dc 0-9)
-  [ "${free:-0}" -gt $((enc_bytes * 4 + 20000000000)) ] || fail "not enough free disk on the server for a copy (${free:-0} bytes free)"
+  # VPS_LOCAL: the dump and its parts are on this same disk already (infra/vps/bin/drive-backup checked for all of it before)
+  need=$((enc_bytes * 4 + 20000000000)); if [ "${VPS_LOCAL:-}" = 1 ]; then need=$((enc_bytes + 20000000000)); fi
+  [ "${free:-0}" -gt "$need" ] || fail "not enough free disk on the server for a copy (${free:-0} bytes free)"
   # shellcheck disable=SC2029
   tar -C "$OUT" -cf - $(jq -r '.parts[]' "$OUT/manifest.json") manifest.json \
     | vps_ssh "sudo install -d -m 700 $SERVER_COPY $SERVER_COPY/$STAMP && sudo tar -C $SERVER_COPY/$STAMP -xf - && sudo chown -R root:root $SERVER_COPY/$STAMP" || fail "the copy to the server failed"

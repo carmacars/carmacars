@@ -162,7 +162,7 @@ const STYLE_RULES = [
   `Avoid these words and phrases: ${AI_WORDS.slice(0, 40).join(', ')}.`
 ];
 
-/** The voice of the car pages: the blurbs of the sample cars (supabase/seed/sample_cars_gen.mjs, prototype/tools/src/data.mjs). */
+/** The voice of the car pages: the blurbs of the sample cars (prototype/tools/src/data.mjs). */
 export const VOICE_EXAMPLES = [
   'Room for four adults and their bags, and the quiet cabin Toyota is known for.',
   'A roomy trunk and a soft ride. The commuter that does not mind a road trip.',
@@ -492,7 +492,7 @@ export function articleUserPrompt(a: { title: string; description: string; brief
 }
 
 // ---------------------------------------------------------------- the plain copy (no model)
-/** REQ-934 (Dec 12, Abbas: "move more of the ai work to plain code"): a whole car page written by code from the facts.
+/** REQ-934 (Dec 12, the owner: "move more of the ai work to plain code"): a whole car page written by code from the facts.
  *  The SEO job publishes it when it passes the same checks as a model answer (carCopyProblems), and asks the model only
  *  when it does not (for example an intro too close to another car's). */
 export function plainCarCopy(facts: Record<string, unknown>, n = 0): CarCopy {

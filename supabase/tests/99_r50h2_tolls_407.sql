@@ -3,6 +3,7 @@
 -- with the boundary margin of Program settings, and the renter is charged per the rules: the statement lines and one
 -- administration fee per booking and statement, never a line near a rental's edge without a person's check. A ticket on
 -- the same file goes the same way. Fixtures start with "rt7".
+-- needs: 97_deposit_guard.sql
 select test.suite('99 r50h2 tolls 407');
 create table test.rt7 (k text primary key, v uuid);
 create or replace function test.rt7(p text) returns uuid language sql stable as $$ select v from test.rt7 where k = p $$;

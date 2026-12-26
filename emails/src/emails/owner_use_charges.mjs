@@ -21,7 +21,7 @@ export default {
     small('What was recorded for each charge is on the invoice page and on your booking. If a charge looks wrong, reply to this email and we will check it with you.'),
   ],
   sample: {
-    first_name: 'Karan', charge_title: '$186.45 is due now: charges on your booking B-10482',
+    first_name: 'Pat', charge_title: '$186.45 is due now: charges on your booking B-10482',
     charge_text: 'These charges are from your own booking B-10482 of your 2021 Hyundai Sonata (Nov 14, 2026 to Nov 16, 2026). You are responsible for the charges of a booking you make for yourself or for someone else.',
     charge_how: 'We could not take it from a payment method on file. Please pay invoice INV-1088 now from the link. If it is not paid by Nov 27, 2026, it is deducted from your next statement.',
     charge_lines: [{ label: 'Refuelling: 22 litres', amount: '$73.45' }, { label: 'Smoking in the vehicle', amount: '$113.00' }],

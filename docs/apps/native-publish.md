@@ -141,9 +141,9 @@ step 3.3.
 1. Actions, **apps-native**, **Run workflow**: platform `both`, version `1.0.0`, upload on, listing off. About 40
    minutes. A platform whose secrets are missing is skipped with a note at the top of the run.
 2. iPhone: the build appears in App Store Connect, **TestFlight**, after about 15 minutes of processing. Add yourself and
-   Mahad as internal testers and install TestFlight on your phones.
+   the co-owner as internal testers and install TestFlight on your phones.
 3. Android, the first time: download the `.aab` from the run's **Artifacts**. Play Console, **Test and release**,
-   **Testing**, **Internal testing**, **Create new release**, upload it, add yourself and Mahad as testers, roll out.
+   **Testing**, **Internal testing**, **Create new release**, upload it, add yourself and the other owner as testers, roll out.
    Then do step 3.3 and the site deploy. Later builds upload themselves if `PLAY_SERVICE_ACCOUNT_JSON` is set.
 4. Try on both phones, with a renter account and a staff account:
    - Sign in with email, with a texted code, and (Profile, **Passkeys**, **Add a passkey on this phone**) with a passkey.

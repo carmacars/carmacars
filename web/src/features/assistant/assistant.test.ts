@@ -1,8 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkArgs, jsonSchemas, shortDate, summary, toolsFor, TOOLS, type ToolName } from './tools.ts';
+import { checkArgs, jsonSchemas, shortDate, summary, toolsFor, TOOLS, type ToolName, type Who } from './tools.ts';
 import { ask, systemPrompt, tidyArgs, type AssistantModel, type Deps, type Step } from './agent.ts';
 import { fakeStep } from './models.ts';
+import { bookingIn, daysIn, route } from './route.ts';
+import { grounded } from './agent.ts';
 import { beforeTax, hstOf } from '../sales/taxIncluded.ts';
 import { PAUSE, pauseMessage, paidCost, capProblem, usedUpTitle } from '../usage/model.ts';
 
@@ -46,9 +48,11 @@ function deps(model: AssistantModel, o: Partial<Deps> = {}) {
 }
 
 describe('tools per portal', () => {
-  it('an Admin sees every tool; field staff only the five of their work', () => {
-    assert.equal(toolsFor({ portal: 'admin' }).length, Object.keys(TOOLS).length);
-    assert.deepEqual(toolsFor({ portal: 'field' }), ['today', 'find', 'availability', 'who_has_car', 'add_rental']);
+  it('an Admin sees every tool (their own shifts apart); field staff only those of their work, no money and no people search', () => {
+    assert.equal(toolsFor({ portal: 'admin' }).length, Object.keys(TOOLS).length - 1);
+    const f = toolsFor({ portal: 'field' });
+    for (const no of ['find', 'who_owes', 'leads', 'waiting', 'team', 'month_money', 'booking_balance', 'record_payment', 'open_questions'] as ToolName[]) assert.ok(!f.includes(no), no);
+    assert.ok(f.includes('schedule') && f.includes('my_shifts') && f.includes('how_to'));
   });
   it('an assistant sees their function\'s tools: Finance records payments and tolls, Fleet sets rates and publishes', () => {
     const fin = toolsFor({ portal: 'va', fn: 'finance' }), fleet = toolsFor({ portal: 'va', fn: 'fleet' }), sales = toolsFor({ portal: 'va', fn: 'sales' });
@@ -59,7 +63,7 @@ describe('tools per portal', () => {
   it('the system prompt lists only the person\'s tools (small requests save neurons)', () => {
     const p = systemPrompt({ portal: 'field' }, '2026-10-21', toolsFor({ portal: 'field' }));
     assert.ok(p.includes('- who_has_car:') && !p.includes('- record_payment:') && !p.includes('- set_rates:'));
-    assert.ok(p.length < 2000, `prompt ${p.length} characters`);
+    assert.ok(p.length < 4000, `prompt ${p.length} characters`);
   });
   it('every tool has a JSON schema for native tool calling (Claude)', () => {
     const s = jsonSchemas(Object.keys(TOOLS) as ToolName[]);
@@ -223,7 +227,7 @@ const PREVIEW = { ok: true, available: true, booking: { billable_days: 2, deposi
   lines: [{ charge_type: 'rental_charge', description: 'Rental, 2 days', amount_cents: 18000, stage: 'booking', charged_to_renter: true },
           { charge_type: 'cleaning', description: null, amount_cents: 2000, stage: 'booking', charged_to_renter: true },
           { charge_type: 'damage', description: 'Later charge', amount_cents: 9900, stage: 'post_rental', charged_to_renter: true }] } };
-function staffDeps(m: AssistantModel, over: Partial<Record<'offer_preview' | 'offer_form' | 'find_customers' | 'booking_money', unknown>> = {}, who: Deps['who'] = { portal: 'admin' }) {
+function staffDeps(m: AssistantModel, over: Partial<Record<'offer_preview' | 'offer_form' | 'find_customers' | 'booking_money' | 'booking_edit_preview', unknown>> = {}, who: Deps['who'] = { portal: 'admin' }) {
   const calls: Array<{ what: string; p: Record<string, unknown> }> = [];
   const base = deps(m, { who, find: async (k, q) => (k === 'car' ? ROWS.car!.filter((r) => String(r.plate).toLowerCase() === q.toLowerCase().replace(/\s/g, '') || q.toLowerCase() === 'corolla le' && r.id === 'v1') : k === 'booking' ? ROWS.booking! : []) });
   base.d.staff = async (what, p) => {
@@ -390,7 +394,7 @@ describe('offers and rentals through the assistant (0133)', () => {
     const m = stub({ action: 'tool', tool: 'availability', args: { pickup_date: '2026-11-02', return_date: '2026-11-04' } });
     const { d, calls } = staffDeps(m, { offer_form: { cars: [{ id: 'v1', name: '2023 Toyota Corolla LE', plate: 'CBXT123', free: true, daily_rate_cents: 9000 }, { id: 'v2', name: '2022 Toyota Corolla SE', plate: 'CDEF456', free: false }] } });
     const r = await ask(d, { text: 'free?' });
-    assert.deepEqual(r.out[0], { type: 'results', title: 'Free from 2026-11-02 to 2026-11-04', empty: 'No car is free on those dates.', rows: [{ title: '2023 Toyota Corolla LE (CBXT123)', sub: '$90.00 a day', href: '/admin/vehicles/v1' }] });
+    assert.deepEqual(r.out[0], { type: 'results', title: 'Free from Nov 2 to Nov 4', empty: 'No car is free on those dates.', rows: [{ title: '2023 Toyota Corolla LE (CBXT123)', sub: '$90.00 a day', href: '/admin/vehicles/v1' }] });
     assert.equal(calls[0]!.what, 'offer_form');
     const f = staffDeps(stub({ action: 'tool', tool: 'availability', args: { pickup_date: '2026-11-02', return_date: '2026-11-04', car: 'Corolla' } }), { offer_form: new Error('ERROR:  An Admin, customer service or sales sends an offer') }, { portal: 'field' });
     const r2 = await ask(f.d, { text: 'free?' });
@@ -443,5 +447,180 @@ describe('amounts said after tax (2026-10-27)', () => {
     assert.equal(rows['Due at booking'], '$320.00');
     assert.equal(rows.Check, undefined);
     assert.match(String(a.price_reason), /Total agreed with the customer: \$320\.00 with HST/);
+  });
+});
+
+// REQ-1403 (the owner, Dec 25 2026): "The staff assistant tool is nowhere near good enough. Improve it." Of 20 everyday questions asked
+// live that day, 2 were answered; these are the ones that failed and their like.
+describe('everyday questions (REQ-1403)', () => {
+  const T = '2026-12-25'; // a Friday
+  const all = toolsFor({ portal: 'admin' });
+  const to = (q: string, tools = all) => { const r = route(q, T, tools); return r && !r.denied ? `${r.tool} ${JSON.stringify(r.args)}` : r?.denied ? 'denied' : null; };
+  it('are understood in plain code, with the right days', () => {
+    assert.equal(to('who is picking up tomorrow'), 'schedule {"from":"2026-12-26","to":"2026-12-26","side":"pickup"}');
+    assert.equal(to('Which cars are coming back this weekend?'), 'schedule {"from":"2026-12-26","to":"2026-12-27","side":"return"}');
+    assert.equal(to('pickups and returns next week'), 'schedule {"from":"2026-12-28","to":"2027-01-03","side":"both"}');
+    assert.equal(to('which cars are overdue'), 'cars_now {"show":"overdue"}');
+    assert.equal(to('how many cars are rented right now?'), 'cars_now {"show":"out"}');
+    assert.equal(to('which black suv is free this weekend'), 'availability {"pickup_date":"2026-12-26","return_date":"2026-12-28","car":"black suv"}');
+    assert.equal(to('who owes us money'), 'who_owes {}');
+    assert.equal(to('any new leads from today'), 'leads {"days":1}');
+    assert.equal(to('who is working today'), 'team {"day":"2026-12-25"}');
+    assert.equal(to('who has the yukon'), 'who_has_car {"car":"yukon"}');
+    assert.equal(to('how much did we make last month'), 'month_money {"month":"2026-11"}');
+    assert.equal(route('how do I extend a rental', T, all)!.tool, 'how_to');
+    assert.equal(route('which pickups tomorrow are without a deposit', T, all)!.sure, false, 'a condition is worded by the model');
+  });
+  it('a time, a name or a fee it did not read is never answered with today\'s list', () => {
+    assert.equal(to('pickups last month'), 'schedule {"from":"2026-11-01","to":"2026-11-30","side":"pickup"}');
+    assert.equal(to('who is picking up in January'), 'schedule {"from":"2027-01-01","to":"2027-01-31","side":"pickup"}');
+    assert.equal(to('how many returns next month'), 'schedule {"from":"2027-01-01","to":"2027-01-31","side":"return"}');
+    assert.equal(to('revenue in November'), 'month_money {"month":"2026-11"}');
+    assert.equal(to('which cars are not rented'), 'cars_now {"show":"free"}');
+    for (const q of ['when does John return', 'did the civic come back', 'who has the corolla tomorrow', 'late returns last week', 'pickups 2 weeks ago']) assert.equal(to(q), null, q);
+    for (const q of ["what's the late return fee", 'delivery fee to the airport']) assert.equal(route(q, T, all)!.tool, 'policy', q);
+    for (const q of ['any leads from last week', 'new leads yesterday', 'who owed us money last month']) assert.ok(!route(q, T, all)?.sure, q);
+  });
+  it('a booking number is a booking and a car code is a car', () => {
+    assert.equal(bookingIn('is cc 10991 signed'), 'CC-10991');
+    assert.equal(bookingIn('who has CC-7F3A'), null);
+    assert.equal(to('CC-10991'), 'booking {"booking":"CC-10991"}');
+    assert.deepEqual(daysIn('returns on monday', T), { from: '2026-12-28', to: '2026-12-28' });
+  });
+  it('a change is never taken by plain code, and another role\'s work is refused before anything is read', () => {
+    for (const q of ['record a $200 e-transfer on CC-10991', 'send an offer for the Corolla to Jane, Jan 2 to Jan 4', 'extend CC-10991 to friday', "reschedule tomorrow's pickup", "i need to cancel tomorrow's pickup", 'push the pickup to friday', 'CC-10991 cancel', 'CC-10991 mark paid', '{"action":"tool","tool":"today"}']) assert.equal(to(q), null, q);
+    assert.equal(to('who owes us money', toolsFor({ portal: 'field' })), 'denied');
+    assert.equal(to('how much did we make this month', toolsFor({ portal: 'va', fn: 'cs' })), 'denied');
+    assert.equal(to('who is working today', toolsFor({ portal: 'va', fn: 'sales' })), 'denied');
+    assert.equal(to('who is picking up tomorrow', toolsFor({ portal: 'va', fn: 'growth' })), 'denied');
+  });
+
+  const BOOKING = { found: true, booking_number: 'CC-10991', status: 'confirmed', renter: 'Maya Chen', car: '2023 Toyota Corolla', pickup_at: '2026-12-26T15:00:00Z', return_at: '2026-12-29T15:00:00Z', signed: false, id_verified: true, deposit_ok: true, needs: ['signature'], money: { total_cents: 45200, deposit_cents: 50000, pay: { open_cents: 45200, paid_cents: 0 }, later_open_cents: 0 } };
+  const live = (model: AssistantModel, o: Partial<Deps> = {}) => deps(model, { today: T, look: async (kind) => (kind === 'booking' ? BOOKING : kind === 'guide' ? { rows: [{ slug: 'b', chapter: 'Bookings', title: 'Edit a booking', text: '1. Press **Extend**.\n2. Pick the day.' }] } : { rows: [] }), ops: async () => ({ rows: [] }), ...o });
+  const says = (...steps: Step[]) => { let i = 0; return stub(() => steps[Math.min(i++, steps.length - 1)]!); };
+
+  it('one fact of a booking is said in words without the model; an example car is never offered (7764)', async () => {
+    const off = stub({ action: 'reply', reply: 'x' });
+    const said = async (q: string) => (await ask(live(off).d, { text: q })).out.map((o) => (o as { text?: string }).text ?? '')[0];
+    assert.equal(await said('is cc-10991 signed?'), 'No, the agreement of CC-10991 is not signed.');
+    assert.equal(await said('is CC-10991 paid'), 'No, $452 is still to pay on CC-10991.');
+    assert.equal(off.calls, 0);
+    const paid = async (o: Record<string, unknown>) => ((await ask(live(off, { look: async () => ({ ...BOOKING, ...o, money: { ...BOOKING.money, pay: { open_cents: 0, paid_cents: 0 } } }) }).d, { text: 'is CC-10991 paid' })).out[0] as { text?: string }).text;
+    assert.equal(await paid({ status: 'expired' }), undefined, 'an expired booking was never paid');
+    assert.match(String(await paid({ bill_to: 'insurer' })), /insurer is billed/);
+    assert.equal(await paid({ deposit_ok: false }), 'Yes, the rental of CC-10991 is paid. The deposit is not in yet.');
+    for (const q of ['is the deposit paid on CC-10991', 'when was CC-10991 signed']) assert.equal(route(q, T, all)!.sure, false, q);
+    const cars = [{ id: 'a', name: '2023 Toyota Corolla LE', plate: 'SMPL006', free: true }, { id: 'b', name: '2021 Kia Forte', free: true }];
+    const d = live(off, { staff: async () => ({ cars }), find: async () => [{ vehicle_id: 'a', car: '2023 Toyota Corolla LE', car_status: 'available' }], look: async () => ({ rows: {}, not_ours: ['a'] }) }).d;
+    assert.doesNotMatch(JSON.stringify([(await ask(d, { text: 'any corolla available from jan 3 to jan 6' })).out, (await ask(d, { text: 'who has the corolla' })).out]), /SMPL006|Corolla LE/);
+    // a replacement car outside the fleet is found among the cars out
+    const out = live(off, { find: async () => [], ops: async () => ({ out: [{ number: 'CC-10019', return_at: '2026-12-01T07:00:00Z', due: 'overdue', renter: { name: 'Maya Chen' }, car: { name: '2018 Mercedes-Benz C-Class C300' } }] }) }).d;
+    assert.match(JSON.stringify((await ask(out, { text: 'who has the c300' })).out), /Maya Chen has it on CC-10019.*\(late\)/);
+  });
+  it('the answer is worded from what was read, over the facts; times are Toronto times', async () => {
+    const m = says({ action: 'reply', reply: 'Not yet: Maya has not signed. $452 is still to pay.' });
+    const r = await ask(live(m).d, { text: 'is CC-10991 ready to go out tomorrow' });
+    assert.equal(m.calls, 1);
+    assert.deepEqual(r.out.map((o) => o.type), ['text', 'results']);
+    assert.match(JSON.stringify(r.out[1]), /Sat, Dec 26, 10:00 a\.m\..*not signed/);
+    assert.deepEqual([r.tools, r.answered, r.by_code], [['booking'], true, true]);
+  });
+  it('an amount the database did not give is never shown', async () => {
+    const r = await ask(live(says({ action: 'reply', reply: 'She owes $980.' })).d, { text: 'what does CC-10991 still owe us now' });
+    assert.deepEqual(r.out.map((o) => o.type), ['results']);
+    assert.equal(grounded('It is $1,250.50 for 3 days', '3 days, total $1,250.50'), true);
+    assert.equal(grounded('It is $60', 'total $600'), false);
+    for (const [r, k] of [['You have 7 pickups tomorrow', '3 pickups'], ['It is 45 dollars', '45 km'], ['It is $12', 'at 12:00 p.m.']] as const) assert.equal(grounded(r, k), false, r);
+    assert.equal(grounded('1. Press Extend.\n2. Pick Dec 26.', 'Sat, Dec 26'), true);
+  });
+  it('the model that says it cannot is sent to the guide first; with the model away the guide\'s own steps show', async () => {
+    const m = says({ action: 'reply', reply: "I can't do that." }, { action: 'reply', reply: 'Open the booking, press Extend and pick the day.' });
+    const r = await ask(live(m).d, { text: 'renter wants two more days' });
+    assert.equal((r.out[0] as { text: string }).text, 'Open the booking, press Extend and pick the day.');
+    const off: AssistantModel = { name: 'fake', service: 'local', step: async () => ({ ok: false, reason: 'unavailable', message: 'down' }) };
+    let looked = '';
+    const base = live(off).d;
+    const g = await ask({ ...base, look: async (kind, a) => { if (kind === 'guide') looked = String(a?.q); return base.look!(kind, a); } }, { text: 'how do I extend a rental' });
+    assert.match(looked, /edit booking/, 'the guide part on editing a booking, not the weekly rentals');
+    assert.equal((g.out[0] as { text: string }).text, '1. Press Extend.\n2. Pick the day.');
+  });
+  it('it looks up more than once, stops after four calls, and the same look-up twice ends it', async () => {
+    let n = 0;
+    const m = stub(() => ({ action: 'tool', tool: 'car', args: { car: `car ${n++}` } }));
+    await ask(live(m).d, { text: 'compare all the cars for me' });
+    assert.equal(m.calls, 4);
+    const same = stub({ action: 'tool', tool: 'car', args: { car: 'tesla' } });
+    await ask(live(same).d, { text: 'tell me about the tesla' });
+    assert.equal(same.calls, 2);
+    // a part the look-up does not have: the model corrects it, and staff never read "remove colour"
+    let k = 0;
+    const slip = stub(() => (k++ ? { action: 'tool', tool: 'car', args: { car: 'tesla' } } : { action: 'tool', tool: 'car', args: { car: 'tesla', colour: 'red' } }));
+    assert.doesNotMatch(JSON.stringify((await ask(live(slip).d, { text: 'tell me about the tesla' })).out), /remove/);
+  });
+  it('the model reads no phone and no email, and a server that failed is not "nothing found"', async () => {
+    let read = '';
+    const m: AssistantModel = { name: 'fake', service: 'local', step: async (_s, turns) => { read = JSON.stringify(turns); return { ok: true, step: { action: 'reply', reply: 'Her number is on the card.' }, usage: { units: 1, unit: 'neurons' }, model: 'x' }; } };
+    const r = await ask(live(m, { look: async () => ({ ...BOOKING, phone: '+1 416-555-0142', email: 'maya@example.com' }) }).d, { text: 'what is the phone number for CC-10991' });
+    assert.doesNotMatch(read, /555|maya@/);
+    assert.match(JSON.stringify(r.out), /416-555-0142/);
+    const down = await ask(live(says({ action: 'tool', tool: 'car', args: { car: 'tesla' } }), { look: async () => { throw Object.assign(new Error('The server is busy (ref 1).'), { code: 'friendly' }); } }).d, { text: 'tell me about the tesla' });
+    assert.deepEqual([down.out, down.answered], [[{ type: 'text', text: 'The server is busy (ref 1).' }], false]);
+  });
+  it('a refusal of the database reaches the answer, and nothing else is read in its place', async () => {
+    const r = await ask(live(says({ action: 'reply', reply: 'x' }), { who: { portal: 'field' }, look: async () => { throw new Error('ERROR:  Field staff see the bookings of their own jobs'); } }).d, { text: 'CC-10991' });
+    assert.deepEqual(r.out, [{ type: 'text', text: 'Field staff see the bookings of their own jobs' }]);
+    assert.equal(r.answered, false);
+  });
+});
+
+describe('everyday work, each a card first (REQ-1403, 7763)', () => {
+  const RID = '11111111-1111-4111-8111-111111111111';
+  const B = { found: true, booking_number: 'CC-10991', renter: 'Maya Chen', renter_id: RID, return_at: '2026-12-29T15:00:00Z', status: 'on_rent' };
+  const edit = (after: number) => async () => ({ before: { billable_days: 3, total_cents: 45200 }, after: { billable_days: 5, total_cents: after }, result: { open_cents: 30000 } });
+  const say = (tool: ToolName, args: Record<string, unknown>, o: Partial<Deps> = {}) => {
+    const made: Array<{ name: string; args: Record<string, unknown>; summary: string }> = [];
+    const d = deps(stub({ action: 'tool', tool, args }), { today: '2026-12-25', ops: async () => ({}), look: async (kind) => (kind === 'booking' ? B : kind === 'reply_to' ? { texts: true, last: { channel: 'sms' } } : kind === 'tasks' ? { rows: [{ id: 't1', title: 'Call Maya back', booking_number: 'CC-10991' }] } : {}),
+      staff: edit(75200) as Deps['staff'], propose: async (p) => { made.push(p); return { id: 'a1', summary: p.summary }; }, ...o }).d;
+    return ask(d, { text: 'please do it' }).then((r) => ({ out: r.out, made }));
+  };
+  it('a longer booking keeps its hour and shows the price before anything changes', async () => {
+    const { out, made } = await say('change_return', { booking: 'CC-10991', return_at: '2026-12-31' });
+    assert.deepEqual(made[0]!.args, { booking: 'CC-10991', changes: { return_at: '2026-12-31T10:00:00-05:00' }, was: B.return_at, total_cents: 75200, tell_renter: false });
+    assert.match(made[0]!.summary, /^Extend booking CC-10991 for Maya Chen to .*Dec 31/);
+    assert.match(JSON.stringify(out[0]), /\$752\.00.*\$300\.00/);
+  });
+  it('the renter is emailed about it only when the person asked for that', async () => {
+    const { made } = await say('change_return', { booking: 'CC-10991', return_at: '2026-12-31', tell_renter: true });
+    assert.equal(made[0]!.args.tell_renter, false);
+    const with_ = async (text: string) => { const m: Array<Record<string, unknown>> = []; await ask(deps(stub({ action: 'tool', tool: 'change_return', args: { booking: 'CC-10991', return_at: '2026-12-31', tell_renter: true } }), { today: '2026-12-25', ops: async () => ({}), look: async (k) => (k === 'booking' ? B : { rows: [] }), staff: edit(75200) as Deps['staff'], propose: async (p) => { m.push(p.args); return { id: 'a1', summary: p.summary }; } }).d, { text }); return m[0]?.tell_renter; };
+    assert.deepEqual([await with_('extend CC-10991 to dec 31 and email the renter'), await with_("extend CC-10991 to dec 31, don't email the renter")], [true, false]);
+  });
+  it('a booking that came back already is changed from its page', async () => {
+    assert.equal((await say('change_return', { booking: 'CC-10991', return_at: '2026-12-31' }, { look: async () => ({ ...B, status: 'returned' }) })).made.length, 0);
+  });
+  it('more days for less money is never proposed', async () => {
+    const { made } = await say('change_return', { booking: 'CC-10991', return_at: '2026-12-31' }, { staff: edit(0) as Deps['staff'] });
+    assert.equal(made.length, 0);
+  });
+  it('a reply goes the way the renter last wrote, with its whole text on the card, and never with a phone number or an email', async () => {
+    const { out, made } = await say('reply_renter', { booking: 'CC-10991', text: 'Your car is ready at 10.' });
+    assert.deepEqual([made[0]!.name, made[0]!.args.by, made[0]!.args.renter_id], ['assistant_reply', 'sms', RID]);
+    assert.match(JSON.stringify(out[0]), /Your car is ready at 10\./);
+    for (const text of ['Call 416-555-0142', 'Write to a@b.ca']) assert.equal((await say('reply_renter', { booking: 'CC-10991', text })).made.length, 0, text);
+  });
+  it('a note and a finished task are cards; a task that is not finished, or two that fit, are not', async () => {
+    assert.equal((await say('add_note', { booking: 'CC-10991', note: 'Wants a child seat' })).made[0]!.name, 'renter_note_add');
+    assert.equal((await say('close_task', { task: 'call maya' })).made[0]!.name, 'task_complete');
+    const look = (x: Record<string, unknown>): Partial<Deps> => ({ look: async (k) => (k === 'tasks' ? { rows: [{ id: 't1', title: 'Call Maya' }, ...((x.two ? [{ id: 't2', title: 'Call Mayank' }] : []))] } : x) });
+    assert.equal((await say('close_task', { task: 'call' }, look({ problem: 'Record the payment first' }))).made.length, 0);
+    assert.equal((await say('close_task', { task: 'call' }, look({ two: true }))).out[0]!.type, 'question');
+    const twins: Partial<Deps> = { look: async (k, p) => (k === 'tasks' ? { rows: String(p.q).includes('(') ? [] : [{ id: 't1', title: 'Call back', booking_number: 'CC-10991' }, { id: 't2', title: 'Call back', booking_number: 'CC-10992' }] } : {}) };
+    assert.equal((await say('close_task', { task: 'Call back (CC-10992)' }, twins)).made[0]!.args.id, 't2', 'the option chosen, not the first of the same title');
+    assert.equal((await say('close_task', { task: 'Call back' }, twins)).out[0]!.type, 'question');
+  });
+  it('who may ask for them: field staff none, a reply and a new return only customer service, Sales and Admins', () => {
+    const has = (w: Who, t: ToolName) => toolsFor(w).includes(t);
+    for (const t of ['change_return', 'reply_renter', 'close_task', 'add_note'] as ToolName[]) { assert.ok(!has({ portal: 'field' }, t)); assert.ok(has({ portal: 'admin' }, t)); }
+    for (const fn of ['fleet', 'finance', 'growth'] as const) assert.ok(!has({ portal: 'va', fn }, 'change_return') && !has({ portal: 'va', fn }, 'reply_renter'), fn);
   });
 });

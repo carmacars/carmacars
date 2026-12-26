@@ -13,14 +13,14 @@ const PRIVATE = new Set([
 const hash = (w) => createHash('sha256').update(w).digest('hex');
 
 /** The first word of text that is an owner's name (with a little context), or null. */
-export function privateName(text) {
+export function privateName(text, words = PRIVATE) {
   const s = String(text ?? '');
   const seen = new Set();
   for (const m of s.matchAll(/\p{L}+/gu)) {
     const w = m[0].toLowerCase();
     if (seen.has(w)) continue;
     seen.add(w);
-    if (PRIVATE.has(hash(w))) return s.slice(Math.max(0, m.index - 30), m.index + w.length + 30).replace(/\s+/g, ' ');
+    if (words.has(hash(w))) return s.slice(Math.max(0, m.index - 30), m.index + w.length + 30).replace(/\s+/g, ' ');
   }
   return null;
 }

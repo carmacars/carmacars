@@ -319,7 +319,7 @@ select test.mk_vehicle('FEK', 'fe_karan', p_enrolled => date '2035-01-01');
 alter table vehicles disable trigger a0_status_flow;
 update vehicles set status = 'onboarding' where id = test.id('vehicle:FEK');
 create temp table fe_ob as select app.owner_book_own_vehicle(test.id('fe_karan'), test.id('vehicle:FEK'), now() + interval '40 days', now() + interval '42 days', 'Family trip') as id;
-select test.eq('a car still onboarding can be booked by its owner (Karan''s Sonata)', (select booking_type::text from bookings where id = (select id from fe_ob)), 'owner');
+select test.eq('a car still onboarding can be booked by its owner (a Sonata)', (select booking_type::text from bookings where id = (select id from fe_ob)), 'owner');
 update vehicles set status = 'out_of_service' where id = test.id('vehicle:FEK');
 select test.throws('a car out of service says why', format($$select app.owner_book_own_vehicle(%L, %L, now() + interval '50 days', now() + interval '51 days')$$, test.id('fe_karan'), test.id('vehicle:FEK')), 'out of service');
 update vehicles set status = 'exited' where id = test.id('vehicle:FEK');
@@ -450,7 +450,7 @@ update program_settings p set academy_gate = f.g, staff_agreement_gate = f.a fro
 -- the updated documents: published, declined (kept, the portal stays closed), accepted
 select test.eq('three versions to accept: the rental, owner and staff agreements',
   (select string_agg(doc_key, ',' order by doc_key) from terms_versions where version like '%r48fe'), 'owner_agreement,rental_agreement,staff_agreement');
-update users set created_at = now() - interval '30 days' where id = test.id('fe_neo');
+update users set created_at = '2026-11-01 10:00-05' where id = test.id('fe_neo');
 -- 99_r33f_signatures_terms publishes a wording-fix staff version (s-2, nothing to accept) that would shadow this release's version as the latest
 update terms_versions set published_at = timestamptz '2000-01-01' where doc_key = 'staff_agreement' and version = 's-2';
 select test.ok('the staff agreement version waits for a staff member who joined before', exists (select 1 from jsonb_array_elements(app.terms_pending(test.id('fe_neo'))) x where x ->> 'doc_key' = 'staff_agreement'));

@@ -1,10 +1,11 @@
+import { dateClockTo } from '@/lib/clock';
 import type { StaffFill } from '@/server/government-forms';
 import { signBadge, signatureLine, signSummary, type SignState } from './sign-state';
 
 // The owner's on-screen signature of one government form, beside the form and never on it (r35, 1000). The official PDF
 // and the print-ready form carry no signature: this card shows who signed, how and when, the version signed, and whether
 // the form changed since (the owner then has one To do to sign again). Admin and staff portals.
-const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const when = (iso: string) => dateClockTo(iso);
 
 export function GovSignaturePanel({ f, base }: { f: StaffFill; base: '/admin' | '/staff' }) {
   const state = (f.sign_state ?? 'unsigned') as SignState;

@@ -7,7 +7,7 @@ import { claimItem, moneyDo } from '@/server/actions/money-edits';
 import { DateInput } from '@/components/DateInput';
 import { KINDS, STATUSES } from './lists';
 
-// REQ-978 (Mahad doc 2 edit 26): open or change a company claim, and add a line to it (an estimate, a repair invoice, a
+// REQ-978 (the co-owner doc 2 edit 26): open or change a company claim, and add a line to it (an estimate, a repair invoice, a
 // receipt, another cost, money recovered from the renter, the insurer or the owner, a photo, a note) with its file.
 const ITEMS: Array<[string, string]> = [['estimate', 'Estimate'], ['invoice', 'Repair invoice (we paid)'], ['receipt', 'Receipt (we paid)'], ['cost', 'Other cost (we paid)'], ['recovery', 'Money recovered'], ['photo', 'Photo'], ['note', 'Note']];
 const cents = (v: string) => { const n = Math.round(Number(v.replace(/[$,\s]/g, '')) * 100); return Number.isFinite(n) ? n : 0; };

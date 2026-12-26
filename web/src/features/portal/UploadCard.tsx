@@ -10,7 +10,7 @@ import { SendError, sendFailure } from '@/features/uploads/send-file';
 // One upload (08-forms.md section 7): camera or file; images are re-encoded in the browser (which strips
 // location data) before a short-lived upload link sends them straight to private storage; the server then
 // checks the real type and size and registers the upload (register_verification_upload).
-// Mahad doc 2 edit 3: a licence or selfie is made small on the phone (about 900 KB), shows at once as a preview with a
+// co-owner doc 2 edit 3: a licence or selfie is made small on the phone (about 900 KB), shows at once as a preview with a
 // progress bar while it uploads, and the licence read runs after it is saved: the renter carries on, and only a photo
 // the read cannot use comes back as "take it again".
 export type UploadKind = 'licence_front' | 'licence_back' | 'selfie' | 'coverage_proof';
@@ -82,14 +82,15 @@ export function UploadCard({ number, kind, driverId, title, hint, status, reason
   const shown = done && status !== 'approved' ? 'submitted' : status;
   return (
     <div className={`pt-up${focus ? ' is-focus' : ''}`} id={anchor ?? `up-${kind}${driverId ? `-${driverId}` : ''}`} data-testid={`upload-${kind}${driverId ? `-${driverId.slice(0, 8)}` : ''}`} data-focus={focus ? 'true' : undefined}>
-      <div className="pt-card__head"><h3 className="d4">{title}</h3>{shown && <span className={`badge ${shown === 'approved' ? '' : shown === 'rejected' ? 'badge--red' : 'badge--outline'}`}>{STATE[shown] ?? shown}</span>}</div>
+      <div className="pt-card__head"><h3 className="d4">{title}</h3>{shown && <span className={`badge ${shown === 'approved' ? '' : shown === 'rejected' ? 'badge--red' : 'badge--outline'}`}>{!pdf && shown === 'submitted' ? 'Received' : STATE[shown] ?? shown}</span>}</div>
       <p className="small muted" id={`${id}-hint`}>{hint}</p>
+      {!pdf && shown === 'submitted' && !retake && <p className="small" data-testid={`upload-sent-${kind}`}>We have it. Nothing more to send.</p>}
       {shown === 'rejected' && reason && <p className="small" role="note"><b>What to fix:</b> {reason}</p>}
       {children}
       {/* r32: two choices on a phone: the camera, or a photo or scan already on it (HEIC, WEBP, PDF too); a forced camera
           hides the photo library on an iPhone. A selfie is the camera only. */}
       {unsent && !busy && <button type="button" className="btn btn--primary btn--sm" onClick={() => void send(unsent.body, unsent.type)} data-testid={`upload-again-${kind}`}>Send again</button>}
-      <label className={`btn ${shown || unsent ? 'btn--ghost' : 'btn--primary'} btn--sm`} htmlFor={`${id}-file`}>{busy ? (progress ? `Uploading ${progress}%` : 'Preparing the photo') : kind === 'selfie' ? (shown ? 'Retake selfie' : 'Take selfie') : shown ? 'Replace: take a photo' : 'Take a photo'}</label>
+      <label className={`btn ${!pdf && shown === 'submitted' && !retake ? 'btn--quiet' : shown || unsent ? 'btn--ghost' : 'btn--primary'} btn--sm`} htmlFor={`${id}-file`}>{busy ? (progress ? `Uploading ${progress}%` : 'Preparing the photo') : kind === 'selfie' ? (shown ? 'Retake selfie' : 'Take selfie') : shown ? 'Replace: take a photo' : 'Take a photo'}</label>
       <input id={`${id}-file`} type="file" accept={kind === 'selfie' ? 'image/*' : PHOTO_ACCEPT} capture={kind === 'selfie' ? 'user' : 'environment'}
         onChange={pick} disabled={busy} aria-describedby={`${id}-hint ${id}-err`} aria-label={`${title}: take a photo`} data-testid={`upload-camera-${kind}`} />
       {kind !== 'selfie' && <><label className="btn btn--quiet btn--sm" htmlFor={`${id}-pick`}>Choose from my photos</label>

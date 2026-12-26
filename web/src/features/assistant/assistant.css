@@ -13,8 +13,10 @@
 .as-panel__log { flex: 1; overflow-y: auto; padding: var(--s-4); display: grid; gap: var(--s-3); align-content: start; }
 .as-panel__ask { display: flex; gap: var(--s-2); align-items: flex-end; padding: var(--s-3) var(--s-4); border-top: 1px solid var(--line); }
 .as-input { flex: 1; min-width: 0; resize: vertical; min-height: 2.75rem; }
+/* the placeholder says it already: the line took the box's width on a phone, so only a screen reader hears it */
+.as-panel__ask .why-disabled { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .as-me { justify-self: end; max-width: 85%; margin: 0; padding: var(--s-2) var(--s-3); background: var(--grey-100); overflow-wrap: break-word; }
-.as-said { margin: 0; max-width: 95%; overflow-wrap: break-word; }
+.as-said { margin: 0; max-width: 95%; overflow-wrap: break-word; white-space: pre-line; }
 .as-said p { margin: 0 0 var(--s-2); }
 .as-card { border: 1px solid var(--line-strong); padding: var(--s-3); overflow-wrap: break-word; }
 .as-card--change { border: var(--bw) solid var(--black); }

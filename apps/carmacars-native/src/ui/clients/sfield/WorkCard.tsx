@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CarPic } from '../../../../../../web/src/features/phone/Phone.tsx';
 import { color, font, space, textSize, type } from '@/theme';
-import { CarStage, RAISED } from '@/ui/look';
+import { CarStage, RAISED, carHeight, EDGE } from '@/ui/look';
 import { useWindow } from '@/ui/layout';
 import { Icon } from '@/ui/icons';
 import { keep } from '@/logic/keep';
@@ -41,7 +41,7 @@ export const WorkCard: ClientComp<{ c: Card; now: number; pic?: CarPic | null; f
   };
   return (
     <View testID={c.type === 'job' ? 'job-card' : 'work-card'} style={[RAISED, { overflow: 'hidden', marginBottom: 12 }, c.done && { opacity: 0.6 }]}>
-      {big ? <CarStage {...picOf(pic)} alt={c.vehicle.name} style={{ height: Math.min(220, Math.round(width * 0.4)), borderRadius: 0 }} icon={56} /> : null}
+      {big ? <CarStage {...picOf(pic)} alt={c.vehicle.name} style={{ height: carHeight(width - EDGE * 2, 240), borderRadius: 0 }} icon={56} /> : null}
       <View style={{ padding: 14, gap: 10 }}>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         {big ? null : <CarThumb pic={pic} w={fontScale > 1.3 ? 76 : 96} />}

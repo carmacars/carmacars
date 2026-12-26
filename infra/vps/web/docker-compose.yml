@@ -74,7 +74,8 @@ services:
       - rembg-models:/root/.u2net
     networks:
       - supabase
-    mem_limit: 2g
+    # 2g and room for the plate finder (REQ-1393, about 300 MB)
+    mem_limit: 2560m
     logging:
       driver: json-file
       options:

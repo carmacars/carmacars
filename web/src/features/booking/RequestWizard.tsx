@@ -679,9 +679,9 @@ export function RequestWizard(p: WizardProps) {
               <p className="error" role="alert" id="rq-agree-err">{err('agree') ?? ''}</p>
             </div>
             <Turnstile action="booking_request" />
-            {!kiosk && !account?.canBookNow && d.coverage !== '5' && (
+            {!kiosk && !account?.canBookNow && d.coverage !== '5' && !car?.isSample && (
               <div className="alert alert--info" data-testid="rq-instant-tip"><span className="alert__title">{WIZ.instantTipTitle}</span>
-                <span>{WIZ.instantTipBody}{' '}<a className="link" href={account?.signedIn ? '/account/profile' : '/sign-in?next=/account/profile'} target="_blank" rel="noreferrer noopener">{WIZ.instantTipLink}</a></span></div>)}
+                <span>{WIZ.instantTipBody}</span></div>)}
             {!kiosk && <BookChoice idPrefix="rq" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!account?.canBookNow && d.coverage !== '5'} cardsOn={account?.cardsOn !== false} carOk={!car?.isSample} />}
             <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(4)}>{WIZ.back}</button><button type="submit" data-guide="book-submit" className="btn btn--primary btn--lg" disabled={sending} data-testid={instant ? 'rq-book-now' : 'rq-send'}>{sending ? WIZ.sending : instant ? WIZ.bookInstantly : WIZ.send}</button></div>
           <WorkSteps on={sending} steps={['Checking the dates', 'Pricing your trip', 'Sending it to our team']} />

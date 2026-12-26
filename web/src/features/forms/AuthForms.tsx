@@ -26,7 +26,8 @@ function useMethod(initial: string | null): ['email' | 'phone', (m: 'email' | 'p
     fetch('/api/email-status').then((r) => (r.ok ? r.json() : null)).then((j: { capped?: boolean; phone_signin?: boolean; sms_ok?: boolean } | null) => {
       if (!live || !j) return;
       if (j.sms_ok === false) setHeld('no_codes');
-      else if (j.capped && j.phone_signin) setHeld('capped');
+      // never swap the form under someone who has started to type
+      else if (j.capped && j.phone_signin && document.activeElement?.tagName !== 'INPUT') setHeld('capped');
     }).catch(() => undefined);
     return () => { live = false; };
   }, []);
@@ -42,8 +43,9 @@ export function SignInForm({ idPrefix = 'si', next }: { idPrefix?: string; next?
   if (method === 'phone') return (<>{held === 'capped' && <p className="alert alert--info" role="status" data-testid="signin-email-held"><span>{AUTH.emailHeld}</span></p>}
     {held === 'no_codes' && <p className="alert alert--warn" role="status" data-testid="signin-codes-down"><span>{AUTH.codesDown} <button type="button" className="link" onClick={() => setMethod('email')}>{AUTH.codesDownLink}</button> {AUTH.codesDownEnd}</span></p>}
     <PhoneSignInForm next={next ?? sp.get('next') ?? ''} onUseEmail={() => setMethod('email')} idPrefix={`${idPrefix}-ph`} /></>);
-  return (<>{held === 'no_codes' && <p className="alert alert--info" role="status" data-testid="signin-password-first"><span>{AUTH.passwordFirst}</span></p>}
-    <EmailSignInForm idPrefix={idPrefix} next={next} onUsePhone={() => setMethod('phone')} /></>);
+  // the answer comes a moment after the page: the line stands under the form, so no box moves while someone types
+  return (<><EmailSignInForm idPrefix={idPrefix} next={next} onUsePhone={() => setMethod('phone')} />
+    {held === 'no_codes' && <p className="small muted" role="status" data-testid="signin-password-first">{AUTH.passwordFirst}</p>}</>);
 }
 
 function EmailSignInForm({ idPrefix, next, onUsePhone }: { idPrefix: string; next?: string; onUsePhone: () => void }) {

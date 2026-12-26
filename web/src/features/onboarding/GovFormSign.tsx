@@ -1,4 +1,5 @@
 'use client';
+import { dateClockTo } from '@/lib/clock';
 import { useMemo, useState } from 'react';
 import { GOV_SIGN } from '@/features/app-words/owner-docs';
 import { PackageSignForm, type PackageInput, type PackageResult } from '@/features/signing/PackageSignForm';
@@ -16,7 +17,7 @@ export interface SignForm {
   fill: string; form_code: string; title: string | null; sha256: string; state: SignState; signable: boolean; official: boolean; missing: string[];
   signed_at: string | null; field_values: Record<string, string | null>; field_map: Record<string, Spec | string>; data_sheet: Array<{ label: string; value: string | null }>;
 }
-const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const when = (iso: string) => dateClockTo(iso);
 const nameOf = (f: SignForm) => `${f.form_code}${f.title ? `: ${f.title.replace(f.form_code, '').replace(/^[\s:,-]+/, '')}` : ''}`;
 
 export function GovFormSign({ forms, signerName, action }: { forms: SignForm[]; signerName: string; action: (specs: Array<{ fill: string; sha: string; title: string }>, input: PackageInput) => Promise<PackageResult> }) {

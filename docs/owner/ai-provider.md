@@ -1,7 +1,7 @@
 # AI provider choice (REQ-836, Dec 7 2026)
 
 Decision: **Cloudflare Workers AI** on the Workers Paid plan the CarmaCars Cloudflare account already pays (US$5 a month).
-Abbas confirmed Dec 7 01:54 UTC ("if we already have that plan then ya just do that") and asked for the local model to go.
+The owner confirmed Dec 7 01:54 UTC ("if we already have that plan then ya just do that") and asked for the local model to go.
 Decided Dec 14 (REQ-164): Workers Paid lapses on Dec 21 as cancelled; Workers AI then runs on its free daily allowance (about 100 calls, the site expects 30 to 60; the text model is not on the free plan, see below). Subscribe again only if app.ai_served shows the allowance used up.
 
 ## Confirmed with a live test (REQ-934, Dec 24 2026)
@@ -20,7 +20,7 @@ Decided Dec 14 (REQ-164): Workers Paid lapses on Dec 21 as cancelled; Workers AI
 | Chat, writing, summaries, translation, interview follow-up and scoring, car value | DeepSeek V4.1 Flash (`@cf/deepseek-ai/deepseek-v4.1-flash-1017`) | US$0.30 in, US$1.20 out per million tokens |
 | Reading documents (licence front, VIN, plate, odometer, receipts) when code cannot | Qwen 3.8 27B (`@cf/qwen/qwen3.8-27b`) | US$0.45 in, US$3.20 out |
 | Speech to text (interviews, calls, bug reports) | Whisper large v3 turbo (`@cf/openai/whisper-large-v3-turbo`) | US$0.0005 a minute |
-| Car and listing photo work (sort, marks, plates, colour, checks) | Not on the API: the Gemini subscription in the CarmaCars Chrome (Admin > Listings > Gemini studio), Abbas Dec 7 | none |
+| Car and listing photo work (sort, marks, plates, colour, checks) | Not on the API: the Gemini subscription in the CarmaCars Chrome (Admin > Listings > Gemini studio), owner Dec 7 | none |
 Picked by recency and size, not yet by our own samples: a real chat, licence read and interview score are tested once the key is live.
 
 ## Why not Kimi
@@ -74,4 +74,4 @@ Own build: a Twilio number the Quo line forwards to, answered by Twilio Conversa
 | 100 | $49 | about $23 |
 | 250 | $99 | about $58 |
 
-Recommendation: stay on Sona's free 10 calls until the real count of calls the receptionist would take is known (Quo's call log gives it). Under about 100 calls a month the saving is under US$30, which does not pay for the build. Past about 250 a month the own build is about 40% cheaper per call and keeps the transcripts on our server. Nothing is built until Abbas picks.
+Recommendation: stay on Sona's free 10 calls until the real count of calls the receptionist would take is known (Quo's call log gives it). Under about 100 calls a month the saving is under US$30, which does not pay for the build. Past about 250 a month the own build is about 40% cheaper per call and keeps the transcripts on our server. Nothing is built until the owner picks.

@@ -54,7 +54,8 @@ export function InviteForm({ owners = [], investors = [], roles = ['staff', 'own
     const r = (kind === 'owner' ? owners : investors).find((x) => x.id === id);
     setF({ ...f, [`${kind}_id`]: id, email: r?.email ?? f.email, full_name: r?.name ?? f.full_name });
   };
-  const submit = () => start(async () => {
+  // the last person's message goes at once: this invite can wait behind the page's refresh, and the old one read as its answer
+  const submit = () => { setMsg(null); start(async () => {
     const staff = f.role === 'staff';
     const r = await inviteAccount({ email: f.email, full_name: f.full_name, role: f.role, functions: staff ? f.functions : undefined,
       work_mode: staff && f.functions.includes('sales') ? f.sales_work_mode as 'in_person' | 'remote' : undefined,
@@ -67,7 +68,7 @@ export function InviteForm({ owners = [], investors = [], roles = ['staff', 'own
       setF({ ...f, email: '', full_name: '', owner_id: '', investor_id: '', phone: '', city: '', started_on: '' });
       router.refresh();
     } else { setErrs((r as { fieldErrors?: Record<string, string> }).fieldErrors ?? {}); setMsg({ ok: false, text: r.message }); }
-  });
+  }); };
   const err = (k: string) => errs[k] ? <p className="error" role="alert" id={`inv-${k}-err`}>{errs[k]}</p> : null;
   return (
     // the agreement to send is a form of its own: inside this one, sending it also sent the invitation again (REQ-1302)

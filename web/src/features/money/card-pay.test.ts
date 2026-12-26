@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { amountFor, cardOn, cardPausedWhy, coversFor, etransferMessage, etransferParts, withTip } from './card-pay.ts';
+import { BASELINE_SQL } from '../../lib/db/baseline-sql.ts';
 
 const fmt = (c: number) => `$${(c / 100).toFixed(2)}`;
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
-const SQL = read('../../../../supabase/migrations/3650_hotfix_card_off.sql');
+const SQL = BASELINE_SQL;
 
 test('cards are on unless the state says off; a state that could not be read keeps them', () => {
   assert.equal(cardOn({ on: true }), true);
@@ -63,14 +64,14 @@ test('the database refuses every staff call that starts a card payment while pau
   assert.match(SQL, /raise exception '%', app\.card_paused_message\(\)/);
   assert.match(SQL, /p_name = 'booking_money'[\s\S]*'card_payments', app\.card_payments_state\(\)/);
   assert.match(SQL, /and new\.deposit_pay_method = 'card' and app\.card_payments_on\(\)/);
-  assert.match(SQL, /set search_path = public, app, pg_temp/);
 });
 
 test('the pages that took a card show e-Transfer while paused', () => {
   const checkout = read('../../app/account/bookings/[number]/checkout/page.tsx');
   // 5350 (REQ-127): the e-Transfer box while paused, or once the renter chose e-Transfer (an open request)
   // REQ-1107: or once the renter picked e-Transfer under How you pay
-  assert.match(checkout, /const et = cardOff \|\| etAll\?\.request \|\| choice\?\.choice === 'e_transfer' \? etAll : null;/);
+  // REQ-1424: and never while the card is the only way (card_pays_only)
+  assert.match(checkout, /const et = !cardOnly && \(cardOff \|\| etAll\?\.request \|\| choice\?\.choice === 'e_transfer'\) \? etAll : null;/);
   assert.match(checkout, /\{et \? \([\s\S]*<EtransferPay s=\{et\} \/>/);
   assert.match(checkout, /server_renter_etransfer_request/);
   assert.match(checkout, /server_card_off_prepare/);

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-1323 (Abbas, Dec 25: headers are judged on Simulator pictures with car photos): the sample cars of a local database take the
+// REQ-1323 (the owner, Dec 25: headers are judged on Simulator pictures with car photos): the sample cars of a local database take the
 // photo of the same make and model from the public car list, the pictures anyone sees on /cars. Only a local database is
 // changed (local-people.mjs refuses any other). answers.mjs passes these addresses on and keeps them.
 //   DATABASE_URL=... node scripts/real-photos.mjs

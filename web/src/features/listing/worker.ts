@@ -16,7 +16,8 @@ import type { Rgba } from './subject-frame.ts';
 import { drawFlyer, type FlyerSpec } from './flyer.ts';
 import { scaleDown } from '../../integrations/photos/local.ts';
 import { type PlateEnd } from './plate-photo.ts';
-import { boxesForSave, decidePlate, greyOfRgba, refineAll } from './plate-auto.ts';
+import { boxesForSave, decidePlate, type FoundPlate } from './plate-auto.ts';
+import type { NBox } from './plate-cover.ts';
 import { enhanceValues, statsOf, type Enhance } from './enhance.ts';
 import { cropAway, type MarkBox } from './photo-sort.ts';
 import { BACKGROUND_SAME, DEALERSHIP_PLACE, borderDiff, isDealership, type R48Scene } from './r48.ts';
@@ -129,11 +130,10 @@ export interface WorkerDeps {
    *  [] none; null the model could not be asked (the photo then stays flagged, off the site). */
   findMarks?(img: { bytes: Uint8Array; contentType: string; width: number; height: number; photoId: string }): Promise<MarkBox[] | null>;
   now?(): number;
-  /** r41 (2530): the vision model's answer on where the plates are (plate-auto.ts prompt), behind the marks' gate (the
-   *  day's free AI share); null: the model may not be asked now (the job waits an hour). */
   /** REQ-446 (6120): the word and its sources for a car's cover lettering (Admin's own word, model, trim); null: the model alone. */
   coverName?(vehicleId: string): Promise<string | null>;
-  findPlates?(img: { bytes: Uint8Array; contentType: string; width: number; height: number; photoId: string }): Promise<{ data: unknown; model: string } | null>;
+  /** REQ-1393: where the plates are, from our own server's finder; null: it did not answer (the job waits an hour). */
+  findPlates?(bytes: Uint8Array): Promise<{ plates: FoundPlate[]; model: string } | null>;
   /** r41 (2530): the automatic plate decision recorded (server_plate_auto_apply): applied, and the files a cover replaced. */
   plateAutoApply?(p: Record<string, unknown>): Promise<{ applied: boolean; previous?: string[] }>;
   /** r44 (2780): a photo filed as "Other detail" sorted again by the vision model (the AI API, REQ-836): its shot, 'unsure' when the
@@ -154,7 +154,10 @@ export interface WorkerDeps {
   plainCopy?: boolean;
 }
 
-export interface RunSummary { claimed: number; succeeded: number; failed: number; held: { photos: boolean; copy: boolean }; due: number; errors: string[] }
+export interface RunSummary { claimed: number; succeeded: number; failed: number; held: { photos: boolean; copy: boolean }; due: number; errors: string[]; photos_changed: boolean }
+
+/** REQ-1426: the steps whose success changes a picture the public pages show; the run then asks the site to make those pages again. */
+export const PUBLIC_PHOTO_KINDS: ReadonlySet<JobContext['kind']> = new Set(['process_photo', 'resize', 'publish', 'plate_redo', 'plate_auto', 'photo_resort', 'photo_r45', 'cover_model', 'cover_flyer', 'angle_make']);
 
 const ext = (type: string) => (type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg');
 
@@ -177,7 +180,7 @@ export async function runListingWorker(d: WorkerDeps, o: { maxJobs?: number; bat
   const start = now();
   const deadline = o.deadlineMs ?? 25_000;
   const max = o.maxJobs ?? 12;
-  const sum: RunSummary = { claimed: 0, succeeded: 0, failed: 0, held: { photos: false, copy: false }, due: 0, errors: [] };
+  const sum: RunSummary = { claimed: 0, succeeded: 0, failed: 0, held: { photos: false, copy: false }, due: 0, errors: [], photos_changed: false };
   // the neurons and transformations used in this run, on top of what the claim reported
   const used = { neurons: 0, transformations: 0 };
   let r45Batches = 0;
@@ -200,7 +203,7 @@ export async function runListingWorker(d: WorkerDeps, o: { maxJobs?: number; bat
       if (r.ok) sum.succeeded++; else { sum.failed++; sum.errors.push(`${j.kind}: ${r.error ?? 'failed'}`); }
       const report = async () => {
         for (let attempt = 0; attempt < 3; attempt++) {
-          try { await d.report(j.id, r); return; } catch (e) {
+          try { await d.report(j.id, r); if (r.ok && PUBLIC_PHOTO_KINDS.has(j.kind)) sum.photos_changed = true; return; } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
             if (attempt === 2 || !/deadlock|could not serialize|lock/i.test(msg)) { sum.errors.push(`report ${j.kind}: ${msg}`); return; }
           }
@@ -840,45 +843,39 @@ async function plateRedo(d: WorkerDeps, j: JobContext): Promise<JobResult> {
   return { ok: true, provider, output: { plate: { processed_path: path, variants, width: W, height: H, end: m.end } } };
 }
 
-/** r41 (2530): the plate checked by itself: plate-auto.ts decides; the cover is "Cover the plate"'s (applyPlates). */
-export interface PlateAutoInput { photo_id: string; vehicle_id: string; shot_type: string; source: string; detect_path?: string | null; inside: boolean; end: PlateEnd;
-  uncovered_path?: string | null; widths?: number[]; cover_min?: number; clear_min?: number }
+/** r41 (2530), REQ-1393: the plate checked by itself: our own server finds the plates, plate-auto.ts decides, every plate found is
+ *  blurred. A partner car's new photo comes here too, from the partner job (server/partner-crm.ts), with no listing job. */
+export interface PlateAutoInput { photo_id: string; vehicle_id: string; source: string; widths?: number[]; cover_min?: number }
 const DETECT_MAX_BYTES = 3_400_000;
-async function plateAuto(d: WorkerDeps, j: JobContext): Promise<JobResult> {
+export async function plateAuto(d: Pick<WorkerDeps, 'findPlates' | 'plateAutoApply'> & { files: Pick<WorkerDeps['files'], 'getPublic' | 'putPublic' | 'removePublic' | 'putPrivate' | 'removePrivate'> }, j: Pick<JobContext, 'id' | 'input'>): Promise<JobResult> {
   const m = (j.input as { plate?: PlateAutoInput }).plate;
   if (!m?.photo_id || !m.source) return { ok: false, error: 'The plate check is missing its photo', retryable: false };
   if (!d.findPlates || !d.plateAutoApply || !d.files.getPublic) return { ok: true, provider: 'carmacars', output: { plate_auto: { decision: 'deferred', why: 'not wired' } } };
-  // the model sees a smaller size when the photo has one; the cover is drawn on the photo itself
-  let seen = m.detect_path ? await d.files.getPublic(m.detect_path).catch(() => null) : null;
-  let full: Uint8Array | null = null;
-  if (!seen) { full = await d.files.getPublic(m.source).catch(() => null); seen = full; }
-  if (!seen) return { ok: false, error: 'The photo could not be read', retryable: true };
-  let size: { width: number; height: number } | null = imageSize(seen);
-  let contentType = seen[0] === 0x89 ? 'image/png' : 'image/jpeg';
-  if (size && tooLarge(size.width, size.height)) return { ok: true, provider: 'carmacars', output: { plate_auto: { decision: 'unsure', why: 'too large to read here' } } };
-  if (!size || seen.length > DETECT_MAX_BYTES) {
-    const img = await decodeImage(seen).catch(() => null);
-    if (!img) return { ok: true, provider: 'carmacars', output: { plate_auto: { decision: 'unsure', why: 'unreadable' } } };
-    const small = scaleDown(img, 1280, 1280);
-    seen = encodeJpeg(small, 85); size = { width: small.width, height: small.height }; contentType = 'image/jpeg';
-  }
-  const asked = await d.findPlates({ bytes: seen, contentType, width: size.width, height: size.height, photoId: m.photo_id }).catch(() => null);
+  const full = await d.files.getPublic(m.source).catch(() => null);
+  if (!full) return { ok: false, error: 'The photo could not be read', retryable: true };
+  const base = { photo_id: m.photo_id, path: m.source };
+  const person = async (why: string, model?: string, confidence?: number | null, boxes: NBox[] = []): Promise<JobResult> => {
+    const r = await d.plateAutoApply!({ ...base, decision: 'unsure', model, confidence, boxes: boxesForSave(boxes) });
+    return { ok: true, provider: model ?? 'carmacars', output: { plate_auto: { decision: 'unsure', confidence, why, applied: r.applied } } };
+  };
+  const size = imageSize(full);
+  if (size && tooLarge(size.width, size.height)) return person('too large to read here');
+  const asked = await d.findPlates(full).catch(() => null);
   if (!asked) return { ok: true, provider: 'carmacars', output: { plate_auto: { decision: 'deferred' } } };
-  const dec = decidePlate(asked.data, { width: size.width, height: size.height, inside: !!m.inside, coverMin: m.cover_min, clearMin: m.clear_min });
-  const base = { photo_id: m.photo_id, path: m.source, confidence: dec.confidence, model: asked.model };
-  if (dec.decision !== 'cover') {
-    const r = await d.plateAutoApply({ ...base, decision: dec.decision === 'no_plate' ? 'not_visible' : 'unsure', boxes: boxesForSave(dec.boxes) });
-    return { ok: true, provider: asked.model, output: { plate_auto: { decision: dec.decision, confidence: dec.confidence, why: dec.why, applied: r.applied } } };
+  const dec = decidePlate(asked.plates, m.cover_min);
+  if (dec.decision === 'unsure') return person('a possible plate', asked.model, dec.confidence, dec.boxes);
+  if (dec.decision === 'not_visible') {
+    const r = await d.plateAutoApply({ ...base, model: asked.model, confidence: dec.confidence, decision: 'not_visible', boxes: [] });
+    return { ok: true, provider: asked.model, output: { plate_auto: { decision: 'no_plate', applied: r.applied } } };
   }
-  full ??= await d.files.getPublic(m.source).catch(() => null);
-  const src = full ? await decodeImage(full).catch(() => null) : null;
-  if (!src) return { ok: false, error: 'The photo could not be read to cover its plate', retryable: !full };
+  const src = await decodeImage(full).catch(() => null);
+  if (!src) return person('unreadable', asked.model, dec.confidence, dec.boxes);
   const img = scaleDown(src, 3000, 3000);
   const W = img.width, H = img.height;
-  const boxes = refineAll(greyOfRgba(img), dec.boxes);
-  // r45 (2840): blurred so no character can be read; nothing drawn on the plate
-  blurPlates(img, boxes);
-  const tag = j.id.replace(/-/g, '').slice(0, 6);
+  // the finder's boxes are the plates themselves: covered whole, however large (cap false)
+  blurPlates(img, dec.boxes, { cap: false });
+  // a new name on every try: a second try after a lost answer must never remove the files the first one saved
+  const tag = crypto.randomUUID().slice(0, 6);
   const name = (m.source.split('/').pop() ?? 'photo').replace(/\.\w+$/, '').replace(/-[acp][0-9a-f]{6}(-\d+)?$/, '').replace(/[^\w-]+/g, '-').slice(0, 80) || 'photo';
   const path = `vehicles/${m.vehicle_id}/${name}-a${tag}.jpg`;
   const main = encodeJpeg(img, 90);
@@ -891,17 +888,14 @@ async function plateAuto(d: WorkerDeps, j: JobContext): Promise<JobResult> {
     written.push(vp); variants.push({ width: w, format: 'jpg', path: vp });
   }
   // the photo exactly as it was, kept privately (never shown): undo puts this file back
-  const png = /\.png$/i.test(m.source);
-  let uncovered: string | null = null, wrotePrivate = false;
-  if (full) {
-    uncovered = `vehicles/${m.vehicle_id}/uncovered/${m.photo_id}-${tag}.${png ? 'png' : 'jpg'}`;
-    await d.files.putPrivate(uncovered, full, png ? 'image/png' : 'image/jpeg'); wrotePrivate = true;
-  }
-  const r = await d.plateAutoApply({ ...base, decision: 'covered', boxes: boxesForSave(boxes), processed_path: path, variants, uncovered_path: uncovered, width: W, height: H, byte_size: main.length });
+  const type = mimeOf(full) ?? 'image/jpeg';
+  const uncovered = `vehicles/${m.vehicle_id}/uncovered/${m.photo_id}-${tag}.${type === 'image/jpeg' ? 'jpg' : type.slice(6)}`;
+  await d.files.putPrivate(uncovered, full, type);
+  const r = await d.plateAutoApply({ ...base, model: asked.model, confidence: dec.confidence, decision: 'covered', boxes: boxesForSave(dec.boxes), processed_path: path, variants, uncovered_path: uncovered, width: W, height: H, byte_size: main.length });
   // as /api/listing/plate: the replaced files go off the public bucket; a cover that came too late takes its own files away
   for (const p of r.applied ? (r.previous ?? []) : written) await d.files.removePublic?.(p).catch(() => undefined);
-  if (!r.applied && wrotePrivate && uncovered) await d.files.removePrivate?.(uncovered).catch(() => undefined);
-  return { ok: true, provider: asked.model, output: { plate_auto: { decision: 'cover', confidence: dec.confidence, boxes: boxes.length, applied: r.applied, processed_path: r.applied ? path : null } } };
+  if (!r.applied) await d.files.removePrivate?.(uncovered).catch(() => undefined);
+  return { ok: true, provider: asked.model, output: { plate_auto: { decision: 'cover', confidence: dec.confidence, boxes: dec.boxes.length, applied: r.applied, processed_path: r.applied ? path : null } } };
 }
 
 /** r44 (2780): a photo filed as "Other detail" (the sorter could not say, or it was imported before the sorter could read it)
@@ -1146,7 +1140,7 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   };
   // REQ-144 (5270): the sample drawing goes only where it shows the asked view (no drawing for a three-quarter: r48.ts R48_ANGLES)
   const guide = byEye || extra || !r48Angle(shot)?.guide ? null : await pub(inp.guide);
-  // Abbas Dec 14: only the car's own photos; the model's stock photo is used only for a car with none
+  // the owner Dec 14: only the car's own photos; the model's stock photo is used only for a car with none
   const stock = !byEye && ext && !extra && !refs.length ? await pub(inp.stock) : null;
   // a car with no photo at all: its outside views from the stock photo of its model, in the car's own colour
   const stockOnly = !refs.length && !!stock;
@@ -1200,8 +1194,16 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   let enhance: Enhance | null = null;
   let coverWord: string | null = null;
   if (keyed) {
-    // a plate left on the car (a late try) blurred on the car itself, then the car put on the dealership
-    blurPlates(keyed.cut, v.plates);
+    // REQ-1393: the floor reflection is drawn from the car, so every plate is covered on the car before it. A pasted
+    // render has no check's boxes: our own finder looks, and a paste waits while the finder does not answer
+    let seen = v.plates;
+    if (byEye && d.findPlates) {
+      const found = await d.findPlates(encodeJpeg(fitted, 92)).catch(() => null);
+      if (!found) return no('the plate finder did not answer (the paste is tried again later)', base, 'retry');
+      seen = decidePlate(found.plates).boxes;
+      blurPlates(keyed.cut, seen, { cap: false });
+    } else blurPlates(keyed.cut, seen);
+    // a plate left on the car (a late try) is now blurred on the car itself; then the car is put on the dealership
     coverWord = p.is_cover && shot === COVER_SHOT ? ((await d.coverName?.(j.vehicle_id).catch(() => null)) ?? (p.model ? coverName({ model: p.model }) : null)) : null;
     const c = recomposeStudio(keyed.cut, shot, { adjust: null, enhance: !!p.enhance, model: coverWord });
     if (!c) { await drop(); return no('the car could not be framed from its key', { ...base, reasons: [...base.reasons, 'gate_key_no_car'] }, byEye ? 'no_key' : null); }
@@ -1211,7 +1213,7 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
     const r4 = (b: FBox) => ({ x: +b.x.toFixed(4), y: +b.y.toFixed(4), w: +b.w.toFixed(4), h: +b.h.toFixed(4) });
     // the plates where the car now stands (from its box in the render to its box in the composite)
     const kb = keyed.box!;
-    plates = v.plates.map((b) => ({ x: c.car.x + ((b.x - kb.x) / kb.w) * c.car.w, y: c.car.y + ((b.y - kb.y) / kb.h) * c.car.h, w: (b.w / kb.w) * c.car.w, h: (b.h / kb.h) * c.car.h }));
+    plates = seen.map((b) => ({ x: c.car.x + ((b.x - kb.x) / kb.w) * c.car.w, y: c.car.y + ((b.y - kb.y) / kb.h) * c.car.h, w: (b.w / kb.w) * c.car.w, h: (b.h / kb.h) * c.car.h }));
     // the drive-off matte (5030) cuts the car against the empty room: the whole frame is the window, the car's box is known
     measures = { ...gate.measures, car: r4(c.car), win: { x: 0, y: 0, w: 1, h: 1 } };
     if (keep.key) keep.key_plates = platesOnCar(plates, c.car);

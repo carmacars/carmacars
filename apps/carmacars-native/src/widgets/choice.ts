@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { getFlag, setFlag } from '@/native';
 
-// REQ-1369 (Abbas Dec 24: "there's no way for me to adjust the type of data that's on the widget"): what Automatic shows on this
+// REQ-1369 (the owner Dec 24: "there's no way for me to adjust the type of data that's on the widget"): what Automatic shows on this
 // phone, picked in Settings > Widget. A choice made on the widget itself (hold it, Edit Widget) wins. Kept with the account it
 // belongs to and forgotten at sign-out, so nobody starts with another person's choice.
 const FLAG = 'widget.show';

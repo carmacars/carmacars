@@ -9,7 +9,7 @@ import { usePortalAct } from '@/api/portal';
 import { API_URL } from '@/native';
 import { SLICE2_CLIENTS } from '../index';
 import type { ClientCtx } from '../types';
-import { initial, phoneHref, photoPath, type Car, type CarPhoto } from './pure/now-model';
+import { initial, phoneHref, photoPath, type Car, type CarPhoto } from '../../../../../../web/src/features/bookings-now/model.ts';
 import { Tip } from '../common/info-tip';
 import { Icon } from '@/ui/icons';
 

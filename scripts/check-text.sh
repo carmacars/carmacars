@@ -52,7 +52,7 @@ fi
 # App Store's own review form keep a number; the emails' sample values are not sent.
 OUR_NUMBER="$(git ls-files -z -- web/src web/scripts web/custom-worker.ts apps docs/guides scripts \
   | xargs -0 grep -l -I -E '289[-. )]{0,2}312[-. ]?5991' -- 2>/dev/null \
-  | grep -v -E '\.test\.ts$|^web/src/generated/|^apps/[^/]+/store/' || true)"
+  | grep -v -E '\.test\.ts$|^web/src/generated/|^apps/[^/]+/store/|^scripts/personal-details-allow\.json$' || true)"
 if [ -n "$OUR_NUMBER" ]; then
   echo "TEXT CHECK FAILED: our phone number is written in the code (use Site settings; {{support_phone}} in a guide):"; echo "$OUR_NUMBER"; exit 1
 fi
