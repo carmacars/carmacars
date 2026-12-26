@@ -52,6 +52,13 @@ export default async function PayLink({ params, searchParams }: { params: Promis
   // the booking, where the renter is signed in); saving a card needs nothing now
   const card = await cardPayments();
   if (!cardOn(card)) {
+    // REQ-1424: card coverage is paid by that card only, so no e-Transfer is offered for it
+    if (f.booking_id && (await rpc('server_booking_card_pays_only', { p_booking: f.booking_id }, { role: 'service_role' }).catch(() => false))) return (
+      <div className="pt"><div className="wrap pt__body stack" style={{ maxWidth: '36rem' }} data-testid="paylink-card-cover">
+        <h1 className="d2">Card payments are paused</h1>
+        <p>Your coverage is on your credit card, so this is paid by that card. Try the link again later, or message us to change to the Protection Plan.</p>
+      </div></div>
+    );
     const dep = f.kind === 'hold' ? ((await rpc('server_booking_deposit_options', { p_booking: f.booking_id }, { role: 'service_role' }).catch(() => null)) as unknown as DepositState | null) : null;
     const et: RenterEtransfer = { card: card as NonNullable<typeof card>, booking_number: f.booking_number, status: '', e_transfer_email: card?.e_transfer_email ?? null,
       rental_cents: f.kind === 'charge' ? f.amount_cents : 0, rental_cash: false, deposit_method: 'e_transfer',

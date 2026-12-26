@@ -18,6 +18,8 @@ export { TIRE_SEASONS, tireSizeProblem } from '../../../web/src/features/app-wor
 export { FUEL_EIGHTHS, emptyReading, fuelWords, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '../../../web/src/features/handover/reading.ts';
 export { applyChange, BOOKING_NOTE, bookingNote, CADENCES, CHANNELS, channelNote, clockWords, summaryLine, type Cadence, type Channel, type PrefChange, type PrefState, type PrefType } from '../../../web/src/features/notifications/prefs.ts';
 export { goodFix, REPORT_MS, STATE_MS, stateLine, type MyLocation } from '../../../web/src/features/live-map/people.ts';
+// REQ-1427: the word a button says once it has worked ("Save": "Saved")   web/src/portable/motion/feedback.ts
+export { doneWord } from '../../../web/src/portable/motion/feedback.ts';
 export { linkChannel } from '../../../web/src/features/money/link-channel.ts';
 export { BUTTON, CAR_DRIVE, LAUNCH, LOADER, PAGE_ENTER, TYPE, COLOR, FONT_SIZE, FONTS, gutterAt, LAYOUT, LINE_HEIGHT, MOTION_MS, RADIUS, SPACE } from '../../../web/src/features/design/tokens.ts';
 export { MARK_SVG } from '../../../web/src/features/design/mark.ts';

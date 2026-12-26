@@ -318,7 +318,7 @@ export async function startPayment(number: string): Promise<R<StartedPayment>> {
   }
 }
 
-const COVERAGE_CARD_REFUSED = 'This card is not a credit card. Debit and prepaid cards cannot pay for a rental, and the rental coverage you chose (option 2) counts only on the credit card that includes it. Nothing was charged. Pay with that credit card, or cover the car with OPCF 27 on your own auto policy or the Protection Plan.';
+const COVERAGE_CARD_REFUSED = 'This card is not a credit card. Debit and prepaid cards cannot pay for a rental, and the rental coverage you chose (option 2) counts only on the credit card that includes it. Nothing was charged. Pay with that credit card. To pay by debit card or e-Transfer, choose it above: your coverage then changes to the Protection Plan.';
 
 /** Fake adapter only: what Stripe's frame does in the browser. */
 export async function fakeConfirmCard(number: string, intentId: string, card: { number: string; name: string; exp: string }): Promise<R<{ status: string; error: string | null }>> {

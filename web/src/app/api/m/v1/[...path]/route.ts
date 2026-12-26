@@ -61,7 +61,7 @@ async function handle(req: Request, { params }: Params): Promise<Response> {
 
   const ctx = { user, token: user ? token! : '', params: m.params, query: new URL(req.url).searchParams, body, req } as Ctx<RouteId>;
   try {
-    const out = await asMobileCall(ctx.token, () => (HANDLERS[m.id] as (c: Ctx<RouteId>) => Promise<unknown>)(ctx), preview || undefined);
+    const out = await asMobileCall(ctx.token, () => (HANDLERS[m.id] as (c: Ctx<RouteId>) => Promise<unknown>)(ctx), preview || undefined, app || undefined);
     return out instanceof Response ? out : json(answerOf(m.id === 'screen' && !req.headers.get(SKIN_HEADER) ? oldSkin(out) : out));
   } catch (e) {
     const a = answerOfError(e);

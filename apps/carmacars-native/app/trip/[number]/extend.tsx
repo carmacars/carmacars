@@ -105,7 +105,7 @@ function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => voi
           const save = x.available && x.save_pct > 0 && (x.regular_total_cents ?? 0) > (x.total_cents ?? 0);
           return (
             <Pressable key={x.code} disabled={!x.available || !!a.busy} onPress={() => setPick(x.code)} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !x.available }} testID={`extend-opt-${x.code}`}
-              style={({ pressed }) => [{ width: '48%', flexGrow: 1, padding: space.md, borderRadius: radius.md, borderWidth: 1.5, borderColor: on ? color.red : color.line, backgroundColor: on ? color.redSoft : color.white, opacity: x.available ? 1 : 0.55 }, pressed && { transform: [{ scale: 0.98 }] }]}>
+              style={[{ width: '48%', flexGrow: 1, padding: space.md, borderRadius: radius.md, borderWidth: 1.5, borderColor: on ? color.red : color.line, backgroundColor: on ? color.redSoft : color.white, opacity: x.available ? 1 : 0.55 }]}>
               <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{x.label}</Text>
               <Small>Until {at(x.new_return_at)}</Small>
               {x.available ? (<Row style={{ flexWrap: 'wrap', gap: space.xs }}>

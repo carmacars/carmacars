@@ -3,6 +3,7 @@ import { onPlan, type AfterTrip } from '@/features/portal/after-trip';
 import { notFound, redirect } from 'next/navigation';
 import { auth, type SessionUser } from '@/lib/auth';
 import { newestCopies } from '@/features/portal/document-copies';
+import { siteCovers } from '@/server/car-photos';
 import { rpc } from '@/lib/db/repo';
 import type { BookingSummary, Doc, MyBooking, Notice, Profile } from '@/features/portal/types';
 import type { RenterCoverage } from '@/features/coverage/types';
@@ -57,7 +58,9 @@ export async function myCoverage(u: SessionUser, bookingId: string): Promise<Ren
 /** The photo of each car the renter has booked, keyed by vehicle id (migration 0152; read only). Empty when it fails:
  *  the portal then falls back to the listing's cover, then to the placeholder. */
 export async function myTripPhotos(u: SessionUser): Promise<Record<string, Photo>> {
-  return ((await rpc('my_trip_photos', {}, as(u)).catch(() => null)) ?? {}) as unknown as Record<string, Photo>;
+  const [mine, covers] = await Promise.all([rpc('my_trip_photos', {}, as(u)).catch(() => null) as Promise<unknown>, siteCovers()]);
+  // REQ-1425: a car on the website shows the photo of its card there
+  return Object.fromEntries(Object.entries((mine ?? {}) as Record<string, Photo>).map(([id, p]) => [id, covers[id] ?? p]));
 }
 
 export async function myProfile(u: SessionUser): Promise<Profile> {

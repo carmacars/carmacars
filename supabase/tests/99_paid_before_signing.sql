@@ -30,7 +30,7 @@ begin
   insert into test.pb select p_key, app.door(test.id('pb_admin'), 'aal2', 'ops_do', 'offer_create', jsonb_build_object(
     'vehicle_id', (test.pbv(p_car) ->> 'vehicle_id')::uuid, 'pickup_at', date_trunc('hour', now()) + p_from, 'return_at', date_trunc('hour', now()) + p_from + interval '3 days',
     'renter', jsonb_build_object('full_name', 'Paula Before', 'email', p_email, 'mobile', '(289) 555-0' || (100 + length(p_key))::text, 'date_of_birth', (now() - interval '22 years')::date),
-    'coverage_option', 2, 'rental_pay_method', 'card', 'deposit_pay_method', 'card', 'channels', jsonb_build_object('email', false, 'text', false)));
+    'coverage_option', 1, 'rental_pay_method', 'card', 'deposit_pay_method', 'card', 'channels', jsonb_build_object('email', false, 'text', false)));
   v_driver := (select bd.driver_id from booking_drivers bd where bd.booking_id = (test.pbb(p_key)).id and bd.role = 'renter');
   foreach k in array array['licence_front', 'licence_back', 'selfie'] loop
     perform app.register_verification_upload((test.pbb(p_key)).id, test.pbu(p_key), k, v_driver, 'renters/pb/' || p_key || '-' || k || '-' || gen_random_uuid() || '.jpg', repeat('e', 64), 'image/jpeg', null, 'identity');

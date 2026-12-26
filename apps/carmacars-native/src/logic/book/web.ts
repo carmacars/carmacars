@@ -12,7 +12,7 @@ export { REQUEST_NEXT, REQUEST_ONE_LINE, REQUEST_POINTS, REQUEST_TITLE } from '.
 export { instantWhyNot, type BookHow } from '../../../../../web/src/features/booking/book-choice-rules.ts';
 export { addDriver, removeLastDriver, stepperHint, type DriverRow } from '../../../../../web/src/features/booking/drivers-stepper.ts';
 export { CAPS, parseList, pick, pushRecent, toggle, type ListName } from '../../../../../web/src/features/car-lists/store.ts';
-export type { BookResponses, CardCar, DayInfo as ServerDay } from '../../../../../web/src/features/mobile-api/routes-book.ts';
+export type { BookResponses, CardCar, DayInfo as ServerDay, PhotoFit } from '../../../../../web/src/features/mobile-api/routes-book.ts';
 export { addonsFromQuery, addonsPayload, ageOn, band, noOwnerPlace, quoteOptions, stepOfKey, type AddonChoice, type Place } from '../../../../../web/src/features/booking/request-options.ts';
 export { nonRefAllowed } from '../../../../../web/src/features/booking/nonref.ts';
 export { CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, type Channel } from '../../../../../web/src/features/phone/alerts.ts';

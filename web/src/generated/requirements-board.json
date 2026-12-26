@@ -12713,10 +12713,10 @@
   "id": "REQ-1354",
   "title": "Every incoming e-Transfer is paired to its booking by itself, and never counted twice (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:19 UTC and 20:28 UTC (the owner)",
   "done_when": "on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.",
-  "reason": "migrations/7548_req1354_etransfer_pairs_itself.sql; migrations/7731_req1354_report_waits_for_its_part.sql; migrations/7795_req1354_text_twin_sender.sql (another sender's text of the same amount is not a copy); web/src/features/money/interac-dkim.ts",
+  "reason": "",
   "test": "supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts"
  },
  {
@@ -12888,6 +12888,16 @@
   "done_when": "on the live site a rental with unpaid rent and a paid later charge is on Overdue payments with its full unpaid rent.",
   "reason": "",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1386 lines)"
+ },
+ {
+  "id": "REQ-1438",
+  "title": "Every process on every site and app done by hand, start to finish, and made easy (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 05:34 and 05:55 UTC (the owner), with a recording of the app's \"Sign now on this device\" page",
+  "done_when": "every process of every role on the CarmaCars website and app has been done start to finish by hand on the fixed version, the faults found are fixed and live, and the list says what could not be tested.",
+  "reason": "GAP",
+  "test": ""
  },
  {
   "id": "REQ-1395",
@@ -13103,10 +13113,10 @@
   "id": "REQ-1423",
   "title": "An agent never tells a customer that nobody is here, and never brings up a refund (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 02:19 UTC (the owner, about CC-11009)",
   "done_when": "the agents on the server run with these instructions.",
-  "reason": "office-agent/briefs/common.md, office-agent/briefs/sales.md",
+  "reason": "",
   "test": "office-agent/agent.test.mjs"
  },
  {
@@ -13116,7 +13126,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 05:44 UTC (found while checking the agents' first night; the owner on Dec 25: agents make no mistakes with renters)",
   "done_when": "the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.",
-  "reason": "migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md",
+  "reason": "migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md. Live since 5z32 (Dec 26 07:08 UTC): the preview of a second full refund on the booking where it happened was refused with the reason",
   "test": "supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs"
  },
  {
@@ -13173,10 +13183,10 @@
   "id": "REQ-1413",
   "title": "A signed agreement for every day a car is out (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 00:57 UTC (from the project's coordinator, after the refund work found cars on rent with no signed terms)",
   "done_when": "it is live, CC-10293's renter-signed agreement counts again, every car on rent with nothing signed for today has a To do or a person's decision, and CC-10864 and CC-10293 have the right agreement to sign.",
-  "reason": "live and checked Dec 26: migrations/7786_req1413_an_agreement_for_every_day_out.sql; waits for its release: migrations/7798_req1413_waiting_agreements_right_dates.sql (agreements that waited with an old return date), web/src/features/agreement/model.ts",
+  "reason": "",
   "test": "supabase/tests/86_long_rentals_2.sql, web/src/features/agreement/accuracy.test.ts"
  },
  {
@@ -13240,6 +13250,36 @@
   "test": ""
  },
  {
+  "id": "REQ-1424",
+  "title": "Credit card coverage is paid by that credit card only (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 05:34 UTC (the owner)",
+  "done_when": "live, a booking on card coverage cannot be paid by e-Transfer or debit, and picking either one explains the change to the Protection Plan before anything changes.",
+  "reason": "migrations/7796_req1424_card_coverage_pays_by_that_card.sql, web/src/features/money/pay-choice.ts, web/src/features/money/PayChoice.tsx, apps/carmacars-native/app/trip/[number]/pay.tsx. Not live yet",
+  "test": "supabase/tests/99_r33i_sign_pay.sql (REQ-1424), supabase/tests/96_field_finance_owner_mtd.sql, web/src/features/money/etransfer.test.ts"
+ },
+ {
+  "id": "REQ-1425",
+  "title": "The app's car photos are the website's: one picture of a car, one style (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 05:57 UTC (the owner)",
+  "done_when": "live, the same car shows the same photo on the website and in the app on home, the car list, the car page, a booking, a message, an owner's car, a staff list and an Admin list, looked at side by side, and the app build with the crop and the home scene is out.",
+  "reason": "web/src/server/car-photos.ts; web/src/server/car-pics.ts; web/src/lib/car-pic.ts; web/src/server/portal/data.ts (myTripPhotos); web/src/server/messenger.ts (pics); migrations/7797_req1425_booking_cars.sql; apps/carmacars-native/src/ui/look.tsx (CarStage); apps/carmaca...",
+  "test": "supabase/tests/99_booking_calendar.sql (7797); web/src/features/mobile-api/contract.test.ts (REQ-1425)"
+ },
+ {
+  "id": "REQ-1427",
+  "title": "The app has the website's design kit: button presses, switches, ticks and small movements (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 05:58 UTC (the owner)",
+  "done_when": "each part of the kit that fits a touch screen is in the app's shared pieces, was looked at frame by frame and with Reduce Motion, and the app build that has it is out.",
+  "reason": "apps/carmacars-native/src/touch/index.tsx (the press of every button, row, chip and card; the switch), apps/carmacars-native/src/ui/moves.tsx (ticks, drop-ins, sliding pill, working bar, filling bar), apps/carmacars-native/src/ui/kit.tsx (the button that says \"Saved\"). Measure...",
+  "test": "apps/carmacars-native/scripts/check-app.mjs (the movement values equal the website's)"
+ },
+ {
   "id": "REQ-1430",
   "title": "The booking is simple to follow for the renter and for staff (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -13248,5 +13288,15 @@
   "done_when": "it is live, and a test booking walked from request to return, as the renter and as staff, shows no step twice and asks for nothing already given.",
   "reason": "web/src/features/portal/next-action.ts, web/src/app/account/bookings/[number]/page.tsx, web/src/features/admin/BookingReview.tsx, web/src/features/booking/sent-copy.ts, web/src/features/portal/after-trip.ts",
   "test": "web/src/features/portal/next-action.test.ts"
+ },
+ {
+  "id": "REQ-1439",
+  "title": "Checkout does not ask again for what is already on file (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 06:52 UTC (passed on by the project coordinator; no owner wording on file)",
+  "done_when": "live, checkout opens with the card's bank, last four digits and licence number filled in wherever we already hold them.",
+  "reason": "migrations/7811_req1439_checkout_fills_card_on_file.sql. Not live yet",
+  "test": "supabase/tests/99_r48_signing.sql (REQ-1439)"
  }
 ]

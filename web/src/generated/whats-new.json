@@ -381,6 +381,8 @@
    "summary": "Owners sign their agreement before any car comes over, card payments move to a new Canadian card processor with e-Transfer whenever cards are off, field expenses say whose money paid, and every car is shown in one studio look whose renders now actually finish.",
    "sections": {
     "renters": [
+     "Checkout now fills in your card and licence details when we already have them, so you only check and save.",
+     "With your credit card's coverage, the rental and deposit are paid by that card. Choosing e-Transfer or debit switches you to the Protection Plan, and you see the new total first.",
      "Had an accident? Choose Insurance replacement when you book: your insurer sets the rate, so you see no price",
      "Renters add notes to an open request and choose who referred them, so that person is credited",
      "Your booking counts down to the pickup, live, and Add to calendar puts the pickup and return in Apple Calendar, Google Calendar or Outlook",
@@ -480,6 +482,7 @@
      "Supplier receipts sent by email wait in Vendor invoices to sort; a company bill that failed or is overdue is a Finance To do"
     ],
     "staff": [
+     "On a booking with credit card coverage, change the coverage to the Protection Plan before you record an e-Transfer, cash or a debit payment.",
      "A booking marked \"do not email\" now says so when you reply. Tick Email this reply anyway to send that one reply by email",
      "Unmatched emails: press A supplier for a shop we buy from. Its next receipts file themselves",
      "Registrations (Fleet and customer service, under Cars) takes many car registrations at once and says what happened to each file",
@@ -1850,8 +1853,12 @@
      "New To do: a car is out and nothing is signed for today. Read the booking notes before you ask the renter.",
      "A renter we do not email can sign the next 30 days on your device: open the booking and press Sign now on this device.",
      "Customer service and fleet can add photos to a car that is already on the site. They show after the plate check.",
+     "On a booking with credit card coverage, change the coverage to the Protection Plan before you record an e-Transfer, cash or a debit payment.",
+     "In the app, every list of cars, bookings and jobs now shows the same photo of a car as the website.",
+     "From app version 1.0.40, buttons sink under your finger, switches slide, and a button that worked turns green and says \"Saved\" or \"Sent\".",
      "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it.",
-     "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it."
+     "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it.",
+     "Sign now on this device in the phone app shows \"Open the signing page\". Press it, sign in once, then hand over the phone. The next app version signs by itself."
     ],
     "admins": [
      "A payment text with the same amount as another renter's e-Transfer now gets its own To do.",
@@ -1861,12 +1868,20 @@
      "You can add photos to a car that is already on the site. They show after the plate check.",
      "Every page is in search and in the sitemaps again. Settings > Vehicle pages shows the counts, and one switch per kind takes it out.",
      "Agents no longer tell a customer that a time is not confirmed or that nobody is at the shop. They ask you who hands over the car.",
+     "In the app, every list of cars, bookings and To do items now shows the same photo of a car as the website.",
      "A photo you upload or change now shows on the car's page within a few minutes.",
+     "From app version 1.0.40, buttons sink under your finger, switches slide, and a button that worked turns green and says \"Saved\" or \"Sent\".",
      "A second request for a refund that is already asked for or sent is refused, with the amount still left to refund.",
-     "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it."
+     "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it.",
+     "The same on your phone: \"Open the signing page\" until the next app version."
     ],
     "renters": [
-     "Your booking page now lists only what is left for you to do."
+     "With your credit card's coverage, the rental and deposit are paid by that card. Choosing e-Transfer or debit switches you to the Protection Plan, and you see the new total first.",
+     "Your trips show the same photo of the car as its page on the website.",
+     "Your booking page now lists only what is left for you to do.",
+     "After you report the car back, we say whether the trip is completed or we check the car first.",
+     "If your phone app cannot take your signature, it now opens our website's signing page. Sign in there once, then sign with your finger.",
+     "Checkout now fills in your card and licence details when we already have them, so you only check and save."
     ]
    }
   }

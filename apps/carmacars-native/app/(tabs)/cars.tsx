@@ -118,14 +118,14 @@ export default function Cars() {
       </View>
       {/* sort, filters, the saved cars and the kinds of car in one line that slides */}
       <FadeRow tint={color.grouped} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.lg, paddingBottom: 4 }}>
-        <Pressable hitSlop={4} accessibilityRole="button" onPress={() => setSheet('filters')} style={({ pressed }) => [s.pill, chips.length > 0 && s.pillOn, pressed && { transform: [{ scale: 0.97 }] }]} testID="filters">
+        <Pressable hitSlop={4} accessibilityRole="button" onPress={() => setSheet('filters')} style={[s.pill, chips.length > 0 && s.pillOn]} testID="filters">
           <View style={s.filterIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{[14, 8, 3].map((w) => <View key={w} style={[s.fl, { width: w }, chips.length > 0 && { backgroundColor: color.white }]} />)}</View>
           <Text style={[type.label, { color: chips.length ? color.white : color.ink }]}>{W.filters}{chips.length ? ` (${chips.length})` : ''}</Text></Pressable>
-        <Pressable hitSlop={4} accessibilityRole="button" accessibilityLabel={`${W.sortBy}: ${SORTS.find(([v]) => v === sort)?.[1]}`} onPress={() => setSheet('sort')} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]}>
+        <Pressable hitSlop={4} accessibilityRole="button" accessibilityLabel={`${W.sortBy}: ${SORTS.find(([v]) => v === sort)?.[1]}`} onPress={() => setSheet('sort')} style={[s.pill]}>
           <Icon name="swap" size={16} /><Text style={[type.label, { color: color.ink }]} numberOfLines={1}>{SORTS.find(([v]) => v === sort)?.[1]}</Text></Pressable>
-        {saved.list.length && !kiosk ? <Pressable hitSlop={4} accessibilityRole="button" accessibilityLabel={`Saved (${saved.list.length})`} onPress={() => router.push('/saved' as never)} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]}>
+        {saved.list.length && !kiosk ? <Pressable hitSlop={4} accessibilityRole="button" accessibilityLabel={`Saved (${saved.list.length})`} onPress={() => router.push('/saved' as never)} style={[s.pill]}>
           <Icon name="heartOn" size={16} tint={color.red} /><Text style={[type.label, { color: color.ink }]}>Saved ({saved.list.length})</Text></Pressable> : null}
-        {d.used.map((c) => <Pressable hitSlop={4} key={c} accessibilityRole="button" accessibilityState={{ selected: cls.includes(c) }} onPress={() => setCls(toggle(cls, c))} style={({ pressed }) => [s.pill, cls.includes(c) && s.pillOn, pressed && { transform: [{ scale: 0.97 }] }]}>
+        {d.used.map((c) => <Pressable hitSlop={4} key={c} accessibilityRole="button" accessibilityState={{ selected: cls.includes(c) }} onPress={() => setCls(toggle(cls, c))} style={[s.pill, cls.includes(c) && s.pillOn]}>
           <Text style={[type.label, { color: cls.includes(c) ? color.white : color.ink }]}>{labels[c] ?? c}</Text></Pressable>)}
       </FadeRow>
       <View style={{ paddingHorizontal: space.lg }}>
