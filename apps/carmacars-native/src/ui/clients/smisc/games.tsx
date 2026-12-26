@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useNoSwipeBack } from '@/ui/no-swipe-back';
 import { useWindow } from '@/ui/layout';
 import Svg, { Circle, Defs, G, LinearGradient, Mask, Path, Polygon, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { Button } from '@/ui/kit';
@@ -108,6 +109,7 @@ export function Scratch({ prize, reduced, onReveal }: GameProps) {
     }
     if (cells.current.size / (CELLS_X * CELLS_Y) > 0.45) reveal();
   };
+  useNoSwipeBack();
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => !shown.current, onMoveShouldSetPanResponder: () => !shown.current,
     onStartShouldSetPanResponderCapture: () => !shown.current, onMoveShouldSetPanResponderCapture: () => !shown.current,
@@ -342,6 +344,7 @@ export function Pack({ prize, reduced, onReveal }: GameProps) {
     later(onReveal, 450 + cards.length * FLIP_MS + 1100);
   };
   const tear = (t: number) => { st.current.torn = t; setTorn(t); if (t >= TORN) tearOpen(); };
+  useNoSwipeBack();
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => !st.current.open, onMoveShouldSetPanResponderCapture: () => !st.current.open,
     onPanResponderTerminationRequest: () => false,

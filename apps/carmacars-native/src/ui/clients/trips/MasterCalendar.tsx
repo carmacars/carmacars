@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useNoSwipeBack } from '@/ui/no-swipe-back';
 import { COLOR } from '@/shared';
 import { TOUCH, color, font, radius, space, textSize, type } from '@/theme';
 import { Button, Field, Notice, Pair, Small } from '@/ui/kit';
@@ -99,6 +100,7 @@ const AVAIL_LOOK: Record<string, { bg: string; fg: string }> = { free: { bg: CAL
 const haptic = () => { if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined); };
 
 export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
+  useNoSwipeBack();
   const { initial, vehicleId, defaultView = 'two', vehicleLinks = true, cars = {}, initialAgenda = false } = p;
   const act = usePortalAct();
   const doorBase = ctx.path.startsWith('/staff') ? '/staff' : '/admin';

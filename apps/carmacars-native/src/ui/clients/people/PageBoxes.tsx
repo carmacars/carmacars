@@ -4,12 +4,14 @@ import { useRef, useState } from 'react';
 import { PanResponder, Pressable, Text, View } from 'react-native';
 import Pdf from 'react-native-pdf';
 
+import { useNoSwipeBack } from '@/ui/no-swipe-back';
 import { color, space, type } from '@/theme';
 
 export interface PlacedBox { id: string; page: number; x: number; y: number; w: number; h: number; label: string; tint: string }
 type Patch = { x?: number; y?: number; w?: number; h?: number };
 
 function BoxView({ b, width, height, on, readOnly, dim, onSelect, onChange }: { b: PlacedBox; width: number; height: number; on: boolean; readOnly: boolean; dim?: boolean; onSelect: () => void; onChange: (p: Patch) => void }) {
+  useNoSwipeBack();
   const start = useRef(b);
   start.current = b;
   const base = useRef(b);

@@ -8,6 +8,7 @@ import ViewShot from 'react-native-view-shot';
 import * as Haptics from 'expo-haptics';
 import { TOUCH, color, radius, space, textSize, type } from '@/theme';
 import { Button, FIELD_BOX, Small } from '@/ui/kit';
+import { useNoSwipeBack } from '@/ui/no-swipe-back';
 
 // The phone's own date and time pickers, a slider (the site's range input) and a signature box drawn with a finger.
 
@@ -51,6 +52,7 @@ const pathOf = (pts: Point[]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toF
 /** Sign with a finger. `onSigned` gets the signature as a PNG data URL (what the site's signing stores), or null when cleared. */
 export function SignaturePad({ label, onSigned, height = 170, as = 'data-url' }: { label: string; onSigned: (png: string | null) => void; height?: number;
   /** data-url: "data:image/png;base64,..." (the signing session's own format). file: the address of a PNG file on the phone, to upload. */ as?: 'data-url' | 'file' }) {
+  useNoSwipeBack();
   const [strokes, setStrokes] = useState<Point[][]>([]);
   const live = useRef<Point[]>([]);
   const [, tick] = useState(0);

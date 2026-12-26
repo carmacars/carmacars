@@ -9,6 +9,7 @@ import { CALC_WORDS as W, DAYS, OWN_COSTS, SHARE, afterOwnCosts, estimate, month
 import { applyHref } from '../../../../../web/src/features/owner/apply-schema.ts';
 import { MAKES, cleanVin, yearChoices } from '../../../../../web/src/features/vin/vin.ts';
 import { Icon } from '@/ui/icons';
+import { useNoSwipeBack } from '@/ui/no-swipe-back';
 
 // List your car's earnings calculator (REQ-844 wave 3), as the website's (features/owner/EarningsCalculator.tsx): the car by
 // year, make and model (the models of that make and year from the site's list) or by its VIN (one look-up), the days and
@@ -36,6 +37,7 @@ function Running({ cents, style }: { cents: number; style?: object }) {
 
 /** A range input: drag or tap the track; the screen reader moves it a step at a time. */
 function Slider({ label, value, min, max, step, out, onChange, testID }: { label: string; value: number; min: number; max: number; step: number; out: string; onChange: (v: number) => void; testID?: string }) {
+  useNoSwipeBack();
   const width = useRef(1);
   const snap = (x: number) => Math.min(max, Math.max(min, Math.round((min + (x / width.current) * (max - min)) / step) * step));
   const cb = useRef(onChange); cb.current = onChange;
