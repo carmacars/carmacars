@@ -478,6 +478,14 @@ select public.server_money_action((select id from payments where booking_id = te
 select test.eq('a try with no answer stays unclear', (select count(*)::int from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit' and server_unclear), 1);
 select public.server_airwallex_refund_event(jsonb_build_object('refund_id', 'rfd_mc3', 'status', 'failed', 'site_refund_id', (select id::text from payments where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit')));
 select test.eq('a failure the processor reports first holds the deposit again', (select status || ':' || released_cents from deposits where booking_id = test.id('booking:MC-3')), 'captured:0');
+select test.ok('a failed card refund is for a person, never taken again', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))) like '%a person finishes%', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))));
+-- marked failed after no answer, still shown as returned: the processor's "failed" holds it again
+set session_replication_role = replica;
+update deposits set released_cents = amount_cents - applied_cents, status = 'settled' where booking_id = test.id('booking:MC-3');
+update payments set status = 'failed', server_put_back = false where booking_id = test.id('booking:MC-3') and server_action = 'refund_deposit';
+set session_replication_role = default;
+select public.server_airwallex_refund_event(jsonb_build_object('refund_id', 'rfd_mc3', 'status', 'failed'));
+select test.eq('a late failure report on a failed refund holds the deposit', (select status || ':' || released_cents from deposits where booking_id = test.id('booking:MC-3')), 'captured:0');
 
 -- deposit by e-Transfer
 select test.mk_booking('MC-4', 'MCD', 'mc_depb', '2026-11-05 10:00', '2026-11-08 10:00', 'returned');
