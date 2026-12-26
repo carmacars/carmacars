@@ -31,7 +31,7 @@ export function ReviewList({ d: v, base, bookingBase }: { d: Data; base: string;
               <><CarBar rows={v.sweep ?? []} /><ul className="stack" style={{ listStyle: 'none', padding: 0 }}>
                 {/* order: the deposits to look at, as the check gives them */ <CarItems rows={v.sweep ?? []}>{(p) => (
                   <li key={p.plate} data-testid={`dr-plate-${p.plate}`}><b>{p.plate}</b> <span className="muted small">{p.vehicle}</span>
-                    <ul className="small">{newestFirst(p.bookings, 'returned_at').map((b) => <li key={b.booking_number}><Link prefetch={false} className="link" href={href(b.booking_number)}>{b.booking_number}</Link> back {t(b.returned_at)}{b.new ? ' · new since the last sweep' : ''}{b.in_window ? ' · inside the toll and ticket window' : ''} · {b.stage === 'done' ? 'review done' : b.stage === 'finance' ? 'Finance to double-check' : 'Fleet to check'}</li>)}</ul>
+                    <ul className="small">{newestFirst(p.bookings, 'returned_at').map((b) => <li key={b.booking_number}><Link prefetch={false} className="link" href={b.stage ? href(b.booking_number) : `${portal}/bookings/${b.booking_number}`}>{b.booking_number}</Link> back {t(b.returned_at)}{b.new ? ' · new since the last sweep' : ''}{b.in_window ? ' · inside the toll and ticket window' : ''} · {b.stage === 'done' ? 'review done' : b.stage === 'finance' ? 'Finance to double-check' : b.stage ? 'Fleet to check' : 'no deposit review'}</li>)}</ul>
                   </li>)}</CarItems>}
               </ul></>)}
           </Card>
