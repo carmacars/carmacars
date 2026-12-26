@@ -3,9 +3,11 @@
 -- covered only the later days (CC-10653, CC-10293, CC-10023, CC-10022). Now:
 -- 1. an agreement the renter signed is never cancelled by the next period: it is kept as superseded, for its own days;
 -- 2. an unsigned one stays open until the new one is made, and the new one also covers the days nobody signed for;
--- 3. a period already sent follows the booking's dates and price;
+-- 3. a period already sent follows the booking's dates; one signed, charged or paid keeps its price;
 -- 4. a To do for every car on rent with nothing signed for today;
--- 5. "Resend an agreement" also sends a first agreement, and the connector says how often it was sent.
+-- 5. "Resend an agreement" also sends a first agreement, and the connector says how often it was sent;
+-- 6. a later period's signature is countersigned and gets its signed PDF, for a rental booked on the website too;
+-- 7. a renter the site sends nothing to signs a later period on the staff member's device.
 set local check_function_bodies = off;
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -24,6 +26,12 @@ create function app.agreement_period_now(p_booking uuid) returns integer
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select case when count(*) > 1 then max(bp.seq) filter (where bp.status in ('opening', 'issued')) end
     from booking_periods bp where bp.booking_id = p_booking and bp.status <> 'cancelled'
+$$;
+
+-- the last period the rental still reaches (one kept past an earlier return does not count)
+create function app.agreement_last_period(p_booking uuid) returns integer
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select max(bp.seq) from booking_periods bp join bookings b on b.id = bp.booking_id where bp.booking_id = p_booking and bp.status <> 'cancelled' and (bp.seq = 1 or bp.starts_at < b.return_at)
 $$;
 
 -- the first period with no signature before p_seq: after the last one the renter signed for
@@ -52,12 +60,21 @@ language sql stable security definer set search_path = public, app, pg_temp as $
       or exists (
     select 1 from rental_agreements a
      where a.booking_id = p_booking and a.renter_signed_at is not null and a.status in ('signed', 'completed', 'superseded')
-       and ((select count(*) from booking_periods n where n.booking_id = p_booking and n.status <> 'cancelled') <= 1
+       and (coalesce(app.agreement_last_period(p_booking), 1) <= 1
             or exists (select 1 from booking_periods bp where bp.booking_id = p_booking and bp.status <> 'cancelled'
                         -- a period the rental no longer reaches: its agreement counts for the last one left
-                        and bp.seq = least(coalesce(a.period_seq, 1), (select max(m.seq) from booking_periods m where m.booking_id = p_booking and m.status <> 'cancelled'))
-                        and (p_at < bp.ends_at or not exists (select 1 from booking_periods l where l.booking_id = p_booking and l.seq > bp.seq and l.status <> 'cancelled'))
+                        and bp.seq = least(coalesce(a.period_seq, 1), app.agreement_last_period(p_booking))
+                        and (p_at < bp.ends_at or bp.seq = app.agreement_last_period(p_booking))
                         and p_at >= coalesce((select f.starts_at from booking_periods f where f.booking_id = p_booking and f.seq = least(coalesce(a.covers_from_seq, a.period_seq, 1), bp.seq)), bp.starts_at) - interval '1 day')))
+$$;
+
+-- the period a car on rent needs a signature for today and has no agreement for; null: signed, waiting, or one period only
+create function app.agreement_period_to_make(p_booking uuid) returns integer
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select q.seq from (select max(bp.seq) as seq from booking_periods bp join bookings b on b.id = bp.booking_id
+                      where bp.booking_id = p_booking and b.status = 'on_rent' and b.booking_type <> 'owner' and bp.status <> 'cancelled' and bp.starts_at <= now() and bp.starts_at < b.return_at) q
+   where q.seq > 1 and not app.agreement_signed_for(p_booking)
+     and not exists (select 1 from rental_agreements a where a.booking_id = p_booking and a.status = 'open' and coalesce(a.period_seq, 1) >= q.seq)
 $$;
 
 -- ---------- 1 and 2: the next period cancels nothing
@@ -67,13 +84,25 @@ $q$  update rental_agreements set status = 'superseded' where booking_id = p_boo
    where booking_id = p_booking and status in ('open', 'signed');$q$,
 $q$  -- 7786: signed by the renter, countersigned or not: kept for its own days. An unsigned one stays open until the new
   -- one, which covers its days too, takes its place (app.open_rental_agreement).
-  update rental_agreements set status = 'superseded' where booking_id = p_booking and status in ('signed', 'completed');$q$);
+  update rental_agreements set status = 'superseded' where booking_id = p_booking and status in ('signed', 'completed') and coalesce(period_seq, 1) < p_seq;
+  -- made by staff on the day: an earlier period never sent is covered by this one
+  update booking_periods set status = 'issued', issued_at = now() where booking_id = p_booking and seq < p_seq and status in ('upcoming', 'opening');$q$);
+
+-- one just signed gets its signed copy first: that is made from the booking's current agreement
+select pg_temp.patch_fn('public.server_periods_due(integer)'::regprocedure,
+$q$       and not exists (select 1 from booking_periods e where$q$,
+$q$       and not exists (select 1 from rental_agreements a join signature_requests q on q.id = a.signature_request_id where a.booking_id = bp.booking_id and a.status in ('signed', 'completed')
+                        and a.renter_signed_at > now() - interval '1 day' and q.signed_document_id is null)
+       and not exists (select 1 from booking_periods e where$q$);
 
 -- signed for an earlier period while the next one was being made: kept for its own days, and the new one is still made
 select pg_temp.patch_fn('app.open_rental_agreement_pre7366(uuid,uuid,text,text,text,text)'::regprocedure,
 $q$  if a.id is not null then
     if a.status in ('completed', 'signed') then return a.id; end if;$q$,
 $q$  if a.status in ('completed', 'signed') and coalesce(a.period_seq, 1) < app.agreement_period_now(p_booking) then
+    if a.renter_signed_at > now() - interval '1 day' and exists (select 1 from signature_requests q where q.id = a.signature_request_id and q.signed_document_id is null) then
+      raise exception 'The renter signed the agreement before this one a moment ago: this one is made once that signed copy is filed. Try again in a few minutes' using errcode = '55000';
+    end if;
     update rental_agreements set status = 'superseded' where id = a.id;
     a := null;
   end if;
@@ -85,6 +114,7 @@ $q$  v_n integer;
 begin$q$,
 $q$  v_n integer;
   v_first integer;
+  v_return timestamptz;
   c record;
 begin$q$);
 select pg_temp.patch_fn('public.server_agreement_facts_pre2812(uuid,uuid)'::regprocedure,
@@ -93,21 +123,94 @@ $q$  return v || jsonb_build_object('period', jsonb_build_object('seq', bp.seq, 
 $q$  -- 7786: from the first period nobody signed for; an agreement already signed keeps what it covered
   v_first := coalesce((select coalesce(a.covers_from_seq, a.period_seq) from rental_agreements a where a.booking_id = p_booking and a.status in ('signed', 'completed') and a.period_seq = bp.seq limit 1),
                       app.agreement_first_unsigned(p_booking, bp.seq));
-  select min(x.starts_at) as starts_at, sum(x.days)::integer as days, sum(x.amount_cents)::bigint as cents into c
-    from booking_periods x where x.booking_id = p_booking and x.status <> 'cancelled' and x.seq between v_first and bp.seq;
-  return v || jsonb_build_object('period', jsonb_build_object('seq', bp.seq, 'from_seq', v_first, 'of', v_n, 'starts_at', c.starts_at, 'ends_at', bp.ends_at, 'days', c.days,
+  select min(x.starts_at) as starts_at, least(max(x.ends_at), v_return) as ends_at, sum(x.days)::integer as days, sum(x.amount_cents)::bigint as cents into c
+    from booking_periods x where x.booking_id = p_booking and x.status <> 'cancelled' and x.seq between least(v_first, v_n) and least(bp.seq, v_n);
+  return v || jsonb_build_object('period', jsonb_build_object('seq', least(bp.seq, v_n), 'from_seq', least(v_first, v_n), 'of', v_n, 'starts_at', c.starts_at, 'ends_at', c.ends_at, 'days', c.days,
     'amount_cents', c.cents,$q$);
 
--- ---------- 3: a period already sent follows the booking; one the rental no longer reaches goes when nobody signed it
-select pg_temp.patch_fn('app.booking_periods_sync(uuid)'::regprocedure,
-$q$  if coalesce(v_n, 0) <= 1 then$q$,
-$q$  update booking_periods bp set status = 'cancelled' where bp.booking_id = p_booking and bp.seq > greatest(coalesce(v_n, 0), 1) and bp.status in ('opening', 'issued') and bp.charge_payment_id is null
-     and not exists (select 1 from rental_agreements a where a.booking_id = p_booking and a.period_seq = bp.seq and a.renter_signed_at is not null and a.status <> 'voided');
-  if coalesce(v_n, 0) <= 1 then$q$);
-select pg_temp.patch_fn('app.booking_periods_sync(uuid)'::regprocedure,
-$q$      status = case when booking_periods.status = 'cancelled' then 'upcoming' else booking_periods.status end
-     where booking_periods.status in ('upcoming', 'cancelled') or booking_periods.seq = 1;$q$,
-$q$      status = case when booking_periods.status = 'cancelled' then 'upcoming' else booking_periods.status end;$q$);
+-- a period kept past an earlier return prints what is left of the rental
+select pg_temp.patch_fn('public.server_agreement_facts_pre2812(uuid,uuid)'::regprocedure,
+$q$  select count(*) into v_n from booking_periods where booking_id = p_booking and status <> 'cancelled';$q$,
+$q$  v_n := app.agreement_last_period(p_booking);
+  select b.return_at into v_return from bookings b where b.id = p_booking;$q$);
+
+-- ---------- 3: a period already sent follows the booking's dates. One the rental no longer reaches goes when the days left
+-- are signed for, and its agreement with it; else it stays, so there is still an agreement to sign. The price of a period
+-- signed, charged or paid never moves: the difference is on the periods after it.
+create or replace function app.booking_periods_sync(p_booking uuid) returns integer
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare
+  b bookings;
+  a rental_agreements;
+  o booking_periods;
+  r record;
+  v_n integer;
+  v_total bigint;
+  v_paid bigint;
+  v_sum bigint := 0;
+  v_was bigint := 0;
+  v_amt bigint;
+  v_days integer := 0;
+  v_base bigint;
+  v_base_days integer;
+begin
+  select * into b from bookings where id = p_booking;
+  if b.id is null then return 0; end if;
+  if b.status::text in ('cancelled', 'declined', 'expired') then
+    update booking_periods set status = 'cancelled' where booking_id = p_booking and status in ('upcoming', 'opening');
+    return 0;
+  end if;
+  select greatest(count(*), 1) into v_n from app.rental_periods(b.pickup_at, b.return_at);
+  update booking_periods bp set status = 'cancelled' where bp.booking_id = p_booking and bp.seq > v_n and bp.status in ('opening', 'issued') and bp.charge_payment_id is null
+     and app.agreement_first_unsigned(p_booking, bp.seq) > v_n
+     and not exists (select 1 from rental_agreements x where x.booking_id = p_booking and x.period_seq = bp.seq and x.renter_signed_at is not null and x.status <> 'voided');
+  if found then
+    if exists (select 1 from rental_agreements x where x.booking_id = p_booking and x.status = 'open' and x.period_seq > v_n) then
+      perform app.void_rental_agreements(p_booking, 'The rental ends before the period this agreement was for');
+    end if;
+    -- the last one signed is the booking's agreement again
+    if not exists (select 1 from rental_agreements x where x.booking_id = p_booking and x.status in ('open', 'signed', 'completed')) then
+      update rental_agreements set status = case when completed_at is not null then 'completed' else 'signed' end
+       where id = (select x.id from rental_agreements x where x.booking_id = p_booking and x.status = 'superseded' and x.renter_signed_at is not null
+                    order by coalesce(x.period_seq, 1) desc, x.opened_at desc limit 1) returning * into a;
+      if a.id is not null then
+        update bookings set agreement_number = a.agreement_number, signature_request_id = a.signature_request_id,
+               agreement_document_id = coalesce((select q.signed_document_id from signature_requests q where q.id = a.signature_request_id), a.document_id) where id = p_booking;
+      end if;
+    end if;
+  end if;
+  if v_n = 1 and not exists (select 1 from booking_periods bp where bp.booking_id = p_booking and bp.seq > 1 and bp.status in ('opening', 'issued')) then
+    delete from booking_periods where booking_id = p_booking and status in ('upcoming', 'cancelled');
+    return 0;
+  end if;
+  v_total := coalesce(b.renter_due_at_booking_cents, b.total_due_at_booking_cents, 0);
+  v_paid := greatest(app.booking_rental_paid_cents(p_booking), 0);
+  v_base := v_total;
+  v_base_days := b.billable_days;
+  for r in select * from app.rental_periods(b.pickup_at, b.return_at) loop
+    select * into o from booking_periods where booking_id = p_booking and seq = r.seq and status <> 'cancelled';
+    v_was := v_was + coalesce(o.amount_cents, 0);
+    v_days := v_days + r.days;
+    if r.seq = v_n then
+      v_amt := v_total - v_sum;
+    elsif o.amount_cents > 0 and (o.charge_status in ('pending', 'charged') or v_was <= v_paid
+        or exists (select 1 from rental_agreements x where x.booking_id = p_booking and x.renter_signed_at is not null and x.status in ('signed', 'completed', 'superseded')
+                    and r.seq between coalesce(x.covers_from_seq, x.period_seq, 1) and coalesce(x.period_seq, 1))) then
+      v_amt := least(o.amount_cents, v_total - v_sum);
+      v_base := v_total - v_sum - v_amt;
+      v_base_days := b.billable_days - v_days;
+    else
+      v_amt := least(round(v_base::numeric * r.days / greatest(v_base_days, 1))::bigint, v_total - v_sum);
+    end if;
+    v_sum := v_sum + v_amt;
+    insert into booking_periods (booking_id, seq, starts_at, ends_at, days, amount_cents, status, issued_at)
+    values (p_booking, r.seq, r.starts_at, r.ends_at, r.days, v_amt, case when r.seq = 1 then 'issued' else 'upcoming' end, case when r.seq = 1 then now() end)
+    on conflict (booking_id, seq) do update set starts_at = excluded.starts_at, ends_at = excluded.ends_at, days = excluded.days, amount_cents = excluded.amount_cents,
+      status = case when booking_periods.status = 'cancelled' then 'upcoming' else booking_periods.status end;
+  end loop;
+  delete from booking_periods where booking_id = p_booking and seq > v_n and status in ('upcoming', 'cancelled');
+  return v_n;
+end $$;
 
 -- ---------- 4: a car out with nothing signed for today
 create or replace function app.job_unsigned_out(p_now timestamptz default now()) returns integer
@@ -123,6 +226,7 @@ begin
     select q.*, 'rental_out_unsigned:' || q.id || case when q.signed_before then ':p' || coalesce(q.seq, 1) else '' end as k from (
       select b.id, b.booking_number, b.vehicle_id, b.renter_id, coalesce(b.handed_over_at, b.pickup_at) as out_at,
              b.bill_to <> 'renter' or b.insurer_id is not null or b.insurer_adjuster_id is not null or b.insurer_rate_id is not null as insurance,
+             coalesce(b.do_not_email, false) or coalesce(b.agreement_on_paper, false) or not exists (select 1 from renters x where x.id = b.renter_id and x.user_id is not null) as quiet,
              exists (select 1 from rental_agreements a where a.booking_id = b.id and a.status <> 'voided' and a.renter_signed_at is not null) as signed_before,
              (select max(bp.seq) from booking_periods bp where bp.booking_id = b.id and bp.status <> 'cancelled' and bp.starts_at <= p_now) as seq
         from bookings b
@@ -139,19 +243,24 @@ begin
       p_title => left(case when r.signed_before then format('%s: nothing signed for today, only for the earlier days', r.booking_number)
                            else format('%s: out since %s and the renter has not signed', r.booking_number, app.fmt_at(r.out_at)) end, 200),
       p_detail => case when r.insurance then 'An insurance rental: staff ask for this signature. ' else '' end
-        || 'The signing link may have gone out once or twice and been missed. Read the booking notes first. Unless they say not to ask again, call the renter and resend it from the booking. Mark this done and it does not come back.',
+        || case when r.quiet then 'The site sends this renter nothing by itself. Read the booking notes first. Unless they say not to ask, open the booking when the renter is with you, press Sign now on this device, then Prepare the agreement to sign now.'
+                else 'The signing link may have gone out once or twice and been missed. Read the booking notes first. Unless they say not to ask again, call the renter and resend it from the booking.' end
+        || ' Mark this done and it does not come back for these days.',
       p_booking => r.id, p_vehicle => r.vehicle_id, p_renter => r.renter_id, p_dedupe => r.k);
     v_n := v_n + 1;
   end loop;
   return v_n;
 end $$;
 
+update task_rules set description = 'REQ-1413: a car has been out for 2 hours or more and the renter has signed nothing for today. Read the booking notes, then call the renter and resend the signing link, or have them sign on your device.'
+ where task_type = 'rental_out_unsigned';
+
 -- ---------- 5: resend a first agreement too, and say how often it went out
 select pg_temp.patch_fn('app.door_pre0155(uuid,text,text,text,jsonb)'::regprocedure,
 $q$      if v_v is null then raise exception 'No version of the agreement waits for a signature' using errcode = '23514'; end if;$q$,
 $q$      if v_v is null then   -- 7786: the agreement itself still waits for the renter
         if exists (select 1 from bookings x where x.id = v_b and x.do_not_email) then
-          raise exception 'This booking is marked do not email: nothing was sent' using errcode = '23514'; end if;
+          raise exception 'This booking is marked do not email: nothing was sent. The renter can sign on your device: Sign now on this device, on the booking' using errcode = '23514'; end if;
         return jsonb_build_object('sent', case when (app.signing_link_send(p_user, jsonb_build_object('booking', v_b, 'channel', 'email')) ->> 'sent')::boolean then 1 else 0 end);
       end if;$q$);
 select pg_temp.patch_fn('app.api_read(uuid,text,jsonb)'::regprocedure,
@@ -167,6 +276,27 @@ $q$'admin_path', '/admin/bookings/' || (select b.booking_number from bookings b 
 $q$'signed_for_today', app.agreement_signed_for(v_b),
       'admin_path', '/admin/bookings/' || (select b.booking_number from bookings b where b.id = v_b));
   when 'get_claim' then$q$);
+
+-- ---------- 6: a website booking's later period was signed and never countersigned, so it got no signed PDF
+select pg_temp.patch_fn('app.manual_agreement_complete_pre0074(uuid)'::regprocedure,
+$q$if a.id is null or not (b.added_by_staff or$q$, $q$if a.id is null or not (b.added_by_staff or app.booking_added_live(b) or$q$);
+select pg_temp.patch_fn('app.manual_agreement_complete(uuid)'::regprocedure,
+$q$    if v_paid then$q$,
+$q$    if app.agreement_period_now(p_booking) > 1 then   -- 7786: the job of the period before is done: this one has its own copy
+      update pdf_jobs set status = 'queued', next_attempt_at = now(), last_error = null, done_at = null, attempts = 0, sweep_count = 0
+       where kind = 'renter_signed_copy' and ref = b.id and status in ('done', 'failed');
+    end if;
+    if v_paid or app.agreement_period_now(p_booking) > 1 then$q$);
+
+-- ---------- 7: "Sign now on this device" makes the agreement of the period that needs one (no email needed for it)
+select pg_temp.patch_fn('public.server_sign_now_prepare(uuid,uuid)'::regprocedure,
+$q$  if exists (select 1 from rental_agreements a where a.booking_id = b.id and a.status in ('open', 'signed', 'completed')) then$q$,
+$q$  if app.agreement_period_to_make(b.id) is null and exists (select 1 from rental_agreements a where a.booking_id = b.id and a.status in ('open', 'signed', 'completed')) then$q$);
+select pg_temp.patch_fn('public.server_sign_now_prepare(uuid,uuid)'::regprocedure,
+$q$jsonb_build_object('ready', false, $q$, $q$jsonb_build_object('ready', false, 'period', app.agreement_period_to_make(b.id), $q$);
+select pg_temp.patch_fn('app.in_person_signing_pre5280(uuid,uuid)'::regprocedure,
+$q$order by opened_at desc limit 1;$q$, $q$order by opened_at desc limit 1;
+  if app.agreement_period_to_make(b.id) is not null then a := null; end if;   -- 7786: the one there is for earlier days: prepare the next$q$);
 
 -- ---------- the period of agreements made before this (their number says it)
 update rental_agreements set period_seq = substring(agreement_number from '-P([0-9]+)$')::integer
@@ -185,10 +315,11 @@ begin
   end loop;
 end $$;
 
-revoke all on function app.agreement_period_now(uuid), app.agreement_first_unsigned(uuid, integer), app.agreement_period_mark(), app.agreement_signed_for(uuid, timestamptz) from public, anon, authenticated;
-grant execute on function app.agreement_period_now(uuid), app.agreement_first_unsigned(uuid, integer), app.agreement_period_mark(), app.agreement_signed_for(uuid, timestamptz) to service_role;
+revoke all on function app.agreement_period_now(uuid), app.agreement_first_unsigned(uuid, integer), app.agreement_period_mark(), app.agreement_signed_for(uuid, timestamptz), app.agreement_last_period(uuid), app.agreement_period_to_make(uuid) from public, anon, authenticated;
+grant execute on function app.agreement_period_now(uuid), app.agreement_first_unsigned(uuid, integer), app.agreement_period_mark(), app.agreement_signed_for(uuid, timestamptz), app.agreement_last_period(uuid), app.agreement_period_to_make(uuid) to service_role;
 
 -- last: these lock the table, for a moment only
+set local lock_timeout = '5s';
 alter table public.rental_agreements add column covers_from_seq integer check (covers_from_seq >= 1);
 comment on column public.rental_agreements.covers_from_seq is '7786 (REQ-1413): the first period this agreement covers; it covers every period from there to period_seq. Null: one period, or made before 7786 (its own period only).';
 create trigger agreement_period_mark before insert on public.rental_agreements for each row execute function app.agreement_period_mark();
