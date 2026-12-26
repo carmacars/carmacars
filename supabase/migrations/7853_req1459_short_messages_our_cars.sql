@@ -130,7 +130,7 @@ begin
   select substr(x, 3) into v_phone from unnest(app.convo_person(v_key)) x where x like 't:%' limit 1;
   if v_phone is null then return jsonb_build_object('ok', false, 'status', 409, 'no_number', true, 'error', 'There is no phone number on file.'); end if;
   if coalesce((p_args ->> 'check')::boolean, false) then return jsonb_build_object('ok', true, 'call', 'can'); end if;
-  v_name := case left(v_key, 1) when 'r' then (select full_name from renters where id = substr(v_key, 3)::uuid)
+  v_name := case left(v_key, 1) when 'r' then (select legal_name from renters where id = substr(v_key, 3)::uuid)
                                 when 'l' then (select name from leads where id = substr(v_key, 3)::uuid) end;
   v_id := app.raise_task('agent_call', left(format('Call %s: %s', coalesce(nullif(btrim(v_name), ''), 'the customer'), v_phone), 200),
     left(format(E'They asked for a call, and %s told them we will give them one (%s).\nNumber: %s\nThey wrote: %s', r.label, e.number, v_phone, coalesce(nullif(btrim(p_args ->> 'about'), ''), 'see Messages')), 2000),
