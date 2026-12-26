@@ -399,6 +399,7 @@ select test.throws('money received another way is not recorded on it: the rental
 select test.throws('nor the deposit', $$select app.record_offline_deposit(test.id('ri_fin'), (test.rib('q1')).id, 'e_transfer', null, 'CAq1D9', app.today(), null)$$, 'Protection Plan first');
 select test.eq('nothing is owed by e-Transfer and no box is shown', (app.etransfer_owed((test.rib('q1')).id) ->> 'total_cents') || '/' || (public.server_renter_etransfer_state((test.rib('q1')).id, test.riu('q1')) is null)::text, '0/true');
 insert into test.ri select 'q1q', test.ri_choice('q1') -> 'plan_switch';
+select test.throws('an older app, which shows no total, is sent to the website', $$select public.server_renter_pay_choose(test.riu('q1'), jsonb_build_object('booking', (test.rib('q1')).booking_number, 'method', 'e_transfer', 'to_plan', true))$$, 'newest app');
 select test.throws('nor at another total than the one on the screen', $$select public.server_renter_pay_choose(test.riu('q1'), jsonb_build_object('booking', (test.rib('q1')).booking_number, 'method', 'e_transfer', 'to_plan', true, 'shown_total_cents', (test.riv('q1q') ->> 'new_total_cents')::bigint - 1))$$, 'price changed');
 select test.eq('the refused switch changed nothing', (test.rib('q1')).coverage_option::text, '2');
 insert into test.ri select 'q1s', public.server_renter_pay_choose(test.riu('q1'), jsonb_build_object('booking', (test.rib('q1')).booking_number, 'method', 'e_transfer', 'to_plan', true, 'shown_total_cents', (test.riv('q1q') ->> 'new_total_cents')::bigint));
@@ -418,5 +419,9 @@ update bookings set coverage_option = 2 where id = (test.rib('q1')).id;
 select test.eq('card coverage chosen again: card, the request closed', (test.rib('q1')).rental_pay_method || '/' || (test.rib('q1')).deposit_pay_method || '/' || coalesce((test.rib('q1')).renter_pay_choice, '-') || '/'
   || (select count(*) from etransfer_requests where booking_id = (test.rib('q1')).id and status = 'open'), 'card/card/-/0');
 select test.throws('an Admin needs the reason', $$select app.record_offline_deposit(test.id('ri_admin'), (test.rib('q1')).id, 'e_transfer', null, 'CAq1D9', app.today(), null)$$, 'Protection Plan first');
+select test.throws('an automatic note is not a reason', $$select app.record_offline_deposit(test.id('ri_admin'), (test.rib('q1')).id, 'e_transfer', null, 'CAq1D9', app.today(), 'Taken at the check-in by Sam')$$, 'Protection Plan first');
+select test.throws('an automatic note is not a reason', $$select app.record_offline_deposit(test.id('ri_admin'), (test.rib('q1')).id, 'e_transfer', null, 'CAq1D9', app.today(), 'Taken at the check-in by Sam')$$, 'Protection Plan first');
 select app.record_offline_deposit(test.id('ri_admin'), (test.rib('q1')).id, 'e_transfer', null, 'CAq1D9', app.today(), 'It arrived by e-Transfer');
 select test.eq('an Admin records a deposit that really arrived, on the history', (test.rib('q1')).deposit_pay_method || '/' || (test.rib('q1')).coverage_option || '/' || exists (select 1 from booking_events e where e.booking_id = (test.rib('q1')).id and e.details ->> 'card_cover_override' = 'true'), 'e_transfer/2/true');
+select test.eq('the rental still takes that card only', app.card_pays_only((test.rib('q1')).id)::text, 'true');
+select test.throws('so no e-Transfer is recorded for the rental', $$select app.record_booking_payment(test.id('ri_fin'), jsonb_build_object('booking', (test.rib('q1')).booking_number, 'covers', 'rental', 'method', 'e_transfer', 'reference', 'CAq1R9'))$$, 'Protection Plan first');

@@ -3,6 +3,18 @@
 -- and an Admin can record a deposit that really arrived another way, with the reason.
 -- SCHEMA_MARKER 7812.
 
+-- A deposit an Admin recorded another way does not open the rental: it is still paid by the covering card.
+CREATE OR REPLACE FUNCTION app.card_pays_only(p_booking uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'app', 'pg_temp'
+    AS $$
+  select coalesce((select b.coverage_option = 2 and b.booking_type <> 'owner' and coalesce(b.rental_pay_method, 'card') = 'card'
+                          and (b.deposit_pay_method in ('card', 'none')
+                               or exists (select 1 from booking_events e where e.booking_id = b.id and e.details ->> 'card_cover_override' = 'true'))
+                          and b.status in ('requested', 'offered', 'tentative', 'pending_payment', 'confirmed', 'on_rent')
+                     from bookings b where b.id = p_booking), false)
+$$;
+
 CREATE OR REPLACE FUNCTION app.renter_pay_choose(p_user uuid, p jsonb) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public', 'app', 'pg_temp'
@@ -33,6 +45,10 @@ begin
       raise exception 'Credit card coverage counts only when that credit card pays. Paying another way changes your coverage to the Protection Plan: confirm the change on carmacars.ca (Sign and pay) or in the newest app' using errcode = '23514';
     end if;
     v_switched := app.card_coverage_to_plan(b.id, p_user);
+    -- an older app sends no total: send the renter where the total is shown with the button
+    if nullif(p ->> 'shown_total_cents', '') is null then
+      raise exception 'Credit card coverage counts only when that credit card pays. Paying another way changes your coverage to the Protection Plan: confirm the change on carmacars.ca (Sign and pay) or in the newest app' using errcode = '23514';
+    end if;
     -- the renter agreed to the total on their screen: a different one undoes the whole switch
     if (v_switched ->> 'total_after_cents')::bigint is distinct from nullif(p ->> 'shown_total_cents', '')::bigint then
       raise exception 'The price changed since this page was opened: reload it and check the new total' using errcode = '23514';
@@ -122,7 +138,8 @@ declare
 begin
   if not app.card_pays_only(p_booking) then return app.record_offline_deposit_pre7796(p_by, p_booking, p_method, p_amount, p_ref, p_on, p_note); end if;
   -- money that really arrived: an Admin records it with the reason, and the override is on the booking's history
-  if not (app.user_is_admin(p_by) and length(btrim(coalesce(p_note, ''))) >= 5) then
+  -- a note the site writes by itself (check-in, a moved deposit) is not an Admin's reason
+  if not (app.user_is_admin(p_by) and length(btrim(coalesce(p_note, ''))) >= 5 and p_note !~ '^(Taken at the check-in|Moved from) ') then
     raise exception 'Credit card coverage is paid by that credit card only, the deposit too. Change the coverage to the Protection Plan first (booking page, Protection), or an Admin records this deposit with the reason in the note' using errcode = '23514';
   end if;
   perform set_config('app.card_cover_override', p_booking::text, true);
