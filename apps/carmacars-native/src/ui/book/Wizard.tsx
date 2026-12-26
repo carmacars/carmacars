@@ -234,7 +234,9 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   };
   const go = async (n: number) => { setFailure(''); if (await check(n)) show(n + 1); };
   // REQ-1171: an insurance replacement is never booked at the website price
-  const instant = !kiosk && how === 'instant' && !!pre?.canBookNow && d.coverage !== '5';
+  // REQ-1420: never for a car booked by request (an example car, a partner's, or one we do not have yet)
+  const carOk = !car?.isSample && option?.instantOk !== false;
+  const instant = !kiosk && how === 'instant' && !!pre?.canBookNow && carOk && d.coverage !== '5';
   // two taps in the same moment are one send; with no connection the tablet keeps the request and sends it by itself
   const send = async () => {
     if (inFlight.current) return;
@@ -596,8 +598,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
               <Text style={[type.small, s.link]} accessibilityRole="link" onPress={() => open('/privacy')}>{WIZ.privacy}</Text>
             </Wrap>
             {/* REQ-1420: the final step after sending, said before it (the website's rq-instant-tip) */}
-            {!kiosk && !pre?.canBookNow && d.coverage !== '5' && !car?.isSample ? <View testID="rq-instant-tip"><Notice title={WIZ.instantTipTitle}>{WIZ.instantTipBody}</Notice></View> : null}
-            {kiosk || noPrice ? null : <BookChoice value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!pre?.canBookNow && d.coverage !== '5'} cardsOn={pre?.cardsOn !== false} carOk={!car?.isSample} onRewards={() => open('/account/rewards')} />}
+            {!kiosk && !pre?.canBookNow && d.coverage !== '5' && carOk ? <View testID="rq-instant-tip"><Notice title={WIZ.instantTipTitle}>{WIZ.instantTipBody}</Notice></View> : null}
+            {kiosk || noPrice ? null : <BookChoice value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!pre?.canBookNow && d.coverage !== '5'} cardsOn={pre?.cardsOn !== false} carOk={carOk} onRewards={() => open('/account/rewards')} />}
             {nav(4, sending ? WIZ.sending : instant ? WIZ.bookInstantly : WIZ.send, () => void send(), instant ? 'rq-book-now' : 'rq-send')}
             {instant ? <Text style={[type.small, { marginTop: space.sm }]}>{WIZ.afterInstant(pre?.cardsOn === false)}</Text> : null}
           </>) : null}

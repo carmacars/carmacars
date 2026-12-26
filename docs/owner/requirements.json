@@ -21577,6 +21577,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1464",
+    "title": "Nobody is missed: who waits is worked out from their newest message (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 19:21 and 19:24 UTC (the owner)",
+    "owner_quote": "\"There are still customers not getting responses.\" and \"Make sure all of these misses and problems are being fixed permanently across all agents and across all businesses.\"",
+    "rule": "a customer waits until a real answer (words that say something, an offer or a yes or no that a person decided, or a call in which we spoke) comes after their newest message, on every channel. A number that said STOP waits for no text. A run covers only what was there when it began, a done mark only what was on the screen. No message says that a deposit or balance is not needed while the booking asks for it. The Admins hear when 80% of the day's money is used.",
+    "done_when": "it is live, a day passes in which no customer waits longer than the alert time without an alert, WhatsApp is in the same list, and the other Almash brands follow the same rules.",
+    "proof": "supabase/migrations/7861_req1464_who_is_really_waiting.sql, web/src/features/unanswered/Unanswered.tsx, web/src/features/api-access/plain-words.mjs (deniesMoney), office-agent/mcp-relay.mjs, office-agent/agent.mjs (dayAlmostUsed)",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1463",
     "title": "Every automatic reply: code, then the website's AI, then the agents, then a person (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -21694,12 +21707,13 @@
     "status": "in progress",
     "asked": "Dec 26 2026 00:46 UTC (the owner)",
     "owner_quote": "\"It's also not clear enough for people that are submitting a request that they can turn their request into an offer right away, aka like book right away, if they just complete the profile. It has to become a very clear like final step on the request process, and it has to also become a thing that pops up when you're signed in and looking at your request.\"",
-    "rule": "on the website and in the app the page after a request opens with \"Final step: Book right away\": what is left (home address, mobile number, licence front and back, selfie) and one button to one page that takes all of it. The last photo or an approved licence turns the request into an offer by itself; a licence a person must look at says so. The renter approves the offer (REQ-128). A signed-in renter with an open request sees it as a pop-up, at most once a day for a request, closed with one tap, and as the next step. It is optional: a request needs no payment and no ID. It is said only where it is true: a car booked by request, a changed price, taken dates, an insurer rental or a blocked renter reads \"A person sends you an offer\". The email, the text and the notice say the same and open that page. No offer goes out by itself, and nothing is promised, when the face check doubts the selfie, a person refused a selfie of this renter and the ID is not approved since, or the licence (or the name and birth date) is that of another renter who may not book instantly: a person looks first. The same while a salesperson is answering the request, and for a renter only a person writes to (REQ-1414). A renter verified before sends the licence again when the one on file ends before the return, and a new photo waits until it is approved. Photos sent before this release never make an offer by themselves; the button stays.",
+    "rule": "on the website and in the app the page after a request opens with \"Final step: Book right away\": what is left (home address, mobile number, licence front and back, selfie) and one button to one page that takes all of it. The last photo or an approved licence turns the request into an offer by itself; a licence a person must look at says so. The renter approves the offer (REQ-128). A signed-in renter with an open request sees it as a pop-up, at most once a day for a request, closed with one tap, and as the next step. It is optional: a request needs no payment and no ID. It is said only where it is true: a car booked by request, a changed price, taken dates, an insurer rental or a blocked renter reads \"A person sends you an offer\". The email, the text and the notice say the same and open that page. No offer goes out by itself, and nothing is promised, when the face check doubts the selfie, a person refused a selfie of this renter and the ID is not approved since, or the licence (or the name and birth date) is that of another renter who may not book instantly: a person looks first. The same while a salesperson is answering the request, and for a renter only a person writes to (REQ-1414). A renter verified before sends the licence again when the one on file ends before the return, and a new photo waits until it is approved. Photos sent before this release never make an offer by themselves; the button stays. A car we do not have yet (status onboarding, which the handover refuses, and never handed to a renter), or no longer have, is booked by request: no \"Book right away\" and no \"Book instantly\" (7862; Dec 26: two real requests for such a car were told to book right away, nothing was sold).",
     "done_when": "it is live, a renter with an open request sees the pop-up once and the final step after a request on a phone, and one real request has turned into an offer after the renter finished the profile.",
-    "proof": "built, waits until it is live. supabase/migrations/7790_req1420_book_right_away_final_step.sql; web/src/features/booking/book-now.ts, BookNow.tsx; web/src/server/portal/next-step.ts; web/src/app/account/bookings/[number]/verify/page.tsx; apps/carmacars-native/src/ui/renter/book-now.tsx; emails/src/emails/renter_request_received.mjs",
+    "proof": "live since Dec 26 05:35 UTC (5z30), live audit run 51903881098 passed; three real request emails that day carried the final step. Waits for one real request that turns into an offer, and for the app build. supabase/migrations/7790_req1420_book_right_away_final_step.sql, 7862_req1420_no_book_now_for_a_car_we_do_not_have.sql; web/src/features/booking/book-now.ts, BookNow.tsx; web/src/server/portal/next-step.ts; web/src/app/account/bookings/[number]/verify/page.tsx; apps/carmacars-native/src/ui/renter/book-now.tsx; emails/src/emails/renter_request_received.mjs",
     "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1420); web/tests/e2e/handover-signing-licence.spec.ts; web/src/features/booking/book-choice.test.ts",
     "live_checks": [
       "sql select exists (select 1 from pg_trigger where tgname = 'verification_uploads_zz_instant' and tgenabled <> 'D')",
+      "sql select not exists (select 1 from vehicles v where v.status = 'onboarding' and app.vehicle_instant_ok(v.id) and not exists (select 1 from bookings b where b.vehicle_id = v.id and b.status in ('on_rent', 'returned', 'closed')))",
       "code web/src/features/booking/BookNow.tsx has \"book-now-popup\""
     ]
   },
@@ -22183,15 +22197,43 @@
     "id": "REQ-1465",
     "title": "Apply the ChatGPT ranking reel (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 26 2026 19:21 UTC (the owner)",
     "owner_quote": "\"https://www.instagram.com/reel/Dha6EDxvjBE/?evlk=bmxpMHIxb2FleHQ4\" (edward.builds: ChatGPT rewrites a question into searches and ranks pages by relevance, recency and intent).",
     "rule": "a page that answers a search says what is true of the whole fleet. Every car takes a debit card or an e-Transfer, so the no credit card pages list every car.",
     "done_when": "live, /car-rental/no-credit-card shows the lowest priced car and no line says another car needs a credit card.",
-    "proof": "supabase/migrations/7860_req1465_no_credit_card_pages_list_every_car.sql",
+    "proof": "supabase/migrations/7860_req1465_no_credit_card_pages_list_every_car.sql. Live in 5z58; read Dec 26 20:40Z: cars from $50 a day, no line says another car needs a credit card.",
     "test": "supabase/tests/61_01_motors_partner.sql",
     "live_checks": [
       "sql select (select match from seo_pages where slug = 'no-credit-card') = '{\"all\": true}' and not exists (select 1 from place_terms where slug in ('debit-card-car-rental', 'car-rental-no-credit-card') and match ? 'flags')"
+    ]
+  },
+  {
+    "id": "REQ-1467",
+    "title": "A notification at each milestone of visitors at once and requests in a day, per business and for all",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 19:33 UTC (the owner)",
+    "owner_quote": "\"there should be like a notification anytime there's a milestone for a number of visitors live or a number of requests in a day across all businesses and across each business.\"",
+    "rule": "Admin is told when 10, 25, 50, 100, 250, 500, 1000 or more people are on the site at once, and when a day reaches that many requests. Each step once a day, the highest one when several are passed together. The counts are the visitor pulse's own.",
+    "done_when": "live, and the job has run on the live database and the counts feed answers the signed reader.",
+    "proof": "built and tested on the branch, waiting for its release: supabase/migrations/7865_req1467_milestones.sql, web/src/app/api/feeds/counts/route.ts",
+    "test": "supabase/tests/99_req785_crawler_errors.sql, web/src/features/api-access/files.test.ts",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1466",
+    "title": "A renter keeping the car is not shown as late (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 20:07 UTC (the owner)",
+    "owner_quote": "\"Why does it say 3 cars are late to be returned back? Like, the Kia Forte is still on the booking. Is it not? And so is the Jetta. I don't know what the 3rd car is, but I'm pretty sure all these cars are still on bookings.\"",
+    "rule": "a renter who is keeping the car shows as \"Extending, waiting for payment\", not late, in the Admin box, overview, home, the check-out lists and the booking. Keeping = staff marked it with a pay-by time, or (to the end of the return day, and at least 6 hours after the return time) an extension waits for payment or the \"keeping the car?\" To do was answered EXTENDING. Unpaid after that, it is late again. Late notices and To dos are unchanged.",
+    "done_when": "it is live and a car marked as keeping is not counted in \"cars late back\".",
+    "proof": "supabase/migrations/7863_req1466_keeping_the_car_is_not_late.sql",
+    "test": "supabase/tests/99_overdue_returns.sql (REQ-1466 part)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7863')"
     ]
   }
 ]
