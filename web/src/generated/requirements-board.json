@@ -12890,6 +12890,16 @@
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1386 lines)"
  },
  {
+  "id": "REQ-1438",
+  "title": "Every process on every site and app done by hand, start to finish, and made easy (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 05:34 and 05:55 UTC (the owner), with a recording of the app's \"Sign now on this device\" page",
+  "done_when": "every process of every role on the CarmaCars website and app has been done start to finish by hand on the fixed version, the faults found are fixed and live, and the list says what could not be tested.",
+  "reason": "GAP",
+  "test": ""
+ },
+ {
   "id": "REQ-1395",
   "title": "Every portal walked, pressed and filmed (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
