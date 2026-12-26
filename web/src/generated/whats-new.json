@@ -1907,7 +1907,11 @@
      "A customer who got only an automatic message stays on the list until somebody really answers.",
      "One To do warns you when most of the agents' money for the day is used.",
      "The no credit card pages show all your cars, including the lowest priced ones.",
-     "You get an alert when visitors on the site at once, or requests in a day, reach a milestone."
+     "You get an alert when visitors on the site at once, or requests in a day, reach a milestone.",
+     "A signature with a different name and a different drawing is now one To do.",
+     "\"Job not acknowledged\" To dos close by themselves once the handover or return is recorded.",
+     "One alert a day for a visitor. Return time and failed debit alerts no longer arrive twice.",
+     "People who fill a form and get another message from us right away no longer also get \"We have your details\"."
     ],
     "staff": [
      "Finance: a deposit that says 407 tolls are not checked yet waits for the 407 trips. It opens by itself when the 407 account is recorded as checked.",
@@ -1964,6 +1968,7 @@
      "Calls you make no longer send the customer a \"Sorry we missed your call\" text, and they show as calls you made.",
      "Unanswered now also shows who waits in portal messages, website chat, new leads and email.",
      "Mark answered covers what you saw on the screen. If the customer writes again, they come back to the list.",
+     "A signature with a different name and a different drawing is now one To do.",
      "Notification settings: the sound switches look right again when they are on."
     ],
     "renters": [

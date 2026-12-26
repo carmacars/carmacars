@@ -64,6 +64,29 @@ end $do$;
 revoke all on function app.etransfer_candidates(uuid) from public, anon, authenticated;
 grant execute on function app.etransfer_candidates(uuid) to service_role;
 
+-- the same money, typed by hand a little off: hand e-Transfers of about that day with no bank email of their own, one of them, a day's
+-- total or all of them within $20 of it. Paid ahead (p_ahead): any of them. A person looks; it is never recorded a second time
+create function app.etransfer_typed(p_receipt uuid, p_booking uuid, p_ahead boolean default false) returns bigint
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  with r as (select e.*, (coalesce(e.sent_at, e.created_at) at time zone 'America/Toronto')::date dy from etransfer_receipts e where e.id = p_receipt),
+  h as (
+    select m.payment_id, m.amount_cents, m.received_on from manual_payments m, r
+     where m.booking_id = p_booking and m.method = 'e_transfer' and m.voided_at is null and m.received_on between r.dy - 2 and r.dy + 3
+       and not exists (select 1 from etransfer_receipts x where x.id <> r.id and (m.payment_id = any (x.recorded_payment_ids) or app.etransfer_ref(x.bank_reference) = app.etransfer_ref(m.reference)))),
+  s as (select amount_cents c from h union all select sum(amount_cents)::bigint from h group by received_on union all select sum(amount_cents)::bigint from h having count(*) > 0)
+  select s.c from s, r where p_ahead or abs(s.c - r.amount_cents) <= 2000 order by abs(s.c - r.amount_cents) limit 1
+$$;
+-- the sender is someone else we know. With the booking's number in the message: an owner, a partner, or a renter whose own booking waits for money
+create function app.etransfer_someone_else(p_receipt uuid, p_booking uuid, p_by_number boolean) returns text
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select case when p_by_number then coalesce(app.etransfer_sender_known(e.sender_name),
+      (select 'the renter''s of ' || k.booking_number from app.etransfer_candidates(e.id) k where k.booking_id <> p_booking and k.live and k.name_full and not k.refused and k.covers is not null and k.fits limit 1))
+    else app.etransfer_sender_known(e.sender_name, p_booking) end
+    from etransfer_receipts e where e.id = p_receipt
+$$;
+revoke all on function app.etransfer_typed(uuid, uuid, boolean), app.etransfer_someone_else(uuid, uuid, boolean) from public, anon, authenticated;
+grant execute on function app.etransfer_typed(uuid, uuid, boolean), app.etransfer_someone_else(uuid, uuid, boolean) to service_role;
+
 -- pair: an exact fit wins over a near one; a near one counts only with the name or the number; further over is never certain
 select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', $a$where (k ->> 'fits')::boolean and (k ->> 'live')::boolean;$a$,
   $b$where (k ->> 'fits')::boolean and (k ->> 'over')::bigint = 0 and (k ->> 'live')::boolean;$b$);
@@ -76,7 +99,9 @@ select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', $a$f as (select * f
   $b$f as (select * from t where case when exists (select 1 from t t2 where t2.fits and t2.over = 0) then t.fits and t.over = 0
                                    when exists (select 1 from t t2 where t2.fits) then t.fits
                                    when exists (select 1 from t t2 where t2.over <= 100) then t.over <= 100 else true end)$b$);
-select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', 'if c.n = 1 then', 'if c.n = 1 and c.over <= 100 then');
+select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', 'if c.n = 1 then', 'if c.n = 1 and c.over <= 100 and app.etransfer_typed(r.id, c.booking_id) is null then');
+select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', 'if not c.by_number and not c.name_full then v_known := app.etransfer_sender_known(r.sender_name, c.booking_id); end if;',
+  'if not c.name_full then v_known := app.etransfer_someone_else(r.id, c.booking_id, c.by_number); end if;');
 
 -- a report joined by the bank's email of up to $1 more takes that amount; its extra goes with the deposit
 select pg_temp.patch_fn('app.etransfer_receipt_attach(uuid, uuid, uuid, text, text)', $a$update etransfer_reports set receipt_id = coalesce(receipt_id, r.id),$a$,

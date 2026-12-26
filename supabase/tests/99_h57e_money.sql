@@ -521,6 +521,30 @@ insert into test.h57 select 'd19d', to_jsonb(test.h57_pick('d19part', 19, 'the w
 select test.eq('REQ-1468: a shared first name and the amount are not enough without a text; one recorded meanwhile is never asked about',
   (test.h57v('d19d') #>> '{}') || '|' || (app.etransfer_receipt_unmatched_ask((test.h57v('d19rent') ->> 'id')::uuid) ->> 'status') || '|' || test.h57_step('d19rent'),
   'A shared name is not enough: no text of this renter goes with this amount|A shared name is not enough: no text of this renter goes with this amount|recorded|ai waits/no agent/f');
+-- the same money, written down by hand a few cents off: never a second time, by the code, the AI or the agent
+select test.h57_offer(repeat('e', n), w, 'e' || n || '.h57@example.test', make_interval(days => 170 + (n - 14) * 6)) from (values (14, 'Ursula Fenwick'), (15, 'Victor Halloran'), (16, 'Wanda Isherwood'), (17, 'Yorick Jessop')) v(n, w);
+insert into test.h57 select 'rent_' || repeat('e', n), to_jsonb(test.h57_rent(repeat('e', n))) from generate_series(14, 17) n;
+create function test.h57_hand(p_n integer, p_covers text, p_cents bigint) returns void language sql as $$
+  select app.record_booking_payment(test.id('h57_admin'), jsonb_build_object('booking', (test.h57b(repeat('e', p_n))).id, 'covers', p_covers, 'method', 'e_transfer', 'amount_cents', p_cents, 'reference', 'etransfer', 'received_on', app.today())) $$;
+create function test.h57_epick(p_in text, p_n integer, p_who text) returns text language plpgsql as $$
+begin
+  return app.etransfer_pick((test.h57v(p_in) ->> 'id')::uuid, (test.h57b(repeat('e', p_n))).id, p_who, 'their texts say they sent it') ->> 'status';
+exception when others then return regexp_replace(sqlerrm, '^\S+ ', ''); end $$;
+create function test.h57_erent(p_n integer) returns bigint language sql stable as $$ select (test.h57v('rent_' || repeat('e', p_n)) #>> '{}')::bigint $$;
+-- the rental by hand, the bank shows 84 cents more; and all of it by hand, the renter's own text names the bank's amount
+select test.h57_hand(14, 'rental', test.h57_erent(14));
+select test.h57_in('e14in', 'Ursula Fenwick', test.h57_erent(14) + 84);
+select test.h57_hand(15, 'rental', test.h57_erent(15));
+select test.h57_hand(15, 'deposit', app.deposit_for_method(test.h57b(repeat('e', 15)), 'e_transfer'));
+select test.h57_text(repeat('e', 15), '+14165550921', format('sent %s', app.fmt_money(test.h57_erent(15) + app.deposit_for_method(test.h57b(repeat('e', 15)), 'e_transfer') + 84)));
+select test.h57_in('e15in', 'Victor Halloran', test.h57_erent(15) + 84 + (select sum(amount_cents)::bigint from manual_payments where booking_id = (test.h57b(repeat('e', 15))).id and covers = 'deposit'));
+insert into test.h57 select 'e_picks', to_jsonb((select string_agg(test.h57_epick('e' || n || 'in', n, w), '|' order by n, w) from (values (14), (15)) a(n), (values ('the Finance agent'), ('the website AI')) b(w)));
+select test.eq('REQ-1468: typed by hand a few cents off: the bank''s email of it is never recorded again, by the code, the AI or the agent',
+  (test.h57v('e14in') ->> 'status') || '/' || (test.h57v('e15in') ->> 'status') || ' ' || (test.h57v('e_picks') #>> '{}') || ' ' || (select count(*) from manual_payments where booking_id in ((test.h57b(repeat('e', 14))).id, (test.h57b(repeat('e', 15))).id) and voided_at is null),
+  'unmatched/unmatched ' || (select string_agg('was already written down by hand on that booking around that day: a person checks whether it is this one', '|') from generate_series(1, 4)) || ' 3');
+-- a number in the message is not enough when the sender's own booking waits for exactly this
+select test.h57_in('e16in', 'Wanda Isherwood', test.h57_erent(16), jsonb_build_object('memo', (test.h57b(repeat('e', 17))).booking_number));
+select test.eq('REQ-1468: the number of another renter''s booking, and the sender''s own booking owes exactly this: not recorded', (test.h57v('e16in') ->> 'status') || '/' || test.h57_paid(repeat('e', 17)) || '/' || test.h57_paid(repeat('e', 16)), 'unmatched/none/none');
 update agent_roles set user_id = null, enabled = false where role = 'finance';
 
 -- voided: back on the list, and never placed there again by itself

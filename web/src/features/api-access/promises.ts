@@ -3,7 +3,7 @@
 // refused and hands back; an Admin's key may send it only with promise_approved: who of the owners approved this exact thing, and when.
 // Pure functions, read sentence by sentence, tested on the messages that went wrong (tools.test.ts).
 
-import { notYourTurn, plainWords, sentToday, type ThreadItem } from './plain-words.mjs';
+import { chasedToday, notYourTurn, plainWords, sentToday, type ThreadItem } from './plain-words.mjs';
 
 /** The words of each tool that the customer reads. */
 const WORDS: Record<string, string[]> = {
@@ -120,7 +120,7 @@ export function promiseIn(text: string): string | null {
 
 /** REQ-1459: what the database knows about who this message goes to (server_message_facts): our office's address, the places saved on their
  *  bookings, how the answer goes, and the last day of the conversation. */
-export type MessageFacts = { places: string[]; by: string | null; owner: boolean; items: ThreadItem[] };
+export type MessageFacts = { places: string[]; by: string | null; owner: boolean; items: ThreadItem[]; emails?: ThreadItem[] };
 /** REQ-1459 (the owner, Dec 26): a message by an agent or a thread names only our own address, says "our cars", leaves nobody to wait for, fits a
  *  text and waits for their answer before the next one. Why it may not go, or null. A thread may put a mistake right at once ("Sorry, ..."). */
 export async function plainHeld(tool: string, args: unknown, facts: () => Promise<MessageFacts>, agent: () => Promise<boolean>): Promise<string | null> {
@@ -131,7 +131,8 @@ export async function plainHeld(tool: string, args: unknown, facts: () => Promis
   // an offer's message and a chosen or usual email are read as an email; a car owner reads about their own agreement
   const text = APPROVABLE.includes(tool) && !f.owner && !/^e:/i.test(String(a.convo ?? '')) && !(a.by === 'email' || (!a.by && tool === 'reply_message' && f.by === 'email'));
   const turn = text ? notYourTurn(f.items) : null;
-  const why = (turn && !(/^\s*(?:sorry|correction)\b/i.test(String(a.body)) && !(await agent())) ? turn : null)
+  const chased = f.owner ? null : keys.map((k) => chasedToday(a[k], [...f.items, ...(f.emails ?? [])])).find(Boolean) ?? null;
+  const why = (turn && !(/^\s*(?:sorry|correction)\b/i.test(String(a.body)) && !(await agent())) ? turn : null) ?? chased
     ?? keys.map((k) => plainWords(a[k], { places: f.places, owner: f.owner, text, sent: text ? sentToday(f.items) : [] })).find(Boolean);
   return why ? `REQ-1459: not sent. ${why}` : null;
 }

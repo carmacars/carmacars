@@ -36,6 +36,7 @@ declare
   v_why text := left(btrim(regexp_replace(coalesce(p_why, ''), '\s+', ' ', 'g')), 160);
   v_known text;
   v_out jsonb;
+  v_typed bigint;
   v_sure boolean;   -- its number is in the message, or the sender has the renter's or a driver's full name
   v_said boolean;   -- the renter's own text of the last day names this amount
 begin
@@ -51,6 +52,8 @@ begin
   end if;
   if k.refused then raise exception 'It was already taken off that booking by a person' using errcode = '23514'; end if;
   if app.etransfer_recorded_as(r.id, k.booking_id) <> '{}' then raise exception 'The same amount is already recorded by hand on that booking' using errcode = '23505'; end if;
+  v_typed := app.etransfer_typed(r.id, k.booking_id, k.over > 2000);
+  if v_typed is not null then raise exception '% was already written down by hand on that booking around that day: a person checks whether it is this one', app.fmt_money(v_typed) using errcode = '23505'; end if;
   v_sure := k.by_number or k.name_full;
   v_said := exists (select 1 from phone_activity a join bookings b on b.id = k.booking_id
      where (a.booking_id = b.id or (a.booking_id is null and a.renter_id = b.renter_id)) and a.kind = 'text' and a.direction = 'in' and a.body ~ app.amount_pattern(r.amount_cents)
@@ -68,7 +71,7 @@ begin
     raise exception 'It is % more than the booking owes and the renter''s own texts or name do not explain it', app.fmt_money(k.over) using errcode = '23514';
   end if;
   if not k.name_full then
-    v_known := app.etransfer_sender_known(r.sender_name, k.booking_id);
+    v_known := app.etransfer_someone_else(r.id, k.booking_id, k.by_number);
     if v_known is not null then raise exception 'The sender''s name is %', v_known using errcode = '23514'; end if;
   end if;
   -- without the name or the number: a booking that owes exactly this, or reported exactly this, may be the one meant
