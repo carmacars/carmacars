@@ -21562,7 +21562,7 @@
     "status": "in progress",
     "asked": "Dec 26 2026 11:45 UTC (the owner)",
     "owner_quote": "\"If the agents are running into blocks, then I should be finding out about this so that we can fix it, right? You definitely have to implement fixes for all of this ... And all tasks for each type of agent should be completed.\"",
-    "rule": "a slip in how a call is written is put right on the agent's side, never what it says or who it goes to. An agent that hands back names what stopped it. Each new kind of block is told once in the 8 pm WhatsApp summary: what it is, what happens now, and whether it is the owner's. Money out, and money recorded without a receipt, stay with a person. Tolls and tickets are REQ-1219 and its later items.",
+    "rule": "a slip in how a call is written is put right on the agent's side, never what it says or who it goes to. An agent that hands back names what stopped it. Each new kind of block is told once in the 8 pm WhatsApp summary: what it is, what happens now, and whether it is the owner's. Money out, and money recorded without a receipt, stay with a person. No agent prepares a deposit release before the car's ticket and toll check is recorded (Dec 26). Tolls and tickets are REQ-1219 and its later items.",
     "done_when": "it is live, one 8 pm summary was sent with the new kinds, and a day of runs shows the refusals named above gone.",
     "proof": "office-agent/mcp-relay.mjs (fit, otherWay), office-agent/roles.json, office-agent/briefs/finance.md, supabase/migrations/7835_req1449_agent_blocks_told_once.sql",
     "test": "office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql",

@@ -135,3 +135,12 @@ select pg_temp.patch_fn('app.api_msg_reply_pre7333(uuid,jsonb)'::regprocedure,
       raise exception 'This renter stopped our texts: reply in the portal' using errcode = '23514';
     end if;
     if v_number is null then raise exception 'No phone number to text$q$);
+
+-- 5. no deposit goes back before its car is checked for tickets and tolls: an agent prepares no release until that check is recorded
+select pg_temp.patch_fn('app.api_call_pre1873(text,text,jsonb,text)'::regprocedure,
+  $q$        if v_door ->> 'kind' = 'deposit_release' then perform app.deposit_release_ask_check$q$,
+  $q$        if v_door ->> 'kind' = 'deposit_release' and exists (select 1 from agent_roles ar where ar.user_id = k.user_id)
+           and not exists (select 1 from deposit_reviews dr where dr.booking_id = v_b.id and dr.finance_done_at is not null) then
+          raise exception 'The ticket and toll check of this car is not recorded yet (list_deposit_reviews, finance_done_at): prepare no release before it' using errcode = '23514';
+        end if;
+        if v_door ->> 'kind' = 'deposit_release' then perform app.deposit_release_ask_check$q$);

@@ -795,6 +795,12 @@ update agent_escalations set status = 'cancelled' where role = 'cs' and status =
 select test.eq('message_thread reads a chat by its number',
   (select jsonb_array_length(j #> '{result,items}') from (select app.api_call(test.ag1217_h('ag1217-cs'), 'message_thread', '{"convo": "LC-917201"}', 'test') j) x), 1);
 select test.eq('message_thread: a chat is answered in the chat', app.api_call(test.ag1217_h('ag1217-cs'), 'message_thread', '{"convo": "LC-917201"}', 'test') #>> '{result,reply_by}', 'chat');
+-- 7835 (REQ-1449): an agent prepares no deposit release before the car's ticket and toll check is recorded
+select test.ok('prepare_money_action: no deposit release by an agent before the ticket and toll check',
+  app.api_call(test.ag1217_h('ag1217-cs'), 'prepare_money_action', '{"kind": "deposit_release", "booking": "EC-7032", "amount_cents": 10000, "reason": "Rental is over"}', 'test') ->> 'error' like 'The ticket and toll check%');
+insert into deposit_reviews (booking_id, vehicle_id, plate, returned_at, finance_done_at) select id, vehicle_id, 'EC7032', now(), now() from bookings where booking_number = 'EC-7032' on conflict (booking_id) do update set finance_done_at = now();
+select test.ok('prepare_money_action: after it, that rule no longer stops the agent',
+  coalesce(app.api_call(test.ag1217_h('ag1217-cs'), 'prepare_money_action', '{"kind": "deposit_release", "booking": "EC-7032", "amount_cents": 10000, "reason": "Rental is over"}', 'test') ->> 'error', '') not like 'The ticket and toll check%');
 select test.mk_renter('rq1449_r');   -- 7835 (REQ-1449): stopped our texts in the account
 update renters set sms_opt_out_at = now() where id = test.id('renter:rq1449_r');
 select test.eq('reply_message: no text to a renter who stopped them (REQ-1449)',
