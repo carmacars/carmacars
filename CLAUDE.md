@@ -48,6 +48,17 @@ Local e2e runs use the CI build: `npm run build:worker` (webpack) then `node scr
 - Answer your own questions with a founder mindset: look it up and decide; ask the owner only for passwords, money, legal or identity steps (REQ-350).
 - Finish every open item before asking, then ask once, with every question and every access needed together (REQ-539).
 
+## Visual work: look at what you made
+
+For anything a person looks at (a screen, email, hero, game, animation, image, video, deck or print design):
+
+1. Find the reference first: our sample, docs/style-guide.md, or a real product that does it well.
+2. Get a rough version working end to end. Then render it and look at it: 375 and 1440 px for screens, consecutive frames for flicker in motion, and click through it as a user would. Fix the worst thing and look again.
+3. For a new public page, hero, game, video or deck, the first finished version is a draft. One fresh reviewer gets only the rendered pictures and the reference and criticizes them as an expert in that work would. Then do one more pass. One round, not a loop. Skip this for bug fixes and wording.
+4. Report what is still weak and what you could not check.
+
+This changes how you check, not what you may build: the scope stays what was asked.
+
 ## Page density (REQ-1036, owner Dec 12: "never build stuff that's overly informative anymore")
 
 Every portal page follows docs/style-guide.md "Density": one job per view (tabs, not stacked sections), status first and
