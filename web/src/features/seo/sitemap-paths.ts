@@ -47,10 +47,10 @@ export async function languagesFile<T>(read: () => Promise<T>, count: (v: T) => 
 }
 
 /** REQ-1422: the lists the big sitemap files are made from (public.vehicle_tier_lists, stored every half hour): the model
- *  years with a page [path, date], every Ontario place [slug, date, is it a city], and every model year of the catalog
- *  ('make/model/year') for the renting and owning pages. A file is one slice of (model year, place) pairs, worked out from
+ *  years with a page [path, date], every Ontario place [slug, date, is it a city], and every model year with a
+ *  renting and owning page ('make/model/year') and whether the tracker's install pages are in search. A file is one slice of (model year, place) pairs, worked out from
  *  its number: no database read for a file. */
-export type TierLists = { years: Array<[string, string | null]>; places: Array<[string, string | null, boolean]>; own: string[] };
+export type TierLists = { years: Array<[string, string | null]>; places: Array<[string, string | null, boolean]>; own: string[]; installs: boolean };
 type PathRow = { path: string; lastmod: string | null };
 export const PAIRS_PER_FILE = 50_000;
 const filesOf = (pairs: number): number => Math.ceil(pairs / PAIRS_PER_FILE);

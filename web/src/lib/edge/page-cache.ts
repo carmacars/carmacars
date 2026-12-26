@@ -149,7 +149,9 @@ export function keptCopyFresh(pathname: string, storedAt: number, startedAt: num
 export const SITEMAP_TTL_S = 24 * 3600;
 export const SITEMAP_BROWSER_CC = 'public, max-age=3600';
 const MADE_IN_MEMORY = /^\/sitemap-vehicles-(?:[a-z0-9-]+-)?(?:tiers|own)-\d+\.xml$/;
-export const keptSitemap = (pathname: string) => pathname !== '/robots.txt' && SITEMAP.test(pathname) && !MADE_IN_MEMORY.test(pathname);
+/** Every sitemap file takes a turn at the sitemap gate (vps-server), kept or not. */
+export const gatedSitemap = (pathname: string) => pathname !== '/robots.txt' && SITEMAP.test(pathname);
+export const keptSitemap = (pathname: string) => gatedSitemap(pathname) && !MADE_IN_MEMORY.test(pathname);
 export function sitemapCopyFresh(pathname: string, storedAt: number, startedAt: number, now: number): boolean {
   return keptSitemap(pathname) && storedAt >= startedAt && storedAt <= now && now - storedAt < SITEMAP_TTL_S * 1000;
 }

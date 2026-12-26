@@ -14,7 +14,8 @@ begin
 end $$;
 
 -- years: the model years with a page, [path, date]; places: every Ontario place, [slug, date, whether it is a city]; own: every
--- model year of the catalog for the renting and owning pages (a year merged into its generation keeps its own), 'make/model/year'
+-- model year with a renting and owning page (a year merged into its generation keeps its own), 'make/model/year'; installs: whether
+-- the place pages, and so the tracker's install pages, are in search
 create function public.vehicle_tier_lists() returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select jsonb_build_object(
@@ -23,15 +24,20 @@ language sql stable security definer set search_path = public, app, pg_temp as $
     'places', (select coalesce(jsonb_agg(jsonb_build_array(m.slug, m.updated, coalesce(p.kind = 5, false)) order by m.ord), '[]'::jsonb)
                  from app.vpage_matrix_places(0, 2147483647) m left join places p on p.slug = m.slug),
     'own', (select coalesce(jsonb_agg(c.make_slug || '/' || c.model_slug || '/' || c.year order by c.make_slug, c.model_slug, c.year), '[]'::jsonb)
-              from vehicle_catalog_years c))
+              from vehicle_catalog_years c where c.year >= (app.settings()).vpage_min_year),
+    'installs', (app.settings()).place_hubs_index)
 $$;
 revoke all on function public.vehicle_tier_lists() from public, anon, authenticated;
 grant execute on function public.vehicle_tier_lists() to service_role;
 
 -- stored with the shape of the vehicle sitemaps, by the same half-hourly job
 select pg_temp.patch_fn('app.vehicle_sitemap_shape_refresh()'::regprocedure, 'v := app.vehicle_sitemap_shape_live();',
-  $n$insert into app.sitemap_reads_cache (name, v, refreshed_at) values ('vehicle_tier_lists', public.vehicle_tier_lists(), now())
-    on conflict (name) do update set v = excluded.v, refreshed_at = excluded.refreshed_at;
+  $n$begin
+    insert into app.sitemap_reads_cache (name, v, refreshed_at) values ('vehicle_tier_lists', public.vehicle_tier_lists(), now())
+      on conflict (name) do update set v = excluded.v, refreshed_at = excluded.refreshed_at;
+  exception when query_canceled or others then  -- the last good lists stay, and the shape is still stored
+    raise warning '7792: the vehicle_tier_lists were not stored: %', sqlerrm;
+  end;
   v := app.vehicle_sitemap_shape_live();$n$);
 
 -- the tracker's install pages come from the same list now (every place, not the 200 nearest cities)

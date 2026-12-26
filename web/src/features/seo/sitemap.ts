@@ -112,7 +112,8 @@ async function familyRows(index = false): Promise<Fam> {
   const fam = ((await storedOr<unknown>('sitemap_families', () => memo('sitemap_families', () => rpc('sitemap_families', {}, SR)),
     async () => { if (index) return []; throw new Error('sitemap_families is not stored yet (5430)'); })) ?? []) as unknown as Fam;
   if (!fam.some((r) => r.path === '/trackers')) return familiesOf(fam, []);
-  return familiesOf(fam, ((await tierLists())?.places ?? []).map(([slug]) => ({ slug })));
+  const l = await tierLists();
+  return familiesOf(fam, l?.installs ? l.places.map(([slug]) => ({ slug })) : []);
 }
 // REQ-1422: the lists the car-in-a-place and the renting and owning files are made from (./sitemap-paths.ts), one keyed read
 // for every file; null while they are not stored yet (the index then lists the other files)

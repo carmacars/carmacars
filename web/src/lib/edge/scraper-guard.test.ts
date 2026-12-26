@@ -214,7 +214,8 @@ test('REQ-1422: the big sitemap files hold every page once, 50,000 at most, and 
   const l: TierLists = {
     years: Array.from({ length: 301 }, (_, i) => [`/cars/m/x${i}/2020`, '2026-01-02T00:00:00+00:00']),
     places: Array.from({ length: 401 }, (_, i) => [`p${i}`, i ? '2026-01-01T00:00:00+00:00' : '2026-03-01T00:00:00+00:00', i < 3]),
-    own: Array.from({ length: 20_001 }, (_, i) => `m/x${i}/2020`)
+    own: Array.from({ length: 20_001 }, (_, i) => `m/x${i}/2020`),
+    installs: true
   };
   for (const [count, rows, total] of [[tierFileCount(l), tierFileRows, 301 * 401], [ownFileCount(l), ownFileRows, 20_001 * 4]] as const) {
     assert.equal(count, Math.ceil(total / PAIRS_PER_FILE));
@@ -225,7 +226,7 @@ test('REQ-1422: the big sitemap files hold every page once, 50,000 at most, and 
   }
   assert.deepEqual(tierFileRows(l, 1)!.slice(0, 2), [{ path: '/cars/m/x0/2020/p0', lastmod: '2026-03-01T00:00:00+00:00' }, { path: '/cars/m/x0/2020/p1', lastmod: '2026-01-02T00:00:00+00:00' }]);
   assert.deepEqual(ownFileRows(l, 1)!.slice(0, 2).map((r) => r.path), ['/rent-vs-own/m/x0/2020', '/rent-vs-own/m/x0/2020/p0']);
-  assert.equal(tierFileCount({ years: [], places: l.places, own: [] }), 0);
+  assert.equal(tierFileCount({ years: [], places: l.places, own: [], installs: true }), 0);
   // the families file leaves the renting and owning pages of a car to those files
   assert.deepEqual(familiesOf([{ path: '/rent-vs-own', lastmod: null }, { path: '/rent-vs-own/m/x/2020', lastmod: null }], [{ slug: 'p0' }]).map((r) => r.path), ['/rent-vs-own', '/trackers/install/p0']);
 });

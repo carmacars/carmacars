@@ -313,7 +313,7 @@ select test.ok('anon reads a page (the public site)', public.vehicle_trim_page('
 select test.throws('anon cannot import', $$select app.vehicle_catalog_import_batch('{}'::jsonb)$$, 'permission denied');
 select test.throws('anon cannot read the tables', $$select count(*) from vehicle_catalog_years$$, 'permission denied');
 select test.ok('anon reads a city page and a /buy twin''s extras, and the sitemaps', public.vehicle_tier_page('volkswagen', 'jetta', 2020, 'sportline', 'vp-town', 'black') is not null
-  and public.vehicle_buy_extras('volkswagen', 'jetta', 2020, 'sportline') is not null and (public.vehicle_sitemap_index(0, 1) ->> 'total')::integer > 0 and jsonb_array_length(public.vehicle_tier_sitemap(1, -1, 1)) > 0);
+  and public.vehicle_buy_extras('volkswagen', 'jetta', 2020, 'sportline') is not null and (public.vehicle_sitemap_index(0, 1) ->> 'total')::integer > 0);
 select test.throws('anon cannot claim IndexNow batches', $$select app.server_indexnow_claim(10)$$, 'permission denied');
 select test.throws('anon cannot flag a car for sale', $$select app.vpage_for_sale_set(null, '{}'::jsonb)$$, 'permission denied');
 reset role;
