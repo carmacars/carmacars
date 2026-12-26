@@ -10,3 +10,6 @@ Test: none (style) three rules in the style sheets, looked at in a browser at 39
 
 ## For staff
 - After a call ends on your phone, the caller card leaves room for the page. Tap the page to make the card small.
+
+## Guides
+No guide change: no button or page changed.
