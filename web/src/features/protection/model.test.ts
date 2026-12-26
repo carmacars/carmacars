@@ -37,13 +37,17 @@ test('the coverage order: card, then OPCF 27, then the plan (2541)', () => {
   assert.equal(coverageChoiceProblem(3, null, false, false), null);
 });
 
-test('REQ-1448: every place that offers the plan links its terms, on the website and in the app', () => {
+test('REQ-1448: every place that offers the plan links what it covers, and nothing public names the company behind it', () => {
   const root = new URL('../../../../', import.meta.url);
-  for (const f of ['web/src/features/booking/RequestWizard.tsx', 'web/src/app/account/bookings/[number]/offer/page.tsx', 'web/src/features/money/PayChoice.tsx', 'web/src/features/protection/MyProtection.tsx',
-    'web/src/features/portal/CoverageSection.tsx', 'web/src/features/coverage/CardPicker.tsx', 'web/src/app/requirements/page.tsx',
-    'apps/carmacars-native/src/ui/book/Wizard.tsx', 'apps/carmacars-native/src/ui/renter/booking.tsx', 'apps/carmacars-native/src/ui/renter/verify.tsx'])
-    assert.match(readFileSync(new URL(f, root), 'utf8'), /<PlanTerms/, f);
-  assert.match(readFileSync(new URL('web/src/server/mobile/content.ts', root), 'utf8'), /PLAN_TERMS\.url/);
+  const read = (f: string) => readFileSync(new URL(f, root), 'utf8');
+  const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const places = ['web/src/features/booking/RequestWizard.tsx', 'web/src/app/account/bookings/[number]/offer/page.tsx', 'web/src/features/money/PayChoice.tsx', 'web/src/features/protection/MyProtection.tsx',
+    'web/src/features/portal/CoverageSection.tsx', 'web/src/features/coverage/CardPicker.tsx',
+    'apps/carmacars-native/src/ui/book/Wizard.tsx', 'apps/carmacars-native/src/ui/renter/booking.tsx', 'apps/carmacars-native/src/ui/renter/verify.tsx'];
+  for (const f of places) assert.match(read(f), /<PlanCovers/, f);
+  for (const f of [...places, 'web/src/features/protection/plan-covers.ts', 'web/src/features/protection/PlanCovers.tsx', 'web/src/app/requirements/page.tsx', 'web/src/server/mobile/content.ts', 'web/src/features/site-pages/copy.ts',
+    'web/src/features/booking/wizard-copy.ts', 'web/src/features/booking/sent-copy.ts', 'web/src/features/coverage/AffiliateNote.tsx', 'web/src/features/chat/policy.ts', 'docs/guides/content/renter.json'])
+    assert.doesNotMatch(code(read(f)), /rentalcover|cover ?genius/i, f);
 });
 
 test('the result line', () => {

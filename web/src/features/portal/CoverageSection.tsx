@@ -10,7 +10,7 @@ import { expiryRange } from '@/lib/date-input';
 import { torontoToday } from '@/lib/dates';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
-import { PlanTerms } from '@/features/protection/PlanTerms';
+import { PlanCovers } from '@/features/protection/PlanCovers';
 import { CoverageExample, CoverageExamples } from './CoverageExamples';
 
 // Coverage for damage to the car (migration 0071), on the booking's verification page:
@@ -87,7 +87,7 @@ export function CoverageSection({ number, c, cards = [], need }: { number: strin
         </div>)}
 
       {c.option === 4 && <p className="small" data-testid="coverage-included">Insurance is included with this car: no personal auto policy is needed and there is nothing to send.</p>}
-      {c.option === 3 && <p className="small">{c.confirmed ? 'The CarmaCars Protection Plan is active for this rental.' : 'You chose the CarmaCars Protection Plan.'} <PlanTerms /></p>}
+      {c.option === 3 && <p className="small">{c.confirmed ? 'The CarmaCars Protection Plan is active for this rental.' : 'You chose the CarmaCars Protection Plan.'} <PlanCovers /></p>}
 
       {/* r41 (2540, 2541): every change goes through Change my protection on the booking page (the card checker, the
           acknowledgements, the prices), so the rule is the same everywhere */}
