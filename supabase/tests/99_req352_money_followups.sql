@@ -268,6 +268,24 @@ select test.ok('card refund: processor stops it', test.stops($b$update payment_p
 select test.ok('the trial holds nothing for being already there', not test.stops($b$update money_auto set on_since = now() + interval '1 minute'$b$, $e$select app.money_auto_refund_checks(test.id('refund:r1'))$e$, 'new_since_on'), null);
 select test.ok('card refund: day_limit stops it', test.stops($b$update money_auto set renter_day_cap_cents = 1$b$, $e$select app.money_auto_refund_checks(test.id('refund:r1'))$e$, 'day_limit'), null);
 select test.eq('report mode: nothing claimed', (public.server_money_auto_claim('refund', test.id('refund:r1')) ->> 'ok'), 'false');
+-- the run stops inside the database's time limit: with no time left each call still does one item, says there is more,
+-- and the calls after it finish the round
+set session_replication_role = replica;
+insert into refunds select (jsonb_populate_record(r, jsonb_build_object('id', test.id('mc_r2')))).* from refunds r where r.id = test.id('refund:r1');
+set session_replication_role = default;
+update money_auto set plan_budget_ms = 0, plan_cursor = null where id;
+create temp table mb as select public.server_money_auto_plan() v;
+select test.eq('budget: one item, more to do', (select (v ->> 'more') from mb) || ':' || ((select plan_cursor from money_auto) is not null)::text, 'true:true');
+do $$ begin
+  for i in 1..200 loop
+    exit when (public.server_money_auto_plan() ->> 'more') = 'false';
+  end loop;
+end $$;
+select test.eq('budget: the round ends and starts over', (select coalesce(plan_cursor, 'none') from money_auto), 'none');
+update money_auto set plan_budget_ms = 3000 where id;
+set session_replication_role = replica;
+delete from refunds where id = test.id('mc_r2');
+set session_replication_role = default;
 select test.eq('plan returns it', (select jsonb_array_length(public.server_money_auto_plan() -> 'items')::text), '1');
 select public.server_money_auto_report('refund', test.id('refund:r1'), true, null);
 select test.eq('report: would send', test.ml('refund:r1'), 'would_send:true');
