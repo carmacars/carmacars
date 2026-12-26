@@ -13237,7 +13237,7 @@
   "asked": "Dec 26 2026 05:58 UTC (the owner)",
   "done_when": "live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline.",
   "reason": "web/src/styles/pages.css and portal-mobile.css (REQ-1429 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/sr...",
-  "test": "web/tests/e2e/app-layout.spec.ts"
+  "test": ""
  },
  {
   "id": "REQ-1430",
