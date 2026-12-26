@@ -379,3 +379,30 @@ insert into test.ri select 'p1d', app.door(test.id('ri_fin'), 'aal2', 'ops_do', 
 select test.eq('Finance confirms: the booking confirmed, the request paid', (test.rib('p1')).status::text || '/' || (select status from etransfer_requests where booking_id = (test.rib('p1')).id order by sent_at desc limit 1), 'confirmed/paid');
 select test.throws('only the booking''s renter chooses', $$select public.server_renter_pay_choose(test.id('ri_cs'), jsonb_build_object('booking', (test.rib('p1')).booking_number, 'method', 'debit'))$$, 'not found');
 select test.throws('the choice is the server''s only', $$set local role authenticated; select public.server_renter_pay_choose(null, '{}'::jsonb)$$, 'permission denied');
+
+-- ================================================================ 6. REQ-1424: credit card coverage is paid by that card only
+insert into test.ri select 'q1', test.ri_offer('car1', 'rina.cov@example.test', '(289) 555-0844', interval '45 days');
+select test.ri_ready('q1');
+update bookings set coverage_option = 2 where id = (test.rib('q1')).id;
+select test.ri_open('q1', 'e');
+select test.ri_sign('q1');
+insert into test.ri select 'q1due', to_jsonb((test.rib('q1')).renter_due_at_booking_cents);
+select test.eq('card coverage: credit is the choice, the switch is offered with its price',
+  (test.ri_choice('q1') ->> 'choice') || '/' || (test.ri_choice('q1') ->> 'credit_only') || '/' || ((test.ri_choice('q1') #>> '{plan_switch,add_cents}')::bigint > 0)::text, 'credit/true/true');
+select test.throws('no e-Transfer without agreeing to the plan', $$select test.ri_choose('q1', 'e_transfer')$$, 'confirm the change first');
+select test.throws('no debit without agreeing to the plan', $$select test.ri_choose('q1', 'debit')$$, 'confirm the change first');
+select test.throws('staff cannot set e-Transfer on it either', $$update bookings set rental_pay_method = 'e_transfer' where id = (test.rib('q1')).id$$, 'paid by that credit card only');
+select test.throws('nor the deposit', $$update bookings set deposit_pay_method = 'e_transfer' where id = (test.rib('q1')).id$$, 'paid by that credit card only');
+select test.throws('nor debit', $$update bookings set debit_allowed_at = now() where id = (test.rib('q1')).id$$, 'paid by that credit card only');
+select test.eq('no e-Transfer request is sent for it', public.server_renter_etransfer_request((test.rib('q1')).id, test.riu('q1')) ->> 'sent', 'false');
+insert into test.ri select 'q1s', public.server_renter_pay_choose(test.riu('q1'), jsonb_build_object('booking', (test.rib('q1')).booking_number, 'method', 'e_transfer', 'to_plan', true));
+select test.eq('agreed: the Protection Plan, approved, e-Transfer chosen',
+  (test.rib('q1')).coverage_option || '/' || (test.rib('q1')).status::text || '/' || (test.rib('q1')).renter_pay_choice || '/' || (test.rib('q1')).rental_pay_method, '3/pending_payment/e_transfer/e_transfer');
+select test.eq('the new total is what was quoted and told',
+  (test.rib('q1')).renter_due_at_booking_cents - (test.riv('q1due') #>> '{}')::bigint,
+  (test.riv('q1s') #>> '{switched,total_after_cents}')::bigint - (test.riv('q1s') #>> '{switched,total_before_cents}')::bigint);
+select test.eq('the new price is signed again before paying', test.ri_state('q1') ->> 'step', 'sign');
+-- back to card coverage before paying: the card pays again
+update bookings set coverage_option = 2 where id = (test.rib('q1')).id;
+select test.eq('card coverage chosen again: card, the request closed', (test.rib('q1')).rental_pay_method || '/' || (test.rib('q1')).deposit_pay_method || '/' || coalesce((test.rib('q1')).renter_pay_choice, '-') || '/'
+  || (select count(*) from etransfer_requests where booking_id = (test.rib('q1')).id and status = 'open'), 'card/card/-/0');

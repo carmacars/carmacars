@@ -1,6 +1,7 @@
 // Release 49 (3610): Renter sent an e-Transfer (Sales) and Check e-Transfer (Finance).   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { payOptions, type PayChoiceState } from './pay-choice.ts';
 import { cents, coversWords, planWords, proofKind, reportProblem, statusTone, statusWords, waitingLine, MAX_PROOF_BYTES, type EtransferPlan } from './etransfer.ts';
 import { BASELINE_SQL, baselineFn } from '../../lib/db/baseline-sql.ts';
 
@@ -74,4 +75,17 @@ test('3610: one open report per booking, audit rows, pg_temp and the server role
   assert.match(SQL, /CREATE TRIGGER audit_etransfer_reports/);
   for (const f of ['etransfer_report', 'etransfer_decide', 'etransfer_decide_pre3650', 'etransfer_reports_view']) assert.match(baselineFn(`app.${f}`), /SECURITY DEFINER\n\s+SET search_path TO [^\n]+'pg_temp'\n/, f);
   assert.deepEqual(SQL.match(/^GRANT .*ON TABLE public\.etransfer_reports .*$/gm), ['GRANT SELECT ON TABLE public.etransfer_reports TO authenticated;', 'GRANT ALL ON TABLE public.etransfer_reports TO service_role;']);
+});
+
+test('REQ-1424: card coverage pays by that card; another way is offered as the Protection Plan and agreed first', () => {
+  const s: PayChoiceState = { choice: 'credit', chosen: false, may_choose: true, why: null, card_on: true, credit_only: true, debit_fee_cents: 0, debit_fee_hst_cents: 0,
+    debit_fee_bps: 0, debit_fee_fixed_cents: 0, deposit_cents: 30000, deposit_debit_cents: 60000, deposit_etransfer_cents: 60000,
+    plan_switch: { add_cents: 4520, new_total_cents: 50000, problem: null } };
+  const [credit, debit, et] = payOptions(s, fmt);
+  assert.equal(credit!.confirm, undefined);
+  assert.match(debit!.confirm!.body, /changes to the CarmaCars Protection Plan.*adds \$45\.20 with tax, new total \$500\.00/);
+  assert.equal(et!.confirm!.yes, 'Switch and pay by e-Transfer');
+  const none = payOptions({ ...s, plan_switch: { add_cents: null, new_total_cents: null, problem: 'Not offered on this car.' } }, fmt);
+  assert.deepEqual(none.map((o) => !!o.off), [false, true, true]);
+  assert.equal(payOptions({ ...s, credit_only: false, plan_switch: null }, fmt)[2]!.confirm, undefined);
 });

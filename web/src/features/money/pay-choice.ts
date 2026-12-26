@@ -11,12 +11,27 @@ export type { PayChoiceState, PayMethod, PayOption } from '@/features/mobile-api
 export function payOptions(s: PayChoiceState, fmt: (cents: number) => string): PayOption[] {
   const dep = (c: number) => (c > 0 ? `${fmt(c)} deposit` : 'no deposit');
   const fee = s.debit_fee_cents > 0 ? `, plus a ${fmt(s.debit_fee_cents + s.debit_fee_hst_cents)} processing fee on the rental` : '';
-  return [
+  const ways: PayOption[] = [
     { method: 'credit', label: 'Credit card', note: `${dep(s.deposit_cents)} held on the card, no fee`, off: s.card_on ? null : 'Card payments are paused for a short while' },
     { method: 'debit', label: 'Debit card', note: `${dep(s.deposit_debit_cents)}${fee}`,
-      off: !s.card_on ? 'Card payments are paused for a short while' : s.credit_only ? 'Your credit card coverage needs that credit card' : null },
+      off: !s.card_on ? 'Card payments are paused for a short while' : null },
     { method: 'e_transfer', label: 'e-Transfer', note: `${dep(s.deposit_etransfer_cents)} by e-Transfer, no fee`, off: null }
   ];
+  // REQ-1424: card coverage counts only on the card that pays. Another way means the Protection Plan, agreed first.
+  if (!s.credit_only) return ways;
+  const plan = s.plan_switch;
+  return ways.map((o) => {
+    if (o.method === 'credit') return { ...o, note: `Use the credit card your coverage is on: ${o.note}` };
+    if (o.off) return o;
+    if (!plan || plan.add_cents == null || plan.new_total_cents == null) {
+      return { ...o, off: `Your credit card coverage needs that credit card. ${plan?.problem ?? ''}`.trim() };
+    }
+    const price = `adds ${fmt(plan.add_cents)} with tax, new total ${fmt(plan.new_total_cents)}`;
+    return { ...o, note: `Changes your coverage to the Protection Plan: ${price}`, confirm: {
+      title: 'Your coverage changes to the Protection Plan',
+      body: `Your rental car coverage is on your credit card, and it counts only when that card pays. If you pay by ${o.label === 'e-Transfer' ? 'e-Transfer' : 'debit card'}, your coverage changes to the CarmaCars Protection Plan. It ${price}. You then sign the updated agreement before you pay.`,
+      yes: `Switch and pay by ${o.label === 'e-Transfer' ? 'e-Transfer' : 'debit card'}` } };
+  });
 }
 
 /** The line under the choice: what the debit fee is, said once. */

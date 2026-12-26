@@ -154,6 +154,10 @@ select test.throws('deposit: cash only when the setting allows it', format($$sel
   test.id('fq_field_a'), test.ffjid()), 'by card on the renter''s phone or by e-Transfer');
 select test.throws('deposit: an e-Transfer needs its reference', format($$select app.door(%L, 'aal2', 'field_do', 'deposit_offline', jsonb_build_object('job', %L, 'method', 'e_transfer'))$$,
   test.id('fq_field_a'), test.ffjid()), 'reference');
+-- REQ-1424: card coverage is paid by that card only, the deposit too; the rest of the flow runs on the renter's own policy
+select test.throws('deposit: no e-Transfer on card coverage', format($$select app.door(%L, 'aal2', 'field_do', 'deposit_offline', jsonb_build_object('job', %L, 'method', 'e_transfer', 'reference', 'CAffX9'))$$,
+  test.id('fq_field_a'), test.ffjid()), 'paid by that credit card only');
+update bookings set coverage_option = 1 where id = test.ffb('FF-1');
 select test.lives('deposit: by e-Transfer at the check-out', format($$select app.door(%L, 'aal2', 'field_do', 'deposit_offline', jsonb_build_object('job', %L, 'method', 'e_transfer', 'reference', 'CAffX9'))$$,
   test.id('fq_field_a'), test.ffjid()));
 select test.eq('deposit: taken, recorded by the field staff member, in the resolutions',
