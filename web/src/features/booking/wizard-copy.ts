@@ -41,7 +41,7 @@ export const WIZ = {
   included: 'Insurance included', includedBody: (noCard: boolean) => `This car comes with its insurance: no personal auto policy, OPCF 27 or credit card coverage needed.${noCard ? ' No credit card needed either: a debit card in your name is accepted.' : ''}`,
   covered: 'How will the car be covered?', coveredHint: 'Liability coverage is included. This is about damage to the car. You can change your choice any time before pickup.',
   cov: (brand: string): Record<string, string> => ({ '1': 'Option 1: OPCF 27 on my own auto policy', '2': 'Option 2: my credit card rental coverage', '3': `Option 3: buy the ${brand} Protection Plan, priced in your offer` }),
-  covBody: { '1': 'You will send the policy page or an insurer letter showing OPCF 27.', '2': 'You will pay with that card and send its benefits certificate. Most cards stop at a car priced $65,000 or $85,000.', '3': 'Priced in your offer, for your car and the driver’s age. We send the Protection Plan’s terms before you buy.' } as Record<string, string>,
+  covBody: { '1': 'You will send the policy page or an insurer letter showing OPCF 27.', '2': 'You will pay with that card and send its benefits certificate. Most cards stop at a car priced $65,000 or $85,000.', '3': 'Priced in your offer, for your car and the driver’s age.' } as Record<string, string>,
   // REQ-1171: an insurance replacement (the renter had an accident): the insurer sets the rate, so no price is shown
   insTitle: 'Insurance replacement: I had an accident', insBody: 'Your insurer pays for the rental. We confirm it with them, so you see no price here.',
   insIncluded: 'This is an insurance replacement: I had an accident', insInsurer: 'Your insurance company', insClaim: 'Claim number (if you have it)',

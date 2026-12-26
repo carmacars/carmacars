@@ -17,7 +17,7 @@ export const SENT = {
   offerLine: (t: SentTokens) => `The offer stays open for ${t.offerHours} hours and does not hold the car.`,
   takenLine: ' If someone else pays for the same car and dates first, we tell you and offer another car or other dates.',
   coverage: 'You send your coverage proof', coverageBody: (t: SentTokens) => `Your proof of coverage, and your licence if you have not sent it, at least ${t.verifyHours} hours before pickup.`,
-  coverageOption: { '1': ' For option 1, add the policy page or insurer letter that shows OPCF 27.', '2': ' For option 2, add your card’s benefits certificate, and pay with that card.', '3': ' For option 3, we send the Protection Plan’s terms and activate it once it is paid.' } as Record<string, string>,
+  coverageOption: { '1': ' For option 1, add the policy page or insurer letter that shows OPCF 27.', '2': ' For option 2, add your card’s benefits certificate, and pay with that card.', '3': ' For option 3, we activate the Protection Plan once it is paid.' } as Record<string, string>,
   pickupDay: 'Pickup day', pickupDayBody: (t: SentTokens) => `We take the deposit ${t.depWhen}. Bring your original licence and, if you paid by card, that card. We walk around the car with you and hand over the keys.`,
   /** the second step's text follows "By email" and the address */
   enquirySteps: (t: SentTokens, match: boolean) => [
