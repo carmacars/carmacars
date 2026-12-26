@@ -326,7 +326,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
           : j.booking?.extras?.length ? <p className="small">Extras ordered: {j.booking.extras.join(', ')}</p> : null)}
       </div>) },
     { id: 'photos', title: 'Photos', ok: count > 0, need: 'Photos', body: <>
-      <AddPhotos j={j} count={count} sending={sending} refused={refused} add={addPhotos} />
+      <AddPhotos count={count} sending={sending} refused={refused} add={addPhotos} />
       {/* REQ-684: a car not driven since the other side's report: use its photos */}
       {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && count === 0 && (
         <div className="stack">
@@ -533,7 +533,7 @@ function Stepper({ label, value, set }: { label: string; value: number; set: (v:
 }
 // REQ-1371: all the photos in one go, no shot list. The camera stays open, one tap a photo (REQ-1300), or many are picked
 // from the phone's photos. They send behind the person and the site sorts them into angles, so nobody files or counts shots.
-function AddPhotos({ j, count, sending, refused, add }: { j: FieldJob; count: number; sending: number; refused: string | undefined; add: (files: File[]) => void }) {
+function AddPhotos({ count, sending, refused, add }: { count: number; sending: number; refused: string | undefined; add: (files: File[]) => void }) {
   return (
     <div className="stack">
       <ShotCamera count={count} take={(f) => add([f])} />
