@@ -63,10 +63,12 @@ export default async function Application({ params, searchParams }: { params: Pr
   // r50 (3800): sign first: what keeps the owner's cars from being approved, with Send reminder
   const decided = a.status === 'approved' || a.status === 'declined';
   const sign = decided ? null : await door<SignStatus>(user.id, 'ops_read', 'owner_sign_status', { owner_id: o.id }).catch(() => null);
-  const [plan, facts] = await Promise.all([door<Plan>(user.id, 'ops_read', 'application_approve_plan', { id }).catch(() => null),
+  const plans = door<Plan>(user.id, 'ops_read', 'application_approve_plan', { id });
+  const [plan, facts] = await Promise.all([decided ? plans.catch(() => null) : plans,
     decided ? null : door<{ hst_bps: number; insurance_fee_hst?: boolean }>(user.id, 'ops_read', 'owner_add_car_facts', {})]);
   // an owner who already has cars with us: the ones this application asks about stand here, the rest are on their record
-  const asked = new Set(plan?.cars.map((c) => c.vehicle_id));
+  // (once decided, a car still at intake came later and belongs to the next application)
+  const asked = new Set(plan?.cars.filter((c) => !decided || c.onboarding_status !== 'intake').map((c) => c.vehicle_id));
   const cars = asked.size ? v.vehicles.filter((x) => asked.has(x.id)) : v.vehicles;
   const others = v.vehicles.length - cars.length;
   return (
