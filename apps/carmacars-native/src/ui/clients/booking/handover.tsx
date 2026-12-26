@@ -5,10 +5,14 @@ import { ANGLES, FUEL_EIGHTHS, emptyReading, readingPayload, readingPhotos, read
 import { locate } from '@/native';
 import { color, radius, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Chip, Field, Notice, Wrap } from '@/ui/kit';
-import { SignaturePad, WhenField } from '@/ui/inputs';
+import { WhenField } from '@/ui/inputs';
 import type { ClientComp } from '../types';
 import { B, Fold, Head, Hint, Label, Radios, Said, Select, Small, instantOf, localParts, pickPhoto, useCall, useRun, wire, type Msg } from './parts';
 import { pickPhotos } from '../common/pick';
+import { EsignFlow } from '../people/EsignFlow';
+import type { Term } from '../../../../../../web/src/features/signing/terms.ts';
+import { useWhenSaved } from '@/ui/when-saved';
+import type { EsignMissing, EsignReady } from '../../../../../../web/src/features/signing/types.ts';
 import { LATE_KEYS, LATE_LABEL, NO_CHOICE, SKIP_REASON, choiceAmount, choiceNeedsAdmin, choicePayload, choiceProblem, decisionText, isOdometerDoubt, optionDetail, reuseFuel, reuseNote, skipPayload, skipProblem, type LateChoice, type LateReturn } from './rules';
 
 // The native counterparts of the booking's handover parts: HandoverOneScreen (web: features/handover/HandoverOneScreen.tsx
@@ -269,7 +273,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
 
 // ---------------------------------------------------------------- SignNow
 interface Licence { licence_front?: string | null; licence_back?: string | null; selfie?: string | null; expiry: string | null; missing: string[]; complete: boolean; verified?: boolean }
-interface Signer { id: string; role: 'renter' | 'additional_driver'; name: string; signed_at: string | null; driver_id: string | null; in_person: boolean | null; licence: Licence }
+interface Signer { id: string; role: 'renter' | 'additional_driver'; name: string; signed_at: string | null; driver_id: string | null; in_person: boolean | null; licence: Licence; outside_ontario?: string | null }
 interface SigningState {
   booking_id: string; booking_number: string; status: string;
   agreement: { id: string; status: string; document_id: string; document_sha256: string } | null;
@@ -279,7 +283,7 @@ interface Consent { n: number; code: string; title: string; text: string }
 const LIC_KINDS: Array<[string, string]> = [['licence_front', 'Licence, front'], ['licence_back', 'Licence, back'], ['selfie', 'Selfie with the licence']];
 const first = (n: string) => n.split(' ')[0];
 
-export const SignNow: ClientComp<{ s: SigningState; base: string; agreement?: ReactNode; consents: Consent[]; staffName: string; pickupPrinted?: boolean }> = ({ p, kids, ctx }) => {
+export const SignNow: ClientComp<{ s: SigningState; base: string; agreement?: ReactNode; consents: Consent[]; terms: Term[]; staffName: string; pickupPrinted?: boolean }> = ({ p, kids, ctx }) => {
   const s = p.s;
   const [who, setWho] = useState<Signer | null>(null);
   const [mode, setMode] = useState<'staff' | 'signer' | 'done'>('staff');
@@ -290,7 +294,7 @@ export const SignNow: ClientComp<{ s: SigningState; base: string; agreement?: Re
   if (!open) return <PrepareNow s={s} reload={ctx.reload} />;
   const agreement = isValidElement(p.agreement) ? p.agreement : kids;
   if (mode === 'signer' && who) return (
-    <SignerView s={s} who={who} agreement={agreement} consents={who.role === 'renter' ? p.consents : p.consents.filter((c) => c.n <= 3)}
+    <SignerView s={s} who={who} agreement={agreement} consents={who.role === 'renter' ? p.consents : p.consents.filter((c) => c.n <= 3)} terms={p.terms}
       identity={{ name_confirmed: !!checks[who.id]?.name, licence_seen: !!checks[who.id]?.licence }} onCancel={() => setMode('staff')}
       onSigned={(declined) => { setDoneMsg(declined ? `Signed. The card was not charged: ${declined}` : 'Signed.'); setMode('done'); }} />
   );
@@ -339,6 +343,7 @@ function LicenceRow({ s, g, reload }: { s: SigningState; g: Signer; reload: () =
   return (
     <View testID="sn-licence-state" style={{ marginBottom: space.sm }}>
       <Small>{l.complete ? `Licence on file${l.verified ? ', verified' : ', in review'}${l.expiry ? `, expires ${l.expiry}` : ''}.` : `Licence still needed: ${l.missing.join(', ')}.`}</Small>
+      {g.outside_ontario ? <Small>{`Licence from ${g.outside_ontario}: add a main driver with an Ontario licence, or an Admin can let it go on the booking.`}</Small> : null}
       {!l.complete && g.driver_id ? LIC_KINDS.filter(([k]) => !(l as unknown as Record<string, string | null>)[k] || (l as unknown as Record<string, string | null>)[k] === 'rejected').map(([k, t]) => (
         <Button key={k} label={pending ? 'Uploading' : k === 'selfie' ? `Photograph: ${t}` : `Add: ${t} (camera or photos)`} variant="outline" busy={pending} onPress={() => up(k, true)} testID={`sn-photo-${k}`} />)) : null}
       {err ? <Notice tone="bad">{err}</Notice> : null}
@@ -346,10 +351,12 @@ function LicenceRow({ s, g, reload }: { s: SigningState; g: Signer; reload: () =
   );
 }
 
-function SignerView({ s, who, agreement, consents, identity, onCancel, onSigned }: { s: SigningState; who: Signer; agreement: ReactNode; consents: Consent[]; identity: { name_confirmed: boolean; licence_seen: boolean }; onCancel: () => void; onSigned: (declined: string | null) => void }) {
+function SignerView({ s, who, agreement, consents, terms, identity, onCancel, onSigned }: { s: SigningState; who: Signer; agreement: ReactNode; consents: Consent[]; terms: Term[]; identity: { name_confirmed: boolean; licence_seen: boolean }; onCancel: () => void; onSigned: (declined: string | null) => void }) {
   const { fn } = useCall();
   const [ticked, setTicked] = useState<Set<string>>(new Set());
-  const [drawn, setDrawn] = useState<string | null>(null);
+  // REQ-1428: the signing session, as on the website: a signature without it (read, initials, consents) is refused
+  const [sig, setSig] = useState<EsignReady | null>(null);
+  const [missing, setMissing] = useState<EsignMissing | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [pending, run] = useRun();
   const all = consents.every((c) => ticked.has(c.code));
@@ -357,16 +364,18 @@ function SignerView({ s, who, agreement, consents, identity, onCancel, onSigned 
   const docs = who.role === 'renter' && (s.companion || (s.partners ?? []).some((x) => x.status === 'open')) ? 'all the agreements' : 'the agreement';
   const submit = () => {
     if (!all) { setErr(`Tick the ${word} statements.`); return; }
-    if (!drawn) { setErr('Draw your signature in the box.'); return; }
+    if (!sig) { setErr(missing?.text ?? 'Finish the signing steps above.'); return; }
     setErr(null);
     run(async () => {
       const r = await fn<{ declined: string | null }>('booking.signInPerson', { booking: s.booking_id, signer: who.id, sha: s.agreement!.document_sha256,
         companionSha: who.role === 'renter' && s.companion?.status === 'open' ? s.companion.document_sha256 : null, consents: [...ticked],
-        drawn, device: 'CarmaCars app', identity });
+        drawnPath: sig.drawnPath, session: sig.session, device: 'CarmaCars app', identity });
       if (!r.ok) { setErr(r.message); return; }
       onSigned(r.data.declined);
     });
   };
+  const saved = useWhenSaved(sig, missing, submit);
+  const press = () => { if (all && saved.hold()) setErr(null); else submit(); };
   return (
     <View testID="sign-now-signer">
       <Text style={[type.eyebrow, { color: color.muted }]}>Booking {s.booking_number}</Text>
@@ -380,9 +389,9 @@ function SignerView({ s, who, agreement, consents, identity, onCancel, onSigned 
         <Check label={`All ${word}: I agree to each statement below`} on={all} onChange={(v) => setTicked(v ? new Set(consents.map((c) => c.code)) : new Set())} testID="sn-consents-all" />
         {consents.map((c) => <Check key={c.code} label={`${c.n}. ${c.title}. ${c.text}`} on={ticked.has(c.code)} onChange={(v) => { const n = new Set(ticked); if (v) n.add(c.code); else n.delete(c.code); setTicked(n); }} />)}
       </Card>
-      <SignaturePad label={`Sign ${docs}`} onSigned={setDrawn} />
+      <EsignFlow key={`${who.id}:${s.agreement?.document_sha256 ?? ''}`} ctx={{ kind: 'in_person', booking: s.booking_id, signer: who.id }} terms={terms} docsLabel={docs} onReady={(v, m) => { setSig(v); setMissing(m ?? null); }} />
       {err ? <Appear><Notice tone="bad">{err}</Notice></Appear> : null}
-      <Button label={pending ? 'Signing' : who.role === 'renter' ? 'Sign the agreement' : 'Accept and sign'} busy={pending} onPress={submit} testID="sn-sign" />
+      <Button label={pending || saved.waiting ? 'Signing' : who.role === 'renter' ? 'Sign the agreement' : 'Accept and sign'} busy={pending || saved.waiting} onPress={press} testID="sn-sign" />
       <Button label="Give the device back without signing" variant="outline" disabled={pending} onPress={onCancel} />
       <Small>We record the time, the device and that you signed in person with CarmaCars staff.</Small>
     </View>

@@ -1858,7 +1858,10 @@
      "A photo you upload or change now shows on the car's page within a few minutes.",
      "From app version 1.0.40, buttons sink under your finger, switches slide, and a button that worked turns green and says \"Saved\" or \"Sent\".",
      "A second request for a refund that is already asked for or sent is refused, with the amount still left to refund.",
+     "The renter's page shows the cars they liked and turned down in the chat.",
      "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it.",
+     "A check-in saved with no reading says on the report what it starts from. No km is charged from it.",
+     "If an expiry, age, province or name problem remains after an in-person signing, it still waits for you.",
      "The same on your phone: \"Open the signing page\" until the next app version."
     ],
     "staff": [
@@ -1872,18 +1875,24 @@
      "On a booking with credit card coverage, change the coverage to the Protection Plan before you record an e-Transfer, cash or a debit payment.",
      "In the app, every list of cars, bookings and jobs now shows the same photo of a car as the website.",
      "From app version 1.0.40, buttons sink under your finger, switches slide, and a button that worked turns green and says \"Saved\" or \"Sent\".",
+     "Beside a live chat you now see the cars the visitor liked and turned down, and the type and dates they want.",
      "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it.",
      "After you send an offer, the booking page keeps the offer form folded. Press \"Edit the offer\" to change it.",
+     "A renter can now accept the car's last check-out as their check-in.",
+     "A licence that shows \"Received\" needs nothing more from the renter.",
      "Sign now on this device in the phone app shows \"Open the signing page\". Press it, sign in once, then hand over the phone. The next app version signs by itself."
     ],
     "renters": [
      "With your credit card's coverage, the rental and deposit are paid by that card. Choosing e-Transfer or debit switches you to the Protection Plan, and you see the new total first.",
      "Your trips show the same photo of the car as its page on the website.",
+     "The chat now shows cars with photos and prices. Tap to like one, hide one or start a booking request.",
      "Your booking page now lists only what is left for you to do.",
      "After you report the car back, we say whether the trip is completed or we check the car first.",
      "The menu is now at the bottom of your phone",
      "Messages show which car each booking is about",
      "Add your trip dates from one row when browsing cars",
+     "Check in with one tap if the car's last check-out photos are accurate, or upload your own.",
+     "Once your licence and selfie are sent, we show them as received and do not ask again.",
      "If your phone app cannot take your signature, it now opens our website's signing page. Sign in there once, then sign with your finger.",
      "Checkout now fills in your card and licence details when we already have them, so you only check and save."
     ],

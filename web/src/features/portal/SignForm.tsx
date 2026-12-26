@@ -6,6 +6,7 @@ import type { Consent } from '@/features/agreement/model';
 import type { Clause } from '@/features/agreement/extra';
 import { EsignFlow, showMissing } from '@/features/signing/EsignFlow';
 import type { EsignMissing, EsignReady } from '@/features/signing/types';
+import { useWhenSaved } from '@/features/signing/when-saved';
 import { useAct } from './useAct';
 import { useKept } from '@/lib/use-kept';
 
@@ -24,8 +25,7 @@ export function SignForm({ number, token, sha, companionSha, partnerShas = [], c
   const a = useAct();
   const err = (k: string) => local[k] ?? a.err(k);
   const all = consents.every((c) => ticked.has(c.code));
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = () => {
     const fe: Record<string, string> = {};
     if (!all) fe.consents = consents.length > 1 ? `Tick the ${consents.length === 4 ? 'four' : consents.length} statements (one tap on "All ${consents.length === 4 ? 'four' : consents.length}").` : 'Tick the statement.';
     // REQ-671: the error names the first step still missing and the page scrolls to it
@@ -35,8 +35,10 @@ export function SignForm({ number, token, sha, companionSha, partnerShas = [], c
     const input = { consents: [...ticked], sha, companionSha: companionSha ?? undefined, session: sig!.session, drawnPath: sig!.method === 'drawn' ? sig!.drawnPath : undefined, typedName: sig!.method === 'typed' ? sig!.typedName : undefined };
     a.run(() => (token ? signAsDriver(token, input) : signAgreement(number!, input)), (r) => { if (r.ok) { drop(); playMoment('signed'); onDone?.(); } });
   };
+  const saved = useWhenSaved(sig, missing, submit);
+  const press = (e: React.FormEvent) => { e.preventDefault(); if (all && saved.hold()) setLocal({}); else submit(); };
   return (
-    <form className="stack-lg" noValidate onSubmit={submit} aria-label="Sign the rental agreement">
+    <form className="stack-lg" noValidate onSubmit={press} aria-label="Sign the rental agreement">
       <fieldset className="pt-consents" aria-describedby="pt-consents-err" aria-invalid={!!err('consents') || undefined} tabIndex={-1}>
         <legend>Before you sign</legend>
         {consents.length > 1 && (
@@ -63,7 +65,7 @@ export function SignForm({ number, token, sha, companionSha, partnerShas = [], c
       </div>
       {a.res && !a.res.ok && !a.res.fieldErrors && <p className="alert alert--error" role="alert"><span>{a.res.message}</span></p>}
       {a.res?.ok && token ? <p className="alert alert--ok" role="status"><span className="alert__title">Accepted</span><span>Thank you. You have accepted the rental agreement.</span></p>
-        : <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={a.pending} data-testid="rental-sign" data-guide="rental-sign">{a.pending ? 'Signing' : button}</button>}
+        : <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={a.pending || saved.waiting} data-testid="rental-sign" data-guide="rental-sign">{a.pending || saved.waiting ? 'Signing' : button}</button>}
     </form>
   );
 }

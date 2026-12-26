@@ -19571,6 +19571,8 @@ export type Database = {
       server_renter_accidents: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_renter_after_trip: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_renter_ask_reopen: { Args: { p_number: string; p_by?: string; p_pickup?: string }; Returns: Json };
+      server_renter_carried_note: { Args: { p_by: string; p_booking: string; p_on: string }; Returns: undefined };
+      server_renter_carry_source: { Args: { p_by: string; p_booking: string }; Returns: Json };
       server_renter_coverage: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_renter_etransfer_report: { Args: { p_user: string; p: Json }; Returns: Json };
       server_renter_etransfer_request: { Args: { p_booking: string; p_user: string }; Returns: Json };
