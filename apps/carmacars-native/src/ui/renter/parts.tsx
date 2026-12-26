@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
 import { CarPhoto } from '@/ui/car-photo';
 import { useApp } from '@/app-state';
 import { moneyOf } from '@/logic/renter/shared';
@@ -85,7 +84,7 @@ export function PickupCountdown({ until, place, map, children }: { until: string
 export function StepHead({ kicker, title, meta, photo }: { kicker?: string; title: string; meta?: string; photo?: { url: string; alt: string } | null }) {
   return (
     <Appear style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start', marginBottom: space.lg }}>
-      {photo ? <Image source={{ uri: photo.url }} style={s.thumb} contentFit="cover" accessibilityLabel={photo.alt} /> : null}
+      {photo ? <CarPhoto uri={photo.url} alt={photo.alt} icon={24} style={s.thumb} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
         {kicker ? <Text style={[type.eyebrow, { color: color.red }]}>{kicker}</Text> : null}
         <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.xs }]}>{title}</Text>
