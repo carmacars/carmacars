@@ -86,7 +86,7 @@ begin
   w := app.request_to_instant(b.id);   -- the profile is complete: an instant booking, as before
   if (w ->> 'instant')::boolean then return jsonb_build_object('offered', true, 'offer_version', w -> 'offer_version'); end if;
   w := app.request_instant_path(b.id);
-  if w ->> 'state' = 'no' then return jsonb_build_object('offered', false, 'reason', w ->> 'reason'); end if;
+  if coalesce(w ->> 'state', '') not in ('ready', 'todo', 'checking') then return jsonb_build_object('offered', false, 'reason', w ->> 'reason'); end if;
   begin
     v_version := app.issue_offer(b.id, null, 'The car is free for your dates. Approve, sign and pay to book it. First to pay gets it.', null);
   exception when others then
@@ -134,7 +134,7 @@ select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure, $q$and (t.
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure, $q$and (t.task_type in ('extend_ask', 'next_rental') or tr.to_role not in$q$,
   $q$and (app.agent_lead_todo(t.task_type) or t.task_type in ('extend_ask', 'next_rental') or tr.to_role not in$q$);
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure, $q$order by case t.priority when 'urgent' then 0$q$,
-  $q$order by t.task_type <> 'booking_request', not app.agent_lead_todo(t.task_type), case t.priority when 'urgent' then 0$q$);
+  $q$order by t.task_type <> 'booking_request', t.priority <> 'urgent', not app.agent_lead_todo(t.task_type), case t.priority when 'urgent' then 0$q$);
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure, $q$>= 3 and x.task_type not in ('extend_ask', 'next_rental') then$q$,
   $q$>= 3 and x.task_type not in ('extend_ask', 'next_rental', 'booking_request') then$q$);
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure, $q$case when x.task_type = 'extend_ask' or x.priority = 'urgent' then 2 when x.priority = 'high' then 3$q$,

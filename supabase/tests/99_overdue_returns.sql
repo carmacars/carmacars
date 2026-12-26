@@ -602,14 +602,15 @@ delete from booking_keeping where booking_id = test.id('booking:OR-KEEP');
 delete from tasks where booking_id = test.id('booking:OR-KEEP') and task_type = 'extend_ask';
 select test.ok('weekly: without the weekly plan the car is late', app.keeping_until(test.id('booking:OR-KEEP')) is null);
 insert into rolling_rentals (booking_id) values (test.id('booking:OR-KEEP'));
-insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
-select b.id, b.renter_id, 'rental', 'charge', 'cash', app.booking_part_open(b.id, 'balance'), 'succeeded', now()
-  from bookings b where b.id = test.id('booking:OR-KEEP') and app.booking_part_open(b.id, 'balance') > 0;
 select test.ok('weekly: paid to date, it is waiting for payment to the end of the day, then late',
   app.keeping_until(test.id('booking:OR-KEEP')) is not null and app.keeping_until(test.id('booking:OR-KEEP'), now() + interval '2 days') is null);
 select app.job_r49_notices(now());
 select test.ok('weekly: the owner is not told the car is not back',
   not exists (select 1 from app_events where code = 'owner_late_return' and entity_id = test.id('booking:OR-KEEP')));
+insert into booking_line_items (booking_id, charge_type, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage)
+values (test.id('booking:OR-KEEP'), 'rental_charge', 1, 500000, 500000, false, 0, (select revenue_class from fee_types where code = 'rental_charge'), 'booking');
+select test.ok('weekly: owing a day or more, the car is late', app.keeping_until(test.id('booking:OR-KEEP')) is null);
+delete from booking_line_items where booking_id = test.id('booking:OR-KEEP') and amount_cents = 500000;
 update rolling_rentals set end_at = (select return_at from bookings where id = booking_id) where booking_id = test.id('booking:OR-KEEP');
 select test.ok('weekly: after notice the car is late', app.keeping_until(test.id('booking:OR-KEEP')) is null);
 select app.job_r49_notices(now());

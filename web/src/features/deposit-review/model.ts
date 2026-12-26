@@ -34,7 +34,7 @@ export interface ReviewView {
   rin?: string | null;
 }
 export interface ListRow { booking_number: string; plate: string | null; vehicle: string; renter: string | null; returned_at: string; state: ReviewState; in_window: boolean; deposit_status: string | null }
-export interface SweepPlate { plate: string; vehicle: string; bookings: Array<{ booking_number: string; returned_at: string; new: boolean; in_window: boolean; stage: string }> }
+export interface SweepPlate { plate: string; vehicle: string; bookings: Array<{ booking_number: string; returned_at: string; new: boolean; in_window: boolean; stage: string | null }> }
 export interface ReviewList {
   view: string; toll_url: string; places: Array<{ key: string; name: string; url: string }>; sweep_days: string;
   last_sweep: { run_on: string; since: string | null; cars: number } | null; sweep: SweepPlate[] | null; rows: ListRow[];
