@@ -13588,5 +13588,15 @@
   "done_when": "live, /car-rental/no-credit-card shows the lowest priced car and no line says another car needs a credit card.",
   "reason": "migrations/7860_req1465_no_credit_card_pages_list_every_car.sql",
   "test": "supabase/tests/61_01_motors_partner.sql"
+ },
+ {
+  "id": "REQ-1467",
+  "title": "A notification at each milestone of visitors at once and requests in a day, per business and for all",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 19:33 UTC (the owner)",
+  "done_when": "live, and the job has run on the live database and the counts feed answers the signed reader.",
+  "reason": "built and tested on the branch, waiting for its release: migrations/7865_req1467_milestones.sql, web/src/app/api/feeds/counts/route.ts",
+  "test": "supabase/tests/99_req785_crawler_errors.sql, web/src/features/api-access/files.test.ts"
  }
 ]
