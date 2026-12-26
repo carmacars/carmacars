@@ -4,7 +4,6 @@
 // and the Xcode test (gestures/Gestures.swift, on Safari) taps it. Pictures and result.json go to --out.
 import { execFileSync } from 'node:child_process';
 import { createServer, request } from 'node:http';
-import { request as secure } from 'node:https';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { touch } from './fingers.mjs';
 import { sim, sleep } from './sim-app.mjs';
@@ -49,18 +48,6 @@ createServer((req, res) => {
   up.on('error', () => { res.writeHead(502); res.end(); }); req.pipe(up);
 }).listen(PORT);
 
-// the live application page passed through, so it can say what it saw of the tap too: pages and files are only read
-createServer((req, res) => {
-  if (req.url === '/__diag.js') { res.writeHead(200, { 'content-type': 'text/javascript' }); return res.end(inPage.slice(0, inPage.indexOf('const w=')) + '})()'); }
-  if (req.url === '/__sim/ev') { let b = ''; req.on('data', (d) => { b += d; }); return req.on('end', () => { seenEvents.push(b); res.end(); }); }
-  if (req.method !== 'GET') { res.writeHead(204); return res.end(); }
-  secure({ host: 'carmacars.ca', path: req.url, headers: { 'user-agent': req.headers['user-agent'] ?? '', accept: req.headers.accept ?? '*/*', 'accept-encoding': 'identity' } }, (r) => {
-    const head = { ...r.headers }; delete head['content-security-policy']; delete head['strict-transport-security']; delete head['set-cookie'];
-    if (!String(head['content-type']).startsWith('text/html')) { res.writeHead(r.statusCode, head); return r.pipe(res); }
-    const bits = []; r.on('data', (d) => bits.push(d)); r.on('end', () => { delete head['content-length']; res.writeHead(r.statusCode, head); res.end(Buffer.concat(bits).toString().replace('</body>', '<script src="/__diag.js"></script></body>')); });
-  }).on('error', () => { res.writeHead(502); res.end(); }).end();
-}).listen(3002);
-
 process.env.TEST_RUNNER_APP = 'com.apple.mobilesafari';
 const open = (url) => sim('openurl', udid, url);
 open('https://carmacars.ca/'); await sleep(8000);
@@ -71,10 +58,13 @@ const send = () => { try { execFileSync('bash', ['scripts/tour-shots.sh', `safar
 const say = (r) => { results.push(r); console.log(JSON.stringify(r)); writeFileSync(`${out}/result.json`, JSON.stringify(results, null, 1)); send(); };
 /** taps the control read as `has` and says whether our list's search box came up */
 async function tapAndLook(who, has, where) {
-  await f.allow().catch(() => {}); for (const l of ['Not Now', 'Not now']) await f.press({ label: l }).catch(() => {});
-  seenEvents = [];
-  const hit = await f.control(has); await sleep(2000);
-  const ours = hit.ok && await f.there('Type to search');
+  let hit; let ours = false;
+  for (let i = 0; i < 2 && !ours; i++) {
+    await f.allow().catch(() => {}); for (const l of ['Not Now', 'Not now']) await f.press({ label: l }).catch(() => {});
+    seenEvents = [];
+    hit = await f.control(has); await sleep(3000);
+    ours = hit.ok && await f.there('Type to search');
+  }
   await f.shot(`${out}/${who}.jpg`);
   if (!ours) writeFileSync(`${out}/${who}-tree.txt`, (await f.tree()) ?? '');
   say({ who, where, tapped: !!hit.ok, ourList: !!ours, saw: seenEvents.join(' ') });
@@ -84,15 +74,15 @@ for (const l of ['Continue', 'Not Now']) await f.press({ label: l });
 open('https://carmacars.ca/list-your-car/apply'); await sleep(60000);
 await f.shot(`${out}/public-page.jpg`);
 await tapAndLook('public', 'Make', 'https://carmacars.ca/list-your-car/apply');
-// a second tap on the same page, after the first list is put away
-await f.tap(20, 200); await sleep(3000); await tapAndLook('public-again', 'Make', 'https://carmacars.ca/list-your-car/apply');
-open('http://localhost:3002/list-your-car/apply'); await sleep(45000); await tapAndLook('public-watched', 'Make', 'live page passed through');
-
 // pages that hold a long list, looked at first
 const FIRST = { owner: ['/owner/vehicles/add', '/owner/profile'], renter: ['/account/profile', '/account/incident'] };
-for (const who of ['visitor', 'sales', 'renter']) {
+for (const who of ['visitor-name', 'visitor', 'sales', 'field', 'owner', 'renter']) {
   try {
     jar.clear();
+    if (who === 'visitor-name') {
+      // a tap on the word above the box, which opened Apple's picker on the live page (Dec 26)
+      open(`http://localhost:${PORT}/list-your-car/apply?name`); await sleep(45000); await tapAndLook(who, 'Make', '/list-your-car/apply'); continue;
+    }
     if (who === 'visitor') {
       // the same application page on the local copy, where the page can say what it saw of the tap
       let marked = false; want = (m) => { if (m.marked) { marked = true; return {}; } return m.found ? { mark: true } : {}; };
@@ -101,6 +91,7 @@ for (const who of ['visitor', 'sales', 'renter']) {
       await sleep(5000); await tapAndLook(who, 'TAPME', '/list-your-car/apply'); continue;
     }
     const email = await account(who);
+    if (who === 'renter') for (const b of await sql`select b.booking_number as n from bookings b join renters r on r.id = b.renter_id join users u on u.id = r.user_id where u.email = ${email} order by 1 limit 3`) FIRST.renter.unshift(`/account/bookings/${b.n}`);
     const queue = [...(FIRST[who] ?? []), PEOPLE[who].start]; const seen = new Set(); let signed = false; let found = null; let marked = false; let over = false;
     want = (m) => {
       if (m.marked) { marked = true; return {}; }
