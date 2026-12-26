@@ -22049,6 +22049,19 @@
     ]
   },
   {
+    "id": "REQ-1457",
+    "title": "The server's software is kept up to date, each update tried on a copy first (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 17:05 UTC (the coordinator, from the card processor's security form; the owner has not approved the live step yet)",
+    "owner_quote": null,
+    "rule": "a fresh backup, a restored copy opened with the next version, the way back tried on the same copy, then the live update in a quiet hour (3 to 5 am Toronto), one item at a time, a live check after each. Nothing on the live server changes without the owner's yes. What is open stays out of commits and logs until it is live.",
+    "done_when": "live, each item runs its newest version of the same line, and the site, sign-in, calls and backups are checked after it.",
+    "proof": "infra/vps/bin/walg-restore-test (update), .github/workflows/vps-ops.yml (update-rehearsal)",
+    "test": "GAP (tried on a stand-in server Dec 26)",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1446",
     "title": "Refunds, deposit releases and payouts happen by checklist (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
