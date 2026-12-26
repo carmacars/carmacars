@@ -29,7 +29,7 @@ grant execute on function app.convo_person_only(text) to service_role;
 select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure,
   $q$and r.finished_at > p_now - interval '12 hours' and w.kind not in ('c', 'l', 'e') and not w.soon)$q$,
   $q$and r.finished_at > p_now - interval '12 hours' and w.kind not in ('c', 'l', 'e') and not w.soon
-                                  and r.finished_at >= coalesce(w.last_in, r.finished_at))   -- 7816: not when they wrote again$q$);
+                                  and r.finished_at >= coalesce(w.last_in, r.finished_at) /* 7816: not when they wrote again */)$q$);
 select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure,
   $q$       and not exists (select 1 from runs r where r.convo = w.convo
                          and (r.source_ref = w.convo$q$,
@@ -85,6 +85,7 @@ exception when others then
   return null;
 end $$;
 revoke all on function app.agent_help_is_in() from public, anon, authenticated;
+grant execute on function app.agent_help_is_in() to service_role;
 create trigger tasks_agent_help_is_in after update of status on public.tasks for each row
   when (new.status = 'done' and old.status is distinct from 'done' and new.task_type = 'agent_handback' and new.related_table = 'agent_escalations')
   execute function app.agent_help_is_in();

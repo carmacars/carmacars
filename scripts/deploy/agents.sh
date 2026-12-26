@@ -72,7 +72,7 @@ for kv in CARMA_SITE=https://carmacars.ca; do
   grep -q "^\${kv%%=*}=" $APP/agents.env || { echo "\$kv" >> $APP/agents.env; changed=1; }
 done
 # REQ-1276 (owner Dec 22: "the agents have to last a month with the \$200"): these are set on every install, not only when absent
-# CARMA_DAY_USD: one day with another limit (owner Dec 26 2026: "Increase today's limit to $10 for today."); it counts for that date only
+# CARMA_DAY_USD: one day with another limit (owner Dec 26 2026: raised for today); it counts for that date only
 for kv in CARMA_CREDIT_USD=200 CARMA_PAUSE_PERCENT=95 CARMA_DAILY_USD=6 CARMA_DAY_USD=2026-12-26:10; do
   grep -qxF "\$kv" $APP/agents.env || { { grep -v "^\${kv%%=*}=" $APP/agents.env || true; echo "\$kv"; } > $APP/agents.env.new; install -m 600 $APP/agents.env.new $APP/agents.env; rm -f $APP/agents.env.new; changed=1; }
 done
