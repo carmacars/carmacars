@@ -7,7 +7,7 @@
 - A visitor is one alert a day (turned Hot, or an alert-on-its-own signal).
 - The "Sent: return time notice", "Sent: owner debit failed" and "Sent: payment link" phone alerts are digest lines now.
 
-Migrations 7869 and 7870.
+Migrations 7869 and 7870. 7879 merges the signature checks that were already double.
 
 ## Guides
 No guide change: no screen, button or step changes. Alerts and messages are sent less often.

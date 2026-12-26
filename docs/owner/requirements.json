@@ -22247,7 +22247,7 @@
     "owner_quote": "\"A lot of notifications and alerts are kind of repetitive and redundant. Do a review of that across all businesses.\"",
     "rule": "one event, one message and one To do. The confirmation of something typed on the site waits 15 minutes and is dropped when another message reaches the person first. An agent or a thread chases the same amount at most once a day. A signature flagged for the name and the drawing is one check, and \"job not acknowledged\" ends when the handover or return is recorded. A visitor is one alert a day, and a phone alert that only repeats another one becomes a digest line. Payment, agreement, safety, legal and late-return notices stay.",
     "done_when": "live, a form on the site followed by our own message sends no \"We have your details\", and no booking has two open signature checks.",
-    "proof": "built and tested on the branch, waiting for its release: supabase/migrations/7869_req1469_one_confirmation.sql, supabase/migrations/7870_req1469_fewer_todos.sql, web/src/features/api-access/plain-words.mjs",
+    "proof": "7869 and 7870 live in 5z63 Dec 26 2026 21:18 UTC (schema 7872), live check passed (req-live-audit run 52017145288): supabase/migrations/7869_req1469_one_confirmation.sql, supabase/migrations/7870_req1469_fewer_todos.sql, web/src/features/api-access/plain-words.mjs. The one-time merge of the older double signature checks waits for its release: supabase/migrations/7879_req1469_merge_open_signature_checks.sql",
     "test": "supabase/tests/99_phone_gate.sql, web/src/features/api-access/tools.test.ts",
     "live_checks": [
       "sql select to_regprocedure('app.contact_confirm_drop(text,text)') is not null and to_regprocedure('app.tg_one_signature_check()') is not null"
