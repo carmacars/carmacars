@@ -16136,6 +16136,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7811_req1439_checkout_fills_card_on_file.sql. Not live yet
 - Test: supabase/tests/99_r48_signing.sql (REQ-1439)
 - Done when: live, checkout opens with the card's bank, last four digits and licence number filled in wherever we already hold them.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_prefill_pre7811')
 ### REQ-1433 A check-in starts from the car's last check-out (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 06:21 UTC (the owner)
@@ -16180,4 +16181,3 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, waits for the release: app.in_person_face_match in supabase/migrations/7810_req1434_one_person_listed_once.sql
 - Test: supabase/tests/99_req487_foreign_licence.sql
 - Done when: live, after an in-person signing the check-in shows the ID matched with no further press.
-- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_prefill_pre7811')
