@@ -65,7 +65,7 @@ export const PORTAL_PAGES: Record<PortalKind, string> = {
     admin/marketing/promos admin/marketing/recruit admin/marketing/report admin/marketing/seo admin/marketing/social admin/meetings admin/money
     admin/money/commissions admin/money/earnings admin/money/field-pay admin/money/kickbacks admin/money/model admin/overview admin/owner-forms
     admin/owner-money admin/owners admin/owners/rewards admin/ownership-documents admin/partners admin/payments admin/payouts admin/portals admin/progress
-    admin/money-auto admin/reconciliation admin/referral-partners admin/renters admin/reports admin/requests admin/reviews admin/schedules admin/search admin/self-healing
+    admin/reconciliation admin/referral-partners admin/renters admin/reports admin/requests admin/reviews admin/schedules admin/search admin/self-healing
     admin/shift-claims admin/similar-cars admin/staff admin/staff/rewards admin/statements admin/tasks admin/timesheet admin/tolls admin/tolls/profiles
     admin/townhall admin/unanswered admin/vehicles/samples admin/vehicles/tracking admin/visitors staff/addons staff/agents staff/alerts staff/bug-reports
     staff/calendar staff/calendar-sync staff/cars-to-buy staff/chat staff/chauffeur staff/check-ins staff/checks staff/comms-unmatched

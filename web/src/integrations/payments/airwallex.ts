@@ -65,7 +65,7 @@ export function toIntent(i: AwxIntent, env: 'prod' | 'demo', now = Date.now()): 
   const open = status === 'requires_payment_method' || status === 'requires_action';
   const eft = a?.payment_method?.type === 'eft_direct_debit' || (i.metadata?.purpose === 'owner_invoice' && !!i.metadata?.debit_attempt_id);
   return {
-    id: i.id, status, amountCents: amount, amountCapturableCents: status === 'requires_capture' ? amount - cents(i.captured_amount) : 0, refundedCents: cents(i.latest_payment_attempt?.refunded_amount), currency: String(i.currency ?? 'CAD').toLowerCase(),
+    id: i.id, status, amountCents: amount, amountCapturableCents: status === 'requires_capture' ? amount - cents(i.captured_amount) : 0, currency: String(i.currency ?? 'CAD').toLowerCase(),
     // a client secret Airwallex no longer takes is none at all: the pages make a new intent (index: replaceStale)
     clientSecret: open && i.client_secret && (fresh || !i.created_at)
       ? dropInToken({ env, intent: i.id, secret: i.client_secret, currency: String(i.currency ?? 'CAD'), mode: modeOf(md), save: md.save_card === 'true', customer: i.customer_id ?? null,

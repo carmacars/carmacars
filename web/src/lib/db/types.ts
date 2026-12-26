@@ -7911,75 +7911,6 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['missed_call_replies']['Row']>;
         Relationships: [];
       };
-      money_auto: {
-        Row: {
-          id: boolean;
-          mode: string;
-          on_since: string | null;
-          set_by: string | null;
-          set_at: string | null;
-          renter_item_cap_cents: number;
-          renter_day_cap_cents: number;
-          payout_item_cap_cents: number;
-          payout_day_cap_cents: number;
-        };
-        Insert: Insert<Database['public']['Tables']['money_auto']['Row'], 'id' | 'mode' | 'on_since' | 'set_by' | 'set_at' | 'renter_item_cap_cents' | 'renter_day_cap_cents' | 'payout_item_cap_cents' | 'payout_day_cap_cents'>;
-        Update: Partial<Database['public']['Tables']['money_auto']['Row']>;
-        Relationships: [];
-      };
-      money_auto_allow: {
-        Row: {
-          id: string;
-          kind: string;
-          item_id: string;
-          amount_cents: number;
-          allowed_by: string;
-          reason: string;
-          at: string;
-        };
-        Insert: Insert<Database['public']['Tables']['money_auto_allow']['Row'], 'id' | 'at'>;
-        Update: Partial<Database['public']['Tables']['money_auto_allow']['Row']>;
-        Relationships: [];
-      };
-      money_auto_log: {
-        Row: {
-          id: number;
-          at: string;
-          mode: string;
-          kind: string;
-          item_id: string;
-          booking_id: string | null;
-          amount_cents: number;
-          rail: string;
-          passed: boolean;
-          checks: Json;
-          outcome: string;
-        };
-        Insert: Insert<Database['public']['Tables']['money_auto_log']['Row'], 'id' | 'at' | 'booking_id'>;
-        Update: Partial<Database['public']['Tables']['money_auto_log']['Row']>;
-        Relationships: [];
-      };
-      money_auto_sends: {
-        Row: {
-          id: string;
-          kind: string;
-          item_id: string;
-          booking_id: string;
-          amount_cents: number;
-          rail: string;
-          status: string;
-          request_id: string | null;
-          transfer_id: string | null;
-          payment_id: string | null;
-          destination: string | null;
-          error: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: Insert<Database['public']['Tables']['money_auto_sends']['Row'], 'id' | 'status' | 'request_id' | 'transfer_id' | 'payment_id' | 'destination' | 'error' | 'created_at' | 'updated_at'>;
-        Update: Partial<Database['public']['Tables']['money_auto_sends']['Row']>;
-        Relationships: [];
-      };
       money_received: {
         Row: {
           id: string;
@@ -19476,15 +19407,6 @@ export type Database = {
       server_missed_call_due: { Args: { p_limit?: number }; Returns: Json };
       server_money_action: { Args: { p_payment: string }; Returns: Json };
       server_money_action_finish: { Args: { p_payment: string; p: Json }; Returns: Json };
-      server_money_auto_allow: { Args: { p_by: string; p_aal: string; p_kind: string; p_item: string; p_reason: string }; Returns: Json };
-      server_money_auto_claim: { Args: { p_kind: string; p_item: string }; Returns: Json };
-      server_money_auto_open: { Args: never; Returns: Json };
-      server_money_auto_plan: { Args: never; Returns: Json };
-      server_money_auto_refund_step: { Args: { p_send: string; p_step: string; p?: Json }; Returns: Json };
-      server_money_auto_report: { Args: { p_kind: string; p_item: string; p_ok: boolean; p_detail: string }; Returns: undefined };
-      server_money_auto_result: { Args: { p_send: string; p: Json }; Returns: Json };
-      server_money_auto_set: { Args: { p_by: string; p_aal: string; p_mode: string }; Returns: Json };
-      server_money_auto_view: { Args: { p_by: string }; Returns: Json };
       server_msg: { Args: { p_user: string; p_call: string; p?: Json }; Returns: Json };
       server_msg_owner: { Args: { p_user: string; p_call: string; p?: Json }; Returns: Json };
       server_msg_renter: { Args: { p_user: string; p_call: string; p?: Json }; Returns: Json };

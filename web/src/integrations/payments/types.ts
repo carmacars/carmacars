@@ -21,8 +21,6 @@ export type IntentStatus =
   | 'requires_capture' | 'canceled' | 'succeeded';
 
 export interface Intent {
-  /** Refunded on it so far, when the processor says (REQ-1446). */
-  refundedCents?: number;
   id: string;
   status: IntentStatus;
   amountCents: number;
