@@ -274,4 +274,12 @@ insert into payments (booking_id, renter_id, purpose, kind, status, amount_cents
   select id, test.id('renter:hw_cov'), 'booking_total', 'refund', 'succeeded', 30000, 'e_transfer' from c1445;
 set session_replication_role = origin;
 select test.ok('a refunded booking is not paid', (select not app.cover_paid(b) from bookings b where b.id = (select id from c1445)));
+-- one To do a booking: a pickup within a day makes the open one urgent, it does not add another
+set session_replication_role = replica;
+update bookings set pickup_at = now() + interval '12 hours', return_at = now() + interval '3 days', billable_days = public.calc_billable_days(now() + interval '12 hours', now() + interval '3 days'), km_allowance_total = km_allowance_per_day * public.calc_billable_days(now() + interval '12 hours', now() + interval '3 days') where id = (select id from c1445);
+set session_replication_role = origin;
+select public.server_cover_sweep('{"connected": true}');
+select public.server_cover_sweep('{"connected": true}');
+select test.eq('one open To do, urgent', (select count(*) || '/' || min(priority::text) || '/' || bool_and(title like '%no RentalCover policy')::text from tasks
+   where task_type in ('cover_buy', 'cover_missing') and booking_id = (select id from c1445) and status in ('open', 'in_progress', 'waiting')), '1/urgent/true');
 update cover_autobuy set connected_at = null;
