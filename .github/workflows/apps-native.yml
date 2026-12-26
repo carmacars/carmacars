@@ -813,7 +813,7 @@ jobs:
           id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)/.exec(rt);if(m)for(const d of ds)if(/^iPhone \d+ Pro$/.test(d.name))all.push([+m[1],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1]));process.stdout.write(all[0][2])})')
           sudo mdutil -a -i off >/dev/null 2>&1 || true
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b >/dev/null
-          for i in $(seq 1 20); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$l" -lt 40 ] && break; sleep 15; done; echo "load $l"
+          for i in $(seq 1 60); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$l" -lt 20 ] && break; sleep 15; done; echo "load $l"
           echo "SIM=$id" >> "$GITHUB_ENV"
       - name: Tap the drop-downs
         timeout-minutes: 40
