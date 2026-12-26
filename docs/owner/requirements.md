@@ -13614,10 +13614,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1181 Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder
 - Status: in progress
-- Proof: docs/owner/supplier-forwarder-comparison.md (Dec 26: USENT Express chosen, reasons and published prices); Supplier Quote Desk rebuilt Dec 26 with the order list, shipping and totals; 19 Made-in-China follow-ups sent Dec 26, including the 11 left over from Dec 4. Open: Alibaba replies since Dec 4 (waits on the owner typing his password) and the written shipping quote (email ready for the owner to send)
+- Proof: docs/owner/supplier-forwarder-comparison.md (Dec 26: USENT Express chosen, reasons and published prices); Supplier Quote Desk rebuilt Dec 26 with the order list, shipping and totals; 19 Made-in-China follow-ups sent Dec 26, including the 11 left over from Dec 4. Open: Alibaba replies since Dec 4 (waits on the owner typing his password) and the written shipping quote (asked from USENT Express Dec 26 with the owner's yes)
 - Asked: Dec 15 2026 08:08 UTC (the owner)
 - Owner: "You need to do a follow-up on Alibaba and online jobs and Made in China. And then we have to find a company to use to ship everything to, have them package it all together, and then ship it here. I’m thinking like Kako Buy, for example."
 - Owner (Dec 26): "We also have to order all that stuff from China ASAP. So do another round of follow-ups on Made in China and Alibaba, and update the supplier request artifact and make that artifact easier to use and more visually appealing, and also find a freight forwarder / place to ship everything to and have it packaged together then ship it over all at once. I was thinking Kakobai, but I don't know if you know anything better, then let's go with that instead."
+- Owner (Dec 26): "you have my permission to go through with getting a quote from Kakabye or Usent or whatever."
 - Added rule (Dec 26): the Supplier Quote Desk opens on one order list with quantities, supplier and totals including shipping, duty and tax; one company in China receives every carton and ships once. Ordering and paying stay with the owner.
 - Rule: Every supplier thread has a next action and the Supplier Quote Desk is current; a forwarder comparison (Kakobuy and others) is posted for his choice. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Desk current with an order list and totals, every supplier on both sites answered, one shipper chosen with a written quote.

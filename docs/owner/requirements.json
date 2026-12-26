@@ -18330,7 +18330,7 @@
     "owner_quote": "\"You need to do a follow-up on Alibaba and online jobs and Made in China. And then we have to find a company to use to ship everything to, have them package it all together, and then ship it here. I’m thinking like Kako Buy, for example.\"",
     "rule": "Every supplier thread has a next action and the Supplier Quote Desk is current; a forwarder comparison (Kakobuy and others) is posted for his choice. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Desk current with an order list and totals, every supplier on both sites answered, one shipper chosen with a written quote.",
-    "proof": "docs/owner/supplier-forwarder-comparison.md (Dec 26: USENT Express chosen, reasons and published prices); Supplier Quote Desk rebuilt Dec 26 with the order list, shipping and totals; 19 Made-in-China follow-ups sent Dec 26, including the 11 left over from Dec 4. Open: Alibaba replies since Dec 4 (waits on the owner typing his password) and the written shipping quote (email ready for the owner to send)",
+    "proof": "docs/owner/supplier-forwarder-comparison.md (Dec 26: USENT Express chosen, reasons and published prices); Supplier Quote Desk rebuilt Dec 26 with the order list, shipping and totals; 19 Made-in-China follow-ups sent Dec 26, including the 11 left over from Dec 4. Open: Alibaba replies since Dec 4 (waits on the owner typing his password) and the written shipping quote (asked from USENT Express Dec 26 with the owner's yes)",
     "test": null,
     "live_checks": [
       "owner answer the decision card that compares forwarders (Desk current, comparison posted)"
