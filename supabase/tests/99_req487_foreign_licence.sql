@@ -56,6 +56,11 @@ create function test.f487_lines(p_booking text) returns text language sql stable
 select test.f487_agreement('F487-2');
 select test.f487_second('F487-2');
 select test.eq('a moved renter gets no second signing line', test.f487_lines('F487-2'), 'renter');
+insert into signature_records (id, signature_request_id, signer_role, signer_name, typed_name, document_sha256, consent_text, signed_at)
+values (test.id('rec:f487'), test.id('sr:F487-2'), 'renter', 'Test Fay', 'Test Fay', repeat('0', 64), 'x', now());
+update rental_agreement_signers set signed_at = now(), signature_record_id = test.id('rec:f487') where agreement_id = test.id('ag:F487-2') and signer_role = 'renter';
+select test.ok('the moved renter''s one signature is their acceptance as a driver',
+  (select accepted_at is not null from booking_drivers where booking_id = test.id('booking:F487-2') and driver_id = test.id('driver:f487_fay')));
 select test.eq('the renter line shows their own licence and why the booking waits',
   (select (g ->> 'driver_id' = test.id('driver:f487_fay')::text)::text || '/' || (g ->> 'outside_ontario')
      from jsonb_array_elements(app.in_person_signing(test.id('f487_admin'), test.id('booking:F487-2')) -> 'signers') g), 'true/NY');

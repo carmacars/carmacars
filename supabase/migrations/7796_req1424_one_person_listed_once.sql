@@ -2,6 +2,31 @@
 -- added (release 0602). The rental agreement then listed the same person twice (renter and additional driver), and the
 -- renter line said "Licence still needed: driver". One person is one signer; the renter line shows their own licence and
 -- says why the booking still waits.
+-- the moved renter signs once, as the renter: that signature is also their acceptance as a driver (no car goes out while a
+-- driver has not accepted)
+create or replace function app.moved_renter_accept(p_booking uuid) returns void
+    language sql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  update booking_drivers d set signature_record_id = g.signature_record_id, accepted_at = g.signed_at
+    from booking_primary_swaps w, rental_agreements a, rental_agreement_signers g
+   where w.booking_id = p_booking and w.from_driver_id = d.driver_id and d.booking_id = p_booking and d.role = 'additional'
+     and d.accepted_at is null and a.booking_id = p_booking and a.status <> 'voided' and g.agreement_id = a.id
+     and g.signer_role = 'renter' and g.signed_at is not null and g.signature_record_id is not null
+$$;
+create or replace function app.moved_renter_accept_trg() returns trigger
+    language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+begin
+  if tg_table_name = 'booking_primary_swaps' then perform app.moved_renter_accept(new.booking_id);
+  else perform app.moved_renter_accept((select a.booking_id from rental_agreements a where a.id = new.agreement_id));
+  end if;
+  return null;
+end $$;
+revoke all on function app.moved_renter_accept(uuid), app.moved_renter_accept_trg() from public;
+drop trigger if exists moved_renter_accept on public.rental_agreement_signers;
+create trigger moved_renter_accept after update of signed_at on public.rental_agreement_signers for each row
+  when (old.signed_at is null and new.signed_at is not null and new.signer_role = 'renter') execute function app.moved_renter_accept_trg();
+drop trigger if exists moved_renter_accept on public.booking_primary_swaps;
+create trigger moved_renter_accept after insert on public.booking_primary_swaps for each row execute function app.moved_renter_accept_trg();
+
 create or replace function app.agreement_signer_primary_swap() returns trigger
     language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare
@@ -42,6 +67,7 @@ begin
   delete from rental_agreement_signers g using rental_agreements a
    where g.agreement_id = a.id and a.booking_id = new.booking_id and a.status in ('open', 'signed')
      and g.signer_role = 'additional_driver' and g.signed_at is null and g.driver_id = new.driver_id;
+  if found then perform app.manual_agreement_complete(new.booking_id); end if;
   return null;
 end $$;
 revoke all on function app.agreement_drop_second_line() from public;
@@ -50,11 +76,29 @@ create trigger agreement_drop_second_line after update of role on public.booking
   when (old.role = 'additional' and new.role = 'renter') execute function app.agreement_drop_second_line();
 
 -- the same clean-up for the lines already made
-delete from rental_agreement_signers g using rental_agreements a, booking_drivers d
+do $$
+declare r record;
+begin
+  for r in
+  with gone as (
+    delete from rental_agreement_signers g using rental_agreements a, booking_drivers d
  where g.agreement_id = a.id and a.status in ('open', 'signed') and d.booking_id = a.booking_id and d.driver_id = g.driver_id
    and g.signer_role = 'additional_driver' and g.signed_at is null
    and (d.role = 'renter' or exists (select 1 from booking_primary_swaps w
-          where w.booking_id = a.booking_id and w.state = 'needed' and w.from_driver_id = g.driver_id and w.to_driver_id is null));
+          where w.booking_id = a.booking_id and w.state = 'needed' and w.from_driver_id = g.driver_id and w.to_driver_id is null))
+    returning a.booking_id)
+  select distinct booking_id from gone loop
+    begin perform app.manual_agreement_complete(r.booking_id);
+    exception when others then raise warning '7796 complete %: %', r.booking_id, sqlerrm; end;
+  end loop;
+  for r in select distinct booking_id from booking_primary_swaps loop perform app.moved_renter_accept(r.booking_id); end loop;
+end $$;
+
+create or replace function app.renter_own_driver(p_booking uuid) returns uuid
+    language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select from_driver_id from booking_primary_swaps where booking_id = p_booking and state in ('needed', 'resolved') order by created_at desc limit 1
+$$;
+revoke all on function app.renter_own_driver(uuid) from public;
 
 -- "Sign now on this device": the renter line shows the renter's own licence, and why the booking still waits
 create or replace function app.in_person_signing_pre5280(p_by uuid, p_booking uuid) returns jsonb
@@ -69,8 +113,9 @@ begin
   select * into b from bookings where id = p_booking;
   if b.id is null then raise exception 'Booking not found' using errcode = 'P0002'; end if;
   select * into a from rental_agreements where booking_id = b.id and status in ('open', 'signed', 'completed') order by opened_at desc limit 1;
+  if app.agreement_period_to_make(b.id) is not null then a := null; end if;   -- 7786: the one there is for earlier days: prepare the next
   select * into w from booking_primary_swaps where booking_id = b.id and state = 'needed' and to_driver_id is null;
-  v_own := coalesce(w.from_driver_id, (select d.driver_id from booking_drivers d where d.booking_id = b.id and d.role = 'renter' limit 1));
+  v_own := coalesce(app.renter_own_driver(b.id), (select d.driver_id from booking_drivers d where d.booking_id = b.id and d.role = 'renter' limit 1));
   return jsonb_build_object(
     'booking_id', b.id, 'booking_number', b.booking_number, 'status', b.status, 'renter_user_id', (select r.user_id from renters r where r.id = b.renter_id),
     'renter_mobile', (select coalesce(r.mobile, u.phone) from renters r left join users u on u.id = r.user_id where r.id = b.renter_id),
@@ -102,6 +147,9 @@ declare
   v_admin boolean := app.user_is_admin(p_by);
 begin
   if p_driver is null or coalesce(v_code, '') not in ('', 'waiting', 'unread', 'front_photo', 'back_photo') then return 0; end if;
+  -- licence_issue names only the first problem: nothing the site did read may be wrong
+  if exists (select 1 from jsonb_array_elements(app.licence_checks(p_booking, p_driver)) c where c ->> 'ok' = 'false' and c ->> 'key' <> 'photo'
+              and not (c ->> 'key' in ('expiry', 'ontario_primary') and app.licence_let_go(p_booking, p_driver))) then return 0; end if;
   if not v_admin then
     perform set_config('app.field_as_cs', p_by::text, true);
     perform set_config('app.review_role', 'field', true);
@@ -166,8 +214,8 @@ begin
     update rental_agreement_companions set status = 'signed', renter_signed_at = now(), renter_record_id = v_rec where id = c.id;
   end if;
   -- REQ-1429: the staff member saw the person and the original licence: that is the match, never asked for again
-  perform app.in_person_face_match(p_by, b.id, coalesce(g.driver_id, (select d.driver_id from booking_drivers d where d.booking_id = b.id and d.role = 'renter' limit 1),
-    (select w.from_driver_id from booking_primary_swaps w where w.booking_id = b.id and w.state = 'needed' limit 1)));
+  perform app.in_person_face_match(p_by, b.id, coalesce(g.driver_id, app.renter_own_driver(b.id),
+    (select d.driver_id from booking_drivers d where d.booking_id = b.id and d.role = 'renter' limit 1)));
   select full_name into v_name from users where id = p_by;
   perform app.log_booking_event(b.id, 'signed_in_person', b.status::text, b.status::text, null,
     format('%s signed in person, collected by %s', g.signer_name, coalesce(v_name, 'staff')), p_by, 'staff',
