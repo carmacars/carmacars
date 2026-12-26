@@ -1,0 +1,11 @@
+renter: signed in
+typing-renter-1-upright: the box was at {"y":1326.25,"ok":true,"x":494}, is at {"y":943.25,"ok":true,"x":494} of 1376
+  the app heard: will show at 973, a field false; did show at 973, a field true; will show at 973, a field true; did show at 973, a field true; keyboard away; keyboard away; will show at 973, a field true; did show at 973, a field true
+typing-renter-2-upright: the box was at {"x":494,"ok":true,"y":1326.25}, is at {"x":494,"ok":true,"y":943.25} of 1376
+  the app heard: keyboard away; keyboard away; will show at 973, a field false; will show at 973, a field false; did show at 973, a field true; did show at 973, a field true
+typing-renter-3-upright: the box was at {"ok":true,"x":516.5,"y":1038}, is at {"ok":true,"x":516.5,"y":928} of 1376
+  the app heard: keyboard away; keyboard away; keyboard away; keyboard away; will show at 973, a field false; will show at 973, a field false; did show at 973, a field true; did show at 973, a field true
+renter: signed in
+02:40:37 renter 1/12 /more
+02:41:31 renter 2/12 /trips
+02:41:47 renter 3/12 /trip/S-00001/chat
