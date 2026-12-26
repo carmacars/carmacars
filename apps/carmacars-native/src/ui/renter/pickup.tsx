@@ -9,7 +9,10 @@ import { loadTrip, type TripData } from '@/trip-data';
 import { pickupNotRecorded, shortDate, timeOptions, clock12, torontoInstant, torontoParts } from '@/logic/renter/shared';
 import { color, font, radius, space, type } from '@/theme';
 import { Busy, Button, Failed, Field, H1, Notice, P, Row, Screen, Small } from '@/ui/kit';
+import type { UploadFile } from '@/api/client';
+import { pickMedia } from '@/ui/account/media';
 import { WhenField } from '@/ui/inputs';
+import { useKept } from '@/ui/use-kept';
 import { RenterTop } from '@/ui/account/top';
 import { Select } from './booking';
 import { img } from '@/ui/book/img';
@@ -20,17 +23,29 @@ import { useGo } from './parts';
 // time, the dashboard photo with the odometer and fuel, a selfie in front of the car, a note, then Check in. The same
 // action as the site (trip.checkin, selfPickup): the database checks the booking, the photos and the readings.
 export interface Picked { bucket: string; path: string; angle: string | null; name: string; uri: string }
+export interface PhotoForm { photos: Picked[]; reading: ReadingState; note: string }
+/** The camera takes one photo, the camera roll gives many at once: each is sent and shown one after the other. Answers what went wrong, or null. */
+export async function addPhotos(library: boolean, put: (f: UploadFile) => Promise<string | null>): Promise<string | null> {
+  const got = library ? await pickMedia(24, false) : await takePhoto().then((s) => (s.ok ? { ok: true as const, files: [s.shot] } : { ok: false as const, message: photoProblem(s) }));
+  if (!got.ok) return got.message;
+  const why: string[] = [];
+  for (const f of got.files) { const w = await put(f); if (w) why.push(w); }
+  return !why.length ? null : got.files.length > 1 ? `${why.length} of ${got.files.length} photos did not upload. ${why[0]}` : why[0]!;
+}
 
 export function SelfPickup({ number }: { number: string }) {
   const { api } = useApp();
   const go = useGo();
   const trip = useLoad<TripData>(`trip:${number}`, () => loadTrip(api, number));
-  const [photos, setPhotos] = useState<Picked[]>([]);
-  const [reading, setReading] = useState<ReadingState>(emptyReading);
+  // kept on the phone: a call, the back button or a closed app loses no photo
+  const [form, setForm, dropForm] = useKept<PhotoForm>(`checkin.${number}`, { photos: [], reading: emptyReading(), note: '' });
+  const { photos, reading, note } = form;
+  const setPhotos = (f: Picked[] | ((x: Picked[]) => Picked[])) => setForm((w) => ({ ...w, photos: typeof f === 'function' ? f(w.photos) : f }));
+  const setReading = (f: ReadingState | ((x: ReadingState) => ReadingState)) => setForm((w) => ({ ...w, reading: typeof f === 'function' ? f(w.reading) : f }));
+  const setNote = (v: string) => setForm((w) => ({ ...w, note: v }));
   const [opened] = useState(nowParts);
   const [day, setDay] = useState(opened.day);
   const [time, setTime] = useState(opened.time);
-  const [note, setNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [done, setDone] = useState('');
@@ -62,14 +77,24 @@ export function SelfPickup({ number }: { number: string }) {
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return null; }
     return { ...r.data, uri: shot.shot.uri, takenAt: shot.shot.takenAt };
   };
-  const add = async (library: boolean) => { const p = await upload('photo', { library }); if (p) setPhotos((x) => [...x, { bucket: p.bucket, path: p.path, angle: null, name: `Photo ${x.length + 1}`, uri: p.uri }]); };
+  const add = async (library: boolean) => {
+    setMsg(null); setBusy('photo');
+    const why = await addPhotos(library, async (f) => {
+      const r = await api.upload('trip.checkinPhoto', { number }, f);
+      if (!r.ok) return r.message;
+      setPhotos((x) => [...x, { bucket: r.data.bucket, path: r.data.path, angle: null, name: `Photo ${x.length + 1}`, uri: f.uri }]);
+      return null;
+    });
+    setBusy(null);
+    if (why) setMsg({ ok: false, text: why });
+  };
   const dash = async (library: boolean) => { const p = await upload('dashboard', { library }); if (p) setReading((s) => ({ ...s, dash: { bucket: p.bucket, path: p.path } })); };
   const selfie = async () => {
     const [p, fix] = await Promise.all([upload('selfie', { front: true }), locate()]);
     if (p) setReading((s) => ({ ...s, selfie: { bucket: p.bucket, path: p.path, taken_at: p.takenAt, live: selfieLive(Date.parse(p.takenAt)), latitude: fix?.lat ?? null, longitude: fix?.lng ?? null } }));
   };
   const finished = (status: string) => {
-    setDone(checkedIn(status));
+    setDone(checkedIn(status)); dropForm();
     forgetLoaded('trip'); forgetLoaded('renter.'); trip.reload();
   };
   const accept = async () => {
@@ -157,7 +182,7 @@ export function PhotoPicker({ label, photos, onChange, onAdd, busy, testID }: { 
         <Button label="Take a photo" variant="outline" busy={busy} onPress={() => add(false)} style={{ flex: 1, marginBottom: 0 }} testID={`${testID}-camera`} />
         <Button label="Camera roll" variant="outline" disabled={busy} onPress={() => add(true)} style={{ flex: 1, marginBottom: 0 }} testID={`${testID}-input`} />
       </Row>
-      <Small style={{ marginTop: space.xs, marginBottom: space.sm }}>Pick many at once from the camera roll or Files (photos or PDF scans), or take them now. {photos.length ? `${photos.length} added.` : ''}{busy ? ' Uploading 1.' : ''}</Small>
+      <Small style={{ marginTop: space.xs, marginBottom: space.sm }}>Pick many at once from the camera roll, or take them now. {photos.length ? `${photos.length} added.` : ''}{busy ? ' Uploading.' : ''}</Small>
       {photos.map((p, i) => (
         <Row key={p.path} style={{ gap: space.sm, alignItems: 'flex-start', marginBottom: space.sm }}>
           <Image source={{ uri: p.uri }} style={{ width: 56, height: 56, borderRadius: radius.sm, backgroundColor: color.field }} contentFit="cover" accessibilityLabel={p.name} />

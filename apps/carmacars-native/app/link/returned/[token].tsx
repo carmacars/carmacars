@@ -1,6 +1,8 @@
+import { sentence } from '@/logic/words';
 import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
-import { AtField, DashReading, PhotoPicker, nowParts, type Picked } from '@/ui/renter/pickup';
+import { AtField, DashReading, PhotoPicker, addPhotos, nowParts, type PhotoForm, type Picked } from '@/ui/renter/pickup';
+import { useKept } from '@/ui/use-kept';
 import { torontoInstant } from '@/logic/renter/shared';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
@@ -40,14 +42,14 @@ export default function Returned() {
             <Text style={type.lead}>You told us the {c.car ?? 'car'} is back{c.claim ? ` (${when(c.claim.claimed_at)})` : ''}. The late notices are stopped while we check the car and confirm the return.</Text></>)
           : !c.can_report ? (<>{head('Nothing to report on this booking')}<Text style={type.lead}>Booking {c.number} is not out with you right now{phone ? <>. Questions: call us at {phone}</> : null}.</Text></>)
           : (<>{head("I've returned the car")}
-            <Text style={[type.lead, { marginBottom: space.md }]}>Booking {c.number}, the {c.car ?? 'car'}, was due back {when(c.return_at)}{c.return_place ? ` at ${c.return_place}` : ''}. Tell us it is back: the late notices stop at once while we check.</Text>
+            <Text style={[type.lead, { marginBottom: space.md }]}>Booking {c.number}, the {c.car ?? 'car'}, {new Date(c.return_at) > new Date() ? 'is' : 'was'} due back {sentence(`${when(c.return_at)}${c.return_place ? ` at ${c.return_place}` : ''}`)} Tell us it is back{new Date(c.return_at) > new Date() ? ' and we check it.' : ': the late notices stop at once while we check.'}</Text>
             {c.status === 'confirmed' ? <Say tone="info" testID="returned-pickup-not-recorded">We never recorded your pickup. That is fine: sending this records the pickup at your booked time and your return together. Documents we are still checking, the deposit or anything owed never stop a return: we sort them out with you afterwards.</Say> : null}
             {c.claim?.status === 'denied' ? <Say tone="warn">{`We could not confirm your last report${c.claim.decision_note ? `: ${c.claim.decision_note}` : ''}. Send it again once the car is back.`}</Say> : null}
           </>)}
       </Appear>
       {c && !c.done && c.return_state !== 'returned_pending_confirmation' && c.can_report ? (<>
         <ReturnedForm token={token} />
-        <Small style={{ marginTop: space.sm }}>Not back yet? Return it now or extend in your booking. The late notices go on until the car is back.</Small>
+        <Small style={{ marginTop: space.sm }}>Not back yet? Return it now or extend in your booking.{new Date(c.return_at) > new Date() ? '' : ' The late notices go on until the car is back.'}</Small>
       </>) : null}
       <Button variant="outline" label="Your bookings" onPress={() => open('/account')} style={{ marginTop: space.md }} />
     </Screen>
@@ -56,12 +58,15 @@ export default function Returned() {
 
 function ReturnedForm({ token }: { token: string }) {
   const { api } = useApp();
-  const [photos, setPhotos] = useState<Picked[]>([]);
+  // kept on the phone: a call, the back button or a closed app loses no photo
+  const [form, setForm, dropForm] = useKept<PhotoForm>(`returned.${token.slice(-24)}`, { photos: [], reading: emptyReading(), note: '' });
+  const { photos, reading, note } = form;
+  const setPhotos = (f: Picked[] | ((x: Picked[]) => Picked[])) => setForm((w) => ({ ...w, photos: typeof f === 'function' ? f(w.photos) : f }));
+  const setReading = (f: ReadingState | ((x: ReadingState) => ReadingState)) => setForm((w) => ({ ...w, reading: typeof f === 'function' ? f(w.reading) : f }));
+  const setNote = (v: string) => setForm((w) => ({ ...w, note: v }));
   const [at] = useState(nowParts);
   const [day, setDay] = useState(at.day);
   const [time, setTime] = useState(at.time);
-  const [reading, setReading] = useState<ReadingState>(emptyReading);
-  const [note, setNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -79,7 +84,16 @@ function ReturnedForm({ token }: { token: string }) {
     if (!x.ok) { setErr(x.message || 'The photo could not be uploaded.'); return null; }
     return { bucket: x.data.bucket ?? 'condition-photos', path: x.data.path, uri: shot.shot.uri, takenAt: shot.shot.takenAt };
   };
-  const add = async (library: boolean) => { const p = await upload('photo', { library }); if (p) setPhotos((xs) => [...xs, { bucket: p.bucket, path: p.path, angle: null, name: `Photo ${xs.length + 1}`, uri: p.uri }]); };
+  const add = async (library: boolean) => {
+    setErr(null); setBusy('photo');
+    const why = await addPhotos(library, async (f) => {
+      const x = await api.upload('link.returnedPhoto', { token }, f);
+      if (!x.ok) return x.message || 'The photo could not be uploaded.';
+      setPhotos((xs) => [...xs, { bucket: x.data.bucket ?? 'condition-photos', path: x.data.path, angle: null, name: `Photo ${xs.length + 1}`, uri: f.uri }]);
+      return null;
+    });
+    setBusy(null); setErr(why);
+  };
   const dash = async (library: boolean) => { const p = await upload('dashboard', { library }); if (p) setReading((s) => ({ ...s, dash: { bucket: p.bucket, path: p.path } })); };
   const selfie = async () => {
     const [p, fix] = await Promise.all([upload('selfie', { front: true }), locate()]);
@@ -99,7 +113,7 @@ function ReturnedForm({ token }: { token: string }) {
     if (!x.ok) { setErr(x.message || 'The report could not be sent. Try again, or call us.'); return; }
     const status = (x.data as { status?: string } | null)?.status;
     setCompleted(status === 'completed' || status === 'done');
-    setDone(true);
+    setDone(true); dropForm();
   };
 
   if (done) return (

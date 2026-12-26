@@ -1,4 +1,5 @@
 // Mirrors web/src/features/social/SocialQueue.tsx
+import { sentence } from '@/logic/words';
 import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
@@ -44,7 +45,7 @@ export const SocialQueue: ClientComp<{ admin?: boolean }> = ({ p, ctx }) => {
     const r = await staff.doit('social_queue_add', { channel: form.channel, scheduled_at: at().toISOString(), draft: form.draft || undefined, caption: form.caption || undefined,
       video: form.video || undefined, photo: !form.video && form.usePhoto && draft?.photo ? draft.photo : undefined });
     setPending(false);
-    setMsg(r.ok ? { ok: true, text: `Scheduled for ${when(at().toISOString())}.` } : { ok: false, text: r.message });
+    setMsg(r.ok ? { ok: true, text: `Scheduled for ${sentence(when(at().toISOString()))}` } : { ok: false, text: r.message });
     if (r.ok) { setForm((f) => ({ ...f, caption: '', draft: '', video: '' })); reload(); }
   };
   const act = async (id: string, action: 'cancel' | 'posted' | 'retry', u?: string) => {

@@ -114,7 +114,7 @@ function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => voi
                 {save ? <Text style={[type.small, { textDecorationLine: 'line-through', color: color.muted }]} accessibilityLabel={`Regular price ${$(x.regular_total_cents)}`}>{$(x.regular_total_cents)}</Text> : null}
               </Row>) : <Small>{x.reason}</Small>}
               {save ? <Text style={[type.small, { color: color.red, fontFamily: font.semi }]}>You save {x.save_pct}%</Text> : null}
-              {x.available && x.code === '1d' && cheaperThan.length ? <Small>Costs less than being {cheaperThan.at(-1)} late</Small> : null}
+              {x.available && x.total_cents && x.code === '1d' && cheaperThan.length ? <Small>Costs less than being {cheaperThan.at(-1)} late</Small> : null}
             </Pressable>
           );
         })}

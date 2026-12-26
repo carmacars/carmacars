@@ -1,4 +1,5 @@
 // Mirrors web/src/features/calendar/TuroSync.tsx: Turo by email on Calendar sync (TuroPanel, TripForm, WhichCar, TuroCar).
+import { sentence } from '@/logic/words';
 import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
@@ -151,7 +152,7 @@ export function TuroPanel({ turo, cars, reload, path = '' }: { turo: TuroData; c
       {turo.guest_note ? <Small testID="turo-guest-note">{turo.guest_note}</Small> : null}
       {turo.confirmation ? (
         <View testID="gmail-confirmation" style={{ marginVertical: space.sm }}>
-          <Text style={type.small}><Text style={{ fontWeight: '700' }}>Gmail forwarding confirmation</Text> received {at(turo.confirmation.received_at)}. Confirmation code: <Text selectable style={{ fontWeight: '700' }}>{turo.confirmation.code}</Text></Text>
+          <Text style={type.small}><Text style={{ fontWeight: '700' }}>Gmail forwarding confirmation</Text> received {sentence(at(turo.confirmation.received_at))} Confirmation code: <Text selectable style={{ fontWeight: '700' }}>{turo.confirmation.code}</Text></Text>
           <Text style={type.small}>In Gmail (rent@carmacars.ca), Settings, Forwarding and POP/IMAP: type this code and press Verify{turo.confirmation.url ? ', or ' : ''}{turo.confirmation.url ? <Text style={{ color: color.red }} onPress={() => void Linking.openURL(turo.confirmation!.url!)}>open Gmail&apos;s confirmation link</Text> : ''}.</Text>
           <Button label="Done, hide this" variant="ghost" disabled={pending} onPress={() => void run('turo_confirmation_dismiss', { id: turo.confirmation!.id }, 'Hidden')} />
         </View>) : null}

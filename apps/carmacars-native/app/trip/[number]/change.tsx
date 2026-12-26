@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import type { AgreementBlock } from '@/shared';
 import type { SignStage } from '@/logic/esign';
 import { clock, moneyOf, timeSlots, torontoInstant, whenTo, type ChangeView } from '@/logic/renter/shared';
 import { color, font, space, type, TITLE } from '@/theme';
@@ -11,7 +10,8 @@ import { WhenField } from '@/ui/inputs';
 import { Section, Timer } from '@/ui/renter/parts';
 import { Select } from '@/ui/renter/booking';
 import { RenterTop } from '@/ui/account/top';
-import { Block, EsignSteps, type EsignState } from '@/ui/renter/esign';
+import { AgreementBlocks, type DocBlock } from '@/ui/owner-docs';
+import { EsignSteps, type EsignState } from '@/ui/renter/esign';
 import { forgetTrip, useView } from '@/ui/renter/load';
 
 // A change to a confirmed booking (the site's /account/bookings/[number]/change): a change we suggest, or one the
@@ -140,7 +140,7 @@ export default function Change() {
             </View>))}
           <Text style={[type.body, { marginTop: space.sm, fontFamily: font.semi }]} testID="change-money">{x.money}</Text>
         </Section>
-        <Section title="The amendment you sign" testID="change-amendment">{(x.blocks as AgreementBlock[]).map((b, i) => <Block key={i} b={b} />)}</Section>
+        <Section title="The amendment you sign" testID="change-amendment"><AgreementBlocks blocks={x.blocks as DocBlock[]} /></Section>
         <Section title="Your answer">
           {x.open ? <Answer number={number} x={x} /> : <P>The time to answer has passed. Your booking stays as it was.</P>}
         </Section>

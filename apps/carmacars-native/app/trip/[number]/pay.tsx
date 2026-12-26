@@ -1,3 +1,4 @@
+import { sentence } from '@/logic/words';
 import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
@@ -102,7 +103,7 @@ export default function Pay() {
       <H2>{many ? '1. Sign' : 'Sign'}</H2>
       {c.step !== 'sign' ? (
         <Section testID="sign-pay-signed-card">
-          <P><Text style={{ fontFamily: font.semi }}>Signed{c.signed_at ? ` ${c.signed_at}` : ''}.</Text></P>
+          <P><Text style={{ fontFamily: font.semi }}>{sentence(`Signed${c.signed_at ? ` ${c.signed_at}` : ''}`)}</Text></P>
           {c.agreement_doc ? <Text style={[type.body, { color: color.red }]} onPress={() => go(`/account/documents/${c.agreement_doc}`)}>Your agreement (PDF)</Text> : null}
           {c.step === 'drivers' ? <P style={{ marginTop: space.sm }}>Waiting for {c.waiting.join(', ')} to sign: each has a signing link by email.</P> : null}
         </Section>
@@ -156,7 +157,7 @@ export default function Pay() {
             </Section>
           )}
           <Section title="What you pay now" testID="pay-summary">
-            <PriceLines p={c.price} />
+            <PriceLines p={{ ...c.price, deposit_cents: null }} />
             {g && g.applied_cents > 0 ? <View testID="sum-gift" style={{ marginTop: space.sm }}>
               <Row style={{ justifyContent: 'space-between' }}><Text style={type.body}>Gift cards</Text><Text style={type.body}>−{c$(g.applied_cents)}</Text></Row>
               <Row style={{ justifyContent: 'space-between' }}><Text style={[type.body, { fontFamily: font.semi }]}>By card now</Text><Text style={[type.body, { fontFamily: font.semi }]}>{c$(g.card_due_cents)}</Text></Row>
