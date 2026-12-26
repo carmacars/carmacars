@@ -9,8 +9,8 @@ import { toWizardCar, type BookingCarRow } from './wizard-car';
 
 /** 0102: the car list of the form (id, slug, label, from price), one light call instead of the fleet's full rows */
 export async function bookingCars(): Promise<CarOption[]> {
-  const rows = ((await rpc('booking_cars', {})) ?? []) as unknown as { vehicle_id: string; slug: string; label: string; from_cents: number; year_confirmed: boolean; is_sample: boolean }[];
-  return rows.map((r) => ({ slug: r.slug, vehicleId: r.vehicle_id, label: r.label, from: r.from_cents, yearConfirmed: r.year_confirmed, isSample: r.is_sample }));
+  const rows = ((await rpc('booking_cars', {})) ?? []) as unknown as { vehicle_id: string; slug: string; label: string; from_cents: number; year_confirmed: boolean; is_sample: boolean; instant_book?: boolean }[];
+  return rows.map((r) => ({ slug: r.slug, vehicleId: r.vehicle_id, label: r.label, from: r.from_cents, yearConfirmed: r.year_confirmed, isSample: r.is_sample, instantOk: !r.is_sample && r.instant_book !== false }));
 }
 
 /** 0102: the one car the form opens on, with its prices, options and handover places; null when it is not on the site */
