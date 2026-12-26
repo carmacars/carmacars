@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cloudflareEnv, deploymentId, emailBinding, hostingTarget, internalUrl, selfFetcher, storageProviderFor } from './runtime.ts';
 import { cronEnabled, jobsForTick, tickStarts, TICK_STEP_MS } from './cron-plan.ts';
 import { askApp } from './app-link.ts';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Readable } from 'node:stream';
@@ -84,9 +84,9 @@ test('jobsForTick: nothing between the five-minute ticks; the due jobs, the hour
 });
 
 test('jobsForTick: every job the Worker\'s cron runs when all are due', () => {
-  const all: JobsDue = { ...DUE, seo: true, turo: true, reviews: true, crm: true, ads: true, meet: true, gsc: true, interviews: true, car_values: true, wallet: true };
+  const all: JobsDue = { ...DUE, seo: true, turo: true, reviews: true, crm: true, ads: true, meet: true, gsc: true, interviews: true, car_values: true, wallet: true, money: true };
   const paths = jobsForTick({ full: true, minute: 0 }, all, true).map((j) => j.path.replace('/api/jobs/', ''));
-  assert.deepEqual(paths, ['listing', 'seo', 'phone', 'interviews', 'push', 'reviews', 'meet', 'gsc', 'ads', 'car-values', 'public-rebuild', 'statements', 'wallet', 'pdf', 'turo-rematch', 'agreements', 'partner-crm', 'deposits', 'cover']);
+  assert.deepEqual(paths, ['listing', 'seo', 'phone', 'interviews', 'push', 'reviews', 'meet', 'gsc', 'ads', 'car-values', 'public-rebuild', 'statements', 'wallet', 'pdf', 'turo-rematch', 'agreements', 'partner-crm', 'deposits', 'money-auto', 'cover']);
 });
 
 test('cronEnabled: only when asked for, so the jobs never run twice while the Worker\'s cron still does', () => {
@@ -126,4 +126,17 @@ test('askApp (REQ-1059, REQ-785): a page read whose link to the app breaks is as
   assert.equal(await ask('POST', 1), 502);
   assert.deepEqual(seen, ['POST']);
   app.close();
+});
+
+// REQ-1446: a job route the server never ticks is work that silently never happens (the money check, Dec 26).
+test('every job route is run by the server tick, or says here who runs it', () => {
+  const elsewhere: Record<string, string> = {
+    'academy-video': 'the academy videos workflow', 'guide-content': 'the guides PDF workflow', 'guide-pdf': 'the guides PDF workflow', 'guide-rewrite': 'the guides workflow',
+    'guide-upkeep': 'the guides workflow', 'guide-upkeep-run': 'the guides workflow', 'drive-import': 'the app, when an import starts', translate: 'the SEO translation workflow',
+    'warm-up': 'the deploy and catalog workflows',
+    'owner-debit': 'NOT SCHEDULED: it takes money from owners, so it waits for the owner to say (REQ-792)',
+  };
+  const plan = readFileSync(new URL('./cron-plan.ts', import.meta.url), 'utf8');
+  const missing = readdirSync(new URL('../../app/api/jobs/', import.meta.url)).filter((j) => !plan.includes(`'/api/jobs/${j}'`) && !elsewhere[j]);
+  assert.deepEqual(missing, []);
 });

@@ -7889,6 +7889,17 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['meta_publishing']['Row']>;
         Relationships: [];
       };
+      milestone_hits: {
+        Row: {
+          metric: string;
+          day: string;
+          step: number;
+          at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['milestone_hits']['Row'], 'at'>;
+        Update: Partial<Database['public']['Tables']['milestone_hits']['Row']>;
+        Relationships: [];
+      };
       missed_call_replies: {
         Row: {
           activity_id: string;
@@ -7909,6 +7920,77 @@ export type Database = {
         };
         Insert: Insert<Database['public']['Tables']['missed_call_replies']['Row'], 'status' | 'attempts' | 'claimed_at' | 'how' | 'topic' | 'answer' | 'reason' | 'hold' | 'booking_id' | 'outbox_id' | 'created_at' | 'done_at'>;
         Update: Partial<Database['public']['Tables']['missed_call_replies']['Row']>;
+        Relationships: [];
+      };
+      money_auto: {
+        Row: {
+          id: boolean;
+          mode: string;
+          on_since: string | null;
+          set_by: string | null;
+          set_at: string | null;
+          renter_item_cap_cents: number;
+          renter_day_cap_cents: number;
+          payout_item_cap_cents: number;
+          payout_day_cap_cents: number;
+          plan_cursor: string | null;
+          plan_budget_ms: number;
+        };
+        Insert: Insert<Database['public']['Tables']['money_auto']['Row'], 'id' | 'mode' | 'on_since' | 'set_by' | 'set_at' | 'renter_item_cap_cents' | 'renter_day_cap_cents' | 'payout_item_cap_cents' | 'payout_day_cap_cents' | 'plan_cursor' | 'plan_budget_ms'>;
+        Update: Partial<Database['public']['Tables']['money_auto']['Row']>;
+        Relationships: [];
+      };
+      money_auto_allow: {
+        Row: {
+          id: string;
+          kind: string;
+          item_id: string;
+          amount_cents: number;
+          allowed_by: string;
+          reason: string;
+          at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['money_auto_allow']['Row'], 'id' | 'at'>;
+        Update: Partial<Database['public']['Tables']['money_auto_allow']['Row']>;
+        Relationships: [];
+      };
+      money_auto_log: {
+        Row: {
+          id: number;
+          at: string;
+          mode: string;
+          kind: string;
+          item_id: string;
+          booking_id: string | null;
+          amount_cents: number;
+          rail: string;
+          passed: boolean;
+          checks: Json;
+          outcome: string;
+        };
+        Insert: Insert<Database['public']['Tables']['money_auto_log']['Row'], 'id' | 'at' | 'booking_id'>;
+        Update: Partial<Database['public']['Tables']['money_auto_log']['Row']>;
+        Relationships: [];
+      };
+      money_auto_sends: {
+        Row: {
+          id: string;
+          kind: string;
+          item_id: string;
+          booking_id: string;
+          amount_cents: number;
+          rail: string;
+          status: string;
+          request_id: string | null;
+          transfer_id: string | null;
+          payment_id: string | null;
+          destination: string | null;
+          error: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['money_auto_sends']['Row'], 'id' | 'status' | 'request_id' | 'transfer_id' | 'payment_id' | 'destination' | 'error' | 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['money_auto_sends']['Row']>;
         Relationships: [];
       };
       money_received: {
@@ -10136,8 +10218,9 @@ export type Database = {
           saved_hold_key: string | null;
           saved_hold_at: string | null;
           on_statement: boolean | null;
+          capturing_at: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['payment_requests']['Row'], 'id' | 'renter_id' | 'amount_cents' | 'reason' | 'status' | 'processor_intent_id' | 'payment_id' | 'created_by' | 'created_at' | 'completed_at' | 'last_error' | 'reader_id' | 'auto' | 'texted_at' | 'text_id' | 'opened_at' | 'emailed_at' | 'extension_id' | 'saved_hold_key' | 'saved_hold_at' | 'on_statement'>;
+        Insert: Insert<Database['public']['Tables']['payment_requests']['Row'], 'id' | 'renter_id' | 'amount_cents' | 'reason' | 'status' | 'processor_intent_id' | 'payment_id' | 'created_by' | 'created_at' | 'completed_at' | 'last_error' | 'reader_id' | 'auto' | 'texted_at' | 'text_id' | 'opened_at' | 'emailed_at' | 'extension_id' | 'saved_hold_key' | 'saved_hold_at' | 'on_statement' | 'capturing_at'>;
         Update: Partial<Database['public']['Tables']['payment_requests']['Row']>;
         Relationships: [];
       };
@@ -10176,8 +10259,11 @@ export type Database = {
           reason_note: string | null;
           card_fee_cents: number;
           provider: string | null;
+          server_asked_at: string | null;
+          server_unclear: boolean;
+          server_put_back: boolean;
         };
-        Insert: Insert<Database['public']['Tables']['payments']['Row'], 'id' | 'booking_id' | 'renter_id' | 'owner_id' | 'owner_invoice_id' | 'method' | 'currency' | 'status' | 'parent_payment_id' | 'payment_method_id' | 'card_brand' | 'card_last4' | 'decline_count' | 'last_decline_code' | 'next_retry_at' | 'dispute_status' | 'statement_sent_at' | 'processed_at' | 'created_by' | 'created_at' | 'updated_at' | 'server_action' | 'server_attempts' | 'server_last_error' | 'server_attempted_at' | 'card_funding' | 'reason_code' | 'reason_note' | 'card_fee_cents' | 'provider'>;
+        Insert: Insert<Database['public']['Tables']['payments']['Row'], 'id' | 'booking_id' | 'renter_id' | 'owner_id' | 'owner_invoice_id' | 'method' | 'currency' | 'status' | 'parent_payment_id' | 'payment_method_id' | 'card_brand' | 'card_last4' | 'decline_count' | 'last_decline_code' | 'next_retry_at' | 'dispute_status' | 'statement_sent_at' | 'processed_at' | 'created_by' | 'created_at' | 'updated_at' | 'server_action' | 'server_attempts' | 'server_last_error' | 'server_attempted_at' | 'card_funding' | 'reason_code' | 'reason_note' | 'card_fee_cents' | 'provider' | 'server_asked_at' | 'server_unclear' | 'server_put_back'>;
         Update: Partial<Database['public']['Tables']['payments']['Row']>;
         Relationships: [];
       };
@@ -15040,6 +15126,25 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['todo_dismissals']['Row']>;
         Relationships: [];
       };
+      toll_account_checks: {
+        Row: {
+          id: string;
+          authority: string;
+          checked_through: string;
+          newest_trip_on: string | null;
+          trips: number | null;
+          note: string;
+          checked_by: string | null;
+          created_at: string;
+          voided_by: string | null;
+          voided_at: string | null;
+          checked_from: string | null;
+          plates: string[];
+        };
+        Insert: Insert<Database['public']['Tables']['toll_account_checks']['Row'], 'id' | 'authority' | 'newest_trip_on' | 'trips' | 'checked_by' | 'created_at' | 'voided_by' | 'voided_at' | 'checked_from' | 'plates'>;
+        Update: Partial<Database['public']['Tables']['toll_account_checks']['Row']>;
+        Relationships: [];
+      };
       toll_import_batches: {
         Row: {
           id: string;
@@ -18675,6 +18780,7 @@ export type Database = {
       booking_file_targets: { Args: { p_by: string; p_booking: string }; Returns: Json };
       booking_files_list: { Args: { p_by: string; p_booking: string }; Returns: Json };
       booking_takes_debit: { Args: { p_booking: string }; Returns: boolean };
+      business_counts: { Args: never; Returns: Json };
       business_rating: { Args: never; Returns: Json };
       calc_billable_days: { Args: { p_pickup: string; p_return: string; p_tz?: string }; Returns: number };
       calc_booking_split: { Args: { p_rental_charge_cents: number; p_mileage_overage_cents: number; p_kickback_eligible: boolean; p_company_share_bps: number; p_kickback_bps?: number }; Returns: { kickback_cents: number; owner_revenue_cents: number; company_share_cents: number; owner_payout_cents: number }[] };
@@ -18901,6 +19007,7 @@ export type Database = {
       renter_tip_payreq: { Args: { p_booking: string; p_by: string; p_amount: number; p_percent_bps: number; p_source: string; p_token_sha256: string }; Returns: Json };
       renter_tip_pledge: { Args: { p_booking: string; p_by: string; p_amount: number; p_percent_bps: number; p_source: string }; Returns: Json };
       renter_withdraw_booking_change: { Args: { p_request: string; p_by: string }; Returns: undefined };
+      renter_withdraw_extension: { Args: { p_extension: string; p_by: string }; Returns: undefined };
       renter_withdraw_request: { Args: { p_booking: string; p_by: string; p_note?: string }; Returns: undefined };
       resolve_path: { Args: { p_path: string }; Returns: Json };
       review_summary: { Args: { p_vehicle?: string }; Returns: Json };
@@ -19384,11 +19491,23 @@ export type Database = {
       server_meeting_link_book: { Args: { p_token: string; p: Json }; Returns: Json };
       server_meeting_link_cancel: { Args: { p_token: string; p_reason: string }; Returns: Json };
       server_meeting_link_peek: { Args: { p_token: string }; Returns: Json };
+      server_message_facts: { Args: { p_args: Json }; Returns: Json };
       server_meta_messaging: { Args: never; Returns: Json };
       server_missed_call_done: { Args: { p: Json }; Returns: Json };
       server_missed_call_due: { Args: { p_limit?: number }; Returns: Json };
       server_money_action: { Args: { p_payment: string }; Returns: Json };
       server_money_action_finish: { Args: { p_payment: string; p: Json }; Returns: Json };
+      server_money_auto_allow: { Args: { p_by: string; p_aal: string; p_kind: string; p_item: string; p_reason: string }; Returns: Json };
+      server_money_auto_claim: { Args: { p_kind: string; p_item: string }; Returns: Json };
+      server_money_auto_open: { Args: never; Returns: Json };
+      server_money_auto_plan: { Args: never; Returns: Json };
+      server_money_auto_plan_pre7849: { Args: never; Returns: Json };
+      server_money_auto_refund_step: { Args: { p_send: string; p_step: string; p?: Json }; Returns: Json };
+      server_money_auto_report: { Args: { p_kind: string; p_item: string; p_ok: boolean; p_detail: string }; Returns: undefined };
+      server_money_auto_result: { Args: { p_send: string; p: Json }; Returns: Json };
+      server_money_auto_set: { Args: { p_by: string; p_aal: string; p_mode: string }; Returns: Json };
+      server_money_auto_unconfirmed: { Args: { p_by: string; p_owner: string }; Returns: Json };
+      server_money_auto_view: { Args: { p_by: string }; Returns: Json };
       server_msg: { Args: { p_user: string; p_call: string; p?: Json }; Returns: Json };
       server_msg_owner: { Args: { p_user: string; p_call: string; p?: Json }; Returns: Json };
       server_msg_renter: { Args: { p_user: string; p_call: string; p?: Json }; Returns: Json };
@@ -19543,6 +19662,7 @@ export type Database = {
       server_payreq_settle_pre0482: { Args: { p_id: string; p_intent: Json }; Returns: Json };
       server_payreq_settle_pre3053: { Args: { p_id: string; p_intent: Json }; Returns: Json };
       server_payreq_still_owed: { Args: { p_id: string }; Returns: Json };
+      server_payreq_still_owed_pre7856: { Args: { p_id: string }; Returns: Json };
       server_payreq_void_overpaying: { Args: { p_id: string }; Returns: undefined };
       server_pdf_facts: { Args: { p_kind: string; p_key: string; p_user?: string }; Returns: Json };
       server_pdf_job_done: { Args: { p_job: string }; Returns: undefined };

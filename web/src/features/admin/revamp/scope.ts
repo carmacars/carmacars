@@ -4,7 +4,7 @@
 // their staff versions. One list for both portals, so admin and staff stay in sync. The pages other branches own this week
 // (Bookings, Requests, Calendar, Visitors, To do, Overview, Staff tasks, Live chat, My sales) are not in it.
 export const REVAMP_ADMIN: string[] = [
-  '/admin/money', '/admin/owner-money', '/admin/invoices', '/admin/statements', '/admin/payouts', '/admin/debits', '/admin/payments', '/admin/reconciliation',
+  '/admin/money', '/admin/money-auto', '/admin/owner-money', '/admin/invoices', '/admin/statements', '/admin/payouts', '/admin/debits', '/admin/payments', '/admin/reconciliation',
   '/admin/insurers', '/admin/insurer-invoices', '/admin/reports', '/admin/expenses', '/admin/tolls',
   '/admin/damages', '/admin/incidents', '/admin/logs', '/admin/messages', '/admin/audit', '/admin/alerts', '/admin/settings',
   '/admin/vehicles', '/admin/listings', '/admin/maintenance', '/admin/field-jobs', '/admin/calendar-sync', '/admin/similar-cars',

@@ -51,7 +51,7 @@ import { HEARD_ABOUT, ageOn, checkRequest, dobIso, emptyRequest, migrateExtras, 
 /** The car of the form (0102: public.booking_car, see wizard-car.ts). */
 export type WizardCar = WizardCarShape;
 /** One line of the car list (0102: public.booking_cars): "2021 Volkswagen Jetta SEL, black, from $60 a day". */
-export interface CarOption { slug: string; vehicleId: string; label: string; from: number; yearConfirmed: boolean; isSample: boolean }
+export interface CarOption { slug: string; vehicleId: string; label: string; from: number; yearConfirmed: boolean; isSample: boolean; instantOk?: boolean }
 export interface WizardProps {
   options: CarOption[]; initialCar: WizardCar | null; initialSlug: string | null; rules: RequestRules; airports: { code: string; name: string; surcharge_cents: number | null }[];
   tokens: LabelTokens & Record<'notice' | 'turnaround' | 'offerHours' | 'hst' | 'minAge' | 'licence' | 'addDrvPct' | 'cEarly' | 'c2' | 'nonRef' | 'winter' | 'winterCap' | 'baby' | 'babyCap' | 'maxDays' | 'brand', string>;
@@ -71,7 +71,7 @@ export interface KioskForm { vid: string; query: string; onSent: (r: { number: s
 
 const KEY = 'cc.request.v2';
 import { STEPS, WIZ } from './wizard-copy';
-import { PlanTerms } from '@/features/protection/PlanTerms';
+import { PlanCovers } from '@/features/protection/PlanCovers';
 import { INSURANCE_COMPANIES } from '@/features/insurers/companies';
 const LAST = STEPS.length;
 type Store = { data: RequestData; step: number; token: string | null; draftId: string | null; key: string; at: number; how?: BookHow; /** REQ-1306: pressed Send with no connection: goes again by itself */ wait?: boolean };
@@ -318,7 +318,9 @@ export function RequestWizard(p: WizardProps) {
   // r40 (2430), r50 (3900): Request to book leaves a request for everyone; Book instantly (offered to a renter who may book
   // at once) pays the website price
   // REQ-1171: an insurance replacement is never booked at the website price
-  const instant = how === 'instant' && !!account?.canBookNow && d.coverage !== '5';
+  // REQ-1420: never for a car booked by request (an example car, a partner's, or one we do not have yet)
+  const carOk = !car?.isSample && option?.instantOk !== false;
+  const instant = how === 'instant' && !!account?.canBookNow && carOk && d.coverage !== '5';
   async function send(e: React.FormEvent) {
     e.preventDefault();
     // two taps in the same moment are one send
@@ -611,7 +613,7 @@ export function RequestWizard(p: WizardProps) {
                 {(car?.planOffered === false ? (['1', '2', '5'] as const) : (['1', '2', '3', '5'] as const)).map((v) => (
                   <label className="option" key={v}><input type="radio" name="coverage" value={v} checked={d.coverage === v} onChange={() => set('coverage', v)} />
                     <span className="option__title">{v === '5' ? WIZ.insTitle : covText[v]!.replace(', priced in your offer', '')}</span>
-                    <span className="option__body">{v === '2' ? <>{WIZ.covBody['2']} <a className="link" href="/credit-card-rental-coverage" target="_blank" rel="noopener" data-testid="coverage-cards-link">{WIZ.whichCards}<span className="vh"> (opens in a new tab)</span></a></> : v === '3' ? <>{WIZ.covBody['3']} <PlanTerms /></> : v === '5' ? WIZ.insBody : WIZ.covBody[v]}</span></label>
+                    <span className="option__body">{v === '2' ? <>{WIZ.covBody['2']} <a className="link" href="/credit-card-rental-coverage" target="_blank" rel="noopener" data-testid="coverage-cards-link">{WIZ.whichCards}<span className="vh"> (opens in a new tab)</span></a></> : v === '3' ? <>{WIZ.covBody['3']} <PlanCovers /></> : v === '5' ? WIZ.insBody : WIZ.covBody[v]}</span></label>
                 ))}
               </div>{car?.planOffered === false && <p className="hint" data-testid="coverage-plan-not-offered">{WIZ.planNot}</p>}<p className="error" role="alert">{err('coverage') ?? ''}</p>
               {d.coverage === '2' && (
@@ -683,10 +685,10 @@ export function RequestWizard(p: WizardProps) {
               <p className="error" role="alert" id="rq-agree-err">{err('agree') ?? ''}</p>
             </div>
             <Turnstile action="booking_request" />
-            {!kiosk && !account?.canBookNow && d.coverage !== '5' && !car?.isSample && (
+            {!kiosk && !account?.canBookNow && d.coverage !== '5' && carOk && (
               <div className="alert alert--info" data-testid="rq-instant-tip"><span className="alert__title">{WIZ.instantTipTitle}</span>
                 <span>{WIZ.instantTipBody}</span></div>)}
-            {!kiosk && !noPrice && <BookChoice idPrefix="rq" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!account?.canBookNow && d.coverage !== '5'} cardsOn={account?.cardsOn !== false} carOk={!car?.isSample} />}
+            {!kiosk && !noPrice && <BookChoice idPrefix="rq" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!account?.canBookNow && d.coverage !== '5'} cardsOn={account?.cardsOn !== false} carOk={carOk} />}
             <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(4)}>{WIZ.back}</button><button type="submit" data-guide="book-submit" className="btn btn--primary btn--lg" disabled={sending} data-testid={instant ? 'rq-book-now' : 'rq-send'}>{sending ? WIZ.sending : instant ? WIZ.bookInstantly : WIZ.send}</button></div>
           <WorkSteps on={sending} steps={['Checking the dates', ...(noPrice ? [] : ['Pricing your trip']), 'Sending it to our team']} />
             {/* REQ-1000: a request is explained once, by the notice at the top */}

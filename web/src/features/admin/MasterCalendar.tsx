@@ -73,7 +73,7 @@ function cls(e: Entry, now: number) {
 }
 const text = (e: Entry) => e.type === 'block' ? `${(e.reason ?? '').replace(/_/g, ' ')}${e.note ? `: ${e.note}` : ''}`
   : e.type === 'booking' && e.booking_type === 'owner' ? `${OWNER_TRIP}${e.booking_number ? ` ${e.booking_number}` : ''}`
-  : e.type === 'booking' ? `${e.renter?.split(' ').pop() ?? ''} ${e.status === 'requested' ? 'request' : e.status === 'offered' ? 'offer' : e.status === 'pending_payment' ? 'booked, payment due' : e.booking_number ?? ''}${e.placeholder ? ' placeholder' : e.blocks === false ? ' not blocking' : ''}${e.insurer ? ' insurer' : ''}`
+  : e.type === 'booking' ? `${e.renter?.split(' ').pop() ?? ''} ${e.status === 'requested' ? 'request' : e.status === 'offered' ? 'offer' : e.status === 'pending_payment' ? 'accepted, payment due' : e.booking_number ?? ''}${e.placeholder ? ' placeholder' : e.blocks === false ? ' not blocking' : ''}${e.insurer ? ' insurer' : ''}`
   : e.type === 'turo_trip' ? 'Turo' : e.detail ?? e.type.replace(/_/g, ' ');
 
 // Release 26 part 2 (the Now view's look): each car row starts with its photo, code and plate (cars, from car_thumbs,
@@ -81,7 +81,7 @@ const text = (e: Entry) => e.type === 'block' ? `${(e.reason ?? '').replace(/_/g
 // ring and "!" where the dates are taken); the phone agenda is grouped by day; a bar opens a side panel.
 const dayHead = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(iso));
 const hm = (iso: string) => clockTo(iso).replace(/\s?a\.m\./, ' am').replace(/\s?p\.m\./, ' pm');
-const WORDS: Record<string, string> = { requested: 'Request', offered: 'Offer', pending_payment: 'Booked, payment due', confirmed: 'Booked', on_rent: 'Out', returned: 'Returned', closed: 'Closed' };
+const WORDS: Record<string, string> = { requested: 'Request', offered: 'Offer', pending_payment: 'Accepted, payment due', confirmed: 'Booked', on_rent: 'Out', returned: 'Returned', closed: 'Closed' };
 const kindOf = (e: Entry) => isCleaningJob(e) ? 'Post-trip cleaning' : e.type === 'booking' ? (e.placeholder ? 'Placeholder' : WORDS[e.status ?? ''] ?? (e.status ?? '').replace(/_/g, ' ')) : e.type === 'block' ? 'Block' : e.type === 'turo_trip' ? 'Turo' : e.type.replace(/_/g, ' ');
 
 function Label({ e }: { e: Entry }) {
@@ -314,7 +314,7 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
       </div>
       {problem && <p className="alert alert--error" role="alert"><span>{problem}</span></p>}
       <div className="mcal__legend" aria-hidden="true">
-        <span><i className="mcal__swatch is-free" /> white: free</span><span><i className="mcal__swatch is-taken" /> tinted: taken</span><span><i className="mcal__swatch is-hold" /> hatched: held until the offer or payment time ends</span><span><i className="mcal__swatch is-off" /> not bookable</span>
+        <span><i className="mcal__swatch is-free" /> white: free</span><span><i className="mcal__swatch is-taken" /> tinted: taken</span><span><i className="mcal__swatch is-hold" /> hatched: offer out or not paid (the car is still free)</span><span><i className="mcal__swatch is-off" /> not bookable</span>
         <span><i className="mcal__item is-on_rent" /> on rent</span><span><i className="mcal__item is-confirmed" /> confirmed</span><span><i className="mcal__item is-requested" /> request</span>
         <span><i className="mcal__item is-offered" /> offer or hold</span><span><i className="mcal__item is-block is-maint" /> maintenance</span><span><i className="mcal__item is-confirmed is-outline" /> not blocking</span><span><i className="mcal__item is-confirmed is-placeholder" /> placeholder</span><span><i className="mcal__item is-block" /> block</span>
         <span><i className="mcal__item is-requested has-clash" /> dates taken</span><span><i className="mcal__item is-turo" /> Turo</span>

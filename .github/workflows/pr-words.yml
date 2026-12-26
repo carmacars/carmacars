@@ -1,0 +1,29 @@
+name: pr-words
+
+# No person's name in a public pull request. The line "Requested by" plus a name, which the tool that opens a pull
+# request adds by itself, becomes "Requested by the owner". It runs for every pull request here. It changes only
+# that phrase and reads the description as data, never as a command. The old text stays in GitHub's edit history.
+on:
+  pull_request:
+    types: [opened, edited]
+
+permissions: {}
+
+jobs:
+  words:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    permissions: { pull-requests: write }
+    steps:
+      - name: Requested by the owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+        run: |
+          gh api "$PR" --jq '.body // ""' > old.txt
+          sed -E -e 's/(Requested by )\*\*[^*]{1,80}\*\*/\1the owner/g' \
+            -e "s/^([_ ]*|<!-- )(Requested by )[A-Z][A-Za-z'-]+( [A-Z][A-Za-z'-]+)?/\1\2the owner/" old.txt > new.txt
+          if cmp -s old.txt new.txt; then echo "nothing to change"; exit 0; fi
+          jq -Rs '{body: .}' new.txt | gh api -X PATCH "$PR" --input - --silent
+          echo "description corrected"

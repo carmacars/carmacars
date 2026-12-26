@@ -611,7 +611,7 @@ test('REQ-1443: a plain fact goes through, the same words giving something away 
   assert.deepEqual(NOT_FACTS.filter((s) => !promiseIn(s)), []);
 });
 test('REQ-1409: the messages sent on Dec 25 are held, each of them', async () => {
-  for (const body of SENT) for (const tool of ['reply_message', 'send_text']) assert.match(await promiseHeld(tool, { body }, async () => false) ?? '', /was not sent.*a person will confirm any adjustment/, body);
+  for (const body of SENT) for (const tool of ['reply_message', 'send_text']) assert.match(await promiseHeld(tool, { body }, async () => false) ?? '', /was not sent.*you are looking at it/, body);
 });
 test('REQ-1409: a promise is found, and ordinary answers go through', () => {
   assert.deepEqual(PROMISE.filter((s) => !promiseIn(s)), []);
@@ -636,4 +636,37 @@ test('REQ-1409: the connector asks before the call runs, and an agent\'s key is 
   assert.ok(route.indexOf("rpc('server_agent_person_only'") > 0 && route.indexOf("rpc('server_agent_person_only'") < route.indexOf('await callTool(hash, name'));   // REQ-1414
   const brief = readFileSync(new URL('../../../../office-agent/briefs/common.md', import.meta.url), 'utf8');
   assert.match(brief, /Never promise free days/);
+});
+
+test('REQ-1459: the connector holds every message of an agent or a thread to our address, our cars, a short text and one at a time', async () => {
+  const { plainHeld } = await import('./promises.ts');
+  const now = new Date().toISOString();
+  const facts = (o = {}) => async () => ({ places: ['1571 The Queensway, Unit D, Toronto, ON M8Z 1T8'], by: 'sms', owner: false, items: [], ...o });
+  const go = (tool: string, args: Record<string, unknown>, o = {}, agent = false) => plainHeld(tool, args, facts(o), async () => agent);
+  assert.equal(await go('get_booking', {}), null);
+  assert.match((await go('send_text', { to: '416-555-0100', body: "We are at 1571 McLean's Way." }))!, /not an address of ours/);
+  assert.match((await go('send_offer', { message: 'We have a BMW through our partner.' }))!, /our cars/);
+  assert.match((await go('reply_message', { body: 'a '.repeat(200) }))!, /too long/);
+  assert.equal(await go('reply_message', { body: 'The agreement is long. '.repeat(20), by: 'email' }), null, 'an email may explain more');
+  assert.equal(await go('reply_message', { body: 'Your partner agreement is ready.' }, { owner: true }), null);
+  const answered = { items: [{ dir: 'out', channel: 'sms', at: now, body: 'Yes you can.' }] };
+  assert.match((await go('send_text', { body: 'The A35 is yours today.' }, answered))!, /Send nothing now/);
+  assert.equal(await go('send_text', { body: 'Sorry, we are at 1571 The Queensway, Unit D.' }, answered), null, 'a mistake is put right at once');
+  assert.ok(await go('send_text', { body: 'Sorry, we are at 1571 The Queensway, Unit D.' }, answered, true), 'not by an agent');
+});
+
+test('REQ-1469: money is chased once a day, unless the amount is new or they have written since', async () => {
+  const { chasedToday } = await import('./plain-words.mjs');
+  const now = Date.parse('2026-12-01T15:00:00Z'), at = (h: number) => new Date(now - h * 3_600_000).toISOString();
+  const sent = { dir: 'out', channel: 'email', at: at(3), body: 'Your balance of $400.00 is due today.' };
+  assert.match(chasedToday('Reminder: $400 is still owing.', [sent], now)!, /once a day|One money reminder a day/);
+  assert.equal(chasedToday('Reminder: $450 is now owing.', [sent], now), null, 'a new amount may go');
+  assert.equal(chasedToday('Reminder: $400 is still owing.', [sent, { dir: 'in', at: at(1), body: 'which booking?' }], now), null, 'they wrote since');
+  assert.equal(chasedToday('Reminder: $400 is still owing.', [{ ...sent, at: at(25) }], now), null, 'a day later');
+  assert.equal(chasedToday('Your total is $400. See you at 3 pm.', [sent], now), null, 'not a chase');
+  assert.equal(chasedToday('We got your $400, nothing is owing.', [sent], now), null, 'a receipt');
+  const { plainHeld } = await import('./promises.ts');
+  const chased = await plainHeld('send_text', { body: 'Your $400 balance is due.' },
+    async () => ({ places: [], by: 'sms', owner: false, items: [], emails: [{ dir: 'out', channel: 'email', at: new Date().toISOString(), body: 'Balance $400 is due.' }] }), async () => true);
+  assert.match(chased!, /One money reminder a day/, 'an email already asked');
 });
