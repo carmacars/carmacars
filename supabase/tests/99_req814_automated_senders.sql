@@ -417,6 +417,9 @@ select test.ok('a supplier receipt waits in Vendor invoices to sort',
 select app.email_vendor_invoice(jsonb_build_object('id', (select id from inbound_emails where message_id = '<m1380-9@x>'), 'amount_cents', 10000, 'hst_cents', 1300));
 select test.ok('its amounts are kept for the person who files it', (select amount_cents = 10000 and hst_cents = 1300 and status = 'review' from vendor_invoices v join inbound_emails e on e.vendor_invoice_id = v.id where e.message_id = '<m1380-9@x>'));
 select test.ok('a look-alike address is not the supplier', (select (e).filed_as is null and (e).vendor_invoice_id is null from test.mail('10', 'orders@homedepot.com.m1380.test', 'Your receipt', 'Sold to CarmaCars') e));
+select test.ok('an Admin reads an automatic email on the site, and cannot answer it',
+  (select t #>> '{items,0,body}' = 'Sold to CarmaCars. Total $113.00' and jsonb_array_length(t -> 'items') = 1 and t ->> 'no_reply' like '%automatic%'
+     from app.api_msg_thread(test.id('c999_admin'), jsonb_build_object('convo', 'e:' || (select id from inbound_emails where message_id = '<m1380-9@x>'))) t));
 select test.mail('11', 'no-reply@supabase.com', 'Your payment failed', 'Pay here now');
 select test.mail('12', 'billing@supabase.com', 'Payment failed again');
 select test.ok('a failed payment is one Finance To do a sender, and nothing is paid',
