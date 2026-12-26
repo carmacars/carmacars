@@ -44,6 +44,7 @@ import { GovernmentForms, type GovData } from '@/features/onboarding/GovernmentF
 import { plateMissing } from '@/features/vehicles/plate';
 import { PhoneCar, PhoneFold } from '@/features/phone/Phone';
 import { carPics } from '@/server/car-pics';
+import { bigPic } from '@/lib/car-pic';
 import { money } from '@/lib/format';
 
 type R = Record<string, unknown>;
@@ -115,7 +116,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
   const next = v.bookings.filter((b) => typeof b.pickup_at === 'string' && Date.parse(b.pickup_at) > at && ['confirmed', 'pending_payment'].includes(String(b.status))).map((b) => String(b.pickup_at)).sort()[0];
   return (
     <>
-      <PhoneCar name={v.name} pic={pics[id] ?? null}
+      <PhoneCar name={v.name} pic={bigPic(pics[id]) ?? null}
         pills={[v.retired_at ? { label: 'Retired' } : { label: sentence(v.status), tone: v.status === 'on_rent' ? 'ink' : v.status === 'available' ? 'ok' : 'warn' }, ...(usingSamples ? [{ label: 'Using sample photos', tone: 'warn' as const }] : [])]}
         facts={[...(typeof rc.daily_rate_cents === 'number' ? [{ icon: 'tag', value: money(rc.daily_rate_cents), label: 'A day' }] : []), { icon: 'calendar', value: next ? d(next) : 'None', label: 'Next booking' },
           { icon: 'speed', value: v.odometer_km ? `${v.odometer_km.toLocaleString('en-CA')} km` : 'Not known', label: 'Odometer' }, { icon: 'eye', value: v.listing?.status === 'published' ? 'Yes' : 'Not yet', label: 'On the site' }]}>

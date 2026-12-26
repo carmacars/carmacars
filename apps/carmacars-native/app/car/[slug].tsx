@@ -82,6 +82,8 @@ export default function CarScreen() {
   // the bar lies over the photo until the photo has gone up under it
   // on a phone turned on its side the whole photo fits the screen's height, and the words keep clear of its rounded ends
   const low = height < 500;
+  // the photo starts under the phone's clock: behind it the top of the picture (the sign on the wall, a tall roof) was lost (REQ-1425)
+  const clock = useSafeAreaInsets().top;
   const topH = Math.round(low ? Math.min(width / 1.5, height * 0.86) : width / 1.5);
   const big = fontScale > 1.2;
   // the page runs to the phone's bottom edge; the book bar and the last words keep clear of the home indicator
@@ -148,10 +150,11 @@ export default function CarScreen() {
     <View style={{ flex: 1, backgroundColor: c.taking_requests && !barOn ? color.black : color.white }} testID="car">
       <Stack.Screen options={{ title: w.name }} />
       <CarBar slug={c.slug} onShare={share} />
-      <PullActions onRefresh={page.reload} refreshing={page.refreshing} testID="car-pull" flush padded={false} dark={darkH} photo={topH} list={(pl) => (
+      <PullActions onRefresh={page.reload} refreshing={page.refreshing} testID="car-pull" flush padded={false} dark={darkH} photo={topH + clock} list={(pl) => (
       <PageScroll><ScrollView ref={scroll} {...pl} contentContainerStyle={{ paddingBottom: space.xxl + foot }} keyboardShouldPersistTaps="handled" onScroll={(e) => { pl.onScroll(e); onScroll(e); }} scrollEventThrottle={64}>
         {/* the gallery: swipe, a counter, thumbnails, a tap opens it full screen */}
         <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; setDarkH(e.nativeEvent.layout.height); }}>
+          <View style={{ height: clock }} />
           {photos.length ? (
             <View>
               <FlatList ref={gallery} data={photos} horizontal pagingEnabled showsHorizontalScrollIndicator={false} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} keyExtractor={(ph, i) => `${i}-${ph.url}`} onMomentumScrollEnd={onSwipe} onScrollEndDrag={onLoopDrag(photos.length, show)}

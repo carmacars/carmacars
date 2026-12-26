@@ -19010,6 +19010,7 @@ export type Database = {
       server_booking_calendar: { Args: { p_token: string }; Returns: Json };
       server_booking_card_fee_sync: { Args: { p_booking: string }; Returns: number };
       server_booking_card_pays_only: { Args: { p_booking: string }; Returns: boolean };
+      server_booking_cars: { Args: { p_bookings: string[] }; Returns: Json };
       server_booking_charge_reasons: { Args: { p_booking: string }; Returns: Json };
       server_booking_debit_deposit: { Args: { p_booking: string }; Returns: number };
       server_booking_deposit_options: { Args: { p_booking: string }; Returns: Json };

@@ -279,7 +279,7 @@ export function HeroCard({ h, children, onPress, bare = false, brief = false }: 
   const tiles = brief ? h.tiles.filter((t) => t.key === 'pickup' || t.key === 'return') : h.tiles;
   return (
     <Appear><Card style={{ padding: 0, overflow: 'hidden' }} onPress={onPress} label={onPress ? h.car : undefined} testID="trip-hero">
-      {bare ? null : <CarPhoto uri={h.photo?.url} alt={h.photo?.alt ?? h.car} icon={56} style={{ width: '100%', aspectRatio: 16 / 10 }} />}
+      {bare ? null : <CarPhoto uri={h.photo?.url} alt={h.photo?.alt ?? h.car} icon={56} style={{ width: '100%', aspectRatio: 3 / 2 }} />}
       <View style={{ padding: space.lg }}>
         <Row style={{ flexWrap: 'wrap', rowGap: 2 }}>{bare ? null : <StatusBadge s={h.status} />}<Small>{h.number}</Small></Row>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text accessibilityRole="header" style={[type.h2, { marginTop: bare ? 0 : space.sm, flex: 1 }]}>{h.car}</Text>{onPress ? <Icon name="next" size={18} tint={color.groupedMark} /> : null}</View>
@@ -369,7 +369,7 @@ const s = StyleSheet.create({
   timer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.field, marginBottom: space.md },
   cd: { flex: 1, alignItems: 'center', paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: color.track },
   now: { backgroundColor: color.black, borderRadius: 16, overflow: 'hidden', padding: space.lg, marginBottom: space.md },
-  nowCar: { aspectRatio: 16 / 9.6, marginHorizontal: -space.lg, marginTop: -space.lg, marginBottom: 2 },
+  nowCar: { aspectRatio: 3 / 2, marginHorizontal: -space.lg, marginTop: -space.lg, marginBottom: 2 },
   step: { flexDirection: 'row', gap: space.md, minHeight: 48 },
   dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
   rail: { width: 2, flex: 1, minHeight: 12 },

@@ -13,6 +13,7 @@ import { OWNER_ACCOUNT_TABS } from '../../../../web/src/features/owner/menu.ts';
 import { dayClockTo } from '../../../../web/src/lib/clock.ts';
 import type { Notice as SiteNotice } from '../../../../web/src/features/portal/types.ts';
 import { ADDRESS, NOTICES, PREFS } from '../../../../web/src/features/app-words/owner-account.ts';
+import { Pop } from '@/ui/moves';
 
 // The owner's Account screens' parts (REQ-844 slice 4), each the native twin of a card of the website's profile and
 // Notifications pages, with the same words (web/src/features/app-words/owner-account.ts) and the same server actions.
@@ -37,7 +38,7 @@ export function Option({ title, body, on, onPress, disabled, testID }: { title: 
   return (
     <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: on, disabled }} accessibilityLabel={title} disabled={disabled} onPress={onPress}
       style={[s.option, on && { borderColor: color.ink }, disabled && { opacity: 0.5 }]}>
-      <View style={[s.radio, on && { borderColor: color.red }]}>{on ? <View style={s.dot} /> : null}</View>
+      <View style={[s.radio, on && { borderColor: color.red }]}>{on ? <Pop style={s.dot} /> : null}</View>
       <View style={{ flex: 1 }}>
         <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{title}</Text>
         {body ? <Small>{body}</Small> : null}

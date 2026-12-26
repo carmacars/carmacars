@@ -189,7 +189,8 @@ test('spoken expense: the tax is not the amount, the day is in the past', () => 
 
 test('REQ-1323: car pictures in Messages are only for bookings this person can read, never ones the app names', () => {
   const src = readFileSync(new URL('../../server/messenger.ts', import.meta.url), 'utf8');
-  const fn = src.slice(src.indexOf('async function carPictures'), src.indexOf('export async function msgRead'));
+  const fn = src.slice(src.indexOf('async function bookingsSeen'), src.indexOf('export async function msgRead'));
+  assert.match(src, /'pics'\) return bookingPics\(await bookingsSeen\(w, p\)\)/); // REQ-1425: the photos go through the same door
   assert.match(fn, /call\(w, 'list', \{\}\)/);
   assert.match(fn, /call\(w, 'thread', \{ key: p\.key \}\)/);
   assert.equal((fn.match(/\bp\./g) ?? []).length, 1, 'the conversation key is the only thing taken from the request');
