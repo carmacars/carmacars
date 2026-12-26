@@ -562,6 +562,23 @@ select test.eq('REQ-1468: the To do about money that may be typed by hand alread
 -- a number in the message is not enough when the sender's own booking waits for exactly this
 select test.h57_in('e16in', 'Wanda Isherwood', test.h57_erent(16), jsonb_build_object('memo', (test.h57b(repeat('e', 17))).booking_number));
 select test.eq('REQ-1468: the number of another renter''s booking, and the sender''s own booking owes exactly this: not recorded', (test.h57v('e16in') ->> 'status') || '/' || test.h57_paid(repeat('e', 17)) || '/' || test.h57_paid(repeat('e', 16)), 'unmatched/none/none');
+-- a bank account's name that paid for one renter before is that renter's; one word, or one that paid for two renters, is not
+select test.h57_offer(repeat('f', n), w, 'f' || n || '.h57@example.test', make_interval(days => 210 + (n - 14) * 6)) from (values (14, 'Aurelio Bastos Pinheiro'), (15, 'Aurelio Bastos Pinheiro'), (16, 'Clementine Durrell'), (17, 'Dorian Eastwick')) v(n, w);
+update bookings set renter_id = (test.h57b(repeat('f', 14))).renter_id where id = (test.h57b(repeat('f', 15))).id;
+create function test.h57_part(p_n integer) returns bigint language sql stable as $$ select test.h57_rent(repeat('f', p_n)) $$;
+-- the first one: a person confirms whose it is
+create function test.h57_first(p_in text, p_name text, p_n integer) returns text language plpgsql as $$
+begin
+  perform test.h57_in(p_in, p_name, test.h57_part(p_n));
+  perform app.etransfer_receipt_decide(test.id('h57_admin'), jsonb_build_object('receipt', test.h57v(p_in) ->> 'receipt_number', 'decision', 'match', 'booking', (test.h57b(repeat('f', p_n))).booking_number, 'covers', 'rental'));
+  return app.etransfer_decide(test.id('h57_admin'), jsonb_build_object('booking', (test.h57b(repeat('f', p_n))).booking_number, 'decision', 'received'), 'aal2') ->> 'status';
+end $$;
+select test.h57_first('f14in', 'Aurel Minibank', 14);
+select test.h57_in('f15in', 'AUREL MINIBANK', test.h57_part(15));
+select test.eq('REQ-1468: the same sender''s next e-Transfer is recorded by itself', test.h57v('f15in') ->> 'status' || '/' || (select match_how like '%this sender paid for this renter before%' from etransfer_receipts where id = (test.h57v('f15in') ->> 'id')::uuid), 'recorded/true');
+select test.h57_first('f16in', 'Aurel Minibank', 16);
+select test.h57_in('f17in', 'Aurel Minibank', test.h57_part(17));
+select test.eq('REQ-1468: a sender who paid for two renters is neither''s', test.h57v('f17in') ->> 'status' || '/' || (select count(*) from app.etransfer_candidates((test.h57v('f17in') ->> 'id')::uuid) k where k.name_full), 'unmatched/0');
 update agent_roles set user_id = null, enabled = false where role = 'finance';
 
 -- voided: back on the list, and never placed there again by itself

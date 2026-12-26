@@ -25,3 +25,14 @@ select pg_temp.patch_fn('app.etransfer_receipt_unmatched_ask(uuid)', '  return v
      where status = 'open' and (id = any (r.todo_task_ids) or (related_table = 'etransfer_reports' and related_id = r.report_id)) and coalesce(detail, '') not like 'CHECK FIRST:%';
   end if;
   return v;$b$);
+
+-- a sender we know: the same name (two words or more) already paid for one renter, and only for that one. As good as the renter's own name.
+-- Found Dec 26: a renter who pays every week from a bank account with a short name was asked about every week
+select pg_temp.patch_fn('app.etransfer_candidates(uuid)', $a$from 'CC[^0-9A-Z]{0,2}([0-9]{4,7})') num$a$, $b$from 'CC[^0-9A-Z]{0,2}([0-9]{4,7})') num,
+           (select case when count(distinct x.renter_id) = 1 then min(x.renter_id::text)::uuid end from etransfer_receipts p join bookings x on x.id = p.booking_id
+             where p.id <> e.id and p.source = 'bank_email' and p.status = 'recorded' and cardinality(app.name_words(e.sender_name)) >= 2 and app.name_words(p.sender_name) = app.name_words(e.sender_name)
+               and (p.recorded_payment_ids = '{}' or exists (select 1 from manual_payments m where m.payment_id = any (p.recorded_payment_ids) and m.voided_at is null))
+               and app.etransfer_sender_known(e.sender_name) is null) payer$b$);
+select pg_temp.patch_fn('app.etransfer_candidates(uuid)', 'app.etransfer_names_close(r.sender_name, bd.full_name)) name_full,', $b$app.etransfer_names_close(r.sender_name, bd.full_name))
+             or coalesce(b.renter_id = r.payer, false) name_full, coalesce(b.renter_id = r.payer, false) paid_before,$b$);
+select pg_temp.patch_fn('app.etransfer_candidates(uuid)', 'case when s.name_full then', $b$case when s.paid_before then 'this sender paid for this renter before' when s.name_full then$b$);
