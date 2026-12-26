@@ -13578,5 +13578,15 @@
   "done_when": "live, and each of the points is seen right on the page that showed it.",
   "reason": "",
   "test": "supabase/tests/16_owner_portal.sql, supabase/tests/20_gap_close.sql, supabase/tests/99_licence_reader.sql, supabase/tests/99_req186_drawn_signatures.sql, supabase/tests/99_r35r_deposit_review.sql, web/src/features/va/lanes.test.ts, web/src/features/portal/identity.test.ts"
+ },
+ {
+  "id": "REQ-1465",
+  "title": "Apply the ChatGPT ranking reel (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 19:21 UTC (the owner)",
+  "done_when": "live, /car-rental/no-credit-card shows the lowest priced car and no line says another car needs a credit card.",
+  "reason": "migrations/7860_req1465_no_credit_card_pages_list_every_car.sql",
+  "test": "supabase/tests/61_01_motors_partner.sql"
  }
 ]
