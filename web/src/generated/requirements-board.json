@@ -13160,6 +13160,16 @@
   "test": "office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql"
  },
  {
+  "id": "REQ-1464",
+  "title": "Nobody is missed: who waits is worked out from their newest message (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 19:21 and 19:24 UTC (the owner)",
+  "done_when": "it is live, a day passes in which no customer waits longer than the alert time without an alert, WhatsApp is in the same list, and the other Almash brands follow the same rules.",
+  "reason": "migrations/7861_req1464_who_is_really_waiting.sql, web/src/features/unanswered/Unanswered.tsx, web/src/features/api-access/plain-words.mjs (deniesMoney), office-agent/mcp-relay.mjs, office-agent/agent.mjs (dayAlmostUsed)",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs"
+ },
+ {
   "id": "REQ-1463",
   "title": "Every automatic reply: code, then the website's AI, then the agents, then a person (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
