@@ -22,3 +22,7 @@ typing-renter-2-open: the box was at undefined, is at undefined of 669
 renter: signed in
 13:17:41 renter 1/12 /more
 13:19:07 renter 2/12 /trips
+13:20:09 renter 3/12 /trip/S-00001/chat
+13:21:06 renter 4/12 /chat
+13:22:08 renter 5/12 /trip/S-00001
+13:23:41 renter 6/12 /cars
