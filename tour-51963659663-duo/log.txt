@@ -5,3 +5,9 @@ public: signed out
 CRASH {"who":"public","path":"/cars","kind":"Command failed: /Users/runner/work/carmacars/carmacars/apps/carmacars-native/build/duoctl/bin/duoctl -d 76F23A9A-4125-41F1-BB30-303F85A79E46 close\nduoctl: the cover screen did not become active after setting the hinge to 0°\n"}
 public: signed out
 16:48:26 public 4/10 /car/bmw-x4
+CRASH {"who":"public","path":"/car/bmw-x4","kind":"Command failed: /Users/runner/work/carmacars/carmacars/apps/carmacars-native/build/duoctl/bin/duoctl -d 76F23A9A-4125-41F1-BB30-303F85A79E46 close\nduoctl: the cover screen did not become active after setting the hinge to 0°\n"}
+public: signed out
+16:51:00 public 5/10 /chat
+16:52:14 public 6/10 /book
+16:53:19 public 7/10 /saved
+renter: signed in
