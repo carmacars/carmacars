@@ -15936,3 +15936,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7782_req1412_only_customers_become_leads.sql, 7783_req1412_set_aside_what_is_there.sql, web/src/app/api/inbound/ask/route.ts, web/src/features/auto-reply/faq.ts (notACustomer), web/src/features/phone/automated.ts
 - Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/auto-reply/faq.test.ts, web/src/features/phone/automated.test.ts
 - Done when: on the live site the Stripe and Quo mail leads are set aside, and new mail from them and new code texts make no lead.
+
+### REQ-1421 A clear, valid licence passes by itself and never holds up a pickup (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 26 2026 02:19 UTC (the owner)
+- Owner: "I thought we agreed that we're going to be automating the license approval stuff. You shouldn't be so quick to try to offer refunds and stuff like that, and you should be careful with how you're wording things, because as you can see, you really pissed off a customer today."
+- Rule: a readable, valid licence that matches the booking is approved by the website, day or night, and the renter is told at once. A person is asked only when something is wrong (unreadable, expired, another name or age, G1). The selfie is matched by field staff at the handover: it holds nothing and nobody tells the renter the ID is still being checked because of it. A back whose barcode was not read no longer waits for a person.
+- Proof: built, waits for the release: supabase/migrations/7791_req1421_licence_never_waits.sql, web/src/features/portal/still-needed.ts, office-agent/briefs/cs.md
+- Test: supabase/tests/99_licence_reader.sql
+- Done when: live, a clear licence uploaded for an open booking is approved with no person, the renter gets the approval message, and the booking page shows nothing under review for the ID.
+

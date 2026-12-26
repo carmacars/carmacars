@@ -1670,6 +1670,7 @@
      "A car that is back shows on Check-in even when its pickup was never recorded. Press \"It is back: start the check-out\".",
      "Customers now get a greeting on each holiday, often with a small code and points. Sales sees the list under Marketing, Promo calendar.",
      "Billing emails, sales pitches, job mail and sign-in codes no longer show up as leads. \"Open again\" brings back one that was set aside.",
+     "A selfie waiting for review holds nothing up. Do not tell a renter their ID is still being checked because of it.",
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
     ],
     "admins": [
@@ -1797,6 +1798,7 @@
      "Your messages show the moment you press Send.",
      "We send you a greeting on the holidays, often with a small code, and points on your profile.",
      "7789: somebody who texted STOP gets no marketing email either (campaigns, greetings and follow-ups), until they text START. Booking, payment and account emails still go.",
+     "Once your licence passes, we tell you right away, and nothing about your ID is left \"under review\".",
      "A red check now confirms each finished step: booked, signed, paid.",
      "Car pages now describe the exact car in the photos: its doors, its seats and whether the roof opens.",
      "Every car's page now describes that car: its shape, its seats and what it is good for.",

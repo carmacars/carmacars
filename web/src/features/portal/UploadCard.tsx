@@ -82,7 +82,7 @@ export function UploadCard({ number, kind, driverId, title, hint, status, reason
   const shown = done && status !== 'approved' ? 'submitted' : status;
   return (
     <div className={`pt-up${focus ? ' is-focus' : ''}`} id={anchor ?? `up-${kind}${driverId ? `-${driverId}` : ''}`} data-testid={`upload-${kind}${driverId ? `-${driverId.slice(0, 8)}` : ''}`} data-focus={focus ? 'true' : undefined}>
-      <div className="pt-card__head"><h3 className="d4">{title}</h3>{shown && <span className={`badge ${shown === 'approved' ? '' : shown === 'rejected' ? 'badge--red' : 'badge--outline'}`}>{STATE[shown] ?? shown}</span>}</div>
+      <div className="pt-card__head"><h3 className="d4">{title}</h3>{shown && <span className={`badge ${shown === 'approved' ? '' : shown === 'rejected' ? 'badge--red' : 'badge--outline'}`}>{kind === 'selfie' && shown === 'submitted' ? 'Received' : STATE[shown] ?? shown}</span>}</div>
       <p className="small muted" id={`${id}-hint`}>{hint}</p>
       {shown === 'rejected' && reason && <p className="small" role="note"><b>What to fix:</b> {reason}</p>}
       {children}

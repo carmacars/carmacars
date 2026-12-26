@@ -172,6 +172,10 @@ export function fieldsFromModel(d: unknown): { fields: LicenceFields; quality: Q
   return { fields, quality, side };
 }
 
+/** REQ-1421: a front sent as the back is no back: since a back without its barcode is accepted, it must not pass as one. */
+export const backQuality = (side: string, shows: 'front' | 'back' | null, q: Quality): Quality =>
+  side === 'licence_back' && shows === 'front' && q === 'ok' ? 'not_licence' : q;
+
 /** The plain message when a photo cannot be used: the renter takes it again straight away. */
 export function retakeMessage(q: Quality, side: 'licence_front' | 'licence_back'): string | null {
   const what = side === 'licence_back' ? 'the back of your licence' : 'the front of your licence';

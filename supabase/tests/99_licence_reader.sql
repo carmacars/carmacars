@@ -515,7 +515,12 @@ update program_settings set licence_auto_approve = false;
 select test.lic_id('LD3');
 update program_settings set licence_auto_approve = true;
 update licence_reads set source = 'vision' where booking_id = test.id('booking:LD3') and side = 'licence_back';
-select test.eq('REQ-1377: a back whose barcode was not read is for a person', app.licence_auto_approve(test.id('booking:LD3'), test.id('driver:LD3')), false);
+select test.eq('REQ-1421: a back that reads a name may be the front twice: a person', app.licence_auto_approve(test.id('booking:LD3'), test.id('driver:LD3')), false);
+update licence_reads set first_name = null, last_name = null, full_name = null, date_of_birth = null, licence_number = null, licence_class = null, expires_on = null, issuer = null where booking_id = test.id('booking:LD3') and side = 'licence_back';
+select test.eq('REQ-1421: a sharp back whose barcode was not read does not wait for a person', app.licence_auto_approve(test.id('booking:LD3'), test.id('driver:LD3')), true);
+select test.eq('REQ-1421: the renter is told at once, once', (select count(*)::text from app_events where code = 'renter_identity_approved' and entity_id = test.id('booking:LD3')), '1');
+select test.eq('REQ-1421: the selfie still waiting is nothing the renter waits on', (select string_agg(i ->> 'status', ',' order by i ->> 'key')
+  from jsonb_array_elements(app.renter_still_needed(test.id('booking:LD3')) -> 'items') i where i ->> 'key' ~ '^(licence|selfie):'), 'done,done');
 select test.lic_id('LD4'), test.lic_id('LD5'), test.lic_id('LD6'), test.lic_id('LD7');
 update licence_reads set issuer = 'QC' where booking_id = test.id('booking:LD4');
 update licence_reads set last_name = 'Other' where booking_id = test.id('booking:LD5') and side = 'licence_front';
