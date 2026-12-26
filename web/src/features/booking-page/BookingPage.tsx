@@ -295,7 +295,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   // r35 part RR (1010): the deposit review (Fleet, Finance and the Admin) and the Finance countdowns of this booking
   const moneyStaff = can.admin || fn === 'finance';
   const [review, countdown] = await Promise.all([
-    (can.admin || fn === 'fleet' || fn === 'finance') && notOwner && (on('overview') || on('money')) && ['returned', 'closed'].includes(b.status)
+    (can.admin || fn === 'fleet' || fn === 'finance') && notOwner && (b.status === 'returned' || (b.status === 'closed' && (on('overview') || on('money'))))
       ? ops<ReviewView>('deposit_review', { booking: b.id }, true).catch(none(null)) : null,
     moneyStaff && notOwner && (on('overview') || on('money')) && ['confirmed', 'on_rent', 'returned', 'closed'].includes(b.status)
       ? ops<Countdowns>('finance_countdowns', { booking: b.id }, true).catch(none(null)) : null]);
@@ -340,8 +340,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
     dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
     paidCents: (payments ?? []).filter((r) => r.kind === 'charge' && r.status === 'succeeded').reduce((a, r) => a + Number(r.amount_cents ?? 0), 0),
     awaitingSignature: b.readiness?.awaiting_signature === true, agreementDone: (b.readiness?.agreement_completed as boolean | undefined) ?? null, licenceOk: (b.readiness?.all_drivers_verified as boolean | undefined) ?? null, depositCents: Number(b.deposit_cents ?? 0), depositStatus: (b.deposit?.status as string | undefined) ?? null,
-    insurerBilled: b.bill_to !== 'renter', renterLeft: renterWords?.left ?? null, renterStep: renterRule?.step ?? null,
-    ...(can.admin ? {} : { can: { offer: can.offer, money: can.money, sign: can.sign, handover: can.handover, settle: can.settleDeposit } }) });
+    insurerBilled: b.bill_to !== 'renter', renterLeft: renterWords?.left ?? null, renterStep: renterRule?.step ?? null, depositReview: review?.exists ? review.state?.stage ?? null : null,
+    ...(can.admin ? {} : { can: { offer: can.offer, money: can.money, sign: can.sign, handover: can.handover, settle: can.settleDeposit, fleetCheck: !!review?.may.fleet, financeCheck: !!review?.may.finance } }) });
   const renterContact = b.renter && can.admin
     ? (testId: string) => <>{b.renter!.legal_name} · {b.renter!.email} · <ContactButtons phone={b.renter!.mobile} name={b.renter!.legal_name} booking={b.booking_number} look="link" inbox={inbox} testId={testId}>{b.renter!.mobile}</ContactButtons></>
     : null;
@@ -500,7 +500,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         b={{ id: b.id, booking_number: b.booking_number, status: b.status, return_at: b.return_at, checked_in_at: (b.checked_in_at as string | null | undefined) ?? null, minutes_late: (b.minutes_late as number | null | undefined) ?? null,
           handed_over_at: (b.handed_over_at as string | null | undefined) ?? null, pickup_at: (b.pickup_at as string | null | undefined) ?? null }} />}
       {section === 'activity' && ['confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && <ReviewPanel booking={b.booking_number} userId={user.id} aal={aal} refresh={[base]} />}
-      {review?.exists && <Card title="Deposit review" testId="booking-deposit-review" aside={<Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/deposit-review`} data-testid="deposit-review-link">Open the review</Link>}>
+      {review?.exists && (on('overview') || on('money')) && <Card title="Deposit review" testId="booking-deposit-review" aside={<Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/deposit-review`} data-testid="deposit-review-link">Open the review</Link>}>
         <p className="small">{stageWords(review.state)}. {review.state?.stage === 'done' ? 'Bill what is owed or release the deposit on Money.' : 'The deposit stays held until Fleet and Finance signed every item.'}</p>
       </Card>}
       {countdown && countdown.rows.length > 0 && <Card title="Countdowns" testId="booking-countdowns"><CountdownTable c={countdown} bookingBase={`${portal}/bookings`} /></Card>}
