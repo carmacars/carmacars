@@ -107,6 +107,14 @@ test('REQ-1412: pitches, job mail and bank notices are not customers', () => {
   assert.equal(notACustomer('a@people.example', 'Application / Inquiry: Sales Supervisor (Scarborough)', 'I am writing to apply'), true);
   assert.equal(notACustomer('notify@payments.interac.ca', 'Interac e-Transfer', ''), true);
 });
+test('REQ-1412: bank notices about money we sent and sellers to our office are not customers', () => {
+  assert.equal(notACustomer('ibanking@ib.rbc.com', 'Interac e-Transfer: Your $5.00 transfer to A B has been successfully deposited.', ''), true);
+  assert.equal(notACustomer('a@freight.example', 'China to Canada shipping', 'Hi Carma Cars! Thank you for your email regarding shipping from China to Canada.'), true);
+  assert.equal(notACustomer('b@freight.example', 'Re: Logistics Lead Collection Form', 'Hi CarmaCars Purchasing Team, thanks for reaching out. We will prepare the sea and air quotations.'), true);
+  assert.equal(notACustomer('c@dealer.example', 'Internet Acceptance Email', 'Please confirm your preferred installation date and time.'), true);
+  assert.equal(notACustomer('d@people.example', 'Cars', 'Our purchasing team asked me to write: we need to rent three cars.'), false);
+  assert.equal(notACustomer('e@people.example', 'Interac e-Transfer: deposit for my rental', 'I sent it, can you confirm?'), false);
+});
 test('REQ-1412: a customer is never dropped by the pitch rules', () => {
   for (const [s, b] of [['Car rental', 'I am from the partnerships team at Example and we need to rent two SUVs'], ['My Tesla', 'Is there a partnership opportunity for my car?'],
     ['Re: your question', 'Our partnerships team will pay'], ['Quote request', 'What is the deposit and the weekly price?'], ['Luxury SUV, insurance replacement', 'I am exploring an extended rental'],
