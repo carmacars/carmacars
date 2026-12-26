@@ -567,6 +567,7 @@ insert into test.nt_synth values
   ('renter_extension_confirmed', 'booking_extension', test.id('ext:NT-5'), jsonb_build_object('booking_id', test.id('booking:NT-5'))),
   ('staff_identity_review', 'booking', test.id('booking:NT-2'), jsonb_build_object('booking_id', test.id('booking:NT-2'), 'kind', 'coverage', '_immediate', true)),
   ('renter_identity_approved', 'booking', test.id('booking:NT-2'), jsonb_build_object('booking_id', test.id('booking:NT-2'))),
+  ('renter_licence_approved', 'booking', test.id('booking:NT-2'), jsonb_build_object('booking_id', test.id('booking:NT-2'))), -- REQ-1421 (7793)
   ('renter_identity_rejected', 'booking', test.id('booking:NT-2'), jsonb_build_object('booking_id', test.id('booking:NT-2'), 'kind', 'selfie', 'driver_name', 'Nt Rita')),
   ('renter_deposit_declined', 'booking', test.id('booking:NT-2'), jsonb_build_object('booking_number', 'NT-2', 'renter_id', test.id('renter:nt_rita'), 'deposit_amount_cents', 100000,
      'deposit_method', 'card_hold', 'card_brand', 'visa', 'card_last4', '4242')),
