@@ -6,7 +6,7 @@ import { rpc } from '@/lib/db/repo';
 import { when } from '@/features/agreement/model';
 import { bookingPath } from '@/features/portal/status';
 import { Back } from '@/features/portal/Blocks';
-import { ExtendForm } from '@/features/portal/SelfService';
+import { ExtendAgain, ExtendForm } from '@/features/portal/SelfService';
 import { ExtendOffers, type ExtOffers } from '@/features/portal/ExtendOffers';
 import { Disclosure, PortalCard } from '@/components/portal-ui';
 import { myBooking } from '@/server/portal/data';
@@ -36,8 +36,8 @@ export default async function ExtendPage({ params }: { params: Promise<{ number:
       <h1 className="d2">Extend your rental</h1>
       <p className="lead">{offers?.offers && offers.discount_bps ? `Extensions are ${offers.discount_bps / 100}% off the regular price. ` : ''}Your return: {when(b.return_at)}</p>
       <PortalCard id="extend" className="ext-card" title={open?.status === 'approved' ? 'Pay for your extension' : open ? 'Your request' : 'How much longer do you need?'} testId="extend-panel">
-        {open?.status === 'requested' ? <p role="status">Your request to return on {when(open.new_return_at)} ({money(open.total_cents ?? 0, { cents: true })}) is with our team. Once approved, you pay here.</p>
-          : open?.status === 'approved' && cardOff ? <PayOffline card={card} reference={b.booking_number} amount={money(open.total_cents ?? 0, { cents: true })} title="Pay for your extension by e-Transfer or direct deposit" testId="extend-pay-offline" />
+        {open?.status === 'requested' ? <><p role="status">Your request to return on {when(open.new_return_at)} ({money(open.total_cents ?? 0, { cents: true })}) is with our team. Once approved, you pay here.</p><ExtendAgain number={b.booking_number} id={open.id} asked /></>
+          : open?.status === 'approved' && cardOff ? <><PayOffline card={card} reference={b.booking_number} amount={money(open.total_cents ?? 0, { cents: true })} title="Pay for your extension by e-Transfer or direct deposit" testId="extend-pay-offline" /><ExtendAgain number={b.booking_number} id={open.id} /></>
           : open?.status === 'approved' ? <ExtendForm number={b.booking_number} returnDate={r.date} returnTime={hm(r.minutes)} approved={{ id: open.id, total_cents: open.total_cents ?? 0, new_return_at: open.new_return_at }} hasCard={offers ? !!offers.card : true} />
           : offers?.offers && !cardOff ? <>
               <ExtendOffers data={offers}><Disclosure summary="Another date and time" testId="extend-custom">{custom}</Disclosure></ExtendOffers>

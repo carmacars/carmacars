@@ -450,6 +450,17 @@ export async function extendWithOption(number: string, option: string): Promise<
   } catch (e) { return fail(dbMessage(e)); }
 }
 
+/** An extension that is not paid yet is taken back: its pay link closes and the renter picks another length. */
+export async function withdrawExtension(number: string, extensionId: string): Promise<R> {
+  try {
+    const { userId, b } = await mine(number);
+    if (!b.extensions.some((e) => e.id === extensionId)) return fail('Not found');
+    await rpc('renter_withdraw_extension', { p_extension: extensionId, p_by: userId }, SR);
+    refresh(number);
+    return { ok: true, data: null };
+  } catch (e) { return fail(dbMessage(e)); }
+}
+
 export async function previewChange(number: string, changes: { pickup_at: string; return_at: string }): Promise<R<Record<string, unknown>>> {
   try {
     const user = await requireUser();

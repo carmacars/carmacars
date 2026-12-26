@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { cancelBooking, extensionPayLink, payExtension, previewChange, previewExtension, requestChange, requestExtension, withdrawChange } from '@/server/actions/portal';
+import { cancelBooking, extensionPayLink, payExtension, previewChange, previewExtension, requestChange, requestExtension, withdrawChange, withdrawExtension } from '@/server/actions/portal';
 import { clock, timeSlots, torontoInstant } from '@/lib/dates';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
@@ -48,6 +48,18 @@ function SelfServiceLines({ lines, hst, total, totalLabel }: { lines: Line[]; hs
   );
 }
 
+/** Asked for or approved, and not paid: take it back and choose again (one open extension at a time). */
+export function ExtendAgain({ number, id, asked = false, disabled = false }: { number: string; id: string; asked?: boolean; disabled?: boolean }) {
+  const router = useRouter();
+  const a = useAct();
+  return (
+    <>
+      <button className="btn btn--quiet" type="button" data-testid="extend-again" disabled={a.pending || disabled} onClick={() => a.run(() => withdrawExtension(number, id), (r) => { if (r.ok) router.refresh(); })}>{a.pending ? 'One moment' : asked ? 'Take back this request' : 'Choose another length'}</button>
+      {a.res && !a.res.ok && <p className="alert alert--error" role="alert"><span>{a.res.message}</span></p>}
+    </>
+  );
+}
+
 export function ExtendForm({ number, returnDate, returnTime, approved, hasCard = true }: { number: string; returnDate: string; returnTime: string; approved: { id: string; total_cents: number; new_return_at: string } | null; hasCard?: boolean }) {
   const router = useRouter();
   const [date, setDate] = useState(returnDate);
@@ -68,6 +80,7 @@ export function ExtendForm({ number, returnDate, returnTime, approved, hasCard =
           {hasCard && <button className="btn btn--primary" type="button" disabled={pay.pending || link.pending} onClick={() => pay.run(() => payExtension(number, approved.id), (r) => { if (r.ok) router.refresh(); })}>{pay.pending ? 'Paying' : `Pay ${money(approved.total_cents, { cents: true })} with your card on file`}</button>}
           <button className={`btn ${hasCard ? 'btn--ghost' : 'btn--primary'}`} type="button" disabled={pay.pending || link.pending} data-testid="extend-pay-link"
             onClick={() => link.run(() => extensionPayLink(number, approved.id), (r) => { if (r.ok) window.location.assign(r.data.url); })}>{link.pending ? 'Opening' : hasCard ? 'Pay with another card' : `Pay ${money(approved.total_cents, { cents: true })} by card`}</button>
+          <ExtendAgain number={number} id={approved.id} disabled={pay.pending || link.pending} />
         </div>
       )}
     </div>

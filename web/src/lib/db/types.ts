@@ -18918,6 +18918,7 @@ export type Database = {
       renter_tip_payreq: { Args: { p_booking: string; p_by: string; p_amount: number; p_percent_bps: number; p_source: string; p_token_sha256: string }; Returns: Json };
       renter_tip_pledge: { Args: { p_booking: string; p_by: string; p_amount: number; p_percent_bps: number; p_source: string }; Returns: Json };
       renter_withdraw_booking_change: { Args: { p_request: string; p_by: string }; Returns: undefined };
+      renter_withdraw_extension: { Args: { p_extension: string; p_by: string }; Returns: undefined };
       renter_withdraw_request: { Args: { p_booking: string; p_by: string; p_note?: string }; Returns: undefined };
       resolve_path: { Args: { p_path: string }; Returns: Json };
       review_summary: { Args: { p_vehicle?: string }; Returns: Json };

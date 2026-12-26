@@ -312,6 +312,21 @@ select test.eq('pay link: a charge for exactly the extension''s price',
   'charge/extension/true');
 select test.throws('pay link: only the booking''s renter',
   format('select public.renter_extension_payreq(%L, %L, %L)', current_setting('app.ex_link_ext'), test.id('ex_rita'), encode(sha256('ex-link-b'::bytea), 'hex')));
+-- 7846 (REQ-1438): not paid yet: the renter takes it back, its link closes, a card still paid there is refunded, and the lengths are offered again
+update payment_requests set processor_intent_id = 'pi_test_ex_back' where id = current_setting('app.ex_link')::uuid;
+select test.throws('take back: only the booking''s renter',
+  format('select public.renter_withdraw_extension(%L, %L)', current_setting('app.ex_link_ext'), test.id('ex_rita')));
+select public.renter_withdraw_extension(current_setting('app.ex_link_ext')::uuid, test.id('ex_ivan'));
+select test.eq('take back: the extension and its pay link are closed',
+  (select e.status || '/' || e.decline_reason || '/' || q.status from booking_extensions e join payment_requests q on q.extension_id = e.id where q.id = current_setting('app.ex_link')::uuid),
+  'declined/Withdrawn by the renter/cancelled');
+select test.eq('take back: a card paid on the closed link is refunded',
+  (public.server_payreq_settle(current_setting('app.ex_link')::uuid, jsonb_build_object('id', 'pi_test_ex_back', 'status', 'succeeded', 'charge_id', 'ch_test_ex_back',
+     'amount', (select total_cents from booking_extensions where id = current_setting('app.ex_link_ext')::uuid))) ->> 'refund'), 'true');
+select test.eq('take back: another length can be chosen',
+  (select r ->> 'status' from app.request_extension_option(test.id('booking:EX-LINK'), test.id('ex_ivan'), '1d') r), 'approved');
+select set_config('app.ex_link_ext', (select id::text from booking_extensions where booking_id = test.id('booking:EX-LINK') and status = 'approved'), false);
+select public.renter_extension_payreq(current_setting('app.ex_link_ext')::uuid, test.id('ex_ivan'), encode(sha256('ex-link-f'::bytea), 'hex')) is not null;
 -- a second link replaces the first
 select set_config('app.ex_link', (public.renter_extension_payreq(current_setting('app.ex_link_ext')::uuid, test.id('ex_ivan'), encode(sha256('ex-link-c'::bytea), 'hex')) ->> 'id'), false);
 select test.eq('pay link: a new link closes the earlier one',
