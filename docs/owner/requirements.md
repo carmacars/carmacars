@@ -15911,5 +15911,5 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Basically, every single car should have photos."
 - Rule: an Admin or a customer service or fleet assistant adds photos to a published or paused car whose review is Approved, without sending the review back or taking the car off the site. A new photo is plate checked before it shows and never takes the cover from a photo the site shows. Owners keep their rules. A one-photo angle the site shows is not swapped: reject it in the review first.
 - Proof: supabase/migrations/7788_req1415_approved_listing_takes_photos.sql
-- Test: supabase/tests/99_req1415_approved_uploads.sql
+- Test: supabase/tests/49_listing_no_roadblocks.sql (REQ-1415 section)
 - Done when: it is live and the inside photos of the Palisade and the Tucson are on their listings.

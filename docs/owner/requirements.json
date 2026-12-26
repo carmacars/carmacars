@@ -21477,7 +21477,7 @@
     "rule": "an Admin or a customer service or fleet assistant adds photos to a published or paused car whose review is Approved, without sending the review back or taking the car off the site. A new photo is plate checked before it shows and never takes the cover from a photo the site shows. Owners keep their rules. A one-photo angle the site shows is not swapped: reject it in the review first.",
     "done_when": "it is live and the inside photos of the Palisade and the Tucson are on their listings.",
     "proof": "supabase/migrations/7788_req1415_approved_listing_takes_photos.sql",
-    "test": "supabase/tests/99_req1415_approved_uploads.sql",
+    "test": "supabase/tests/49_listing_no_roadblocks.sql (REQ-1415 section)",
     "live_checks": []
   }
 ]
