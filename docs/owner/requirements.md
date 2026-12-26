@@ -15977,6 +15977,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs
 - Done when: the agents on the server run with it.
 
+### REQ-1449 The agents' blocks are found out about and fixed (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:45 UTC (the owner)
+- Owner: "If the agents are running into blocks, then I should be finding out about this so that we can fix it, right? You definitely have to implement fixes for all of this ... And all tasks for each type of agent should be completed."
+- Found: in 7 days over 400 calls of the agents were refused for how they were written: an answer "by email" to a renter, a To do closed with other words than previewed, a wrong conversation key, a renter with no booking or no phone. Finance could not see the deposit that is held and could not file a vendor invoice. The 8 pm summary listed items by number, not what stopped them.
+- Rule: a slip in how a call is written is put right on the agent's side, never what it says or who it goes to. An agent that hands back names what stopped it. Each new kind of block is told once in the 8 pm WhatsApp summary: what it is, what happens now, and whether it is the owner's. Money out, and money recorded without a receipt, stay with a person. Tolls and tickets are REQ-1219 and its later items.
+- Proof: office-agent/mcp-relay.mjs (fit, otherWay), office-agent/roles.json, office-agent/briefs/finance.md, supabase/migrations/7835_req1449_agent_blocks_told_once.sql
+- Test: office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql
+- Done when: it is live, one 8 pm summary was sent with the new kinds, and a day of runs shows the refusals named above gone.
+
 ### REQ-1409 No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)
 - Status: done
 - Asked: Dec 25 2026 23:31 UTC and 23:32 UTC (the owner, about CC-10023)
