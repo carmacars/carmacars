@@ -13448,5 +13448,15 @@
   "done_when": "live, any list with more than five choices has a search box on every page of the website and portals, and in the app build that carries it.",
   "reason": "web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx",
   "test": "web/src/lib/forms/guard.test.ts"
+ },
+ {
+  "id": "REQ-1453",
+  "title": "Nothing automatic is texted to an insurance company (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 13:17 UTC (the coordinator, from the owner's standing rule that only a person writes to an insurer)",
+  "done_when": "live, the number rule is in the database and no role agent has an open item for an insurance company's number.",
+  "reason": "built, waits for the release: migrations/7840_req1453_no_automatic_text_to_insurers.sql",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql"
  }
 ]

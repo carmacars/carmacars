@@ -1559,3 +1559,31 @@ select test.eq('7787: an agent''s message to that renter is refused by booking, 
     (6, test.ag1217_h('ag1217-cs'), jsonb_build_object('convo', 'c:' || test.id('po1411_d'))), (7, test.ag1217_h('ag1217-cs'), '{"to": "416-555-0412"}'), (8, test.ag1217_h('ag1217-cs'), '{}'),
     (9, 'not an agent', '{"to": "416-555-0411"}')) v(n, h, a)), 'false/true/true/true/true/false/false/false/false');
 update bookings set notes = null where id = (select booking from po1411);
+
+-- 7840 (REQ-1453): nothing automatic goes to an insurance company's number: one on file, and an adjuster's typed on a rental only
+insert into insurers (id, name, claims_phone) values (test.id('ni1453_i'), 'Ni1453 Mutual', '905-555-1453');
+update bookings set insurer_adjuster_phone = '905-555-1454 ext. 12' where id = (select booking from po1411);
+insert into phone_threads (id, number) values (test.id('ni1453_a'), '+19055551453'), (test.id('ni1453_b'), '+19055551454'), (test.id('ni1453_c'), '+19055551455');
+insert into phone_activity (quo_id, kind, direction, thread_id, body, started_at)
+  select 'ni1453-' || n, 'text', 'in', test.id('ni1453_' || n), 'Please call about the claim', now() - interval '40 minutes' from unnest(array['a', 'b', 'c']) n;   -- date-safe: a wait
+insert into tasks (id, queue, task_type, title, priority, related_table, related_id, due_at, created_at)
+  select test.id('ni1453_t' || n), 'cs', 'ni1453_call_' || n, 'Missed call ' || n, 'urgent', 'phone_threads', test.id('ni1453_' || n), now() - interval '30 days', now() - interval '1 hour' from unnest(array['a', 'c']) n;   -- date-safe: relative wait
+create temp table ni1453_n(k, num) as values ('a', '+19055551453'), ('b', '+19055551454'), ('c', '+19055551455');
+select test.eq('REQ-1453: no text without a sender and none from a role agent; a person''s own goes, and other numbers get all three',
+  (select string_agg(k || ':' || ((app.phone_outbox_put(num, 'auto', 'notify')).id is not null)::text || '/' || ((app.phone_outbox_put(num, 'agent', 'staff', p_by => test.id('ag1217_cs'))).id is not null)::text
+     || '/' || ((app.phone_outbox_put(num, 'person', 'staff', p_by => test.id('rq1338_admin'))).id is not null)::text, ' ' order by k) from ni1453_n), 'a:false/false/true b:false/false/true c:true/true/true');
+select test.eq('REQ-1453: no automatic answer by text or WhatsApp', (select string_agg(k || ':' || coalesce(public.server_auto_reply_gate(jsonb_build_object('channel', ch, 'sender', num)) ->> 'reason', '-'), ' ' order by k, ch)
+  from ni1453_n cross join unnest(array['sms', 'whatsapp']) ch where k <> 'c'), 'a:an insurance company a:an insurance company b:an insurance company b:an insurance company');
+select test.eq('REQ-1453: an agent''s message is refused by number and by conversation, and it is told why',
+  (select string_agg(k || ':' || (coalesce(public.server_agent_person_only(test.ag1217_h('ag1217-cs'), jsonb_build_object('to', num)), '') like 'REQ-1453%')::text || '/'
+     || (coalesce(public.server_agent_person_only(test.ag1217_h('ag1217-cs'), jsonb_build_object('convo', 'p:' || test.id('ni1453_' || k))), '') like 'REQ-1453%')::text, ' ' order by k) from ni1453_n), 'a:true/true b:true/true c:false/false');
+delete from phone_outbox where to_number in (select num from ni1453_n);
+delete from agent_escalations where source = 'todo';
+select app.agent_sweep();
+select test.eq('REQ-1453: the sweep gives an agent neither the conversation nor the missed call, and gives it anybody else''s',
+  (select string_agg(x, ' ' order by x) from (select n as x from unnest(array['a', 'b', 'c']) n where exists (select 1 from agent_escalations where source_ref like 'p:' || test.id('ni1453_' || n) || '@%')
+     union all select 't' || n from unnest(array['a', 'c']) n where exists (select 1 from agent_escalations where source_ref = test.id('ni1453_t' || n)::text)) y), 'c tc');
+select test.eq('REQ-1453: staff still see both as unanswered', (select count(*)::integer from app.unanswered_rows() where thread_id in (test.id('ni1453_a'), test.id('ni1453_b'))), 2);
+update bookings set insurer_adjuster_phone = (select phone from po1411) where id = (select booking from po1411);
+select test.ok('REQ-1453: a renter''s own number typed as the adjuster''s keeps its messages', not app.insurer_number((select phone from po1411)));
+update bookings set insurer_adjuster_phone = null where id = (select booking from po1411);
