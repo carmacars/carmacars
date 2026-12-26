@@ -1,4 +1,4 @@
-# The booking pages say each step once (REQ-1427)
+# The booking pages say each step once (REQ-1430)
 
 Found by walking a test booking as the renter and as staff.
 

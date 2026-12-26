@@ -20917,7 +20917,7 @@
     "owner_quote": "\"You're supposed to pair all incoming e-transfers to bookings yourself. So just do it for me right now and make sure that in the future, every single time it gets done automatically,\" ... \"We have a recurring problem with recording e-transfers. Fix it. Don't make me have to go through this again. So fix it permanently.\"",
     "rule": "an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental. A report that a deposit was sent is confirmed only by money recorded as the deposit, never by rental money (Dec 25: a reviewer's find, 7731).",
     "done_when": "on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.",
-    "proof": "supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; supabase/migrations/7731_req1354_report_waits_for_its_part.sql; web/src/features/money/interac-dkim.ts",
+    "proof": "supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; supabase/migrations/7731_req1354_report_waits_for_its_part.sql; supabase/migrations/7795_req1354_text_twin_sender.sql (another sender's text of the same amount is not a copy); web/src/features/money/interac-dkim.ts",
     "test": "supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts",
     "live_checks": []
   },
@@ -21338,7 +21338,7 @@
     "owner_quote": "\"The staff assistant tool is nowhere near good enough. Improve it.\"",
     "rule": "a staff member asks in their own words, on the website or in the app, and gets the answer from live data: pickups and returns, one booking, one car, what is out, overdue or free, money owed, leads, who works, and how something is done (the guide). Common questions are understood in plain code; the model (Cloudflare Workers AI only) reads what was looked up and may say no number that is not in it. Nobody sees more than their own portal shows. A change is a card with Confirm; money out is only prepared. Every question is kept 90 days with whether it had an answer (Admins only).",
     "done_when": "the 20 questions tried live on Dec 25 (2 answered then) are asked again live and at least 18 are answered right, each role gets its own answers and no more, and staff can extend a rental, answer a renter and close a task from the assistant with a card to confirm.",
-    "proof": "supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), supabase/migrations/7764_req1403_assistant_live_check.sql (the other 3, live Dec 26). Second live check, Dec 26: 19 of 20 right, counts of cars out and overdue the same as the bookings list; an extend card opened right and was cancelled (Confirm is covered by the tests and a local run, not pressed live). The 20th (\"how do I extend a rental\") read the wrong guide part: fixed in answers.ts, ships with the next release; web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts",
+    "proof": "supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), supabase/migrations/7764_req1403_assistant_live_check.sql (the other 3, live Dec 26). Second live check, Dec 26: 19 of 20 right (the 20th, how to extend a rental, asked again after 5z25: right), counts of cars out and overdue the same as the bookings list; an extend card opened right and was cancelled (Confirm is covered by the tests and a local run, not pressed live). The 20th (\"how do I extend a rental\") read the wrong guide part: fixed in answers.ts, ships with the next release; web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts",
     "test": "web/src/features/assistant/assistant.test.ts, supabase/tests/60_usage_guard_assistant.sql",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7764')"
@@ -21471,27 +21471,48 @@
     "id": "REQ-1414",
     "title": "A renter who is with a person gets nothing automatic (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 26 2026 00:15 UTC (the owner, about CC-10023)",
     "owner_quote": "\"And no, don't respond to [the renter] anymore. Let me handle that.\"",
     "rule": "the words \"Only a person writes to this renter\" (or \"Do not reply to this renter\") in the notes of any booking of the renter hold every automatic message to them and keep the role agents away. Sign-in and signing codes still go. A message a person types still goes; offers, agreements and receipts are emails the site writes, so they do not. The connector refuses an agent's message, offer or decline to that renter, WhatsApp gets no automatic reply and the website chat waits for a person. The phone company's own auto-reply is one setting for every customer and stays on.",
     "done_when": "it is live, and the renter of CC-10023 gets no automatic message.",
-    "proof": "supabase/migrations/7787_req1414_only_a_person_writes.sql, office-agent/mcp-relay.mjs (ONLY_A_PERSON)",
+    "proof": "supabase/migrations/7787_req1414_only_a_person_writes.sql, office-agent/mcp-relay.mjs (ONLY_A_PERSON). Live since Dec 26 03:12 UTC (5z26): req-live-audit run 51889200152 passed all five live checks",
     "test": "supabase/tests/99_req556_manager_invite_door.sql (7787 lines), office-agent/agent.test.mjs",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7787')",
+      "sql select bool_and(app.person_only(r.email, null) and app.person_only(null, r.mobile)) from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'CC-10023'",
+      "sql select bool_and(public.server_auto_reply_gate(jsonb_build_object('channel', 'sms', 'sender', app.phone_e164(r.mobile))) ->> 'allowed' = 'false' and app.contact_confirm_internal(r.email, null)) from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'CC-10023'",
+      "sql select bool_and(public.server_agent_person_only((select k.key_hash from api_keys k join agent_roles ar on ar.user_id = k.user_id where ar.role = 'cs' and k.revoked_at is null limit 1), jsonb_build_object('to', r.mobile)) is not null) from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'CC-10023'",
+      "sql select not app.person_only('nobody@people.example', '+14165550199')"
+    ]
+  },
+  {
+    "id": "REQ-1423",
+    "title": "An agent never tells a customer that nobody is here, and never brings up a refund (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 02:19 UTC (the owner, about CC-11009)",
+    "owner_quote": "\"Why would you tell them that we're not here and we can't accommodate something when we are here? ... You shouldn't be so quick to try to offer refunds and stuff like that, and you should be careful with how you're wording things\"",
+    "rule": "every paid or offered pickup is on. A doubt about who hands the car over goes to a person inside, never to the customer. No agent raises a refund or a cancellation.",
+    "done_when": "the agents on the server run with these instructions.",
+    "proof": "office-agent/briefs/common.md, office-agent/briefs/sales.md",
+    "test": "office-agent/agent.test.mjs",
     "live_checks": []
   },
   {
     "id": "REQ-1409",
     "title": "No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 25 2026 23:31 UTC and 23:32 UTC (the owner, about CC-10023)",
     "owner_quote": "\"She has to pay for those dates. ... The 2-day credit is the most that we can do for her.\" and \"But you can't be promising like [that]. That can never, ever, ever, ever happen again.\"",
     "rule": "no agent and no thread promises or repeats free days, a paused, stopped or waived charge, a credit or a refund unless the owner or the co-owner approved that exact thing. When a car has a fault, the message says that a person will confirm any adjustment. The connector refuses any other message: an agent hands it back to a person, and an Admin's key sends one only with promise_approved (who approved it, when and in what words), which stays in the connector's log. After one stopped message an agent sends that customer nothing more in the run. The live chat's model answers pass the same check, and a person answers instead.",
     "done_when": "it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.",
-    "proof": "web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md",
+    "proof": "web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md. Live since Dec 26 00:33 UTC (5z22), wider wording since 03:12 UTC (5z26): previews of the CC-10023 words and of both sentences found later were refused at 03:15 UTC with the reason shown, an ordinary answer passed; the agents started at 03:19 UTC, after it",
     "test": "web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "doc office-agent/briefs/common.md has \"Never promise free days\""
+    ]
   },
   {
     "id": "REQ-1411",
@@ -21519,7 +21540,10 @@
     "done_when": "it is live, a full day passes with no car text asked more than 3 runs on the same facts, and Settings > Usage shows the month's cost by job.",
     "proof": "supabase/migrations/7775_req1407_ai_spends_on_new_work.sql, web/src/integrations/ai/links.ts (shareUsed), web/src/features/seo/worker.ts, web/src/app/api/jobs/guide-rewrite/route.ts, web/src/app/admin/settings/usage/page.tsx",
     "test": "supabase/tests/60_usage_guard_assistant.sql (7775 lines), web/src/integrations/ai/chain.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7775')",
+      "sql select coalesce((app.ai_spend(now()) ->> 'day_usd_used') is not null, false)"
+    ]
   },
   {
     "id": "REQ-1410",
@@ -21592,6 +21616,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1426",
+    "title": "A changed car photo reaches the car's page at once (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 (the owner, listing photos live for all cars); Dec 26 2026 (the coordinator: the 2016 Macan page kept the old pictures for over 30 minutes after the uploads)",
+    "owner_quote": "\"Basically, every single car should have photos.\"",
+    "rule": "when the listing worker makes or changes a public picture, the car pages, the fleet page and the home page are made again in that run, not when their saved copies run out.",
+    "done_when": "on the live site a photo uploaded in Admin shows on its car page within five minutes.",
+    "proof": "web/src/server/listing-worker.ts (revalidateCarPages)",
+    "test": "web/src/features/listing/worker.test.ts (the run test)",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1421",
     "title": "A clear, valid licence passes by itself and never holds up a pickup (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -21622,7 +21659,7 @@
     ]
   },
   {
-    "id": "REQ-1427",
+    "id": "REQ-1430",
     "title": "The booking is simple to follow for the renter and for staff (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",

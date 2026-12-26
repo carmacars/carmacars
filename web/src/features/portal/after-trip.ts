@@ -87,7 +87,7 @@ export function depositView(d: AfterTrip['deposit'] | null | undefined, status: 
 /** The price details' sentence about the deposit; null keeps nothing under the price. */
 export function depositPriceNote(v: DepositView | null): string | null {
   if (!v || v.state === 'waived') return null;
-  // REQ-1427: the deposit card is hidden before pickup, so this line also says when the money comes back
+  // REQ-1430: the deposit card is hidden before pickup, so this line also says when the money comes back
   const back = v.text.includes('You get it back') ? ` ${v.text.slice(v.text.indexOf('You get it back'))}` : '';
   return v.state === 'to_come' ? `The refundable deposit is separate: ${dollars(v.amount_cents)}, ${v.tile}.${back}` : `The refundable deposit of ${dollars(v.amount_cents)} is separate: ${v.tile}.`;
 }

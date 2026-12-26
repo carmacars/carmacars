@@ -113,7 +113,7 @@ test('one to-do list: the database\'s items first (not accepted, needed, done), 
   assert.deepEqual(todos('CC-1001', null, quick).map((x) => x.key), ['quick:licence', 'quick:insurance', 'quick:card_coverage']);
 });
 
-test('the to-do list holds only what is left (REQ-1427)', () => {
+test('the to-do list holds only what is left (REQ-1430)', () => {
   const done = todos('CC-1001', needs('done'), []);
   assert.deepEqual(done, []);
   assert.deepEqual(todos('CC-1001', needs('missing'), []).map((x) => x.key), ['licence']);

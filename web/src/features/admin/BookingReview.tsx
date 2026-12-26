@@ -134,7 +134,7 @@ async function triedTwice<T>(call: () => Promise<{ ok: true; data: T } | { ok: f
   return { ok: false, code: r.code, message: BUSY.test(r.message) ? 'The server is busy and did not answer twice. Nothing was sent twice: wait a minute, then press the button once more.' : r.message };
 }
 
-export function BookingReview({ b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false, ourAddr = null, warnings = false, noCredit = false, folded = false }: { /** REQ-1427: not opened through "Edit the offer" */ folded?: boolean; /** REQ-1299: customer service earns no sales credit: "Entered for CarmaCars" is chosen already */ noCredit?: boolean; b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; ourAddr?: string | null;
+export function BookingReview({ b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false, ourAddr = null, warnings = false, noCredit = false, folded = false }: { /** REQ-1430: not opened through "Edit the offer" */ folded?: boolean; /** REQ-1299: customer service earns no sales credit: "Entered for CarmaCars" is chosen already */ noCredit?: boolean; b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; ourAddr?: string | null;
   /** REQ-1289: the checks above the review have something to say */ warnings?: boolean;
   /** r35a (1300): an old offer version loaded back as a new offer to review and send (?revert=N) */
   revert?: Revert | null;
@@ -491,7 +491,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   const moreInUse = v.bill_to !== 'renter' || !v.blocks_calendar || String(v.expires_hours) !== String(va ? Math.min(offerHours, 48) : offerHours) || ['booking_type', 'bill_to', 'blocks_calendar', 'by_email', 'by_text', 'note',
     'daily_rate_cents', 'weekend_rate_cents', 'weekly_rate_cents', 'monthly_rate_cents', 'overage_cents_per_km', 'staff_discount_cents', 'staff_discount_reason', 'lead_time_pct', 'price_limit_override'].some(changed) || bookNow || (!!choice && !va);
 
-  // REQ-1427: an offer already out stays folded on the booking page; "Edit the offer" (the review tab) opens it
+  // REQ-1430: an offer already out stays folded on the booking page; "Edit the offer" (the review tab) opens it
   const changeOpen = (!quick && !(out && folded)) || !!revert || moreInUse || dirty || addonsChanged || userOpened;
   return (
     <Ctx.Provider value={{ v, set, changed, editable }}>

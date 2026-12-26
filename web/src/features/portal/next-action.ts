@@ -166,7 +166,7 @@ export interface Todo { key: string; label: string; state: string; tone: 'todo' 
  * insurance are in it, so only the card coverage check is added; without it (an older read), the quick links are the list.
  */
 export function todos(number: string, needs: StillNeeded | null, quick: QuickLink[] = []): Todo[] {
-  // REQ-1427: only what is the renter's to do: a finished step, or one we are checking, is never listed again as a to-do
+  // REQ-1430: only what is the renter's to do: a finished step, or one we are checking, is never listed again as a to-do
   const out: Todo[] = (needs ? orderNeeds(needs.items.filter((i) => i.status === 'missing' || i.status === 'rejected')) : []).map((i) => ({
     key: i.key, label: i.label, state: needWord(i), tone: NEED_STATUS[i.status].tone, reason: i.reason,
     href: i.action ? needHref(number, i.action.path) : null, cta: i.action ? i.action.label : null

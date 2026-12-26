@@ -192,7 +192,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const act = nextAction(asked, step, { pickupPlace: placeText(b.pickup_place ?? addr, b.pickup_method, true), returnPlace: placeText(b.return_place ?? addr, b.return_method, false),
     balanceCents: balanceDue, needs: stillNeededOf(asked), reviewDue });
 
-  // REQ-1427: one button for one thing: the money card does not repeat the button "Do this next" already shows
+  // REQ-1430: one button for one thing: the money card does not repeat the button "Do this next" already shows
   const heroHref = act.actions.find((a) => a.primary)?.href ?? null;
   const inHero = (sub?: string) => !!sub && bookingPath(b.booking_number, sub) === heroHref;
   // money: what is paid and what is open, by part, as the database stored it
@@ -329,7 +329,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               {/* 1150: the digital incident card (also the printed card's QR code): coverage with proof, contract, drivers */}
               <p><Link prefetch={false} className="btn btn--primary btn--sm" href={incidentHref(b.booking_number)} data-testid="incident-card-open">Open the digital incident card</Link></p>
               {b.status === 'on_rent' && <AccidentReport booking={b.id} number={b.booking_number} phone={phone ?? null} />}
-              {/* REQ-1427: folded until the car is out */}
+              {/* REQ-1430: folded until the car is out */}
               {b.status === 'on_rent' ? <AccidentSummary d={accident} /> : <Disclosure summary="What to do in an accident" testId="accident-fold"><AccidentSummary d={accident} /></Disclosure>}
             </PortalCard>
           )}
@@ -410,7 +410,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             {receipts.length > 0 && <div className="stack" data-testid="money-receipts"><p className="pu-eyebrow">Receipts</p><DocumentList plain>{newestFirst(receipts, 'at').map((r) => <DocumentRow key={r.key} external accent title={r.title} meta={when(r.at, false)} href={r.href} />)}</DocumentList></div>}
           </MoneyCard>
           {after && b.status !== 'cancelled' && <PlanCard plan={plan} payAll={!cardOff && balanceAll > balanceDue ? { booking: b.id, cents: balanceAll } : null} />}
-          {/* REQ-1427: before the car is out the money card already says how and when the deposit is taken */}
+          {/* REQ-1430: before the car is out the money card already says how and when the deposit is taken */}
           {!tripOver && dep && dep.state !== 'waived' && !(dep.state === 'to_come' && b.status !== 'on_rent') && <DepositCard v={dep} number={b.booking_number} />}
         </aside>
       </div>
