@@ -16141,8 +16141,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 26 2026 06:21 UTC (the owner)
 - Owner: "we'll always just use the previous bookings checkout as the check-in by default, or ask the renter to do so by default through prompts on their screens." and "maybe it should show like the previous checkout or check-in, whatever photos or that are stored to the renter, and the renter has a button to click, yes, this is accurate, or no, upload my own check-in. And when they upload their own check-in, then that counts as a check-in instead." and "And the field staff can obviously also upload a check-in."
 - Rule: the renter's check-in page shows the car's last photos, km and fuel with their date; "Yes, this is accurate" records them as the check-in, "No, upload my own check-in" opens the form. Staff can upload or use the same. An unconfirmed earlier reading is written on the report and never charged against. A licence and selfie already given are not asked for again there.
-- Proof: built, waits for the release: supabase/migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx
+- Proof: built, waits for the release: supabase/migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx. Live in 5z38 Dec 26 2026 (7806, 7814, the web check-in page); the app part waits for its next build.
 - Test: supabase/tests/99_r48ops_checkin_id.sql
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'condition_report_carried_note' and not tgisinternal) and exists (select 1 from pg_proc where proname = 'server_renter_carry_source')
 - Done when: live, a renter with no check-in of their own sees the last check-out with its date and can accept it in one tap.
 
 ### REQ-1434 One person is one signer (Dec 26 2026)
@@ -16150,8 +16151,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 26 2026 05:17 UTC (the owner)
 - Owner: "Why is he there as a driver and additional driver"
 - Rule: a renter moved to additional driver for a licence from outside Ontario is listed once on the signing page, with their own licence and why the booking waits. When they are the main driver again, no second line stays.
-- Proof: built, waits for the release: supabase/migrations/7810_req1434_one_person_listed_once.sql
+- Proof: built, waits for the release: supabase/migrations/7810_req1434_one_person_listed_once.sql. Live in 5z38 Dec 26 2026 (7810).
 - Test: supabase/tests/99_req487_foreign_licence.sql
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'agreement_drop_second_line' and not tgisinternal)
 - Done when: live, "Sign now on this device" never lists one person twice.
 
 ### REQ-1435 Nothing overlaps and the signature box holds a signature, everywhere (Dec 26 2026)
@@ -16168,7 +16170,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 26 2026 05:34 UTC (the owner)
 - Owner: "when a renter has inputted their ID and stuff and any sort of information on their request, then don't make them do it again when they are accepting the offer and paying."
 - Rule: a licence or selfie that was sent, by the renter or by staff for them, shows as done ("Received") with nothing more to send; only a rejected photo is asked for again.
-- Proof: built, waits for the release: web/src/features/portal/still-needed.ts, web/src/features/portal/UploadCard.tsx, web/src/features/portal/DriverLicence.tsx
+- Proof: built, waits for the release: web/src/features/portal/still-needed.ts, web/src/features/portal/UploadCard.tsx, web/src/features/portal/DriverLicence.tsx. Live in 5z38 Dec 26 2026.
 - Test: web/src/features/portal/still-needed.test.ts
 - Done when: live, a renter whose licence was sent is not asked for it again while accepting, paying or after.
 
@@ -16177,7 +16179,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 26 2026 05:43 UTC (the owner)
 - Owner: "It's obviously a match if the guy came in person, right?" and "I literally like watched him do his ID check. Like obviously it's a match. Like it's a very stupid workflow."
 - Rule: when a staff member or Admin confirms the name and the original licence and the renter signs on their device, that is the face match, recorded with who and when; "It's a match" is not asked again. Expired, class, age, province and name problems still wait for a person. A renter who sent photos from home and was not seen keeps the check.
-- Proof: built, waits for the release: app.in_person_face_match in supabase/migrations/7810_req1434_one_person_listed_once.sql
+- Proof: built, waits for the release: app.in_person_face_match in supabase/migrations/7810_req1434_one_person_listed_once.sql. Live in 5z38 Dec 26 2026 (7810).
 - Test: supabase/tests/99_req487_foreign_licence.sql
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'in_person_face_match')
 - Done when: live, after an in-person signing the check-in shows the ID matched with no further press.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_prefill_pre7811')
