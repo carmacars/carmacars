@@ -311,6 +311,7 @@ select test.mk_vehicle('Q1433C', 'q1433_o');
 select test.mk_booking('Q1433-5', 'Q1433C', 'q1433_new', '2024-06-02 10:00', '2024-06-04 10:00', 'confirmed');
 insert into self_handovers (booking_id, kind, submitted_by, at, note, photos)
 values (test.id('booking:Q1433-5'), 'pickup', test.id('q1433_new'), '2024-06-02 10:00-04', 'The renter confirmed the photos and readings of the last check-out of Sat, Jun 1 are accurate.', '[]');
+select test.eq('a held check-in is not asked for again', (select (r ->> 'found') || '/' || (r ->> 'held') from public.server_renter_carry_source(test.id('q1433_new'), test.id('booking:Q1433-5')) r), 'false/review');
 insert into condition_reports (vehicle_id, booking_id, kind, performed_by, completed_at)
 values (test.id('vehicle:Q1433C'), test.id('booking:Q1433-5'), 'pickup', test.id('q1433_admin'), '2024-06-02 11:00-04');
 select test.ok('the confirmation is on the report', (select notes like '%renter confirmed the photos%' from condition_reports where booking_id = test.id('booking:Q1433-5')));
