@@ -121,5 +121,11 @@ export function captionFor(caption: string, channel: SocialChannel, link: string
   const tracked = caption.split(link).join(trackedLink);
   if (channel === 'instagram') return tracked;
   const swapped = tracked.replace(/Book at the link in bio\./g, `Book or check the calendar: ${trackedLink}`);
-  return swapped.includes(trackedLink) ? swapped : `${swapped}\n\n${trackedLink}`;
+  return searchFirst(swapped.includes(trackedLink) ? swapped : `${swapped}\n\n${trackedLink}`, link);
+}
+
+/** REQ-1355: Google ranks Facebook posts and reels, so a Page caption opens with the words people search for. */
+function searchFirst(caption: string, link: string): string {
+  const words = link.includes('/list-your-car') ? 'Rent out your car in Toronto' : 'Car rental in Toronto';
+  return caption.toLowerCase().startsWith(words.toLowerCase()) ? caption : `${words} and the GTA.\n\n${caption}`;
 }

@@ -90,7 +90,7 @@ export const InvoiceEditor: ClientComp<{ draft?: { id: string; vehicle_id: strin
           if (await ask(emailOwner ? 'Issue this invoice? The owner is emailed and an issued invoice cannot be edited.' : 'Issue this invoice without emailing the owner? An issued invoice cannot be edited.', '', 'Issue')) save(true);
         }} />
       </Row>
-      <Check label="Email the owner (untick for a bill already paid outside the platform)" on={emailOwner} onChange={setEmailOwner} testID="invoice-email-owner" />
+      <Check sw label="Email the owner (untick for a bill already paid outside the platform)" on={emailOwner} onChange={setEmailOwner} testID="invoice-email-owner" />
     </View>
   );
 };

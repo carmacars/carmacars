@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { EsignFlow } from '@/features/signing/EsignFlow';
 import { formCTerms } from '@/features/signing/terms';
 import { initialsOf } from '@/features/signing/PackageSignForm';
-import type { EsignContext, EsignReady } from '@/features/signing/types';
+import type { EsignContext, EsignMissing, EsignReady } from '@/features/signing/types';
 import type { ActionResult } from '@/features/forms/schemas';
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { ownerStepsHint, type WitnessForm, type WitnessSignInput } from './witness-sign';
@@ -24,6 +24,7 @@ export function WitnessSignForm({ form, ownerName, acknowledgments = [], stateme
   const router = useRouter();
   const c = form === 'C', f = form.toLowerCase(), count = c ? 1 : 2;
   const [ready, setReady] = useState<EsignReady | null>(null);
+  const [missing, setMissing] = useState<EsignMissing | null>(null);
   const [names, setNames] = useState<string[]>(Array(count).fill(''));
   const [saw, setSaw] = useState<boolean[]>(Array(count).fill(false));
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -33,7 +34,7 @@ export function WitnessSignForm({ form, ownerName, acknowledgments = [], stateme
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const fe: Record<string, string> = witnessErrors(form, ownerName, names, saw);
-    if (!ready) fe.signature = WITNESS_FORM.errSteps(ownerStepsHint(form));
+    if (!ready) fe.signature = missing?.text ?? WITNESS_FORM.errSteps(ownerStepsHint(form));
     setErrs(fe);
     if (Object.keys(fe).length) return;
     setBusy(true);
@@ -61,14 +62,14 @@ export function WitnessSignForm({ form, ownerName, acknowledgments = [], stateme
   return (
     <form className="stack" onSubmit={submit} noValidate data-testid={`form-${f}-sign`}>
       <fieldset className="stack"><legend className="d4">{WITNESS_FORM.ownerSigns}</legend>
-        <EsignFlow ctx={esign} terms={c ? formCTerms(acknowledgments) : []} docsLabel={`Form ${form}`} onReady={(v) => { setReady(v); if (v) setErrs((x) => ({ ...x, signature: '' })); }} />
+        <EsignFlow ctx={esign} terms={c ? formCTerms(acknowledgments) : []} docsLabel={`Form ${form}`} onReady={(v, m) => { setReady(v); setMissing(m ?? null); if (v) setErrs((x) => ({ ...x, signature: '' })); }} />
         {err('signature')}
       </fieldset>
       {!c && <p className="small muted">{hint}</p>}
       {names.map((_, i) => witness(i))}
       {errs.form && <p className="alert alert--error" role="alert"><span>{errs.form}</span></p>}
       <p className="xs muted">{c ? WITNESS_FORM.legalC : WITNESS_FORM.legalD}</p>
-      <><button className="btn btn--primary btn--lg btn--block" type="submit" disabled={busy || !ready} data-testid={`form-${f}-submit`} aria-describedby={`why-form${f}signform`}>{busy ? WITNESS_FORM.signing : WITNESS_FORM.button(form)}</button><WhyDisabled id={`why-form${f}signform`} why={!ready ? WITNESS_FORM.why(ownerStepsHint(form)) : null} /></>
+      <><button className="btn btn--primary btn--lg btn--block" type="submit" disabled={busy || !ready} data-testid={`form-${f}-submit`} aria-describedby={`why-form${f}signform`}>{busy ? WITNESS_FORM.signing : WITNESS_FORM.button(form)}</button><WhyDisabled id={`why-form${f}signform`} why={!ready ? missing?.text ?? WITNESS_FORM.why(ownerStepsHint(form)) : null} /></>
     </form>
   );
 }

@@ -465,7 +465,7 @@ const s = StyleSheet.create({
   bar: { height: 6, borderRadius: 3, backgroundColor: color.line, marginVertical: space.md, overflow: 'hidden' },
   barFill: { height: 6, borderRadius: 3, backgroundColor: color.red },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, marginTop: 5 },
-  link: { color: color.red, fontFamily: font.semi },
+  link: { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red },
   step: { borderRadius: radius.md, borderWidth: 1.5, borderColor: color.line, padding: space.md, marginBottom: space.md },
   term: { paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   reuse: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.ink, borderRadius: radius.md, padding: space.sm, alignItems: 'center', marginBottom: space.xs }

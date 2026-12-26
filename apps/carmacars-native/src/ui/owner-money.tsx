@@ -1,7 +1,8 @@
+import { Seg } from '@/ui/book/parts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { color, font, motion, radius, space, textSize, type } from '@/theme';
-import { Appear, Badge, Button, Check, Chip, Field, Notice, Pair, Row, Small, Wrap, useReducedMotion } from '@/ui/kit';
+import { Appear, Badge, Button, Check, Chip, Field, Notice, Pair, Row, Small, Wrap, useReducedMotion, SegTabs } from '@/ui/kit';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { cash, day, type OwnerMoney } from '@/logic/owner-money';
 import { BANKING, DEBIT_FORM, INVOICES, PAY_OFFLINE, PAYOUT_FORM, PAYOUT_WAITING, payoutStepRoute } from '../../../../web/src/features/app-words/owner-money.ts';
@@ -88,11 +89,7 @@ export function PayoutChoiceBlock({ c, needed, onDone }: { needed: boolean; c: {
 
 /** The tabs of a merged page (PortalTabs): chips, the chosen one black, with a count when there is one. */
 export function Tabs<K extends string>({ tabs, current, onChange, counts = {} }: { tabs: Array<{ key: K; label: string }>; current: K; onChange: (k: K) => void; counts?: Partial<Record<K, number>> }) {
-  return (
-    <Wrap style={{ marginBottom: space.md }}>
-      {tabs.map((t) => <Chip key={t.key} testID={`tab-${t.key}`} label={counts[t.key] ? `${t.label} ${counts[t.key]}` : t.label} on={current === t.key} onPress={() => onChange(t.key)} />)}
-    </Wrap>
-  );
+  return <SegTabs style={{ marginBottom: space.md }} current={current} onPick={onChange} items={tabs.map((t) => ({ ...t, count: counts[t.key], testID: `tab-${t.key}` }))} />;
 }
 
 /** The page's purpose line under its title. */
@@ -317,10 +314,7 @@ export function PayoutForm({ onSaved, save }: { onSaved: () => void; /** an Admi
   const fe = a.fieldErrors;
   return (
     <View style={{ marginTop: space.md }} accessibilityLabel={PAYOUT_FORM.label}>
-      <Wrap style={{ marginBottom: space.md }} >
-        <Chip label={PAYOUT_FORM.bank} on={p.method === 'bank_transfer'} onPress={() => setP({ ...p, method: 'bank_transfer' })} />
-        <Chip label={PAYOUT_FORM.etransfer} on={p.method === 'e_transfer'} onPress={() => setP({ ...p, method: 'e_transfer' })} />
-      </Wrap>
+      <Seg options={[['bank_transfer', PAYOUT_FORM.bank], ['e_transfer', PAYOUT_FORM.etransfer]] as const} value={p.method} onChange={(method) => setP({ ...p, method })} />
       {p.method === 'bank_transfer' ? (
         <>
           <Field label={PAYOUT_FORM.holder} value={p.account_holder} onChangeText={set('account_holder')} autoComplete="name" />

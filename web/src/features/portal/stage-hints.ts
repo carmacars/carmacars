@@ -8,7 +8,7 @@ const HINT: Record<string, string> = {
   offer: 'We check the car and the dates and send you an offer with the price. You approve it in one tap.',
   'sign-pay': 'Sign the rental agreement and pay before pickup: your booking is then confirmed.',
   verify: 'Your licence photos and selfie, and your proof of insurance (or our protection plan).',
-  pickup: 'Bring your original licence and the card you paid with. The walk-around of the car takes about 10 minutes.',
+  pickup: 'Bring your original licence, and your card if you paid by card. The walk-around of the car takes about 10 minutes.',
   return: 'Bring it back on time with the same fuel or charge. The return photos take a minute.',
   statement: 'Your final statement: the deposit released and every charge explained.'
 };

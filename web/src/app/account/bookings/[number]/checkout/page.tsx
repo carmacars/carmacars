@@ -228,7 +228,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
       {s.pay_after && (
         <section className={`stack sp-section${paying ? '' : ' sp-locked'}`} id="pay" aria-labelledby="sp-pay-h" data-testid="sign-pay-pay" data-guide="sign-pay-pay">
           <h2 className="d3" id="sp-pay-h">2. Pay {due}</h2>
-          {!paying ? <p className="pt-card" data-testid="sign-pay-pay-locked">The {cardOff ? 'e-Transfer details open' : 'card form opens'} here as soon as {s.step === 'drivers' ? 'every driver has signed' : 'you sign'}. {depositLine}</p>
+          {!paying ? <p className="pt-card" data-testid="sign-pay-pay-locked">You pay here as soon as {s.step === 'drivers' ? 'every driver has signed' : 'you sign'}. {depositLine}</p>
             : b.status !== 'pending_payment' && !live ? (
               <div className="pt-card pt-card--next" role="alert" data-testid="pay-pushed-back"><h3 className="d4">Nothing to pay</h3><p>{PUSH_BACK}</p></div>
             ) : (

@@ -99,7 +99,7 @@ export async function ask({ apiKey, model = DEFAULT_MODEL, system, prompt, mcpSe
   const cost = Number(result.total_cost_usd) || 0;
   const u = result.usage ?? {};
   // REQ-1276: what the run used, so the log shows where the credit goes
-  const usage = { turns: Number(result.num_turns) || 0, input: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), output: u.output_tokens ?? 0 };
+  const usage = { turns: Number(result.num_turns) || 0, input: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), output: u.output_tokens ?? 0, cached: u.cache_read_input_tokens ?? 0, written: u.cache_creation_input_tokens ?? 0 };
   if (result.subtype !== 'success' || result.is_error) return { code: 1, out: '', err: `${result.subtype}: ${(result.errors ?? []).join('; ') || String(result.result ?? '').slice(0, 300)}`, cost, usage };
   return { code: 0, out: String(result.result ?? ''), err: '', cost, usage };
 }

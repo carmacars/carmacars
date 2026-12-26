@@ -15,6 +15,8 @@ export function jobsForTick(plan: { full: boolean; minute: number }, due: JobsDu
   add(due.listing, '/api/jobs/listing');
   add(due.seo, '/api/jobs/seo');
   add(due.phone, '/api/jobs/phone');
+  // REQ-1468 (7867): an e-Transfer the code could not place: a renter may be waiting for it
+  add(due.etransfers, '/api/jobs/etransfers');
   add(due.interviews, '/api/jobs/interviews');
   add(pushDue, '/api/jobs/push');
   add(due.reviews, '/api/jobs/reviews');
@@ -44,6 +46,10 @@ export function jobsForTick(plan: { full: boolean; minute: number }, due: JobsDu
   add(due.payouts, '/api/jobs/payouts');
   // REQ-1129 (6760): field staff expense cards frozen or unfrozen at Airwallex, their purchases read
   add(due.staff_cards, '/api/jobs/staff-cards');
+  // REQ-1446: deposit releases, refunds and payouts that pass every item on their checklist
+  add(due.money, '/api/jobs/money-auto');
+  // REQ-1451 (7838): paid Protection Plans get their RentalCover policy, or a To do to buy it
+  add(true, '/api/jobs/cover');
   // the retention purge once an hour on the second tick, the usage guard on the third
   add(plan.minute >= 5 && plan.minute < 10, '/api/jobs/purge');
   add(plan.minute >= 10 && plan.minute < 15, '/api/jobs/usage');

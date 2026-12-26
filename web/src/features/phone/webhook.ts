@@ -93,7 +93,8 @@ export interface PhoneEvent {
   type: string;
   quo_id: string | null;
   call_id: string | null;
-  direction: 'in' | 'out';
+  /** null: this event does not say (Quo's transcripts and summaries never do); the call keeps the one it has. */
+  direction: 'in' | 'out' | null;
   their_number: string | null;
   phone_number_id: string | null;
   conversation_id: string | null;
@@ -146,14 +147,15 @@ export function parseQuoEvent(body: unknown, deliveryId?: string | null, ourNumb
   const isCall = type.startsWith('call.');
   const callId = isCall ? str(r.callId) ?? str(r.id) : null;
   const quoId = isCall ? (type === 'call.voicemail.completed' ? str(r.callId) ?? str(r.id) : callId) : str(r.id);
-  let dir: 'in' | 'out' = str(r.direction) === 'outgoing' ? 'out' : 'in';
-  if (type === 'call.missed') dir = 'in';
+  // REQ-1462: a guess here turned every call we made with a transcript into one they made, and they got a "sorry we missed your call" text
+  const said = str(r.direction);
+  let dir: 'in' | 'out' | null = said === 'outgoing' ? 'out' : said || !isCall ? 'in' : null;
   // the outside party
   let their: string | null = null;
   if (!isCall) {
     const sender = e164(c.senderIdentifier) ?? e164(r.from);
     const recips = [...strs(c.recipientIdentifiers), ...(Array.isArray(r.to) ? strs(r.to) : [str(r.to)].filter((x): x is string => !!x))].map(e164).filter((x): x is string => !!x);
-    if (!str(r.direction)) dir = sender && ours && sender === ours ? 'out' : 'in';
+    if (!said) dir = sender && ours && sender === ours ? 'out' : 'in';
     their = dir === 'in' ? sender : recips.find((x) => x !== ours) ?? null;
   } else {
     const parts = obj(c.participants);
@@ -162,14 +164,14 @@ export function parseQuoEvent(body: unknown, deliveryId?: string | null, ourNumb
     if (!their) {
       // legacy call objects (and voicemails) carry from and to
       const from = e164(r.from), to = e164(Array.isArray(r.to) ? r.to[0] : r.to);
-      their = dir === 'in' ? from : to;
+      their = dir === 'out' ? to : dir === 'in' ? from : null;
       if (!their) their = [from, to].find((x) => x && x !== ours) ?? null;
       if (!their) their = strs(r.participants).map(e164).find((x) => x && x !== ours) ?? null;
     }
   }
   const status = str(r.status) ?? (type === 'call.missed' ? 'missed' : null);
   const answeredAt = str(r.answeredAt);
-  const missed = isCall && dir === 'in' && (type === 'call.missed' || (type === 'call.completed' && ((status !== null && MISSED.has(status)) || (!answeredAt && status !== 'answered' && status !== 'completed'))));
+  const missed = isCall && dir !== 'out' && (type === 'call.missed' || (type === 'call.completed' && ((status !== null && MISSED.has(status)) || (!answeredAt && status !== 'answered' && status !== 'completed'))));
   const recordings = [...arr(r.recordings), ...(legacy ? arr(r.media) : [])].map(obj).map((x) => ({ id: str(x.id), url: str(x.url) ?? '', duration: secs(x.duration), type: str(x.type) })).filter((x) => x.url);
   const dialogue = arr(r.dialogue).map(obj).map((d) => ({ who: (str(d.userId) ? 'us' : (e164(d.identifier) && e164(d.identifier) === ours) ? 'us' : 'them') as 'us' | 'them', text: str(d.content) ?? '', start: num(d.start), end: num(d.end) })).filter((d) => d.text);
   const vm = obj(r.voicemail);

@@ -1194,8 +1194,16 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   let enhance: Enhance | null = null;
   let coverWord: string | null = null;
   if (keyed) {
-    // a plate left on the car (a late try) blurred on the car itself, then the car put on the dealership
-    blurPlates(keyed.cut, v.plates);
+    // REQ-1393: the floor reflection is drawn from the car, so every plate is covered on the car before it. A pasted
+    // render has no check's boxes: our own finder looks, and a paste waits while the finder does not answer
+    let seen = v.plates;
+    if (byEye && d.findPlates) {
+      const found = await d.findPlates(encodeJpeg(fitted, 92)).catch(() => null);
+      if (!found) return no('the plate finder did not answer (the paste is tried again later)', base, 'retry');
+      seen = decidePlate(found.plates).boxes;
+      blurPlates(keyed.cut, seen, { cap: false });
+    } else blurPlates(keyed.cut, seen);
+    // a plate left on the car (a late try) is now blurred on the car itself; then the car is put on the dealership
     coverWord = p.is_cover && shot === COVER_SHOT ? ((await d.coverName?.(j.vehicle_id).catch(() => null)) ?? (p.model ? coverName({ model: p.model }) : null)) : null;
     const c = recomposeStudio(keyed.cut, shot, { adjust: null, enhance: !!p.enhance, model: coverWord });
     if (!c) { await drop(); return no('the car could not be framed from its key', { ...base, reasons: [...base.reasons, 'gate_key_no_car'] }, byEye ? 'no_key' : null); }
@@ -1205,7 +1213,7 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
     const r4 = (b: FBox) => ({ x: +b.x.toFixed(4), y: +b.y.toFixed(4), w: +b.w.toFixed(4), h: +b.h.toFixed(4) });
     // the plates where the car now stands (from its box in the render to its box in the composite)
     const kb = keyed.box!;
-    plates = v.plates.map((b) => ({ x: c.car.x + ((b.x - kb.x) / kb.w) * c.car.w, y: c.car.y + ((b.y - kb.y) / kb.h) * c.car.h, w: (b.w / kb.w) * c.car.w, h: (b.h / kb.h) * c.car.h }));
+    plates = seen.map((b) => ({ x: c.car.x + ((b.x - kb.x) / kb.w) * c.car.w, y: c.car.y + ((b.y - kb.y) / kb.h) * c.car.h, w: (b.w / kb.w) * c.car.w, h: (b.h / kb.h) * c.car.h }));
     // the drive-off matte (5030) cuts the car against the empty room: the whole frame is the window, the car's box is known
     measures = { ...gate.measures, car: r4(c.car), win: { x: 0, y: 0, w: 1, h: 1 } };
     if (keep.key) keep.key_plates = platesOnCar(plates, c.car);

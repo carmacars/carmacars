@@ -68,18 +68,29 @@ export function investorFields(f: InvestorFacts, exemption: { category: string; 
     { key: 'yearly', label: 'Yearly Percentage', value: first ? `${first.yearly_bps / 100}%` : '', required: true },
     { key: 'investment_date', label: 'Investment Date', value: first ? day(first.investment_date) : '', required: true },
     { key: 'lockup_end', label: 'Lockup End Date', value: first ? day(first.lockup_end_date) : '', required: true },
+    // never left blank in the agreement: the investor's own address, or the one an Admin types here
+    { key: 'address', label: 'Investor\'s address', value: f.investor.address ?? '', required: true, hint: 'From the investor\'s record. Type it here when the record has none.' },
     { key: 'exemption_paragraph', label: 'Accredited investor paragraph (if accredited)', value: exemption.paragraph }
   ];
 }
 
-export function investmentMarkdown(f: InvestorFacts, v: Record<string, string>, exemption: { category: string; paragraph: string }): string {
+/** The values as the agreement prints them, however they were typed: 50000 is $50,000.00, 12 is 12%, 2026-12-28 is December 28, 2026. */
+export function investmentValues(v: Record<string, string>): Record<string, string> {
+  const amount = (v.invested ?? '').trim(), bare = amount.replace(/[$,\s]/g, ''), yearly = (v.yearly ?? '').trim();
+  const date = (x = '') => (/^\d{4}-\d{2}-\d{2}$/.test(x.trim()) ? day(x.trim()) : x.trim());
+  return { ...v, invested: /^\d+(\.\d{1,2})?$/.test(bare) ? money(Math.round(Number(bare) * 100), { cents: true }) : amount,
+    yearly: num(yearly) ? `${yearly}%` : yearly, investment_date: date(v.investment_date), lockup_end: date(v.lockup_end) };
+}
+
+export function investmentMarkdown(f: InvestorFacts, typed: Record<string, string>, exemption: { category: string; paragraph: string }): string {
+  const v = investmentValues(typed);
   const i = f.investor;
   const c = f.company;
   const extra = f.investments.filter((x) => !x.is_initial);
   let md = INVESTMENT_MD;
   md = row(md, 'Company\'s address and email for notices', [c.address, c.email].filter(Boolean).join('; ') || 'As on the Company\'s website');
   md = row(md, 'Investor\'s full legal name and type', `${i.legal_name}${i.investor_type ? ` (${i.investor_type})` : ''}`);
-  md = row(md, 'Investor\'s residential or head office address', [i.address, i.email, phone(i.phone)].filter(Boolean).join('; '));
+  md = row(md, 'Investor\'s residential or head office address', [v.address?.trim() || i.address, i.email, phone(i.phone)].filter(Boolean).join('; '));
   md = row(md, 'Resident of Canada for tax purposes', i.tax_resident_canada === false ? `No. Country: ${i.tax_country ?? ''}` : 'Yes');
   md = row(md, 'Invested Amount', v.invested ?? '');
   md = row(md, 'Yearly Percentage', `${(v.yearly ?? '').replace(/%$/, '')}% per year`);
@@ -109,11 +120,12 @@ export function investmentMarkdown(f: InvestorFacts, v: Record<string, string>, 
 }
 
 
-export function investmentSummary(f: InvestorFacts, v: Record<string, string>): Array<{ label: string; value: string; fix?: string | null }> {
+export function investmentSummary(f: InvestorFacts, typed: Record<string, string>): Array<{ label: string; value: string; fix?: string | null }> {
+  const v = investmentValues(typed);
   const i = f.investor;
   return [
     { label: 'Investor', value: `${i.legal_name}${i.investor_type ? ` (${i.investor_type})` : ''}`, fix: '/investor/profile' },
-    { label: 'Address, email and phone', value: [i.address, i.email, phone(i.phone)].filter(Boolean).join('; '), fix: '/investor/profile' },
+    { label: 'Address, email and phone', value: [v.address?.trim() || i.address, i.email, phone(i.phone)].filter(Boolean).join('; '), fix: '/investor/profile' },
     { label: 'Invested Amount', value: v.invested ?? '', fix: null },
     { label: 'Yearly Percentage', value: v.yearly ?? '', fix: null },
     { label: 'Investment Date', value: v.investment_date ?? '', fix: null },

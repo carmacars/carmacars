@@ -78,6 +78,18 @@ select test.eq('a car of the owner: ok; of 01 Motors: no', app.vehicle_instant_o
 update vehicles set is_sample = true where id = test.id('vehicle:H2FB');
 select test.eq('a sample car: no', app.vehicle_instant_ok(test.id('vehicle:H2FB')), false);
 update vehicles set is_sample = false where id = test.id('vehicle:H2FB');
+-- REQ-1420 (7862): a car still onboarding is not ours to hand over yet, unless a renter already had it
+select test.mk_vehicle('H2FO', 'h2f');
+select test.eq('a new car we have: yes', app.vehicle_instant_ok(test.id('vehicle:H2FO')), true);
+set session_replication_role = replica;
+update vehicles set status = 'onboarding' where id in (test.id('vehicle:H2FO'), test.id('vehicle:H2FB'));
+set session_replication_role = origin;
+select test.eq('still onboarding: no; still onboarding but already rented out: yes', app.vehicle_instant_ok(test.id('vehicle:H2FO')) || ':' || app.vehicle_instant_ok(test.id('vehicle:H2FB')), 'false:true');
+select test.mk_booking('H2F-ONB', 'H2FO', 'h2f_r', test.h2ft(interval '120 days'), test.h2ft(interval '122 days'), 'requested');
+select test.eq('...and Book instantly on it stays a request', public.server_instant_book('H2F-ONB', test.id('h2f_r')) ->> 'reason', 'This car is booked by request');
+set session_replication_role = replica;
+update vehicles set status = 'available' where id = test.id('vehicle:H2FB');
+set session_replication_role = origin;
 select test.mk_booking('H2F-REQ', 'H2FM', 'h2f_r', test.h2ft(interval '5 days'), test.h2ft(interval '7 days'), 'requested');
 select test.eq('Book instantly on a 01 Motors car stays a request', public.server_instant_book('H2F-REQ', test.id('h2f_r')) ->> 'reason', 'This car is booked by request');
 -- every instant path reads vehicle_instant_ok: Book instantly (3900 book_choice) and the fleet and booking form reads (2430 Book now)
@@ -156,6 +168,55 @@ select test.eq('a request whose total would change when it is sent waits for a p
 select test.ok('the text after a request keeps every point: a request, an estimate (REQ-822), then the next step for that request (REQ-1420)',
   (select body like '%not a booking%' and body like '%estimate%' and body like '%{{next_step}} {{link}}%' from sms_templates where code = 'renter_request_received'));
 
+-- ---------------------------------------------------------------- 6a. code answers a new request with the offer (7875, REQ-1470)
+create function test.h2f_new(b text, r text, d1 interval) returns void language plpgsql as $f$
+begin
+  perform test.mk_booking(b, 'H2FA', r, test.h2ft(d1), test.h2ft(d1 + interval '2 days'), 'requested');
+  update bookings set created_at = now() - interval '2 minutes' where booking_number = b;
+  insert into tasks (queue, task_type, title, booking_id) values ('cs', 'booking_request', b, test.id('booking:' || b));
+end $f$;
+create function test.h2f_got(b text) returns text language sql as $f$ select b1.status || ':' || b1.instant_book || ':' || (select count(*) from booking_offers o where o.booking_id = b1.id) || ':' || (select t.status from tasks t where t.booking_id = b1.id and t.task_type = 'booking_request')
+  from bookings b1 where b1.booking_number = b $f$;
+select test.mk_renter('h2f_r70');
+select test.h2f_new('H2F-A1', 'h2f_r70', interval '70 days');
+select app.job_request_offers(); select app.job_request_offers();
+select test.eq('REQ-1470: a new request with an unfinished profile gets its offer from code, once, and the To do closes', test.h2f_got('H2F-A1'), 'offered:false:1:done');
+select test.h2f_new('H2F-A2', 'h2f_r70', interval '80 days');
+insert into tasks (queue, task_type, title, vehicle_id) values ('admin', 'offer_hold', 'h2f hold', test.id('vehicle:H2FA'));
+select app.job_request_offers();
+select test.eq('REQ-1470: a car on hold is offered by nobody but a person', test.h2f_got('H2F-A2'), 'requested:false:0:open');
+create temp table h2f_role as select user_id from agent_roles where role = 'growth';
+update agent_roles set user_id = test.id('h2f_fin') where role = 'growth';
+select test.eq('REQ-1470: the car search still shows it, the chat''s list of cars to offer does not', (select string_agg((select count(*) from public.search_available(test.h2ft(interval '80 days')::timestamptz, test.h2ft(interval '82 days')::timestamptz, f) x where x.vehicle_id = test.id('vehicle:H2FA'))::text, '/' order by o)
+  from (values (1, '{}'::jsonb), (2, '{"offerable": true}'::jsonb)) v(o, f)), '1/0');
+select test.throws('REQ-1470: ...not by an agent', format('select app.send_offer(%L, test.id(''h2f_fin''), null, null)', test.id('booking:H2F-A2')), '%on hold%');
+select test.throws('REQ-1470: ...and an agent cannot end the hold', 'update tasks set status = ''done'', completed_at = now(), completed_by = test.id(''h2f_fin'') where title = ''h2f hold''', '%a person ends the hold%');
+update agent_roles set user_id = (select user_id from h2f_role) where role = 'growth';
+update tasks set status = 'done', completed_at = now() where title = 'h2f hold';
+update bookings set request_note = 'Can you deliver it?' where booking_number = 'H2F-A2';
+select app.job_request_offers();
+select test.eq('REQ-1470: a request with a question waits for an agent, who reads it', test.h2f_got('H2F-A2'), 'requested:false:0:open');
+update bookings set request_note = null where booking_number = 'H2F-A2';
+update bookings set source = 'phone' where booking_number = 'H2F-A2';
+select app.job_request_offers();
+select test.eq('REQ-1470: a request that staff typed is theirs to send', test.h2f_got('H2F-A2'), 'requested:false:0:open');
+update bookings set source = 'web' where booking_number = 'H2F-A2';
+update tasks set assigned_to = (select user_id from renters where id = test.id('renter:h2f_r70')) where booking_id = test.id('booking:H2F-A2');
+select app.job_request_offers();
+select test.eq('REQ-1470: a request somebody took is theirs', test.h2f_got('H2F-A2'), 'requested:false:0:open');
+update tasks set assigned_to = null where booking_id = test.id('booking:H2F-A2');
+update vehicles set rentalcover_mode = 'off' where id = test.id('vehicle:H2FA');
+select app.job_request_offers();
+select test.eq('REQ-1470: a car without the Protection Plan is not offered before the renter names their own coverage', test.h2f_got('H2F-A2'), 'requested:false:0:open');
+update vehicles set rentalcover_mode = null where id = test.id('vehicle:H2FA');
+update bookings set coverage_option = 3 where booking_number = 'H2F-A2';
+update vehicles set rentalcover_mode = 'off' where id = test.id('vehicle:H2FA');
+select test.throws('REQ-1470: ...nor by a person on the Protection Plan', format('select app.send_offer(%L, test.id(''h2f_admin''), null, null)', test.id('booking:H2F-A2')), '%own insurance%');
+update vehicles set rentalcover_mode = null where id = test.id('vehicle:H2FA');
+update bookings set coverage_option = null where booking_number = 'H2F-A2';
+select app.job_request_offers();
+select test.eq('REQ-1470: once the hold is closed the offer goes', test.h2f_got('H2F-A2'), 'offered:false:1:done');
+
 -- ---------------------------------------------------------------- 6b. "Book right away" for a first-time renter (7790, REQ-1420)
 create function test.h2f_say(b text) returns text language sql as $f$ select (x ->> 'book_now') || '|' || (x ->> 'next_step') || '|' || (x ->> '_url')
   from app.notification_payload('renter_request_received', jsonb_populate_record(null::app_events, jsonb_build_object('id', 1, 'code', 'renter_request_received', 'entity', 'booking', 'entity_id', test.id('booking:' || b), 'payload', '{}'::jsonb)), '{"audience": "renter", "name": "Maya Test"}') x $f$;
@@ -213,6 +274,8 @@ select test.eq('...nor for a car that leaves before the return', app.request_to_
 update vehicles set exit_date = null where id = (select vehicle_id from bookings where booking_number = 'H2F-RQ9');
 select test.mk_booking('H2F-RQ7', 'H2FA', 'h2f_r3', test.h2ft(interval '80 days'), test.h2ft(interval '82 days'), 'requested');
 select test.eq('a complete profile that chose Request: nothing left, one press', test.h2f_left('H2F-RQ7') || ':' || (select status from bookings where booking_number = 'H2F-RQ7'), 'ready::requested');
+select test.mk_booking('H2F-ONC', 'H2FO', 'h2f_r3', test.h2ft(interval '80 days'), test.h2ft(interval '82 days'), 'requested');
+select test.eq('...but nothing is promised, and no offer goes by itself, for a car still onboarding', test.h2f_left('H2F-ONC') || '/' || split_part(test.h2f_say('H2F-ONC'), '|', 1) || '/' || (app.request_to_instant(test.id('booking:H2F-ONC')) ->> 'reason'), 'no:/false/This car is booked by request');
 select public.renter_request_book_now(test.id('booking:H2F-RQ7'), (select user_id from renters where id = test.id('renter:h2f_r3')));
 select test.eq('...the press makes the offer; nothing is accepted for them', (select status::text || ':' || (offer_approved_version is null) from bookings where booking_number = 'H2F-RQ7'), 'offered:true');
 select test.mk_booking('H2F-RQ8', 'H2FA', 'h2f_r3', test.h2ft(interval '90 days'), test.h2ft(interval '92 days'), 'requested');

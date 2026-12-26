@@ -227,6 +227,32 @@ select test.eq('BR-506: a return due with no pickup recorded is listed', test.ia
 select test.iad_door('ops_do', 'pickup_record_booked_time', '{"booking": "IAD-3"}');
 select test.eq('BR-506: the field person''s tap puts it on rent', (select status::text from bookings where id = test.id('booking:IAD-3')), 'on_rent');
 select test.eq('BR-506: its check-out is then an ordinary one', test.iad_back(), 'return false');
+-- BR-507 (7873): a check-in just recorded left the page. It is in the done list, which the to-do list never repeats.
+create function test.iad_done() returns text language sql volatile as $$
+  select coalesce(string_agg(x ->> 'kind', ',' order by x ->> 'kind'), 'none') from jsonb_array_elements(test.iad_door('field_read', 'check_list', '{"done": true}')) x where x ->> 'booking_number' = 'IAD-3' $$;
+insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at, status)
+select 'handover', b.id, b.vehicle_id, test.id('iad_field'), b.pickup_at, 'scheduled' from bookings b where b.id = test.id('booking:IAD-3');
+update bookings set handed_over_at = now() - interval '1 hour' where id = test.id('booking:IAD-3');   -- date-safe: an hour ago is inside the 7 days
+select test.eq('BR-507: a check-in just recorded is in the done list, its check-out is not', test.iad_done(), 'pickup');
+select test.eq('BR-507: the to-do list holds only its check-out', test.iad_back(), 'return false');
+update bookings set handed_over_at = now() - interval '8 days' where id = test.id('booking:IAD-3');   -- date-safe: 8 days ago is outside the 7 days
+select test.eq('BR-507: it leaves the done list after 7 days', test.iad_done(), 'none');
+-- the job keeps its first date when a rental is extended: the list goes by the booking's own return
+create function test.iad_late(p_no text) returns text language sql volatile as $$
+  select string_agg(concat_ws(' ', x ->> 'late', x ->> 'due'), ',') from jsonb_array_elements(test.iad_door('field_read', 'check_list')) x where x ->> 'booking_number' = p_no and x ->> 'kind' = 'return' $$;
+select test.mk_booking('IAD-4', 'IADC', 'iad_r', test.iadd(0), test.iadd(72), 'on_rent');
+select test.mk_booking('IAD-5', 'IADC', 'iad_r', test.iadd(-172), test.iadd(-72), 'on_rent');
+delete from field_jobs where booking_id in (test.id('booking:IAD-4'), test.id('booking:IAD-5'));
+insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at, status)
+select 'return_check_in', b.id, b.vehicle_id, test.id('iad_field'), now() - interval '400 hours', 'scheduled' from bookings b where b.id in (test.id('booking:IAD-4'), test.id('booking:IAD-5'));   -- date-safe: whole days away from today
+select test.eq('BR-507: an extended rental is not late under its first date', test.iad_late('IAD-4'), 'false false');
+select test.eq('BR-507: one past its own return still is', test.iad_late('IAD-5'), 'true true');
+update field_jobs set status = 'done', completed_at = now() - interval '30 hours' where booking_id = test.id('booking:IAD-3') and kind = 'handover';   -- date-safe: hours ago
+update bookings set handed_over_at = now() - interval '30 hours' where id = test.id('booking:IAD-3');   -- date-safe: hours ago, inside the 7 days
+select test.eq('BR-507: a job page closed a day after it was done is listed as not opening',
+  (select x ->> 'opens' from jsonb_array_elements(test.iad_door('field_read', 'check_list', '{"done": true}')) x where x ->> 'booking_number' = 'IAD-3'), 'false');
+select test.eq('BR-507: a job due now opens', (select x ->> 'opens' from jsonb_array_elements(test.iad_door('field_read', 'check_list')) x where x ->> 'booking_number' = 'IAD-5'), 'true');
+select test.ok('BR-507: the done list is the server''s only', not has_function_privilege('authenticated', 'app.field_check_done(uuid)', 'execute'));
 select test.ok('REQ-1390: the list is the server''s only', not has_function_privilege('authenticated', 'app.field_check_list(uuid)', 'execute'));
 
 -- a match recorded days before the handover does not count at the door
@@ -311,6 +337,7 @@ select test.mk_vehicle('Q1433C', 'q1433_o');
 select test.mk_booking('Q1433-5', 'Q1433C', 'q1433_new', '2024-06-02 10:00', '2024-06-04 10:00', 'confirmed');
 insert into self_handovers (booking_id, kind, submitted_by, at, note, photos)
 values (test.id('booking:Q1433-5'), 'pickup', test.id('q1433_new'), '2024-06-02 10:00-04', 'The renter confirmed the photos and readings of the last check-out of Sat, Jun 1 are accurate.', '[]');
+select test.eq('a held check-in is not asked for again', (select (r ->> 'found') || '/' || (r ->> 'held') from public.server_renter_carry_source(test.id('q1433_new'), test.id('booking:Q1433-5')) r), 'false/review');
 insert into condition_reports (vehicle_id, booking_id, kind, performed_by, completed_at)
 values (test.id('vehicle:Q1433C'), test.id('booking:Q1433-5'), 'pickup', test.id('q1433_admin'), '2024-06-02 11:00-04');
 select test.ok('the confirmation is on the report', (select notes like '%renter confirmed the photos%' from condition_reports where booking_id = test.id('booking:Q1433-5')));

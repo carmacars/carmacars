@@ -31,8 +31,8 @@ export function closest(question: string, faq: FaqEntry[], k = 4): FaqEntry[] {
 /** r40 (the owner, Nov 12: "make it more informative and obvious that it's ai"): every automatic answer says plainly it is
  *  the AI assistant answering from the FAQ, and that a person follows up. */
 export const AI_LABEL = {
-  sms: { before: 'CarmaCars automatic reply: ', after: ' A person from our team will follow up if you need more.' },
-  other: { before: 'This is an automatic answer from CarmaCars.\n\n', after: '\n\nIf this does not answer your question, reply and a person from our team will help you.' }
+  sms: { before: 'CarmaCars automatic reply: ', after: ' Anything else? Just ask.' },
+  other: { before: 'This is an automatic answer from CarmaCars.\n\n', after: '\n\nIf this does not answer your question, reply and we will help you.' }
 } as const;
 
 export function tidy(s: string): string {

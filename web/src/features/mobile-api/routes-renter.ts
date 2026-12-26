@@ -46,6 +46,8 @@ export const RENTER_ROUTES = {
   // one tap on an extension offer (the site's ExtendOffers): paid with the card on file, a request, or the pay link
   'renter.extendOption': send('POST', '/renter/trips/:number/extension/option', obj({ option: oneOf('1h', '3h', '6h', '1d', '3d', '1w', '1m') })),
   'renter.extendLink': bare('POST', '/renter/trips/:number/extension/:id/link'),
+  // an extension that is not paid yet is taken back, and another length can be chosen
+  'renter.extendWithdraw': bare('POST', '/renter/trips/:number/extension/:id/withdraw'),
   'renter.balancePay': bare('POST', '/renter/trips/:number/balance'),
   'renter.laterPay': bare('POST', '/renter/trips/:number/later'),
   'renter.tipAdd': send('POST', '/renter/trips/:number/tip', obj({ cents: num({ int: true, min: 100, max: 1_000_000 }), percent: opt(num({ int: true, min: 0, max: 10_000 })), source: oneOf('checkout', 'receipt', 'link') })),

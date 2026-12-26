@@ -373,7 +373,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
             {dep?.held_as_charge && <div data-testid="bm-held-as-charge"><dt>Why charged</dt><dd>The card processor&apos;s hold lasts 7 days, shorter than this rental, so the deposit was charged. Release refunds it; Capture keeps what is owed and refunds the rest.</dd></div>}
             {dep?.method === 'card_hold' && dep.status === 'held' && dep.hold_expires_at && word !== 'Hold expired' && <div><dt>Hold expires</dt><dd>{when(dep.hold_expires_at)}{dep.hold_days_left !== null ? ` (${dep.hold_days_left} day${dep.hold_days_left === 1 ? '' : 's'} left)` : ''}</dd></div>}
             {dep?.method === 'card_hold' && dep.status === 'held' && dep.hold_expires_at && word !== 'Hold expired' && ['confirmed', 'on_rent'].includes(m.status) && returnAt && new Date(returnAt).getTime() > new Date(dep.hold_expires_at).getTime() && <div data-testid="bm-hold-renews"><dt>Longer than the hold</dt><dd>{`The rental ends after this hold expires. About a day before ${when(dep.hold_expires_at)}, a fresh hold for what is still held goes on the saved card and then this one is released. With no saved card, or a refusal, Finance and an Admin are alerted to collect it another way.`}</dd></div>}
-            {!!dep?.captured_cents && <div><dt>Kept</dt><dd>{fmt(dep.captured_cents)}</dd></div>}
+            {dep?.method === 'card_hold' && !!dep.captured_cents && <div><dt>Kept</dt><dd>{fmt(dep.captured_cents)}</dd></div>}
             {!!dep?.released_cents && <div><dt>Released</dt><dd>{fmt(dep.released_cents)}</dd></div>}
           </dl>
           <div className="adm-actions">
@@ -456,7 +456,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
             return <p className="small" data-testid="bm-deposit-link">{sentAt ? `Deposit link ${dl.emailed_at ? 'emailed' : 'texted'} ${when(sentAt)}` : `Deposit link not sent: ${dl.error}`}
               {dl.opened_at ? `, opened ${when(dl.opened_at)}` : sentAt ? ', not opened yet' : ''}{dl.status === 'paid' ? ': the hold is placed.' : '.'}</p>;
           })()}
-          {m.debit && <p className="small" data-testid="bm-debit">{m.debit.coverage ? 'Card coverage: paid on the credit card that carries the coverage (no debit or prepaid card).'
+          {m.debit && !dep && <p className="small" data-testid="bm-debit">{m.debit.coverage ? 'Card coverage: paid on the credit card that carries the coverage (no debit or prepaid card).'
             : m.debit.allowed_at ? `Debit and prepaid cards allowed for this booking${m.debit.by ? ` by ${m.debit.by}` : ''} on ${when(m.debit.allowed_at)}: ${m.debit.reason ?? ''}`
             : m.debit.takes ? 'This booking takes a debit or prepaid card (the car or the site-wide setting).' : 'A credit card is required (no debit or prepaid card).'}</p>}
           {m.debit_deposit && m.debit_deposit.takes && <p className="small" data-testid="bm-debit-deposit">Debit deposit: {m.debit_deposit.set_by_staff ? `${fmt(m.debit_deposit.cents)} (set for this booking)` : `${Number(m.debit_deposit.multiplier)}x (${fmt(m.debit_deposit.cents)})`}.</p>}

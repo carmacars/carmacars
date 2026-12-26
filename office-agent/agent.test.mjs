@@ -33,7 +33,7 @@ test('the academy answers come from the last ANSWERS line only', () => {
 // REQ-1071 (Dec 12): the rules the owner stated are in every agent's brief, and each day's new rules reach it by the digest script.
 test('every agent brief carries the Dec 12 owner rules', async () => {
   const rules = readFileSync(new URL('./briefs/rules.md', import.meta.url), 'utf8');
-  for (const re of [/Credit card: deposit 1x/, /Debit, cash and e-Transfer: deposit 2x/, /3% fee/, /never cancelled over its card type/, /bankrollz/, /Signing never waits on the ID/, /Protection Plan booking never asks for insurer details/,
+  for (const re of [/Credit card: deposit 1x/, /Debit, cash and e-Transfer: deposit 2x/, /no fee on a debit deposit/, /never cancelled over its card type/, /bankrollz/, /Signing never waits on the ID/, /Protection Plan booking never asks for insurer details/,
     /tax-included/, /invoice option/, /no dollar amounts/, /pay-only portal/, /only the CarmaCars number/, /REQ-613/, /Team WhatsApp group and What's new/]) assert.match(rules, re);
   assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /'common\.md', 'rules\.md', 'recent\.md'/);
   assert.doesNotMatch(readFileSync(new URL('./briefs/common.md', import.meta.url), 'utf8'), /Cards are off/);
@@ -108,10 +108,12 @@ test('REQ-1276: over the daily cap nothing starts; near it only customer roles, 
   assert.deepEqual([runLimits('finance'), runLimits('cs')], [{ budget: 1, turns: 40 }, { budget: 0.25, turns: 20 }]);
   assert.equal(dayStep('cs', { dayOver: true, dayNear: true }), null);
   assert.deepEqual(dayStep('cs', { dayOver: false, dayNear: true }), { max_priority: 3 }, 'renters waiting (priority 3) still get an answer');
-  // REQ-1399: the last $1 is kept for customers waiting now and the "keeping the car?" questions
-  const last = { dayOver: false, dayNear: true, dailyCap: 6, today: 5.1, roles: {} };
-  assert.deepEqual([dayStep('cs', last), dayStep('sales', last), dayStep('finance', last), dayStep('fleet', last)], [{ max_priority: 2 }, { max_priority: 2 }, null, null]);
-  assert.deepEqual(dayStep('cs', { ...last, today: 4.9 }), { max_priority: 3 });
+  // REQ-1399, REQ-1443: the last $1.50 is kept for customers waiting now and the "keeping the car?" questions
+  const last = { dayOver: false, dayNear: true, dailyCap: 6, today: 4.6, roles: {} };
+  assert.deepEqual([dayStep('cs', last), dayStep('sales', last), dayStep('finance', last), dayStep('finance', { ...last, roles: { finance: { usd: 1 } } }), dayStep('fleet', last)], [{ max_priority: 2 }, { max_priority: 2 }, { max_priority: 3 }, null, null]);
+  assert.deepEqual(dayStep('cs', { ...last, today: 4.4 }), { max_priority: 3 });
+  // Dec 26: with $15 for the day and $9.78 used, requests and To dos (priority 3 and 4) had not run since the first $1.50
+  assert.deepEqual([dayStep('sales', { ...last, dayNear: false, dailyCap: 15, today: 9.78 }), dayStep('fleet', { ...last, dayNear: false, dailyCap: 15, today: 9.78 }), dayStep('sales', { ...last, dailyCap: 15, today: 13.6 })], [{}, {}, { max_priority: 2 }]);
   assert.deepEqual([dayCaps('2026-12-25:6.5'), dayCaps('6.5'), dayCaps(undefined)], [{ '2026-12-25': 6.5 }, {}, {}]);
   assert.equal(dayStep('fleet', { dayOver: false, dayNear: true }), null);
   assert.deepEqual(dayStep('fleet', { dayOver: false, dayNear: false }), {});
@@ -176,26 +178,106 @@ test('REQ-1217: the connector relay answers the handshake itself and forwards to
   assert.match(down.error.message, /did not answer/);
 });
 
-test('REQ-1409: after a stopped promise the run sends the customer nothing more, whatever the words', async () => {
-  const { handle } = await import('./mcp-relay.mjs');
+/** What the site answers when the relay reads the record before a message: the customer wrote last, and no booking is open. */
+const RECORD = { message_thread: { items: [{ at: '2026-12-26T18:00:00Z', dir: 'in', body: 'Hi', channel: 'sms' }], context: { bookings: [] } }, get_settings: { site: { street_address: '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8' } } };
+const reads = (name) => RECORD[name] && { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(RECORD[name]) }] } }) };
+test('REQ-1409, REQ-1443: after a stopped promise the customer still gets an answer, and never the promise in other words', async () => {
+  const { handle, HOLDING } = await import('./mcp-relay.mjs');
   const calls = [];
   const f = async (url, init) => { const m = JSON.parse(init.body); calls.push(m.params.name);
-    return { text: async () => JSON.stringify(m.params.arguments.body === 'free day' ? { jsonrpc: '2.0', id: 1, error: { code: -32001, message: 'REQ-1409: this message was not sent. It promises' } } : { jsonrpc: '2.0', id: 1, result: {} }) }; };
-  const opts = { site: 'https://x.test', key: 'k', f, waits: [], run: { held: false } };
-  const call = (name, body) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { body } } }, opts);
+    return reads(m.params.name) ?? { text: async () => JSON.stringify(m.params.arguments.body === 'free day' ? { jsonrpc: '2.0', id: 1, error: { code: -32001, message: 'REQ-1409: this message was not sent. It promises' } } : { jsonrpc: '2.0', id: 1, result: {} }) }; };
+  const opts = { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } };
+  const call = (name, body) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { convo: 'CC-1', booking: 'CC-1', body } } }, opts);
   assert.ok((await call('reply_message', 'hello')).result);
   assert.match((await call('reply_message', 'free day')).error.message, /not sent/);
-  for (const t of ['reply_message', 'send_text', 'send_offer']) assert.match((await call(t, 'other words')).error.message, /hand back to a person now/);
+  assert.match((await call('send_offer', '')).error.message, /Make no offer/);
   assert.ok((await call('get_booking', '')).result, 'reading still works');
-  assert.deepEqual(calls, ['reply_message', 'reply_message', 'get_booking']);
+  // the promise in other words is stopped here, the plain answer goes out
+  assert.match((await call('reply_message', 'You will not have to pay for Sunday.')).error.message, /because of the words/);
+  opts.run.seen = new Set([113000, 30000]);
+  assert.ok((await call('reply_message', 'The total of your offer is $1,130.00 with tax, and the $300 deposit is a refundable hold on your credit card.')).result);
+  assert.ok((await call('reply_message', 'The deductible is not refundable.')).result, 'the words the refusal asks for');
+  // when the tries are used, the holding words still go, and only those
+  for (const body of ['We waive it.', 'The day is on us.']) await call('send_text', body);
+  assert.match((await call('reply_message', 'Your pickup is at 7 pm.')).error.message, /Send exactly these words/);
+  assert.ok((await call('reply_message', HOLDING)).result);
   // a booking note keeps the renter with a person
   for (const note of ['Only a person writes to this renter (Dec 25).', 'DO NOT REPLY TO THIS RENTER: an Admin decides', 'Key on the tire']) {
-    const run = { held: false };
-    const g = async () => ({ text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify({ notes: note }) }] } }) });
-    const ask = (name) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: {} } }, { ...opts, f: g, run });
+    const run = { held: 0 };
+    const g = async (url, init) => reads(JSON.parse(init.body).params.name) ?? ({ text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify({ notes: note }) }] } }) });
+    const ask = (name) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: name === 'get_booking' ? {} : { convo: 'CC-1', body: 'Hi' } } }, { ...opts, f: g, run });
     await ask('get_booking');
     assert.equal(Boolean((await ask('reply_message')).error), note !== 'Key on the tire', note);
   }
+});
+
+test('REQ-1449: a slip in how a call is written is put right, never what it says or who it goes to', async () => {
+  const { handle } = await import('./mcp-relay.mjs');
+  const R = 'r:11111111-1111-4111-8111-111111111111';
+  const sent = [];
+  const answer = (name, a) => {
+    if (name === 'list_todos') return { items: [], next_cursor: '2026-12-17 11:12:00+00|abc' };
+    if (name === 'reply_message' && a.convo === 'l:11111111-1111-4111-8111-111111111111' && a.by !== 'email') return { error: 'No phone number to text in this conversation: reply in the portal' };
+    if (name === 'reply_message' && a.convo === R && a.by !== 'sms') return { error: 'This renter has no booking to write about: reply by text' };
+    return a.confirm ? { done: true } : { preview_id: 'p1' };
+  };
+  const f = async (url, init) => { const { name, arguments: a } = JSON.parse(init.body).params; if (name !== 'reply_message' && reads(name) && a.convo !== 'CC-10482') return reads(name); if (name === 'message_thread' && sent.length) return reads(name); sent.push(a); const out = answer(name, a);
+    return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }], isError: Boolean(out.error) } }) }; };
+  const opts = { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } };
+  const call = async (name, a) => { sent.length = 0; const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: a } }, opts); return [r, sent.at(-1)]; };
+  // no booking: the preview goes by text, and so does its confirm, with the words of the call
+  assert.equal((await call('reply_message', { convo: R, body: 'Hi', by: 'email' }))[1].by, 'sms');
+  assert.deepEqual((await call('reply_message', { convo: R, body: 'Hi', by: 'email', confirm: true, preview_id: 'p1' }))[1], { convo: R, body: 'Hi', by: 'sms', confirm: true, preview_id: 'p1' });
+  const B = 'r:22222222-2222-4222-8222-222222222222';
+  assert.equal((await call('reply_message', { convo: B, body: 'Hi', confirm: true, preview_id: 'p1' }))[1].convo, B, 'a confirm never changes who it goes to: the site refuses it');
+  assert.equal((await call('reply_message', { convo: 'l:11111111-1111-4111-8111-111111111111', body: 'Hi' }))[1].by, 'email');
+  assert.deepEqual((await call('message_thread', { booking: 'booking CC-10482' }))[1], { convo: 'CC-10482' });
+  assert.deepEqual((await call('list_comms', { convo: R }))[1], { renter: R.slice(2) });
+  // the To do closes with the note that was previewed; another To do never does
+  await call('complete_todo', { id: 't1', note: 'one' });
+  assert.equal((await call('complete_todo', { id: 't1', note: 'two', confirm: true, preview_id: 'p1' }))[1].note, 'one');
+  assert.equal((await call('complete_todo', { id: 't2', note: 'two', confirm: true, preview_id: 'p1' }))[1].note, 'two');
+  await call('list_todos', { queue: 'fleet' });
+  assert.equal((await call('list_todos', { queue: 'fleet', cursor: '2026-12-17 11:12|ab' }))[1].cursor, '2026-12-17 11:12:00+00|abc');
+});
+
+test('REQ-1455: a long conversation reaches the agent with its newest lines, and a message is held to the booking as it is now', async () => {
+  const { handle, FITS } = await import('./mcp-relay.mjs');
+  const convo = 'r:11111111-1111-4111-8111-111111111111';
+  let car = '2021 Hyundai Sonata N Line', total = 103937;
+  const footer = `\n----------------------------------------\n\nHelp: reply to this email. ${'x'.repeat(900)}`;
+  const items = [...Array(60)].map((_, i) => ({ at: `2026-12-26T0${Math.floor(i / 10)}:${10 + (i % 10)}`, dir: i === 59 ? 'in' : 'out', by: null, channel: 'email', body: `${i} Mercedes GLA250, $1,178.71 ${'y'.repeat(900)}${footer}` }));
+  const sent = [];
+  const f = async (url, init) => { const { name, arguments: a } = JSON.parse(init.body).params;
+    if (name === 'reply_message') sent.push(a);
+    const out = name === 'message_thread' ? { convo, items, context: { bookings: [{ number: 'CC-1', status: 'pending_payment' }, { number: 'CC-2', status: 'expired' }] } }
+      : name === 'get_booking' ? { booking_number: a.booking_number, car, status: 'pending_payment', total_due_cents: total, owed_cents: total, paid_cents: 0, deposit_cents: 50000, price_lines: [] }
+        : name === 'list_todos' ? { items: [...Array(200)].map(() => ({ detail: 'z'.repeat(900) })), next_cursor: 'c' } : name === 'get_settings' ? RECORD.get_settings : name === 'etransfer_receipts' ? { items: [{ amount_cents: 22000 }] } : a.confirm ? { done: true } : { preview_id: `p${sent.length}` };
+    return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
+  const opts = { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } };
+  const call = (name, a) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: a } }, opts);
+  const text = (r) => r.result.content[0].text;
+  const th = text(await call('message_thread', { convo }));
+  assert.ok(th.length <= FITS && JSON.parse(th).items.at(-1).body.startsWith('59 ') && !/Help: reply/.test(th));
+  assert.match(JSON.parse(th).left_out, /oldest items are not shown/);
+  const todos = text(await call('list_todos', { limit: 200 }));
+  assert.ok(todos.length <= FITS && JSON.parse(todos).items.length > 1 && JSON.parse(todos).next_cursor === null || JSON.parse(todos).items.length === 200);
+  // the old price is stopped, with the record; the right one goes, and its preview shows the record
+  assert.match((await call('reply_message', { convo, body: 'Your GLA250 offer is $1,178.71.' })).error.message, /\$1,178\.71 is not on their booking now[\s\S]*Sonata N Line[\s\S]*\$1,039\.37/);
+  assert.equal(sent.length, 0);
+  const good = { convo, body: 'Your Sonata offer is $1,039.37, and by e-Transfer you send $2,039.37 with the deposit.' };
+  const p = JSON.parse(text(await call('reply_message', good)));
+  assert.match(p.check_before_you_confirm, /CC-1: 2021 Hyundai Sonata N Line/);
+  assert.doesNotMatch(p.check_before_you_confirm, /CC-2/, 'an expired offer is not the record');
+  // the car is changed between the preview and the send: nothing goes out
+  car = '2023 Mitsubishi Outlander';
+  assert.match((await call('reply_message', { ...good, confirm: true, preview_id: p.preview_id })).error.message, /changed after your preview[\s\S]*Outlander/);
+  car = '2021 Hyundai Sonata N Line';
+  assert.ok((await call('reply_message', { ...good, confirm: true, preview_id: p.preview_id })).result);
+  // an amount that is something else goes only after the agent read it in a record
+  assert.match((await call('reply_message', { convo, body: 'We received your $220.00.' })).error.message, /\$220 is not on/);
+  await call('etransfer_receipts', {});
+  assert.ok((await call('reply_message', { convo, body: 'We received your $220.00.' })).result);
 });
 
 test('REQ-1230: the browser is the installed Chromium, and a downloaded 407 file reaches read_toll_notice as bytes, never a path', async () => {
@@ -259,4 +341,181 @@ test('REQ-1423: no role is told to say that nobody is at the shop or that a time
   // REQ-1428: a refund is asked once, and nothing that can wait is texted at night
   assert.match(brief('finance'), /Before request_refund \(REQ-1428\), read the renter's messages/);
   assert.match(brief('common'), /from 10 pm to 8 am Toronto/);
+});
+
+// REQ-1443 (owner, Dec 26 2026): "the agents should always reply ... If they need help, then they still respond."
+test('REQ-1443: a run that leaves the customer without an answer sends the holding message once, never to one a note keeps with a person', async () => {
+  const { answerAnyway, convoOf, parseResult } = await import('./agent.mjs');
+  const { HOLDING } = await import('./mcp-relay.mjs');
+  const id = '11111111-1111-4111-8111-111111111111';
+  const item = { source: 'inbox', detail: `Conversation r:${id} (Renter: A) has waited. Read the whole conversation with message_thread (convo r:${id}) and answer.` };
+  assert.deepEqual([convoOf(item), convoOf({ source: 'chat', detail: `Live chat LC-1 (id ${id}) was handed` }), convoOf({ source: 'todo', detail: item.detail })], [`r:${id}`, `c:${id}`, null]);
+  const world = (dirs, notes = '') => {
+    const sent = [];
+    return { sent, tool: async (name, a) => {
+      if (name === 'message_thread') return { items: dirs.map((dir) => ({ dir })), context: { bookings: [{ number: 'CC-1' }] } };
+      if (name === 'get_booking') return { notes };
+      sent.push(a); return a.confirm ? { ok: true } : { preview_id: 'p1' };
+    } };
+  };
+  const waiting = world(['out', 'in', 'sys']);
+  assert.equal(await answerAnyway(item, waiting.tool, true), false, 'nothing goes out while messages wait');
+  assert.equal(await answerAnyway(item, waiting.tool, false), true);
+  assert.equal(await answerAnyway(item, async (n, a) => n === 'message_thread' ? { items: [{ dir: 'in', channel: 'sms', at: new Date(Date.now() - 600_000).toISOString() }, { dir: 'in', channel: 'call', body: 'Call, 1 min.', at: new Date(Date.now() - 300_000).toISOString() }] } : waiting.tool(n, a), false), false, 'somebody spoke with them after their text');
+  assert.deepEqual(waiting.sent, [{ convo: `r:${id}`, body: HOLDING }, { convo: `r:${id}`, body: HOLDING, confirm: true, preview_id: 'p1' }]);
+  const held = world([]);
+  assert.equal(await answerAnyway(item, async (n, a) => n === 'message_thread' ? { items: [{ dir: 'in' }, { dir: 'out', body: HOLDING, at: new Date().toISOString() }, { dir: 'in' }] } : held.tool(n, a), false), false, 'never twice in six hours');
+  assert.deepEqual(held.sent, []);
+  for (const w of [world(['in', 'out']), world(['in'], 'Only a person writes to this renter.'), world(['in'], 'Do not message: an Admin decides.')]) {
+    assert.equal(await answerAnyway(item, w.tool, false), false);
+    assert.deepEqual(w.sent, []);
+  }
+  assert.equal(parseResult('RESULT {"result":"done","customer":"no_answer_needed","summary":"a receipt"}').noAnswer, true);
+  assert.equal(parseResult('RESULT {"result":"hand_back","customer":"not_answered","summary":"x"}').noAnswer, undefined);
+  assert.equal(parseResult('RESULT {"result":"hand_back","block":"money_off","summary":"x"}').block, 'money_off');   // REQ-1449
+});
+test('REQ-1444: no agent tells a customer not to sign or pay', async () => {
+  const { STOPS_A_SALE, runGuard } = await import('./guardrails.mjs');
+  for (const s of ['Please don\'t approve or pay that offer.', 'Do not sign the agreement yet.', 'Don\u2019t accept it.', 'Please hold off on signing.', 'Wait before you pay.', 'Please do not pay for now.', 'Hold off signing.', 'Don\'t pay yet.', 'Don\'t go ahead and sign.']) assert.match(s, STOPS_A_SALE, s);
+  for (const s of ['Nothing is booked until you approve, sign and pay.', 'If you don\'t sign by Friday, the offer expires.', 'You are not charged until you accept.', 'Please approve, sign and pay on your booking page.', 'Please do not pay twice.', 'We do not accept cash for the rental.', 'We don\'t accept debit cards.', 'Please do not pay by e-Transfer, use the link.', 'You do not sign in again.']) assert.doesNotMatch(s, STOPS_A_SALE, s);
+  assert.match(runGuard('sales')('mcp__carmacars__reply_message', { body: 'Please don\'t sign that offer.' }), /REQ-1444/);
+});
+
+test('REQ-1459: the two conversations of Dec 26: our own address, our cars, a short answer first, and one text at a time', async () => {
+  const { plainWords, notYourTurn } = await import('./plain-words.mjs');
+  const { handle } = await import('./mcp-relay.mjs');
+  const places = ['1571 The Queensway, Unit D, Toronto, ON M8Z 1T8', '25 Main Street North, Brampton'];
+  const why = (body, o = {}) => plainWords(body, { places, ...o });
+  // what went out that day
+  for (const [body, reason] of [
+    ["Our office is at 1571 McLean's Way.", /not an address of ours/], ['The key is at 1940 Eglinton.', /not an address of ours/],
+    ['We have a BMW for today through our partner.', /our cars/], ['A person will reply to you here.', /somebody else/], ['Our team will confirm the rest here.', /somebody else/],
+    ['We cannot confirm a set time for anyone to be there today.', /We are there/i], ['Nothing is booked until you approve, sign and pay.', /leave that out/],
+    ['The Protection Plan has no deductible for you.', /Protection Plan/], ["If you crash, you don't pay anything.", /deductible/],
+    ['You can pay by card, Apple Pay, Google Pay or e-Transfer.', /ways to pay/],
+    ['We are checking that.', /leaves them waiting/], ['Got it, we\'re still looking into this.', /leaves them waiting/], ['Your deposit is safe and we will answer you here.', /leaves them waiting/], ['Hey, passed on that you want a call.', /leaves them waiting/],
+    ['Hi Eric, sorry the call dropped. We have your request for the Hyundai Elantra N, pickup today at 3:00 pm. The car and your dates are set aside for now. To accept the offer, upload the front and back of your licence and a selfie holding it here: carmacars.ca/account/bookings/CC-1/verify.', /too long/]
+  ]) assert.match(why(body) ?? 'sent', reason, body);
+  // the owner's own answers, and plain facts
+  for (const body of ["Hey, yes you can pay in person. However, the rates do change slightly and the car is not confirmed until you have paid, so there\u2019s a chance somebody else books it.",
+    'Hey Nicole, the A35 is yours from 3 pm today for $360.69. First to pay gets it: carmacars.ca/account/bookings/CC-1/offer', 'We are at 1571 The Queensway, Unit D, Toronto. See you at 3 pm.',
+    'We deliver to 25 Main St N, Brampton.', 'Return it at 10 AM Monday. Drive safe.', 'Is your partner driving too?', 'The deposit is $1,000 by debit and $500 by credit.']) assert.equal(why(body), null, body);
+  assert.match(why('Pay here: carmacars.ca/account/bookings/CC-1/offer', { sent: ['https://carmacars.ca/account/bookings/CC-1/offer?m=1'] }), /already in this conversation/);
+  // whose turn it is
+  const now = Date.parse('2026-12-26T18:00:00Z');
+  const at = (m, dir, body, channel = 'sms') => ({ at: new Date(now - m * 60_000).toISOString(), dir, body, channel });
+  const ack = at(9, 'out', "Hey! Thanks for messaging CarmaCars, we'll get back to you shortly.");
+  assert.equal(notYourTurn([at(10, 'in', 'Can I pay in person'), ack, at(8, 'out', 'Your offer', 'email')], now), null, 'an automatic hello or an email is no answer');
+  assert.match(notYourTurn([at(10, 'in', 'Hi'), at(5, 'out', 'Yes you can.')], now), /5 minutes ago/);
+  assert.equal(notYourTurn([at(200, 'in', 'Hi'), at(90, 'out', 'Yes you can.')], now), null, 'one follow-up');
+  assert.match(notYourTurn([at(400, 'in', 'Hi'), at(200, 'out', 'Yes.'), at(90, 'out', 'Still want it?')], now), /twice/);
+  assert.equal(notYourTurn([at(10, 'in', 'Winter tires?'), { ...at(9, 'out', 'On request.', 'chat'), by: 'Assistant' }], now), null, 'REQ-1470: the website answered, an agent may follow at once');
+  // the relay: the saved places of the booking and the office count, and nothing goes out over somebody's answer
+  let items = [{ ...at(0, 'in', 'Where are you?'), at: new Date().toISOString() }];
+  const sent = [];
+  const f = async (url, init) => { const { name, arguments: a } = JSON.parse(init.body).params;
+    if (name === 'reply_message') sent.push(a.body);
+    const out = { message_thread: { items, reply_by: 'sms', context: { bookings: [{ number: 'CC-1', status: 'offered' }] } }, get_booking: { booking_number: 'CC-1', pickup_place: places[1], pickup_at: '2026-12-26T20:00:00Z', return_at: '2026-12-28T02:00:00Z' }, get_settings: { site: { street_address: places[0] } } }[name] ?? { preview_id: 'p1' };
+    return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
+  const call = (name, a) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: a } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
+  const say = (body) => call('reply_message', { convo: 'CC-1', body });
+  assert.match((await say("We are at 1571 McLean's Way.")).error.message, /not an address of ours/);
+  assert.ok((await say('Pickup is at 25 Main Street North, Brampton.')).result);
+  items = [...items, { ...at(0, 'out', 'We are on The Queensway.'), at: new Date(Date.now() + 1000).toISOString() }];
+  assert.match((await say('We are at 1571 The Queensway, Unit D.')).error.message, /Send nothing now/);
+  assert.match((await call('send_text', { to: '416-555-0100', booking: 'CC-1', body: 'We are open.' })).error.message, /Send nothing now/);
+  assert.equal(sent.length, 1);
+});
+
+test('REQ-1459: the text of Dec 26, 1:04 pm (old deposit, a fee, an old return day) goes nowhere, and nothing goes out over somebody else', async () => {
+  const { differs, strangeWhen, plainWords, notYourTurn } = await import('./plain-words.mjs');
+  const { handle } = await import('./mcp-relay.mjs');
+  const now = Date.parse('2026-12-26T18:04:31Z');
+  // Saturday 3 pm to Sunday 9 pm in Toronto, $300 by credit card, twice that by debit
+  const b = { number: 'CC-1', pickup_at: '2026-12-26T20:00:00+00:00', return_at: '2026-12-28T02:00:00+00:00' };
+  const known = { bookings: [b], cents: new Set([23916, 30000, 60000]), deposits: new Set([30000, 60000]), seen: new Set([50000, 100000, 12900]), percents: new Set([30]), now };
+  const why = (body) => differs(body, known);
+  for (const [body, reason] of [
+    ['With a credit card the deposit is $500, held on the day of pickup.', /\$500 is not on their booking now: the deposit is \$300 or \$600/],
+    ['With a debit card the deposit is double, so $1,000.', /\$1,000/], ['The deposit is 1000 dollars.', /\$1,000/], ['Your deposit is $239.16.', /The deposit is \$300 or \$600 now/],
+    ['There is a 3% fee on that.', /3%/], ['You return it Monday at 9:00 am.', /Monday/], ['It is yours until Monday.', /Monday/], ['Return it Sunday at 9 am.', /9 am/],
+    ['Return is Dec 28.', /Dec 28/], ['Pick it up tomorrow at 3 pm.', /tomorrow/], ['Pickup is Sunday.', /Sunday/], ['See you at 5 pm.', /5 pm/], ['The total is $240.', /\$240/]
+  ]) assert.match(why(body) ?? 'sent', reason, body);
+  for (const body of ['Hey Eric, your deposit is now $300 on credit or $600 by debit. Pay $239.16 to lock in the Sonata.', 'The Sonata is yours 3 pm today to Sunday 9 pm once you pay.', 'Pickup today at 3:00 p.m., return Sunday, December 27 at 9 PM.',
+    'You may owe up to $2,500. HST is 13%.', 'We are open 24 hours. Are you coming today?', 'The Outlander is $129 a day. Want it?', 'Enjoy the sun! You sat in it already.', 'From Saturday to Sunday, 24 hours a day.']) assert.equal(why(body), null, body);
+  // about another day, our hours or a listed rate times the days: right, so it goes (review of Dec 26)
+  for (const body of ['The Civic is free Jan 2 to Jan 5. Want it?', 'We are open 9 am to 9 pm.', 'You can extend to Wednesday.', 'The Outlander is $387 plus HST for 3 days.', 'The Outlander is $437.31 for 3 days.']) assert.equal(why(body), null, body);
+  for (const [body, reason] of [['It is free, pick it up Monday.', /Monday/], ['The Outlander is $400 for 3 days.', /\$400/]]) assert.match(why(body) ?? 'sent', reason, body);
+  assert.equal(strangeWhen('Free Monday at 9 am?', []), null, 'no booking yet: any day may be asked');
+  for (const s of ['Our team confirms the exact deposit for the way you pay and will reply here.', 'We have alerted our team about your call.', 'They will reply here.', 'We cannot confirm a handover time from this message.']) assert.ok(plainWords(s), s);
+  for (const s of ['Your check-in is at 3 pm.', 'Want to check it out? The A35 is $360.69.', 'Reply here with your dates.']) assert.equal(plainWords(s), null, s);
+  // whose turn it is: they wrote after us, so the answer goes at once; the hour is for somebody who has not replied
+  const at = (m, dir, body, o = {}) => ({ at: new Date(now - m * 60_000).toISOString(), dir, body, channel: 'sms', by: null, ...o });
+  const turn = (...items) => notYourTurn(items, now);
+  assert.equal(turn(at(14, 'out', 'Want it?', { by: 'CarmaCars Admin, Admin' }), at(1, 'in', 'Is the deposit 1k?')), null, 'a reply is answered at once, whoever wrote before');
+  assert.match(turn(at(9, 'in', 'Call me'), at(4, 'in', 'Call, 1 min. They spoke about the deposit.', { channel: 'call' })), /spoke with them 4 minutes ago/);
+  assert.equal(turn(at(9, 'in', 'Call me'), at(4, 'in', 'Call, 1 min. They spoke.', { channel: 'call' }), at(3, 'in', 'And the deposit?')), null);
+  assert.equal(turn(at(14, 'out', 'Yes you can.', { by: 'Agent Customer service, Admin' }), at(9, 'in', 'Great, where?')), null, 'the agent goes on with its own conversation');
+  assert.equal(turn(at(9, 'in', 'Missed call', { channel: 'call' }), at(8, 'out', 'Sorry we missed your call! We will call you back.')), null);
+  assert.match(turn(at(200, 'in', 'Hi'), at(50, 'out', 'Yes.', { by: 'Agent Sales, Admin' })), /50 minutes ago/);
+  // the relay: with no record nothing goes out, a passed draft waits while messages are paused, and the send reads everything again
+  let up = false, dep = 30000; const asked = new Date().toISOString();
+  const sent = [];
+  const f = async (url, init) => { const { name, arguments: a } = JSON.parse(init.body).params;
+    if (name === 'message_thread' && !up) throw new Error('down');
+    if (name === 'reply_message') sent.push(a);
+    const out = { message_thread: { items: [{ at: asked, dir: 'in', channel: 'sms', body: 'Deposit?' }], context: { bookings: [{ number: 'CC-1', status: 'pending_payment' }] } }, get_booking: { ...b, booking_number: 'CC-1', deposit_cents: dep, total_due_cents: 23916 }, get_settings: RECORD.get_settings }[name] ?? { preview_id: 'p1' };
+    return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
+  const opts = { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } };
+  const say = (a, o = opts) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo: 'CC-1', body: 'The deposit is $300 by credit card.', ...a } } }, o);
+  assert.match((await say({})).error.message, /could not be read/);
+  up = true;
+  assert.match((await say({}, { ...opts, paused: true })).error.message, /passed every check and was NOT sent/);
+  assert.match((await say({ confirm: true, preview_id: 'p1' })).error.message, /Preview the message in this run first/);
+  assert.equal(sent.length, 0);
+  assert.ok((await say({})).result);
+  // "We'll give you a call" goes only when the site really opened that call for an Admin, and never with a time
+  const opened = [];
+  let can = { ok: false, status: 400 };
+  const g = async (url, init) => { if (!url.endsWith('/api/agent')) return f(url, init); const { op, args: a } = JSON.parse(init.body); if (can.ok) opened.push([op, a.check, a.about]); return { json: async () => can }; };
+  const ring = (a) => say({ body: "We'll give you a call. The deposit is $300.", ...a }, { ...opts, f: g });
+  assert.match((await ring({})).error.message, /No call To do could be opened/);
+  can = { ok: false, no_number: true };
+  assert.match((await ring({})).error.message, /ask for it/);
+  can = { ok: true, call: 'x' };
+  assert.match((await ring({ body: "We'll call you in 10 minutes." })).error.message, /Name no time/);
+  assert.ok((await ring({})).result);
+  assert.ok((await ring({ confirm: true, preview_id: 'p1' })).result);
+  assert.deepEqual(opened, [['call', true, 'Deposit?'], ['call', false, 'Deposit?']]);
+  sent.length = 0;
+  assert.ok((await say({})).result);
+  dep = 50000;
+  assert.match((await say({ confirm: true, preview_id: 'p1' })).error.message, /changed after your preview/);
+  assert.equal(sent.length, 1, 'only the preview reached the site');
+});
+
+test('REQ-1276: an agent is sent only the tools it may use, and every tool its role names is still there', async () => {
+  const { handle } = await import('./mcp-relay.mjs');
+  const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
+  const tools = [{ name: 'get_booking', annotations: { readOnlyHint: true } }, ...['reply_message', 'issue_payout'].map((name) => ({ name, annotations: { readOnlyHint: false } }))];
+  const f = async () => ({ text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { tools } }) });
+  const names = async (write) => (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, { site: 'https://x.test', key: 'k', f, waits: [], write })).result.tools.map((t) => t.name);
+  assert.deepEqual(await names(roles.cs.write), ['get_booking', 'reply_message']);
+  assert.deepEqual(await names(['-']), ['get_booking']);
+  assert.equal((await names(null)).length, 3, 'no list: as before');
+});
+
+test('REQ-1464: a message never says that no money is needed while the booking asks for it, and the day gives an early warning', async () => {
+  const { deniesMoney } = await import('./plain-words.mjs');
+  const { dayAlmostUsed } = await import('./agent.mjs');
+  const dep = [{ number: 'CC-1', owed_cents: 0, deposit_cents: 50000 }], bal = [{ number: 'CC-2', owed_cents: 36, deposit_cents: 0 }];
+  for (const s of ["Please don't send the $1,000 deposit.", 'No deposit is needed.', 'The deposit is not required.', "You don't need to pay the deposit.", 'Your deposit was waived.', 'We do not require a deposit.', 'No deposit is needed, and a second driver is $10.']) assert.match(deniesMoney(s, dep) ?? 'sent', /asks for a deposit of \$500 by credit card or \$1,000 by debit/, s);
+  for (const s of ['You have no balance.', 'Nothing is owed.', 'You are all paid.', 'You owe nothing.', 'No need to pay anything.', 'No need to send anything by Friday.', "Don't pay anything via the link."]) assert.match(deniesMoney(s, bal) ?? 'sent', /still has \$0\.36 to pay/, s);
+  for (const s of ['The deposit is $500 on credit or $1,000 by debit.', 'Pay the deposit here: carmacars.ca/account', 'The rental is paid. The deposit is next.', "Don't worry, the car is yours.", 'If you do not pay the deposit by Friday, the car goes to the next person.', 'No need to send it again.', 'No extra deposit is needed for a second driver.', 'We do not need a deposit from the second driver.', 'Do not pay by e-transfer, the card link works.']) assert.equal(deniesMoney(s, dep), null, s);
+  for (const s of ['Your car is ready once the balance is paid.', 'Please get the balance paid by Friday.']) assert.equal(deniesMoney(s, bal), null, s);
+  for (const s of ['No deposit is needed.', 'Nothing is owed.']) assert.equal(deniesMoney(s, []), null, s);
+  const { offerNote } = await import('./plain-words.mjs');
+  for (const s of ['The deposit is $777 and there is a 9% fee.', 'Pick it up Sunday.', 'Be here at 3 pm.', 'No deposit is needed.']) assert.ok(offerNote(s), s);
+  for (const s of ['The Outlander is yours. First to pay gets it.', 'The 2023 Cadillac is yours.']) assert.equal(offerNote(s), null, s);
+  assert.deepEqual([4.7, 4.81, 6].map((today) => dayAlmostUsed({ dailyCap: 6, today })), [false, true, true]);
 });

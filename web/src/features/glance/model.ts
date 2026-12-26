@@ -60,7 +60,7 @@ export interface GlanceInput {
   now: string;
   roles: { admin: boolean; staff: boolean; owner: boolean; renter: boolean };
   need: number | null;
-  handovers: Array<{ booking_number: string; kind: 'pickup' | 'return'; at: string; vehicle: string; late: boolean }> | null;
+  handovers: Array<{ booking_number: string; kind: 'pickup' | 'return'; at: string; vehicle: string; late: boolean; keeping_until?: string | null }> | null;
   trip: { number: string; car: string; label: string; until: string } | null;
   earned: { cents: number | null; final: boolean } | null;
   /** REQ-1191: the owner's cars that are out now (names only) */
@@ -156,7 +156,7 @@ export function shortCar(car: string): string {
 function boardOf(g: GlanceInput, today: Row[]): GlanceBoard | null {
   const now = Date.parse(g.now);
   // a check-in half an hour past its time is late here too (the list marks only returns), and a model year takes room a phone does not have
-  const rows = today.map((r) => ({ ...r, vehicle: shortCar(r.vehicle), late: r.late || Date.parse(r.at) < now - 30 * 60_000 }));
+  const rows = today.map((r) => ({ ...r, vehicle: shortCar(r.vehicle), late: r.late || (!r.keeping_until && Date.parse(r.at) < now - 30 * 60_000) }));
   const list = (path: string): GlanceNext[] => rows.slice().sort((a, b) => Number(b.late) - Number(a.late) || a.at.localeCompare(b.at)).slice(0, 5)
     .map((r) => ({ kind: r.kind === 'pickup' ? 'in' : 'out', at: r.at, time: r.late ? 'Late' : clock(r.at), car: r.vehicle, note: `${r.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${r.booking_number}`, late: r.late, path }));
   const late = rows.filter((r) => r.late).length;
@@ -220,7 +220,7 @@ function facesOf(g: GlanceInput, today: Row[]): GlanceFace[] {
   // a figure already shown large is not repeated in the small ones
   const face = (f: Partial<GlanceFace> & Pick<GlanceFace, 'key' | 'name' | 'label' | 'path' | 'icon' | 'car'>): GlanceFace => ({ value: '', until: null, chip: null, next: [], nothing: '', money: false, ...f, stats: (f.stats ?? []).filter((s) => !f.label.toLowerCase().includes(s.label.toLowerCase())) });
   const work = g.roles.admin ? '/admin' : '/staff/today';
-  const rows: GlanceCar[] = today.map((r) => ({ r, late: r.late || Date.parse(r.at) < now - 30 * 60_000 })).sort((a, b) => Number(b.late) - Number(a.late) || a.r.at.localeCompare(b.r.at))
+  const rows: GlanceCar[] = today.map((r) => ({ r, late: r.late || (!r.keeping_until && Date.parse(r.at) < now - 30 * 60_000) })).sort((a, b) => Number(b.late) - Number(a.late) || a.r.at.localeCompare(b.r.at))
     .map(({ r, late }) => ({ note: `${r.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${r.booking_number}`, name: shortCar(r.vehicle), time: late ? 'Late' : clock(r.at), late, path: work, pic: pic(r.booking_number) }));
   const lateRows = rows.filter((r) => r.late);
   const due = rows.find((r) => !r.late) ?? rows[0] ?? stage('Today', 'Nothing due', work);

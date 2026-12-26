@@ -14,7 +14,7 @@ import { newestCopies } from '@/features/portal/document-copies';
 import { quickLinks } from '@/features/portal/quick-links';
 import { showNeeds, stillNeededOf } from '@/features/portal/still-needed';
 import { depositOnly, signPayOf, signPayOpen, signPayWords } from '@/features/portal/sign-pay';
-import { mapLink, moneyParts, shortWhen, tripClock } from '@/features/portal/trip-model';
+import { extendable, mapLink, moneyParts, shortWhen, tripClock } from '@/features/portal/trip-model';
 import { carTitle, ourAddress, tripPhoto } from '@/features/portal/trip';
 import { chargesFirst, placeText, priceLabel } from '@/features/portal/Blocks';
 import { licenceState, renterMissing } from '@/features/portal/LicenceNotice';
@@ -267,7 +267,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   return {
     number: n, status: b.status,
     hero: (() => { const h = heroOf(b, photo, s, { kmDriven: report?.km_driven ?? null, prepaidFuel: (addons?.items ?? []).some((a) => a.prepaid_fuel), deposit: dep });
-      return { ...h, status: { ...h.status, blurb: h.status.blurb + (b.status === 'confirmed' ? ` Bring your original licence${card ? ` and the card ending ${card.card_last4}` : ' and the card you paid with'}.` : '') } }; })(),
+      return { ...h, status: { ...h.status, blurb: h.status.blurb + (b.status === 'confirmed' ? ` Bring your original licence${card ? ` and the card ending ${card.card_last4}` : ', and your card if you paid by card'}.` : '') } }; })(),
     next: nextOf(act, true), wallet: { apple: live && walletReady(), google: live && googleWalletReady() }, phone: phone ? { display: phone, tel: tel ?? phone } : null,
     pickup_countdown: countdownOn ? { on: b.status === 'confirmed', until: b.pickup_at, place: placeText(b.pickup_place ?? addr, b.pickup_method, true),
       calendar: { car: `${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`, pickup: b.pickup_at, ret: b.return_at, place: placeText(b.pickup_place ?? addr, b.pickup_method, true) } } : null,
@@ -292,7 +292,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     drivers: b.drivers.map((d) => ({ id: d.id, name: d.full_name, role: d.role === 'renter' ? 'Renter' : 'Additional driver',
       line: `${d.identity_verified_on ? 'Verified' : 'Not verified yet'}${d.role === 'additional' ? `. ${d.accepted_at ? 'Accepted the agreement' : `Waiting for ${d.full_name} to accept`}` : ''}` })),
     changes: b.change_requests.map((c) => ({ id: c.id, status: c.status, text: `${CHANGE[c.status] ?? c.status.replace(/_/g, ' ')}${c.decline_reason ? `. ${c.decline_reason}` : ''}` })),
-    extensions: b.extensions.map((e) => ({ id: e.id, approved: e.status === 'approved', text: `Extension to ${when(e.new_return_at)}: ${e.status}${e.total_cents ? `, ${c$(e.total_cents)}` : ''}` })),
+    extensions: b.extensions.filter((e) => e.status !== 'approved' || extendable(b.status)).map((e) => ({ id: e.id, approved: e.status === 'approved', text: `Extension to ${when(e.new_return_at)}: ${e.status}${e.total_cents ? `, ${c$(e.total_cents)}` : ''}` })),
     more: second || rideshareOpen ? { secondary: second ? (second.booking ? `For this trip: ${second.booking.name} (${second.booking.relationship}).` : second.profile ? `From your profile: ${second.profile.name} (${second.profile.relationship}). Change it for this trip below.` : 'Someone we may call if we cannot reach you during the trip. Optional.') : null, rideshare: rideshareOpen } : null,
     messages: thread.length, thread: thread as BookingView['thread'],
     documents: [...newestCopies(b.documents.filter((d) => !d.purged)).map((d) => ({ key: d.id, title: (d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title) ?? 'Document', meta: when(d.created_at, false), href: `/account/documents/${d.id}`, badge: BADGE[d.kind] ?? 'PDF' })),

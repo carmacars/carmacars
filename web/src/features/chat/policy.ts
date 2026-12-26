@@ -44,7 +44,7 @@ function ageWords(f: ChatFacts, about?: About): string {
 function gearWords(f: ChatFacts): string {
   const cars = f.fleet.filter((c) => c.taking_requests !== false), auto = cars.filter((c) => /auto/i.test(c.transmission ?? '')).length;
   if (cars.length && auto === cars.length) return 'All our cars are automatic.';
-  return `${auto > cars.length / 2 ? 'Most of our cars are automatic. ' : ''}Each car's page says if it is automatic or manual. Tell me the car and a team member confirms it in your offer.`;
+  return `${auto > cars.length / 2 ? 'Most of our cars are automatic. ' : ''}Each car's page says if it is automatic or manual. Tell me the car and we confirm it in your offer.`;
 }
 
 const CITY = 'montreal|quebec|ottawa|kingston|london|hamilton|niagara(?: falls)?|windsor|barrie|kitchener|waterloo|guelph|sudbury|vancouver|calgary|edmonton|new york|nyc|buffalo|detroit|mississauga|brampton|markham|oshawa|oakville|burlington|vaughan|scarborough|pearson|the airport';
@@ -75,7 +75,7 @@ export const POLICY_TOPICS: Topic[] = [
   ['kilometres', /\b(unlimited|mileage|kilomet(re|er)s?|kms?|miles)\b/i, kmWords],
   // REQ-1316: asked in real chats
   ['upload_help', /\b(upload\w*|(licen[cs]e|id|selfie) (photo|picture|pic|scan)|verification (is |keeps |was )?(fail|not|stuck|won)\w*|(can'?t|cannot|won'?t) (verify|submit))\b/i,
-    () => 'Try the photo again from your phone\'s own browser, on a steady connection, as a normal photo (JPEG or PNG) with the whole card in view. If it still stops, tap Talk to a person and a team member will check it with you.', true],
+    () => 'Try the photo again from your phone\'s own browser, on a steady connection, as a normal photo (JPEG or PNG) with the whole card in view. If it still stops, tap Talk to a person and we will check it with you.', true],
   ['no_credit_card', /\b((no|don'?t have (a|any)?|do not have (a|any)?|dont have (a|any)?|without (a|any)?|instead of (a|the|my)?) ?(credit ?card|cc)|(only|just) (have )?(a )?debit)\b/i,
     (f) => (f.pay && !f.pay.card_on ? 'You do not need a credit card: the rental and the deposit are paid by Interac e-Transfer, from an account in your name.'
       : debitFeeWords(`Yes, you can use a debit card in your own name: the deposit is higher than with a credit card and a fee is added, both shown before you pay. Or pay the rental by Interac e-Transfer. The deposit can be paid by e-Transfer too${(f.pay?.offline_multiplier ?? 1) > 1 ? `, and it is then ${Number(f.pay!.offline_multiplier)} times the amount on the car\'s page` : ''}. It comes back within ${f.pay?.release_days ?? f.rules.deposit_release_days ?? 7} business days after the return when nothing is owed.`, f.pay?.debit_fee !== false)), true],
@@ -117,7 +117,7 @@ export const POLICY_TOPICS: Topic[] = [
   ['location', /\b(where (are|r) (you|u)|where (you|u) at|where('s| is) (the |your )?(office|location|pickup|pick up)|your (address|location)|(specific|exact) (pick ?up )?(location|address)|pick ?up address|located|how (do|can) i get (to you|there)|by (ttc|transit|subway|bus)|directions|which (city|area)|do you serve|service area)\b/i,
     (f) => `We serve ${f.site.service_area ?? f.site.city ?? 'Toronto'}. You can collect the car at the place in your offer, or we deliver to you, day or night.`, true],
   ['offer_status', /\b((no ?one|nobody) (has |have |is |ever )?(contact|call|repl|answer|email|text|reach|respond)\w*|where('s| is) my (offer|request|booking|reservation)|(no|not (got|received|get)) (an )?(offer|reply|response|email)|(haven'?t|have not|has not|hasn'?t) (got|heard|received|had)|still waiting|status of my|how long (does|will|do|until|before) (it|you|the offer)?|when (will|do) (i|you) (get|reply|respond|send))\b/i,
-    (f) => `We reply to requests ${f.site.reply ?? 'quickly'}. Look for the offer in your email, spam folder too, or open your account to see your request. If it is later than that, tap Talk to a person and a team member will check.`, true],
+    (f) => `We reply to requests ${f.site.reply ?? 'quickly'}. Look for the offer in your email, spam folder too, or open your account to see your request. If it is later than that, tap Talk to a person and we will check.`, true],
   ['what_to_bring', /\b(what (do|should|must) i (bring|need to bring)|what to bring|bring (with|to)|documents? (needed|required)|id (needed|required)|passport)\b/i,
     () => 'Your original driver\'s licence. Before pickup, each driver sends a photo of the licence, front and back, and a selfie holding it, and we verify them.', true],
   ['tracking', /\b(track(ed|ing|ers?)|do you track|spy|monitor(ed|ing)?)\b/i,

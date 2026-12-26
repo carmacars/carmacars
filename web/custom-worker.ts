@@ -338,6 +338,8 @@ const worker = {
     if (due.id_review) run('/api/jobs/id-review');
     // 1202: the AI value estimate of cars with no Black Book value (the RentalCover cap), within the free Workers AI allowance
     if (due.car_values) run('/api/jobs/car-values');
+    // REQ-1468 (7867): an e-Transfer the code could not place
+    if (due.etransfers) run('/api/jobs/etransfers');
     // a car put on or taken off the site in the database alone (0070's automatic publishing, a slug changed, a car
     // deleted): the fleet page, home, the model pages and the sitemaps are rebuilt (src/lib/edge/fleet-sig.ts)
     // (only with a tag store: pages served as built from the assets are never rebuilt)
@@ -385,7 +387,10 @@ const worker = {
     if (due.owner_debit) run('/api/jobs/owner-debit');
     // REQ-351 (5845): the Wallet passes of a changed booking (Apple devices told, the Google object updated)
     if (due.wallet) run('/api/jobs/wallet');
+    // REQ-1446: deposit releases, refunds and payouts that pass every item on their checklist
+    if (due.money) run('/api/jobs/money-auto');
     // the retention purge of private files (0071), once an hour on the second tick
+    run('/api/jobs/cover'); // REQ-1451
     if (plan.minute >= 5 && plan.minute < 10) run('/api/jobs/purge');
     // the usage guard (0080): Cloudflare's figures when the Worker has an analytics token, the alerts, once an hour on the third tick
     if (plan.minute >= 10 && plan.minute < 15) run('/api/jobs/usage');

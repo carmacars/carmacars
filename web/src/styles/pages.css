@@ -862,7 +862,11 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
   .p-home .hero__copy .d-hero { margin-bottom: 52vw; }
   .p-home .hero__copy .lead { order: 2; margin-top: var(--s-5); }
   .p-home .hero__inner > :not(.hero__copy) { order: 1; }
+  /* the search card stands higher than the old layout, so the car goes up with it, into the room under the headline */
+  .p-home .hero__media .slot-cars__frame { margin-top: calc(-1 * min(23vw, 7rem)); }
 }
+/* no car on the very smallest phones (.hero__media is hidden there), so no room is held for one */
+@media (max-width: 22.49rem) { .p-home .hero__copy .d-hero { margin-bottom: var(--s-5); } }
 
 /* REQ-1432: on a phone the request's step is said once ("Step 1 of 5" and the step's own heading); the bar stays */
 @media (max-width: 39.99rem) {

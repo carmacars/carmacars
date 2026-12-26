@@ -74,7 +74,8 @@ export function transferBody(c: PayoutClaim, beneficiaryId: string): Record<stri
 export function refusalIsFinal(e: unknown): boolean {
   const status = Number((e as { status?: number })?.status ?? 0);
   const code = String((e as { code?: string })?.code ?? '');
-  if (code === 'request_id_duplicate') return false;
+  // REQ-1446: Payment Acceptance says duplicate_request for the same thing: what was asked first may exist
+  if (code === 'request_id_duplicate' || code === 'duplicate_request') return false;
   return status >= 400 && status < 500 && ![401, 403, 404, 408, 409, 429].includes(status);
 }
 

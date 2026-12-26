@@ -18,7 +18,7 @@ export const RENTER_STAGES: DemoStage[] = [
     notices: ['Email: Sign and pay to reserve your car', 'Reminder text after 6 hours'] },
   { key: 'confirmed', label: 'Confirmed', status: 'confirmed', badge: 'Confirmed', next: { title: 'Add your licence and insurance', note: 'Licence photos, a selfie and your proof of insurance, before pickup day.', cta: 'Upload now' },
     notices: ['Email: Booking confirmed, with the receipt and the agreement', 'Push: Get your pickup reminders'] },
-  { key: 'pickup', label: 'Pickup day', status: 'confirmed', badge: 'Pickup today', next: { title: 'Pick up your car today', note: 'Bring your original licence and the card you paid with. The walk-around takes about 10 minutes.', cta: 'Directions' },
+  { key: 'pickup', label: 'Pickup day', status: 'confirmed', badge: 'Pickup today', next: { title: 'Pick up your car today', note: 'Bring your original licence, and your card if you paid by card. The walk-around takes about 10 minutes.', cta: 'Directions' },
     notices: ['Text: Pickup reminder in the morning', 'Email: Pickup details and the walkthrough'] },
   { key: 'on_rent', label: 'On the road', status: 'on_rent', badge: 'On rent', next: { title: 'Enjoy the drive', note: 'Return it on time with the same fuel. Extend or report a problem from here.', cta: 'Extend' },
     notices: ['Text: Return reminder the day before', 'Email: Your accident card'] },

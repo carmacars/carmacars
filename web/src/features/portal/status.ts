@@ -8,8 +8,8 @@ import { signPayOf, signPayOpen, signPayWords, type SignPay } from './sign-pay';
 // What each status means to the renter and what to do next (02-booking-and-renter.md sections 2 and 7.1).
 export const STATUS: Record<BookingStatus, { label: string; badge: string; blurb: string }> = {
   requested: { label: 'Requested', badge: 'badge--outline', blurb: 'We are checking the car and dates and will send you an offer.' },
-  offered: { label: 'Offer ready', badge: 'badge--red', blurb: 'Your offer is ready. It holds the car once you approve it.' },
-  pending_payment: { label: 'Booked, payment due', badge: 'badge--red', blurb: 'You approved the offer: the car is booked for you. Sign the agreement and pay before pickup.' },
+  offered: { label: 'Offer ready', badge: 'badge--red', blurb: 'Your offer is ready. The car is yours once your payment is in.' },
+  pending_payment: { label: 'Accepted, payment due', badge: 'badge--red', blurb: 'You approved the offer. Sign the agreement and pay: the car is yours once the payment is in.' },
   confirmed: { label: 'Confirmed', badge: '', blurb: 'Your booking is confirmed and the car is reserved for you.' },
   on_rent: { label: 'On rent', badge: '', blurb: 'You have the car. Drive safely.' },
   returned: { label: 'Returned', badge: 'badge--grey', blurb: 'The car is back. Your final statement follows within a few days.' },
@@ -59,7 +59,7 @@ export function nextStep(b: BookingSummary | MyBooking, now = Date.now()): NextS
       const docs = full ? documentsStep(full.readiness) : null;
       if (docs) return { ...docs, href: path('verify') };
       const soon = new Date(b.pickup_at).getTime() - now < 36 * 3600e3;
-      return { title: soon ? `Pickup ${when(b.pickup_at)}` : 'You are all set', note: soon ? 'Bring your original licence and the card you paid with.' : sentence(`Pickup ${when(b.pickup_at)}`), href: path(), cta: 'Pickup details' };
+      return { title: soon ? `Pickup ${when(b.pickup_at)}` : 'You are all set', note: soon ? 'Bring your original licence, and your card if you paid by card.' : sentence(`Pickup ${when(b.pickup_at)}`), href: path(), cta: 'Pickup details' };
     }
     case 'on_rent':
       // a rental staff added while already underway (0074): sign it, then pay online with a payment link

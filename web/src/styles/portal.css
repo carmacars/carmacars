@@ -110,6 +110,7 @@ fieldset.field-row + fieldset.field-row { margin-top: var(--s-4) !important; }
 .sigpad--small { max-width: 11rem; }
 .sigpad--small canvas { height: 72px; }
 .es-reuse { display: block; width: 100%; padding: 0; cursor: pointer; text-align: left; font: inherit; } /* REQ-722: the same initials, one tap */
+.es-reuse .sigpad__hint { position: static; display: block; padding: 0 1rem 0.5rem; } /* REQ-1438: the words lay across the initials */
 .sigpad--small .sigpad__line { bottom: 1.4rem; }
 .es-flow { display: grid; gap: var(--s-4); min-width: 0; }
 .es-flow > *, .es-step > *, .es-term > * { min-width: 0; }

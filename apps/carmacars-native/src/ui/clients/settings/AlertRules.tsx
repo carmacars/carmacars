@@ -34,7 +34,7 @@ export const AlertRules: ClientComp<{ initial: Rule[] }> = ({ p }) => {
           <Disc key={g} title={g} note={`${on} of ${rows.length} on`} testID="alert-rule-group">
             {rows.map((r) => (
               <View key={r.rule} testID={`alert-rule-${r.rule}`}>
-                <Check label={`${r.label}. To ${who(r.who)}.${r.hint ? ` ${r.hint}` : ''}`} on={r.enabled} onChange={(v) => { if (!busy) void change(r, { enabled: v }); }} />
+                <Check sw label={`${r.label}. To ${who(r.who)}.${r.hint ? ` ${r.hint}` : ''}`} on={r.enabled} onChange={(v) => { if (!busy) void change(r, { enabled: v }); }} />
                 <Pick label={`Tier of ${r.label}`} value={r.tier} disabled={busy || r.fixed || !r.enabled} options={[['urgent', 'Urgent'], ['normal', 'Normal'], ['digest', 'Digest']]} onChange={(v) => void change(r, { tier: v })} />
               </View>
             ))}

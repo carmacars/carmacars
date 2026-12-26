@@ -123,6 +123,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
     && (!laneDef || laneOf(fn, r.task_type) === laneDef.key));
   const count = (b: string) => all.filter((r) => r.bucket === b).length;
   const dateWords = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(now));
+  // the same number everywhere on the page: the tasks, and the requests and chats waiting that are not tasks (REQ-1454)
   const needs = lanes.reduce((n, l) => n + l.count, 0);
   const late = lanes.filter((l) => l.heat >= 2).length;
   const m = sales?.commissions.month;
@@ -150,13 +151,13 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
       <PhoneSlot at={1}>
       <PhoneTop testId="va-hero" day={longDay()} lead={needs ? `${needs} ${needs === 1 ? 'thing needs' : 'things need'} you` : 'Your queue is clear'}
         menu={[...QUICK[fn].map(([href, label]) => ({ href, label, icon: QUICK_ICON.find(([re]) => re.test(href))?.[1] ?? 'list' })), { href: '/staff/today', label: 'Today at a glance', icon: 'clock' }]}
-        figures={dg ? [{ key: 'open', icon: 'list', value: dg.open, label: 'Open', testId: 'va-stat-open' }, { key: 'overdue', icon: 'alert', value: dg.overdue, label: 'Overdue', urgent: dg.overdue > 0, hint: dg.overdue ? 'first' : null, href: '/staff?only=overdue', testId: 'va-stat-overdue' },
+        figures={dg ? [{ key: 'open', icon: 'list', value: needs, label: 'Open', testId: 'va-stat-open' }, { key: 'overdue', icon: 'alert', value: dg.overdue, label: 'Overdue', urgent: dg.overdue > 0, hint: dg.overdue ? 'first' : null, href: '/staff?only=overdue', testId: 'va-stat-overdue' },
           { key: 'done', icon: 'tick', value: done, label: 'Done today', testId: 'va-stat-done' },
           m && m.scheme === 'sales_tier' ? { key: 'days', icon: 'chart', value: m.days, label: `of ${m.target_days} rental days`, hint: pctBps(m.rate_bps), href: '/staff/my-sales', testId: 'va-commission-ring' } : { key: 'due', icon: 'clock', value: dg.due_today, label: 'Due today', href: '/staff?only=today' }] : []}>
       <PortalHero testId="va-hero" titleId="va-title" kicker={<>{FN_LABEL[fn]} <span aria-hidden="true">/</span> {dateWords}, Toronto time</>} title="To do"
         lead={needs ? `${needs} ${needs === 1 ? 'thing needs' : 'things need'} you${late ? `, ${late === 1 ? 'one lane is' : `${late} lanes are`} running late` : ''}. Start at Next up and work down.` : 'Your queue is clear. New work appears here by itself.'}
         stats={dg ? <>
-          <StatCard label="Open" value={dg.open} testId="va-stat-open" />
+          <StatCard label="Open" value={needs} testId="va-stat-open" />
           <StatCard label="Overdue" value={dg.overdue} testId="va-stat-overdue" sub={dg.overdue ? 'do these first' : 'none late'} />
           <StatCard label="Done today" value={done} testId="va-stat-done" sub={`${dg.due_today} due today`} />
         </> : undefined}

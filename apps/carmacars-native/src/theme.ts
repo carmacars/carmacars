@@ -17,6 +17,8 @@ export const color = {
   // a call: green to answer; the red icon tile's two ends
   go: '#34C759', goOff: '#B7E4C3', redTop: '#E5333C', redEnd: '#B40D16'
 } as const;
+/** The website's live map is dark in both themes (live-map.css .lm): its ground, lines, words and accent. */
+export const live = { bg: '#0b0f17', line: '#1a2334', text: '#e8eef8', quiet: '#8b98ae', accent: '#22d3ee', chip: 'rgba(11,15,23,0.82)', up: '#34d399', down: '#fb7185' } as const;
 export const space = { xs: S[1], sm: S[2], md: S[3], lg: S[4], xl: S[5], xxl: S[6], xxxl: S[7] } as const;
 export const radius = { sm: R['r-2'], md: R['ui-r-tile'], lg: R['ui-r-card'], badge: R['r-1'], pill: R['r-pill'] } as const;
 /** The site's faces (loaded in app/_layout.tsx from assets/fonts, made from web/src/fonts). */

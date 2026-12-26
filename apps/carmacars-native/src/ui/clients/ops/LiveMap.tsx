@@ -3,10 +3,10 @@
 // On the road, the fleet and every lead as a card, with the same words and the same pace: who is on
 // the site every 5 seconds (REQ-1305), the whole map every 30.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { Appear, Badge, Button, Card, Check, Chip, H3, Notice, Row, Small, Wrap } from '@/ui/kit';
-import { color, font, space, type } from '@/theme';
+import { Appear, Badge, Button, Card, Chip, H3, Notice, Row, Small } from '@/ui/kit';
+import { color, font, live, radius, space, type } from '@/theme';
 import type { ClientComp, ClientCtx } from '../types';
 import { ContactButtons } from '../common/contact';
 import { BRAND, NOW_MS, behind, mergeNow, type LiveNow, CAR_HOW, FLEET_STATUS, MAX_BOUNDS, colourOfPerson, countPeople, filtersFor, initials, photoPins, spread, visiblePeople, type PeopleFilter, type PeopleView, PRECISION_WORDS, REFRESH_MS, STAGES, STAGE, TYPE, adminHref, carLabel, celebrationText, clockTo, compactMoney, failedNote, inBounds, intentLine, isLead, isNew, NEW_MS, personLabel, onTheRoad, reasonOf, roleLabel,
@@ -133,24 +133,36 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
   return (
     <View testID={tv ? 'live-map-tv' : 'live-map'} style={{ gap: space.md }}>
       {tv ? <Row style={{ justifyContent: 'space-between' }}><Text style={type.h3}>{BRAND.name} <Text style={{ color: color.red }}>Live</Text></Text><Text accessibilityLabel="Time in Toronto" style={type.body}>{clockTo(now)}</Text></Row> : null}
-      {view?.failed?.includes('kpi') ? null : <Kpis k={view?.kpi} />}
-      <TeamNow v={view} />
-      <Check label="Show contact" on={contact} onChange={showContact} testID="lm-contact" />
-      {!tv && portal === 'admin' ? <Lnk label="Open TV mode" onPress={() => ctx.open('/admin/live-map?tv=1')} /> : null}
-      {party ? <Appear><View testID="lm-celebration"><Notice tone="ok">{celebrationText(party)}</Notice></View></Appear> : null}
-      <NativeMap site={site} hq={view?.hq ?? null} dots={dots} cars={layers.fleet ? cars : []} people={layers.people ? peopleOnMap : []} focus={tv && spots.length ? spotFocus : focus} tv={tv} onSelect={choose} />
-      {!tv && view && !view.failed?.includes('pins') && !placed.length ? <Text testID="lm-empty" style={type.small}>{!pins.some((x) => x.online) ? 'Nobody on the site right now. New visitors appear here by themselves.' : hidden.size ? 'Nobody to show with these filters.' : `${pins.length} ${pins.length === 1 ? 'person has' : 'people have'} no place on this map.`}</Text> : null}
-      {!tv ? (
-        <View accessibilityLabel="Layers" style={{ gap: space.xs }}>
-          <Check label="Leads" on={layers.leads} onChange={(v) => setLayers((l) => ({ ...l, leads: v }))} />
-          <Check label={`Fleet${fleetCount ? ` (${fleetCount}${view?.fleet_demo ? ', demo' : ''})` : ': waiting for trackers'}`} on={layers.fleet && fleetCount > 0} onChange={(v) => { if (fleetCount) setLayers((l) => ({ ...l, fleet: v })); }} />
-          {peopleFilters.length > 0 ? <Check testID="lm-people-layer" label={`People (${people?.people.length ?? 0})`} on={layers.people} onChange={(v) => setLayers((l) => ({ ...l, people: v }))} /> : null}
-          {layers.people && peopleFilters.length > 1 ? peopleFilters.filter((f) => peopleCounts[f.key] > 0 || offRoles.has(f.key)).map((f) => (
-            <Check key={f.key} testID={`lm-people-${f.key}`} label={`${f.label} (${peopleCounts[f.key]})`} on={!offRoles.has(f.key)} onChange={(v) => setOffRoles((h) => { const n = new Set(h); if (v) n.delete(f.key); else n.add(f.key); return n; })} />)) : null}
-        </View>) : null}
-      <View testID="lm-legend" accessibilityLabel={tv ? 'Stages' : 'Stages (press to hide or show)'}>
-        <Wrap>{STAGES.map((s) => <Chip key={s.stage} label={`${s.label} ${counts?.byStage[s.stage] ?? 0}`} on={!hidden.has(s.stage)} onPress={() => { if (!tv) toggleStage(s.stage); }} testID={`lm-count-${s.stage}`} />)}</Wrap>
-        {counts && (counts.none > 0 || counts.outside > 0) ? <Text testID="lm-no-location" style={type.small}>{counts.none} with no location{counts.outside ? `, ${counts.outside} outside the area` : ''}</Text> : null}
+      <View testID="lm-hero" style={s.panel}>
+        {view?.failed?.includes('kpi') ? null : <Kpis k={view?.kpi} />}
+        <TeamNow v={view} />
+        <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', paddingHorizontal: space.md }}>
+          <Pressable testID="lm-contact" accessibilityRole="switch" accessibilityLabel="Show contact" accessibilityState={{ checked: contact }} onPress={() => showContact(!contact)} style={s.swRow}>
+            <Switch value={contact} onValueChange={showContact} trackColor={{ true: live.accent, false: live.line }} accessibilityElementsHidden importantForAccessibility="no" />
+            <Text style={s.words}>Show contact</Text>
+          </Pressable>
+          {!tv && portal === 'admin' ? <Button label="Open TV mode" size="sm" onPress={() => ctx.open('/admin/live-map?tv=1')} /> : null}
+        </Row>
+        {party ? <Appear><View testID="lm-celebration"><Notice tone="ok">{celebrationText(party)}</Notice></View></Appear> : null}
+        <NativeMap site={site} hq={view?.hq ?? null} dots={dots} cars={layers.fleet ? cars : []} people={layers.people ? peopleOnMap : []} focus={tv && spots.length ? spotFocus : focus} tv={tv} onSelect={choose} />
+        {!tv && view && !view.failed?.includes('pins') && !placed.length ? <Text testID="lm-empty" style={[s.quiet, s.pad]}>{!pins.some((x) => x.online) ? 'Nobody on the site right now. New visitors appear here by themselves.' : hidden.size ? 'Nobody to show with these filters.' : `${pins.length} ${pins.length === 1 ? 'person has' : 'people have'} no place on this map.`}</Text> : null}
+        {!tv ? (
+          <View accessibilityLabel="Layers" style={[s.layers, s.pad]}>
+            <Layer label="Leads" on={layers.leads} set={(v) => setLayers((l) => ({ ...l, leads: v }))} />
+            <Layer label={`Fleet${fleetCount ? ` (${fleetCount}${view?.fleet_demo ? ', demo' : ''})` : ': waiting for trackers'}`} on={layers.fleet && fleetCount > 0} set={fleetCount ? (v) => setLayers((l) => ({ ...l, fleet: v })) : undefined} />
+            {peopleFilters.length > 0 ? <Layer testID="lm-people-layer" label={`People (${people?.people.length ?? 0})`} on={layers.people} set={(v) => setLayers((l) => ({ ...l, people: v }))} /> : null}
+            {layers.people && peopleFilters.length > 1 ? peopleFilters.filter((f) => peopleCounts[f.key] > 0 || offRoles.has(f.key)).map((f) => (
+              <Layer key={f.key} testID={`lm-people-${f.key}`} label={`${f.label} (${peopleCounts[f.key]})`} on={!offRoles.has(f.key)} set={(v) => setOffRoles((h) => { const n = new Set(h); if (v) n.delete(f.key); else n.add(f.key); return n; })} />)) : null}
+          </View>) : null}
+        <View testID="lm-legend" accessibilityLabel={tv ? 'Stages' : 'Stages (press to hide or show)'} style={[s.legend, s.pad]}>
+          {STAGES.map((x) => (
+            <Pressable key={x.stage} testID={`lm-count-${x.stage}`} accessibilityRole="button" accessibilityState={{ selected: !hidden.has(x.stage) }} accessibilityLabel={`${x.label} ${counts?.byStage[x.stage] ?? 0}`}
+              onPress={() => { if (!tv) toggleStage(x.stage); }} style={[s.item, hidden.has(x.stage) && { opacity: 0.4 }]}>
+              <View style={[s.dot, { backgroundColor: x.colour, boxShadow: `0px 0px 6px ${x.colour}` }]} />
+              <Text style={s.words}>{x.label} <Text style={{ fontFamily: font.display }}>{counts?.byStage[x.stage] ?? 0}</Text></Text>
+            </Pressable>))}
+          {counts && (counts.none > 0 || counts.outside > 0) ? <Text testID="lm-no-location" style={s.quiet}>{counts.none} with no location{counts.outside ? `, ${counts.outside} outside the area` : ''}</Text> : null}
+        </View>
       </View>
       {err ? <Notice tone="bad">{`Not refreshed: ${err}. Trying again in 30 seconds.${old ? ` Shown as it was ${old} ago.` : ''}`}</Notice> : old ? <Notice tone="warn">{`The site is busy. Shown as it was ${old} ago.`}</Notice> : partNote ? <View testID="lm-failed"><Notice tone="warn">{partNote}</Notice></View> : null}
       {open ? <PinCard p={open} now={now} contact={!!view?.contact} onClose={() => choose(null)} tv={tv} portal={portal} ctx={ctx} /> : null}
@@ -178,12 +190,21 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
 function TeamNow({ v }: { v: MapView | null | undefined }) {
   if (!v || (!v.working.length && !v.leaderboard.length)) return null;
   return (
-    <Card testID="lm-team">
-      {v.working.length > 0 ? <View accessibilityLabel="Working now"><Text style={type.label}>Working now ({v.working.length})</Text>
-        {v.working.map((w) => <Text key={`${w.name}-${w.since}`} style={type.body}>{w.name} <Text style={type.small}>{w.role}, since {clockTo(w.since)}</Text></Text>)}</View> : null}
-      {v.leaderboard.length > 0 ? <View accessibilityLabel="Sales this week" style={{ marginTop: space.sm }}><Text style={type.label}>Sales this week</Text>
-        {v.leaderboard.map((l, i) => <Text key={l.name} style={type.body}>{`${i + 1}. ${l.name} `}<Text style={type.small}>{l.bookings} booking{l.bookings === 1 ? '' : 's'}</Text></Text>)}</View> : null}
-    </Card>
+    <View testID="lm-team" style={[s.pad, { gap: space.sm }]}>
+      {v.working.length > 0 ? <View accessibilityLabel="Working now"><Text style={s.head}>Working now ({v.working.length})</Text>
+        {v.working.map((w) => <Text key={`${w.name}-${w.since}`} style={s.words}>{w.name} <Text style={s.quiet}>{w.role}, since {clockTo(w.since)}</Text></Text>)}</View> : null}
+      {v.leaderboard.length > 0 ? <View accessibilityLabel="Sales this week"><Text style={s.head}>Sales this week</Text>
+        {v.leaderboard.map((l, i) => <Text key={l.name} style={s.words}>{`${i + 1}. ${l.name} `}<Text style={s.quiet}>{l.bookings} booking{l.bookings === 1 ? '' : 's'}</Text></Text>)}</View> : null}
+    </View>
+  );
+}
+
+function Layer({ label, on, set, testID }: { label: string; on: boolean; set?: (v: boolean) => void; testID?: string }) {
+  return (
+    <Pressable testID={testID} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on, disabled: !set }} disabled={!set} onPress={() => set?.(!on)} style={s.layer}>
+      <Switch value={on} disabled={!set} onValueChange={set} accessibilityElementsHidden importantForAccessibility="no" />
+      <Text style={[s.words, { flexShrink: 1 }]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -196,12 +217,12 @@ function Kpis({ k }: { k: Kpi | undefined }) {
     ['Collected this month', k?.collected_month_cents === null || k?.collected_month_cents === undefined ? '' : compactMoney(k.collected_month_cents), null]
   ];
   return (
-    <Group testID="lm-kpis" label="Today at a glance" style={{ alignItems: 'stretch' }}>
+    <View testID="lm-kpis" accessibilityLabel="Today at a glance" style={[s.pad, { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md }]}>
       {items.filter(([, v]) => v !== '').map(([label, v, sub]) => (
-        <View key={label} style={{ flexGrow: 1, width: '45%', backgroundColor: color.field, borderRadius: 12, padding: space.md }}>
-          <Text style={[type.h2, { marginTop: 0, marginBottom: 0 }]}>{v}</Text><Text style={type.small}>{label}</Text>{sub ? <Text style={[type.small, { color: sub.startsWith('+') ? color.ok : sub.startsWith('-') ? color.red : color.muted }]}>{sub}</Text> : null}
+        <View key={label} style={{ width: '50%', paddingRight: space.sm }}>
+          <Text style={[type.h2, { marginTop: 0, marginBottom: 0, color: live.text }]}>{v}</Text><Text style={s.head}>{label}</Text>{sub ? <Text style={[s.quiet, sub.startsWith('+') ? { color: live.up } : sub.startsWith('-') ? { color: live.down } : null]}>{sub}</Text> : null}
         </View>))}
-    </Group>
+    </View>
   );
 }
 
@@ -315,3 +336,17 @@ function LeadTable({ pins, now, cap, open, onLocate }: { pins: Pin[]; now: numbe
     </View>
   );
 }
+
+const s = StyleSheet.create({
+  panel: { backgroundColor: live.bg, borderRadius: radius.lg, overflow: 'hidden', paddingVertical: space.md, gap: space.md },
+  pad: { paddingHorizontal: space.md },
+  words: { ...type.small, color: live.text },
+  quiet: { ...type.small, color: live.quiet },
+  head: { ...type.small, color: live.quiet, textTransform: 'uppercase', letterSpacing: 1 },
+  swRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
+  layers: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  layer: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, maxWidth: '100%', paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: live.line, backgroundColor: live.chip },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.lg },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  dot: { width: 9, height: 9, borderRadius: 5 }
+});

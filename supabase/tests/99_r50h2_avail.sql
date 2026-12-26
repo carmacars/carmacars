@@ -85,10 +85,10 @@ select test.eq('...the version out is the Forte''s, and the renter was not told'
 -- ================================================================ 4. the offer is put through on the Forte
 select test.lives('Renter approved by phone books it on the Forte',
   $$select app.door(test.id('av_admin'), 'aal2', 'admin_do', 'approve_offer_by_phone', jsonb_build_object('booking', test.id('booking:AV-1'), 'expected_version', (pg_temp.bk('AV-1')).current_offer_version, 'override_reason', 'Licence checked at the counter'))$$);
-select test.eq('...waiting for payment, and it holds the Forte', (pg_temp.bk('AV-1')).status::text || ':' ||
-  app.vehicle_is_available(test.id('vehicle:AVF'), (pg_temp.bk('AV-1')).pickup_at, (pg_temp.bk('AV-1')).return_at, null), 'pending_payment:false');
-select test.eq('...and a second booking on the Forte is told which booking holds it',
-  app.vehicle_blocker(test.id('vehicle:AVF'), (pg_temp.bk('AV-1')).pickup_at, (pg_temp.bk('AV-1')).return_at, null) like 'booking AV-1 (pending payment, %', true);
+select test.eq('7856: waiting for payment with nothing paid, the Forte stays available', (pg_temp.bk('AV-1')).status::text || ':' ||
+  app.vehicle_is_available(test.id('vehicle:AVF'), (pg_temp.bk('AV-1')).pickup_at, (pg_temp.bk('AV-1')).return_at, null), 'pending_payment:true');
+select test.eq('...and nothing is in the way of a second booking',
+  app.vehicle_blocker(test.id('vehicle:AVF'), (pg_temp.bk('AV-1')).pickup_at, (pg_temp.bk('AV-1')).return_at, null), null::text);
 
 -- ================================================================ 5. grants
 select test.eq('vehicle_blocker and offer_revise_pre5195 run for the server only',

@@ -9,7 +9,7 @@ import { COMMON, forgetSigned, GOV_SIGN, Kicker, LoadFailed, Loading, PackageSig
 
 // Sign your government forms (the site's /owner/sign/forms/[vehicle]): each form the car needs, filled from the records;
 // the owner checks each one, then signs them all with one signature. The signature is kept beside each form, never on it.
-interface Form { fill: string; form_code: string; name: string; official: boolean; state: string; signable: boolean; signed_at: string | null; badge: { text: string; tone: string } | null; needed: boolean;
+interface Form { fill: string; form_code: string; name: string; official: boolean; state: string; signable: boolean; signed_at: string | null; badge: { text: string; tone: string } | null; needed: boolean; /** an older site does not send it */ missing?: string[];
   data_sheet: Array<{ label: string; value: string | null }> }
 interface Data { vehicle_name: string; plate: string | null; due: boolean; summary: string; forms: Form[]; specs: Array<{ fill: string; sha: string; title: string }>; sign: SignBox | null }
 
@@ -39,7 +39,7 @@ export default function SignGovForms() {
                 {f.badge ? <Badge label={f.badge.text} tone={f.badge.tone === 'todo' || f.badge.tone === 'warn' ? 'red' : 'muted'} /> : null}</Row>
               {f.state === 'signed' && f.signed_at ? <Small>{GOV_SIGN.signedOn(when(f.signed_at))}</Small> : null}
               {f.state === 'changed' ? <Small>{GOV_SIGN.changed}</Small> : null}
-              {!f.signable && f.state !== 'ink' ? <Small>{GOV_SIGN.notSignable}</Small> : null}
+              {!f.signable && f.state !== 'ink' ? <Small>{GOV_SIGN.notSignable(f.missing ?? [])}</Small> : null}
               {f.state === 'ink' ? <Small>{GOV_SIGN.ink}</Small> : null}
               <Button label={shown[f.fill] ? GOV_SIGN.hide : GOV_SIGN.show} variant="ghost" onPress={() => setShown((x) => ({ ...x, [f.fill]: !x[f.fill] }))} testID="gov-form-show" />
               {shown[f.fill] ? (
@@ -57,7 +57,8 @@ export default function SignGovForms() {
             </Card>
           </Appear>
         ))}
-        {todo.length === 0 ? <Notice tone="ok">{GOV_SIGN.allSigned}</Notice> : null}
+        {d.forms.some((f) => !f.signable && f.missing?.includes('Plate')) ? <Button label={GOV_SIGN.addPlate} onPress={() => open(`/owner/vehicles/${vehicle}#plate`)} testID="gov-form-plate" /> : null}
+        {todo.length === 0 ? (d.forms.every((f) => f.state === 'signed' || f.state === 'ink') ? <Notice tone="ok">{GOV_SIGN.allSigned}</Notice> : <Small>{GOV_SIGN.noneYet}</Small>) : null}
         {todo.length > 0 && !all ? <Small style={{ fontFamily: font.text }}>{GOV_SIGN.checkFirst}</Small> : null}
         {all && d.sign ? (
           <Appear>

@@ -168,7 +168,7 @@ function PhotoForm({ cars, done }: { cars: Car[]; done: () => void }) {
       <CarSelect id="p-car" cars={cars} value={car} set={setCar} />
       <PhotoPick file={file} set={setFile} />
       <div className="field"><label className="label" htmlFor="p-note">Note</label><input id="p-note" className="input" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="What it shows" /></div>
-      <><button type="button" className="btn btn--primary fd-wide" disabled={pending || !file || !car} onClick={() => run(() => sendWork('car_photo', { vehicle: car, note }, file), 'Saved on the car.', () => setTimeout(done, 900))} aria-describedby="why-addbutton-148">{pending ? 'Saving' : 'Save the photo'}</button><WhyDisabled id="why-addbutton-148" why={((!file) || (!car)) ? (!file) ? 'Choose the file first' : 'Choose the car first' : null} /></>
+      <><button type="button" className="btn btn--primary fd-wide" disabled={pending || !file || !car} onClick={() => run(() => sendWork('car_photo', { vehicle: car, note }, file), 'Saved on the car.', () => setTimeout(done, 900))} aria-describedby="why-addbutton-148">{pending ? 'Saving' : 'Save the photo'}</button><WhyDisabled id="why-addbutton-148" why={((!file) || (!car)) ? (!file) ? 'Take the photo first' : 'Choose the car first' : null} /></>
       <Msg m={msg} />
     </div>
   );

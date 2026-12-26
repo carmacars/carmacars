@@ -948,6 +948,7 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 @media (max-width: 600px) {
   .lm .lm-kpis li { min-width: 0; padding: 0 .8em; }
   .lm .lm-kpis li:first-child { padding-left: 0; }
+  .lm .lm-kpis .lm-delta { white-space: normal; }
   .lm .lm-kpis .lm-kpi__k { white-space: normal; letter-spacing: .04em; }
   .lm, .lm--page { min-width: 0; max-width: 100%; }
   .lm-legend__item, .lm-layers label { min-width: 0; max-width: 100%; }
@@ -1044,6 +1045,8 @@ dialog.pgate--live { position: fixed; inset: auto 0 0 0; margin: 0 auto; z-index
 @media (min-width: 48rem) { .cookie--compact { max-width: 36rem; } }
 body:has(.menu-panel.is-open, .popover[role="dialog"]:not([hidden])) :is(.cookie-chip, .cookie) { display: none; } /* it sat on the menu and on the open calendar; the filters lie over it */
 body:has(.sigpad__box, .es-flow) :is(.cookie-chip, .ccw-launch) { display: none; } /* REQ-1428: they lay over the initials box, and a stroke that began there was lost; both are in the footer and the page */
+/* REQ-1438: with the keyboard up they lay over the field a person was typing in */
+@media (pointer: coarse) { body:has(main :is(textarea, select, input:not([type='checkbox'], [type='radio'], [type='range'])):focus) :is(.cookie-chip, .ccw-launch) { visibility: hidden; } }
 body:has(.adm__rail, .pt--dock) .cookie-chip { display: none; } /* a portal has Cookie choices in its footer; the chip lay under the call button and on the side menu */
 body:has(.cookie-chip) .site-footer { padding-bottom: 4rem; } /* the last footer line stays clear of it */
 .cookie-chip { position: fixed; z-index: 60; left: var(--s-3); bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); background: var(--black); color: var(--white); border: 0; border-radius: var(--ui-r-pill); padding: 0.35rem 0.8rem; min-height: 32px; font: inherit; font-size: 0.75rem; cursor: pointer; box-shadow: var(--shadow-float); }
