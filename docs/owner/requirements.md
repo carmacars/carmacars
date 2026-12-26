@@ -16001,12 +16001,42 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs
 - Done when: the agents on the server run with it.
 
+### REQ-1459 A message to a customer is short, right at that second and makes them want to book (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 17:47, 17:50, 17:53, 18:05 and 18:06 UTC (the owner)
+- Owner: "You just sent the wrong address to the customer. And you also keep saying my partner, when in reality you should just be saying it's our cars." and "You're overcomplicating this person's response." and "your messages are just too long and spammy. They don't really incentivize anyone to go ahead and book and pay." and, about a long text with an old deposit, "wtf is this" and "Well the agents r doing good work but they need improvements"
+- Found: the Customer service agent took a street name from an automatic call summary. Its long text came one minute after the owner's own short one, with the deposit of an earlier offer, a debit fee that is 0 now and an old return day: a website deploy had put the agents' older rules back a minute after the new limits were installed. The site's own texts were long, repeated each other and told people that a person would reply.
+- Rule: every text and chat message to a customer, by an agent, a thread or the site: the answer first, 300 characters and three short sentences at most, one car, its price, one true reason to act, one link or one question. Every car is one of our cars. The only addresses are our office and the places saved on the booking. No "our team will reply", no unconfirmed handover, no "nothing is booked until", no list of ways to pay, no link sent twice, and no word that damage costs the renter nothing (the agreement: up to the $2,500 deductible). One text at a time. A customer who writes back is answered at once; the hour only stops a second text to somebody who has not replied. No "we are checking" and no "will answer you here": the answer, the price and the link. "We'll give you a call" only when the site has opened that call as an urgent To do for an Admin, with the number. A role agent also sends nothing when the record cannot be read; and every amount, percentage, deposit, day and time in it is the booking's own, read again in the second before it goes.
+- Proof: web/src/features/api-access/plain-words.mjs, web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/briefs/common.md, supabase/migrations/7853_req1459_short_messages_our_cars.sql
+- Test: office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql
+- Done when: it is live, and a day of texts to customers shows none over 300 characters, none with an address, a price, a deposit or a day that differs from the booking, and none with the word partner.
+
+### REQ-1463 Every automatic reply: code, then the website's AI, then the agents, then a person (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 19:02 UTC (the owner)
+- Owner: "Please ensure that all automatic responses are happening through a code based first, and then through the website's AI, and then through the agents, and then through humans." and, 18:56 UTC, "Are the agents running on Haiku? How come they're spending so much?"
+- Found: the agents run on claude-haiku-5-5. Each step of a run sent the descriptions of all 203 tools of the site again, 80,000 to 120,000 tokens a step, and a step over 100,000 tokens costs five times more a token.
+- Rule: a text, chat, missed call, email, WhatsApp or portal message goes through the steps in this order, and a step passes on only what it could not answer well. An answer from code answers the question asked; it never only says that we got the message. The short-text rules of REQ-1459 hold at every step. An agent is sent only the tools it may use. The website AI's own spending limit is the owner's to change.
+- Proof: office-agent/mcp-relay.mjs (onlyUsable)
+- Test: office-agent/agent.test.mjs
+- Done when: for each channel the share answered at each step is measured on the live site, every channel goes through the four steps in order, and a day of replies shows no simple question (price, dates, address, hours, deposit, documents) answered by an agent.
+
+### REQ-1462 A call we made is never a missed call (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 18:40 UTC (the owner)
+- Owner: "Do u see the issue here", with a picture of a renter's texts: our offer, our own 10 second call, then "this is the CarmaCars assistant. Sorry we missed your call."
+- Rule: Only an incoming call that nobody answered gets the automatic missed-call text. A call we made never does, answered or not. Nobody we texted or called in the last hour gets it: a voicemail, a third try or a pickup today goes to a person instead. The text is short: no "assistant", no booking number, no "we will get back to you"; a call back is promised only to who asked for one. Quo's own missed-call text stays on.
+- Found: Quo's transcript and summary of a call do not say who called; the website read that as an incoming call and the database wrote it over the call we made.
+- Done when: a call we make that reaches a voicemail stays an outgoing call and sends nothing, live, and the text a caller gets follows the wording above.
+- Proof: web/src/features/phone/webhook.ts, web/src/features/phone/missed-reply.ts, supabase/migrations/7859_req1462_our_own_call_is_not_a_missed_call.sql
+- Test: web/src/features/phone/phone.test.ts, web/src/features/phone/rules.test.ts, supabase/tests/99_req600_insurer_rental_edits.sql
+
 ### REQ-1455 The agents state the car, price and offer of this moment, never an old one (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 14:06 UTC (the coordinator, from a fault another thread reported), under the owner's Dec 22 rule: "Check the dates urself don't just trust what renters say ever. Make sure that rule is followed."
 - Found: the Customer service agent told a renter the first car and price of a booking that had moved to another car 15 minutes before. The Agent SDK shows a model only the first 2,000 characters of an answer over 50,000. Conversations are listed oldest first, so of a long one the agent saw only the oldest lines, and it answered without opening the booking.
 - Rule: every answer an agent reads fits, with the newest lines kept. When a message to a customer is previewed, and again when it is sent, code reads the booking of that moment: the agent gets the record beside its message, an amount that no open booking shows is stopped once, and a message is not sent when the booking or the conversation changed after its preview.
-- Proof: office-agent/mcp-relay.mjs (shorten, record, strangeAmounts), office-agent/briefs/common.md
+- Proof: office-agent/mcp-relay.mjs (shorten, record), web/src/features/api-access/plain-words.mjs (differs), office-agent/briefs/common.md
 - Test: office-agent/agent.test.mjs
 - Done when: the agents on the server run with it, and a day of messages names no car or price that differs from the booking of that moment.
 
@@ -16130,7 +16160,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: every page that exists says index and is in a sitemap. Nothing is held back for being thin, small or far away. Out on purpose: removed pages (one permanent redirect to the closest live page, REQ-858), private and signed-in pages, example cars, careers while no role is open, a language that is not fully translated, synonym terms (they forward) and tools (compare, saved). The 5 billion page cap stays. This replaces REQ-1153's strong pages only and REQ-851's short sitemap list.
 - Rule: a crawler's visit to a sitemap file must not load the database: the big files are worked out from one stored list.
 - Risk told to the owner: Google dropped about 2.7 million of these pages in one day in its November update, so offering them again does not make Google keep them.
-- Proof: supabase/migrations/7792_req1422_every_page_in_search.sql, web/src/features/seo/sitemap.ts, web/src/features/seo/sitemap-paths.ts (tierFileRows, ownFileRows), web/src/lib/edge/scraper-guard.ts. Not live yet
+- Proof: supabase/migrations/7792_req1422_every_page_in_search.sql, web/src/features/seo/sitemap.ts, web/src/features/seo/sitemap-paths.ts (tierFileRows, ownFileRows), web/src/lib/edge/scraper-guard.ts. LIVE Dec 26 04:29 UTC (train 5z28): 88,600 sitemap files in 2 indexes, the big files answer in under 1 second; 208 pages drawn at random from every kind of sitemap file answer 200, may be indexed and name themselves as canonical, 0 faults; crawlers 0 server errors at 04:31 UTC. Rules given to the Almash builds. Left: 3 days without server errors for Google and Bing (Dec 29)
 - Test: web/src/lib/edge/scraper-guard.test.ts, web/src/lib/edge/page-cache.test.ts, supabase/tests/00_owner_settings.sql, supabase/tests/55_vehicle_pages.sql, supabase/tests/99_req785_crawler_errors.sql (REQ-1422)
 - Done when: live, a page of each kind (search term, for sale, detailing, body shop, a small town, a car in a small town, a tracker install page, renting and owning) says index, its sitemap files answer 200, 200 addresses drawn from the sitemaps answer 200, Google and Bing get no server errors for 3 days, and the same rules are given to the Almash builds.
 - Live check: sql select s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.vpage_detailing_index and s.vpage_bodyshop_index and s.sitemap_place_ring is null from app.settings() s
@@ -16363,7 +16393,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7846_req1446_money_releases_by_checklist.sql, supabase/migrations/7847_req1446_a_moved_statement_says_where_it_went.sql, /admin/money-auto
 - Test: supabase/tests/99_req352_money_followups.sql, web/src/server/payout-steps.test.ts
 - Done when: live, the report lists the real open items with their checklists, the owner has turned it on, and a passing item has been sent once with no Admin press.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7852') and exists (select 1 from money_auto)
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7855') and exists (select 1 from money_auto)
 
 ### REQ-1454 After the return: fewer taps, nothing left open, nothing held up (Dec 26 2026)
 - Status: done

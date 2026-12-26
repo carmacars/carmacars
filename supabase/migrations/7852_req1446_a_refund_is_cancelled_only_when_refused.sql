@@ -1,8 +1,7 @@
 -- REQ-1446: a deposit refund is cancelled or shown as held again only when it surely did not happen. A timeout or a lost
 -- connection is not an answer: the processor may have made the refund.
 alter table public.payments add column server_unclear boolean not null default false, add column server_put_back boolean not null default false;
--- tries made before the runner said which answers were refusals count as unclear
-update public.payments set server_unclear = true where server_action = 'refund_deposit' and status = 'pending' and server_attempts > 0;
+-- tries made before the runner said which answers were refusals count as unclear: 7857, so that payments are not locked meanwhile
 
 -- the deposit and the statement go back to held: only for a refund that was never made
 create function app.deposit_refund_put_back(p_payment uuid, p_processor_says boolean default false) returns boolean
@@ -101,3 +100,28 @@ select pg_temp.patch_fn('public.server_money_action(uuid)', 'update payments set
 select pg_temp.patch_fn('public.server_airwallex_refund_event(jsonb)', $o$      update payments set status = 'failed' where id = rp.id;$o$,
   $n$      update payments set status = 'failed' where id = rp.id;
       perform app.deposit_refund_put_back(rp.id, true);$n$);
+
+-- the run stays inside the database's time limit (live, Dec 26 18:00Z: "canceling statement due to statement timeout", so
+-- nothing was ever written): each call checks for a few seconds, remembers where it got to, and says there is more
+alter table public.money_auto add column plan_cursor text, add column plan_budget_ms integer not null default 3000;
+select pg_temp.patch_fn('public.server_money_auto_plan_pre7849()', $o$  v_why text;
+begin$o$, $n$  v_why text;
+  v_from timestamptz := clock_timestamp();
+  v_last text;
+  v_more boolean := false;
+begin$n$);
+select pg_temp.patch_fn('public.server_money_auto_plan_pre7849()', $o$  -- at most 100 a run, so the job stays inside its time limit; the order changes each quarter hour, so all get their turn
+  for c in select * from app.money_auto_candidates() x
+            order by hashtext(x.item_id::text || (floor(extract(epoch from now()) / 900))::text) limit 100 loop
+    begin$o$, $n$  for c in select * from app.money_auto_candidates() x
+            where x.item_id::text > coalesce(m.plan_cursor, '') order by x.item_id::text loop
+    -- at least one a call
+    if v_last is not null and clock_timestamp() - v_from >= make_interval(secs => m.plan_budget_ms / 1000.0) then
+      v_more := true;
+      exit;
+    end if;
+    v_last := c.item_id::text;
+    begin$n$);
+select pg_temp.patch_fn('public.server_money_auto_plan_pre7849()', $o$  return jsonb_build_object('mode', m.mode, 'items', v_pass);$o$,
+  $n$  update money_auto set plan_cursor = case when v_more then v_last end where id;
+  return jsonb_build_object('mode', m.mode, 'items', v_pass, 'more', v_more);$n$);

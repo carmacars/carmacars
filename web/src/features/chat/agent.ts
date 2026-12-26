@@ -4,6 +4,7 @@
 // can start a booking request (a lead and a task for Sales) and hand over to a person. Dependencies are passed in,
 // so the unit tests run it with a stub model and stub tools (agent.test.ts).
 import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, isOwnBooking, isOwnCase, money, needsPerson, tidy, type Escalation, type ReplyContext } from './guardrails.ts';
+import { brief } from '../api-access/plain-words.mjs';
 import { promiseIn } from '../api-access/promises.ts';
 import { spanWords, type Times } from './when.ts';
 import { carsAsked } from './words.ts';
@@ -223,7 +224,7 @@ export function replyContext(f: ChatFacts, toolValues: unknown[], history: Turn[
 /** A quote in words: the dates as `when`, the total, the deposit and the kilometres. */
 export function quoteWords(car: FleetCar, q: QuoteResult, when: string): string {
   const n = q.billable_days, km = q.km_allowance_total ? `, ${q.km_allowance_total} km included${q.overage_cents_per_km ? ` (${money(q.overage_cents_per_km)} for each extra km, before HST)` : ''}` : '';
-  return `The ${car.name}, ${when}: ${n} ${n === 1 ? 'day' : 'days'}, ${money(q.total_cents ?? 0)} in total with HST, Deposit ${money(q.deposit_cents ?? 0)}${km}. This is an estimate, not a final price: it may go up or down in the offer a salesperson sends you. Want me to start a booking request (it is not a booking)? I need your full name, email and phone.`;
+  return `The ${car.name}, ${when}: ${n} ${n === 1 ? 'day' : 'days'}, ${money(q.total_cents ?? 0)} in total with HST, Deposit ${money(q.deposit_cents ?? 0)}${km}. It is an estimate until your offer. Want it? Send me your full name, email and phone and I will start your booking request.`;
 }
 
 export const AI_FALLBACK_SYSTEM = `You answer a visitor's question for a car rental company's live chat. Follow these steps.
@@ -246,7 +247,8 @@ export async function aiAnswer(deps: AgentDeps, input: AgentInput): Promise<stri
   if (!o || o.confident !== true || typeof o.answer !== 'string' || !o.answer.trim()) return null;
   const c = checkReply(o.answer, replyContext(f, [], input.history));
   // REQ-1409: the model's own words never promise free days, a credit, a refund or a paused charge: a person answers instead
-  return c.ok && !promiseIn(c.text) ? c.text : null;
+  // REQ-1459: and stay short
+  return c.ok && !promiseIn(c.text) ? brief(c.text) : null;
 }
 
 /** The answer the site already has in words (the policies and the common questions), or null. REQ-1145: also used while a chat waits for a
@@ -353,7 +355,7 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
         car: car?.slug, pickup: s.pickup_date, return: s.return_date, note: s.note, quote_total_cents: lastQuote?.q.total_cents });
       meta.tools.push({ name: 'start_request', args: { car: car?.slug, pickup: s.pickup_date, return: s.return_date }, ok: res.ok });
       if (!res.ok) { notes.push(`start_request: missing ${res.missing ?? 'details'}. Ask the visitor for it.`); continue; }
-      return { ok: true, neurons, model, meta, reply: tidy(`Thanks${s.name ? `, ${s.name.split(' ')[0]}` : ''}. Your request is with our team (reference ${res.reference}). It is a request, not a booking, and the price is an estimate that may go up or down. A salesperson will contact you and send an offer. Nothing is booked until you accept the offer, sign and pay.`) };
+      return { ok: true, neurons, model, meta, reply: tidy(`Thanks${s.name ? `, ${s.name.split(' ')[0]}` : ''}. We have your request (reference ${res.reference}). It is a request, not a booking yet: your offer is next, and the car is yours once you accept it, sign and pay.`) };
     }
     // a reply: it must pass the rules, or it is replaced
     const ctx = replyContext(f, toolValues, input.history);

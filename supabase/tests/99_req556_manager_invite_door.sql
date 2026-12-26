@@ -1610,3 +1610,34 @@ select test.eq('REQ-1458: an insurer''s missed call is the Admins'', another cal
 update bookings set insurer_adjuster_phone = (select phone from po1411) where id = (select booking from po1411);
 select test.ok('REQ-1453: a renter''s own number typed as the adjuster''s keeps its messages', not app.insurer_number((select phone from po1411)));
 update bookings set insurer_adjuster_phone = null where id = (select booking from po1411);
+
+-- 7853 (REQ-1459): what the connector checks a message with, and one automatic text at a time
+update bookings set pickup_place = '25 Main Street North, Brampton', return_place = null, return_at = greatest(return_at, now()) where id = (select booking from po1411);   -- date-safe: the last 60 days
+insert into phone_threads (id, number, last_at) select test.id('sm1459_t'), app.phone_e164(phone), now() from po1411 where not exists (select 1 from phone_threads where number = app.phone_e164(phone));
+select test.eq('REQ-1459: a message may name our office and the places of this person''s own booking, asked by conversation or by number',
+  (select string_agg(((f -> 'places') ? '25 Main Street North, Brampton')::text || '/' || ((f -> 'places') ? (select street_address from site_settings limit 1))::text || '/' || (f ->> 'owner'), ' ')
+     from po1411 p cross join lateral (values (public.server_message_facts(jsonb_build_object('convo', 'r:' || p.id))), (public.server_message_facts(jsonb_build_object('to', p.phone)))) x(f)),
+  'true/true/false true/true/false');
+select test.eq('REQ-1459: a stranger''s number gives our office only', public.server_message_facts('{"to": "+14165550199"}') - 'by',
+  jsonb_build_object('places', (select jsonb_agg(street_address) from (select street_address from site_settings limit 1) s), 'owner', false, 'items', '[]'::jsonb));
+-- "We'll give you a call" is true only when the call is a To do for an Admin with the number: the check opens nothing, twice is one To do
+update agent_roles set enabled = true, user_id = test.id('rq6150_agent_cs') where role = 'cs';
+create function pg_temp.call1459(p jsonb) returns text language sql as $$
+  select concat_ws('/', r ->> 'ok', r ->> 'status') from public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'call', p, 'test') r $$;
+update agent_escalations set status = 'done' where claimed_by = test.id('rq6150_agent_cs') and status = 'running';
+select test.eq('REQ-1459: no call without a running item', pg_temp.call1459(jsonb_build_object('convo', 'r:' || (select id from po1411))), 'false/403');
+insert into agent_escalations (id, role, source, source_ref, title, status, claimed_by, claimed_at) values (test.id('call1459_e'), 'cs', 'inbox', 'r:' || (select id from po1411) || '@1', 'call1459', 'running', test.id('rq6150_agent_cs'), now());
+select test.eq('REQ-1459: the check says that a call can be opened', pg_temp.call1459(jsonb_build_object('convo', 'r:' || (select id from po1411), 'check', true)), 'true');
+select test.eq('REQ-1459: the check opens nothing', (select count(*) from tasks where task_type = 'agent_call'), 0::bigint);
+select pg_temp.call1459(jsonb_build_object('convo', 'r:' || (select id from po1411), 'about', 'Can you call me')) from generate_series(1, 2);
+select test.eq('REQ-1459: the call is one urgent Admin To do with their number and words', (select count(*) || ':' || min(queue || ' ' || priority || ' ' || (title like '%+14165550411' and detail like '%Can you call me%')::text) from tasks where task_type = 'agent_call'), '1:admin urgent true');
+update agent_escalations set status = 'done' where id = test.id('call1459_e');
+delete from phone_outbox where to_number = '+14165550198';
+create temp table sm1459 as select app.texted_enough('+14165550198') as before;
+select app.phone_outbox_put('+14165550198', 'hello', 'staff');
+select test.eq('REQ-1459: no automatic sales text within an hour of another, and none after two without an answer', (select before from sm1459)::text || '/' || app.texted_enough('+14165550198')::text, 'false/true');
+update phone_outbox set created_at = now() - interval '3 hours' where to_number = '+14165550198';   -- date-safe: a wait
+select test.eq('REQ-1459: one follow-up may go later', app.texted_enough('+14165550198'), false);
+select test.eq('REQ-1459: every sales text is short, has the link and leaves nobody to wait for', (select count(*) from sms_templates
+  where code in ('renter_offer_ready', 'renter_offer_reminder', 'renter_recovery_offer', 'renter_recovery_request', 'renter_recovery_pay', 'renter_offer_expired', 'renter_request_received')
+    and (length(body) > 240 or strpos(body, '{{link}}') = 0 or body ~* 'person|our team|salesperson|partner')), 0::bigint);

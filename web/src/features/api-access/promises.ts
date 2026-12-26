@@ -3,6 +3,8 @@
 // refused and hands back; an Admin's key may send it only with promise_approved: who of the owners approved this exact thing, and when.
 // Pure functions, read sentence by sentence, tested on the messages that went wrong (tools.test.ts).
 
+import { notYourTurn, plainWords, sentToday, type ThreadItem } from './plain-words.mjs';
+
 /** The words of each tool that the customer reads. */
 const WORDS: Record<string, string[]> = {
   reply_message: ['subject', 'body'], send_text: ['body'],
@@ -116,6 +118,24 @@ export function promiseIn(text: string): string | null {
   return null;
 }
 
+/** REQ-1459: what the database knows about who this message goes to (server_message_facts): our office's address, the places saved on their
+ *  bookings, how the answer goes, and the last day of the conversation. */
+export type MessageFacts = { places: string[]; by: string | null; owner: boolean; items: ThreadItem[] };
+/** REQ-1459 (the owner, Dec 26): a message by an agent or a thread names only our own address, says "our cars", leaves nobody to wait for, fits a
+ *  text and waits for their answer before the next one. Why it may not go, or null. A thread may put a mistake right at once ("Sorry, ..."). */
+export async function plainHeld(tool: string, args: unknown, facts: () => Promise<MessageFacts>, agent: () => Promise<boolean>): Promise<string | null> {
+  const a = (args && typeof args === 'object' ? args : {}) as Record<string, unknown>;
+  const keys = (WORDS[tool] ?? []).filter((k) => typeof a[k] === 'string' && String(a[k]).trim());
+  if (!keys.length) return null;
+  const f = await facts();
+  // an offer's message and a chosen or usual email are read as an email; a car owner reads about their own agreement
+  const text = APPROVABLE.includes(tool) && !f.owner && !/^e:/i.test(String(a.convo ?? '')) && !(a.by === 'email' || (!a.by && tool === 'reply_message' && f.by === 'email'));
+  const turn = text ? notYourTurn(f.items) : null;
+  const why = (turn && !(/^\s*(?:sorry|correction)\b/i.test(String(a.body)) && !(await agent())) ? turn : null)
+    ?? keys.map((k) => plainWords(a[k], { places: f.places, owner: f.owner, text, sent: text ? sentToday(f.items) : [] })).find(Boolean);
+  return why ? `REQ-1459: not sent. ${why}` : null;
+}
+
 /** Why a connector call may not go on, or null. agent: whether the key is a role agent's (asked only when an approval is given). */
 export async function promiseHeld(tool: string, args: unknown, agent: () => Promise<boolean>): Promise<string | null> {
   const a = (args && typeof args === 'object' ? args : {}) as Record<string, unknown>;
@@ -128,7 +148,7 @@ export async function promiseHeld(tool: string, args: unknown, agent: () => Prom
   if (ok && APPROVABLE.includes(tool) && !(await agent())) return null;
   return `REQ-1409: this message was not sent. It promises free days, a paused or waived charge, a credit or a refund: "${said.slice(0, 200)}". Only the owner or the co-owner approves that. `
     + (ok && APPROVABLE.includes(tool) ? 'An agent cannot give that approval. ' : '')
-    + 'Say instead that a person will confirm any adjustment, and hand this back to a person. '
+    + 'Say instead that you are looking at it, and hand this back to a person. '
     + 'The customer still gets an answer: send the message again without that part, with what the records show for the rest of what they asked.'
     + (APPROVABLE.includes(tool) ? ' An Admin whose exact promise was approved sends it with promise_approved: who approved it, when and in what words.' : '');
 }

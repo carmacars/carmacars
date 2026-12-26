@@ -13150,13 +13150,43 @@
   "test": "office-agent/agent.test.mjs"
  },
  {
+  "id": "REQ-1459",
+  "title": "A message to a customer is short, right at that second and makes them want to book (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 17:47, 17:50, 17:53, 18:05 and 18:06 UTC (the owner)",
+  "done_when": "it is live, and a day of texts to customers shows none over 300 characters, none with an address, a price, a deposit or a day that differs from the booking, and none with the word partner.",
+  "reason": "web/src/features/api-access/plain-words.mjs, web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/briefs/common.md, migrations/7853_req1459_short_messages_our_cars.sql",
+  "test": "office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql"
+ },
+ {
+  "id": "REQ-1463",
+  "title": "Every automatic reply: code, then the website's AI, then the agents, then a person (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 19:02 UTC (the owner)",
+  "done_when": "for each channel the share answered at each step is measured on the live site, every channel goes through the four steps in order, and a day of replies shows no simple question (price, dates, address, hours, deposit, documents) answered by an agent.",
+  "reason": "office-agent/mcp-relay.mjs (onlyUsable)",
+  "test": "office-agent/agent.test.mjs"
+ },
+ {
+  "id": "REQ-1462",
+  "title": "A call we made is never a missed call (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 18:40 UTC (the owner)",
+  "done_when": "a call we make that reaches a voicemail stays an outgoing call and sends nothing, live, and the text a caller gets follows the wording above.",
+  "reason": "web/src/features/phone/webhook.ts, web/src/features/phone/missed-reply.ts, migrations/7859_req1462_our_own_call_is_not_a_missed_call.sql",
+  "test": "web/src/features/phone/phone.test.ts, web/src/features/phone/rules.test.ts, supabase/tests/99_req600_insurer_rental_edits.sql"
+ },
+ {
   "id": "REQ-1455",
   "title": "The agents state the car, price and offer of this moment, never an old one (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 26 2026 14:06 UTC (the coordinator, from a fault another thread reported), under the owner's Dec 22 rule: \"Check the dates urself don't just trust what renters say ever. Make sure that rule is followed.\"",
   "done_when": "the agents on the server run with it, and a day of messages names no car or price that differs from the booking of that moment.",
-  "reason": "office-agent/mcp-relay.mjs (shorten, record, strangeAmounts), office-agent/briefs/common.md",
+  "reason": "office-agent/mcp-relay.mjs (shorten, record), web/src/features/api-access/plain-words.mjs (differs), office-agent/briefs/common.md",
   "test": "office-agent/agent.test.mjs"
  },
  {
@@ -13276,7 +13306,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 02:44 UTC (the owner)",
   "done_when": "live, a page of each kind (search term, for sale, detailing, body shop, a small town, a car in a small town, a tracker install page, renting and owning) says index, its sitemap files answer 200, 200 addresses drawn from the sitemaps answer 200, search engine and Bing get no server errors for 3 days, and the same rules are given to the Almash builds.",
-  "reason": "migrations/7792_req1422_every_page_in_search.sql, web/src/features/seo/sitemap.ts, web/src/features/seo/sitemap-paths.ts (tierFileRows, ownFileRows), web/src/lib/edge/scraper-guard.ts. Not live yet",
+  "reason": "migrations/7792_req1422_every_page_in_search.sql, web/src/features/seo/sitemap.ts, web/src/features/seo/sitemap-paths.ts (tierFileRows, ownFileRows), web/src/lib/edge/scraper-guard.ts. LIVE Dec 26 04:29 UTC (train 5z28): 88,600 sitemap files in 2 indexes, the big file...",
   "test": "web/src/lib/edge/scraper-guard.test.ts, web/src/lib/edge/page-cache.test.ts, supabase/tests/00_owner_settings.sql, supabase/tests/55_vehicle_pages.sql, supabase/tests/99_req785_crawler_errors.sql (REQ-1422)"
  },
  {

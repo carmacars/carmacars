@@ -15,9 +15,9 @@ export const CHAT = {
   writing: 'The CarmaCars assistant is writing a reply', typing: (agent: string | null | undefined) => `${agent ?? 'CarmaCars'} is typing`
 } as const;
 /** REQ-1158: ends the assistant's try before a person ("Talk to a person" asks the assistant first). The next tap goes to a person. */
-export const PERSON_TAIL = 'If that does not solve it, tap Talk to a person again and a team member will take over.';
+export const PERSON_TAIL = 'If that does not solve it, tap Talk to a person again.';
 /** REQ-1145: ends the site's own answer in a chat that still waits for a person. */
-export const WAITING_TAIL = 'A team member will still get back to you.';
+export const WAITING_TAIL = 'We will still answer you here.';
 export type ChatStatus = 'ai' | 'waiting' | 'human' | 'closed';
 export interface ChatConv { status: ChatStatus; offline?: boolean; has_contact?: boolean; agent?: string | null; token: string }
 export interface ChatMsg { sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; at: string; pending?: boolean; ui?: import('../chat/ui.ts').ChatUiShown }
@@ -26,7 +26,7 @@ export interface ChatMsg { sender: 'visitor' | 'ai' | 'staff' | 'system'; body: 
 export function chatStatus(conv: ChatConv | null): string {
   return !conv ? 'Our assistant answers right away. Ask for a person any time.'
     : conv.status === 'human' ? `${conv.agent ?? 'A team member'} from CarmaCars is here`
-    : conv.status === 'waiting' ? (conv.offline ? 'Our team is away. Leave your details below.' : 'A person will reply shortly')
+    : conv.status === 'waiting' ? (conv.offline ? 'Our team is away. Leave your details below.' : 'We are on it')
     : conv.status === 'closed' ? 'This chat has ended' : 'The CarmaCars assistant. Ask for a person any time.';
 }
 

@@ -4,6 +4,7 @@
 // while the runner's plain fetch to the same /api/mcp worked. This relay speaks MCP over stdio (one JSON-RPC message per line)
 // and forwards every request to the site with the agent's key, through that same fetch, with the same retries.
 //   env: CARMA_SITE, CARMA_RELAY_KEY (this agent's key), CARMA_RELAY_LOG (optional file for one line per failure)
+import { differs, notYourTurn, plainWords, promisesCall, sentToday } from './plain-words.mjs';
 import { appendFileSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -59,8 +60,15 @@ const GIVES = /\bfree\b|\brefund(?!able)|\bcredit(?!\s+card)|\bwaiv|\bdiscount|\
 /** Plain clauses the rewritten answer needs. Whole clauses only: what is added to them is still read. */
 const PLAIN = /\ba person (?:on our team )?will (?:confirm|review|check|look at) (?:(?:any|the|your|about|a|or|and|credit|refund|charge|fee|adjustment|balance|question)s?\b[ ,]*)+(?:here)?(?=\s*(?:[.!?]|$))|\b(?:is|are) not (?:be )?charged until you (?:approve|accept)|\bwill not be charged until you (?:approve|accept)|\ba hold, not a charge\b|\bdeductible is not refund(?:ed|able)(?=\s*(?:[.!?]|$))/gi;
 /** Always allowed after a stopped message, so that nobody is left without a word. */
-export const HOLDING = 'Thank you for your message. We have it, and a person on our team will reply to you here.';
-const REWRITE = 'Answer the parts that the records show (prices on the offer, dates, what they need to do) and say that a person will confirm the rest here.';
+export const HOLDING = 'Got your message, thanks! We are on it.';
+const REWRITE = 'Answer the parts that the records show (prices on the offer, dates, what they need to do) and give the price and the link. Leave the rest for your hand-back.';
+/** true: no agent writes to a customer. The message goes through every check and is then handed back as a draft (REQ-1459, Dec 26). */
+export const PAUSED = false;
+/** Bookings that only a person or their own thread writes to, on one Toronto day. */
+const HANDS_OFF = { 'CC-11018': '2026-12-26' };
+export const handsOff = (n, now = Date.now()) => HANDS_OFF[String(n ?? '').toUpperCase()] === new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(now);
+/** The words of an offer or a decline that the customer reads. */
+const NOTE_TO_THEM = { send_offer: 'message', create_offer: 'message', revise_offer: 'message', reopen_offer: 'message', decline_request: 'note', withdraw_offer: 'note' };
 const TO_CUSTOMER = ['reply_message', 'send_text', 'send_offer', 'create_offer', 'revise_offer', 'reopen_offer', 'withdraw_offer', 'decline_request'];
 
 /** REQ-1449: small slips in a call are put right here, because each one cost a refused answer (7 days to Dec 26: 400 calls, many of them a
@@ -95,7 +103,23 @@ function remember(name, a, r, state) {
   let out;
   try { out = JSON.parse(r?.result?.content?.[0]?.text ?? ''); } catch { return; }
   if (out?.preview_id && !a.confirm) { const { confirm: _x, preview_id: _y, ...sent } = a; (state.previews ??= new Map()).set(out.preview_id, sent); }
+  learn(name, out, state);
   if (typeof out?.next_cursor === 'string') { (state.pages ??= new Map()).set(pageOf(name, a), out.next_cursor); (state.marks ??= new Set()).add(out.next_cursor); }
+}
+/** Where a rate, a code or a payment is read. A message, an email or a To do can hold an old amount, so none of those counts. */
+const SOURCES = ['get_car', 'list_cars', 'find_promo_code', 'get_booking_invoice', 'etransfer_receipts', 'etransfer_check', 'get_booking'];
+/** REQ-1459: the amounts and percentages the records gave in this run. */
+function learn(name, out, state) {
+  if (!SOURCES.includes(name)) return;
+  const seen = (state.seen ??= new Set()), percents = (state.percents ??= new Set());
+  const walk = (x, k = '') => {
+    if (Array.isArray(x)) for (const y of x) walk(y, k);
+    else if (x && typeof x === 'object') for (const [key, y] of Object.entries(x)) walk(y, key);
+    else if (typeof x === 'number' && /cents/.test(k)) seen.add(Math.abs(x));
+    else if (typeof x === 'number' && /percent|_bps$/.test(k)) percents.add(/_bps$/.test(k) ? x / 100 : x);
+    else if (typeof x === 'string') for (const m of x.matchAll(/(\d+(?:\.\d+)?) ?%/g)) percents.add(Number(m[1]));
+  };
+  walk(out);
 }
 /** Why the site refused a call, in either of the two ways it says so. */
 const refusal = (r) => r?.error?.message ?? (r?.result?.isError ? r.result.content?.[0]?.text ?? '' : '');
@@ -143,19 +167,50 @@ async function record(convo, opts) {
   const ask = async (name, args) => { const r = await forward({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, opts); if (refusal(r)) throw new Error(refusal(r)); return JSON.parse(r.result.content[0].text); };
   const th = await ask('message_thread', { convo });
   const books = th.context?.bookings ?? (th.same_person?.length ? (await ask('message_thread', { convo: th.same_person[0] })).context?.bookings : null) ?? [];
-  const now = [], cents = new Set();
+  const now = [], cents = new Set(), places = [], deposits = new Set(), open = [], percents = new Set();
   for (const b of books.filter((x) => OPEN.includes(x.status)).slice(0, 4)) {
     const g = await ask('get_booking', { booking_number: b.number });
     const all = [g.total_due_cents, g.owed_cents, g.paid_cents, g.deposit_cents, g.deposit_recorded?.amount_cents, ...(g.price_lines ?? []).map((l) => l.cents)].filter(Number.isFinite);
     for (const c of [...all, g.deposit_cents * 2, g.owed_cents + g.deposit_cents, g.owed_cents + g.deposit_cents * 2]) if (Number.isFinite(c)) cents.add(Math.abs(c));
-    now.push(`${g.booking_number}: ${g.car}, status ${g.status}, pickup ${g.pickup_at}, return ${g.return_at}, total ${money(g.total_due_cents ?? 0)} with tax, paid ${money(g.paid_cents ?? 0)}, still owed ${money(g.owed_cents ?? 0)}, deposit ${money(g.deposit_cents ?? 0)} by credit card`);
+    open.push({ number: g.booking_number, pickup_at: g.pickup_at, return_at: g.return_at });
+    if (Number.isFinite(g.deposit_cents)) for (const c of [g.deposit_cents, g.deposit_cents * 2]) deposits.add(c);
+    for (const l of g.price_lines ?? []) for (const m of String(l.label ?? '').matchAll(/(\d+(?:\.\d+)?) ?%/g)) percents.add(Number(m[1]));
+    if (ONLY_A_PERSON.test(JSON.stringify(g))) throw new Error('a note keeps this renter with a person');
+    places.push(...[g.pickup_place, g.return_place].filter(Boolean));
+    now.push(`${g.booking_number}: ${g.car}, status ${g.status}, pickup ${g.pickup_at}, return ${g.return_at}, total ${money(g.total_due_cents ?? 0)} with tax, paid ${money(g.paid_cents ?? 0)}, still owed ${money(g.owed_cents ?? 0)}, deposit ${money(g.deposit_cents ?? 0)} by credit card, ${money((g.deposit_cents ?? 0) * 2)} by debit or e-Transfer`);
   }
   const last = (th.items ?? []).filter((i) => i.dir === 'in' || (i.dir === 'out' && i.by)).slice(-2).map((i) => `${i.at} ${i.dir === 'in' ? 'from them' : 'from us'}: ${String(i.body ?? '').slice(0, 400)}`);
-  return { now, cents, last };
+  // REQ-1459: the places a message may name (our office, this person's own pickup and return places), and what we already wrote
+  const office = (await ask('get_settings', { section: 'site' })).site?.street_address;
+  if (!office) throw new Error('our address could not be read');
+  const asked = String((th.items ?? []).filter((i) => i.dir === 'in' && i.body).at(-1)?.body ?? '').slice(0, 400);
+  return { asked, now, cents, last, deposits, percents, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: notYourTurn(th.items), hands: open.some((b) => handsOff(b.number)) };
 }
-/** The amounts to the cent in a message that no open booking of this person shows now. */
-export function strangeAmounts(body, cents) {
-  return [...String(body ?? '').matchAll(/\$\s?(\d[\d,]*\.\d{2})\b/g)].map((m) => m[1]).filter((x) => !cents.has(Math.round(Number(x.replace(/,/g, '')) * 100)));
+/** REQ-1459: "We'll give you a call" is true only when an Admin has that call as a To do with the number. The site opens it (check: only says
+ * whether it can). Returns why the words may not go, or null. */
+const CALL_TIME = /\b(?:today|tonight|tomorrow|soon|shortly|right away|now|minutes?|hours?|asap|morning|afternoon|evening|\d{1,2}(?::\d{2})? ?[ap]\.?m)\b/i;
+async function call(convo, body, check, about, { site = SITE, key = KEY, f = fetch } = {}) {
+  const line = body.split(/(?<=[.!?])\s+/).find((x) => promisesCall(x)) ?? body;
+  if (CALL_TIME.test(line)) return 'Name no time for the call: say only "We\'ll give you a call".';
+  let r;
+  try {
+    r = await (await f(`${site}/api/agent`, { method: 'POST', signal: AbortSignal.timeout(60_000), headers: { 'content-type': 'application/json', authorization: `Bearer ${key}`, 'user-agent': 'office-agent/relay' }, body: JSON.stringify({ op: 'call', args: { convo, check, about } }) })).json();
+  } catch (e) { note(`call: ${e?.message ?? e}`); }
+  return r?.ok && r.call ? null : `No call To do could be opened${r?.no_number ? ', because we have no phone number of theirs: ask for it' : ''}. Leave the call out of the message and write "CALL" and what they want in your hand-back.`;
+}
+/** REQ-1459: why a message may not go to this person now, or null. Read with the record of this second. */
+function wrong(body, rec, state, { owner = false, text = true } = {}) {
+  if (rec.hands) return 'Another thread has this customer today. Send nothing: finish as done.';
+  return (owner ? null : rec.turn) ?? plainWords(body, { places: rec.places, sent: rec.sent, owner, text })
+    ?? (owner ? null : differs(body, { bookings: rec.bookings, cents: rec.cents, deposits: rec.deposits, seen: state.seen, percents: new Set([...rec.percents, ...(state.percents ?? [])]) }));
+}
+
+/** REQ-1276: the descriptions of all 203 tools were sent again at every step of a run (about 80,000 tokens) and were most of its cost. An agent
+ *  gets only those it may use: the read-only ones and its role's writes. With no list everything stays, as before. */
+const WRITE = process.env.CARMA_RELAY_WRITE ? process.env.CARMA_RELAY_WRITE.split(',') : null;
+export function onlyUsable(r, write) {
+  const tools = r?.result?.tools;
+  return write && Array.isArray(tools) ? { ...r, result: { ...r.result, tools: tools.filter((t) => t.annotations?.readOnlyHint || write.includes(t.name)) } } : r;
 }
 
 /** The answer to one message from the model's side, or null for a notification. */
@@ -173,6 +228,15 @@ export async function handle(msg, opts) {
   const state = opts?.run ?? run;
   const tool = msg.method === 'tools/call' ? msg.params?.name : null;
   if (tool) msg = { ...msg, params: { ...msg.params, arguments: fit(tool, msg.params.arguments ?? {}, state) } };
+  const no = (message) => ({ jsonrpc: '2.0', id: msg.id, error: { code: -32001, message } });
+  const paused = opts?.paused ?? PAUSED;
+  if (tool && TO_CUSTOMER.includes(tool)) {
+    const a = msg.params.arguments, words = a[NOTE_TO_THEM[tool]];
+    if ([a.booking, a.booking_number, a.convo].some((x) => handsOff(x))) return no('REQ-1459: another thread has this customer today. Send nothing and change nothing on this booking: finish as done.');
+    const why = typeof words === 'string' ? plainWords(words, { text: false }) : null;
+    if (why) return no(`REQ-1459: not sent. ${why}`);
+    if (typeof words === 'string' && promisesCall(words)) return no('REQ-1459: not sent. Leave the call out of this message: a call is promised only in reply_message or send_text, which open the To do for it.');
+  }
   if (state.person && msg.method === 'tools/call' && TO_CUSTOMER.includes(msg.params?.name)) {
     return { jsonrpc: '2.0', id: msg.id, error: { code: -32001, message: 'REQ-1409: the note on this booking says that only a person writes to this renter. Send nothing: hand back to a person now, with what they asked for.' } };
   }
@@ -187,23 +251,27 @@ export async function handle(msg, opts) {
       if (word) { state.held += 1; return stop(`REQ-1443: not sent, because of the words "${word}". Leave out everything about money given back or time given away. ${REWRITE}`); }
     }
   }
-  // REQ-1455: a message is checked against the record of this moment, when it is previewed and again when it is sent
+  // REQ-1455, REQ-1459: a message is held to the record of this moment, when it is previewed and again in the second it is sent. With no
+  // record nothing goes out (Dec 26: a check that could not read its record let every message through)
   let rec = null;
-  if (tool === 'reply_message' && msg.params.arguments.convo && String(msg.params.arguments.body ?? '').trim() !== HOLDING) {
-    const a = msg.params.arguments;
-    try { rec = await record(a.convo, opts); } catch (e) { note('record: could not be read'); }
-    if (rec) {
-      const text = `The record now:\n${rec.now.join('\n') || 'no open booking, request or offer'}\nNewest messages:\n${rec.last.join('\n') || 'none'}`;
-      const stop = (why) => ({ jsonrpc: '2.0', id: msg.id, error: { code: -32001, message: `REQ-1455: not sent. ${why}\n${text}` } });
-      const was = a.confirm ? state.records?.get(a.preview_id) : null;
-      if (was !== null && was !== undefined && was !== text) return stop('The booking or the conversation changed after your preview. Read what follows, correct your message and preview it again.');
-      const odd = a.confirm || !rec.now.length ? [] : strangeAmounts(a.body, rec.cents).filter((x) => !state.asked?.has(x));
-      if (odd.length) {
-        for (const x of odd) (state.asked ??= new Set()).add(x);
-        return stop(`No open booking of this person shows $${odd.join(' or $')} now. An older message or email may show an old car or price: only the record counts. Correct your message. Keep an amount only when it is something else, such as another payment or a listed price that you read in this run.`);
-      }
-      rec.text = text;
+  if (tool === 'reply_message' || tool === 'send_text') {
+    const a = msg.params.arguments, prev = a.confirm ? state.previews?.get(a.preview_id) : null;
+    const convo = tool === 'reply_message' ? a.convo : a.booking, body = String(prev?.body ?? a.body ?? '').trim();
+    if (!convo) return no('REQ-1459: not sent. Give booking, or answer with reply_message and the convo of this person: a message goes out only when its conversation can be read first.');
+    try { rec = await record(convo, opts); } catch (e) { note(`record: ${e?.message ?? e}`); }
+    if (!rec) return no('REQ-1459: not sent. The booking and the conversation could not be read just now, or a note keeps this customer with a person. Read them (message_thread, get_booking) and try once more, or hand back.');
+    rec.text = `The record now:\n${rec.now.join('\n') || 'no open booking, request or offer'}\nNewest messages:\n${rec.last.join('\n') || 'none'}`;
+    const was = a.confirm ? state.records?.get(a.preview_id) : null;
+    if (a.confirm && !was) return no('REQ-1459: not sent. Preview the message in this run first.');
+    if (was && was !== rec.text) return no(`REQ-1455: not sent. The booking or the conversation changed after your preview. Read what follows, correct your message and preview it again.\n${rec.text}`);
+    // the holding line is plain, so only whose turn it is counts
+    const owner = /^o:/i.test(convo), why = body === HOLDING ? (rec.hands ? 'Another thread has this customer today.' : owner ? null : rec.turn) : wrong(body, rec, state, { owner, text: !(a.by === 'email' || /^e:/i.test(convo)) });
+    if (why) { note('REQ-1459: stopped'); return no(`REQ-1459: not sent. ${why}\n${rec.text}`); }
+    if (promisesCall(body)) {
+      const no2 = await call(convo, body, paused || !a.confirm, rec.asked, opts);
+      if (no2) return no(`REQ-1459: not sent. ${no2}`);
     }
+    if (paused) { note('REQ-1459: draft'); return no('REQ-1459: this draft passed every check and was NOT sent: messages to customers wait today. Send nothing and try no other way. Finish the rest of your item, then hand back, and put "DRAFT: " and these exact words in your summary.'); }
   }
   try {
     let r = await forward(msg, opts);
@@ -214,6 +282,7 @@ export async function handle(msg, opts) {
       if (!refusal(r2)) { r = r2; msg = other; }
     }
     if (tool) remember(tool, msg.params.arguments, r, state);
+    if (msg.method === 'tools/list') r = onlyUsable(r, opts?.write ?? WRITE);
     if (rec && !msg.params.arguments.confirm && !refusal(r)) {
       const c = r?.result?.content?.[0];
       let p;

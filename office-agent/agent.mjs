@@ -15,7 +15,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ask, Ledger, DEFAULT_MODEL } from './sdk-runner.mjs';
 import { runGuard } from './guardrails.mjs';
-import { forward, HOLDING } from './mcp-relay.mjs';
+import { forward, handsOff, HOLDING, PAUSED } from './mcp-relay.mjs';
+import { notYourTurn } from './plain-words.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = (process.env.CARMA_SITE ?? 'https://carmacars.ca').replace(/\/$/, '');
@@ -124,7 +125,7 @@ async function claude({ role = '', ...opts }) {
   const lim = runLimits(role);
   const r = await ask({ apiKey: API_KEY, model: MODEL, budgetUsd: Math.min(lim.budget, st.left), maxTurns: lim.turns, ...opts });
   LEDGER.add(r.cost, new Date(), role);
-  if (r.usage) log(role, `run cost $${(r.cost ?? 0).toFixed(4)}, ${r.usage.turns} turns, ${r.usage.input} tokens in, ${r.usage.output} out`);
+  if (r.usage) log(role, `run cost $${(r.cost ?? 0).toFixed(4)}, ${r.usage.turns} turns, ${r.usage.input} tokens in, ${r.usage.output} out, ${r.usage.cached} from the cache, ${r.usage.written} written to it`);
   return r;
 }
 
@@ -141,7 +142,7 @@ async function alertSpend(role, level) {
 async function runClaude(role, sys, text, dir) {
   // REQ-1217: the connector through the local stdio relay (the SDK's HTTP client did not connect from the server container)
   const mcpServers = { carmacars: { type: 'stdio', command: process.execPath, args: [join(HERE, 'mcp-relay.mjs')],
-    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '/tmp', CARMA_SITE: SITE, CARMA_RELAY_KEY: KEYS[role], CARMA_RELAY_LOG: join(process.env.CARMA_STATE_DIR || HERE, 'relay.log'),
+    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '/tmp', CARMA_SITE: SITE, CARMA_RELAY_KEY: KEYS[role], CARMA_RELAY_WRITE: ['-', ...(ROLES[role].write ?? [])].join(','), CARMA_RELAY_LOG: join(process.env.CARMA_STATE_DIR || HERE, 'relay.log'),
       CARMA_DOWNLOADS: join(STATE, role === 'finance' ? 'downloads' : `downloads-${role}`) } } };
   let reads;
   try { reads = await readTools(role); } catch (e) { return { code: -1, out: '', err: `tools/list: ${e}` }; }
@@ -196,13 +197,16 @@ export function convoOf(item) {
 const KEEP_AWAY = /only a person writes|(?:do not|don'?t|never) (?:reply|write|message|contact|text|email|respond)/i;
 /** REQ-1443 (owner, Dec 26 2026: "the agents should always reply"): a run that ends while the customer's words are still the last ones in
  * the conversation sends the holding message, by code. Never to a renter whose booking notes keep them with a person. True when sent. */
-export async function answerAnyway(item, tool) {
+export async function answerAnyway(item, tool, paused = PAUSED) {
   const convo = convoOf(item);
-  if (!convo) return false;
+  // while the agents' messages to customers wait, this one waits too
+  if (!convo || paused) return false;
   const th = await tool('message_thread', { convo });
   const said = (th.items ?? []).filter((i) => (i.dir === 'in' || i.dir === 'out') && i.channel !== 'call');
   const last = said[said.length - 1];
   if (last?.dir !== 'in') return false;
+  // we wrote or spoke after their last message (REQ-1459)
+  if (notYourTurn(th.items) || (th.context?.bookings ?? []).some((b) => handsOff(b.number))) return false;
   // the same words never go out twice in six hours
   if (said.some((i) => i.dir === 'out' && String(i.body ?? '').includes(HOLDING) && Date.now() - Date.parse(i.at) < 6 * 3_600_000)) return false;
   for (const b of (th.context?.bookings ?? []).slice(0, 5)) {

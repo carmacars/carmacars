@@ -92,7 +92,7 @@ select test.eq('still free: the same total as the accepted offer',
     where o1.booking_id = test.id('booking:OH4801') and o1.version = 1 and o2.booking_id = o1.booking_id and o2.version = 2), true);
 select test.ok('still free: the renter is texted the link to pay',
   exists (select 1 from phone_outbox x where x.booking_id = test.id('booking:OH4801') and x.dedupe_key = 'unpaid_reopen:' || test.id('booking:OH4801') || ':v2'
-           and x.body like '%pay here to book it%'));
+           and x.body like '%is still free. First to pay gets it%'));
 select test.ok('still free: the booking history says why',
   exists (select 1 from booking_events e where e.booking_id = test.id('booking:OH4801') and e.kind = 'reopened' and e.note like 'Not paid within 120 minutes%'));
 select test.ok('still free: the fresh offer never passes the cut-off before the pickup',

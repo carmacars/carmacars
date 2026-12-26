@@ -3,6 +3,8 @@
 // (guardrails.test.ts). The principle: the assistant may only repeat amounts the database gave it in this
 // conversation (a quote, a search, the rates and fees of the fleet); anything else is refused and replaced.
 
+import { plainWords } from '../api-access/plain-words.mjs';
+
 export type Escalation = 'person' | 'callback' | 'complaint' | 'damage' | 'payment' | 'legal' | 'insurance' | 'pickup' | 'own' | 'repeat';
 
 const ESCALATE: Array<[Escalation, RegExp]> = [
@@ -44,17 +46,17 @@ export const ESCALATION_WORDS: Record<Escalation, string> = {
 /** REQ-1145: what the visitor reads at once when the message goes to a person for one of these reasons (it replaces "A person
  *  will reply shortly"; staff are still alerted). Never the words insurance or coverage, never an amount or a contact. */
 export const ESCALATION_HOLD: Partial<Record<Escalation, string>> = {
-  callback: 'Yes, a salesperson can call you back. Add your phone number in the form that just opened and we will call you as soon as we can.',
-  insurance: 'You do not need your own plan to send a booking request. You can add the Protection Plan, and its price shows in your offer before you pay anything. A team member will reply here shortly with the details for your dates.',
-  pickup: 'Sorry you are waiting. This is with our team as urgent. Stay in this chat and a team member will reply here.',
-  own: 'This is about your own request or booking, so a team member will look it up and reply here. You can also see its status in your account.',
-  repeat: 'Sorry, I did not get that right. A team member will read this chat and reply here. Leave your phone number or email so we can also reach you if you close it.',
-  damage: 'If anyone is hurt, call 911 first. A team member will reply here shortly.',
-  payment: 'We will check the payment on our side. A team member will reply here shortly.'
+  callback: 'Yes, a salesperson can call you back. Add your phone number in the form that just opened and we will call you.',
+  insurance: 'You do not need your own plan to book. You can add the Protection Plan, and its price shows in your offer. Which car and dates do you want?',
+  pickup: 'Sorry you are waiting. We are on it right now.',
+  own: 'We are on it. Your account shows its status too.',
+  repeat: 'Sorry, I did not get that right. We are on it. Leave your phone number or email so we can reach you if you close the chat.',
+  damage: 'If anyone is hurt, call 911 first. We are on it.',
+  payment: 'We are on it.'
 };
 
 /** The same for a callback when we have the number already. */
-export const CALLBACK_WITH_NUMBER = 'Yes, a salesperson will call you back on the number we have for you, as soon as they can.';
+export const CALLBACK_WITH_NUMBER = 'Yes, we will call you back on the number we have for you.';
 
 /** "Please don't call me, email is fine": a call refused is not a call asked for. */
 const NO_CALL = /(^|[.,;!?]\s*|\bplease |\bbut |\band )(please )?(do not|don'?t|no need to|rather not) (call|phone|ring)( me| us)?\b|\bno (phone )?calls?,? please\b|^\s*no (phone )?calls?\b/gi;
@@ -128,6 +130,9 @@ export function checkReply(raw: string, ctx: ReplyContext): ReplyCheck {
   if (PROMISE.test(text)) return { ok: false, reason: 'a promise', text };
   if (DISCOUNT.test(text) && !/non-?refundable/i.test(text)) return { ok: false, reason: 'a discount', text };
   if (LEGAL.test(text)) return { ok: false, reason: 'legal advice', text };
+  // REQ-1459: our cars, and nobody else to wait for
+  const plain = plainWords(text, { text: false, length: false });
+  if (plain) return { ok: false, reason: `REQ-1459 ${plain}`, text };
   return { ok: true, text };
 }
 
