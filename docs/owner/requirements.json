@@ -21573,8 +21573,8 @@
     "owner_quote": "\"You just sent the wrong address to the customer. And you also keep saying my partner, when in reality you should just be saying it's our cars.\" and \"You're overcomplicating this person's response.\" and \"your messages are just too long and spammy. They don't really incentivize anyone to go ahead and book and pay.\" and, about a long text with an old deposit, \"wtf is this\" and \"Well the agents r doing good work but they need improvements\"",
     "rule": "every text and chat message to a customer, by an agent, a thread or the site: the answer first, 300 characters and three short sentences at most, one car, its price, one true reason to act, one link or one question. Every car is one of our cars. The only addresses are our office and the places saved on the booking. No \"our team will reply\", no unconfirmed handover, no \"nothing is booked until\", no list of ways to pay, no link sent twice, and no word that damage costs the renter nothing (the agreement: up to the $2,500 deductible). One text at a time. A customer who writes back is answered at once; the hour only stops a second text to somebody who has not replied. No \"we are checking\" and no \"will answer you here\": the answer, the price and the link. \"We'll give you a call\" only when the site has opened that call as an urgent To do for an Admin, with the number. A role agent also sends nothing when the record cannot be read; and every amount, percentage, deposit, day and time in it is the booking's own, read again in the second before it goes.",
     "done_when": "it is live, and a day of texts to customers shows none over 300 characters, none with an address, a price, a deposit or a day that differs from the booking, and none with the word partner.",
-    "proof": "web/src/features/api-access/plain-words.mjs, web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/briefs/common.md, supabase/migrations/7853_req1459_short_messages_our_cars.sql",
-    "test": "office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql",
+    "proof": "web/src/features/api-access/plain-words.mjs, web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/briefs/common.md, supabase/migrations/7853_req1459_short_messages_our_cars.sql, supabase/migrations/7884_req1471_staff_texts_not_arriving.sql",
+    "test": "office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql, supabase/tests/99_r50h2_texts_recover.sql",
     "live_checks": []
   },
   {
@@ -22252,6 +22252,21 @@
     "test": "supabase/tests/99_phone_gate.sql, web/src/features/api-access/tools.test.ts",
     "live_checks": [
       "sql select to_regprocedure('app.contact_confirm_drop(text,text)') is not null and to_regprocedure('app.tg_one_signature_check()') is not null"
+    ]
+  },
+  {
+    "id": "REQ-1471",
+    "title": "One To do when texts to a staff member stop arriving (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 22:50 UTC (found while fixing a field person's reminders: at least ten in a row went to a number they no longer use, and nobody was told)",
+    "owner_quote": null,
+    "rule": "three texts in a row that the phone company did not deliver to a staff member's number raise one Admin To do that says how to fix it. It closes by itself when a text arrives there or the number changes. When no text arrives anywhere, nothing is raised. A verified number is changed only by the person, on their Profile with a texted code, because it also signs in.",
+    "done_when": "live, and the check has a rule and both triggers on the live database.",
+    "proof": "supabase/migrations/7884_req1471_staff_texts_not_arriving.sql",
+    "test": "supabase/tests/99_r50h2_texts_recover.sql",
+    "live_checks": [
+      "sql select (select count(*) from pg_trigger where tgname = 'staff_phone_fate') = 2 and exists (select 1 from task_rules where task_type = 'staff_phone_dead')"
     ]
   }
 ]

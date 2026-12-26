@@ -1911,7 +1911,8 @@
      "A signature with a different name and a different drawing is now one To do.",
      "\"Job not acknowledged\" To dos close by themselves once the handover or return is recorded.",
      "One alert a day for a visitor. Return time and failed debit alerts no longer arrive twice.",
-     "People who fill a form and get another message from us right away no longer also get \"We have your details\"."
+     "People who fill a form and get another message from us right away no longer also get \"We have your details\".",
+     "To do: when three texts in a row to a staff member do not arrive, one To do says their number needs fixing and how."
     ],
     "staff": [
      "Finance: a deposit that says 407 tolls are not checked yet waits for the 407 trips. It opens by itself when the 407 account is recorded as checked.",
