@@ -383,6 +383,14 @@ select test.eq('and no To do sends a person after it', (select count(*)::int fro
 update payments set status = 'failed' where booking_id = test.id('booking:MC-3') and server_action = 'release_hold';
 select public.server_money_auto_plan();
 select test.eq('when the job gives up, a person gets it', (select status from money_auto_sends where item_id = test.id('booking:MC-3')), 'failed');
+-- 7849: card processing off for three days: the pending step is cancelled before a person is sent after it
+update money_auto_sends set status = 'claimed', created_at = now() - interval '4 days' where item_id = test.id('booking:MC-3');
+set session_replication_role = replica;
+update payments set status = 'pending', server_attempts = 0, server_attempted_at = null, created_at = now() - interval '4 days' where booking_id = test.id('booking:MC-3') and server_action = 'release_hold';
+set session_replication_role = default;
+select public.server_money_auto_plan();
+select test.eq('a stuck card step is cancelled, so it cannot run after a person paid', (select string_agg(distinct status::text, ',') from payments where booking_id = test.id('booking:MC-3') and server_action = 'release_hold'), 'cancelled');
+select test.eq('and then a person has it', (select status from money_auto_sends where item_id = test.id('booking:MC-3')), 'failed');
 
 -- deposit by e-Transfer
 select test.mk_booking('MC-4', 'MCD', 'mc_depb', '2026-11-05 10:00', '2026-11-08 10:00', 'returned');
@@ -460,6 +468,11 @@ select test.eq('approved', (select status from payouts where id = (select id fro
 update money_auto set payout_item_cap_cents = 1000;
 select public.server_money_auto_plan();
 select test.eq('an approved payout over the limit is named on a To do', (select count(*)::int from tasks where dedupe_key = 'money_auto_held:payout:' || (select id from mp) and status = 'open'), 1);
+update tasks set status = 'done', completed_at = now(), completion_note = 'seen' where dedupe_key = 'money_auto_held:payout:' || (select id from mp);
+select public.server_money_auto_plan();
+select test.eq('a To do a person closed is not raised again', (select count(*)::int from tasks where dedupe_key = 'money_auto_held:payout:' || (select id from mp) and status = 'open'), 0);
+update tasks set status = 'open', completion_note = null where dedupe_key = 'money_auto_held:payout:' || (select id from mp);
+select test.ok('it closes when the payout goes', test.stops($b$set local session_replication_role = origin; update payouts set status = 'cancelled' where id = (select id from mp)$b$, $e$select jsonb_build_object('checks', jsonb_build_array(jsonb_build_object('k', 'open', 'ok', exists (select 1 from tasks where dedupe_key = 'money_auto_held:payout:' || (select id from mp) and status = 'open'))))$e$, 'open'), null);
 update money_auto set payout_item_cap_cents = 1000000;
 update money_auto set payout_day_cap_cents = 1000;
 select test.eq('the payouts job keeps the day limit', (public.server_payout_claim((select id from mp)) ->> 'ok'), 'false');
@@ -494,3 +507,9 @@ insert into money_auto_sends (id, kind, item_id, booking_id, amount_cents, rail,
 values (test.id('mas:back'), 'refund', test.id('refund:bf-back'), test.id('booking:MC-1'), 100, 'interac', 'done');
 select test.eq('a transfer that came back is taken', public.server_money_auto_result(test.id('mas:back'), '{"status":"failed"}') ->> 'ok', 'true');
 select test.eq('and only once', public.server_money_auto_result(test.id('mas:back'), '{"status":"failed"}') ->> 'ok', 'false');
+-- 7849: an account an owner typed in is asked of an Admin until a person confirms it
+insert into owner_payout_accounts (owner_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current, verified_at)
+values (test.id('owner:mc_bf'), 'bank_transfer', 'Mc Bf', '003', '54321', 'v1.cccc.eeee', '9999', true, now());
+select test.eq('an account nobody confirmed is named to the Admin', public.server_money_auto_unconfirmed(test.id('mc_admin'), test.id('owner:mc_bf')) ->> 'last4', '9999');
+select app.verify_payout_account((public.server_money_auto_unconfirmed(test.id('mc_admin'), test.id('owner:mc_bf')) ->> 'id')::uuid, test.id('mc_admin'), 'a call');
+select test.ok('and no longer once confirmed', public.server_money_auto_unconfirmed(test.id('mc_admin'), test.id('owner:mc_bf')) is null, null);

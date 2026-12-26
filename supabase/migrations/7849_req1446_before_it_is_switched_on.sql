@@ -1,0 +1,62 @@
+-- REQ-1446: three points from the release review, fixed before the checklist is switched on (7846 is live).
+
+-- 1. A card step the deposits job has not managed in three days (card processing off) is cancelled here before a person
+-- is sent after it: otherwise the job could still release it after they paid another way.
+alter function public.server_money_auto_plan() rename to server_money_auto_plan_pre7849;
+create function public.server_money_auto_plan() returns jsonb
+language plpgsql volatile security definer set search_path = public, app, pg_temp as $$
+declare c record;
+begin
+  for c in select s.id, s.booking_id from money_auto_sends s
+            where s.kind = 'deposit' and s.rail <> 'interac' and s.status = 'claimed' and s.created_at < now() - interval '3 days' loop
+    -- one the processor was just asked about is left for the next run
+    update payments set status = 'cancelled' where booking_id = c.booking_id and server_action in ('release_hold', 'refund_deposit') and status = 'pending'
+       and server_attempts < 5 and coalesce(server_attempted_at, created_at) < now() - interval '10 minutes';
+    if found then
+      perform public.server_money_auto_result(c.id, jsonb_build_object('status', 'failed',
+        'error', 'not done in three days: the card step is cancelled on the site and will not run again, so give the money back by hand'));
+    end if;
+  end loop;
+  return public.server_money_auto_plan_pre7849();
+end $$;
+revoke all on function public.server_money_auto_plan(), public.server_money_auto_plan_pre7849() from public, anon, authenticated;
+grant execute on function public.server_money_auto_plan(), public.server_money_auto_plan_pre7849() to service_role;
+
+create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
+declare d text := pg_get_functiondef(p_fn);
+begin
+  if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then raise exception 'patch of % does not match once', p_fn; end if;
+  execute replace(d, p_old, p_new);
+end $$;
+
+-- 2. The over-limit To do: written once per payout, closed when the payout goes, and one log row (a payout not approved
+-- in a call is still a candidate and is judged there).
+select pg_temp.patch_fn('public.server_money_auto_plan_pre7849()', $o$p.status = 'approved' and p.awx_request_id is null and p.amount_cents$o$,
+  $n$p.status = 'approved' and p.call_approved_at is not null and p.awx_request_id is null and p.amount_cents$n$);
+select pg_temp.patch_fn('app.money_auto_todo(jsonb, text)', $o$  if found then return; end if;$o$, $n$  if found then return; end if;
+  -- a person closed a payout's To do: it is not raised a second time
+  if p_eval ->> 'kind' = 'payout' and exists (select 1 from tasks where dedupe_key = v_key and coalesce(completion_note, '') <> 'No longer held by the checklist') then
+    return;
+  end if;$n$);
+create function app.money_auto_payout_gone() returns trigger language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  update tasks set status = 'done', completed_at = now(), completion_note = 'The payout went or was cancelled'
+   where dedupe_key = 'money_auto_held:payout:' || new.id and status in ('open', 'in_progress', 'waiting');
+  return new;
+end $$;
+create trigger money_auto_payout_gone after update of status on public.payouts
+  for each row when (new.status in ('sent', 'paid', 'cancelled', 'merged') and old.status is distinct from new.status) execute function app.money_auto_payout_gone();
+revoke all on function app.money_auto_payout_gone() from public, anon, authenticated;
+grant execute on function app.money_auto_payout_gone() to service_role;
+
+-- 3. An owner's own entry marks an account verified with nobody named (REQ-1061). The Admin's owner page asks for a
+-- person's confirmation until there is one; no payout goes by itself before that (7846, bank_verified).
+create function public.server_money_auto_unconfirmed(p_by uuid, p_owner uuid) returns jsonb
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+begin
+  perform app.assert_admin(p_by);
+  return (select jsonb_build_object('id', a.id, 'last4', a.account_last4, 'holder', a.account_holder) from owner_payout_accounts a
+           where a.owner_id = p_owner and a.is_current and a.method = 'bank_transfer' and a.verified_at is not null and a.verified_by is null limit 1);
+end $$;
+revoke all on function public.server_money_auto_unconfirmed(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.server_money_auto_unconfirmed(uuid, uuid) to service_role;
