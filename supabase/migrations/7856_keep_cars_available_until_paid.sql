@@ -1,4 +1,4 @@
--- 7856 (Abbas, 2026-12-26): "Never mark a car as unavailable if it just has an offer out. Only mark it as unavailable once
+-- 7856 (the owner, 2026-12-26): "Never mark a car as unavailable if it just has an offer out. Only mark it as unavailable once
 -- the payment comes in." An accepted offer with no money in no longer holds the car anywhere, and accepting one no longer
 -- withdraws the other offers on the car. The first to pay gets it: confirming locks the car, the others are pushed back
 -- with their email and a To do (app.booking_request_after), and their card authorization is released, not captured.

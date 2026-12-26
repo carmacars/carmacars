@@ -140,7 +140,7 @@ select test.ok('sweep: logged in the booking history without telling the renter'
   and not exists (select 1 from booking_events e where e.booking_id = test.id('booking:OH4806') and e.kind = 'offer_expired'));
 
 
--- 7856 (Abbas, Dec 26): an offer out, accepted or not, never makes the car unavailable; the payment coming in does
+-- 7856 (the owner, Dec 26): an offer out, accepted or not, never makes the car unavailable; the payment coming in does
 select test.mk_vehicle('OH48X', 'oh48_own');
 select pg_temp.req('OH4807', 'OH48X', date_trunc('hour', now()) + interval '20 days', 2);
 select pg_temp.req('OH4808', 'OH48X', date_trunc('hour', now()) + interval '20 days', 2);
