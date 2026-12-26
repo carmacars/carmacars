@@ -86,7 +86,7 @@ export function SignaturePad({ label, onSigned, height = 170, as = 'data-url' }:
 }
 
 const s = StyleSheet.create({
-  reuse: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.ink, borderRadius: 8, padding: space.sm, alignItems: 'center', marginBottom: space.xs },
+  reuse: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.ink, borderRadius: radius.sm, padding: space.sm, alignItems: 'center', marginBottom: space.xs },
   clear: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 40, alignItems: 'center', justifyContent: 'center' },
   when: { ...FIELD_BOX, justifyContent: 'center' },
   back: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },

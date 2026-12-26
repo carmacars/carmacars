@@ -6,6 +6,7 @@ import type { Consent } from '@/features/agreement/model';
 import type { Clause } from '@/features/agreement/extra';
 import { EsignFlow, showMissing } from '@/features/signing/EsignFlow';
 import type { EsignMissing, EsignReady } from '@/features/signing/types';
+import { useWhenSaved } from '@/features/signing/when-saved';
 import { ID_PHOTO, shrinkImage } from '@/lib/image-shrink';
 import { toStandardImage } from '@/features/uploads/standard-image';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
@@ -124,6 +125,8 @@ function SignerView({ s, who, agreement, consents, terms, identity, onCancel, on
       onSigned(r.data.declined);
     });
   };
+  const saved = useWhenSaved(sig, missing, submit);
+  const press = () => { if (all && saved.hold()) setErr(null); else submit(); };
   return (
     <div className="stack-lg hr-sign" data-testid="sign-now-signer">
       <header className="stack"><p className="pt-kicker">Booking {s.booking_number}</p><h1 className="d2">{who.name.split(' ')[0]}, please read and sign</h1>
@@ -142,7 +145,7 @@ function SignerView({ s, who, agreement, consents, terms, identity, onCancel, on
       <EsignFlow key={`${who.id}:${s.agreement?.document_sha256 ?? ''}`} ctx={{ kind: 'in_person', booking: s.booking_id, signer: who.id }} terms={terms} onReady={(v, m) => { setSig(v); setMissing(m ?? null); }} docsLabel={who.role === 'renter' && (s.companion || (s.partners ?? []).some((p) => p.status === 'open')) ? 'all the agreements' : 'the agreement'} />
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
       <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
-        <button className="btn btn--primary btn--lg" type="button" disabled={pending} onClick={submit} data-testid="sn-sign">{pending ? 'Signing' : who.role === 'renter' ? 'Sign the agreement' : 'Accept and sign'}</button>
+        <button className="btn btn--primary btn--lg" type="button" disabled={pending || saved.waiting} onClick={press} data-testid="sn-sign">{pending || saved.waiting ? 'Signing' : who.role === 'renter' ? 'Sign the agreement' : 'Accept and sign'}</button>
         <button className="btn btn--ghost" type="button" disabled={pending} onClick={onCancel}>Give the device back without signing</button>
       </div>
       <p className="xs muted">We record the time, the device and that you signed in person with CarmaCars staff.</p>

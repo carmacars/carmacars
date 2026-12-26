@@ -118,7 +118,7 @@ test('links: the booking pages open their native screens, messages with the ask 
   assert.deepEqual(at('/account/trackers'), { kind: 'screen', href: '/trackers' });
 });
 
-test('initials are sent as a drawing: the server refuses typed ones (REQ-1436)', () => {
+test('initials are sent as a drawing: the server refuses typed ones (REQ-1428)', () => {
   const files = readdirSync(new URL('../', import.meta.url).pathname, { recursive: true }).map(String).filter((f) => f.endsWith('.tsx'));
   const typed = files.filter((f) => /kind: 'initial',[^}]*typed/.test(readFileSync(new URL(`../${f}`, import.meta.url).pathname, 'utf8')));
   assert.deepEqual(typed, []);
