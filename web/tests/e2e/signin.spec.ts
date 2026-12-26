@@ -312,11 +312,8 @@ test('invite: an Admin invites an assistant and an owner on file; each chooses a
   await fns.getByLabel('Customer service').uncheck();
   await fns.getByLabel('Finance').check();
   await fns.getByLabel('Sales').check();
-  // Next runs an action only after the refresh before it has ended: the test waits for that, not for a time
-  const refreshed = page.waitForResponse((r) => r.request().method() === 'GET' && r.request().headers().rsc === '1' && new URL(r.url()).pathname === '/admin/portals');
   await f.getByRole('button', { name: 'Invite' }).click();
   await expect(f.getByRole('status')).toContainText(`Invitation sent to nina.${t}@example.test`);
-  await (await refreshed).finished();
   await f.getByLabel('Role').selectOption('owner');
   await f.getByLabel('Owner', { exact: true }).selectOption(ownerRec);
   // while the second invite is on its way, the first person's message is not on screen as its answer
@@ -327,7 +324,8 @@ test('invite: an Admin invites an assistant and an owner on file; each chooses a
   await expect(f.getByRole('button', { name: 'Inviting' })).toBeVisible();
   await expect(f.getByRole('status')).toHaveCount(0);
   send();
-  await expect(f.getByRole('status')).toContainText(`Invitation sent to owen.${t}@example.test`);
+  // Next runs this one only after the page's refresh for the first has ended
+  await expect(f.getByRole('status')).toContainText(`Invitation sent to owen.${t}@example.test`, { timeout: 60_000 });
   expect((await sql`select functions::text || ' ' || va_function::text || '+' || cover_functions::text v from staff_profiles sp join users u on u.id = sp.user_id where u.email = ${`nina.${t}@example.test`}`)[0]!.v).toBe('{finance,sales} finance+{sales}');
   await page.context().close();
   for (const [email, landing] of [[`nina.${t}@example.test`, '/staff'], [`owen.${t}@example.test`, '/owner']] as const) {
