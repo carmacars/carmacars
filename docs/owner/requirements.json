@@ -21150,7 +21150,7 @@
     "id": "REQ-1383",
     "title": "The website asks staff for their missing details by itself, until everything is in (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 25 2026 03:09 UTC, 03:13 UTC and 03:23 UTC (the owner)",
     "owner_quote": "\"Email staff that you need stuff from.\" ... \"I don't want to be doing this stuff manually anymore. Please make sure that you implement permanent processes that all this stuff can be done automatically from now on.\" ... \"Automate all of these things so I never have to do them again\"",
     "rule": "one email a person with everything missing on their own record (bank account, legal name, SIN, void cheque, birthday, home address, phone, licence number for the agreement, signed agreement), each item a link to the page that takes it. It repeats every 3 days four times, then every 7 days, until nothing is missing. It never asks for a number by email, never goes to someone whose access ended or is locked or whose staff notifications are off, and puts nothing on an Admin.",
@@ -21158,7 +21158,8 @@
     "proof": "supabase/migrations/7685_req1383_staff_details_reminder.sql (app.staff_details_missing, app.job_staff_details, cron carmacars-staff-details), emails/src/emails/staff_details_needed.mjs",
     "test": "supabase/tests/99_r35c_payroll.sql (REQ-1383 block)",
     "live_checks": [
-      "sql select to_regprocedure('app.job_staff_details(timestamptz)') is not null and exists (select 1 from cron.job where jobname = 'carmacars-staff-details')"
+      "sql select exists (select 1 from cron.job_run_details d join cron.job c on c.jobid = d.jobid where c.jobname = 'carmacars-staff-details' and d.status = 'succeeded' and d.start_time > now() - interval '26 hours')",
+      "sql select not exists (select 1 from notification_outbox o where o.code = 'staff_details_needed' and o.status <> 'sent' and o.created_at < now() - interval '10 minutes')"
     ]
   },
   {
@@ -22048,6 +22049,19 @@
     ]
   },
   {
+    "id": "REQ-1454",
+    "title": "After the return: fewer taps, nothing left open, nothing held up (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:14 UTC (the owner); the findings came from walking one whole rental as every role on Dec 26 (REQ-1438)",
+    "owner_quote": "\"Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it.\"",
+    "rule": "closing a return closes its unpaid extension and pay link. One tap signs only what the site has read and found fine, both people still sign (REQ-616), and damage is always looked at. A check that could not be done never reads as \"None found\". A To do is shown to somebody who may do it.",
+    "done_when": "it is live, a returned booking has no unpaid extension or pay link open, and a deposit review can be signed with the one button.",
+    "proof": "supabase/migrations/7842_req1454_after_the_return.sql, web/src/features/deposit-review/ReviewPage.tsx, web/src/app/staff/page.tsx, web/src/features/guides/GuideClient.tsx",
+    "test": "supabase/tests/99_extend_offers.sql, supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_r49_etransfer_reports.sql",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1453",
     "title": "Nothing automatic is texted to an insurance company (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -22071,7 +22085,7 @@
     "owner_quote": "\"Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it.\"",
     "rule": "a page asks a person only for what that person can do, says what is really missing, and gives the box for it. An owner adds a missing identity detail once; a detail on file changes only through CarmaCars.",
     "done_when": "live, and each of the points is seen right on the page that showed it.",
-    "proof": "supabase/migrations/7848_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts",
+    "proof": "supabase/migrations/7849_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts",
     "test": "supabase/tests/16_owner_portal.sql, supabase/tests/20_gap_close.sql, supabase/tests/99_licence_reader.sql, supabase/tests/99_req186_drawn_signatures.sql, web/src/features/va/lanes.test.ts, web/src/features/portal/identity.test.ts",
     "live_checks": []
   }

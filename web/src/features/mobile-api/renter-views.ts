@@ -152,7 +152,7 @@ export interface ExtOffers {
 /** What one tap on an extension offer did (the site's extendWithOption). */
 export interface ExtendOutcome { state: 'paid' | 'approved' | 'requested' | 'link'; newReturnAt: string; totalCents: number; extensionId?: string; url?: string; message?: string }
 export interface ExtendView {
-  number: string; return_at: string; return_date: string; return_time: string; approved: { id: string; total_cents: number; new_return_at: string } | null; has_card: boolean; status: string;
+  number: string; return_at: string; return_date: string; return_time: string; approved: { id: string; total_cents: number; new_return_at: string; rolling?: boolean } | null; has_card: boolean; status: string;
   offers: ExtOffers | null; card_off: boolean; offline: { email: string | null; amount: string } | null; message: string | null; discount: string;
 }
 

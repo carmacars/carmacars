@@ -136,7 +136,7 @@ export async function extendView(user: SessionUser, b: MyBooking): Promise<Exten
   const r = torontoParts(b.return_at);
   const open = b.extensions.find((e) => ['requested', 'approved'].includes(e.status));
   return { number: b.booking_number, status: open?.status ?? b.status, return_at: b.return_at, return_date: r.date, return_time: hm(Math.round(r.minutes / 30) * 30 % 1440),
-    approved: open ? { id: open.id, total_cents: open.total_cents ?? 0, new_return_at: open.new_return_at } : null, has_card: offers ? !!offers.card : true,
+    approved: open ? { id: open.id, total_cents: open.total_cents ?? 0, new_return_at: open.new_return_at, rolling: open.rolling } : null, has_card: offers ? !!offers.card : true,
     offline: open?.status === 'approved' && cardOff ? { email: card?.e_transfer_email ?? null, amount: c$(open.total_cents ?? 0) } : null,
     offers: offers?.offers && !cardOff ? offers : null, card_off: cardOff,
     message: offers?.message ?? null, discount: offers?.offers && offers.discount_bps ? `Extensions are ${offers.discount_bps / 100}% off the regular price. ` : '' };

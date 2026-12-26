@@ -15683,7 +15683,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site a quiet edit adds the "Not emailed" line and no email, and a weekly rental that owes this week has a "Collect" To do and no link for the next week.
 
 ### REQ-1383 The website asks staff for their missing details by itself, until everything is in (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 03:09 UTC, 03:13 UTC and 03:23 UTC (the owner)
 - Owner: "Email staff that you need stuff from." ... "I don't want to be doing this stuff manually anymore. Please make sure that you implement permanent processes that all this stuff can be done automatically from now on." ... "Automate all of these things so I never have to do them again"
 - Found: a missing SIN, legal name, void cheque or birthday was only a To do or a line in the staff portal, never an email, and the bank account email went once a pay run. Someone who did not open the portal was never asked.
@@ -15691,7 +15691,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7685_req1383_staff_details_reminder.sql (app.staff_details_missing, app.job_staff_details, cron carmacars-staff-details), emails/src/emails/staff_details_needed.mjs
 - Test: supabase/tests/99_r35c_payroll.sql (REQ-1383 block)
 - Done when: on the live site the daily job has run and every active staff member with something missing has a sent email for it.
-- Live check: sql select to_regprocedure('app.job_staff_details(timestamptz)') is not null and exists (select 1 from cron.job where jobname = 'carmacars-staff-details')
+- Live check: sql select exists (select 1 from cron.job_run_details d join cron.job c on c.jobid = d.jobid where c.jobname = 'carmacars-staff-details' and d.status = 'succeeded' and d.start_time > now() - interval '26 hours')
+- Live check: sql select not exists (select 1 from notification_outbox o where o.code = 'staff_details_needed' and o.status <> 'sent' and o.created_at < now() - interval '10 minutes')
 
 ### REQ-1386 A paid charge after a return never hides unpaid rent in Overdue payments (Dec 25 2026)
 - Status: done
@@ -16336,6 +16337,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35h_rentalcover.sql (REQ-1452)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7839')
 
+### REQ-1454 After the return: fewer taps, nothing left open, nothing held up (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (the owner); the findings came from walking one whole rental as every role on Dec 26 (REQ-1438)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
+- Found: a car returned early kept its unpaid extension and an open pay link; the deposit review took about 32 taps; 8 of 20 ticket places can only be searched with a ticket number but were recorded as "None found"; "Review done" on a photo review was always refused, so the statement waited for the night job; the site's own note of the return held the deposit as a message about damage; e-Transfer To dos were shown to a person whose limit does not let them confirm; Sales read "6 things need you" beside "0 Open"; the guide banner had to be closed on every page.
+- Rule: closing a return closes its unpaid extension and pay link. One tap signs only what the site has read and found fine, both people still sign (REQ-616), and damage is always looked at. A check that could not be done never reads as "None found". A To do is shown to somebody who may do it.
+- Proof: supabase/migrations/7842_req1454_after_the_return.sql, web/src/features/deposit-review/ReviewPage.tsx, web/src/app/staff/page.tsx, web/src/features/guides/GuideClient.tsx
+- Test: supabase/tests/99_extend_offers.sql, supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_r49_etransfer_reports.sql
+- Done when: it is live, a returned booking has no unpaid extension or pay link open, and a deposit review can be signed with the one button.
 
 ### REQ-1453 Nothing automatic is texted to an insurance company (Dec 26 2026)
 - Status: done

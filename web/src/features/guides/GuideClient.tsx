@@ -94,7 +94,7 @@ export function GuideBannerClient({ portal, href, name }: { portal: string; href
       <p>New here? <a className="gd-banner__read" href={href} onClick={() => markSeen(portal)}>Read the {name} guide.</a></p>
       <a className="btn btn--primary btn--sm" href={href} onClick={() => markSeen(portal)}>Open the guide</a>
       <button type="button" className="btn btn--quiet btn--sm" disabled={busy} data-testid="guide-banner-dismiss"
-        onClick={async () => { setBusy(true); markSeen(portal); setGone(true); await dismissGuideBanner(portal).catch(() => undefined); }}>Not now</button>
+        onClick={async () => { setBusy(true); markSeen('all'); setGone(true); await dismissGuideBanner(portal).catch(() => undefined); }}>Not now</button>
     </div>
   );
 }

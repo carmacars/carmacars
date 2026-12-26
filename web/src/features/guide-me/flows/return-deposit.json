@@ -188,7 +188,7 @@
       "when": {
         "exists": "dr-place-todo"
       },
-      "text": "Finance: search the plate at each place for the rental's dates and record None found or A ticket.",
+      "text": "Finance: search the plate at each place for the rental's dates and record None found or A ticket. Places that need a ticket number are recorded together with one button.",
       "done": {
         "gone": "dr-place-todo"
       }

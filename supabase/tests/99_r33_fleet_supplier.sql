@@ -243,3 +243,11 @@ select test.eq('Form A is signed for the first car', test.q33forma(repeat('a', 6
 select test.throws('and not twice for the same car', $$select test.q33forma(repeat('c', 64))$$, 'not waiting for your signature');
 update vehicles set created_at = now() + interval '1 minute' where plate = 'Q33R3';
 select test.eq('a car that joins later: signed again, and it takes the place of the first', test.q33forma(repeat('b', 64)), 'replaced,approved');
+update vehicles set created_at = now() - interval '1 minute' where plate = 'Q33R3';   -- as it is once the car joined before the signature
+select test.eq('Form A counts as signed for every car the owner has, the first one included',
+  (select e ->> 'status' from jsonb_array_elements(app.owner_screen_forms((select id from owners where email = 'q33-route3@example.test'))) e where e ->> 'form' = 'A' or e ->> 'form_code' = 'A' or e ->> 'code' = 'A'), 'signed');
+select test.eq('the first Form A is set aside, never deleted: its document and its signature stay',
+  (select (d.purged_at is null)::text || '/' || (f.signed_at is not null)::text || '/' || (f.document_id <> n.document_id)::text
+     from owner_agreement_forms f join documents d on d.id = f.document_id
+     join owner_agreement_forms n on n.owner_id = f.owner_id and n.form_code = 'A' and n.status = 'approved'
+    where f.owner_id = (select id from owners where email = 'q33-route3@example.test') and f.form_code = 'A' and f.status = 'replaced'), 'true/true/true');
