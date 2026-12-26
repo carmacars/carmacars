@@ -16050,3 +16050,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.vpage_detailing_index and s.vpage_bodyshop_index and s.sitemap_place_ring is null from app.settings() s
 - Live check: page /sitemap-vehicles-tiers-1.xml status 200
 - Live check: page /sitemap-vehicles-own-1.xml status 200
+
+### REQ-1429 The website chat is interactive: car cards, like or not, car types by buttons, saved to the renter's profile (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:57 UTC (the owner)
+- Owner: "The live chat bot, or even like the chat on the website, should be more like intelligent. Like it should be able to send like vehicles that the person might want, and give you the option to say that you like it or you don't like it, and like let you pick a class of car through like good UI stuff, like like button clicks, shit like that. And it should update like your render profile and stuff like that. Like it should just be like better UI for the chat, not just a simple chat, but like something interactive."
+- Rule: on the website and in the app the assistant shows cars as cards with a photo and the real price ("I like it", "Not for me", "Book this", "View"), car types as buttons and a date picker. A car turned down is not suggested again unless the visitor names it, a liked car is saved and comes first. Likes, turned down cars, car type and dates are kept for the visitor (and the renter they are) and staff read them beside the chat, on the renter's page and on a booking request from the chat. Plain code, no model. Words in the text stay complete for email, text and transcripts.
+- Proof: built, waits until it is live. supabase/migrations/7800_req1429_chat_car_cards.sql; web/src/features/chat/ui.ts; web/src/features/live/ChatCars.tsx; apps/carmacars-native/src/ui/chat-cars.tsx
+- Test: supabase/tests/99_phone_gate.sql (REQ-1429); web/src/features/chat/rules.test.ts
+- Done when: it is live, a visitor on a phone picks a car type and dates by taps, sees cards with photos and totals, likes one, turns one down and it does not come back, and staff see both beside the chat.
+- Live check: sql select to_regclass('public.car_tastes') is not null

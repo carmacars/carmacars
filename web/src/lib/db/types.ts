@@ -2543,6 +2543,18 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['car_model_families']['Row']>;
         Relationships: [];
       };
+      car_tastes: {
+        Row: {
+          visitor_id: string;
+          slug: string;
+          liked: boolean;
+          conversation_id: string | null;
+          at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['car_tastes']['Row'], 'conversation_id' | 'at'>;
+        Update: Partial<Database['public']['Tables']['car_tastes']['Row']>;
+        Relationships: [];
+      };
       card_processor_state: {
         Row: {
           provider: string;
@@ -2726,8 +2738,9 @@ export type Database = {
           alerted_msg_id: number;
           escalated: boolean;
           no_reply_notice_msg_id: number;
+          wants: Json;
         };
-        Insert: Insert<Database['public']['Tables']['chat_conversations']['Row'], 'id' | 'number' | 'token' | 'session_id' | 'visitor_id' | 'user_id' | 'renter_id' | 'name' | 'email' | 'phone' | 'status' | 'started_by' | 'started_by_staff' | 'assigned_to' | 'human_requested_at' | 'human_reason' | 'first_human_reply_at' | 'offline' | 'page' | 'vehicle_id' | 'booking_id' | 'lead_id' | 'task_id' | 'last_message_at' | 'last_visitor_at' | 'staff_read_id' | 'visitor_read_id' | 'visitor_typing_at' | 'staff_typing_at' | 'ai_replies' | 'ai_neurons' | 'transcript_sent_at' | 'closed_at' | 'closed_by' | 'created_at' | 'visitor_seen_at' | 'closed_reason' | 'status_before_close' | 'reopened_at' | 'followup_at' | 'followup_task_id' | 'alerted_msg_id' | 'escalated' | 'no_reply_notice_msg_id'>;
+        Insert: Insert<Database['public']['Tables']['chat_conversations']['Row'], 'id' | 'number' | 'token' | 'session_id' | 'visitor_id' | 'user_id' | 'renter_id' | 'name' | 'email' | 'phone' | 'status' | 'started_by' | 'started_by_staff' | 'assigned_to' | 'human_requested_at' | 'human_reason' | 'first_human_reply_at' | 'offline' | 'page' | 'vehicle_id' | 'booking_id' | 'lead_id' | 'task_id' | 'last_message_at' | 'last_visitor_at' | 'staff_read_id' | 'visitor_read_id' | 'visitor_typing_at' | 'staff_typing_at' | 'ai_replies' | 'ai_neurons' | 'transcript_sent_at' | 'closed_at' | 'closed_by' | 'created_at' | 'visitor_seen_at' | 'closed_reason' | 'status_before_close' | 'reopened_at' | 'followup_at' | 'followup_task_id' | 'alerted_msg_id' | 'escalated' | 'no_reply_notice_msg_id' | 'wants'>;
         Update: Partial<Database['public']['Tables']['chat_conversations']['Row']>;
         Relationships: [];
       };
@@ -19070,7 +19083,9 @@ export type Database = {
       server_chat_lead: { Args: { p_token: string; p: Json }; Returns: Json };
       server_chat_open: { Args: { p: Json; p_user?: string }; Returns: Json };
       server_chat_pay_facts: { Args: never; Returns: Json };
+      server_chat_picks: { Args: { p_token: string; p_wants?: Json }; Returns: Json };
       server_chat_staff_note: { Args: { p_token: string; p_note: string }; Returns: Json };
+      server_chat_taste: { Args: { p_token: string; p_slug: string; p_liked: boolean }; Returns: Json };
       server_chat_visitor_message: { Args: { p_token: string; p_body: string }; Returns: Json };
       server_checkin_book: { Args: { p_user: string; p: Json }; Returns: Json };
       server_checkin_id_photo: { Args: { p_by: string; p: Json }; Returns: string };
@@ -19562,6 +19577,7 @@ export type Database = {
       server_renter_open_incident: { Args: { p_user: string }; Returns: Json };
       server_renter_pay_choice: { Args: { p_booking: string; p_user: string }; Returns: Json };
       server_renter_pay_choose: { Args: { p_user: string; p: Json }; Returns: Json };
+      server_renter_picks: { Args: { p_renter: string }; Returns: Json };
       server_renter_readings: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_reply_channel_matrix: { Args: never; Returns: Json };
       server_reply_probe_record: { Args: { p: Json }; Returns: number };

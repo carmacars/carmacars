@@ -671,7 +671,7 @@ def build():
     g.task('Live chat')
     g.steps([
         f'Open {P("Live", "Live chat")}. The menu counts chats waiting for a person. Reply within 5 minutes.',
-        'Choose a conversation. Beside it: the visitor\'s page, pages and signals, and the renter\'s bookings when known.',
+        'Choose a conversation. Beside it: the visitor\'s page, pages and signals, and the renter\'s bookings when known. It also shows the car type and dates they picked and the cars they liked or said no to, when they tapped any. A renter\'s page lists the same under Cars they tapped in the chat.',
         f'Press {B("Take over")} (or just write a reply): the assistant stops. Write and press {B("Send")} or Enter. The visitor sees when you type.',
         f'{B("Hand back to the assistant")} when you are done, or {B("Close")}. A visitor who gave an email gets a copy of the chat.',
         'Tick "Email me when a chat waits (while I am on shift)" or desktop alerts if you want them.',

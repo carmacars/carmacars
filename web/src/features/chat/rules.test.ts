@@ -5,6 +5,7 @@ import { aiAnswer, knownAnswer, runAgent, type AgentDeps, type ChatFacts, type T
 import { policyReply } from './policy.ts';
 import { handoffFor } from './reply-path.ts';
 import { datesIn, nameIn, planStep, rangeIn, readAsk, seatsIn, slotsOf } from './rules.ts';
+import { datesAsk, typeAsk, typesOf, withoutCarLines } from './ui.ts';
 
 // REQ-835: the live chat runs on plain code, no model. Price, dates, booking request and hand-over are the critical flow.
 const FACTS: ChatFacts = {
@@ -408,5 +409,27 @@ describe('REQ-1316: dates, seats, names, yes and thanks, kilometres, returns', (
     for (const t of ['do I need to get approved before booking?', 'do you need a password to book?', 'i want to make my reservation for dec 27']) assert.equal(isOwnBooking(t), false, t);
     assert.equal(isOwnBooking('I forgot my password'), true);
     assert.match((await talk('I only have a debit card')).last, /debit card|e-Transfer/);
+  });
+});
+
+// REQ-1429: the cards and buttons under an answer
+describe('car cards in the chat', () => {
+  it('shows the free cars as cards with their totals, leaves out a car turned down, and keeps a named one', async () => {
+    const one = await runAgent(deps(), { history: [], text: 'what is free from Nov 2 to Nov 4?', email: 'a@b.ca' });
+    assert.deepEqual(one.meta.ui?.cars, [{ slug: 'toyota-corolla', total_cents: 13334, days: 2, deposit_cents: 50000 }]);
+    const list = await runAgent(deps(), { history: [], text: 'what cars do you have?', email: 'a@b.ca', passed: ['toyota-corolla'] });
+    assert.deepEqual(list.meta.ui, { cars: [{ slug: 'tesla-model-3' }], ask: ['dates'] });
+    const named = await runAgent(deps(), { history: [], text: 'price of the Toyota Corolla?', email: 'a@b.ca', passed: ['toyota-corolla'] });
+    assert.equal(named.meta.ui?.cars?.[0]?.slug, 'toyota-corolla');
+    const none = await runAgent(deps(), { history: [], text: 'what cars do you have?', email: 'a@b.ca', passed: ['toyota-corolla', 'tesla-model-3'] });
+    assert.equal(none.meta.ui?.cars, undefined);
+    assert.match(none.reply, /said no to every car/);
+    assert.match(withoutCarLines('Free:\n\u2022 a\n\u2022 and 3 more\nTell me.', { cars: [{ slug: 'x', name: 'x', daily_cents: 1 }] }), /And 3 more cars\./);
+  });
+  it('says for a tapped button what the planner reads: the car type and the picked dates', () => {
+    const types = typesOf(FACTS.fleet);
+    assert.deepEqual(types, ['Economy', 'Electric']);
+    for (const t of types) assert.equal(planStep(FACTS, { history: [], text: typeAsk(t) }).action, 'reply', t);
+    assert.deepEqual(rangeIn(datesAsk('2027-01-04', '2027-01-06'), '2026-12-26'), { from: '2027-01-04', to: '2027-01-06' });
   });
 });

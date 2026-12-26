@@ -2,7 +2,7 @@ import { after, NextResponse } from 'next/server';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { currentUser } from '@/server/portal/data';
-import { answer, answerFailed, answerWaiting, personFirst, raiseCallback, staffNote, type VisitorMessageState } from '@/server/chat';
+import { answer, answerFailed, answerWaiting, chatTypes, personFirst, raiseCallback, staffNote, type VisitorMessageState } from '@/server/chat';
 import { escalationFor } from '@/features/chat/guardrails';
 import { contactIn } from '@/features/chat/rules';
 import { pausedNote } from '@/features/chat/reply-path';
@@ -22,7 +22,7 @@ const SR = { role: 'service_role' as const };
 const H = { 'cache-control': 'no-store' };
 const UUID = /^[0-9a-f-]{36}$/;
 type Body = { action?: string; token?: string; body?: string; sid?: string; vid?: string; page?: string; slug?: string; greeting?: boolean; greeting_page?: string; device?: string;
-  name?: string; email?: string; phone?: string; transcript?: boolean; after?: number };
+  name?: string; email?: string; phone?: string; transcript?: boolean; after?: number; liked?: boolean | null };
 const str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : undefined);
 
 export async function POST(req: Request) {
@@ -38,7 +38,8 @@ export async function POST(req: Request) {
         const user = await currentUser().catch(() => null);
         const p = { vid: b.vid, sid: b.sid && UUID.test(b.sid) ? b.sid : null, page: storedPage(b.page), slug: str(b.slug, 120), token, greeting: b.greeting ? 'true' : 'false', greeting_page: b.greeting ? storedPage(b.greeting_page) : undefined,
           device: str(b.device, 10), city: req.headers.get('cf-ipcity'), region: req.headers.get('cf-region-code'), country: req.headers.get('cf-ipcountry') };
-        return NextResponse.json(await rpc('server_chat_open', { p: p as unknown as Json, p_user: user?.id }, SR), { headers: H });
+        const r = (await rpc('server_chat_open', { p: p as unknown as Json, p_user: user?.id }, SR)) as unknown as Record<string, unknown>;
+        return NextResponse.json({ ...r, types: await chatTypes() }, { headers: H });
       }
       case 'send': {
         if (!token) return NextResponse.json({ ok: false, error: 'not_found' }, { status: 400, headers: H });
@@ -84,6 +85,15 @@ export async function POST(req: Request) {
         if (!token) return NextResponse.json({ ok: false, error: 'not_found' }, { status: 400, headers: H });
         const r = await rpc('server_chat_contact', { p_token: token, p: { name: str(b.name, 120), email: str(b.email, 200), phone: str(b.phone, 40), transcript: Boolean(b.transcript) } as unknown as Json }, SR);
         if (b.phone) await raiseCallback(token, false, clientIp((n) => req.headers.get(n), env().APP_ENV !== 'local'));
+        return NextResponse.json(r, { headers: H });
+      }
+      // REQ-1429: "I like it", "Not for me" (liked false) or taken back (liked null); no slug reads what was picked
+      case 'taste': {
+        if (!token) return NextResponse.json({ ok: false, error: 'not_found' }, { status: 400, headers: H });
+        const slug = str(b.slug, 120);
+        const r = slug
+          ? await rpc('server_chat_taste', { p_token: token, p_slug: slug, p_liked: (typeof b.liked === 'boolean' ? b.liked : null) as boolean }, SR)
+          : await rpc('server_chat_picks', { p_token: token }, SR);
         return NextResponse.json(r, { headers: H });
       }
       case 'end': {
