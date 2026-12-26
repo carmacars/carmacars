@@ -16451,6 +16451,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, and each of the points is seen right on the page that showed it.
 - Live check: sql select to_regprocedure('app.gov_forms_wait(uuid)') is not null and to_regprocedure('app.owner_profile_allowed(uuid,jsonb)') is not null and pg_get_functiondef('app.drr_fine_items(uuid,uuid,text)'::regprocedure) like '%tickets_clear%' and pg_get_functiondef('app.owner_save_profile(uuid,jsonb)'::regprocedure) like '%owner_profile_allowed%'
 
+### REQ-1460 A car is unavailable only once the payment comes in (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 18:27 UTC (the owner)
+- Owner: "Never mark a car as unavailable if it just has an offer out. Only mark it as unavailable once the payment comes in."
+- Found: an open offer already held nothing, but accepting it did: the booking held the car unpaid until the offer expired (up to 48 hours) and withdrew the other offers on it.
+- Rule: a request, an offer or an accepted booking with no money in never takes a car: not on the site, the calendars, the linked calendars or an owner's own booking. Money in (a card authorized or charged, a payment recorded) takes it, and so do a confirmed booking and a car on rent. A renter saying an e-Transfer is sent is not money. Money that lands where there is no car raises an urgent Admin To do. The first to pay gets it; the others are told and offered another car.
+- Proof: supabase/migrations/7856_keep_cars_available_until_paid.sql, web/src/features/admin/calendar-label.ts
+- Test: supabase/tests/99_r48_offer_holds.sql, supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/06_request_to_book.sql, supabase/tests/08_booking_app.sql, web/src/features/admin/calendar-label.test.ts
+- Done when: live, and a car with an accepted, unpaid booking shows free for those dates and can be offered and paid by somebody else.
+- Live check: sql select to_regprocedure('app.booking_money_in(public.bookings)') is not null and to_regprocedure('app.booking_accepted_takes_car()') is null
+
+
 ### REQ-1465 Apply the ChatGPT ranking reel (Dec 26 2026)
 - Status: done
 - Asked: Dec 26 2026 19:21 UTC (the owner)
