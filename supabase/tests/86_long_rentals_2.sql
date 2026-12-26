@@ -137,6 +137,55 @@ update bookings set return_at = pickup_at + interval '40 days', billable_days = 
 select test.eq('shortened: the period sent stays, the ones not sent go', (select string_agg(seq || ':' || status, ',' order by seq) from booking_periods where booking_id = test.drlong()), '1:issued,2:issued');
 select test.eq('a short rental has no periods', (select count(*) from booking_periods bp join bookings b on b.id = bp.booking_id where b.return_at - b.pickup_at < interval '20 days'), 0::bigint);
 
+-- 7786 (REQ-1413): the next period cancels nothing the renter signed, and covers the days nobody signed for
+insert into test.dr select 'cargap', app.vehicle_add(test.id('dr_admin'), jsonb_build_object('supply_type', 'company', 'vin', '1XFCXDR0000000009',
+  'plate', 'DRC009', 'year', 2024, 'make', 'Kia', 'model', 'K5', 'rates', jsonb_build_object('daily', 10000, 'weekend', 10000, 'weekly', 70000, 'monthly', 300000, 'deposit', 30000)));
+insert into test.dr select 'gap', app.door(test.id('dr_admin'), 'aal2', 'ops_do', 'manual_rental_create', jsonb_build_object(
+  'vehicle_id', (test.drv('cargap') ->> 'vehicle_id')::uuid, 'pickup_at', date_trunc('hour', now()) - interval '28 days', 'return_at', date_trunc('hour', now()) + interval '42 days',
+  'coverage_option', 3, 'source', 'walk_in', 'sales_choice', 'for_carmacars', 'agreement', 'send',
+  'renter', jsonb_build_object('full_name', 'Gale Gap', 'email', 'gale.gap@example.test', 'mobile', '4165550188', 'date_of_birth', '1985-01-01', 'licence_number', 'G1234-12345-12345'),
+  'payment', jsonb_build_object('mode', 'other_way', 'method', 'cash', 'received_on', app.today()), 'deposit', jsonb_build_object('method', 'cash')));
+create function test.drgap() returns uuid language sql stable as $$ select (test.drv('gap') ->> 'booking_id')::uuid $$;
+create function test.drgap_open(p text) returns uuid language sql as $$
+  select public.renter_open_agreement(test.drgap(), (select r.user_id from renters r join bookings b on b.renter_id = r.id where b.id = test.drgap()), 'v-test', repeat(p, 64), 'bookings/test/gap-' || p || '.pdf') $$;
+create function test.drgap_facts(p text) returns text language sql as $$ select public.server_agreement_facts(test.drgap(), test.id('dr_admin')) #>> array['period', p] $$;
+select test.drgap_open('1');
+select test.eq('nothing signed: today is not covered', app.agreement_signed_for(test.drgap()), false);
+select public.server_period_begin(test.drgap(), 2);
+select test.eq('unsigned: the next period leaves it open until the new one is made', (select string_agg(status || ':' || period_seq, ',') from rental_agreements where booking_id = test.drgap()), 'open:1');
+select test.drgap_open('2');
+select public.server_period_done(test.drgap(), 2, true);
+select test.eq('unsigned: the new one covers both periods', (select covers_from_seq || '-' || period_seq from rental_agreements where booking_id = test.drgap() and status = 'open'), '1-2');
+select test.eq('unsigned: and prints them from the pickup', test.drgap_facts('starts_at')::timestamptz, (select pickup_at from bookings where id = test.drgap()));
+select test.eq('unsigned: with the days of both', test.drgap_facts('days'), '60');
+select test.eq('unsigned: and the price of both', test.drgap_facts('amount_cents')::bigint, (select sum(amount_cents)::bigint from booking_periods where booking_id = test.drgap() and seq <= 2));
+-- the car out: one To do; signed, it closes, and period 3 starts one of its own
+update bookings set status = 'on_rent', handed_over_at = pickup_at where id = test.drgap();
+select app.job_unsigned_out(), app.job_unsigned_out();
+select test.eq('out with nothing signed for today: one To do', (select count(*) from tasks where booking_id = test.drgap() and task_type = 'rental_out_unsigned' and status = 'open'), 1::bigint);
+select test.ok('resend an agreement sends a first agreement too', (app.door(test.id('dr_admin'), 'aal2', 'ops_do', 'agreement_resend', jsonb_build_object('booking', test.drgap())) ->> 'sent')::integer = 1);
+-- signed by the renter, not countersigned
+update rental_agreements set status = 'signed', renter_signed_at = now() where booking_id = test.drgap() and status = 'open';
+select test.eq('signed: today and the first period are covered', app.agreement_signed_for(test.drgap()) and app.agreement_signed_for(test.drgap(), now() - interval '20 days'), true);
+select test.eq('signed: day 65 is not', app.agreement_signed_for(test.drgap(), now() + interval '37 days'), false);
+select test.eq('signed: printed again, it still covers both', test.drgap_facts('from_seq'), '1');
+select app.job_unsigned_out();
+select test.eq('signed: the To do closes', (select count(*) from tasks where booking_id = test.drgap() and task_type = 'rental_out_unsigned' and status = 'open'), 0::bigint);
+select public.server_period_begin(test.drgap(), 3);
+select test.eq('signed, not countersigned: kept, never cancelled', (select status from rental_agreements where booking_id = test.drgap() and renter_signed_at is not null), 'superseded');
+select test.eq('and it still covers today', app.agreement_signed_for(test.drgap()), true);
+select test.drgap_open('3');
+select public.server_period_done(test.drgap(), 3, true);
+select test.eq('the last one covers its own period only', (select covers_from_seq || '-' || period_seq from rental_agreements where booking_id = test.drgap() and status = 'open'), '3-3');
+select app.job_unsigned_out(now() + interval '33 days');
+select test.eq('in a later period nobody signed for: a new To do', (select count(*) from tasks where booking_id = test.drgap() and task_type = 'rental_out_unsigned' and status = 'open'), 1::bigint);
+-- the return moves: the period already sent follows; brought back before it, the unsigned period goes
+update bookings set return_at = return_at + interval '4 days', billable_days = billable_days + 4, km_allowance_total = km_allowance_per_day * (billable_days + 4) where id = test.drgap();
+select test.eq('a later return: the period already sent ends then too', (select ends_at from booking_periods where booking_id = test.drgap() and seq = 3), (select return_at from bookings where id = test.drgap()));
+update bookings set return_at = pickup_at + interval '50 days', billable_days = 50, km_allowance_total = km_allowance_per_day * 50 where id = test.drgap();
+select test.eq('an earlier return: the unsigned period goes, the signed ones stay', (select string_agg(seq || ':' || status, ',' order by seq) from booking_periods where booking_id = test.drgap()), '1:issued,2:issued');
+select test.eq('and the signed one covers up to the return', app.agreement_signed_for(test.drgap(), pickup_at + interval '50 days'), true) from bookings where id = test.drgap();
+
 -- ================================================================ 4. an insurance replacement added by hand (sim item 3)
 insert into test.dr select 'car3', app.vehicle_add(test.id('dr_admin'), jsonb_build_object('supply_type', 'company', 'vin', '1XFCXDR0000000003',
   'plate', 'DRC003', 'year', 2024, 'make', 'Kia', 'model', 'K5', 'rates', jsonb_build_object('daily', 10000, 'weekend', 10000, 'weekly', 70000, 'monthly', 300000, 'deposit', 30000)));

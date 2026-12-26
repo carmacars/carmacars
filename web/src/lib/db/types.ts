@@ -12546,11 +12546,12 @@ export type Database = {
           voided_at: string | null;
           void_reason: string | null;
           period_seq: number | null;
+          covers_from_seq: number | null;
           rendered_pickup: Json | null;
           rendered_snapshot: Json | null;
           signed_snapshot: Json | null;
         };
-        Insert: Insert<Database['public']['Tables']['rental_agreements']['Row'], 'id' | 'offer_version' | 'status' | 'countersigner_user_id' | 'opened_by' | 'opened_at' | 'renter_signed_at' | 'completed_at' | 'voided_at' | 'void_reason' | 'period_seq' | 'rendered_pickup' | 'rendered_snapshot' | 'signed_snapshot'>;
+        Insert: Insert<Database['public']['Tables']['rental_agreements']['Row'], 'id' | 'offer_version' | 'status' | 'countersigner_user_id' | 'opened_by' | 'opened_at' | 'renter_signed_at' | 'completed_at' | 'voided_at' | 'void_reason' | 'period_seq' | 'covers_from_seq' | 'rendered_pickup' | 'rendered_snapshot' | 'signed_snapshot'>;
         Update: Partial<Database['public']['Tables']['rental_agreements']['Row']>;
         Relationships: [];
       };
