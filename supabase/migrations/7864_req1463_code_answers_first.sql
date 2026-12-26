@@ -36,8 +36,8 @@ select pg_temp.patch_fn('app.auto_reply_staff_replied(text,text,timestamptz)'::r
 select pg_temp.patch_fn('app.auto_reply_staff_replied(text,text,timestamptz)'::regprocedure,
   $q$o.sent_by is not null and o.created_at > v_since$q$, $q$o.sent_by is not null and not app.is_agent_user(o.sent_by) /* 7864 */ and o.created_at > v_since$q$);
 
--- The sender's one open booking, as a plain question about it needs it. Nothing when there are two, when a time is past, or when somebody else
--- (an insurer, a quiet file) pays or decides: the next step has those.
+-- The sender's one open booking, as a plain question about it needs it. Only "live" when there are two, when a time is past or not firm, or when
+-- somebody else (an insurer, a quiet file) pays or decides: the next step has those. Null: no open booking.
 create function app.own_booking_facts(p_channel text, p_sender text) returns jsonb
 language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare v_to text := case when p_channel in ('sms', 'whatsapp') then app.phone_e164(p_sender) end;
@@ -48,17 +48,20 @@ begin
   select array_agg(x.id) into v_ids from bookings x join renters r on r.id = x.renter_id
    where (app.phone_e164(r.mobile) = v_to or lower(r.email) = v_email)
      and x.status::text in ('requested', 'offered', 'tentative', 'pending_payment', 'confirmed', 'on_rent');
-  if coalesce(cardinality(v_ids), 0) <> 1 then return null; end if;
+  if coalesce(cardinality(v_ids), 0) = 0 then return null; end if;
+  if cardinality(v_ids) > 1 then return '{"live": true}'; end if;
   select * into b from bookings where id = v_ids[1];
-  if b.status::text not in ('offered', 'confirmed', 'on_rent') or b.insurer_id is not null or b.booking_type = 'owner' or b.do_not_email
-     or b.return_at < now() or (b.status::text <> 'on_rent' and b.pickup_at < now()) then return null; end if;
-  return jsonb_build_object('number', b.booking_number, 'status', b.status,
+  if b.status::text not in ('offered', 'confirmed', 'on_rent') or b.insurer_id is not null or b.bill_to <> 'renter' or b.booking_type = 'owner' or b.do_not_email or b.dates_provisional or b.is_placeholder
+     or b.return_at < now() or (b.status::text <> 'on_rent' and b.pickup_at < now()) then return '{"live": true}'; end if;
+  return jsonb_build_object('live', true, 'number', b.booking_number, 'status', b.status,
     'car', (select coalesce(nullif(concat_ws(' ', v.make, v.model), ''), 'car') from vehicles v where v.id = b.vehicle_id),
     'pickup', app.phone_when(b.pickup_at), 'return', app.phone_when(b.return_at),
-    'pickup_place', nullif(btrim(b.pickup_place), ''), 'return_place', nullif(btrim(b.return_place), ''),
+    -- a car we bring or collect has no place for them to come to
+    'pickup_place', case when b.pickup_method = 'collected' then nullif(btrim(b.pickup_place), '') end,
+    'return_place', case when b.return_method = 'returned' then nullif(btrim(b.return_place), '') end,
     'owed_cents', greatest(0, coalesce(app.booking_owed_cents(b.id), 0)),
-    'deposit_card_cents', case when app.deposit_owed_now(b) then app.deposit_for_method(b, 'card') end,
-    'deposit_debit_cents', case when app.deposit_owed_now(b) then app.deposit_for_method(b, 'debit') end);
+    'deposit_card_cents', case when app.deposit_owed_now(b) and coalesce(b.deposit_pay_method, 'card') = 'card' then app.deposit_for_method(b, 'card') end,
+    'deposit_debit_cents', case when app.deposit_owed_now(b) and app.booking_card_ok(b.id, '{"funding": "debit"}') then app.deposit_for_method(b, 'debit') end);
 end $$;
 create function public.server_own_booking(p jsonb) returns jsonb language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as
 $$ select app.own_booking_facts(p ->> 'channel', p ->> 'sender') $$;
@@ -73,4 +76,3 @@ select pg_temp.patch_fn('app.inbound_ack(jsonb)'::regprocedure,
   $q$jsonb_build_object('sent', r ? 'text', 'answer', not v_live, $q$, $q$jsonb_build_object('sent', r ? 'text', 'answer', not v_live, 'own', v_live /* 7864 */, $q$);
 select pg_temp.patch_fn('app.inbound_ack(jsonb)'::regprocedure,
   $q$'answer', not v_live and not app.contact_confirm_internal(v_email, null),$q$, $q$'answer', not v_live and not app.contact_confirm_internal(v_email, null), 'own', v_live /* 7864 */,$q$);
-

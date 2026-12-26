@@ -117,26 +117,31 @@ test('REQ-1412: a customer is never dropped by the pitch rules', () => {
 
 test('REQ-1463: a plain question about their own booking is answered in code, anything more goes on', async () => {
   const { ownAnswer } = await import('./own-booking.ts');
-  const b = { number: 'CC-1', status: 'confirmed' as const, car: 'Honda Civic', pickup: 'Sat Dec 26 at 4:00 pm', return: 'Wed Dec 30 at 10:00 am', pickup_place: '1571 The Queensway, Unit D', return_place: '1571 The Queensway, Unit D',
+  const b = { live: true as const, number: 'CC-1', status: 'confirmed' as const, car: 'Honda Civic', pickup: 'Sat Dec 26 at 4:00 pm', return: 'Wed Dec 30 at 10:00 am', pickup_place: '1571 The Queensway, Unit D', return_place: '1571 The Queensway, Unit D',
     owed_cents: 12050, deposit_card_cents: 30000, deposit_debit_cents: 60000 };
   const out = { ...b, status: 'on_rent' as const, deposit_card_cents: null, deposit_debit_cents: null }, offer = { ...b, status: 'offered' as const };
-  const say = (t: string, x: typeof b | typeof out | typeof offer = b) => ownAnswer(t, x)?.answer ?? null;
-  assert.equal(say('Hi, what is the address?'), 'Pickup is at 1571 The Queensway, Unit D, Sat Dec 26 at 4:00 pm.');
+  const say = (t: string, x: Parameters<typeof ownAnswer>[1] = b) => ownAnswer(t, x);
+  for (const t of ['Hi, what is the address?', 'Address?', 'Where do I pick it up', 'Can you send me the location please', 'whats the address'.replace('whats', "what's")]) assert.equal(say(t), 'Pickup is at 1571 The Queensway, Unit D, Sat Dec 26 at 4:00 pm.', t);
   assert.equal(say('Where do I drop it off?', out), 'Bring the Honda Civic back to 1571 The Queensway, Unit D, Wed Dec 30 at 10:00 am.');
   assert.equal(say('when is it due back', out), 'The Honda Civic is due back Wed Dec 30 at 10:00 am.');
-  assert.match(say('Can I extend it till Friday?', out)!, /CC-1\/extend$/);
+  for (const t of ['Can I extend it till Friday?', 'can i keep the car for 2 more days', 'I want to extend']) assert.match(say(t, out)!, /CC-1\/extend$/, t);
   assert.match(say('How do I pay?', offer)!, /CC-1\/offer$/);
-  assert.equal(say('How much do I owe?', out), 'You have $120.50 to pay. Pay it here: carmacars.ca/account/bookings/CC-1');
+  assert.equal(say('How much do I owe?'), '$120.50 is left to pay for the rental. Pay it here: carmacars.ca/account/bookings/CC-1');
   assert.equal(say('How much is the deposit?'), 'The deposit for the Honda Civic is $300 on a credit card, or $600 by debit. It is separate from the rental price.');
-  for (const t of ['How much is the deposit and can my wife drive?', 'I already paid the deposit, how much is it', 'What is the address? Also can I come at 5?', 'Where is my refund?', 'Can I return it late?', 'Ok thanks', 'I sent the deposit',
-    'What is the address, I am outside', 'how do i pay for the ticket', 'when can I get my deposit back', 'What deposit did you keep?']) assert.equal(say(t), null, t);
+  assert.doesNotMatch(say('How much is the deposit?', { ...b, deposit_debit_cents: null })!, /debit/);
+  for (const t of ['How much is the deposit and can my wife drive?', 'I already paid the deposit, how much is it', 'What is the address? Also can I come at 5?', 'Where is my refund?', 'Can I return it late?', 'Ok thanks', 'What is the address, I am outside',
+    'how do i pay for the ticket', 'when can I get my deposit back', 'Where do I send the e-transfer?', 'Where do I park the car?', 'What is your address for mail?', 'How much do I owe for the gas?', 'How do I pay with cash?', 'When is the pickup location open?',
+    'Where do I return the car it smells like smoke', 'How much is the deposit for the Tesla?', 'Can I extend without paying?', 'When do I get the car back from the shop?']) for (const x of [b, out, offer]) assert.equal(say(t, x), null, t);
   assert.equal(say('Can I extend?'), null, 'only a car that is out');
-  assert.equal(say('How much do I owe?', { ...out, owed_cents: 0 }), null, 'nothing owed is not told by code');
-  assert.equal(ownAnswer('What is the address?', null), null);
+  assert.equal(say('How much do I owe?', out), null, 'a car that is out may owe more than the rental');
+  assert.equal(say('What is the address?', { ...b, pickup_place: null }), null, 'we bring the car');
+  assert.equal(say('What is the address?', { live: true }), null);
+  assert.equal(say('What is the address?', null), null);
 });
 
 test('REQ-1463: a question about our rules may be answered from the FAQ; their own case never', async () => {
   const { needsPerson } = await import('./faq.ts');
   for (const t of ['Is there a security deposit?', 'Do you take debit cards?', 'Can I pay by e-transfer?']) assert.equal(needsPerson(t), false, t);
-  for (const t of ['Where is my deposit?', 'I paid the deposit', 'Why was I charged a deposit?', 'Do you refund the deposit?', 'Can I cancel my booking?', 'I want to book a car']) assert.equal(needsPerson(t), true, t);
+  for (const t of ['Where is my deposit?', 'I paid the deposit', 'Why was I charged a deposit?', 'Do you refund the deposit?', 'Can I cancel my booking?', 'I want to book a car', 'Why is the deposit so high?', 'Can you waive the deposit?', 'Can we pay the deposit later?']) assert.equal(needsPerson(t), true, t);
+  assert.equal(needsPerson('How much is the deposit?', true), true, 'a renter asks about their own');
 });

@@ -1721,4 +1721,4 @@ select test.eq('REQ-1463: the answer step hears that they have one', (app.inboun
 update bookings set deposit_cents = 0 where booking_number = 'OW-1463';
 select test.eq('REQ-1463: a booking without a deposit asks for none', public.server_own_booking('{"channel": "sms", "sender": "+14165551471"}') -> 'deposit_card_cents', 'null'::jsonb);
 select test.mk_booking('OW-1464', 'OW1463', 'ow1463', '2031-10-04 10:00', '2031-10-06 10:00', 'confirmed', 20000);
-select test.eq('REQ-1463: with two bookings code does not guess', public.server_own_booking('{"channel": "sms", "sender": "+14165551471"}')::text, null);
+select test.eq('REQ-1463: with two bookings code does not guess', public.server_own_booking('{"channel": "sms", "sender": "+14165551471"}'), '{"live": true}'::jsonb);

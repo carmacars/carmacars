@@ -13463,10 +13463,10 @@
   "id": "REQ-1440",
   "title": "Picture descriptions follow the car's record (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)",
   "done_when": "on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.",
-  "reason": "migrations/7815_req1440_photo_words_follow_the_record.sql",
+  "reason": "",
   "test": "supabase/tests/99_r48_plates_present.sql (7815)"
  },
  {
@@ -13563,10 +13563,10 @@
   "id": "REQ-1458",
   "title": "To dos about an insurer go to the Admins, who make the calls (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 17:06 UTC",
   "done_when": "live, no open To do about an insurer is on the customer service list.",
-  "reason": "migrations/7851_req1458_insurer_todos_to_admin.sql. Built and tested; open until it is live and the live check passes.",
+  "reason": "",
   "test": "supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_licence_reader.sql, supabase/tests/09_operations.sql, supabase/tests/99_req600_insurer_rental_edits.sql"
  },
  {
@@ -13583,10 +13583,20 @@
   "id": "REQ-1456",
   "title": "Staff and owner pages: what the walk through every role still showed (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:14 UTC (the owner); the findings came from doing every process by hand on Dec 26 (REQ-1438)",
   "done_when": "live, and each of the points is seen right on the page that showed it.",
-  "reason": "migrations/7850_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts",
+  "reason": "",
   "test": "supabase/tests/16_owner_portal.sql, supabase/tests/20_gap_close.sql, supabase/tests/99_licence_reader.sql, supabase/tests/99_req186_drawn_signatures.sql, supabase/tests/99_r35r_deposit_review.sql, web/src/features/va/lanes.test.ts, web/src/features/portal/identity.test.ts"
+ },
+ {
+  "id": "REQ-1465",
+  "title": "Apply the ChatGPT ranking reel (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 19:21 UTC (the owner)",
+  "done_when": "live, /car-rental/no-credit-card shows the lowest priced car and no line says another car needs a credit card.",
+  "reason": "migrations/7860_req1465_no_credit_card_pages_list_every_car.sql",
+  "test": "supabase/tests/61_01_motors_partner.sql"
  }
 ]

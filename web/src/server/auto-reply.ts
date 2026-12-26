@@ -2,7 +2,7 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { fill, getBlocks, getTokens } from '@/lib/site';
-import { ownAnswer, type OwnBooking } from '@/features/auto-reply/own-booking';
+import { ownAnswer, ownTopic, type OwnFacts } from '@/features/auto-reply/own-booking';
 import { closest, labelled, needsPerson, pickAnswer, worthAnswering, type Channel, type FaqEntry } from '@/features/auto-reply/faq';
 
 // AI auto-replies (release 36, migration 2110): one incoming question on one channel. The database says whether the site may
@@ -41,7 +41,7 @@ export async function autoReply(channel: Channel, sender: string, question: stri
   const base = { channel, sender, question: text };
   try {
     // REQ-1145: any real message (not "ok", "thanks" or STOP) may get an answer, not only a question word; unsure goes to a person
-    if (!worthAnswering(text)) return { status: 'skipped', answer: null, reason: 'not a question', send: [] };
+    if (!worthAnswering(text) && !ownTopic(text)) return { status: 'skipped', answer: null, reason: 'not a question', send: [] };
     let gate: Gate;
     try { gate = (await rpc('server_auto_reply_gate', { p: { channel, sender } }, SR)) as unknown as Gate; }
     catch { return { status: 'skipped', answer: null, reason: 'the gate could not be read', send: [] }; }
@@ -51,11 +51,11 @@ export async function autoReply(channel: Channel, sender: string, question: stri
       return { status: 'skipped', answer: null, reason: gate?.reason ?? 'not allowed', send: [] };
     }
     // REQ-1463: first the code that reads their own booking; a renter with one goes on to an agent, not to the general answers
-    const own = ownAnswer(text, (await rpc('server_own_booking', { p: { channel, sender } }, SR).catch(() => null)) as unknown as OwnBooking | null);
-    if (own) return await record({ ...base, model: 'own-booking', neurons: 0, duration_ms: 0, ok: true, error: null, answer: own.answer, confident: true, confidence: 1, faq: [] });
+    const facts = (await rpc('server_own_booking', { p: { channel, sender } }, SR).catch(() => null)) as unknown as OwnFacts | null, own = ownAnswer(text, facts);
+    if (own) return await record({ ...base, model: 'own-booking', neurons: 0, duration_ms: 0, ok: true, error: null, answer: own, confident: true, confidence: 1, faq: [] });
     if (ownOnly) return { status: 'skipped', answer: null, reason: 'an agent answers a renter with a booking', send: [] };
     // REQ-266: a booking, payment or complaint is a person's job, never an automatic answer
-    if (needsPerson(text)) return await record({ ...base, answer: '', confident: false, reason: 'a booking, payment or complaint goes to a person' });
+    if (needsPerson(text, !!facts)) return await record({ ...base, answer: '', confident: false, reason: 'a booking, payment or complaint goes to a person' });
     // REQ-835: plain code picks the FAQ entry (faq.ts pickAnswer); no model, so nothing waits and nothing fails slowly
     const entries = closest(text, await faqEntries());
     const a = entries.length ? pickAnswer(text, entries, channel) : null;
