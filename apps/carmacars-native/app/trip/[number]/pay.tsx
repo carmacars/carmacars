@@ -133,7 +133,7 @@ export default function Pay() {
                 <View testID="pay-choice-plan" style={{ marginTop: space.sm }}>
                   <Notice tone="warn">{`${ask.title}. ${ask.body}`}</Notice>
                   <Button label={ask.yes} busy={busy === 'choice'} onPress={() => void choose(asking, true)} testID="pay-choice-plan-yes" />
-                  <Button label="Keep my card coverage" kind="ghost" onPress={() => setAsking(null)} testID="pay-choice-plan-no" />
+                  <Button label="Keep my card coverage" variant="ghost" onPress={() => setAsking(null)} testID="pay-choice-plan-no" />
                 </View>
               ) : null}
               {c.pay_choice.fee ? <Small testID="pay-choice-fee">{c.pay_choice.fee}</Small> : null}

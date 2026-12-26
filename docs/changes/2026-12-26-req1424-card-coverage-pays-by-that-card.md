@@ -7,4 +7,4 @@
 
 ## Guides
 
-- renter.json: "Credit card coverage: pay by that card".
+`renter/before-pickup`: "Credit card coverage: pay by that card".
