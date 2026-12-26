@@ -54,3 +54,9 @@ owner: signed in
 field: signed in
 00:13:39 field 1/12 /more
 00:14:57 field 2/12 /s?path=%2Fstaff%2Ffield
+00:16:27 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
+00:17:09 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
+00:17:54 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
+00:18:40 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
+00:19:32 field 7/12 /s?path=%2Fstaff%2Ffield%2Fnow
+00:20:34 field 8/12 /s?path=%2Fstaff%2Ffield%2Fhelp
