@@ -13,3 +13,24 @@ renter: signed in
 02:35:34 renter 5/12 /trip/S-00001
 02:36:15 renter 6/12 /cars
 02:37:02 renter 7/12 /account/profile
+02:37:40 renter 8/12 /account/rewards
+02:37:58 renter 9/12 /trip/S-00001/pay
+02:38:12 renter 10/12 /trip/S-00001/sign
+02:38:25 renter 11/12 /trip/S-00001/check-in
+02:38:40 renter 12/12 /account/documents
+admin: signed in
+typing-admin-1-upright: the box was at {"x":203.00000509619713,"ok":true,"y":810.4999993741512}, is at {"y":509.49999937415123,"ok":true,"x":203.00000509619713} of 874
+  the app heard: will show at 539, a field false; did show at 539, a field true
+admin: signed in
+02:39:40 admin 1/12 /more
+02:40:16 admin 2/12 /todo
+02:40:32 admin 3/12 /s?path=%2Fadmin%2Fmessages
+02:40:59 admin 4/12 /s?path=%2Fadmin%2Fsettings
+02:41:32 admin 5/12 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+02:41:46 admin 6/12 /bookings
+02:42:01 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
+02:42:36 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+02:43:16 admin 9/12 /fleet
+02:43:34 admin 10/12 /s?path=%2Fadmin%2Fsales-leads
+02:43:50 admin 11/12 /s?path=%2Fadmin%2Fhandovers
+02:44:07 admin 12/12 /s?path=%2Fadmin%2Frequests
