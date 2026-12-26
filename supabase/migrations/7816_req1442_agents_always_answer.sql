@@ -34,11 +34,21 @@ select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure,
   $q$       and not exists (select 1 from runs r where r.convo = w.convo
                          and (r.source_ref = w.convo$q$,
   $q$       and not exists (select 1 from runs r where r.convo = w.convo
+                         -- 7816: a run that ended before their last words does not cover them
+                         and not (r.status not in ('queued', 'running') and r.finished_at < w.last_in and r.created_at < w.last_in)
                          -- 7816: they still have no answer and that run ended without one: one more run
-                         and not (r.status in ('handed_back', 'failed') and r.created_at > p_now - interval '2 days'
+                         and not (r.status in ('handed_back', 'failed') and not r.paused and r.created_at > p_now - interval '2 days'
                                   and r.finished_at < p_now - interval '30 minutes' and r.finished_at >= coalesce(w.last_in, r.finished_at)
                                   and (select count(*) from runs r2 where r2.convo = w.convo and r2.created_at >= coalesce(w.last_in, w.waiting)) = 1)
                          and (r.source_ref = w.convo$q$);
+
+select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure,
+  $q$e.source_ref, e.status, e.created_at, e.finished_at from agent_escalations e$q$,
+  $q$e.source_ref, e.status, e.created_at, e.finished_at, coalesce(e.outcome, '') like 'Agents are paused%' as paused from agent_escalations e$q$);
+-- a renter still typing is answered once, after a 2 minute stop
+select pg_temp.patch_fn('app.agent_waits(uuid,timestamptz)'::regprocedure,
+  $q$then interval '2 minutes' else interval '10 minutes' end$q$,
+  $q$then interval '2 minutes' else interval '10 minutes' end and coalesce(w.last_in, w.waiting) < p_now - interval '2 minutes'$q$);
 
 -- 5
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure,
