@@ -27,7 +27,7 @@ export function CleanCheck({ c, ctx, onDone }: { c: Card; ctx: ClientCtx; onDone
       <PhotoPick file={file} set={setFile} label="Take a photo of the car" testId="clean-photo" />
       <Button label={pending ? 'Saving' : 'Save the clean check'} busy={pending} disabled={!file} testID="clean-save"
         onPress={() => void run(() => send('clean_check', job ? { job, clean, note } : { vehicle: c.vehicle.id, clean, note }, file), 'Clean check saved.', onDone)} />
-      {why(!file ? 'Choose the file first' : null)}
+      {why(!file ? 'Take the photo first' : null)}
       <Msg m={msg} />
     </Step>
   );
