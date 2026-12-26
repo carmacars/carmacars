@@ -153,6 +153,12 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select app.mc('nothing_owed', 'The renter owes nothing on any booking', not exists (
     select 1 from bookings b where b.renter_id = p_renter and b.status::text <> 'cancelled' and app.booking_balance_open(b.id) > 0)) $$;
 
+-- and this rental itself: what is owed for the booking stage is not in the balance above
+create function app.money_auto_rental_paid(p_booking uuid) returns jsonb
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  -- a cancelled booking owes what the cancellation terms say, which the refund's own amount check covers
+  select app.mc('rental_paid', 'This rental is paid in full', b.status::text = 'cancelled' or app.booking_owed_cents(b.id) = 0) from bookings b where b.id = p_booking $$;
+
 -- the amount limits (an Admin's allowance lifts the one-item limit and nothing else)
 create function app.money_auto_limits(p_kind text, p_item uuid, p_amount bigint) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
@@ -269,6 +275,7 @@ begin
     || app.mc('five_days', format('Five business days have passed since the return (%s)', coalesce(to_char(case when v_returned is not null then app.add_business_days(v_returned, 5) end, 'Mon FMDD'), 'not back yet')),
          case when v_returned is not null then app.today() >= app.add_business_days(v_returned, 5) else false end, true)
     || app.money_auto_nothing_owed(b.renter_id)
+    || app.money_auto_rental_paid(b.id)
     || app.money_auto_no_agent(b.id);
 
   -- money goes back the way it came: to the card that paid, never to another card or by e-Transfer instead
@@ -352,6 +359,7 @@ begin
          not exists (select 1 from disputes x where x.booking_id = b.id and x.status in ('open', 'evidence_submitted'))
          and not exists (select 1 from incidents i where i.booking_id = b.id and i.status in ('open', 'assessing', 'claim_open')))
     || app.money_auto_nothing_owed(b.renter_id)
+    || app.money_auto_rental_paid(b.id)
     || app.money_auto_no_agent(b.id)
     || app.mc('settled', 'Asked for at least an hour ago', rf.created_at <= now() - interval '1 hour', true);
 
@@ -376,7 +384,7 @@ declare
   v jsonb;
   v_why text;
   v_bank jsonb;
-  v_verified timestamptz;
+  v_verified uuid;
   v_made timestamptz;
 begin
   select * into r from payouts where id = p_payout;
@@ -396,12 +404,13 @@ begin
     app.mc('bank', 'A bank account that can be paid is on file', app.payout_bank(r) is not null));
   -- an account changed from a login must not be paid by itself: a person has verified it, and it is not newer than the payout
   v_bank := app.payout_bank(r);
-  select a.verified_at, a.created_at into v_verified, v_made from (
-      select id, verified_at, created_at from owner_payout_accounts union all
-      select id, verified_at, created_at from staff_payout_accounts union all
-      select id, verified_at, created_at from referral_partner_payout_accounts) a
+  -- verified_at alone is not enough: an owner's own entry sets it with nobody named (REQ-1061)
+  select case when a.verified_at is not null then a.verified_by end, a.created_at into v_verified, v_made from (
+      select id, verified_at, verified_by, created_at from owner_payout_accounts union all
+      select id, verified_at, verified_by, created_at from staff_payout_accounts union all
+      select id, verified_at, verified_by, created_at from referral_partner_payout_accounts) a
    where a.id = (v_bank ->> 'id')::uuid;
-  v := v || app.mc('bank_verified', 'The bank account has been verified', v_verified is not null)
+  v := v || app.mc('bank_verified', 'A person verified the bank account', v_verified is not null)
     || app.mc('bank_older', 'The bank account was on file when the payout was made', coalesce(v_made <= r.created_at, false))
     || app.money_auto_new(r.created_at);
   if r.owner_statement_id is not null then
@@ -500,7 +509,26 @@ begin
     perform app.money_auto_todo(jsonb_build_object('kind', c.kind, 'id', c.item_id, 'booking_id', c.booking_id, 'amount_cents', c.amount_cents),
       'Failed: sent three days ago with no answer. Check Airwallex before sending it another way.');
   end loop;
+  -- a card release is finished by the payment itself: the deposits job tries it up to five times, and only the end of that
+  -- hands it to a person (sending it another way in between would pay twice)
+  for c in select s.id, s.booking_id, s.created_at from money_auto_sends s where s.kind = 'deposit' and s.rail <> 'interac' and s.status = 'claimed' loop
+    if exists (select 1 from payments p where p.booking_id = c.booking_id and p.server_action in ('release_hold', 'refund_deposit') and p.status = 'pending' and p.server_attempts < 5) then
+      continue;
+    end if;
+    perform public.server_money_auto_result(c.id, case when exists (select 1 from payments p where p.booking_id = c.booking_id
+          and p.server_action in ('release_hold', 'refund_deposit') and p.status in ('failed', 'cancelled') and p.created_at >= c.created_at)
+        then jsonb_build_object('status', 'failed', 'error', 'the card refused it') else jsonb_build_object('status', 'done') end);
+  end loop;
   select * into m from money_auto;
+  if m.mode = 'on' then
+    for c in select p.id, p.amount_cents from payouts p where p.status = 'approved' and p.awx_request_id is null and p.amount_cents > m.payout_item_cap_cents
+        and not exists (select 1 from money_auto_allow a where a.kind = 'payout' and a.item_id = p.id and a.amount_cents >= p.amount_cents) loop
+      e := jsonb_build_object('kind', 'payout', 'id', c.id, 'booking_id', null, 'amount_cents', c.amount_cents, 'rail', 'payout', 'passed', false,
+        'checks', app.money_auto_limits('payout', c.id, c.amount_cents));
+      perform app.money_auto_record(e, 'held');
+      perform app.money_auto_todo(e, 'Failed: over the one-payout limit. Allow it under Automatic releases, or pay it by hand.');
+    end loop;
+  end if;
   if m.mode = 'off' then return jsonb_build_object('mode', 'off', 'items', v_pass); end if;
   -- at most 100 a run, so the job stays inside its time limit; the order changes each quarter hour, so all get their turn
   for c in select * from app.money_auto_candidates() x
@@ -725,7 +753,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select coalesce(jsonb_agg(jsonb_build_object('send_id', id, 'rail', rail, 'request_id', request_id, 'transfer_id', transfer_id, 'status', status,
            'stale', created_at < now() - interval '30 minutes') order by created_at), '[]'::jsonb)
     from money_auto_sends where (rail = 'interac' and (status in ('claimed', 'sent') or (status = 'done' and updated_at > now() - interval '10 days')))
-      or (rail in ('card_hold', 'card_refund') and status = 'claimed' and created_at < now() - interval '30 minutes') $$;
+      or (kind = 'refund' and rail = 'card_refund' and status = 'claimed' and created_at < now() - interval '30 minutes') $$;
 
 -- ------------------------------------------------------------------ the Admin's screen
 create function public.server_money_auto_view(p_by uuid) returns jsonb
@@ -841,6 +869,7 @@ begin
   if (select mode from money_auto) = 'on' and coalesce((v ->> 'ok')::boolean, false) then
     insert into money_auto_log (mode, kind, item_id, amount_cents, rail, passed, checks, outcome)
     select 'on', 'payout', p.id, p.amount_cents, 'payout', true, jsonb_build_array(app.mc('send', 'Asked of Airwallex', true)), 'claimed' from payouts p where p.id = p_id;
+    perform app.money_auto_todo(jsonb_build_object('kind', 'payout', 'id', p_id), null);
   end if;
   return v;
 end $$;
@@ -874,14 +903,14 @@ begin
 end $$;
 
 revoke all on function app.money_auto_log_kept(), app.mc(text, text, boolean, boolean), app.money_auto_failed(jsonb, boolean), app.money_auto_same_name(text, text),
-  app.money_auto_bank_seen(uuid, text), app.money_auto_interac_checks(uuid, uuid, timestamptz), app.money_auto_new(timestamptz), app.money_auto_approval_lapsed(uuid), app.money_auto_on_its_way(), app.money_auto_no_agent(uuid), app.money_auto_nothing_owed(uuid),
+  app.money_auto_bank_seen(uuid, text), app.money_auto_interac_checks(uuid, uuid, timestamptz), app.money_auto_new(timestamptz), app.money_auto_approval_lapsed(uuid), app.money_auto_on_its_way(), app.money_auto_no_agent(uuid), app.money_auto_nothing_owed(uuid), app.money_auto_rental_paid(uuid),
   app.money_auto_limits(text, uuid, bigint), app.money_auto_deposit_checks(uuid), app.money_auto_refund_checks(uuid), app.money_auto_payout_checks(uuid),
   app.money_auto_record(jsonb, text), app.money_auto_todo(jsonb, text), app.money_auto_eval(text, uuid), app.money_auto_candidates(),
   app.deposit_blockers(uuid), app.deposit_blockers_pre7846(uuid), app.server_payout_claim(uuid), app.server_payout_claim_pre7846(uuid),
   app.server_jobs_due(), app.server_jobs_due_pre7846(),
   app.tickets_clear(uuid), app.money_auto_tolls_known(timestamptz) from public, anon, authenticated;
 grant execute on function app.money_auto_log_kept(), app.mc(text, text, boolean, boolean), app.money_auto_failed(jsonb, boolean), app.money_auto_same_name(text, text),
-  app.money_auto_bank_seen(uuid, text), app.money_auto_interac_checks(uuid, uuid, timestamptz), app.money_auto_new(timestamptz), app.money_auto_approval_lapsed(uuid), app.money_auto_on_its_way(), app.money_auto_no_agent(uuid), app.money_auto_nothing_owed(uuid),
+  app.money_auto_bank_seen(uuid, text), app.money_auto_interac_checks(uuid, uuid, timestamptz), app.money_auto_new(timestamptz), app.money_auto_approval_lapsed(uuid), app.money_auto_on_its_way(), app.money_auto_no_agent(uuid), app.money_auto_nothing_owed(uuid), app.money_auto_rental_paid(uuid),
   app.money_auto_limits(text, uuid, bigint), app.money_auto_deposit_checks(uuid), app.money_auto_refund_checks(uuid), app.money_auto_payout_checks(uuid),
   app.money_auto_record(jsonb, text), app.money_auto_todo(jsonb, text), app.money_auto_eval(text, uuid), app.money_auto_candidates(),
   app.deposit_blockers(uuid), app.deposit_blockers_pre7846(uuid), app.server_payout_claim(uuid), app.server_payout_claim_pre7846(uuid),

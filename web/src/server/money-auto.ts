@@ -69,8 +69,8 @@ async function followUp(bank: AirwallexPayoutsApi | null): Promise<void> {
 async function sendCard(c: AutoClaim, card: () => Promise<Card>, settle: NonNullable<MoneyAutoIo['settle']>): Promise<void> {
   if (c.kind === 'deposit') {
     const r = await settle(c.booking_id, c.server_actions);
-    const bad = r.results.find((x) => !x.ok);
-    await result(c.send_id, bad ? { status: 'failed', error: bad.error ?? 'Airwallex refused the release' } : { status: 'done' });
+    // a refused step stays pending and the deposits job tries it again: the send stays open until the payment is final
+    if (r.results.every((x) => x.ok)) await result(c.send_id, { status: 'done' });
     return;
   }
   const step = (s: 'begin' | 'finish', p: Record<string, unknown> = {}) => call('server_money_auto_refund_step', { p_send: c.send_id, p_step: s, p });

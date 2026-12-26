@@ -28,7 +28,7 @@ export function MoneyAuto({ v }: { v: MoneyAutoView }) {
     <div className="row" role="group" aria-label="Automatic money releases">
       {MODES.map(([m, label, title]) => (
         <button key={m} type="button" className={`btn btn--sm ${v.mode === m ? 'btn--primary' : 'btn--ghost'}`} aria-pressed={v.mode === m} disabled={busy} title={title}
-          onClick={() => { if (m !== v.mode && (m !== 'on' || window.confirm('Send money by itself when every check passes?'))) void act({ mode: m }); }} data-testid={`money-auto-${m}`}>{label}</button>
+          onClick={() => { if (m !== v.mode && (m !== 'on' || window.confirm('Send money by itself when every check passes? Card holds already waiting that pass are released at once.'))) void act({ mode: m }); }} data-testid={`money-auto-${m}`}>{label}</button>
       ))}
       {v.set_by ? <span className="small muted">{v.set_by}, {t(v.set_at)}</span> : null}
     </div>
