@@ -2,7 +2,7 @@
 
 Found by walking a test booking as the renter and as staff.
 
-- Renter booking page: the to-do list shows only what is the renter's to do (nothing done or being checked, and not the payment the top button already offers). The money card no longer repeats the button the "Do this next" card shows. The deposit card shows from the pickup on (before that the money card says how it is taken and when it comes back). The accident steps are folded until the car is out.
+- Renter booking page: the to-do list shows only what is the renter's to do (nothing done or being checked, and not the payment the top button already offers). The money card no longer repeats the button the "Do this next" card shows. The deposit card is not shown while the price details already say the amount, when it is taken and when it comes back. The accident steps are folded until the car is out.
 - Staff booking page: an offer already sent stays folded. "Edit the offer" opens it.
 - Request sent page: it no longer says the licence is already with the request when none was sent.
 
