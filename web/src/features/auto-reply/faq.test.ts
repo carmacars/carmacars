@@ -146,4 +146,7 @@ test('REQ-1463: a question about our rules may be answered from the FAQ; their o
   for (const t of ['Is there a security deposit?', 'Do you take debit cards?', 'Can I pay by e-transfer?']) assert.equal(needsPerson(t), false, t);
   for (const t of ['Where is my deposit?', 'I paid the deposit', 'Why was I charged a deposit?', 'Do you refund the deposit?', 'Can I cancel my booking?', 'I want to book a car', 'Why is the deposit so high?', 'Can you waive the deposit?', 'Can we pay the deposit later?']) assert.equal(needsPerson(t), true, t);
   assert.equal(needsPerson('How much is the deposit?', true), true, 'a renter asks about their own');
+  const { notRenting } = await import('./faq.ts');
+  for (const t of ['I am not comfortable transferring ownership of my vehicle or adding your company as a co-owner.', 'Owner rental program inquiry, 2024 SUV', 'I want to rent out my car with you', 'Once we have these details, we will be able to provide you with an accurate quote.']) assert.equal(notRenting(t), true, t);
+  for (const t of ['I need a car while my car is in the shop', 'Do you have an SUV this weekend?', 'Can you send me a quote for a 7 seater?', 'We need a car for a week, can you give us your rates?', 'Can I rent my car from Friday to Sunday?', 'What car can I get for $60 a day?']) assert.equal(notRenting(t), false, t);
 });

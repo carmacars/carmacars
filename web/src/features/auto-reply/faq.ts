@@ -58,6 +58,10 @@ const THEIR_CASE = /\b(my|mine|i'?ve|paid|sent|charg\w*|refund\w*|cancel\w*|comp
 const generalQuestion = (text: string) => isQuestion(text) && /\b(deposits?|cards?|e-?transfer|pay|payments?)\b/i.test(text) && !THEIR_CASE.test(text) && text.trim().split(/\s+/).length <= 14 && !SHARP.test(text);
 const SHARP = /\b(terrible|awful|worst|rude|angry|upset|unacceptable|disappoint\w*|lawyer|police|accident|damage\w*|fraud\w*|stolen|sue)\b/i;
 
+/** REQ-1463: they offer us a car, or sell us something: a list of our rental cars is no answer (Dec 26: a car owner and a shipping company each got one). */
+const NOT_RENTING = /\b(owner(ship)? (rental )?(program|programme)|co-?owner\w*|(transfer\w*|add\w*|keep\w*) (the |sole |legal )*ownership|ownership or registration|managed (rental|fleet|program)|rental management|(rent(ing)? out my|list(ing)? my) (own )?(car|vehicle|suv|truck|van)\b|rent(ing)? my (own )?(car|vehicle|suv|truck|van) (out|with you|through you)\b|(monthly|net) owner (payout|income))|\b(we|i) (can |will |would |are able to |be able to )*(provide|send|offer) (you )?(with )?(an? )?(accurate |free |competitive )*(quot(e|ation)|storage|rates)\b|\b(your|the) (order|inquiry|enquiry) (with us|regarding)\b/i;
+export const notRenting = (text: string): boolean => NOT_RENTING.test(text);
+
 /** An email that must never get an automatic answer: from a robot or a list, an automatic reply, a bounce, our own address. */
 export function robotEmail(h: Record<string, string>, from: string, ownDomains: string[] = ['carmacars.ca']): boolean {
   const auto = (h['auto-submitted'] ?? '').toLowerCase();

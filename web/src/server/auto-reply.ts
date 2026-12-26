@@ -3,7 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { fill, getBlocks, getTokens } from '@/lib/site';
 import { ownAnswer, ownTopic, type OwnFacts } from '@/features/auto-reply/own-booking';
-import { closest, labelled, needsPerson, pickAnswer, worthAnswering, type Channel, type FaqEntry } from '@/features/auto-reply/faq';
+import { closest, labelled, needsPerson, notRenting, pickAnswer, worthAnswering, type Channel, type FaqEntry } from '@/features/auto-reply/faq';
 
 // AI auto-replies (release 36, migration 2110): one incoming question on one channel. The database says whether the site may
 // answer (the channel on, the sender's answers of the day, a person not already talking with them, the AI switched on); any failure there means no answer (fail closed: never past the free tier). The FAQ entries closest to the
@@ -61,6 +61,7 @@ export async function autoReply(channel: Channel, sender: string, question: stri
     const a = entries.length ? pickAnswer(text, entries, channel) : null;
     if (a?.confident) return await record({ ...base, model: 'rules', neurons: 0, duration_ms: 0, ok: true, error: null, answer: a.answer, confident: true, confidence: a.confidence, faq: a.faq });
     // REQ-1145: then the live chat's assistant (its rules, prices from the pricing functions, Workers AI last); unsure: a person
+    if (notRenting(text)) return await record({ ...base, answer: '', confident: false, reason: 'about their own car or their own offer, not a rental: an agent answers' });
     const t0 = Date.now();
     const { channelAnswer } = await import('@/server/chat');
     const c = await channelAnswer(text).catch(() => null);
