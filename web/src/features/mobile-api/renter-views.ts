@@ -31,8 +31,11 @@ export interface PayChoiceState {
   choice: PayMethod; chosen: boolean; may_choose: boolean; why: string | null; card_on: boolean; credit_only: boolean;
   debit_fee_cents: number; debit_fee_hst_cents: number; debit_fee_bps: number; debit_fee_fixed_cents: number;
   deposit_cents: number; deposit_debit_cents: number; deposit_etransfer_cents: number;
+  /** REQ-1424 (7796): card coverage only: what moving to the Protection Plan adds, or why it cannot be offered. */
+  plan_switch?: { add_cents: number | null; new_total_cents: number | null; problem: string | null } | null;
 }
-export interface PayOption { method: PayMethod; label: string; note: string; off: string | null }
+/** confirm: picking this way changes the coverage, so it is explained and agreed first. */
+export interface PayOption { method: PayMethod; label: string; note: string; off: string | null; confirm?: { title: string; body: string; yes: string } | null }
 /** The renter's e-Transfer box (app.renter_etransfer_state), as the site's EtransferPay reads it. */
 export interface DirectDeposit { account_name: string | null; bank: string | null; institution: string | null; transit: string | null; account: string }
 export interface Etransfer {

@@ -16063,6 +16063,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /sitemap-vehicles-tiers-1.xml status 200
 - Live check: page /sitemap-vehicles-own-1.xml status 200
 
+### REQ-1424 Credit card coverage is paid by that credit card only (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:34 UTC (the owner)
+- Owner: "Make sure credit card coverage bookings don't allow u to e-transfer or pay by debit, only by credit cards that have coverage." and "if someone is paying for a credit card coverage booking and they don't have coverage and they wanna switch payment methods then their coverage changes to protection plan and it explains that to the customer"
+- Rule: a booking on credit card coverage takes no e-Transfer, cash or debit, for the rental or the deposit, from the renter or from staff. A renter who picks e-Transfer or debit is shown that the coverage becomes the Protection Plan and the new total, agrees, signs the updated agreement and pays. If the plan is not offered on the car, those two ways are closed and the page says why.
+- Proof: supabase/migrations/7796_req1424_card_coverage_pays_by_that_card.sql, web/src/features/money/pay-choice.ts, web/src/features/money/PayChoice.tsx, apps/carmacars-native/app/trip/[number]/pay.tsx. Not live yet
+- Test: supabase/tests/99_r33i_sign_pay.sql (REQ-1424), supabase/tests/96_field_finance_owner_mtd.sql, web/src/features/money/etransfer.test.ts
+- Done when: live, a booking on card coverage cannot be paid by e-Transfer or debit, and picking either one explains the change to the Protection Plan before anything changes.
+
 ### REQ-1430 The booking is simple to follow for the renter and for staff (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026

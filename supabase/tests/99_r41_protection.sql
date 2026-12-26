@@ -2,6 +2,9 @@
 -- the price follows, the renter is told once; the renter changes it on their booking page (the Protection Plan at once, their own
 -- insurance or card coverage before pickup, leaving the Protection Plan by a request with proof that customer service reviews);
 -- the same rules for both. Fixtures start with "pr".
+-- REQ-1424: the bookings here are card coverage paid by e-Transfer, arranged before that was refused (7796); the rule
+-- itself is tested in 99_r33i_sign_pay.sql. What is tested here still has to work for those bookings.
+alter table public.bookings disable trigger bookings_card_coverage_pay_guard;
 select test.suite('99 r41 protection');
 select set_config('app.paper_fixture', 'on', false);
 
