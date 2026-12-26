@@ -16365,6 +16365,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_extend_offers.sql, supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_r49_etransfer_reports.sql
 - Done when: it is live, a returned booking has no unpaid extension or pay link open, and a deposit review can be signed with the one button.
 
+### REQ-1458 To dos about an insurer go to the Admins, who make the calls (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 17:06 UTC
+- Owner: "So [my partner] and I have been doing the insurance calls." and, on the phone app's own fixed missed-call text: "I don't want to delete QO's missed call text."
+- Rule: a To do that needs a call to an insurer (dates to settle, end date reached, authorized days over, a renter's insurance request, a bounced insurer email, a missed call from an insurer's number) is on the Admin list and assigned to nobody else. The phone app's own missed-call text stays: do not propose deleting it.
+- Proof: supabase/migrations/7851_req1458_insurer_todos_to_admin.sql. Built and tested; open until it is live and the live check passes.
+- Test: supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_licence_reader.sql, supabase/tests/09_operations.sql, supabase/tests/99_req600_insurer_rental_edits.sql
+- Done when: live, no open To do about an insurer is on the customer service list.
+- Live check: sql select not exists (select 1 from task_rules where task_type like 'insurer\_%' and queue = 'cs') and not exists (select 1 from tasks t where t.status in ('open', 'in_progress', 'waiting') and t.queue = 'cs' and (t.task_type like 'insurer\_%' or (t.task_type = 'phone_missed_call' and t.related_table = 'phone_threads' and app.convo_insurer('p:' || t.related_id))))
+
 ### REQ-1453 Nothing automatic is texted to an insurance company (Dec 26 2026)
 - Status: done
 - Asked: Dec 26 2026 13:17 UTC (the coordinator, from the owner's standing rule that only a person writes to an insurer)

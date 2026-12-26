@@ -1598,6 +1598,15 @@ select test.eq('REQ-1453: the sweep gives an agent neither the conversation nor 
   (select string_agg(x, ' ' order by x) from (select n as x from unnest(array['a', 'b', 'c']) n where exists (select 1 from agent_escalations where source_ref like 'p:' || test.id('ni1453_' || n) || '@%')
      union all select 't' || n from unnest(array['a', 'c', 'n']) n where exists (select 1 from agent_escalations where source_ref = test.id('ni1453_t' || n)::text)) y), 'c tc tn');
 select test.eq('REQ-1453: staff still see both as unanswered', (select count(*)::integer from app.unanswered_rows() where thread_id in (test.id('ni1453_a'), test.id('ni1453_b'))), 2);
+-- 7851 (REQ-1458): an insurer's missed call is on the Admin list and given to nobody; anybody else's goes to the person on duty
+insert into phone_activity (id, quo_id, kind, direction, thread_id, started_at)
+  select test.id('ni1453_m' || n), 'ni1453-m' || n, 'call', 'in', test.id('ni1453_' || n), now() from unnest(array['a', 'b', 'c']) n;   -- date-safe: a call now
+insert into chat_staff_prefs (user_id, last_seen_at) select user_id, now() from staff_profiles where staff_type = 'va' and is_active and va_function = 'cs' order by user_id limit 1   -- date-safe: on duty now
+  on conflict (user_id) do update set last_seen_at = excluded.last_seen_at;
+select app.phone_missed(test.id('ni1453_m' || n)) from unnest(array['a', 'b', 'c']) n;
+select test.eq('REQ-1458: an insurer''s missed call is the Admins'', another caller''s is given to customer service on duty',
+  (select string_agg(n || ':' || t.queue || '/' || (t.assigned_to is not null)::text, ' ' order by n) from unnest(array['a', 'b', 'c']) n join tasks t on t.dedupe_key = 'phone_missed:' || test.id('ni1453_' || n)),
+  'a:admin/false b:admin/false c:cs/true');
 update bookings set insurer_adjuster_phone = (select phone from po1411) where id = (select booking from po1411);
 select test.ok('REQ-1453: a renter''s own number typed as the adjuster''s keeps its messages', not app.insurer_number((select phone from po1411)));
 update bookings set insurer_adjuster_phone = null where id = (select booking from po1411);

@@ -975,10 +975,10 @@ select app.set_blocks_calendar(test.b('opV'), false, test.id('op_cs'), 'insurer 
 select test.rq_new('opO', 'op_r4', 'OP1', '2031-09-10 10:00', '2031-09-12 10:00');
 select app.send_offer(test.b('opO'), test.id('op_cs'), null, test.at('2031-09-04 12:00'));
 select test.eq('J ops-watch runs and reports', app.job_ops_watch(test.at('2031-09-04 08:30')), 'succeeded');
-select test.eq('J pickup today: verification missing (customer service), Deposit not taken (Finance, due an hour before), dates not settled (customer service)',
+select test.eq('J pickup today: verification missing (customer service), Deposit not taken (Finance, due an hour before), insurer dates not settled (Admin, REQ-1458)',
   (select string_agg(task_type || ':' || queue || ':' || to_char(due_at at time zone 'America/Toronto', 'MM-DD HH24:MI'), ' ' order by task_type) from tasks
     where booking_id = test.b('opV') and task_type in ('chase_verification', 'take_deposit', 'insurer_provisional') and status = 'open'),
-  'chase_verification:cs:09-04 08:30 insurer_provisional:cs:09-03 10:00 take_deposit:finance:09-04 09:00');
+  'chase_verification:cs:09-04 08:30 insurer_provisional:admin:09-03 10:00 take_deposit:finance:09-04 09:00');
 select test.eq('J a job 90 minutes away that nobody acknowledged is a Fleet task',
   (select queue || '/' || priority || '/' || title from tasks where related_id = test.b('jobV') and task_type = 'job_unacknowledged'), 'fleet/high/Handover job at 10:00: not acknowledged');
 select test.eq('J an offer expiring within 6 hours goes to Sales', test.op_tasks('opO', 'chase_offer'), '1:sales:normal');
