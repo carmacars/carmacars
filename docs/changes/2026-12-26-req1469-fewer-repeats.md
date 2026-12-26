@@ -9,6 +9,9 @@
 
 Migrations 7869 and 7870.
 
+## Guides
+No guide change: no screen, button or step changes. Alerts and messages are sent less often.
+
 ## For Admin
 - A signature with a different name and a different drawing is now one To do.
 - "Job not acknowledged" To dos close by themselves once the handover or return is recorded.
