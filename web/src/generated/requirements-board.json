@@ -13360,6 +13360,16 @@
   "test": "supabase/tests/99_req487_foreign_licence.sql"
  },
  {
+  "id": "REQ-1441",
+  "title": "One design kit across the website and the app: audit (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:19 UTC (the owner)",
+  "done_when": "the owner has the audit and each fix he picks is live on the website and in the app.",
+  "reason": "audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.",
+  "test": ""
+ },
+ {
   "id": "REQ-1440",
   "title": "Picture descriptions follow the car's record (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
