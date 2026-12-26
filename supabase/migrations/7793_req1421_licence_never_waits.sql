@@ -206,3 +206,6 @@ begin
   end loop;
   if n <> 1 then raise exception '7793: the notice link was found % times, not once', n; end if;
 end $patch$;
+
+-- run by the server only
+revoke all on function app.licence_tell(uuid), app.licence_tell_on_offer() from public;
