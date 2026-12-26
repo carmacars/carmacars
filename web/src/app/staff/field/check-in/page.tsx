@@ -29,7 +29,7 @@ export default async function FieldCheckIn({ searchParams }: { searchParams: Pro
       {all === null ? <p className="error" role="alert">The list did not load. <Link prefetch={false} className="link" href="/staff/field/check-in">Try again</Link>.</p>
         : rows.length === 0 ? <p className="small" data-testid="check-none">{q ? 'No check-in or check-out of yours matches that.' : 'Nothing to check in or out.'}</p>
         : <div data-testid="check-list">{checkGroups(rows).map((g) => <section key={g.title} aria-label={g.title}>
-          <h2 className="d4">{g.title}</h2>
+          <h2 className="fp-group-h">{g.title}</h2>
           <ul className="fp-results">{/* order: checkGroups */ /* cars: a field person's own jobs, searched by name, plate or number */ g.rows.map((r) => (
           <li key={r.id}>{r.unrecorded ? <div className="fp-result" data-testid={`check-unrecorded-${r.booking_number}`}>
             <b>Check-out{r.late ? ', late' : ''}: {r.renter ?? 'Renter'}</b>
@@ -45,7 +45,7 @@ export default async function FieldCheckIn({ searchParams }: { searchParams: Pro
       {/* BR-507: what was just done stays in sight, to open again */}
       {recent === null ? <p className="error" role="alert">What was done did not load. <Link prefetch={false} className="link" href="/staff/field/check-in">Try again</Link>.</p>
         : done.length > 0 && <section aria-labelledby="ci-done">
-          <h2 className="d4" id="ci-done">Done in the last 7 days</h2>
+          <h2 className="fp-group-h" id="ci-done">Done in the last 7 days</h2>
           <ul className="fp-results" data-testid="check-done">{/* order: newest first */ /* cars: a field person's own jobs, searched by name, plate or number */ done.map((r) => (
             <li key={`${r.id}-${r.kind}`}><Link prefetch={false} href={`/staff/field/jobs/${r.id}`} data-testid={`check-done-${r.kind}-${r.booking_number}`}>
               <b>{r.kind === 'pickup' ? 'Checked in' : 'Checked out'}: {r.renter ?? 'Renter'}</b>
