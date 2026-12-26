@@ -16337,6 +16337,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35h_rentalcover.sql (REQ-1452)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7839')
 
+### REQ-1446 Refunds, deposit releases and payouts happen by checklist (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:47, 12:06 and 12:27 UTC (the owner)
+- Owner: "Rather than waiting for an admin, there should be like a checklist of things, and if it meets every single item on the checklist, then yeah, the deposit releases and payouts and refunds just happen." "We can't be returning a single deposit until you have checked tickets and tools across all cars." "Every single city has an online way to check tickets by plate or by RIN. And once tickets and tolls have been checked, and it's been like 4 or 5 business days so that we can check damage as well, then yes, we should return the deposit."
+- Rule: plain code decides; caps per item and per day; never sent twice; every item checked is logged; one switch stops it. It starts in report only. A deposit needs tickets checked (Toronto and plate-search places by a recorded check after the return, other places clear when no notice is on file five business days after it), the 407 trips known up to the return day, damage marked fine, five business days since the return, and goes back the way it was paid.
+- Proof: supabase/migrations/7846_req1446_money_releases_by_checklist.sql, supabase/migrations/7847_req1446_a_moved_statement_says_where_it_went.sql, /admin/money-auto
+- Test: supabase/tests/99_req352_money_followups.sql, web/src/server/payout-steps.test.ts
+- Done when: live, the report lists the real open items with their checklists, the owner has turned it on, and a passing item has been sent once with no Admin press.
+
 ### REQ-1454 After the return: fewer taps, nothing left open, nothing held up (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 24 2026 20:14 UTC (the owner); the findings came from walking one whole rental as every role on Dec 26 (REQ-1438)

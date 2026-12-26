@@ -18,7 +18,7 @@ export interface Section { key: string; label: string; items: Array<string | Hub
 export const ADMIN_HUBS: Hub[] = [
   { key: 'payments', label: 'Payments', tabs: [
     { href: '/admin/money?tab=day', label: 'By day' }, { href: '/admin/money?tab=payments', label: 'All payments' }, { href: '/admin/money?tab=refunds', label: 'Refunds' },
-    { href: '/admin/money?tab=disputes', label: 'Disputes' }, { href: '/admin/money?tab=reconciliation', label: 'Reconciliation' },
+    { href: '/admin/money?tab=disputes', label: 'Disputes' }, { href: '/admin/money-auto', label: 'Automatic releases' }, { href: '/admin/money?tab=reconciliation', label: 'Reconciliation' },
     { href: '/admin/money?tab=tips', label: 'Tips' },
     { href: '/admin/money?tab=gift', label: 'Gift cards' }] },
   // REQ-152 (Nov 28, the owner: "super overbuilt with very redundant pages"): the money held, its release decisions and the
