@@ -1,4 +1,4 @@
--- 7781 (REQ-1411, owner Dec 26 2026: "don't respond to [the renter] anymore. Let me handle that."): a renter who is with a person
+-- 7786 (REQ-1414, owner Dec 26 2026: "don't respond to [the renter] anymore. Let me handle that."): a renter who is with a person
 -- gets nothing automatic. "Do not email" on a booking holds that booking's messages; it did not hold the "we got your message"
 -- replies, the automatic answers, or the messages tied to the person (rewards, holidays, marketing). The words "Only a person
 -- writes to this renter" (or "Do not reply to this renter") in the notes of any of their bookings now hold all of them.
@@ -10,7 +10,7 @@ language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
   if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then
-    raise exception '7781: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
+    raise exception '7786: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
   end if;
   execute replace(d, p_old, p_new);
 end $$;
@@ -44,7 +44,7 @@ select pg_temp.patch_fn('app.phone_outbox_put(text,text,text,uuid,uuid,text,uuid
 select pg_temp.patch_fn('app.outbox_claim(integer,timestamptz)'::regprocedure,
   $q$  return query select * from app.outbox_claim_pre7315(p_limit, p_now);$q$,
   $q$  update notification_outbox o
-     set status = 'suppressed', status_reason = 'Only a person writes to this renter (REQ-1411)', updated_at = now()
+     set status = 'suppressed', status_reason = 'Only a person writes to this renter (REQ-1414)', updated_at = now()
    where o.status in ('queued', 'delayed') and o.send_after <= p_now and o.audience = 'renter'
      and o.code not in ('account_sign_in_link', 'account_password_reset', 'account_security_notice', 'renter_signing_code', 'document_signing_code',
                         'renter_staff_message', 'sales_lead_reply')
@@ -55,9 +55,9 @@ select pg_temp.patch_fn('app.outbox_claim(integer,timestamptz)'::regprocedure,
 -- the role agents: the conversation and the To do's of such a renter's booking are never given to one
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure,
   $q$    continue when x.kind = 'p' and app.quo_paused(p_now);$q$,
-  $q$    continue when exists (select 1 from unnest(app.convo_person(x.convo)) k(v) where app.person_only(substr(k.v, 3), substr(k.v, 3)));   -- 7781
+  $q$    continue when exists (select 1 from unnest(app.convo_person(x.convo)) k(v) where app.person_only(substr(k.v, 3), substr(k.v, 3)));   -- 7786
     continue when x.kind = 'p' and app.quo_paused(p_now);$q$);
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure,
   $q$       and t.queue <> 'admin'$q$,
-  $q$       and not exists (select 1 from bookings pb join renters pr on pr.id = pb.renter_id where pb.id = t.booking_id and app.person_only(pr.email, pr.mobile))   -- 7781
+  $q$       and not exists (select 1 from bookings pb join renters pr on pr.id = pb.renter_id where pb.id = t.booking_id and app.person_only(pr.email, pr.mobile))   -- 7786
        and t.queue <> 'admin'$q$);

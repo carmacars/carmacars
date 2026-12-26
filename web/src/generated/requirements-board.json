@@ -13080,14 +13080,14 @@
   "test": ""
  },
  {
-  "id": "REQ-1411",
+  "id": "REQ-1414",
   "title": "A renter who is with a person gets nothing automatic (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 26 2026 00:15 UTC (the owner, about CC-10023)",
   "done_when": "it is live, and the renter of CC-10023 gets no automatic message.",
-  "reason": "migrations/7781_req1411_only_a_person_writes.sql, office-agent/mcp-relay.mjs (ONLY_A_PERSON)",
-  "test": "supabase/tests/99_req556_manager_invite_door.sql (7781 lines), office-agent/agent.test.mjs"
+  "reason": "migrations/7786_req1414_only_a_person_writes.sql, office-agent/mcp-relay.mjs (ONLY_A_PERSON)",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (7786 lines), office-agent/agent.test.mjs"
  },
  {
   "id": "REQ-1409",
