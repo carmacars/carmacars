@@ -16428,14 +16428,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regprocedure('app.insurer_number(text)') is not null and not exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status in ('queued', 'running') and app.convo_insurer(split_part(e.source_ref, '@', 1)))
 
 ### REQ-1456 Staff and owner pages: what the walk through every role still showed (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 20:14 UTC (the owner); the findings came from doing every process by hand on Dec 26 (REQ-1438)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
 - Found: thirteen small faults, listed in docs/changes/2026-12-26-req1456-staff-and-owner-page-fixes.md. "Next oil change due" on the owner application was reported too and stays required, as the owner asked before.
 - Rule: a page asks a person only for what that person can do, says what is really missing, and gives the box for it. An owner adds a missing identity detail once; a detail on file changes only through CarmaCars.
-- Proof: supabase/migrations/7850_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts
+- Proof: supabase/migrations/7850_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts; live in 5z57 Dec 26 2026 19:58 UTC, live check passed 20:05 UTC (req-live-audit run 52001327958), the deposit review, the Sales To do and two owner profiles opened live; the other points were seen on the built site with test people
 - Test: supabase/tests/16_owner_portal.sql, supabase/tests/20_gap_close.sql, supabase/tests/99_licence_reader.sql, supabase/tests/99_req186_drawn_signatures.sql, supabase/tests/99_r35r_deposit_review.sql, web/src/features/va/lanes.test.ts, web/src/features/portal/identity.test.ts
 - Done when: live, and each of the points is seen right on the page that showed it.
+- Live check: sql select to_regprocedure('app.gov_forms_wait(uuid)') is not null and to_regprocedure('app.owner_profile_allowed(uuid,jsonb)') is not null and pg_get_functiondef('app.drr_fine_items(uuid,uuid,text)'::regprocedure) like '%tickets_clear%' and pg_get_functiondef('app.owner_save_profile(uuid,jsonb)'::regprocedure) like '%owner_profile_allowed%'
+
+### REQ-1465 Apply the ChatGPT ranking reel (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 19:21 UTC (the owner)
+- Owner: "https://www.instagram.com/reel/Dha6EDxvjBE/?evlk=bmxpMHIxb2FleHQ4" (edward.builds: ChatGPT rewrites a question into searches and ranks pages by relevance, recency and intent).
+- Found: ChatGPT (CarmaCars account, Dec 26) named us for one of four renter questions (monthly, G2, under 25). Its search for renting without a credit card read "Toronto car rental companies accept debit card without credit card". Our page for that listed only cars from $270 a day and said the others need a credit card. Its local picks come from Yelp and a second business feed; our Yelp and Bing Places listings are not claimed.
+- Rule: a page that answers a search says what is true of the whole fleet. Every car takes a debit card or an e-Transfer, so the no credit card pages list every car.
+- Proof: supabase/migrations/7860_req1465_no_credit_card_pages_list_every_car.sql
+- Test: supabase/tests/61_01_motors_partner.sql
+- Done when: live, /car-rental/no-credit-card shows the lowest priced car and no line says another car needs a credit card.
+- Live check: sql select (select match from seo_pages where slug = 'no-credit-card') = '{"all": true}' and not exists (select 1 from place_terms where slug in ('debit-card-car-rental', 'car-rental-no-credit-card') and match ? 'flags')
 
 ### REQ-1466 A renter keeping the car is not shown as late (Dec 26 2026)
 - Status: in progress

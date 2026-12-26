@@ -1897,7 +1897,8 @@
      "Everything that needs a call to an insurance company is now on your To do list, including their missed calls.",
      "Texts to customers are now short: the car, the price and one link. A message with an old price, deposit, day or address is stopped before it goes.",
      "When a customer asks an agent for a call, you get an urgent To do \"Call a customer\" with the number.",
-     "Calls you make no longer send the customer a \"Sorry we missed your call\" text, and they show as calls you made."
+     "Calls you make no longer send the customer a \"Sorry we missed your call\" text, and they show as calls you made.",
+     "The no credit card pages show all your cars, including the lowest priced ones."
     ],
     "staff": [
      "Finance: a deposit that says 407 tolls are not checked yet waits for the 407 trips. It opens by itself when the 407 account is recorded as checked.",
