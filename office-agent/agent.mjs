@@ -32,14 +32,15 @@ export function dayCaps(v) {
   const m = /^(\d{4}-\d{2}-\d{2}):(\d+(?:\.\d+)?)$/.exec(v ?? '');
   return m ? { [m[1]]: Number(m[2]) } : {};
 }
+const DAILY_USD = Number(process.env.CARMA_DAILY_USD ?? 6);   // a higher cap for one day is all for customers
 const LEDGER = new Ledger(join(process.env.CARMA_STATE_DIR || HERE, 'spend.json'), { creditUsd: Number(process.env.CARMA_CREDIT_USD ?? 200), pausePercent: Number(process.env.CARMA_PAUSE_PERCENT ?? 90), resetDay: Number(process.env.CARMA_CREDIT_RESET_DAY ?? 1),
-  dailyUsd: Number(process.env.CARMA_DAILY_USD ?? 6), dayUsd: dayCaps(process.env.CARMA_DAY_USD) }); // REQ-1276: about $6 a day, so $200 lasts the month
+  dailyUsd: DAILY_USD, dayUsd: dayCaps(process.env.CARMA_DAY_USD) }); // REQ-1276: about $6 a day, so $200 lasts the month
 /** REQ-1276: the roles that answer customers; near the daily cap only they run, and only customer items (priority 1 to 3: chats and
  *  leads are 2, renters, owners and unknown numbers 3, urgent To dos 2, high To dos 3). */
 export const CUSTOMER_ROLES = ['cs', 'sales'];
 export const URGENT_PRIORITY = 3;
-/** REQ-1399, REQ-1442: half of the day is for customers waiting now and the "keeping the car?" questions (priority 1 and 2). */
-export const KEPT_USD = 3;
+/** REQ-1399, REQ-1442: $4.50 of the day's $6 (about 45 answers) is for customers waiting now and the "keeping the car?" questions (priority 1 and 2). */
+export const KEPT_USD = 4.5;
 export const KEPT_PRIORITY = 2;
 // REQ-1276: the academy lessons (45,000 to 71,000 characters a role) were sent with every run and were most of its cost. The agents
 // passed the academy; the briefs carry the rules. CARMA_HANDBOOK=1 sends the lessons again.
@@ -259,7 +260,7 @@ async function work(role) {
 /** REQ-1276: what the next step asks for under the daily cap: null (no work now), { max_priority } (urgent only) or {} (anything). */
 export function dayStep(role, st) {
   if (st.dayOver) return null;
-  if (st.dailyCap > 0 && st.dailyCap - st.today <= KEPT_USD) return CUSTOMER_ROLES.includes(role) ? { max_priority: KEPT_PRIORITY } : null;
+  if (st.dailyCap > 0 && st.dailyCap - st.today <= KEPT_USD + Math.max(0, st.dailyCap - DAILY_USD)) return CUSTOMER_ROLES.includes(role) ? { max_priority: KEPT_PRIORITY } : null;
   if (st.dayNear) return CUSTOMER_ROLES.includes(role) || (role === 'finance' && (st.roles?.finance?.usd ?? 0) < FINANCE_RESERVE_USD) ? { max_priority: URGENT_PRIORITY } : null;
   return {};
 }
