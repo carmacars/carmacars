@@ -349,3 +349,9 @@ update vehicles set year_approximate = true where id = test.id('vehicle:gs19_car
 select test.ok('7809: no placeholder year in photo names', (select app.photo_alt_text(v.id, 'left') !~ ('^' || v.year) and not app.photo_r45_car(v.id) ? 'year' from vehicles v where v.id = test.id('vehicle:gs19_car')));
 update vehicles set year_approximate = false where id = test.id('vehicle:gs19_car');
 select test.ok('7809: a real year stays', (select app.photo_alt_text(v.id, 'left') like v.year || ' %' and (app.photo_r45_car(v.id) ->> 'year')::int = v.year from vehicles v where v.id = test.id('vehicle:gs19_car')));
+update vehicles set year_approximate = true where id = (select vehicle_id from vehicle_photos where processed_path = 'vehicles/pm51/side.jpg');
+select test.ok('7813: no placeholder year in the file metadata', app.photo_file_meta('vehicles/pm51/side.jpg') ->> 'year' is null);
+update vehicles set year_approximate = false where id = (select vehicle_id from vehicle_photos where processed_path = 'vehicles/pm51/side.jpg');
+select test.ok('7813: a real year stays in the file metadata', app.photo_file_meta('vehicles/pm51/side.jpg') ->> 'year' is not null);
+select test.ok('7813: file names leave a placeholder year out', (select bool_and(pg_get_functiondef(f) like '%not v.year_approximate then v.year::text%')
+  from unnest(array['app.listing_job_context_pre0073(uuid)', 'app.photo_recompose_get(uuid, jsonb)', 'public.cover_name_due(integer)']::regprocedure[]) f));
