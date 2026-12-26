@@ -12,3 +12,6 @@
 
 ## For customer service
 - A selfie waiting for review holds nothing up. Do not tell a renter their ID is still being checked because of it.
+
+## Guides
+No guide change: no button, menu or page changes; the selfie badge and the approval message are not named in any guide.
