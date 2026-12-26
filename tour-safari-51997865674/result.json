@@ -12,5 +12,12 @@
   "tapped": true,
   "ourList": false,
   "saw": ""
+ },
+ {
+  "who": "public-watched",
+  "where": "live page passed through",
+  "tapped": true,
+  "ourList": false,
+  "saw": "touchstart:LABEL(cannot stop) touchend:LABEL mousedown:LABEL click:LABEL click:SELECT focusin:SELECT(cannot stop)"
  }
 ]
