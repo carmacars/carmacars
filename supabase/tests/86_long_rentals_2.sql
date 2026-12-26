@@ -211,7 +211,7 @@ select test.eq('the insurers come with the check', jsonb_typeof(app.door(test.id
 select test.throws('paid by the insurer with none chosen: a sentence, not the constraint', $$ select app.door(test.id('dr_admin'), 'aal2', 'ops_do', 'manual_rental_create', test.drins('{"insurance": {"claim_number": "C-1"}}'::jsonb)) $$, '%choose the insurer%');
 insert into test.dr select 'ins', app.door(test.id('dr_admin'), 'aal2', 'ops_do', 'manual_rental_create', test.drins(jsonb_build_object('insurance', jsonb_build_object(
   'insurer_name', 'Dr Test Mutual', 'claim_number', 'CLM-77', 'adjuster_name', 'Ada Adjuster', 'adjuster_email', 'ADA@example.test', 'adjuster_phone', '4165550199',
-  'authorized_days', 10, 'authorized_daily_rate_cents', 6000, 'authorized_until', (current_date + 11)::text, 'dates_provisional', true, 'pays', 'insurer'))));
+  'authorized_days', 10, 'authorized_daily_rate_cents', 6000, 'authorized_until', (current_date + 11)::text, 'dates_provisional', true, 'pays', 'insurer'))));   -- date-safe: the authorization only has to end after today
 create function test.drinsb() returns bookings language sql stable security definer as $$ select * from bookings where id = (test.drv('ins') ->> 'booking_id')::uuid $$;
 select test.eq('billed to the insurer', (test.drinsb()).bill_to, 'insurer');
 select test.eq('the insurer typed is added to the list', (select name from insurers where id = (test.drinsb()).insurer_id), 'Dr Test Mutual');

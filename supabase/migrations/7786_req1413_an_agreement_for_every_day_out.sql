@@ -19,13 +19,6 @@ begin
 end $$;
 
 -- ---------- which period an agreement is for, and the first period it covers
-alter table public.rental_agreements add column covers_from_seq integer check (covers_from_seq >= 1);
-comment on column public.rental_agreements.covers_from_seq is '7786 (REQ-1413): the first period this agreement covers; it covers every period from there to period_seq. Null when the rental has one period.';
-
-update rental_agreements set period_seq = substring(agreement_number from '-P([0-9]+)$')::integer
- where period_seq is null and agreement_number ~ '-P[0-9]+$';
-update rental_agreements set covers_from_seq = period_seq where period_seq is not null;
-
 -- the period the booking's agreement is for now: the last one sent; null for a rental of one period
 create function app.agreement_period_now(p_booking uuid) returns integer
 language sql stable security definer set search_path = public, app, pg_temp as $$
@@ -49,7 +42,6 @@ begin
   if new.period_seq is not null then new.covers_from_seq := coalesce(new.covers_from_seq, app.agreement_first_unsigned(new.booking_id, new.period_seq)); end if;
   return new;
 end $$;
-create trigger agreement_period_mark before insert on public.rental_agreements for each row execute function app.agreement_period_mark();
 
 -- is the renter's signature there for this moment? A signed agreement covers its periods as the booking has them now (a
 -- change after signing applies without a new signature, section 15.4); the last period also covers a late return.
@@ -99,7 +91,7 @@ select pg_temp.patch_fn('public.server_agreement_facts_pre2812(uuid,uuid)'::regp
 $q$  return v || jsonb_build_object('period', jsonb_build_object('seq', bp.seq, 'of', v_n, 'starts_at', bp.starts_at, 'ends_at', bp.ends_at, 'days', bp.days,
     'amount_cents', bp.amount_cents,$q$,
 $q$  -- 7786: from the first period nobody signed for; an agreement already signed keeps what it covered
-  v_first := coalesce((select a.covers_from_seq from rental_agreements a where a.booking_id = p_booking and a.status in ('signed', 'completed') and a.period_seq = bp.seq limit 1),
+  v_first := coalesce((select coalesce(a.covers_from_seq, a.period_seq) from rental_agreements a where a.booking_id = p_booking and a.status in ('signed', 'completed') and a.period_seq = bp.seq limit 1),
                       app.agreement_first_unsigned(p_booking, bp.seq));
   select min(x.starts_at) as starts_at, sum(x.days)::integer as days, sum(x.amount_cents)::bigint as cents into c
     from booking_periods x where x.booking_id = p_booking and x.status <> 'cancelled' and x.seq between v_first and bp.seq;
@@ -176,6 +168,10 @@ $q$'signed_for_today', app.agreement_signed_for(v_b),
       'admin_path', '/admin/bookings/' || (select b.booking_number from bookings b where b.id = v_b));
   when 'get_claim' then$q$);
 
+-- ---------- the period of agreements made before this (their number says it)
+update rental_agreements set period_seq = substring(agreement_number from '-P([0-9]+)$')::integer
+ where period_seq is null and agreement_number ~ '-P[0-9]+$';
+
 -- ---------- what the old rule cancelled although the renter had signed it: kept again, for its own days
 do $$
 declare r record;
@@ -191,3 +187,8 @@ end $$;
 
 revoke all on function app.agreement_period_now(uuid), app.agreement_first_unsigned(uuid, integer), app.agreement_period_mark(), app.agreement_signed_for(uuid, timestamptz) from public, anon, authenticated;
 grant execute on function app.agreement_period_now(uuid), app.agreement_first_unsigned(uuid, integer), app.agreement_period_mark(), app.agreement_signed_for(uuid, timestamptz) to service_role;
+
+-- last: these lock the table, for a moment only
+alter table public.rental_agreements add column covers_from_seq integer check (covers_from_seq >= 1);
+comment on column public.rental_agreements.covers_from_seq is '7786 (REQ-1413): the first period this agreement covers; it covers every period from there to period_seq. Null: one period, or made before 7786 (its own period only).';
+create trigger agreement_period_mark before insert on public.rental_agreements for each row execute function app.agreement_period_mark();
