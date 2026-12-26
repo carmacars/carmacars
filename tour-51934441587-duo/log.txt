@@ -43,3 +43,8 @@ admin: signed in
 11:46:06 admin 6/12 /bookings
 11:47:27 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
 11:48:39 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+11:49:50 admin 9/12 /fleet
+cs: signed in
+11:51:11 cs 1/12 /more
+11:52:36 cs 2/12 /s?path=%2Fstaff
+11:54:24 cs 3/12 /s?path=%2Fstaff%2Fmessages
