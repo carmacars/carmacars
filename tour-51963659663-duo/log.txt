@@ -1,2 +1,7 @@
 public: signed out
 16:42:32 public 1/10 /more
+16:44:42 public 2/10 /
+16:46:31 public 3/10 /cars
+CRASH {"who":"public","path":"/cars","kind":"Command failed: /Users/runner/work/carmacars/carmacars/apps/carmacars-native/build/duoctl/bin/duoctl -d 76F23A9A-4125-41F1-BB30-303F85A79E46 close\nduoctl: the cover screen did not become active after setting the hinge to 0°\n"}
+public: signed out
+16:48:26 public 4/10 /car/bmw-x4
