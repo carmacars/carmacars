@@ -1408,10 +1408,24 @@ select pg_temp.rq('owner commission declined', $$select app.owner_recruit_decide
 select pg_temp.rq('a lead''s phone', $$select app.lead_phone_ask(test.id('rq1338_sales'), jsonb_build_object('lead', test.id('lead:rq1338')))$$, 'rq1338_admin', '/admin/sales-leads/');
 select pg_temp.rq('deposit waiver', $$select app.deposit_waive_request(test.id('rq1338_cs'), '{"booking": "RQ1338-1", "reason": "Repeat renter"}')$$, 'rq1338_admin', '/admin/bookings/RQ1338-1');
 select pg_temp.rq('refund', $$select app.door(test.id('rq1338_fin'), 'aal2', 'va_do', 'request_refund', '{"booking": "RQ1338-1", "amount_cents": 5000, "reason": "goodwill", "note": "late car"}')$$, 'rq1338_admin', '/admin/bookings/RQ1338-1');
-insert into payments (booking_id, kind, purpose, method, amount_cents, status) values (test.id('booking:RQ1338-1'), 'charge', 'booking_total', 'e_transfer', 8000, 'succeeded');
--- 7796 (REQ-1424): Finance (a person or the agent) asks once: the same again is refused while $50 of the $80 paid waits
-select test.throws('7796: the same refund asked again is refused', format($$select app.door(%L, 'aal2', 'va_do', 'request_refund', '{"booking": "RQ1338-1", "amount_cents": 5000, "reason": "goodwill"}')$$, test.id('rq1338_fin')), '$30.00 is left to refund');
+-- 7796 (REQ-1424): $339 of rental and a $500 deposit paid, a refund of $50 waits: the same again, or more than the $289 left, is refused
+insert into payments (booking_id, kind, purpose, method, amount_cents, status) values (test.id('booking:RQ1338-1'), 'charge', 'deposit', 'e_transfer', 50000, 'succeeded');
+create function pg_temp.rf7796(p_who text, p_cents integer) returns text language sql as $$
+  select format($q$select app.door(%L, 'aal2', 'va_do', 'request_refund', '{"booking": "RQ1338-1", "amount_cents": %s, "reason": "goodwill"}')$q$, test.id(p_who), p_cents) $$;
+select test.throws('7796: the same refund asked again is refused', pg_temp.rf7796('rq1338_fin', 5000), 'already asked for and not finished');
+select test.throws('7796: more than what is left of the rental is refused, the deposit is no room for it', pg_temp.rf7796('rq1338_fin', 30000), '$289.00 is left to refund');
+select test.throws('7796: a role that does not ask for refunds hears only that', pg_temp.rf7796('rq1338_cs', 5000), 'Finance');
+select test.throws('7796: nor is it prepared as a To do', format('select app.refund_ask_check(%L, 5000)', test.id('booking:RQ1338-1')), 'already asked for');
 select pg_temp.rq('refund declined', $$select app.refund_decide(test.id('rq1338_admin'), jsonb_build_object('id', (select id from refunds where booking_id = test.id('booking:RQ1338-1')), 'approve', false, 'reason', 'No'))$$, 'rq1338_fin', '/staff/bookings/RQ1338-1');
+do $$ begin
+  perform app.refund_ask_check(test.id('booking:RQ1338-1'), 33900);
+  insert into payments (booking_id, kind, purpose, method, amount_cents, status) values (test.id('booking:RQ1338-1'), 'refund', 'booking_total', 'card', 33900, 'succeeded');
+  begin
+    perform app.refund_ask_check(test.id('booking:RQ1338-1'), 5000);
+    raise exception 'not refused';
+  exception when check_violation then perform test.ok('7796: what is left may be asked, and a refund made in the processor''s dashboard counts', true); end;
+  delete from payments where booking_id = test.id('booking:RQ1338-1') and kind = 'refund';
+end $$;
 select pg_temp.rq('a To do for the Admins', $$select app.task_create(test.id('rq1338_cs'), '{"title": "Rq1338 order key tags", "queue": "admin"}')$$, 'rq1338_admin', '/admin/tasks');
 select app.task_create(test.id('rq1338_cs'), '{"title": "Rq1338 urgent keys", "queue": "admin", "priority": "urgent"}');
 select app.process_events();
