@@ -35,3 +35,20 @@ typing-admin-1-upright: the box was at {"y":810.4999993741512,"x":203.0000050961
   the app heard: will show at 546, a field false; did show at 546, a field true
 admin: signed in
 11:19:19 admin 1/12 /more
+11:19:54 admin 2/12 /todo
+11:20:09 admin 3/12 /s?path=%2Fadmin%2Fmessages
+11:20:34 admin 4/12 /s?path=%2Fadmin%2Fsettings
+11:21:03 admin 5/12 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+11:21:17 admin 6/12 /bookings
+11:21:30 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
+11:21:43 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+11:22:00 admin 9/12 /fleet
+11:22:15 admin 10/12 /s?path=%2Fadmin%2Fsales-leads
+11:22:25 admin 11/12 /s?path=%2Fadmin%2Fhandovers
+11:22:36 admin 12/12 /s?path=%2Fadmin%2Frequests
+cs: signed in
+11:23:00 cs 1/12 /more
+11:23:33 cs 2/12 /s?path=%2Fstaff
+11:24:01 cs 3/12 /s?path=%2Fstaff%2Fmessages
+11:24:28 cs 4/12 /s?path=%2Fstaff%2Fbookings
+11:24:43 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
