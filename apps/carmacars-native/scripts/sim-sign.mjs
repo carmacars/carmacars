@@ -54,7 +54,8 @@ if (signed.sent) writeFileSync(`${out}/signature.png`, picture());
 // REQ-1370: many photos at once, in the iPhone's own picker, with no question about the photos first
 for (let i = 0; i < 25 && !waiting; i++) await sleep(1000); // the app asks again every 20 s
 if (waiting) { const r = waiting; waiting = null; clearTimeout(holding); const there = next(); r.end(JSON.stringify({ path: PHOTOS })); await there; await sleep(2500); }
-await hand.shot(`${out}/7-returned.jpg`); const roll = await reach('Camera roll'); check(roll.ok, 'the camera roll button is there');
+await hand.shot(`${out}/7-returned.jpg`); const roll = await reach('returned-photos-input', 'returned-photos-input'); // the dashboard's button takes one photo only
+check(roll.ok, 'the camera roll button is there');
 if (roll.ok) {
   await hand.tap(roll.x, roll.y); await sleep(3000); await hand.shot(`${out}/8-picker.jpg`);
   const p = await hand.photos(3, `${out}/9-picked.jpg`); check(p.ok, `three of ${p.there} photos are picked at once`); if (p.tree) writeFileSync(`${out}/picker.txt`, p.tree);

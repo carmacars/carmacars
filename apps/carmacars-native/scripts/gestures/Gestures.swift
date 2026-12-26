@@ -47,7 +47,7 @@ import XCTest
       case "photos": // the iPhone's own photo picker, open over the app: some photos, then its Add button
         let q = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo' OR label BEGINSWITH 'Screenshot'")); let want = Int(n("n"))
         said["there"] = q.firstMatch.waitForExistence(timeout: 20) ? q.count : 0
-        for i in 0..<min(want, q.count) { let f = q.element(boundBy: i).frame; at(f.midX, f.midY).tap(); Thread.sleep(forTimeInterval: 0.6) }
+        for i in 0..<min(want, q.count) { let f = q.element(boundBy: i).frame; if !f.midX.isFinite || f.isEmpty { continue }; at(f.midX, f.midY).tap(); Thread.sleep(forTimeInterval: 0.6) }
         if let to = c["file"] as? String { try? XCUIScreen.main.screenshot().image.jpegData(compressionQuality: 0.6)?.write(to: URL(fileURLWithPath: to)) }
         let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add' OR label == 'Done'")).firstMatch
         said["ok"] = q.count >= want && add.waitForExistence(timeout: 4); if add.exists { add.tap() }
