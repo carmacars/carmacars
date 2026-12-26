@@ -26,6 +26,7 @@ def build():
         note='Email links work for 24 hours, once. If a link has expired, the page it opens has '
              f'{B("Send me a new link")}.')
 
+    g.task('Lists')
     g.para(f'Lists open newest first. Change {B("Sort")} and that list opens your way next time, on every device.')
 
     # ---------------------------------------------------------------- 1

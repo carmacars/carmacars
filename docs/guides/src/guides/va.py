@@ -27,6 +27,7 @@ def build():
         note=f'Recommended: open your profile and press {B("Set up two-step sign-in")}. Scan the code with your authenticator app, '
              f'type the 6 digits and press {B("Continue")}. After that every sign-in asks for a code.')
 
+    g.task('Lists')
     g.para(f'Lists open newest first; lists of work open with what waits longest. Change {B("Sort")} and that list opens your way next time, on every device.')
 
     # ---------------------------------------------------------------- 1
