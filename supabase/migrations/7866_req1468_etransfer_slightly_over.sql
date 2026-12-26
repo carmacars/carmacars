@@ -64,17 +64,16 @@ end $do$;
 revoke all on function app.etransfer_candidates(uuid) from public, anon, authenticated;
 grant execute on function app.etransfer_candidates(uuid) to service_role;
 
--- the same money, typed by hand a little off: hand e-Transfers of about that day with no bank email of their own, one of them, a day's
--- total or all of them within $20 of it. Paid ahead (p_ahead): any of them. A person looks; it is never recorded a second time
-create function app.etransfer_typed(p_receipt uuid, p_booking uuid, p_ahead boolean default false) returns bigint
+-- typed by hand already: a payment on any booking of this renter, received within days of it, that no bank email explains yet. It may be
+-- this money with another amount, method, day or booking, so a person looks and it is never recorded a second time. Exact ones were tied before
+create function app.etransfer_typed(p_receipt uuid, p_booking uuid) returns text
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  with r as (select e.*, (coalesce(e.sent_at, e.created_at) at time zone 'America/Toronto')::date dy from etransfer_receipts e where e.id = p_receipt),
-  h as (
-    select m.payment_id, m.amount_cents, m.received_on from manual_payments m, r
-     where m.booking_id = p_booking and m.method = 'e_transfer' and m.voided_at is null and m.received_on between r.dy - 2 and r.dy + 3
-       and not exists (select 1 from etransfer_receipts x where x.id <> r.id and (m.payment_id = any (x.recorded_payment_ids) or app.etransfer_ref(x.bank_reference) = app.etransfer_ref(m.reference)))),
-  s as (select amount_cents c from h union all select sum(amount_cents)::bigint from h group by received_on union all select sum(amount_cents)::bigint from h having count(*) > 0)
-  select s.c from s, r where p_ahead or abs(s.c - r.amount_cents) <= 2000 order by abs(s.c - r.amount_cents) limit 1
+  select format('%s on %s', app.fmt_money(m.amount_cents), b.booking_number)
+    from etransfer_receipts r join bookings a on a.id = p_booking join bookings b on b.renter_id = a.renter_id join manual_payments m on m.booking_id = b.id
+   where r.id = p_receipt and m.method in ('e_transfer', 'bank_transfer', 'other') and m.voided_at is null
+     and m.received_on between (coalesce(r.sent_at, r.created_at) at time zone 'America/Toronto')::date - 5 and (coalesce(r.sent_at, r.created_at) at time zone 'America/Toronto')::date + 3
+     and not exists (select 1 from etransfer_receipts x where x.id <> r.id and x.source = 'bank_email' and (m.payment_id = any (x.recorded_payment_ids) or app.etransfer_ref(x.bank_reference) = app.etransfer_ref(m.reference)))
+   order by abs(m.amount_cents - r.amount_cents) limit 1
 $$;
 -- the sender is someone else we know. With the booking's number in the message: an owner, a partner, or a renter whose own booking waits for money
 create function app.etransfer_someone_else(p_receipt uuid, p_booking uuid, p_by_number boolean) returns text
@@ -84,8 +83,8 @@ language sql stable security definer set search_path = public, app, pg_temp as $
     else app.etransfer_sender_known(e.sender_name, p_booking) end
     from etransfer_receipts e where e.id = p_receipt
 $$;
-revoke all on function app.etransfer_typed(uuid, uuid, boolean), app.etransfer_someone_else(uuid, uuid, boolean) from public, anon, authenticated;
-grant execute on function app.etransfer_typed(uuid, uuid, boolean), app.etransfer_someone_else(uuid, uuid, boolean) to service_role;
+revoke all on function app.etransfer_typed(uuid, uuid), app.etransfer_someone_else(uuid, uuid, boolean) from public, anon, authenticated;
+grant execute on function app.etransfer_typed(uuid, uuid), app.etransfer_someone_else(uuid, uuid, boolean) to service_role;
 
 -- pair: an exact fit wins over a near one; a near one counts only with the name or the number; further over is never certain
 select pg_temp.patch_fn('app.etransfer_pair(uuid, boolean)', $a$where (k ->> 'fits')::boolean and (k ->> 'live')::boolean;$a$,

@@ -529,7 +529,7 @@ create function test.h57_hand(p_n integer, p_covers text, p_cents bigint) return
 create function test.h57_epick(p_in text, p_n integer, p_who text) returns text language plpgsql as $$
 begin
   return app.etransfer_pick((test.h57v(p_in) ->> 'id')::uuid, (test.h57b(repeat('e', p_n))).id, p_who, 'their texts say they sent it') ->> 'status';
-exception when others then return regexp_replace(sqlerrm, '^\S+ ', ''); end $$;
+exception when others then return regexp_replace(sqlerrm, '^.* was already', 'was already'); end $$;
 create function test.h57_erent(p_n integer) returns bigint language sql stable as $$ select (test.h57v('rent_' || repeat('e', p_n)) #>> '{}')::bigint $$;
 -- the rental by hand, the bank shows 84 cents more; and all of it by hand, the renter's own text names the bank's amount
 select test.h57_hand(14, 'rental', test.h57_erent(14));
@@ -541,7 +541,15 @@ select test.h57_in('e15in', 'Victor Halloran', test.h57_erent(15) + 84 + (select
 insert into test.h57 select 'e_picks', to_jsonb((select string_agg(test.h57_epick('e' || n || 'in', n, w), '|' order by n, w) from (values (14), (15)) a(n), (values ('the Finance agent'), ('the website AI')) b(w)));
 select test.eq('REQ-1468: typed by hand a few cents off: the bank''s email of it is never recorded again, by the code, the AI or the agent',
   (test.h57v('e14in') ->> 'status') || '/' || (test.h57v('e15in') ->> 'status') || ' ' || (test.h57v('e_picks') #>> '{}') || ' ' || (select count(*) from manual_payments where booking_id in ((test.h57b(repeat('e', 14))).id, (test.h57b(repeat('e', 15))).id) and voided_at is null),
-  'unmatched/unmatched ' || (select string_agg('was already written down by hand on that booking around that day: a person checks whether it is this one', '|') from generate_series(1, 4)) || ' 3');
+  'unmatched/unmatched ' || (select string_agg('was already written down by hand around that day, with no bank email of its own: a person checks whether it is this one', '|') from generate_series(1, 4)) || ' 3');
+-- typed as a bank transfer, on the renter's other booking, far off, four days before: still a person's
+select test.h57_offer(repeat('e', 18), 'Zelda Kirkbride', 'e18.h57@example.test', make_interval(days => 194));
+select test.h57_offer(repeat('e', 19), 'Zelda Kirkbride', 'e19.h57@example.test', make_interval(days => 200));
+update bookings set renter_id = (test.h57b(repeat('e', 18))).renter_id where id = (test.h57b(repeat('e', 19))).id;
+select app.record_booking_payment(test.id('h57_admin'), jsonb_build_object('booking', (test.h57b(repeat('e', 19))).id, 'covers', 'rental', 'method', 'bank_transfer', 'amount_cents', 5000, 'reference', 'typed', 'received_on', app.today() - 4));
+select test.h57_in('e18in', 'Zelda Kirkbride', test.h57_rent(repeat('e', 18)));
+select test.eq('REQ-1468: a hand payment on the renter''s other booking, as a bank transfer, another amount: a person looks', (test.h57v('e18in') ->> 'status') || '/' || test.h57_epick('e18in', 18, 'the Finance agent'),
+  'unmatched/was already written down by hand around that day, with no bank email of its own: a person checks whether it is this one');
 -- a number in the message is not enough when the sender's own booking waits for exactly this
 select test.h57_in('e16in', 'Wanda Isherwood', test.h57_erent(16), jsonb_build_object('memo', (test.h57b(repeat('e', 17))).booking_number));
 select test.eq('REQ-1468: the number of another renter''s booking, and the sender''s own booking owes exactly this: not recorded', (test.h57v('e16in') ->> 'status') || '/' || test.h57_paid(repeat('e', 17)) || '/' || test.h57_paid(repeat('e', 16)), 'unmatched/none/none');
