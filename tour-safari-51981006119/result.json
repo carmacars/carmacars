@@ -13,5 +13,10 @@
   "way": "touchstart",
   "ours": true,
   "saw": "pointerdown:SELECT touchstart:SELECT touchend:SELECT focus:INPUT(!c) OPENED:DIALOG"
+ },
+ {
+  "way": "nopointer-bare",
+  "ours": true,
+  "saw": "pointerdown:DIV touchstart:DIV touchend:DIV focus:INPUT(!c) OPENED:DIALOG"
  }
 ]
