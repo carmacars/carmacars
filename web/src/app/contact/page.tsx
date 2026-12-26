@@ -34,21 +34,21 @@ export default async function Contact() {
       <section className="section">
         <div className="wrap grid">
           <div className="c-5 stack-lg">
-            <table className="spec"><tbody>
-              {s.phone && <tr><th scope="row">Phone</th><td>{tel(s.phone, s.phone_display)}</td></tr>}
-              <tr><th scope="row">Contact card</th><td><a className="link" href="/carmacars.vcf" download>Save CarmaCars.ca to your contacts</a> (our logo shows on every text and call)</td></tr>
-              {s.whatsapp && <tr><th scope="row">WhatsApp</th><td><a className="link" href={waLink(s.whatsapp)} rel="noopener">WhatsApp {s.whatsapp_display}</a></td></tr>}
-              <tr><th scope="row">Email</th><td><Mail a={E.contact ?? s.public_email} /></td></tr>
-              {s.roadside_phone && <tr><th scope="row">On a rental right now</th><td>Call the 24-hour incident and roadside line, {tel(s.roadside_phone, s.roadside_phone_display)}</td></tr>}
-              <tr><th scope="row">Hours</th><td>{s.opening_hours_text}. {t.reply}.</td></tr>
-              {nap.street && <tr><th scope="row">Location</th><td data-testid="nap-address">{nap.line}</td></tr>}
-              <tr><th scope="row">Where we rent</th><td>{fill('{{serviceArea}}. Delivery anywhere, including {{airports}}', t)}</td></tr>
+            <table className="spec" role="table"><tbody role="rowgroup">
+              {s.phone && <tr role="row"><th scope="row" role="rowheader">Phone</th><td role="cell">{tel(s.phone, s.phone_display)}</td></tr>}
+              <tr role="row"><th scope="row" role="rowheader">Contact card</th><td role="cell"><a className="link" href="/carmacars.vcf" download>Save CarmaCars.ca to your contacts</a> (our logo shows on every text and call)</td></tr>
+              {s.whatsapp && <tr role="row"><th scope="row" role="rowheader">WhatsApp</th><td role="cell"><a className="link" href={waLink(s.whatsapp)} rel="noopener">WhatsApp {s.whatsapp_display}</a></td></tr>}
+              <tr role="row"><th scope="row" role="rowheader">Email</th><td role="cell"><Mail a={E.contact ?? s.public_email} /></td></tr>
+              {s.roadside_phone && <tr role="row"><th scope="row" role="rowheader">On a rental right now</th><td role="cell">Call the 24-hour incident and roadside line, {tel(s.roadside_phone, s.roadside_phone_display)}</td></tr>}
+              <tr role="row"><th scope="row" role="rowheader">Hours</th><td role="cell">{s.opening_hours_text}. {t.reply}.</td></tr>
+              {nap.street && <tr role="row"><th scope="row" role="rowheader">Location</th><td role="cell" data-testid="nap-address">{nap.line}</td></tr>}
+              <tr role="row"><th scope="row" role="rowheader">Where we rent</th><td role="cell">{fill('{{serviceArea}}. Delivery anywhere, including {{airports}}', t)}</td></tr>
             </tbody></table>
-            <table className="spec"><caption className="small strong">Write to the right desk</caption><tbody>
-              {E.bookings && <tr><th scope="row">A booking or a request</th><td><Mail a={E.bookings} /></td></tr>}
-              {E.owners && <tr><th scope="row">Listing your car</th><td><Mail a={E.owners} /></td></tr>}
-              {E.billing && <tr><th scope="row">A charge or a statement</th><td><Mail a={E.billing} /></td></tr>}
-              {E.privacy && <tr><th scope="row">Your personal information</th><td><Mail a={E.privacy} /></td></tr>}
+            <table className="spec" role="table"><caption className="small strong">Write to the right desk</caption><tbody role="rowgroup">
+              {E.bookings && <tr role="row"><th scope="row" role="rowheader">A booking or a request</th><td role="cell"><Mail a={E.bookings} /></td></tr>}
+              {E.owners && <tr role="row"><th scope="row" role="rowheader">Listing your car</th><td role="cell"><Mail a={E.owners} /></td></tr>}
+              {E.billing && <tr role="row"><th scope="row" role="rowheader">A charge or a statement</th><td role="cell"><Mail a={E.billing} /></td></tr>}
+              {E.privacy && <tr role="row"><th scope="row" role="rowheader">Your personal information</th><td role="cell"><Mail a={E.privacy} /></td></tr>}
             </tbody></table>
             <div className="alert alert--error"><span className="alert__title">{HEADS.contact.accidentH}</span><span>{HEADS.contact.accident[0]}{s.roadside_phone ? <>, {tel(s.roadside_phone, s.roadside_phone_display)},</> : ''}{fill(HEADS.contact.accident[1], t)}</span></div>
             <p className="small">{CONTACT_FORM.faq[0]}<Link className="link" href="/faq">{CONTACT_FORM.faq[1]}</Link>{CONTACT_FORM.faq[2]}</p>
