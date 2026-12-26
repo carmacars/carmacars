@@ -236,6 +236,44 @@ test('REQ-1449: a slip in how a call is written is put right, never what it says
   assert.equal((await call('list_todos', { queue: 'fleet', cursor: '2026-12-17 11:12|ab' }))[1].cursor, '2026-12-17 11:12:00+00|abc');
 });
 
+test('REQ-1455: a long conversation reaches the agent with its newest lines, and a message is held to the booking as it is now', async () => {
+  const { handle, FITS } = await import('./mcp-relay.mjs');
+  const convo = 'r:11111111-1111-4111-8111-111111111111';
+  let car = '2021 Hyundai Sonata N Line', total = 103937;
+  const footer = `\n----------------------------------------\n\nHelp: reply to this email. ${'x'.repeat(900)}`;
+  const items = [...Array(60)].map((_, i) => ({ at: `2026-12-26T0${Math.floor(i / 10)}:${10 + (i % 10)}`, dir: i === 59 ? 'in' : 'out', by: null, channel: 'email', body: `${i} Mercedes GLA250, $1,178.71 ${'y'.repeat(900)}${footer}` }));
+  const sent = [];
+  const f = async (url, init) => { const { name, arguments: a } = JSON.parse(init.body).params;
+    if (name === 'reply_message') sent.push(a);
+    const out = name === 'message_thread' ? { convo, items, context: { bookings: [{ number: 'CC-1', status: 'pending_payment' }, { number: 'CC-2', status: 'expired' }] } }
+      : name === 'get_booking' ? { booking_number: a.booking_number, car, status: 'pending_payment', total_due_cents: total, owed_cents: total, paid_cents: 0, deposit_cents: 50000, price_lines: [] }
+        : name === 'list_todos' ? { items: [...Array(200)].map(() => ({ detail: 'z'.repeat(900) })), next_cursor: 'c' } : a.confirm ? { done: true } : { preview_id: `p${sent.length}` };
+    return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
+  const opts = { site: 'https://x.test', key: 'k', f, waits: [], run: { held: 0 } };
+  const call = (name, a) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: a } }, opts);
+  const text = (r) => r.result.content[0].text;
+  const th = text(await call('message_thread', { convo }));
+  assert.ok(th.length <= FITS && JSON.parse(th).items.at(-1).body.startsWith('59 ') && !/Help: reply/.test(th));
+  assert.match(JSON.parse(th).left_out, /oldest items are not shown/);
+  const todos = text(await call('list_todos', { limit: 200 }));
+  assert.ok(todos.length <= FITS && JSON.parse(todos).items.length > 1 && JSON.parse(todos).next_cursor === null || JSON.parse(todos).items.length === 200);
+  // the old price is stopped, with the record; the right one goes, and its preview shows the record
+  assert.match((await call('reply_message', { convo, body: 'Your GLA250 offer is $1,178.71.' })).error.message, /\$1,178\.71 now[\s\S]*Sonata N Line[\s\S]*\$1,039\.37/);
+  assert.equal(sent.length, 0);
+  const good = { convo, body: 'Your Sonata offer is $1,039.37, and by e-Transfer you send $2,039.37 with the deposit.' };
+  const p = JSON.parse(text(await call('reply_message', good)));
+  assert.match(p.check_before_you_confirm, /CC-1: 2021 Hyundai Sonata N Line/);
+  assert.doesNotMatch(p.check_before_you_confirm, /CC-2/, 'an expired offer is not the record');
+  // the car is changed between the preview and the send: nothing goes out
+  car = '2023 Mitsubishi Outlander';
+  assert.match((await call('reply_message', { ...good, confirm: true, preview_id: p.preview_id })).error.message, /changed after your preview[\s\S]*Outlander/);
+  car = '2021 Hyundai Sonata N Line';
+  assert.ok((await call('reply_message', { ...good, confirm: true, preview_id: p.preview_id })).result);
+  // an amount that is something else may stay once the agent has looked
+  await call('reply_message', { convo, body: 'We received your $220.00.' });
+  assert.ok((await call('reply_message', { convo, body: 'We received your $220.00.' })).result);
+});
+
 test('REQ-1230: the browser is the installed Chromium, and a downloaded 407 file reaches read_toll_notice as bytes, never a path', async () => {
   const { browserCommand } = await import('./agent.mjs');
   const fin = browserCommand('finance', '/s', '/pw.js', () => true);

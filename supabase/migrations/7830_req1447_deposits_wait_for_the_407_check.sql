@@ -89,7 +89,7 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
        from bookings b
        join deposits d on d.booking_id = b.id and d.status not in ('pending', 'failed', 'carried_forward') and d.amount_cents - d.applied_cents - d.released_cents > 0
        cross join lateral (select app.local_date(coalesce(b.checked_in_at, b.return_at)) back) r
-       cross join lateral (select app.tolls_checked_until() until) c
+       cross join lateral (select app.tolls_checked_until() until offset 0) c
       where b.id = p_booking and b.status in ('returned', 'closed') and r.back > c.until), '[]'::jsonb)
 $$;
 

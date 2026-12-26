@@ -122,9 +122,9 @@ export function PayoutForm({ ownerId }: { ownerId?: string } = {}) {
           <Input id="ow-po-acct" label={PAYOUT_FORM.account} value={p.account_no ?? ''} set={set('account_no')} err={a.err('account_no')} inputMode="numeric" autoComplete="off" hint={PAYOUT_FORM.accountHint} />
         </>
       ) : <Input id="ow-po-email" label={PAYOUT_FORM.email} value={p.e_transfer_email ?? ''} set={set('e_transfer_email')} err={a.err('e_transfer_email')} type="email" autoComplete="email" />}
-      <p className="small muted">{PAYOUT_FORM.security}</p>
+      <p className="small muted">{p.method === 'e_transfer' ? PAYOUT_FORM.securityEtransfer : PAYOUT_FORM.security}</p>
       <ProblemMsg res={a.res} hideWithFieldErrors />
-      {a.res?.ok && <p className="alert alert--ok" role="status"><span className="alert__title">{PAYOUT_FORM.receivedTitle}</span><span>{PAYOUT_FORM.received}</span></p>}
+      {a.res?.ok && <p className="alert alert--ok" role="status"><span className="alert__title">{PAYOUT_FORM.receivedTitle}</span><span>{p.method === 'e_transfer' ? PAYOUT_FORM.receivedEtransfer : PAYOUT_FORM.received}</span></p>}
       <button className="btn btn--primary" type="submit" disabled={a.pending}>{a.pending ? PAYOUT_FORM.saving : PAYOUT_FORM.submit}</button>
     </form>
   );
