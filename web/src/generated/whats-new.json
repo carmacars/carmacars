@@ -1850,6 +1850,7 @@
      "New pictures of a car with no confirmed year carry no made-up year.",
      "Photos of a car with no confirmed year no longer show a made-up year in Gemini studio or in picture file names.",
      "A payment text with the same amount as another renter's e-Transfer now gets its own To do.",
+     "Facebook posts now start with \"Car rental in Toronto and the GTA\" so people can find them on Google.",
      "A photo pasted into the Gemini studio no longer shows its licence plate in the floor reflection.",
      "Ask the assistant how to extend a rental and it shows the steps for a new return date.",
      "Every car on rent with nothing signed for today shows as a To do, once for each 30-day period.",
@@ -1869,7 +1870,9 @@
      "If an expiry, age, province or name problem remains after an in-person signing, it still waits for you.",
      "The same on your phone: \"Open the signing page\" until the next app version.",
      "Live visitors on a phone: the notes under the figures stay in their own column.",
-     "When you correct a car's colour, its picture descriptions and waiting Gemini studio boxes use the new colour."
+     "When you correct a car's colour, its picture descriptions and waiting Gemini studio boxes use the new colour.",
+     "The agents always reply. When you close an \"An agent needs a person\" To do, write the outcome in the note: the agent tells the customer.",
+     "A paid Protection Plan with no policy now gives you a To do with the renter, dates and car. After buying, record the number on the booking."
     ],
     "staff": [
      "In the phone app, photos, documents and voice notes are sent again. Update the app first. Job photos still waiting on your phone go when you open it.",
@@ -1891,6 +1894,8 @@
      "A licence that shows \"Received\" needs nothing more from the renter.",
      "Sign now on this device in the phone app shows \"Open the signing page\". Press it, sign in once, then hand over the phone. The next app version signs by itself.",
      "After a call ends on your phone, the caller card leaves room for the page. Tap the page to make the card small.",
+     "When you close an \"An agent needs a person\" To do, write the outcome in the note: the agent tells the customer.",
+     "When you close an \"An agent needs a person\" To do, write the outcome in the note: the agent tells the customer.",
      "When you correct a renter's phone number, their calls and texts move to the right renter by themselves.",
      "Notification settings: the sound switches look right again when they are on."
     ],
