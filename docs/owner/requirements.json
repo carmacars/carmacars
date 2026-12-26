@@ -14087,12 +14087,11 @@
     "asked": "Dec 10 2026 02:08 UTC \"Indexed pages have gone down not up wtf\"; 06:01 UTC \"Make sure we're indexing on Brave as well as Google.\"; 09:21 UTC \"chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is\" (a PDF report).",
     "owner_quote": "the owner",
     "rule": "every page stays live, linked and open to crawlers (5B rule kept). The sitemaps list the focused set first: priority, site, place and partner files and the renting tree's level files; the place and colour files and the for-sale and search term trees leave the sitemap index and their files answer 404. Brave has no sitemaps: its crawler follows our Googlebot rules; home pages are submitted at search.brave.com/submit-url.",
-    "done_when": "live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.",
+    "done_when": "live, robots.txt names every sitemap index, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.",
     "proof": "web/src/features/seo/sitemap.ts (focused shape), web/src/lib/edge/scraper-guard.ts (SITEMAP_FOCUS, unlistedSitemap: unlisted vehicle and place sitemap files answer 404 in vps-server before the sitemap gate, BR-488). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, cleanguys.ca, zillions.ink, almash.ca (each \"Success\"). Dec 23: robots.txt lists /sitemap.xml, a retired sitemap file answers 404. Server errors in 7 days: Bing 1 (Dec 22 08:07Z, /buy/jeep/wrangler), Google 1 (Dec 23 10:05Z, /car-rental/suv-rental/alberta, 502), so the 7 clean days end Dec 30 at the earliest.",
     "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-851); supabase/tests/99_req785_crawler_errors.sql",
     "live_checks": [
       "view /robots.txt has \"sitemap.xml\"",
-      "page /sitemap-vehicles-1.xml status 404",
       "sql select exists (select 1 from crawler_minutes where minute > now() - interval '1 day') and coalesce((select sum(e5xx) from crawler_minutes where minute > now() - interval '7 days'), 0) = 0",
       "sql select (select avg((app.gsc_coverage_buckets(c) ->> 'indexed')::numeric / nullif(c.inspected - coalesce((app.gsc_coverage_buckets(c) ->> 'unknown')::numeric, 0), 0)) from app.gsc_coverage_log c where c.at > now() - interval '7 days') > (select avg((app.gsc_coverage_buckets(c) ->> 'indexed')::numeric / nullif(c.inspected - coalesce((app.gsc_coverage_buckets(c) ->> 'unknown')::numeric, 0), 0)) from app.gsc_coverage_log c where c.at > now() - interval '14 days' and c.at <= now() - interval '7 days')"
     ]
@@ -17809,11 +17808,11 @@
     "asked": "Dec 14 2026 05:21 UTC \"This is fucked fix it\" (on Search Console Page indexing: 85.1K indexed, 6.07M not indexed, last update Dec 10). Parent: REQ-667, REQ-1045.",
     "owner_quote": "the owner",
     "rule": "Google is asked to index only the strong pages. Every page stays live, linked, open to crawlers and keeps all its data (never discarded); a page outside the strong set is noindex, names its base page as canonical and is in no sitemap. Strong set: fixed pages, the fleet's cars, landing pages, guides, the vehicle pages down to the trim, place pages of countries, provinces and the places inside the ring (REQ-1045, grows by itself once half the place family is indexed), and the vehicle year-in-a-place pages inside the ring. Out: the search term (/t/), for-sale (/buy/), detailing and body shop car trees and the colour pages (7200); an Admin switches a tier back in Settings > Vehicle pages.",
-    "done_when": "live, a /t/ and a colour page answer 200 with noindex and are in no sitemap, a town outside the ring answers 200 with noindex, Search Console validation is started on \"Crawled - currently not indexed\", and the indexed share by page family (search_console_issues \"families\") rises week over week.",
+    "done_when": "the pages are offered as REQ-1422 says, Search Console validation is started on \"Crawled - currently not indexed\", and the indexed share by page family (search_console_issues \"families\") rises week over week.",
     "proof": "supabase/migrations/7200_req1153_index_strong_pages.sql; with REQ-1045 6580/6581 (branch claude/project-thread-5dacty, merged here). LIVE Dec 14 (train 4z9, web 73ff3f860): settings term, buy, detailing, body shop and colour index off; /t/limo-service/audi 200 noindex, canonical /cars/audi; /cars/audi and /cars/audi/a4 indexable; /sitemap.xml lists only model and year vehicle files; place file car-rental.1 has 510 addresses (ring 500); towns outside the ring (wawa-on, tobermory-on) 200 noindex, follow. Search Console validation of \"Crawled - currently not indexed\" started Dec 14 (3,538,940 pending); gsc workflow submit=true run 49289372978. Left: the weekly family share rise. Dec 23: a colour page now redirects to its year page (308) instead of answering noindex, and /t/limo-service/audi still answers noindex with canonical /cars/audi. Waits on Google. Dec 25: 14 of 40 pages that Google showed people said noindex because the ring counts population only; supabase/migrations/7702_req1153_earned_place_pages.sql lets a page with a click, or 5 showings at place 20 or better, into search for good. LIVE Dec 25 (train 4z95): all 118 earned addresses that answer directly say index, other terms of the same places still say noindex. 7713 adds the pages that earned synonym addresses forward to (built, not live). Bing had zero showings Nov 17 to Dec 18, the same start as Google's drop; the cause is likely, not proven.",
     "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-1153 section)",
     "live_checks": [
-      "sql select not (s.vpage_term_index or s.vpage_colour_index) from app.settings() s"
+      "sql select s.vpage_term_index from app.settings() s"
     ]
   },
   {
@@ -21386,7 +21385,15 @@
     "done_when": "live, the first greeting reached the marketing audience on its holiday, and Admin shows how many it reached.",
     "proof": "supabase/migrations/7769_req1406_holiday_greetings.sql; supabase/migrations/7789_req1406_text_stop_holds_marketing_email.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx",
     "test": "supabase/tests/99_req352_money_followups.sql (REQ-1406)",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from marketing_contacts m where app.email_texted_stop(m.email))",
+      "sql select not exists (select 1 from phone_threads t join renters r on r.id = t.renter_id or app.phone_e164(r.mobile) = t.number left join users u on u.id = r.user_id where t.opted_out_at is not null and (app.greeting_may_email(r.email) or app.greeting_may_email(u.email)))",
+      "sql select not exists (select 1 from renters r where r.sms_opt_out_at is not null and app.greeting_may_email(r.email))",
+      "sql select (with a as materialized (select clock_timestamp() as t), b as materialized (select count(*) as c from a cross join marketing_contacts m where case when a.t is not null then app.greeting_may_email(m.email) end) select b.c > 0 and clock_timestamp() - a.t < interval '60 seconds' from a cross join b)",
+      "sql select exists (select 1 from cron.job j where j.jobname = 'carmacars-holiday-greetings' and j.active and not exists (select 1 from pg_db_role_setting s where s.setrole in (0, (select oid from pg_roles where rolname = j.username)) and s.setdatabase in (0, (select oid from pg_database where datname = j.database)) and array_to_string(s.setconfig, ',') ~ 'statement_timeout=[1-9]'))",
+      "sql select (select d.status = 'succeeded' from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'carmacars-holiday-greetings' and d.end_time is not null order by d.start_time desc limit 1)",
+      "sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.username = (select username from cron.job where jobname = 'carmacars-holiday-greetings') and d.status = 'succeeded' and d.end_time - d.start_time > interval '20 seconds')"
+    ]
   },
   {
     "id": "REQ-1402",
@@ -21566,5 +21573,35 @@
     "proof": "supabase/migrations/7788_req1415_approved_listing_takes_photos.sql",
     "test": "supabase/tests/49_listing_no_roadblocks.sql (REQ-1415 section)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1421",
+    "title": "A clear, valid licence passes by itself and never holds up a pickup (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 02:19 UTC (the owner)",
+    "owner_quote": "\"I thought we agreed that we're going to be automating the license approval stuff. You shouldn't be so quick to try to offer refunds and stuff like that, and you should be careful with how you're wording things, because as you can see, you really pissed off a customer today.\"",
+    "rule": "a readable, valid licence that matches the booking is approved by the website, day or night, and the renter is told at once. A person is asked only when something is wrong (unreadable, expired, another name or age, G1). The selfie is matched by field staff at the handover: it holds nothing and nobody tells the renter the ID is still being checked because of it. A back whose barcode was not read no longer waits for a person.",
+    "done_when": "live, a clear licence uploaded for an open booking is approved with no person, the renter gets the approval message, and the booking page shows nothing under review for the ID.",
+    "proof": "built, waits for the release: supabase/migrations/7793_req1421_licence_never_waits.sql, web/src/features/portal/still-needed.ts, office-agent/briefs/cs.md",
+    "test": "supabase/tests/99_licence_reader.sql",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1422",
+    "title": "Every page is offered to Google, on CarmaCars and on every Almash build (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 02:44 UTC (the owner)",
+    "owner_quote": "\"Make sure Karma Cards is offering every single page, then use the same rules for the other Almash builds.\" (Karma Cards: CarmaCars, dictated.) It answers the question whether the sites should offer Google only their strong pages.",
+    "rule": "a crawler's visit to a sitemap file must not load the database: the big files are worked out from one stored list.",
+    "done_when": "live, a page of each kind (search term, for sale, detailing, body shop, a small town, a car in a small town, a tracker install page, renting and owning) says index, its sitemap files answer 200, 200 addresses drawn from the sitemaps answer 200, Google and Bing get no server errors for 3 days, and the same rules are given to the Almash builds.",
+    "proof": "supabase/migrations/7792_req1422_every_page_in_search.sql, web/src/features/seo/sitemap.ts, web/src/features/seo/sitemap-paths.ts (tierFileRows, ownFileRows), web/src/lib/edge/scraper-guard.ts. Not live yet",
+    "test": "web/src/lib/edge/scraper-guard.test.ts, web/src/lib/edge/page-cache.test.ts, supabase/tests/00_owner_settings.sql, supabase/tests/55_vehicle_pages.sql, supabase/tests/99_req785_crawler_errors.sql (REQ-1422)",
+    "live_checks": [
+      "sql select s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.vpage_detailing_index and s.vpage_bodyshop_index and s.sitemap_place_ring is null from app.settings() s",
+      "page /sitemap-vehicles-tiers-1.xml status 200",
+      "page /sitemap-vehicles-own-1.xml status 200"
+    ]
   }
 ]

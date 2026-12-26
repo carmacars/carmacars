@@ -1620,7 +1620,7 @@ def build():
     ])
     g.task('Vehicle pages', f'{P("Settings", "Vehicle pages")}. A page for every make, model, model year and Canadian trim of every year, at carmacars.ca/cars/make/model/year/trim, with our cars below it; each trim also in every place and in 12 colours (a black 2020 Volkswagen Jetta Sportline in Mississauga, for example); every page again for sale (carmacars.ca/buy/...) and for each search term: renting (car hire), sale (financing), detailing (ceramic coating) and body shop (bumper repair), at carmacars.ca/t/term/...')
     g.steps([
-        'Pages: how many pages each level and each tier has, the total, and how many are in search. The search term, /buy, detailing, body shop and colour tiers are out of search since Dec 14 (REQ-1153: Google drops pages that repeat one car page with a word swapped); the other tiers are in search.',
+        'Pages: how many pages each level and each tier has, the total, and how many are in search. Every tier is in search and in the sitemaps.',
         f'One switch per tier takes it out of search at once: {B("Index the place pages")}, {B("Index the colour pages")}, {B("Index the search term pages")}, {B("Index the /buy pages")}, {B("Index the detailing pages")}, {B("Index the body shop pages")}. Off, those pages stay visible but leave the sitemaps and search.',
         'The places are the place list of the local search release (every city, town and neighbourhood, with GTA and country levels); until it is filled, the area landing pages. The search terms are edited with them.',
         f'{B("Financing disclaimer")}: the text on financing and leasing pages. CarmaCars never says it lends or leases.',
