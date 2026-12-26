@@ -238,7 +238,7 @@ select test.eq('ticket sweep: with no place left every open sweep To do is done,
      from tasks t where t.task_type = 'deposit_review_sweep' and t.status = 'done' order by t.completed_at desc limit 1), '0 true');
 -- REQ-1231 (7829): an Admin hears of a place that could not be checked, once, with what its page showed; it closes when the page works
 select test.eq('ticket sweep: a blocked place is one Admin To do with the reason, said once, closed when nothing is blocked',
-  (select count(*) || (bool_and(queue = 'admin' and detail like '%Hamilton: The page is down%'))::text from tasks where task_type = 'ticket_places_blocked' and status = 'open')
+  (select count(*) || (bool_and(queue = 'admin' and title like '%at Hamilton' and detail like '%showed: The page is down%'))::text from tasks where task_type = 'ticket_places_blocked' and status = 'open')
   || '/' || (select (app.ticket_sweep_state(test.id('rr_fin')) #>> '{not_checked,0,why}')), '1true/The page is down');
 update tasks set status = 'done', completed_at = now() where task_type = 'ticket_places_blocked';
 select app.ticket_sweep_close((select id from deposit_review_sweeps order by run_on desc, created_at desc limit 1), test.id('rr_fin'));
@@ -248,6 +248,9 @@ select app.ticket_sweep_close((select id from deposit_review_sweeps order by run
 update deposit_review_sweeps set place_results = place_results - 'hamilton' - 'ajax' where run_on = (select max(run_on) from deposit_review_sweeps);
 select app.ticket_sweep_close((select id from deposit_review_sweeps order by run_on desc, created_at desc limit 1), test.id('rr_fin'));
 select test.eq('ticket sweep: another blocked place is a new To do, and with nothing blocked none is open', (select count(*) || '/' || count(*) filter (where status = 'open') from tasks where task_type = 'ticket_places_blocked'), '2/0');
+update deposit_review_sweeps set place_results = place_results || '{"hamilton": {"name": "Hamilton", "result": "blocked", "note": "x"}}' where run_on = (select max(run_on) from deposit_review_sweeps);
+select app.ticket_sweep_close((select id from deposit_review_sweeps order by run_on desc, created_at desc limit 1), test.id('rr_fin'));
+select test.eq('ticket sweep: a place that worked and is blocked again is said again', (select string_agg(title, '|') from tasks where task_type = 'ticket_places_blocked' and status = 'open'), 'Tickets cannot be checked at Hamilton');
 delete from tasks where task_type = 'ticket_places_blocked';
 update program_settings s set deposit_review_ticket_places = x.p from rr_pl x where x.id = s.id;
 update agent_roles a set user_id = r.user_id, enabled = r.enabled from rr_ar r where r.role = a.role;

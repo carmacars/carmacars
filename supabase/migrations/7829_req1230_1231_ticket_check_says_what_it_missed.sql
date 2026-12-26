@@ -15,13 +15,18 @@ update program_settings s set deposit_review_ticket_places = (
       ('toronto', '{"lookup_note": "The search opens with terms to accept and a robot check (seen Dec 26): record blocked, never accept or pass them"}')) n(k, v) on n.k = x.pl ->> 'key')
  where jsonb_typeof(s.deposit_review_ticket_places) = 'array' and jsonb_array_length(s.deposit_review_ticket_places) > 0;
 
--- 2. a notice to the Admins once for each new state, closed by itself when it no longer holds
-create function app.ticket_watch_todo(p_type text, p_key text, p_title text, p_detail text) returns void
+-- 2. a notice to the Admins once for each new state, closed by itself when it no longer holds. p_scope: only this one of its kind (one
+-- ticket place); without it, every other of its kind ends. What ended is forgotten (:past:), so it is said again when it comes back;
+-- one that an Admin closed while it is still true is not
+create function app.ticket_watch_todo(p_type text, p_key text, p_title text, p_detail text, p_scope text default null) returns void
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 begin
-  update tasks set status = 'done', completed_at = now(), completion_note = 'No longer the case.'
-   where task_type = p_type and status in ('open', 'in_progress', 'waiting') and dedupe_key is distinct from p_type || ':' || p_key;
-  -- the same thing is said once: an Admin who closed it is not told again
+  update tasks set dedupe_key = dedupe_key || ':past:' || id,
+         completion_note = case when status in ('open', 'in_progress', 'waiting') then 'No longer the case.' else completion_note end,
+         completed_at = case when status in ('open', 'in_progress', 'waiting') then now() else completed_at end,
+         status = case when status in ('open', 'in_progress', 'waiting') then 'done' else status end
+   where task_type = p_type and dedupe_key not like '%:past:%' and dedupe_key is distinct from p_type || ':' || p_key
+     and (p_scope is null or dedupe_key = p_type || ':' || p_scope);
   if p_key is null or exists (select 1 from tasks where task_type = p_type and dedupe_key = p_type || ':' || p_key) then return; end if;
   perform app.raise_task(p_type => p_type, p_queue => 'admin', p_title => left(p_title, 200), p_detail => left(p_detail, 2000), p_priority => 'high', p_dedupe => p_type || ':' || p_key);
 end $$;
@@ -37,7 +42,7 @@ declare
   v_left text;
 begin
   v_last := app.tolls_checked_until();   -- 7830
-  select count(*) into v_trips from bookings b where b.status in ('returned', 'closed', 'on_rent') and not coalesce(b.is_test, false)
+  select count(*) into v_trips from bookings b where b.status in ('returned', 'closed') and not coalesce(b.is_test, false)
      and app.local_date(coalesce(b.checked_in_at, b.return_at)) > v_last;
   select count(*) into v_held from bookings b join deposits d on d.booking_id = b.id and d.status in ('held', 'captured') and d.amount_cents - d.applied_cents - d.released_cents > 0
    where b.status in ('returned', 'closed') and not coalesce(b.is_test, false) and app.local_date(coalesce(b.checked_in_at, b.return_at)) > v_last;
@@ -45,7 +50,7 @@ begin
   perform app.ticket_watch_todo('toll_statement_missing',
     case when v_last is not null and app.local_date(p_now) - v_last > case when v_held > 0 then 10 else 35 end and v_trips > 0 then to_char(v_last, 'YYYY-MM-DD') end,
     format('407 tolls are not checked after %s', to_char(v_last, 'FMMonth FMDD')),
-    format('407 trips are on file up to %s. %s rentals ended after it, so their tolls are not billed, and %s deposits wait for them. Download the newer statements from the 407 account and give them to Read a notice (Money > Tolls and tickets): the trips are then matched and billed without another step. This closes when newer trips are on file.',
+    format('407 trips are on file up to %s. Rentals that ended after it, so their tolls are not billed: %s. Deposits that wait for them: %s. Sign in to the 407 account once so the agent can read them, or give the newer statements to Read a notice (Money > Tolls and tickets). This closes by itself when the account is recorded as checked.',
            to_char(v_last, 'FMMonth FMDD, YYYY'), v_trips, v_held));
 
   select * into w from deposit_review_sweeps order by run_on desc, created_at desc limit 1;
@@ -66,15 +71,12 @@ declare
   v_note text;
   v_read timestamptz;
   v_blocked text;
-  v_keys text;
-  v_why text;
+  x record;
 begin
   select * into w from deposit_review_sweeps where id = p_sweep;
   select max(r.created_at) into v_read from toll_notice_reads r where r.authority like '407%' and r.discarded_at is null;
-  select string_agg(x.v ->> 'name', ', ' order by x.v ->> 'name'), string_agg(x.k, ',' order by x.k),
-         string_agg(format('%s: %s', x.v ->> 'name', coalesce(x.v ->> 'note', 'the page did not work')), E'\n' order by x.v ->> 'name')
-    into v_blocked, v_keys, v_why
-    from jsonb_each(w.place_results) x(k, v) where x.v ->> 'result' = 'blocked';
+  select string_agg(q.v ->> 'name', ', ' order by q.v ->> 'name') into v_blocked
+    from jsonb_each(w.place_results) q(k, v) where q.v ->> 'result' = 'blocked';
   select concat_ws(' ',
       'NOT COMPLETE. Not checked, the page did not work, tried again on the next sweep: ' || v_blocked || '.',
       'Searched by plate: ' || coalesce((select string_agg((x.v ->> 'name') || case when jsonb_array_length(x.v -> 'tickets') > 0 then ' (' || jsonb_array_length(x.v -> 'tickets') || ' found)' else ' (nothing)' end, ', ' order by x.v ->> 'name')
@@ -85,9 +87,13 @@ begin
     into v_note;
   update tasks t set status = 'done', completed_at = now(), completed_by = p_user, completion_note = left(v_note, 2000)
    where t.task_type = 'deposit_review_sweep' and t.status in ('open', 'in_progress', 'waiting');
-  perform app.ticket_watch_todo('ticket_places_blocked', v_keys,
-    format('Tickets cannot be checked at: %s', v_blocked),
-    format(E'The Finance agent could not search these places on %s. What each page showed:\n%s\nA ticket there is seen only when its notice arrives by mail: give the notice to Read a notice the day it comes. The agent tries again on every sweep. This closes when the pages work.', to_char(w.run_on, 'FMMonth FMDD'), v_why));
+  -- one To do for each place: a place that never opens is said once, and one that worked in between is said again
+  for x in select u.k, w.place_results -> u.k v from (select jsonb_object_keys(w.place_results) k
+             union select substr(t.dedupe_key, 23) from tasks t where t.task_type = 'ticket_places_blocked' and t.dedupe_key not like '%:past:%') u loop
+    perform app.ticket_watch_todo('ticket_places_blocked', case when x.v ->> 'result' = 'blocked' then x.k end,
+      format('Tickets cannot be checked at %s', x.v ->> 'name'),
+      format(E'The Finance agent could not search it on %s. The page showed: %s\nA ticket there is seen only when its notice arrives by mail: give the notice to Read a notice the day it comes. The agent tries again on every sweep. This closes when the page works.', to_char(w.run_on, 'FMMonth FMDD'), coalesce(x.v ->> 'note', 'nothing was noted')), x.k);
+  end loop;
 end $$;
 
 -- 5. small changes to the live functions
@@ -108,5 +114,5 @@ select pg_temp.patch_fn('app.job_recover_charges(timestamptz)', $o$    n_regrade
 -- the agent reads what the page asked for last time before it opens it
 select pg_temp.patch_fn('app.agent_finance_steps(text)', $o$3. Places with lookup unknown: open the url and find the ticket search page.$o$, $n$3. Places with lookup unknown: read the note first (it says what the page asked for last time), then open the url and find the ticket search page. Never accept terms or pass a robot check.$n$);
 
-revoke all on function app.ticket_watch_todo(text, text, text, text), app.ticket_watch(timestamptz) from public, anon, authenticated;
-grant execute on function app.ticket_watch_todo(text, text, text, text), app.ticket_watch(timestamptz) to service_role;
+revoke all on function app.ticket_watch_todo(text, text, text, text, text), app.ticket_watch(timestamptz) from public, anon, authenticated;
+grant execute on function app.ticket_watch_todo(text, text, text, text, text), app.ticket_watch(timestamptz) to service_role;

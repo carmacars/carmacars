@@ -11303,10 +11303,10 @@
   "id": "REQ-1231",
   "title": "The ticket checks run on their own (Dec 21 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 21 2026 20:29 UTC (the owner)",
-  "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person.",
-  "reason": "",
+  "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person. From Dec 26: and a place that could not be checked is on an Admin To do.",
+  "reason": "migrations/7410_req1231_ticket_sweep_tool.sql; web/src/features/api-access/tools.ts (TICKET_TOOLS); office-agent/agent.mjs (signin407); office-agent/briefs/finance.md",
   "test": "office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines)"
  },
  {
@@ -13388,6 +13388,16 @@
   "done_when": "on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.",
   "reason": "migrations/7815_req1440_photo_words_follow_the_record.sql",
   "test": "supabase/tests/99_r48_plates_present.sql (7815)"
+ },
+ {
+  "id": "REQ-1447",
+  "title": "No deposit goes back before the tolls and tickets of that car are checked (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 12:06 UTC (the owner)",
+  "done_when": "live, a deposit of a car that came back after the last checked day cannot be released without an Admin's reason, and it can be once the 407 trips of that day are on file.",
+  "reason": "migrations/7830_req1447_deposits_wait_for_the_407_check.sql; web/src/features/api-access/tools.ts (record_ticket_check, place 407)",
+  "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1447 block)"
  },
  {
   "id": "REQ-1445",
