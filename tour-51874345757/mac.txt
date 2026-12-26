@@ -154,3 +154,55 @@ PID    COMMAND          %CPU MEM
 1799   backboardd       0.0  59M 
 28153  WidgetRenderer_A 0.0  58M 
 155    WindowServer     0.0  54M 
+Sat Dec 26 01:37:04 UTC 2026
+ 1:37  up 34 mins, 1 user, load averages: 34.45 60.20 78.19
+Load Avg: 34.45, 60.20, 78.19 
+CPU usage: 18.29% user, 41.46% sys, 40.24% idle 
+SharedLibs: 204M resident, 39M data, 72M linkedit.
+MemRegions: 97588 total, 577M resident, 100M private, 477M shared.
+PhysMem: 6983M used (1981M wired, 2773M compressor), 172M unused.
+VM: 336T vsize, 6144M framework vsize, 15088(0) swapins, 56016(0) swapouts.
+Networks: packets: 7805061/10G in, 334359/100M out.
+Disks: 2414762/67G read, 440821/33G written.
+
+PID    COMMAND          %CPU MEM 
+1768   SimMetalHost     0.0  196M
+1778   SpringBoard      0.0  189M
+1691   SimRenderServer  0.0  156M
+79818  xcodebuild       0.0  92M 
+1031   Runner.Worker    0.0  88M 
+1017   Runner.Listener  0.0  77M 
+1921   PosterBoard      0.0  76M 
+449    Spotlight        0.0  76M 
+2638   Spotlight        0.0  67M 
+2636   Family           0.0  64M 
+9886   MobileCal        0.0  61M 
+1799   backboardd       0.0  59M 
+28153  WidgetRenderer_A 0.0  58M 
+1770   SimMetalHost     0.0  55M 
+Sat Dec 26 01:37:18 UTC 2026
+ 1:37  up 34 mins, 1 user, load averages: 45.43 61.59 78.39
+Load Avg: 45.43, 61.59, 78.39 
+CPU usage: 22.97% user, 37.83% sys, 39.18% idle 
+SharedLibs: 200M resident, 42M data, 69M linkedit.
+MemRegions: 96463 total, 616M resident, 97M private, 380M shared.
+PhysMem: 6952M used (1990M wired, 2638M compressor), 197M unused.
+VM: 336T vsize, 6144M framework vsize, 16635(0) swapins, 56016(0) swapouts.
+Networks: packets: 7805951/10G in, 335144/100M out.
+Disks: 2427564/68G read, 441298/33G written.
+
+PID    COMMAND          %CPU MEM 
+1768   SimMetalHost     0.0  196M
+1778   SpringBoard      0.0  188M
+1691   SimRenderServer  0.0  160M
+1031   Runner.Worker    0.0  90M 
+1017   Runner.Listener  0.0  82M 
+1921   PosterBoard      0.0  76M 
+449    Spotlight        0.0  76M 
+2638   Spotlight        0.0  67M 
+2636   Family           0.0  64M 
+9886   MobileCal        0.0  61M 
+1799   backboardd       0.0  59M 
+28153  WidgetRenderer_A 0.0  58M 
+1770   SimMetalHost     0.0  56M 
+155    WindowServer     0.0  54M 
