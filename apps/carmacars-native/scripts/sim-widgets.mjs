@@ -46,12 +46,12 @@ if (lockOnly) {
   check(['test2LockScreen']);
   // the owner, Dec 24: he opened the app and the box stayed. An activity that iOS ended is left on the Lock Screen; the app before
   // 1.0.36 does not take it away (box), this one does (none)
-  await start('admin'); await start('staff', '-endsAtOnce', '1');
+  await start('none'); await start('staff', '-endsAtOnce', '1');
   check(['test5Leftover'], 'staff', { step: '8-left-behind', want: 'box' });
-  await start('admin', '-keepLeftover', '1');
-  check(['test5Leftover'], 'admin', { step: '8-opened-before-1.0.36', want: 'box' });
-  await start('admin');
-  check(['test5Leftover'], 'admin', { step: '8-opened-now', want: 'none' });
+  await start('none', '-keepLeftover', '1');
+  check(['test5Leftover'], 'none', { step: '8-opened-before-1.0.36', want: 'box' });
+  await start('none');
+  check(['test5Leftover'], 'none', { step: '8-opened-now', want: 'none' });
 } else if (arg('only') === 'cards') {
   for (const [who, [expect]] of Object.entries(CARDS)) {
     show(`card-${who}`);

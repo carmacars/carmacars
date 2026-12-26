@@ -39,6 +39,8 @@ export const CARDS = {
   return: ['Civic', { ...renter, trip: { number: 'S-00024', car: '2022 Honda Civic Touring', label: 'Return by 5:00 p.m.', until: at(-1) } }],
   owner: ['back soon', { ...quiet, handovers: null, roles: { ...R, owner: true }, carsOut: ['2021 Ram 1500 Sport'], ownerTrips: [{ booking_number: 'S-1', vehicle_name: '2021 Ram 1500 Sport', status: 'on_rent', pickup_at: at(-48), return_at: at(7) }] }],
 };
+// nobody's card: what is left on the Lock Screen then is a card that iOS ended (since Dec 25 an Admin has a card of their own)
+people.none = { ...quiet, roles: { ...R, admin: true } };
 for (const [k, [, g]] of Object.entries(CARDS)) people[`card-${k}`] = g;
 // what this build gets from the website; a named card is drawn also while the website holds it back (an Admin's)
 export const show = (who) => { const v = glanceView({ now: new Date().toISOString(), ...people[who] }); API['GET /glance'] = { ok: true, data: who.startsWith('card-') ? v : glanceForApp(v, '1.0.99 ios') }; };

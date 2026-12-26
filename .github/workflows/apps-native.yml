@@ -44,7 +44,7 @@ on:
         required: false
         default: ''
       only_cards:
-        description: sim-widgets only, just the Dynamic Island cards (about 25 minutes instead of 60)
+        description: sim-widgets only, just the cards of the Dynamic Island, live and ended (about 30 minutes instead of 60)
         type: boolean
         default: false
       apps_run:
