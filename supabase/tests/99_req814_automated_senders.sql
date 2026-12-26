@@ -416,6 +416,10 @@ select test.ok('a supplier receipt waits in Vendor invoices to sort',
      from inbound_emails e join vendor_invoices v on v.id = e.vendor_invoice_id where e.message_id = '<m1380-9@x>'));
 select app.email_vendor_invoice(jsonb_build_object('id', (select id from inbound_emails where message_id = '<m1380-9@x>'), 'amount_cents', 10000, 'hst_cents', 1300));
 select test.ok('its amounts are kept for the person who files it', (select amount_cents = 10000 and hst_cents = 1300 and status = 'review' from vendor_invoices v join inbound_emails e on e.vendor_invoice_id = v.id where e.message_id = '<m1380-9@x>'));
+insert into inbound_emails (id, message_id, from_address, subject, body, automated) values (test.id('m1380_old'), 'm1380-old', 'no-reply@tools1380.test', 'Your account',
+  repeat('Welcome back. ', 60) || 'Reset your password: https://tools1380.test/reset?k=abc', true);
+select test.ok('a sign-in link or code is held back there',
+  (select t #>> '{items,0,body}' like 'Held back%' from app.api_msg_thread(test.id('c999_admin'), jsonb_build_object('convo', 'e:' || test.id('m1380_old'))) t));
 select test.ok('a look-alike address is not the supplier', (select (e).filed_as is null and (e).vendor_invoice_id is null from test.mail('10', 'orders@homedepot.com.m1380.test', 'Your receipt', 'Sold to CarmaCars') e));
 select test.ok('an Admin reads an automatic email on the site, and cannot answer it',
   (select t #>> '{items,0,body}' = 'Sold to CarmaCars. Total $113.00' and jsonb_array_length(t -> 'items') = 1 and t ->> 'no_reply' like '%automatic%'
