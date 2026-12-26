@@ -256,7 +256,7 @@ test('REQ-1423: no role is told to say that nobody is at the shop or that a time
   assert.match(brief('common'), /Never tell a customer that nobody is at the shop/);
   assert.match(brief('common'), /Never bring up a refund/);
   assert.doesNotMatch(brief('sales'), /say that no time is confirmed yet/);
-  // REQ-1424: a refund is asked once, and nothing that can wait is texted at night
-  assert.match(brief('finance'), /Before request_refund \(REQ-1424\), read the renter's messages/);
+  // REQ-1428: a refund is asked once, and nothing that can wait is texted at night
+  assert.match(brief('finance'), /Before request_refund \(REQ-1428\), read the renter's messages/);
   assert.match(brief('common'), /from 10 pm to 8 am Toronto/);
 });

@@ -273,7 +273,7 @@ select test.eq('refund: a repeated begin or finish changes nothing',
   (public.door(test.id('pd_admin'), null, 'ops_do', 'refund_issue_begin', jsonb_build_object('id', test.pd_rf())) ->> 'already')
   || '/' || (public.door(test.id('pd_admin'), null, 'ops_do', 'refund_issue_finish', jsonb_build_object('id', test.pd_rf(), 'ok', true, 'processor_refund_id', 're_pd1')) ->> 'already')
   || '/' || (select count(*) from payments where parent_payment_id = test.id('payment:PD1') and kind = 'refund'), 'true/true/1');
--- 7796 (REQ-1424): with a refund on the booking, a request for more than what is left is refused, for an Admin too
+-- 7799 (REQ-1428): with a refund on the booking, a request for more than what is left is refused, for an Admin too
 select test.throws('refund: a second request for more than what is left is refused',
   format($$select public.door(%L, null, 'admin_do', 'request_refund', %L)$$, test.id('pd_admin'), jsonb_build_object('booking', test.id('booking:PD1'), 'amount_cents', 10000000, 'reason', 'goodwill')), 'already has refunds of');
 create temp table pd_rf2 as with x as (insert into refunds (booking_id, payment_id, reason, amount_cents, status, requested_by)

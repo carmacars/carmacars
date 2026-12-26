@@ -1,4 +1,4 @@
--- REQ-1424: a refund is asked for once. On Dec 26 the Finance agent asked for a full refund again, after an Admin had sent
+-- REQ-1428: a refund is asked for once. On Dec 26 the Finance agent asked for a full refund again, after an Admin had sent
 -- it the day before: nothing on the request looked at the refunds already there. The money itself was guarded only by the
 -- card processor and by refund_issue_begin once the first refund is paid.
 -- p_new: the request just made (its call is undone when this refuses); without it, one about to be prepared as a To do.
@@ -39,7 +39,7 @@ language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
   if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then
-    raise exception '7796: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
+    raise exception '7799: the text to change is not in % exactly once: %', p_sig, left(p_old, 160);
   end if;
   execute replace(d, p_old, p_new);
 end $$;
@@ -63,5 +63,5 @@ select pg_temp.patch_fn('app.va_do_pre0169(uuid,text,jsonb)'::regprocedure, $q$ 
   perform app.refund_ask_check(r.booking_id, r.amount_cents, r.id) from refunds r where r.id = (v_out ->> 'id')::uuid;$q$);
 -- the agents' and the connector's other way to ask: an Admin To do
 select pg_temp.patch_fn('app.api_call_pre1873(text,text,jsonb,text)'::regprocedure, $q$        if v_door ->> 'kind' = 'deposit_release' then perform$q$,
-  $q$        if v_door ->> 'kind' = 'refund' then perform app.refund_ask_check(v_b.id, (v_door ->> 'amount_cents')::bigint); end if; -- 7796
+  $q$        if v_door ->> 'kind' = 'refund' then perform app.refund_ask_check(v_b.id, (v_door ->> 'amount_cents')::bigint); end if; -- 7799
         if v_door ->> 'kind' = 'deposit_release' then perform$q$);

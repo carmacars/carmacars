@@ -21502,7 +21502,7 @@
     "live_checks": []
   },
   {
-    "id": "REQ-1424",
+    "id": "REQ-1428",
     "title": "A refund is asked for once, and agents do not text at night what can wait (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -21510,7 +21510,7 @@
     "owner_quote": "\"I need you to do everything ... with no fuck-ups whatsoever\"",
     "rule": "a refund request is refused when the refunds on the booking and the new one are more than what was paid. From 10 pm to 8 am an agent texts only a person who just wrote or has a pickup or return at that time.",
     "done_when": "the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.",
-    "proof": "supabase/migrations/7796_req1424_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md",
+    "proof": "supabase/migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md",
     "test": "supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs",
     "live_checks": []
   },
