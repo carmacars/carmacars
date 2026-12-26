@@ -225,6 +225,7 @@ export function offerNote(words) {
  *  after the booking had other values). cents: the amounts of the bookings. deposits: their deposits, by credit and by debit. seen and
  *  percents: what the records gave in this run (a listed rate, a promo code). */
 export function differs(body, { bookings = [], cents = new Set(), deposits = new Set(), seen = new Set(), percents = new Set(), now = Date.now() } = {}) {
+  if (String(body ?? '').length > 4000) return 'It is too long to check: at most 4,000 characters.';
   const x = tidy(body), are = [...deposits].map(show).join(' or ');
   for (const part of x.split(/(?<=[.!?])\s+(?=[A-Z])/)) {
     const about = /\bdeposits?\b/i.test(part);
