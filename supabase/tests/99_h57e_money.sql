@@ -21,11 +21,11 @@ begin
   insert into test.h57 select 'car1', app.vehicle_add(test.id('h57_admin'), jsonb_build_object('supply_type', 'company', 'vin', '1XFCXCF0000057001',
     'plate', 'HFE001', 'year', 2024, 'make', 'Kia', 'model', 'K5', 'rates', jsonb_build_object('daily', 10000, 'weekend', 10000, 'weekly', 70000, 'monthly', 300000, 'deposit', 30000)));
 end $$;
-create function test.h57_offer(p_key text, p_name text, p_email text, p_from interval) returns void language plpgsql as $$
+create function test.h57_offer(p_key text, p_name text, p_email text, p_from interval, p_len interval default '3 days') returns void language plpgsql as $$
 declare v_driver uuid; k text;
 begin
   insert into test.h57 select p_key, app.door(test.id('h57_admin'), 'aal2', 'ops_do', 'offer_create', jsonb_build_object(
-    'vehicle_id', (test.h57v('car1') ->> 'vehicle_id')::uuid, 'pickup_at', date_trunc('hour', now()) + p_from, 'return_at', date_trunc('hour', now()) + p_from + interval '3 days',
+    'vehicle_id', (test.h57v('car1') ->> 'vehicle_id')::uuid, 'pickup_at', date_trunc('hour', now()) + p_from, 'return_at', date_trunc('hour', now()) + p_from + p_len,
     'renter', jsonb_build_object('full_name', p_name, 'email', p_email, 'mobile', '(289) 555-07' || (10 + length(p_key))::text, 'date_of_birth', (now() - interval '30 years')::date),
     'coverage_option', 1, 'channels', jsonb_build_object('email', false, 'text', false)));
   v_driver := (select bd.driver_id from booking_drivers bd where bd.booking_id = (test.h57b(p_key)).id and bd.role = 'renter');
@@ -38,7 +38,8 @@ begin
 end $$;
 
 select test.h57_offer('b1', 'Nora Fieldstone', 'nora.h57a@example.test', interval '6 days');
-select test.h57_offer('b2', 'Omar Quillfeather', 'omar.h57b@example.test', interval '12 days');
+-- four days: on some dates (Dec 26) three days cost b2 the same as b1, and its text was taken for the text of b1's e-Transfer
+select test.h57_offer('b2', 'Omar Quillfeather', 'omar.h57b@example.test', interval '12 days', interval '4 days');
 select test.h57_offer('b3', 'Pia Lindqvist', 'pia.h57c@example.test', interval '18 days');
 select test.h57_offer('b4', 'Rui Tamborlane', 'rui.h57d@example.test', interval '24 days');
 
