@@ -7,6 +7,7 @@ Migration 7835.
 - The 8 pm WhatsApp summary of the agents names each new kind of block once, what happens now, and whether it is yours.
 
 - An agent prepares no deposit release before the car's ticket and toll check is recorded.
+- An owner invoice taken from a payout in full closes its "in arrears" and "collect" To dos by itself.
 
 ## Guides
 No guide change: no screen or step changes.
