@@ -242,6 +242,7 @@ select app.in_person_signing(test.id('dr_admin'), test.drgap()) ->> 'agreement' 
 select public.server_period_begin(test.drgap(), 2);
 savepoint q;
 update renters set user_id = null where id = (select renter_id from bookings where id = test.drgap());
+update app_events set created_at = created_at - interval '2 days' where code = 'renter_agreement_ready' and payload ->> 'booking_id' = test.drgap()::text;
 select app.open_rental_agreement(test.drgap(), test.id('dr_admin'), 'v-test', repeat('8', 64), 'bookings/test/gap-8.pdf') as drq \gset
 select public.server_period_done(test.drgap(), 2, true);
 select count(*) as drquiet from app_events where code = 'renter_agreement_ready' and payload ->> 'signer_role' = 'renter' and payload ->> 'booking_id' = test.drgap()::text and created_at >= now() \gset
